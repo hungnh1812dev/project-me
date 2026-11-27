@@ -131,6 +131,19 @@ describe('kept keys', () => {
     expect(exportedOf(bare)).toEqual({ slug: 's', fields: [] });
   });
 
+  it('round-trips linkOnly, and exports none when the file has none', () => {
+    const text = JSON.stringify({ slug: 's', linkOnly: true, fields: [] });
+    expect(exportedOf(load(text))).toEqual({ slug: 's', linkOnly: true, fields: [] });
+    const off = JSON.stringify({ slug: 's', linkOnly: false, fields: [] });
+    expect(exportedOf(load(off))).toEqual({ slug: 's', linkOnly: false, fields: [] });
+    expect(exportedOf(load('{"slug":"s","fields":[]}'))).not.toHaveProperty('linkOnly');
+  });
+
+  it('keeps a non-boolean linkOnly as given for the validator', () => {
+    const text = JSON.stringify({ slug: 's', linkOnly: 'yes', fields: [] });
+    expect(exportedOf(load(text)).linkOnly).toBe('yes');
+  });
+
   it('writes a non-default optional key that was not held', () => {
     const tree: SchemaTree = {
       ...load('{"slug":"s","fields":[{"name":"a","type":"text"}]}'),
@@ -154,6 +167,7 @@ describe('kept keys', () => {
           name: 'c',
         },
       ],
+      linkOnly: true,
       draftAndPublish: false,
       kind: 'single',
       displayName: 'S',
@@ -165,6 +179,7 @@ describe('kept keys', () => {
       'displayName',
       'kind',
       'draftAndPublish',
+      'linkOnly',
       'fields',
     ]);
     expect(Object.keys(parsed.fields[0] ?? {})).toEqual([
