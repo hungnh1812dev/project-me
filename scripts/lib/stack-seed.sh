@@ -165,7 +165,10 @@ STACK_GRANT_SUBJECT="api_tokens"
 STACK_GRANT_ACTION="create"
 STACK_API_TIMEOUT_SECONDS=30
 STACK_HTTP_STATUS_FORMAT='%{http_code}'
-STACK_CONTENT_CHECK_QUERY='{"query":"{ pageCvAList(pageSize: 1) { meta { total } } }"}'
+STACK_MASKED_PATH="email"
+STACK_AUTH_PROBE_QUERY='{"query":"{ cvCommonText { documentId } }"}'
+STACK_CV_LIST_QUERY='{"query":"{ pageCvAList(pageSize: 1) { meta { total } } }"}'
+STACK_PROFILE_MASK_QUERY='{"query":"{ profile { documentId _maskedFields } }"}'
 STACK_UNKNOWN_LIST_FIELD_TEXT='Cannot query field \"pageCvAList\" on type \"Query\"'
 STACK_HTTP_BAD_REQUEST=400
 
@@ -205,12 +208,11 @@ stack_sign_in() {
   printf '%s' "$access_token"
 }
 
-# stack_content_token_cannot_list_cv_pages <api token>: sets STACK_API_STATUS and STACK_API_BODY.
-# The token authenticates (an invalid one is 401) and, being read-only, gets no pageCvAList
-# field at all (CM-13): validation answers 400 with the unknown-field text.
-stack_content_token_cannot_list_cv_pages() {
-  stack_api_call POST /graphql "$1" "$STACK_CONTENT_CHECK_QUERY"
-  [[ "$STACK_API_STATUS" == "$STACK_HTTP_BAD_REQUEST" && "$STACK_API_BODY" == *"$STACK_UNKNOWN_LIST_FIELD_TEXT"* ]]
+# stack_content_token_authenticates <api token>: sets STACK_API_STATUS and STACK_API_BODY.
+# Reads a type every content token reads (an invalid token is 401), never a CV list.
+stack_content_token_authenticates() {
+  stack_api_call POST /graphql "$1" "$STACK_AUTH_PROBE_QUERY"
+  [[ "$STACK_API_STATUS" == 2* ]]
 }
 
 # stack_store_local_env_value <file> <key> <value>: sets the key in the file,
@@ -287,10 +289,33 @@ stack_mint_with_temporary_grant() {
   return "$mint_status"
 }
 
-# stack_check_cv_list_refused <api token>: a CV is a link-only type (CM-13), so the content
-# token must not be able to list it; a token that could would expose every CV.
+# stack_check_cv_list_refused <api token>: a CV is a link-only type (CM-13); the content
+# token gets no pageCvAList field, so validation answers 400 with the unknown-field text.
+# A token that could list would expose every CV.
 stack_check_cv_list_refused() {
-  stack_content_token_cannot_list_cv_pages "$1" || { echo "Start check 'pageCvAList refused to the content token' failed: HTTP $STACK_API_STATUS, the token can list CVs or is invalid." >&2; return 1; }
+  stack_api_call POST /graphql "$1" "$STACK_CV_LIST_QUERY"
+  if [[ "$STACK_API_STATUS" == "$STACK_HTTP_BAD_REQUEST" && "$STACK_API_BODY" == *"$STACK_UNKNOWN_LIST_FIELD_TEXT"* ]]; then
+    echo "Start check 'pageCvAList refused to the content token': passed."
+    return 0
+  fi
+  echo "Start check 'pageCvAList refused to the content token' failed: HTTP $STACK_API_STATUS, the token can list CVs or is invalid." >&2
+  return 1
+}
+
+# stack_check_masked_profile <api token>: the token reads through the public profile, so
+# $STACK_MASKED_PATH is listed in _maskedFields of the profile. Skipped when none is published.
+stack_check_masked_profile() {
+  local profile_id masked
+  stack_api_call POST /graphql "$1" "$STACK_PROFILE_MASK_QUERY"
+  [[ "$STACK_API_STATUS" == 2* ]] || { echo "Start check 'profile masks $STACK_MASKED_PATH': HTTP $STACK_API_STATUS." >&2; return 1; }
+  profile_id="$(stack_json_eval "$STACK_API_BODY" 'data.data.profile.documentId')"
+  if [[ -z "$profile_id" ]]; then
+    echo "Start check 'profile masks $STACK_MASKED_PATH': skipped, no published profile yet."
+    return 0
+  fi
+  masked="$(stack_json_eval "$STACK_API_BODY" "data.data.profile._maskedFields.includes('$STACK_MASKED_PATH')")"
+  [[ "$masked" == "true" ]] || { echo "Start check 'profile masks $STACK_MASKED_PATH' failed: the content token reads wider than the public profile." >&2; return 1; }
+  echo "Start check 'profile masks $STACK_MASKED_PATH': passed."
 }
 
 # stack_drop_leftover_grant <owner token>: removes an api_tokens row a killed run left on guest.
@@ -323,7 +348,7 @@ stack_mint_content_token() {
   owner_token="$(stack_sign_in "$STACK_OWNER_EMAIL" "$STACK_OWNER_PASSWORD")" \
     || { echo "Content token: owner sign-in failed." >&2; return 1; }
   stack_drop_leftover_grant "$owner_token" || { echo "Content token: the guest role could not be checked or cleaned." >&2; return 1; }
-  if [[ -n "$known" ]] && stack_content_token_cannot_list_cv_pages "$known"; then
+  if [[ -n "$known" ]] && stack_content_token_authenticates "$known"; then
     echo "Content token: reusing $STACK_TOKEN_ENV_KEY."
   else
     stack_mint_with_temporary_grant "$owner_token" || return 1
@@ -332,5 +357,6 @@ stack_mint_content_token() {
     echo "Content token: minted and stored as $STACK_TOKEN_ENV_KEY in $(basename "$file")."
   fi
   stack_check_cv_list_refused "$known" || return 1
+  stack_check_masked_profile "$known" || return 1
   printf -v "$STACK_TOKEN_ENV_KEY" '%s' "$known"
 }
