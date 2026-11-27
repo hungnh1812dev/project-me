@@ -15,6 +15,8 @@ export const DOCUMENT_ERROR_CODES = {
   BULK_NOT_COLLECTION: 'DOCUMENT_BULK_NOT_COLLECTION',
   /** A bulk request over the item, component row or body limits. */
   BULK_LIMIT: 'DOCUMENT_BULK_LIMIT',
+  /** A list of a link-only type for an actor with no write action (CM-13). */
+  LIST_NOT_ALLOWED: 'DOCUMENT_LIST_NOT_ALLOWED',
 } as const;
 
 export const DOCUMENT_ERROR_MESSAGES = {
@@ -27,6 +29,7 @@ export const DOCUMENT_ERROR_MESSAGES = {
   PUBLISH_CONFLICT: 'The draft was changed since you loaded it. Reload it and publish again.',
   REQUIRED: 'is required',
   INVALID_TYPE: 'does not match the type of the field',
+  LIST_NOT_ALLOWED: 'This content type cannot be listed.',
   DRAFTS_FORBIDDEN: 'You may not read drafts of this content type.',
   BULK_NOT_COLLECTION: 'Bulk requests are only available for collections.',
   BULK_DUPLICATE_DOCUMENT: 'The same document appears twice in the request.',

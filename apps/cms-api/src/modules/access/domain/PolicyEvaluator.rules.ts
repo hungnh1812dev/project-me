@@ -2,6 +2,7 @@ import { sql, type Expression, type SqlBool } from 'kysely';
 
 import {
   CONTENT_WILDCARD_SUBJECT,
+  DOCUMENT_WRITE_ACTIONS,
   MEDIA_SUBJECT,
   PERMISSION_STRING_SEPARATOR,
   PermissionAction,
@@ -109,6 +110,11 @@ export class PolicyEvaluator {
       }
     }
     return permissionStrings.sort();
+  }
+
+  /** True when `can()` holds for one write action; reviewers and anonymous actors never reach one (D2), a token only through scope and creator (D5). */
+  canWriteAny(actor: ActorContext, subject: string): boolean {
+    return DOCUMENT_WRITE_ACTIONS.some((action) => this.can(actor, action, subject));
   }
 
   /** Drafts need `read` + `update`; never for read-only actors. */

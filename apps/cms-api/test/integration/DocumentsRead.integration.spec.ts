@@ -39,6 +39,23 @@ import {
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import { createTestApp } from '../fixtures/TestApp.fixture';
 
+const LINK_ONLY_DEFINITION = {
+  slug: 'cv-page',
+  displayName: 'CV page',
+  kind: 'collection',
+  draftAndPublish: true,
+  linkOnly: true,
+  fields: [{ name: 'title', type: 'string' }],
+} as const;
+const LINK_ONLY_SLUG = LINK_ONLY_DEFINITION.slug;
+const LINK_ONLY_LIST_QUERIES = [
+  '',
+  '?filter[title][eq]=Private',
+  '?sort=title',
+  '?filter[title][contains]=Priv',
+  '?page=2&pageSize=1',
+];
+
 const PASSWORD = 'correct horse battery staple';
 const DOCUMENTS = '/api/v1/documents';
 const ROLES = '/api/v1/roles';
@@ -77,6 +94,7 @@ const ids = {
   delta: randomUUID(),
   draftOnly: randomUUID(),
   note: randomUUID(),
+  linkOnly: randomUUID(),
 };
 
 interface Seed {
@@ -181,7 +199,11 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
     await seedSystemRoles(db.prisma);
     await seedRolePermissions(db.prisma);
 
-    const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION, NOTE_DEFINITION]);
+    const registry = ContentTypeRegistry.fromDefinitions([
+      ARTICLE_DEFINITION,
+      NOTE_DEFINITION,
+      LINK_ONLY_DEFINITION,
+    ]);
     const definitions = registry.slugs().map((slug) => registry.resolve(slug).definition);
     const client = new Client({ connectionString: databaseUrl });
     await client.connect();
@@ -215,6 +237,11 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
         documentId: ids.note,
         publishedAt: null,
         values: { text: 'a live note' },
+      });
+      await repository.insertTree(unit, LINK_ONLY_SLUG, {
+        documentId: ids.linkOnly,
+        publishedAt: new Date(),
+        values: { title: 'Private' },
       });
     });
 
@@ -694,6 +721,76 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
         }
       };
       expect(await statementsOf(MANY_DOCUMENTS)).toBe(await statementsOf(1));
+    });
+  });
+
+  describe('link-only type (CM-13)', () => {
+    const listLinkOnly = (query: string, headers: JsonObject) =>
+      http()
+        .get(`${DOCUMENTS}/${LINK_ONLY_SLUG}${query}`)
+        .set(headers as Record<string, string>);
+    const readById = (headers: JsonObject) =>
+      http()
+        .get(`${DOCUMENTS}/${LINK_ONLY_SLUG}/${ids.linkOnly}`)
+        .set(headers as Record<string, string>);
+    let guest: string;
+    let readOnlyRole: string;
+    let readOnlyToken: string;
+    let writerToken: string;
+
+    beforeAll(async () => {
+      guest = await signedIn('guest');
+      await customRole('read-only-cv', 22, [{ subject: LINK_ONLY_SLUG, action: 'read' }]);
+      readOnlyRole = await signedIn('read-only-cv');
+      readOnlyToken = await apiToken([{ subject: LINK_ONLY_SLUG, action: 'read' }]);
+      writerToken = await apiToken([
+        { subject: LINK_ONLY_SLUG, action: 'read' },
+        { subject: LINK_ONLY_SLUG, action: 'update' },
+      ]);
+    });
+
+    it.each(LINK_ONLY_LIST_QUERIES)(
+      'refuses the list %j with 403 to anonymous, guest, a read-only role and a read-only token',
+      async (query) => {
+        const readers = [asAnonymous(), bearer(guest), bearer(readOnlyRole), bearer(readOnlyToken)];
+        for (const headers of readers) {
+          const res = await listLinkOnly(query, headers);
+          expect(res.status).toBe(403);
+          expect(code(res)).toBe('DOCUMENT_LIST_NOT_ALLOWED');
+          expect(JSON.stringify(res.body)).not.toContain('Private');
+        }
+      },
+    );
+
+    it('lists for the owner, the editor and a token with a write scope', async () => {
+      for (const headers of [bearer(owner), bearer(editor), bearer(writerToken)]) {
+        const res = await listLinkOnly('', headers);
+        expect(res.status).toBe(200);
+        expect((res.body as Page).meta.total).toBe(1);
+      }
+    });
+
+    it('reads one document by id as before for every actor', async () => {
+      const readers = [
+        asAnonymous(),
+        bearer(guest),
+        bearer(readOnlyRole),
+        bearer(readOnlyToken),
+        bearer(owner),
+        bearer(editor),
+        bearer(writerToken),
+      ];
+      for (const headers of readers) {
+        const res = await readById(headers);
+        expect(res.status).toBe(200);
+        expect((res.body as DocRecord).values.title).toBe('Private');
+      }
+    });
+
+    it('lists a type without linkOnly for read-only actors as before', async () => {
+      expect((await list('', bearer(guest))).status).toBe(200);
+      const articleToken = await apiToken([{ subject: 'article', action: 'read' }]);
+      expect((await list('', bearer(articleToken))).status).toBe(200);
     });
   });
 

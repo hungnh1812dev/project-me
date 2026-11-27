@@ -66,7 +66,10 @@ Folders and neighbours (each file is described in [Files](#files)):
    for every row). A stored condition that no longer validates (e.g. its
    field was removed) grants nothing: it fails closed.
 5. **Drafts** need `read` + `update` on the subject (`canReadDrafts`).
-   `read` alone sees published content only.
+   `read` alone sees published content only. `canWriteAny` is true when
+   `can()` holds for one of `DOCUMENT_WRITE_ACTIONS` (`create`, `update`,
+   `delete`, `publish`, `unpublish`); the documents list rule for a
+   link-only type (CM-13) uses it, so rule 6 and D5 apply unchanged.
 6. **Reviewer** and **anonymous** actors only ever read, whatever their
    role's rows say (D2). They never get drafts, and nothing is writable for
    them. On the `media` subject `rowFilter` adds `is_reviewer_preset = true`
@@ -452,7 +455,7 @@ Tests: 25 files (not listed).
 | `document-auth/DocumentAuth.module.ts` | Nest wiring of document auth (exports `DocumentAuthModule`) |
 | `document-auth/index.ts` | Public facade of document auth (exports `DocumentAuthGuard`, `DocumentRequest`, `DocumentAuthModule`) |
 | `document-auth/http/DocumentAuth.guard.ts` | Who reads content: JWT, API token or anonymous; an invalid credential is always 401 (exports `DocumentRequest`, `DocumentAuthGuard`) |
-| `domain/Access.constants.ts` | Subjects, actions per subject (`PermissionAction`, `AccountStatus`), DSL operators/variables/limits, error codes, default matrix |
+| `domain/Access.constants.ts` | Subjects, actions per subject (`PermissionAction`, `AccountStatus`), `DOCUMENT_WRITE_ACTIONS`, DSL operators/variables/limits, error codes, default matrix |
 | `domain/ActorContext.entity.ts` | `ActorContext`, `RolePolicy`, token scope, `rolePolicyFromRows`, actor builders |
 | `domain/ApiToken.rules.ts` | `API_TOKEN` (token format and limits), `hashApiToken` and `isApiTokenExpired`: the one expiry rule (`expires_at <= now`) for authentication, list status and the update guard |
 | `domain/Conditions.rules.ts` | DSL validation and compilation to parameterized Kysely SQL |
@@ -461,7 +464,7 @@ Tests: 25 files (not listed).
 | `domain/FieldPaths.rules.ts` | Field-path helpers and the 400s of the field checks (`FIELD_NOT_READABLE`, `FIELD_NOT_WRITABLE`, `FIELD_UNKNOWN`) |
 | `domain/FieldProjection.rules.ts` | `projectTable` / `selectedColumns`: never select unreadable columns (D3) |
 | `domain/PermissionSet.rules.ts` | Save-time check of a role's permission set: `validatePermissionSet` |
-| `domain/PolicyEvaluator.rules.ts` | `PolicyEvaluator.can / canReadDrafts / fieldsFor / rowFilter` |
+| `domain/PolicyEvaluator.rules.ts` | `PolicyEvaluator.can / canReadDrafts / canWriteAny / fieldsFor / rowFilter` |
 | `domain/QueryFieldAccess.rules.ts` | `QueryGuard`: filter/sort/search only on readable fields (D3) |
 | `domain/Rank.rules.ts` | D6: `outranks` / `assertOutranks`, `requireAccountActor`, `requireOwnerActor` (D20), `grantsBeyondActor` |
 | `domain/RecordReadAccess.rules.ts` | `RecordReadAccess` / `recordReadAccess(actor, readable)`: fields + visible system fields |

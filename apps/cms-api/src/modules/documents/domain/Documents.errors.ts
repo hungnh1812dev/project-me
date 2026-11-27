@@ -29,6 +29,13 @@ export const draftsForbidden = () =>
     message: DOCUMENT_ERROR_MESSAGES.DRAFTS_FORBIDDEN,
   });
 
+export const listNotAllowed = () =>
+  new DomainError({
+    kind: FORBIDDEN,
+    errorCode: DOCUMENT_ERROR_CODES.LIST_NOT_ALLOWED,
+    message: DOCUMENT_ERROR_MESSAGES.LIST_NOT_ALLOWED,
+  });
+
 export const notPublishable = () =>
   new DomainError({
     kind: INVALID_INPUT,
