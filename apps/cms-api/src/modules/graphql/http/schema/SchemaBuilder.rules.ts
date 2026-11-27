@@ -221,6 +221,7 @@ const statusArg = {
 function buildContentType(
   definition: ContentTypeDefinition,
   claims: RootClaims,
+  canList: (slug: string) => boolean,
 ): GraphQLFieldConfigMap<unknown, unknown> {
   const { slug } = definition;
   const describe = `content type "${slug}"`;
@@ -285,7 +286,7 @@ function buildContentType(
     },
   });
 
-  return {
+  const itemField: GraphQLFieldConfigMap<unknown, unknown> = {
     [names.itemField]: {
       type: documentType,
       args: {
@@ -294,6 +295,13 @@ function buildContentType(
       },
       extensions: rootExtensions(slug, ROOT_OPERATIONS.ITEM),
     },
+  };
+  // CM-13: an actor who may not list the type has no list field at all, so
+  // graphql-js answers "unknown field" (and the page, filter and sort types,
+  // reachable only through it, are absent too).
+  if (!canList(slug)) return itemField;
+  return {
+    ...itemField,
     [names.listField]: {
       type: page,
       args: {
@@ -314,13 +322,16 @@ function buildContentType(
 /**
  * The GraphQL schema of the content definitions (SPEC D18, docs/modules/
  * graphql.md "Schema"). Pure: no Nest, no database. Every caller gets the
- * same schema; who may see what is decided by the validation rule and by the
+ * same schema unless `canList` leaves a list field out; who may see what is decided by the validation rule and by the
  * serializer. Resolvers of the root fields are attached by the endpoint
  * (GQ2), which finds them through `extensions.abyss`.
  * @throws GraphqlNameClashError when two sources generate the same name.
  * @throws GraphqlSchemaError when there is no content type.
  */
-export function buildGraphqlSchema(definitions: readonly ContentTypeDefinition[]): GraphQLSchema {
+export function buildGraphqlSchema(
+  definitions: readonly ContentTypeDefinition[],
+  canList: (slug: string) => boolean = () => true,
+): GraphQLSchema {
   if (definitions.length === 0) {
     throw new GraphqlSchemaError(GRAPHQL_SCHEMA_ERROR_MESSAGES.NO_CONTENT_TYPES);
   }
@@ -332,7 +343,7 @@ export function buildGraphqlSchema(definitions: readonly ContentTypeDefinition[]
   const queryFields = sorted.reduce<GraphQLFieldConfigMap<unknown, unknown>>(
     (fields, definition) => ({
       ...fields,
-      ...buildContentType(definition, claims),
+      ...buildContentType(definition, claims, canList),
     }),
     {},
   );

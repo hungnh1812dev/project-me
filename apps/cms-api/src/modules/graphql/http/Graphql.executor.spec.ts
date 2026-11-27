@@ -1,6 +1,8 @@
 import type { IAppConfig } from '../../../config/AppConfig.setup';
 import { type AccessPolicyService, type ActorContext } from '../../access';
-import { GraphqlExecutor, type GraphqlSchemaProvider } from './Graphql.executor';
+import { type ContentRegistry } from '../../content-engine';
+import { type DocumentsQueryService } from '../../documents';
+import { GraphqlExecutor, GraphqlSchemaProvider } from './Graphql.executor';
 import { buildGraphqlSchema } from './schema/SchemaBuilder.rules';
 
 const schema = buildGraphqlSchema([
@@ -14,10 +16,15 @@ const schema = buildGraphqlSchema([
 ]);
 const actor = {} as ActorContext;
 
+const documentsStub = {
+  canList: () => Promise.resolve(true),
+} as unknown as DocumentsQueryService;
+
 function executor(isProduction: boolean, canRead = true) {
   return new GraphqlExecutor(
     {
       schemaFor: () => Promise.resolve(schema),
+      slugs: () => Promise.resolve(['article']),
     } as unknown as GraphqlSchemaProvider,
     {
       policy: () =>
@@ -25,6 +32,7 @@ function executor(isProduction: boolean, canRead = true) {
           evaluator: { rowFilter: () => ({ allowed: canRead }) },
         }),
     } as unknown as AccessPolicyService,
+    documentsStub,
     { isProduction } as IAppConfig,
   );
 }
@@ -74,6 +82,7 @@ describe('GraphqlExecutor', () => {
     const guarded = new GraphqlExecutor(
       { schemaFor } as unknown as GraphqlSchemaProvider,
       { policy } as unknown as AccessPolicyService,
+      documentsStub,
       { isProduction: false } as IAppConfig,
     );
     const query = `{ ${'a { '.repeat(9)}x${' }'.repeat(9)} }`;
@@ -83,5 +92,42 @@ describe('GraphqlExecutor', () => {
     expect(result.body.errors?.[0]?.extensions.code).toBe('GRAPHQL_LIMIT_EXCEEDED');
     expect(policy).not.toHaveBeenCalled();
     expect(schemaFor).not.toHaveBeenCalled();
+  });
+});
+
+describe('GraphqlSchemaProvider cache key', () => {
+  const definition = (slug: string) => ({
+    slug,
+    displayName: slug,
+    kind: 'collection' as const,
+    draftAndPublish: false,
+    fields: [{ name: 'title', type: 'string' }],
+  });
+  const registry = {
+    registry: () =>
+      Promise.resolve({
+        slugs: () => ['cv', 'post'],
+        resolve: (slug: string) => ({ definition: definition(slug) }),
+      }),
+  } as unknown as ContentRegistry;
+  const provider = () =>
+    new GraphqlSchemaProvider(registry, { list: jest.fn() } as unknown as DocumentsQueryService);
+  const all = () => true;
+  const queryFields = (built: Awaited<ReturnType<GraphqlSchemaProvider['schemaFor']>>) =>
+    Object.keys(built.getQueryType()?.getFields() ?? {}).sort();
+
+  it('leaves the list field of a type the actor may not list out of its schema', async () => {
+    const fields = queryFields(await provider().schemaFor(all, (slug) => slug === 'post'));
+    expect(fields).toEqual(['cv', 'post', 'postList']);
+  });
+
+  it('never serves a schema to an actor with a different listable set', async () => {
+    const schemas = provider();
+    const writer = await schemas.schemaFor(all, all);
+    const reader = await schemas.schemaFor(all, (slug) => slug === 'post');
+    expect(reader).not.toBe(writer);
+    expect(await schemas.schemaFor(all, all)).toBe(writer);
+    expect(queryFields(writer)).toContain('cvList');
+    expect(queryFields(reader)).not.toContain('cvList');
   });
 });

@@ -44,6 +44,16 @@ import {
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import { createTestApp } from '../fixtures/TestApp.fixture';
 
+const LINK_ONLY_DEFINITION = {
+  slug: 'cv-page',
+  displayName: 'CV page',
+  kind: 'collection',
+  draftAndPublish: true,
+  linkOnly: true,
+  fields: [{ name: 'title', type: 'string' }],
+} as const;
+const LINK_ONLY_ID = randomUUID();
+
 const PASSWORD = 'correct horse battery staple';
 const DOCUMENTS = '/api/v1/documents';
 const GRAPHQL = '/api/v1/graphql';
@@ -188,7 +198,11 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
     await seedSystemRoles(db.prisma);
     await seedRolePermissions(db.prisma);
 
-    const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION, NOTE_DEFINITION]);
+    const registry = ContentTypeRegistry.fromDefinitions([
+      ARTICLE_DEFINITION,
+      NOTE_DEFINITION,
+      LINK_ONLY_DEFINITION,
+    ]);
     const definitions = registry.slugs().map((slug) => registry.resolve(slug).definition);
     const client = new Client({ connectionString: databaseUrl });
     await client.connect();
@@ -222,6 +236,11 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
         documentId: ids.note,
         publishedAt: null,
         values: { text: 'a live note' },
+      });
+      await repository.insertTree(unit, LINK_ONLY_DEFINITION.slug, {
+        documentId: LINK_ONLY_ID,
+        publishedAt: new Date(),
+        values: { title: 'Private' },
       });
     });
 
@@ -723,6 +742,79 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
       });
       expect(after.status).toBe(400);
       expect(bodyOf(after).errors?.[0]?.message).toBe(MESSAGE('articleList'));
+    });
+  });
+
+  describe('link-only type (CM-13)', () => {
+    const MESSAGE = (name: string) => `Cannot query field "${name}" on type "Query".`;
+    const LIST_QUERIES = [
+      '{ cvPageList { data { title } } }',
+      '{ aliased: cvPageList { meta { total } } }',
+      'fragment F on Query { cvPageList { meta { total } } } { ...F }',
+    ];
+    const ITEM_QUERY = `{ cvPage(documentId: "${LINK_ONLY_ID}") { title } }`;
+    let guest: string;
+    let readOnlyRole: string;
+    let readOnlyToken: string;
+    let writerToken: string;
+
+    beforeAll(async () => {
+      guest = await signedIn('guest');
+      await customRole('read-only-cv', 23, [{ subject: 'cv-page', action: 'read' }]);
+      readOnlyRole = await signedIn('read-only-cv');
+      readOnlyToken = await apiToken([{ subject: 'cv-page', action: 'read' }]);
+      writerToken = await apiToken([
+        { subject: 'cv-page', action: 'read' },
+        { subject: 'cv-page', action: 'update' },
+      ]);
+    });
+
+    it.each(LIST_QUERIES)(
+      'fails %j like an unknown field for anonymous, guest, a read-only role and a read-only token',
+      async (query) => {
+        const typo = await gql(query.replaceAll('cvPageList', 'cvPageListX'));
+        const readers = [asAnonymous(), bearer(guest), bearer(readOnlyRole), bearer(readOnlyToken)];
+        for (const headers of readers) {
+          const res = await gql(query, { headers });
+          expect(res.status).toBe(400);
+          expect(bodyOf(res).data).toBeUndefined();
+          expect(JSON.stringify(res.body)).not.toContain('Private');
+          expect(bodyOf(res).errors?.map((e) => e.message)).toEqual(
+            bodyOf(typo).errors?.map((e) => e.message.replace('cvPageListX', 'cvPageList')),
+          );
+        }
+      },
+    );
+
+    it('reports the list field exactly like a typo, location included', async () => {
+      const hidden = await gql('{ cvPageList { meta { total } } }', { headers: bearer(guest) });
+      expect(bodyOf(hidden).errors?.[0]?.message).toBe(MESSAGE('cvPageList'));
+    });
+
+    it('answers the list for the owner, the editor and a token with a write scope', async () => {
+      for (const headers of [bearer(owner), bearer(editor), bearer(writerToken)]) {
+        const res = await gql('{ cvPageList { meta { total } } }', { headers });
+        expect(res.status).toBe(200);
+        expect(bodyOf(res).errors).toBeUndefined();
+        expect(JSON.stringify(bodyOf(res).data)).toContain('1');
+      }
+    });
+
+    it('answers the item field by documentId for every actor as before', async () => {
+      const readers = [
+        asAnonymous(),
+        bearer(guest),
+        bearer(readOnlyRole),
+        bearer(readOnlyToken),
+        bearer(owner),
+        bearer(editor),
+        bearer(writerToken),
+      ];
+      for (const headers of readers) {
+        const res = await gql(ITEM_QUERY, { headers });
+        expect(res.status).toBe(200);
+        expect(JSON.stringify(bodyOf(res).data)).toContain('Private');
+      }
     });
   });
 
