@@ -521,12 +521,13 @@
       }
     },
     "page-cv-a": {
-      "hash": "8cc4938c542d4540dbcfe8682dbde4bc085c5dc12a10acd9573245d400f4b660",
+      "hash": "5668a521bb9638e19b8d3346e0b2d398f38722863adeb42bac7aad4528176ba4",
       "definition": {
         "slug": "page-cv-a",
         "displayName": "Page CV (Type A)",
         "kind": "collection",
         "draftAndPublish": true,
+        "linkOnly": true,
         "fields": [
           {
             "name": "name",
