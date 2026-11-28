@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/cv-b
 app: web
-summary: The CV-B page (HR and ATS layout) of the signed-in owner; so far its GraphQL operation and result types.
+summary: The CV-B page (HR and ATS layout) of the signed-in owner; so far its GraphQL operation, owner-only server render and BFF read, and the client shell (states, title, print button).
 ---
 
 # Cv b (web)
@@ -14,11 +14,11 @@ Flows: none yet.
 
 ## Purpose
 
-The page `/cv/b/<documentId>` (PS-9, PS-10) shown only to the signed-in owner. Built over CVB-2 to CVB-14; CVB-2 holds the data shape only.
+The page `/cv/b/<documentId>` (PS-9, PS-10) shown only to the signed-in owner. Built over CVB-2 to CVB-14; CVB-11 holds the route, the owner-only server render, the BFF read and the client shell (fallback states, title, print toolbar); the sections come with CVB-12 and CVB-13.
 
 ## Techniques
 
-Client-safe `.graphql.ts` file (web RULES "Page layout"); the mock is seed data, never a fallback, and is not in `MOCK_VIEW`.
+Same server path as `views/cv` through `features/cv` (ADR 0028 decisions 2 and 3): the page is the shell, the CV-B loads in the browser from `GET /api/v1/cv/b/{documentId}` (`answerCvBRead` = `answerOwnerCvRead` with the owner's token, never cached). Client-safe `.graphql.ts` file (web RULES "Page layout"), which also holds `sanitizeCvBRichtext`; the mock is seed data, never a fallback, and is not in `MOCK_VIEW`.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ None.
 
 ## Entry points
 
-`PAGE_CV_B_VISITOR_QUERY` and the `PageCvB*` types of `PageCvB.graphql.ts`.
+`app/cv/b/[documentId]/page.tsx` renders `PageCvB`; `app/cv/b/page.tsx` is not-found; `app/api/v1/cv/b/[documentId]/route.ts` binds `answerCvBRead` (`GET`, bucket `read`); `BFF_ENDPOINTS.CV_B`; `PAGE_CV_B_VISITOR_QUERY` and the `PageCvB*` types of `PageCvB.graphql.ts`.
 
 ## Where to change what
 
@@ -38,14 +38,17 @@ A new CV-B field: `content/schema.graphql`, then the types, the operation here a
 <!-- prettier-ignore-start -->
 
 ```
-cv-b/ (1 file)
+cv-b/ (4 files)
 ```
 
-Tests: 1 file (not listed).
+Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV-B and profile selections) and its result types |
+| `PageCvB.client.tsx` | Client shell: reads the CV-B through the BFF, sets the title `name - headline`, shows the fallback states and the print toolbar (the sections come in CVB-12) |
+| `PageCvB.data.ts` | Server only: the owner's token read of the CV-B and profile (sanitized) and the BFF answer `answerCvBRead` |
+| `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV-B and profile selections), its result types and `sanitizeCvBRichtext` |
+| `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

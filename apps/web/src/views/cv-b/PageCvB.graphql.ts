@@ -1,4 +1,9 @@
-import { PROFILE_FIELD, type Profile } from '@/features/cv';
+import {
+  PROFILE_FIELD,
+  sanitizedOrNull,
+  type Profile,
+  type RichtextSanitizer,
+} from '@/features/cv';
 
 export interface PageCvBFeaturedProject {
   name: string | null;
@@ -125,3 +130,38 @@ const PAGE_CV_B_VISITOR_FIELDS = `pageCvB(documentId: $documentId) {
 
 /** The data of the signed-in owner: the CV-B and the profile in one operation, without the text. */
 export const PAGE_CV_B_VISITOR_QUERY = `query PageCvBVisitor($documentId: ID!) {\n  ${PAGE_CV_B_VISITOR_FIELDS}\n}`;
+
+/**
+ * Returns the data with every richtext value sanitized (summary, impact, achievements,
+ * contributions). The page renders richtext with `dangerouslySetInnerHTML`, so each way data enters
+ * it must pass through here first; the sanitizer is passed in because the server and the browser
+ * need different DOMs.
+ */
+export function sanitizeCvBRichtext(data: PageCvBData, sanitize: RichtextSanitizer): PageCvBData {
+  const { pageCvB: cv } = data;
+  return {
+    ...data,
+    pageCvB: {
+      ...cv,
+      summary: sanitizedOrNull(cv.summary, sanitize),
+      featuredProject: cv.featuredProject && {
+        ...cv.featuredProject,
+        impact: sanitizedOrNull(cv.featuredProject.impact, sanitize),
+      },
+      experiences:
+        cv.experiences?.map((experience) => ({
+          ...experience,
+          roles:
+            experience.roles?.map((role) => ({
+              ...role,
+              achievements: sanitizedOrNull(role.achievements, sanitize),
+              projects:
+                role.projects?.map((project) => ({
+                  ...project,
+                  contributions: sanitizedOrNull(project.contributions, sanitize),
+                })) ?? null,
+            })) ?? null,
+        })) ?? null,
+    },
+  };
+}
