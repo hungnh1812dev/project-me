@@ -10,6 +10,9 @@ import {
 } from '@/features/cv';
 import type { NotFoundText } from '@/features/not-found';
 
+import { CvBHeader } from './CvBHeader';
+import { SkillsSection, SummarySection } from './CvBSection';
+import { FeaturedProjectSection } from './FeaturedProjectSection';
 import type { PageCvBData } from './PageCvB.graphql';
 
 export interface PageCvBClientProps {
@@ -32,12 +35,17 @@ export function PageCvBClient({ documentId, text, notFoundText }: PageCvBClientP
     return <CvReadFallback state={read.state} text={text} notFoundText={notFoundText} />;
   }
 
+  const { pageCvB: cv, profile } = read.data;
   return (
-    // The sections come with CVB-12 and CVB-13; the toolbar and the print padding are ADR 0028 decision 5's.
+    // The work experience, education and languages come with CVB-13; the toolbar and the print padding are ADR 0028 decision 5's.
     <div className="text-cv-text print:px-cv-page print:py-cv-page-y [print-color-adjust:exact] print:[box-decoration-break:clone]">
       <div className="flex justify-end">
         <CvPrintButton text={text} />
       </div>
+      <CvBHeader cv={cv} profile={profile} />
+      <SummarySection cv={cv} text={text} />
+      <FeaturedProjectSection cv={cv} text={text} />
+      <SkillsSection cv={cv} text={text} />
     </div>
   );
 }
