@@ -115,7 +115,9 @@ function TokenFormBody({
       name: editing?.name ?? '',
       expiresOn: localDateOf(editing?.expiresAt ?? null),
     },
-    mode: 'onTouched',
+    // Not on blur: an error shown on blur moves the Create button before the
+    // click lands, and the click is lost.
+    mode: 'onSubmit',
   });
 
   const slugs = (contentTypes.data ?? []).map((type) => type.slug);

@@ -244,6 +244,40 @@ describe('ApiTokensPage', () => {
     expect(await screen.findByText(copy.apiTokens.forbidden)).toBeInTheDocument();
   });
 
+  it('shows no error while the name is only left empty; the first submit shows the name and permission errors together', async () => {
+    // A blur error would shift the Create button before the click lands, so
+    // the click would be lost and the permission message never shown.
+    const { api } = await open(TEST_USER, {
+      [`GET ${API_TOKENS.LIST}`]: () => ({ status: 200, data: listBody([]) }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: copy.apiTokens.create }));
+    const dialog = await screen.findByRole('dialog', { name: copy.tokenForm.createTitle });
+    const nameInput = within(dialog).getByLabelText(new RegExp(copy.tokenForm.nameLabel));
+
+    await user.click(nameInput);
+    await user.tab();
+    expect(
+      within(dialog).queryByText(copy.tokenForm.validation.nameRequired),
+    ).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: copy.tokenForm.submitCreate }));
+    expect(
+      await within(dialog).findByText(copy.tokenForm.validation.nameRequired),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(copy.tokenForm.validation.scopeRequired)).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Read article' }));
+    expect(
+      within(dialog).queryByText(copy.tokenForm.validation.scopeRequired),
+    ).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: copy.tokenForm.submitCreate }));
+    expect(
+      await within(dialog).findByText(copy.tokenForm.validation.nameRequired),
+    ).toBeInTheDocument();
+    expect(api.callsTo(`POST ${API_TOKENS.LIST}`)).toHaveLength(0);
+  });
+
   it('creates a token: validates, shows the raw token once, copies it, then never again', async () => {
     let created = false;
     const { api } = await open(TEST_USER, {
