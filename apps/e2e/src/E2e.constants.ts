@@ -70,6 +70,12 @@ export const PAGE_CV_A_SLUG = 'page-cv-a';
 /** Display name of page-cv-a; screens show it, never the slug. */
 export const PAGE_CV_A_NAME = 'Page CV (Type A)';
 
+/** Owner-only CV-B collection of the smoke and dev stacks. */
+export const PAGE_CV_B_SLUG = 'page-cv-b';
+
+/** Display name of page-cv-b; screens show it, never the slug. */
+export const PAGE_CV_B_NAME = 'Page CV (Type B)';
+
 /** Display names of the content types of the smoke and dev stacks (the repo schemas), by slug. */
 export const CONTENT_TYPE_NAMES = {
   'common-text': 'Common Text',
@@ -79,6 +85,7 @@ export const CONTENT_TYPE_NAMES = {
   'module-not-found': 'Not Found Page',
   'module-status': 'Module Status',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,
+  [PAGE_CV_B_SLUG]: PAGE_CV_B_NAME,
   profile: 'Profile',
 } as const;
 

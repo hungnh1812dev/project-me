@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { ADMIN_COPY } from '../src/Apps.contract';
-import { CONTENT_TYPE_NAMES, PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import { CONTENT_TYPE_NAMES, PAGE_CV_A_SLUG, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { expectSignedIn, submitLogin } from '../src/Session.fixture';
 
@@ -32,6 +32,7 @@ const EXPECTED_OWNER_NAV = [
   CONTENT_TYPE_NAMES['module-status'],
   CONTENT_TYPE_NAMES.profile,
   CONTENT_TYPE_NAMES[PAGE_CV_A_SLUG],
+  CONTENT_TYPE_NAMES[PAGE_CV_B_SLUG],
   nav.media,
   ADMIN_COPY.access.nav.backups,
   ADMIN_COPY.schemaBuilder.title,

@@ -5,6 +5,8 @@ import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contrac
 import { CONTENT_TYPE_NAMES, PAGE_CV_A_NAME, PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 
+const CREATED_STATUS = 201;
+
 const copy = ADMIN_COPY.content;
 const CONTENT_TYPES_PATH = '/content-types';
 const LONG_NAME = 'Curriculum Vitae Page With A Very Long Display Name 60 Chars';
@@ -24,36 +26,51 @@ test.describe(
       request,
     }) => {
       await page.setViewportSize(DESKTOP);
-      await signInAsOwner(page);
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
-      await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_NAME })).toBeVisible();
-      await expect(page.getByRole('table', { name: `${PAGE_CV_A_NAME} documents` })).toBeAttached();
-      await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_SLUG })).toHaveCount(0);
-
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
-      await expect(
-        page.getByRole('heading', { level: 1, name: copy.newTitle(PAGE_CV_A_NAME) }),
-      ).toBeVisible();
-
       const token = await ownerApiToken(request);
-      const documents = await request.get(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      // Own document: another spec may have emptied the list.
+      const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
         headers: bearer(token),
+        data: { values: { name: 'qc display names', position: 'qc' } },
       });
-      const first = ((await documents.json()) as { data?: { id: string }[] }).data?.[0];
-      if (first !== undefined) {
-        await page.goto(`/content/${PAGE_CV_A_SLUG}/${first.id}`);
+      expect(created.status()).toBe(CREATED_STATUS);
+      const createdId = ((await created.json()) as { documentId: string }).documentId;
+      try {
+        await signInAsOwner(page);
+        await page.goto(contentListPath(PAGE_CV_A_SLUG));
+        await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_NAME })).toBeVisible();
         await expect(
-          page.getByRole('heading', { level: 1, name: copy.editTitle(PAGE_CV_A_NAME) }),
-        ).toBeVisible();
-      }
+          page.getByRole('table', { name: `${PAGE_CV_A_NAME} documents` }),
+        ).toBeAttached();
+        await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_SLUG })).toHaveCount(0);
 
-      await page.goto(contentListPath('header'));
-      await expect(
-        page.getByRole('heading', {
-          level: 1,
-          name: new RegExp(`^(New|Edit) ${CONTENT_TYPE_NAMES.header}$`),
-        }),
-      ).toBeVisible();
+        await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+        await expect(
+          page.getByRole('heading', { level: 1, name: copy.newTitle(PAGE_CV_A_NAME) }),
+        ).toBeVisible();
+
+        const documents = await request.get(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+          headers: bearer(token),
+        });
+        const first = ((await documents.json()) as { data?: { id: string }[] }).data?.[0];
+        if (first !== undefined) {
+          await page.goto(`/content/${PAGE_CV_A_SLUG}/${first.id}`);
+          await expect(
+            page.getByRole('heading', { level: 1, name: copy.editTitle(PAGE_CV_A_NAME) }),
+          ).toBeVisible();
+        }
+
+        await page.goto(contentListPath('header'));
+        await expect(
+          page.getByRole('heading', {
+            level: 1,
+            name: new RegExp(`^(New|Edit) ${CONTENT_TYPE_NAMES.header}$`),
+          }),
+        ).toBeVisible();
+      } finally {
+        await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, createdId)), {
+          headers: bearer(token),
+        });
+      }
     });
 
     test('a slow content type shows a skeleton, never the slug', async ({ page }) => {

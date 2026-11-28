@@ -11,6 +11,7 @@ const SEED_PICK_NAME = /^Select seed-image.*\.png$/;
 const SEED_FILE_PATTERN = /seed-image.*\.png/;
 const SURFACE_RADIUS_PX = '16px';
 const TRANSPARENT = /rgba\(0, 0, 0, 0\)|transparent/;
+const MAX_CLEANUP_ROUNDS = 50;
 const media = ADMIN_COPY.media;
 const bulk = ADMIN_COPY.content.bulk;
 /** A 1x1 PNG. */
@@ -158,16 +159,24 @@ test.describe.serial(
     });
 
     test('cleanup: the conflict document is deleted so the collection stays empty', async () => {
+      const emptyState = page.getByText('No documents yet');
       await page.goto(`/content/${PAGE_CV_A_SLUG}`);
-      await page.getByRole('checkbox', { name: /^Select all documents/ }).check();
-      const rows = await page.getByRole('row').count();
-      const count = rows - 1;
-      await page.getByRole('button', { name: bulk.delete(count) }).click();
-      await page
-        .getByRole('dialog')
-        .getByRole('button', { name: bulk.deleteDialog.confirm(count) })
-        .click();
-      await expect(page.getByText('No documents yet')).toBeVisible();
+      // The list is paged: delete one page at a time until the empty state shows.
+      for (let round = 0; round < MAX_CLEANUP_ROUNDS; round += 1) {
+        const selectAll = page.getByRole('checkbox', { name: /^Select all documents/ });
+        await expect(selectAll.or(emptyState)).toBeVisible();
+        if (await emptyState.isVisible()) break;
+        await selectAll.check();
+        const count = (await page.getByRole('row').count()) - 1;
+        await page.getByRole('button', { name: bulk.delete(count) }).click();
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: bulk.deleteDialog.confirm(count) })
+          .click();
+        await expect(page.getByRole('dialog')).toBeHidden();
+        await page.goto(`/content/${PAGE_CV_A_SLUG}`);
+      }
+      await expect(emptyState).toBeVisible();
     });
 
     test('no console error in the walk', () => {
