@@ -58,13 +58,20 @@ export const OWNER_ONLY_DEFINITION = {
   fields: [{ name: 'title', type: 'string' }],
 } as const;
 
-/** `testCatalog()` plus the owner-only type. */
+/** The other owner-only types (PS-10), declared like `OWNER_ONLY_DEFINITION`. */
+export const OTHER_OWNER_ONLY_DEFINITIONS = ['page-cv-a', 'profile'].map((slug) => ({
+  ...OWNER_ONLY_DEFINITION,
+  slug,
+}));
+
+/** `testCatalog()` plus the owner-only types. */
 export function ownerOnlyTestCatalog(): SubjectCatalog {
   return new SubjectCatalog(
     ContentTypeRegistry.fromDefinitions([
       ARTICLE_DEFINITION,
       NOTE_DEFINITION,
       OWNER_ONLY_DEFINITION,
+      ...OTHER_OWNER_ONLY_DEFINITIONS,
     ]),
   );
 }

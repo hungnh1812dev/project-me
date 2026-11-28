@@ -138,7 +138,7 @@ export const ACCOUNT_REFERENCES_HIDDEN_ROLE_SLUGS: readonly SystemRoleSlug[] = [
  * Owner, or a permission row naming the slug, reaches them. A later
  * owner-only type is one more entry here.
  */
-export const OWNER_ONLY_CONTENT_TYPES: readonly string[] = ['page-cv-b'];
+export const OWNER_ONLY_CONTENT_TYPES: readonly string[] = ['page-cv-a', 'page-cv-b', 'profile'];
 
 /** False for an owner-only type: a `*` row or scope entry then grants nothing on it. */
 export function isCoveredByWildcard(subject: string): boolean {

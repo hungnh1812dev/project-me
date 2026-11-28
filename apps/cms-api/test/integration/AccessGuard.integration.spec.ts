@@ -16,6 +16,7 @@ import {
   VersionCache,
 } from '../../src/modules/access/application/VersionCache.service';
 import type { PermissionGrant } from '../../src/modules/access/domain/ActorContext.entity';
+import { OWNER_ONLY_CONTENT_TYPES } from '../../src/modules/access/domain/SystemRoles.entity';
 import { PermissionGuard, RequirePermission } from '../../src/modules/access/http/Permission.guard';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
@@ -25,6 +26,7 @@ import { IdentityModule } from '../../src/modules/identity/Identity.module';
 import {
   ARTICLE_DEFINITION,
   grant,
+  OTHER_OWNER_ONLY_DEFINITIONS,
   OWNER_ONLY_DEFINITION,
   seedRolePermissions,
   seedSystemRoles,
@@ -94,6 +96,7 @@ describe('revocation versions + permission guard (T15, §12-11; Postgres 17 via 
     const registry = ContentTypeRegistry.fromDefinitions([
       ARTICLE_DEFINITION,
       OWNER_ONLY_DEFINITION,
+      ...OTHER_OWNER_ONLY_DEFINITIONS,
     ]);
     app = await createTestApp(
       devEnv({
@@ -199,18 +202,17 @@ describe('revocation versions + permission guard (T15, §12-11; Postgres 17 via 
 
   it('the * rows of the editor never cover an owner-only type; a row naming it does', async () => {
     const { token } = await editorToken();
-    const put = () =>
-      http().put(`${PROBE}/documents/${OWNER_ONLY_DEFINITION.slug}`).set(bearer(token));
-    const res = await put();
-    expect(res.status).toBe(403);
-    expect(errorCodeOf(res)).toBe(ERROR_CODES.FORBIDDEN);
-    await app
-      .get(RolePermissionsService)
-      .replacePermissions(editorRoleId, [
-        ...editorDefaults,
-        grant(OWNER_ONLY_DEFINITION.slug, update),
-      ]);
-    expect((await put()).status).toBe(204);
+    for (const slug of OWNER_ONLY_CONTENT_TYPES) {
+      const put = () => http().put(`${PROBE}/documents/${slug}`).set(bearer(token));
+      const res = await put();
+      expect([slug, res.status]).toEqual([slug, 403]);
+      expect(errorCodeOf(res)).toBe(ERROR_CODES.FORBIDDEN);
+      await app
+        .get(RolePermissionsService)
+        .replacePermissions(editorRoleId, [...editorDefaults, grant(slug, update)]);
+      expect([slug, (await put()).status]).toEqual([slug, 204]);
+      await app.get(RolePermissionsService).replacePermissions(editorRoleId, editorDefaults);
+    }
   });
 
   it('routes without @RequirePermission only need a valid token', async () => {

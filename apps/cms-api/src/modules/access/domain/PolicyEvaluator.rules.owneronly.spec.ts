@@ -19,8 +19,28 @@ const OWNER_ONLY = 'page-cv-b';
 const ROLES_WITH_DEFAULTS: SystemRoleSlug[] = ['guest', 'reviewer', 'editor', 'admin'];
 
 describe('owner-only content types (PS-10, Q-CVS5)', () => {
-  it('lists the first owner-only type', () => {
-    expect(OWNER_ONLY_CONTENT_TYPES).toContain(OWNER_ONLY);
+  it('lists page-cv-a, page-cv-b and profile', () => {
+    expect([...OWNER_ONLY_CONTENT_TYPES].sort()).toEqual(['page-cv-a', 'page-cv-b', 'profile']);
+  });
+
+  it.each(OWNER_ONLY_CONTENT_TYPES)('%s: no default role or wildcard token reads it', (type) => {
+    expect(isCoveredByWildcard(type)).toBe(false);
+    for (const slug of ROLES_WITH_DEFAULTS) {
+      const actor = accountActor(1, systemRole(slug));
+      for (const action of PERMISSION_ACTIONS) {
+        expect(evaluator.can(actor, action, type)).toBe(false);
+      }
+      expect(evaluator.effectivePermissions(actor).some((p) => p.startsWith(`${type}:`))).toBe(
+        false,
+      );
+    }
+    const token = apiTokenActor(3, 1, systemRole('guest'), {
+      permissions: [{ subject: '*', action: PermissionAction.read }],
+    });
+    expect(evaluator.can(token, PermissionAction.read, type)).toBe(false);
+    expect(evaluator.can(accountActor(1, systemRole('owner')), PermissionAction.read, type)).toBe(
+      true,
+    );
   });
 
   it('isCoveredByWildcard is false only for the listed types', () => {
