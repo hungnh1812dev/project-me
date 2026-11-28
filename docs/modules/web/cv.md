@@ -30,7 +30,7 @@ React, `@abyss/form-commons` (`Button`).
 
 ## Where to change what
 
-A new shared CV label: one field in `cv-common-text.json` and one line in `CV_COMMON_TEXT_FIELD` and `CvCommonText`. A new shared sheet part: `CvSheet.tsx` plus one export in `index.ts`. A part only one CV layout uses stays in that view's folder. The owner checks, `useOwnerCvRead`, `CvReadFallback` and `CvSessionReload` join this module in CVB-8 and CVB-9.
+A new shared CV label: one field in `cv-common-text.json` and one line in `CV_COMMON_TEXT_FIELD` and `CvCommonText`. A new shared sheet part: `CvSheet.tsx` plus one export in `index.ts`. A part only one CV layout uses stays in that view's folder. The owner checks, `useOwnerCvRead`, `CvReadFallback` and `CvSessionReload` are here: the owner's BFF read with its states and document title (`useOwnerCvRead.ts`), the busy, not-found and no-CV-live states (`CvReadFallback` in `CvSheet.tsx`), and the reload when the session differs from the render (`CvSessionReload.tsx`, rendered by `app/cv/layout.tsx`).
 
 ## Files
 
@@ -38,17 +38,19 @@ A new shared CV label: one field in `cv-common-text.json` and one line in `CV_CO
 <!-- prettier-ignore-start -->
 
 ```
-cv/ (4 files)
+cv/ (6 files)
 ```
 
-Tests: 3 files (not listed).
+Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
 | `Cv.graphql.ts` | `CvCommonText` and `Profile` types, the label query and the profile selection, `isMaskedField`, `sanitizedOrNull`; client-safe (exports `CvCommonText`, `Profile`, `PROFILE_FIELD` +3) |
 | `Cv.server.ts` | Server-only: the UUID check, the `/cv` robots metadata, the owner check of a render (`isOwnerViewingCv`, the sealed role), the cached label and not-found text load and the BFF owner answer (exports `CV_ROBOTS_METADATA`, `parseCvDocumentId`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`) |
-| `CvSheet.tsx` | Shared sheet parts: richtext block, safe external link, profile photo, print button, contact link targets and text helpers (exports `ContactField`, `contactLinkTargetOf`, `hasText`, `teamSizeText` +5) |
+| `CvSessionReload.tsx` | Client: loads the page again, once per pair of values, when the settled session is not the one the server rendered for, and drops every CV read (exports `CvSessionReload`) |
+| `CvSheet.tsx` | Shared sheet parts: the busy, not-found and no-CV-live states of a read, richtext block, safe external link, profile photo, print button, contact link targets and text helpers (exports `ContactField`, `contactLinkTargetOf`, `hasText`, `teamSizeText` +5) |
 | `index.ts` | The client-safe public interface; re-exports no server file (exports `CV_COMMON_TEXT_QUERY`, `isMaskedField`, `PROFILE_FIELD`, `PROFILE_QUERY` +13) |
+| `useOwnerCvRead.ts` | Client: the owner's BFF read of one CV per account, its four states, the document title and the refresh on an ended session (exports `CV_QUERY_KEY`, `OwnerCvRead`, `useOwnerCvRead`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

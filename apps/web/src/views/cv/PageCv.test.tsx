@@ -9,6 +9,7 @@ import PageCv from './PageCv';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn<() => void>() }),
   notFound: vi.fn<() => never>(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),

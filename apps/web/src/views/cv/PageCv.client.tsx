@@ -1,11 +1,14 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-
-import { clientApi } from '@/apis/client/Api.client';
 import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
-import { CvPrintButton, type CvCommonText } from '@/features/cv';
-import { useWebSession, type WebSession } from '@/features/session';
+import {
+  CvPrintButton,
+  CvReadFallback,
+  hasText,
+  useOwnerCvRead,
+  type CvCommonText,
+} from '@/features/cv';
+import type { NotFoundText } from '@/features/not-found';
 
 import { ContactCard, ProfileAvatar } from './ContactCard';
 import { LanguagesSection, SkillsSection, SummarySection } from './CvSection';
@@ -15,40 +18,26 @@ import type { PageCvData } from './PageCv.graphql';
 import { ProjectsSection } from './ProjectsSection';
 import { ReferencesSection } from './ReferencesSection';
 
-/** Who the data belongs to, so one account's cache entry is never read by another. */
-function actorKeyOf({ status, user }: WebSession): string {
-  return status === 'authenticated' && user !== null ? `account:${user.id}` : 'no-account';
-}
-
-/** The owner's CV through the BFF, sanitized by the server; dropped from memory as soon as nothing shows it. */
-function usePageCvData(documentId: string) {
-  const actor = actorKeyOf(useWebSession());
-  return useQuery({
-    queryKey: ['cv', documentId, actor],
-    queryFn: async () => {
-      const { data } = await clientApi.get<PageCvData>(BFF_ENDPOINTS.CV(documentId));
-      return data;
-    },
-    retry: false,
-    gcTime: 0,
-  });
-}
-
 export interface PageCvClientProps {
   /** The id of the CV on this page, the one the BFF read asks for. */
   documentId: string;
   /** The CV labels; `null` leaves every label out. */
   text: CvCommonText | null;
+  /** The not-found message; `null` shows the last-resort one. */
+  notFoundText: NotFoundText | null;
 }
 
-export function PageCvClient({ documentId, text }: PageCvClientProps) {
-  const { data, isPending, isError } = usePageCvData(documentId);
+const { CV: cvEndpointOf } = BFF_ENDPOINTS;
 
-  if (isPending) {
-    return <output aria-busy="true" className="block" />;
+const titleOf = ({ pageCvA: { name, position } }: PageCvData) =>
+  [name, position].filter(hasText).join(' - ');
+
+export function PageCvClient({ documentId, text, notFoundText }: PageCvClientProps) {
+  const read = useOwnerCvRead<PageCvData>({ endpoint: cvEndpointOf(documentId), titleOf });
+  if (read.state !== 'cv') {
+    return <CvReadFallback state={read.state} text={text} notFoundText={notFoundText} />;
   }
-  // The not-found and no-CV-live states of a failed read come with CVB-9.
-  if (isError) return null;
+  const { data } = read;
   const { pageCvA: cv } = data;
 
   return (

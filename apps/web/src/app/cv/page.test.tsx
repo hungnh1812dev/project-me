@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { render, screen } from '@testing-library/react';
 
 import { CV_ROBOTS_METADATA } from '@/features/cv/Cv.server';
 import PageCvView from '@/views/cv/PageCv';
@@ -19,7 +20,10 @@ vi.mock('@/views/cv/PageCv', () => ({
   },
 }));
 
+vi.mock('@/features/cv', () => ({ CvSessionReload: () => null }));
+
 vi.mock('@/features/cv/Cv.server', () => ({
+  isOwnerViewingCv: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
   CV_ROBOTS_METADATA: {
     robots: { index: false, follow: false, noarchive: true, nosnippet: true },
   },
@@ -44,8 +48,12 @@ describe('/cv route', () => {
 });
 
 describe('/cv layout', () => {
-  it('carries the robots meta tag of every render under /cv and passes the children through', () => {
+  it('carries the robots meta tag of every render under /cv', () => {
     expect(layoutMetadata).toBe(CV_ROBOTS_METADATA);
-    expect(CvLayout({ children: 'child' })).toBe('child');
+  });
+
+  it('renders the session reload next to the children', async () => {
+    render(await CvLayout({ children: <p>child</p> }));
+    expect(screen.getByText('child')).toBeInTheDocument();
   });
 });

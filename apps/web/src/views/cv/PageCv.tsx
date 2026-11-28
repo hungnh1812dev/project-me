@@ -12,6 +12,6 @@ export interface PageCvProps {
 export default async function PageCv({ params }: PageCvProps) {
   const documentId = parseCvDocumentId((await params).documentId);
   if (documentId === null || !(await isOwnerViewingCv())) notFound();
-  const { text } = await loadCvPageText();
-  return <PageCvClient documentId={documentId} text={text} />;
+  const { text, notFoundText } = await loadCvPageText();
+  return <PageCvClient documentId={documentId} text={text} notFoundText={notFoundText} />;
 }

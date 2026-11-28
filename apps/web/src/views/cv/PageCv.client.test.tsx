@@ -5,12 +5,16 @@ import type { AxiosResponse } from 'axios';
 import { clientApi } from '@/apis/client/Api.client';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
+import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import { useWebSession } from '@/features/session';
 import type { AuthApi } from '@/features/session/Auth.api';
-import { fakeApi, TEST_USER, Wrapper } from '@/features/session/Session.fixture';
+import { bffError, fakeApi, TEST_USER, Wrapper } from '@/features/session/Session.fixture';
 
 import { PageCvClient, type PageCvClientProps } from './PageCv.client';
 import type { PageCvA, PageCvData } from './PageCv.graphql';
+
+const refresh = vi.fn<() => void>();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
 const TEXT = PAGE_CV_MOCK.cvCommonText;
 const DOCUMENT_ID = '3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34';
@@ -44,14 +48,17 @@ function SignOutButton() {
   return <button onClick={() => void signOut()}>sign out</button>;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  refresh.mockClear();
+});
 
 describe('PageCvClient', () => {
   it('reads the CV through the BFF and renders it', async () => {
     const get = answerWith(SERVER_DATA);
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
       </Wrapper>,
     );
 
@@ -66,7 +73,7 @@ describe('PageCvClient', () => {
     answerWith({ pageCvA: cvOf(null), profile: null });
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
       </Wrapper>,
     );
     expect(await screen.findByText('Platform engineer')).toBeInTheDocument();
@@ -96,7 +103,7 @@ describe('PageCvClient', () => {
     });
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
       </Wrapper>,
     );
     expect(
@@ -116,7 +123,7 @@ describe('PageCvClient', () => {
     });
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} text={null} />
+        <PageCvClient documentId={DOCUMENT_ID} text={null} notFoundText={null} />
       </Wrapper>,
     );
     expect(await screen.findByText('Hi there')).toBeInTheDocument();
@@ -128,7 +135,7 @@ describe('PageCvClient', () => {
     vi.spyOn(clientApi, 'get').mockReturnValue(new Promise(() => undefined));
     render(
       <Wrapper api={signedInApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
       </Wrapper>,
     );
     const output = await screen.findByRole('status');
@@ -136,17 +143,85 @@ describe('PageCvClient', () => {
     expect(output).toBeEmptyDOMElement();
   });
 
-  it('shows nothing, no CV data and no alert, when the read fails', async () => {
-    const get = vi.spyOn(clientApi, 'get').mockRejectedValue(new Error('404'));
+  it('shows the not-found message inside the page on BFF_NOT_FOUND', async () => {
+    vi.spyOn(clientApi, 'get').mockRejectedValue(bffError(404, { errorCode: 'BFF_NOT_FOUND' }));
     const { container } = render(
       <Wrapper api={signedInApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
+        <PageCvClient
+          documentId={DOCUMENT_ID}
+          text={TEXT}
+          notFoundText={{ title: 'Nothing here', description: 'Ask the owner for a new link.' }}
+        />
       </Wrapper>,
     );
-    await waitFor(() => expect(get).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    expect(await screen.findByRole('heading', { name: 'Nothing here' })).toBeInTheDocument();
+    expect(screen.getByText('Ask the owner for a new link.')).toBeInTheDocument();
     expect(container.querySelector('article')).toBeNull();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the last-resort not-found message when its text did not load', async () => {
+    vi.spyOn(clientApi, 'get').mockRejectedValue(bffError(404, { errorCode: 'BFF_NOT_FOUND' }));
+    render(
+      <Wrapper api={signedInApi()}>
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
+      </Wrapper>,
+    );
+    expect(
+      await screen.findByRole('heading', { name: LAST_RESORT_TEXT.notFoundTitle }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the no-CV-live text on any other failure, with no CV data', async () => {
+    vi.spyOn(clientApi, 'get').mockRejectedValue(
+      bffError(502, { errorCode: 'BFF_UPSTREAM_FAILED' }),
+    );
+    const { container } = render(
+      <Wrapper api={signedInApi()}>
+        <PageCvClient
+          documentId={DOCUMENT_ID}
+          text={{ ...TEXT, noCvText: '<p>Back soon</p>' }}
+          notFoundText={null}
+        />
+      </Wrapper>,
+    );
+    expect(await screen.findByText('Back soon')).toBeInTheDocument();
+    expect(container.querySelector('article')).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('shows the last-resort no-CV-live text when the labels did not load', async () => {
+    vi.spyOn(clientApi, 'get').mockRejectedValue(new Error('boom'));
+    render(
+      <Wrapper api={signedInApi()}>
+        <PageCvClient documentId={DOCUMENT_ID} text={null} notFoundText={null} />
+      </Wrapper>,
+    );
+    expect(await screen.findByText(LAST_RESORT_TEXT.noCvLive)).toBeInTheDocument();
+  });
+
+  it('keeps loading and asks for a new render when the session ended', async () => {
+    const get = vi
+      .spyOn(clientApi, 'get')
+      .mockRejectedValue(bffError(401, { errorCode: 'BFF_SESSION_REQUIRED' }));
+    render(
+      <Wrapper api={signedInApi()}>
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(get).toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('sets the document title to name - position once the CV has loaded', async () => {
+    answerWith(SERVER_DATA);
+    render(
+      <Wrapper api={fakeApi()}>
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
+      </Wrapper>,
+    );
+    await screen.findByRole('heading', { name: 'Mai Server' });
+    expect(document.title).toBe('Mai Server - Platform engineer');
   });
 
   it('drops the CV from the screen after sign-out', async () => {
@@ -154,11 +229,13 @@ describe('PageCvClient', () => {
     render(
       <Wrapper api={signedInApi()}>
         <SignOutButton />
-        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
       </Wrapper>,
     );
     await screen.findByRole('heading', { name: 'Mai Server' });
-    vi.spyOn(clientApi, 'get').mockRejectedValue(new Error('401'));
+    vi.spyOn(clientApi, 'get').mockRejectedValue(
+      bffError(401, { errorCode: 'BFF_SESSION_REQUIRED' }),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'sign out' }));
 
@@ -174,7 +251,7 @@ describe('PageCvClient', () => {
     });
     const { container } = render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} text={null} />
+        <PageCvClient documentId={DOCUMENT_ID} text={null} notFoundText={null} />
       </Wrapper>,
     );
     expect(await screen.findByRole('heading', { name: 'Mai Server' })).toBeInTheDocument();
@@ -186,7 +263,7 @@ describe('PageCvClient', () => {
       answerWith(SERVER_DATA);
       return render(
         <Wrapper api={fakeApi()}>
-          <PageCvClient documentId={DOCUMENT_ID} text={text} />
+          <PageCvClient documentId={DOCUMENT_ID} text={text} notFoundText={null} />
         </Wrapper>,
       );
     };
@@ -219,7 +296,7 @@ describe('PageCvClient', () => {
       vi.spyOn(clientApi, 'get').mockReturnValue(new Promise(() => undefined));
       render(
         <Wrapper api={signedInApi()}>
-          <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
+          <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
         </Wrapper>,
       );
       await screen.findByRole('status');

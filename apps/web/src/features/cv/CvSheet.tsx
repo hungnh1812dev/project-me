@@ -3,9 +3,16 @@
 import type { ReactNode } from 'react';
 import { Button } from '@abyss/form-commons';
 
+import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import {
+  LAST_RESORT_NOT_FOUND_TEXT,
+  NotFoundMessage,
+  type NotFoundText,
+} from '@/features/not-found';
 import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
 
 import type { CvCommonText, Profile } from './Cv.graphql';
+import type { OwnerCvRead } from './useOwnerCvRead';
 
 const LINK_CLASS = 'text-cv-ink underline-offset-4 hover:underline print:no-underline';
 const RICHTEXT_CLASS =
@@ -98,5 +105,26 @@ export function CvPrintButton({
     >
       {label}
     </Button>
+  );
+}
+
+/** What the page shows while the owner's read has no CV: busy, the not-found message or the no-CV-live text (PS-2). */
+export function CvReadFallback({
+  state,
+  text,
+  notFoundText,
+}: {
+  state: Exclude<OwnerCvRead<unknown>['state'], 'cv'>;
+  text: CvCommonText | null;
+  notFoundText: NotFoundText | null;
+}) {
+  if (state === 'loading') return <output aria-busy="true" className="block" />;
+  if (state === 'not-found') {
+    return <NotFoundMessage text={notFoundText ?? LAST_RESORT_NOT_FOUND_TEXT} />;
+  }
+  return hasText(text?.noCvText) ? (
+    <Richtext html={text.noCvText} />
+  ) : (
+    <p>{LAST_RESORT_TEXT.noCvLive}</p>
   );
 }

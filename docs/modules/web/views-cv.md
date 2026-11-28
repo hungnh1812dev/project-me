@@ -34,7 +34,7 @@ React, TanStack Query.
 
 ## Where to change what
 
-A field or label (the print button label is `cv-common-text.print`): `PageCv.graphql.ts` (selection and types) and `apis/server/graphql/mocks/PageCv.mock.ts` (seed data and test fixture, not a mock key); a label shared with CV-B: `features/cv/Cv.graphql.ts`; a new section: a `<Name>Section.tsx` file plus one line in `PageCv.client.tsx`; contact items and the avatar: `ContactCard.tsx`; colours and paper size: `assets/styles/app.css`; who sees which data: `usePageCvData` in `PageCv.client.tsx`; what the page renders for whom: `PageCv.tsx`; what the BFF reads: `PageCv.data.ts`.
+A field or label (the print button label is `cv-common-text.print`): `PageCv.graphql.ts` (selection and types) and `apis/server/graphql/mocks/PageCv.mock.ts` (seed data and test fixture, not a mock key); a label shared with CV-B: `features/cv/Cv.graphql.ts`; a new section: a `<Name>Section.tsx` file plus one line in `PageCv.client.tsx`; contact items and the avatar: `ContactCard.tsx`; colours and paper size: `assets/styles/app.css`; how the CV is read, its title and its not-found and no-CV-live states: `useOwnerCvRead` and `CvReadFallback` in `features/cv` (called from `PageCv.client.tsx`); what the page renders for whom: `PageCv.tsx`; what the BFF reads: `PageCv.data.ts`.
 
 ## Files
 
@@ -53,7 +53,7 @@ Tests: 10 files (not listed).
 | `CvSection.tsx` | CV-A section frame, masked placeholder and context, tech stack, summary, skills and languages sections (exports `MUTED_CLASS`, `MaskedTextContext`, `MaskedPlaceholder`, `ExternalLink` +8) |
 | `EducationsSection.tsx` | The education section (the single education component of the CV) (exports `EducationsSection`) |
 | `ExperiencesSection.tsx` | Experiences with their roles; the company masks by `experiences.company` (exports `ExperiencesSection`) |
-| `PageCv.client.tsx` | The client view: the owner's read through the BFF per account and the page layout (the print button is the shared `CvPrintButton`) (exports `PageCvClient`) |
+| `PageCv.client.tsx` | The client view: the CV layout over the owner's read (`useOwnerCvRead`) with its fallback states (the print button is the shared `CvPrintButton`) (exports `PageCvClient`) |
 | `PageCv.data.ts` | Server-only: `loadPageCvForOwner` (the owner's `PageCvVisitor` read, sanitized) and `answerCvRead` for the BFF route (exports `loadPageCvForOwner`, `answerCvRead`) |
 | `PageCv.graphql.ts` | Query string of `PageCvVisitor`, result types (`PageCvData` holds one `pageCvA`), `sanitizeCvRichtext`; client-safe (exports `PageCvSkill`, `PageCvRole`, `PageCvExperience`, `PageCvProject` +12) |
 | `PageCv.tsx` | The page: `notFound()` for a malformed id or a non-owner session, else the owner's shell with the labels (exports `PageCv`, `PageCvProps`) |
