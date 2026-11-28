@@ -5,6 +5,8 @@ import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 
 import {
   CvBSection,
+  EducationsSection,
+  LanguagesSection,
   LinkLine,
   SkillsSection,
   SummarySection,
@@ -101,6 +103,33 @@ describe('LinkLine', () => {
 
   it('is left out with no value', () => {
     const { container } = render(<LinkLine label="Live link" href={null} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('EducationsSection', () => {
+  it('lists the institution with its degree and period as text', () => {
+    render(<EducationsSection cv={cvOf()} text={TEXT} />);
+    const item = screen.getByRole('listitem');
+    expect(item).toHaveTextContent('Example University of Science');
+    expect(item).toHaveTextContent('Bachelor - Information Technology | 09/2012 - 06/2016');
+    expect(screen.getByRole('heading', { level: 2, name: TEXT.educations ?? '' })).toBeVisible();
+  });
+
+  it('is left out when empty', () => {
+    const { container } = render(<EducationsSection cv={cvOf({ educations: [] })} text={TEXT} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('LanguagesSection', () => {
+  it('lists each language with its level', () => {
+    render(<LanguagesSection cv={cvOf()} text={TEXT} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('English - Intermediate');
+  });
+
+  it('is left out when empty', () => {
+    const { container } = render(<LanguagesSection cv={cvOf({ languages: null })} text={TEXT} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

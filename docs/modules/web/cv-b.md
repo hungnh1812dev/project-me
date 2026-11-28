@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/cv-b
 app: web
-summary: The CV-B page (HR and ATS layout) of the signed-in owner; its GraphQL operation, owner-only server render and BFF read, and the client page (states, title, print button, header, summary, featured project, skills).
+summary: The CV-B page (HR and ATS layout) of the signed-in owner; its GraphQL operation, owner-only server render and BFF read, and the client page (states, title, print button, header, summary, featured project, skills, work experience, education, languages).
 ---
 
 # Cv b (web)
@@ -28,6 +28,10 @@ None.
 
 `app/cv/b/[documentId]/page.tsx` renders `PageCvB`; `app/cv/b/page.tsx` is not-found; `app/api/v1/cv/b/[documentId]/route.ts` binds `answerCvBRead` (`GET`, bucket `read`); `BFF_ENDPOINTS.CV_B`; `PAGE_CV_B_VISITOR_QUERY` and the `PageCvB*` types of `PageCvB.graphql.ts`.
 
+## Print
+
+Print classes sit on the existing zero-margin A4 `@page` (ADR 0028 decision 5): the client root takes `print:px-cv-page print:py-cv-page-y` and exact colours; `CvPrintButton` is `print:hidden`; roles, projects, the featured project and list items take `break-inside-avoid`, headings `break-after-avoid`; links print their full address as text (the `ExternalLink` text is the address). Text is `text-sm` or larger (over 9 pt).
+
 ## Where to change what
 
 A new CV-B field: `content/schema.graphql`, then the types, the operation here and `apis/server/graphql/mocks/PageCvB.mock.ts` (the contract test checks all three). The profile selection moves to `features/cv` at CVB-7.
@@ -38,20 +42,21 @@ A new CV-B field: `content/schema.graphql`, then the types, the operation here a
 <!-- prettier-ignore-start -->
 
 ```
-cv-b/ (7 files)
+cv-b/ (8 files)
 ```
 
-Tests: 7 files (not listed).
+Tests: 8 files (not listed).
 
 | File | Description |
 |---|---|
 | `CvBHeader.tsx` | The CV header: photo (when `showAvatar` and the profile has one, alt = name), the `h1` name, headline and the plain-text contact line |
-| `CvBSection.tsx` | Section frame (`h2`), technologies and link lines, the http(s) check, the Summary and Skills sections |
+| `CvBSection.tsx` | Section frame (`h2`), technologies and link lines, the http(s) check, the Summary, Skills, Education and Languages sections |
 | `FeaturedProjectSection.tsx` | The featured project: one tinted `article` with an `h3`, context line, summary, impact, technologies and links |
 | `PageCvB.client.tsx` | Client shell: reads the CV-B through the BFF, sets the title `name - headline`, shows the fallback states the print toolbar, and the header and sections in PS-9 order |
 | `PageCvB.data.ts` | Server only: the owner's token read of the CV-B and profile (sanitized) and the BFF answer `answerCvBRead` |
 | `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV-B and profile selections), its result types, `sanitizeCvBRichtext` and `skillLinesOf` |
 | `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels |
+| `WorkExperienceSection.tsx` | Work experience: one `article` per role (`h3` line: job title, company, location, period), its achievements, then its projects (`article` with `h3`, summary, team size, contributions, technologies) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

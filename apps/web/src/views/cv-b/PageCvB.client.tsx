@@ -11,9 +11,10 @@ import {
 import type { NotFoundText } from '@/features/not-found';
 
 import { CvBHeader } from './CvBHeader';
-import { SkillsSection, SummarySection } from './CvBSection';
+import { EducationsSection, LanguagesSection, SkillsSection, SummarySection } from './CvBSection';
 import { FeaturedProjectSection } from './FeaturedProjectSection';
 import type { PageCvBData } from './PageCvB.graphql';
+import { WorkExperienceSection } from './WorkExperienceSection';
 
 export interface PageCvBClientProps {
   /** The id of the CV-B on this page, the one the BFF read asks for. */
@@ -37,7 +38,7 @@ export function PageCvBClient({ documentId, text, notFoundText }: PageCvBClientP
 
   const { pageCvB: cv, profile } = read.data;
   return (
-    // The work experience, education and languages come with CVB-13; the toolbar and the print padding are ADR 0028 decision 5's.
+    // The toolbar and the print padding are ADR 0028 decision 5's.
     <div className="text-cv-text print:px-cv-page print:py-cv-page-y [print-color-adjust:exact] print:[box-decoration-break:clone]">
       <div className="flex justify-end">
         <CvPrintButton text={text} />
@@ -46,6 +47,9 @@ export function PageCvBClient({ documentId, text, notFoundText }: PageCvBClientP
       <SummarySection cv={cv} text={text} />
       <FeaturedProjectSection cv={cv} text={text} />
       <SkillsSection cv={cv} text={text} />
+      <WorkExperienceSection cv={cv} text={text} />
+      <EducationsSection cv={cv} text={text} />
+      <LanguagesSection cv={cv} text={text} />
     </div>
   );
 }

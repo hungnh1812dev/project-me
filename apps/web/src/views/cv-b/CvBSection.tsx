@@ -107,3 +107,45 @@ export function SkillsSection({ cv, text }: SectionProps) {
     </CvBSection>
   );
 }
+
+export function EducationsSection({ cv, text }: SectionProps) {
+  const educations = (cv.educations ?? [])
+    .map((education) => ({
+      institution: education.institution,
+      details: [education.degree, education.period].filter(hasText).join(CONTACT_SEPARATOR),
+    }))
+    .filter(({ institution, details }) => hasText(institution) || details !== '');
+  if (educations.length === 0) return null;
+  return (
+    <CvBSection title={text?.educations}>
+      <ul className="space-y-3">
+        {educations.map(({ institution, details }, index) => (
+          <li key={index} className={KEEP_TOGETHER_CLASS}>
+            {hasText(institution) ? (
+              <p className="text-cv-ink text-sm font-semibold">{institution}</p>
+            ) : null}
+            {details === '' ? null : <p className="text-cv-muted text-sm">{details}</p>}
+          </li>
+        ))}
+      </ul>
+    </CvBSection>
+  );
+}
+
+export function LanguagesSection({ cv, text }: SectionProps) {
+  const languages = (cv.languages ?? [])
+    .map(({ language, level }) => [language, level].filter(hasText).join(' - '))
+    .filter((line) => line !== '');
+  if (languages.length === 0) return null;
+  return (
+    <CvBSection title={text?.languages}>
+      <ul className="space-y-1">
+        {languages.map((line, index) => (
+          <li key={index} className={`text-cv-text text-sm ${KEEP_TOGETHER_CLASS}`}>
+            {line}
+          </li>
+        ))}
+      </ul>
+    </CvBSection>
+  );
+}

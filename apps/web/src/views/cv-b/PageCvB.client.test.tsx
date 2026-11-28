@@ -42,6 +42,21 @@ afterEach(() => {
 });
 
 describe('PageCvBClient', () => {
+  it('shows work experience, education and languages after the skills, with the print padding', async () => {
+    answerWith(DATA);
+    const { container } = renderPage();
+    const headings = (await screen.findAllByRole('heading', { level: 2 })).map(
+      (heading) => heading.textContent,
+    );
+    expect(headings.slice(-4)).toEqual([
+      TEXT.skills,
+      TEXT.experiences,
+      TEXT.educations,
+      TEXT.languages,
+    ]);
+    expect(container.firstElementChild).toHaveClass('print:px-cv-page', 'print:py-cv-page-y');
+  });
+
   it('reads the CV-B through its own BFF endpoint', async () => {
     const get = answerWith(DATA);
     renderPage();
