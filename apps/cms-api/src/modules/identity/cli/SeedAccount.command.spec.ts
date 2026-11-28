@@ -45,12 +45,13 @@ describe('parseSeedArgs', () => {
     });
   });
 
-  it.each([OWNER_ROLE_SLUG, REVIEWER_ROLE_SLUG, 'editor', 'custom-role', ''])(
-    'refuses role %j',
-    (role) => {
-      expect(() => parseSeedArgs([...BASE_ARGS, '--role', role])).toThrow(SeedAccountError);
-    },
-  );
+  it('accepts the editor role', () => {
+    expect(() => parseSeedArgs([...BASE_ARGS, '--role', 'editor'])).not.toThrow();
+  });
+
+  it.each([OWNER_ROLE_SLUG, REVIEWER_ROLE_SLUG, 'custom-role', ''])('refuses role %j', (role) => {
+    expect(() => parseSeedArgs([...BASE_ARGS, '--role', role])).toThrow(SeedAccountError);
+  });
 
   it.each([
     ['no email', ['--role', 'guest', '--password-stdin']],

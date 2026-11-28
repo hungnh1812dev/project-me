@@ -67,6 +67,7 @@ export const DOMAIN_CROSS_MODULE_HELPERS: readonly string[] = [
   'RECORD_SYSTEM_FIELDS',
   // identity: role slugs and the audit vocabulary its rules name
   'ADMIN_ROLE_SLUG',
+  'EDITOR_ROLE_SLUG',
   'GUEST_ROLE_SLUG',
   'LOGIN_FAILURE_REASONS',
   // identity: the session lifetime the reviewer session row ends with

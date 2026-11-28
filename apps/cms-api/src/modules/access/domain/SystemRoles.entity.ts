@@ -108,6 +108,8 @@ export const OWNER_ROLE_SLUG = 'owner' satisfies SystemRoleSlug;
 
 export const ADMIN_ROLE_SLUG = 'admin' satisfies SystemRoleSlug;
 
+export const EDITOR_ROLE_SLUG = 'editor' satisfies SystemRoleSlug;
+
 export const GUEST_ROLE_SLUG = 'guest' satisfies SystemRoleSlug;
 
 /** The role of ephemeral reviewer accounts (D2). */

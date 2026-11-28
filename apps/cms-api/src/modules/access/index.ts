@@ -46,6 +46,7 @@ export {
 } from './domain/RecordSerializer.rules';
 export {
   ADMIN_ROLE_SLUG,
+  EDITOR_ROLE_SLUG,
   GUEST_ROLE_SLUG,
   OWNER_ROLE_SLUG,
   REVIEWER_ROLE_SLUG,
