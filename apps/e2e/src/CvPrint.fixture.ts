@@ -37,6 +37,7 @@ export const commonTextValues = (): Record<string, string> => ({
   webLink: 'Live',
   projectLink: 'Repository',
   print: CV_PRINT_LABEL,
+  featuredProject: CV_B_FEATURED_LABEL,
   noCvText: '<p>No CV is live yet.</p>',
 });
 
@@ -103,5 +104,97 @@ export const cvPayload = (
       { values: { name: 'Reference One', role: 'Engineering Manager', phone: '+84 900 000 001' } },
       { values: { name: 'Reference Two', role: 'Tech Lead', phone: '+84 900 000 002' } },
     ],
+  },
+});
+
+export const CV_B_FEATURED_LABEL = 'Featured project';
+
+export const CV_B_LIVE_LINK = 'https://example.com/cv-b-live-project';
+
+export const CV_B_SKILL_LINES = [
+  'Core skills: React (4 years), TypeScript (3 years)',
+  'Soft skills: Ownership, Code review',
+];
+
+/** A CV-B with one featured project, two skill groups, one role with two projects, one education and one language. */
+export const cvBPayload = (
+  name: string,
+  headline: string,
+  secretCompany: string,
+): { values: Record<string, unknown>; components: Record<string, unknown> } => ({
+  values: {
+    name,
+    headline,
+    showAvatar: false,
+    summary: '<p>Frontend developer with <strong>7 years</strong> of experience.</p>',
+  },
+  components: {
+    featuredProject: {
+      values: {
+        name: 'Featured Harbor Site',
+        context: 'Featured Studio',
+        role: 'Lead Developer',
+        period: '03/2025 - 12/2025',
+        teamSize: 3,
+        summary: 'A yearly wrap-up site for every player.',
+        impact: '<ul><li>Served <strong>2M users</strong> with server rendering.</li></ul>',
+        techStack: ['React', 'Next.js'],
+        liveLink: CV_B_LIVE_LINK,
+      },
+    },
+    skills: [
+      { values: { name: 'React', skillGroup: 'Core skills', experience: '4 years' } },
+      { values: { name: 'TypeScript', skillGroup: 'Core skills', experience: '3 years' } },
+      { values: { name: 'Ownership', skillGroup: 'Soft skills' } },
+      { values: { name: 'Code review', skillGroup: 'Soft skills' } },
+    ],
+    experiences: [
+      {
+        values: { company: secretCompany, location: 'Da Nang' },
+        components: {
+          roles: [
+            {
+              values: {
+                jobTitle: 'Senior Developer',
+                period: '05/2023 - Present',
+                achievements: '<ul><li>Mentored five developers.</li></ul>',
+              },
+              components: {
+                projects: [
+                  {
+                    values: {
+                      name: 'Role Project One',
+                      summary: 'The first project of the role.',
+                      teamSize: 4,
+                      techStack: ['Next.js', 'Strapi'],
+                      contributions: '<ul><li>Moved the site to the App Router.</li></ul>',
+                    },
+                  },
+                  {
+                    values: {
+                      name: 'Role Project Two',
+                      summary: 'The second project of the role.',
+                      teamSize: 2,
+                      techStack: ['GraphQL'],
+                      contributions: '<ul><li>Built the schema.</li></ul>',
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    ],
+    educations: [
+      {
+        values: {
+          institution: 'Example Tech University',
+          degree: 'Bachelor',
+          period: '2012 - 2016',
+        },
+      },
+    ],
+    languages: [{ values: { language: 'English', level: 'Intermediate' } }],
   },
 });
