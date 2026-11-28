@@ -165,11 +165,12 @@ STACK_GRANT_SUBJECT="api_tokens"
 STACK_GRANT_ACTION="create"
 STACK_API_TIMEOUT_SECONDS=30
 STACK_HTTP_STATUS_FORMAT='%{http_code}'
-STACK_MASKED_PATH="email"
 STACK_AUTH_PROBE_QUERY='{"query":"{ cvCommonText { documentId } }"}'
-STACK_CV_LIST_QUERY='{"query":"{ pageCvAList(pageSize: 1) { meta { total } } }"}'
-STACK_PROFILE_MASK_QUERY='{"query":"{ profile { documentId _maskedFields } }"}'
-STACK_UNKNOWN_LIST_FIELD_TEXT='Cannot query field \"pageCvAList\" on type \"Query\"'
+# Owner-only types the content token must not read (PS-10): each field fails validation as unknown.
+STACK_OWNER_ONLY_FIELDS=(profile pageCvA pageCvB pageCvAList pageCvBList)
+STACK_OWNER_ONLY_QUERY_FORMAT='{"query":"{ %s { __typename } }"}'
+STACK_UNKNOWN_FIELD_TEXT_PREFIX='Cannot query field \"'
+STACK_UNKNOWN_FIELD_TEXT_SUFFIX='\" on type \"Query\"'
 STACK_HTTP_BAD_REQUEST=400
 
 # stack_json_eval <json> <js expression over `data`>: prints the result (nothing for null).
@@ -289,33 +290,22 @@ stack_mint_with_temporary_grant() {
   return "$mint_status"
 }
 
-# stack_check_cv_list_refused <api token>: a CV is a link-only type (CM-13); the content
-# token gets no pageCvAList field, so validation answers 400 with the unknown-field text.
-# A token that could list would expose every CV.
-stack_check_cv_list_refused() {
-  stack_api_call POST /graphql "$1" "$STACK_CV_LIST_QUERY"
-  if [[ "$STACK_API_STATUS" == "$STACK_HTTP_BAD_REQUEST" && "$STACK_API_BODY" == *"$STACK_UNKNOWN_LIST_FIELD_TEXT"* ]]; then
-    echo "Start check 'pageCvAList refused to the content token': passed."
-    return 0
-  fi
-  echo "Start check 'pageCvAList refused to the content token' failed: HTTP $STACK_API_STATUS, the token can list CVs or is invalid." >&2
-  return 1
-}
-
-# stack_check_masked_profile <api token>: the token reads through the public profile, so
-# $STACK_MASKED_PATH is listed in _maskedFields of the profile. Skipped when none is published.
-stack_check_masked_profile() {
-  local profile_id masked
-  stack_api_call POST /graphql "$1" "$STACK_PROFILE_MASK_QUERY"
-  [[ "$STACK_API_STATUS" == 2* ]] || { echo "Start check 'profile masks $STACK_MASKED_PATH': HTTP $STACK_API_STATUS." >&2; return 1; }
-  profile_id="$(stack_json_eval "$STACK_API_BODY" 'data.data.profile.documentId')"
-  if [[ -z "$profile_id" ]]; then
-    echo "Start check 'profile masks $STACK_MASKED_PATH': skipped, no published profile yet."
-    return 0
-  fi
-  masked="$(stack_json_eval "$STACK_API_BODY" "data.data.profile._maskedFields.includes('$STACK_MASKED_PATH')")"
-  [[ "$masked" == "true" ]] || { echo "Start check 'profile masks $STACK_MASKED_PATH' failed: the content token reads wider than the public profile." >&2; return 1; }
-  echo "Start check 'profile masks $STACK_MASKED_PATH': passed."
+# stack_check_token_reads_no_owner_only_type <api token>: the content token reads
+# cvCommonText (it authenticates) and no owner-only type: each field in
+# STACK_OWNER_ONLY_FIELDS answers 400 with the unknown-field text, never data (PS-10).
+stack_check_token_reads_no_owner_only_type() {
+  local field expected_text
+  stack_content_token_authenticates "$1" || { echo "Start check 'content token reads cvCommonText' failed: the token does not authenticate." >&2; return 1; }
+  for field in "${STACK_OWNER_ONLY_FIELDS[@]}"; do
+    # shellcheck disable=SC2059
+    stack_api_call POST /graphql "$1" "$(printf "$STACK_OWNER_ONLY_QUERY_FORMAT" "$field")"
+    expected_text="$STACK_UNKNOWN_FIELD_TEXT_PREFIX$field$STACK_UNKNOWN_FIELD_TEXT_SUFFIX"
+    if [[ "$STACK_API_STATUS" != "$STACK_HTTP_BAD_REQUEST" || "$STACK_API_BODY" != *"$expected_text"* ]]; then
+      echo "Start check 'content token reads no owner-only type' failed on $field: HTTP $STACK_API_STATUS, the token can read it." >&2
+      return 1
+    fi
+  done
+  echo "Start check 'content token reads cvCommonText and no owner-only type': passed."
 }
 
 # stack_drop_leftover_grant <owner token>: removes an api_tokens row a killed run left on guest.
@@ -356,7 +346,6 @@ stack_mint_content_token() {
     stack_store_local_env_value "$file" "$STACK_TOKEN_ENV_KEY" "$known"
     echo "Content token: minted and stored as $STACK_TOKEN_ENV_KEY in $(basename "$file")."
   fi
-  stack_check_cv_list_refused "$known" || return 1
-  stack_check_masked_profile "$known" || return 1
+  stack_check_token_reads_no_owner_only_type "$known" || return 1
   printf -v "$STACK_TOKEN_ENV_KEY" '%s' "$known"
 }
