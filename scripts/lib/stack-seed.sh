@@ -35,7 +35,8 @@ stack_random_secret() { openssl rand -hex "$STACK_SECRET_BYTES"; }
 
 # The one list of long-lived stack account logins kept in .localEnv.agent.
 STACK_ACCOUNT_KEYS=(STACK_OWNER_EMAIL STACK_OWNER_PASSWORD STACK_2FA_EMAIL STACK_2FA_PASSWORD
-  STACK_READER_EMAIL STACK_READER_PASSWORD STACK_READER_2FA_EMAIL STACK_READER_2FA_PASSWORD)
+  STACK_READER_EMAIL STACK_READER_PASSWORD STACK_READER_2FA_EMAIL STACK_READER_2FA_PASSWORD
+  STACK_EDITOR_EMAIL STACK_EDITOR_PASSWORD)
 LOCAL_ENV_FILE_MODE="600"
 LOCAL_ENV_IGNORE_NAME=".localEnv.agent"
 
@@ -57,6 +58,7 @@ stack_default_account_email() {
     STACK_2FA_EMAIL) localpart="e2e-2fa" ;;
     STACK_READER_EMAIL) localpart="e2e-reader" ;;
     STACK_READER_2FA_EMAIL) localpart="e2e-reader-2fa" ;;
+    STACK_EDITOR_EMAIL) localpart="e2e-editor" ;;
   esac
   echo "$localpart@$2"
 }
@@ -109,11 +111,13 @@ stack_check_seed() {
   fi
 }
 
-# stack_seed_extra_accounts: the e2e 2FA account (admin) and the two reader
-# accounts (guest; the second with email 2FA on).
+# stack_seed_extra_accounts: the e2e 2FA account (admin), the e2e editor
+# account and the two reader accounts (guest; the second with email 2FA on).
 stack_seed_extra_accounts() {
   stack_check_seed "seeds the e2e 2FA account" "$STACK_2FA_PASSWORD" \
     --email "$STACK_2FA_EMAIL" --role admin
+  stack_check_seed "seeds the e2e editor account" "$STACK_EDITOR_PASSWORD" \
+    --email "$STACK_EDITOR_EMAIL" --role editor
   stack_check_seed "seeds reader" "$STACK_READER_PASSWORD" \
     --email "$STACK_READER_EMAIL" --role guest
   stack_check_seed "seeds reader 2fa" "$STACK_READER_2FA_PASSWORD" \
