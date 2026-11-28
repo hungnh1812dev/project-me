@@ -80,10 +80,13 @@ test.describe('cv owner only', { tag: ['@web', '@cms-api', '@public-site'] }, ()
     const headers = response.headers();
     expect(response.status(), path).toBe(HTTP.NOT_FOUND);
     expect(headers['x-robots-tag'], path).toBe(CV_NO_INDEX_HEADER);
-    expect(headers['cache-control'], path).toBe(CV_CACHE_CONTROL);
+    // `next dev` rewrites Cache-Control to `no-store`; the exact PS-5 value is checked on the full stack.
+    if (e2eEnv.isDevStack) expect(headers['cache-control'], path).toContain('no-store');
+    else expect(headers['cache-control'], path).toBe(CV_CACHE_CONTROL);
     await page.goto(webUrl(path));
     await expect(page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING })).toBeVisible();
-    await expect(page.locator(ROBOTS_META)).toHaveAttribute('content', /noindex/);
+    // Next adds its own `noindex` robots tag on a not-found page next to the PS-5 one.
+    await expect(page.locator(ROBOTS_META).first()).toHaveAttribute('content', CV_NO_INDEX_HEADER);
     await expect(page.getByText(CV_NAME)).toHaveCount(0);
     return response.text();
   };

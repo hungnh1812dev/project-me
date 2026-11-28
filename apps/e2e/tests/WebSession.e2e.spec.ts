@@ -268,23 +268,22 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in'] }, () => {
     await expect(headerSignIn(page)).toBeVisible();
   });
 
-  test('the owner is refused on the web: the dialog says to use the admin, the page stays anonymous and holds no token', async ({
+  test('the owner signs in on the web, holds no token in the page, and signs out (other privileged accounts: CvOwnerOnly)', async ({
     page,
   }) => {
     await page.goto(e2eEnv.webUrl);
     await openDialog(page);
+    const loginResponse = page.waitForResponse((res) => res.url().endsWith(BFF_PATHS.AUTH.LOGIN));
     await fillCredentials(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
-    await expect(dialog(page).getByText(login.errors.privileged)).toBeVisible();
-    await expect(page.getByText(/^Signed in as /)).toHaveCount(0);
-    await expect(signOutButton(page)).toHaveCount(0);
+    expect(await (await loginResponse).text()).not.toMatch(/token/i);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByText(/^Signed in as /)).toBeVisible();
     expect(await storageState(page)).toEqual(EMPTY_STORAGE);
 
-    // The refresh cookie may still exist, but the refreshed privileged token is dropped.
-    await page.keyboard.press('Escape');
-    await expect(headerSignIn(page)).toBeVisible();
     await page.reload();
+    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await signOutButton(page).click();
     await expect(headerSignIn(page)).toBeVisible();
-    await expect(signOutButton(page)).toHaveCount(0);
     await expect(page.getByText(/^Signed in as /)).toHaveCount(0);
   });
 

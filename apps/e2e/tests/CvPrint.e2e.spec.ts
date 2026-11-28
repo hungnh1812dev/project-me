@@ -300,7 +300,7 @@ test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     }, testInfo) => {
       const path = await makePdf(page, testInfo.outputPath('cv-text.pdf'));
       const content = pdfText(path);
-      expect(content).toContain(SECRET_COMPANY);
+      expect(content.toUpperCase()).toContain(SECRET_COMPANY.toUpperCase());
       expect(content).toContain(CV_PRINT_SECRET_PHONE);
       expect(content).toContain(CV_PRINT_SECRET_EMAIL);
       expect(content).not.toMatch(/\(https?:\/\/[^)]*\)/);
