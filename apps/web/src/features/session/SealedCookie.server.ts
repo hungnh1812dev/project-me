@@ -30,6 +30,8 @@ const sealedWebSessionShape = z.strictObject({
   accessExpiresAt: z.number().int().nonnegative(),
   /** Absent in a session sealed before the choice existed: reads as not remembered. */
   rememberMe: z.boolean().default(false),
+  /** Role slug of `GET /auth/me` when the cookie was last written; absent in a cookie sealed before it existed. */
+  role: z.string().min(1).optional(),
 });
 const sealedTwoFactorChallengeShape = z.strictObject({
   tempToken: z.string().min(1),
@@ -126,6 +128,19 @@ function openShaped<T>(
 /** `isPresent` with a null `value` is an unreadable cookie: the answer must clear it. */
 export function readSessionCookie(request: Request) {
   return openShaped(request, WEB_SESSION_COOKIE_NAME, sealedWebSessionShape);
+}
+
+/**
+ * The role sealed in a session cookie value, or null when it is absent,
+ * unreadable or has no role. No cms-api call, no expiry check, no cookie
+ * write: a display gate for server renders, never access control.
+ */
+export function readSealedSessionRole(sessionCookieValue: string | undefined): string | null {
+  if (sessionCookieValue === undefined) return null;
+  const parsed = sealedWebSessionShape.safeParse(
+    openCookieValue(WEB_SESSION_COOKIE_NAME, sessionCookieValue),
+  );
+  return parsed.success ? (parsed.data.role ?? null) : null;
 }
 
 export function readTwoFactorCookie(request: Request) {

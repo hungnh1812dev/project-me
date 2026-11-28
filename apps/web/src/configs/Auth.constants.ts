@@ -17,6 +17,9 @@ export const PERMISSION_STRING_SEPARATOR = ':';
 /** The only action a reader role holds; any other action is privileged. */
 export const READ_ACTION = 'read';
 
+/** Slug of the owner role: the only privileged account that may hold a web session (PS-10). */
+export const OWNER_ROLE_SLUG = 'owner';
+
 /** Scheme of the per-call `Authorization` header; never a client default. */
 export const BEARER_PREFIX = 'Bearer ';
 

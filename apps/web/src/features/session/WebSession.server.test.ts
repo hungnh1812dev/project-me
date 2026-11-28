@@ -1,9 +1,11 @@
 // @vitest-environment node
-import { writeSessionCookie } from './SealedCookie.server';
+import { readSealedSessionRole, writeSessionCookie } from './SealedCookie.server';
 import {
   accessExpiryOf,
   answerSessionRead,
+  isOwnerAccount,
   isPrivilegedAccount,
+  isRefusedOnWeb,
   readWebSession,
 } from './WebSession.server';
 
@@ -33,12 +35,18 @@ function jwt(expSeconds: number): string {
   return `h.${Buffer.from(JSON.stringify({ exp: expSeconds })).toString('base64url')}.s`;
 }
 
-function requestFor(accessExpiresAt: number, refreshToken = 'rt-1', rememberMe = false): Request {
+function requestFor(
+  accessExpiresAt: number,
+  refreshToken = 'rt-1',
+  rememberMe = false,
+  role: string | undefined = 'reader',
+): Request {
   const line = writeSessionCookie({
     refreshToken,
     accessToken: 'old-access',
     accessExpiresAt,
     rememberMe,
+    role,
   });
   return new Request('https://site.test/api/v1/session', {
     headers: { cookie: line.split(';')[0]!, 'x-forwarded-for': '203.0.113.9' },
@@ -61,6 +69,27 @@ describe('accessExpiryOf / isPrivilegedAccount', () => {
   it('flags any non-read action', () => {
     expect(isPrivilegedAccount(READER)).toBe(false);
     expect(isPrivilegedAccount({ ...READER, permissions: ['cv:read', 'post:update'] })).toBe(true);
+  });
+});
+
+const OWNER = { ...READER, role: 'owner', permissions: ['cv:read', 'post:update', '*:*'] };
+
+function roleOf(setCookie: string | undefined): string | null {
+  return readSealedSessionRole(setCookie?.split(';')[0]!.split('=')[1]);
+}
+
+describe('isRefusedOnWeb / isOwnerAccount', () => {
+  it('lets the owner and a reader through and refuses every other privileged account', () => {
+    expect(isOwnerAccount(OWNER)).toBe(true);
+    expect(isRefusedOnWeb(OWNER)).toBe(false);
+    expect(isRefusedOnWeb(READER)).toBe(false);
+    for (const role of ['admin', 'editor', 'custom-writer']) {
+      expect(isRefusedOnWeb({ ...READER, role, permissions: ['post:update'] })).toBe(true);
+    }
+  });
+
+  it('never trusts the slug alone: a reader named owner is not privileged', () => {
+    expect(isRefusedOnWeb({ ...READER, role: 'owner' })).toBe(false);
   });
 });
 
@@ -162,6 +191,48 @@ describe('readWebSession', () => {
     expect(read.status).toBe('signed-out');
     expect(read.setCookies[0]).toMatch(/Max-Age=0/);
   });
+
+  it('lets the owner through on a session read and seals the role', async () => {
+    client.readCurrentAccount.mockResolvedValue(OWNER);
+    const read = await readWebSession(requestFor(NOW + 60_000, 'rt-1', false, 'owner'));
+    expect(read).toMatchObject({ status: 'signed-in', account: OWNER, setCookies: [] });
+  });
+
+  it('rewrites the cookie when the sealed role differs or is missing', async () => {
+    client.readCurrentAccount.mockResolvedValue(OWNER);
+    const changed = await readWebSession(requestFor(NOW + 60_000));
+    expect(changed.setCookies).toHaveLength(1);
+    expect(roleOf(changed.setCookies[0])).toBe('owner');
+    const missing = await readWebSession(requestFor(NOW + 60_000, 'rt-1', false, undefined));
+    expect(roleOf(missing.setCookies[0])).toBe('owner');
+  });
+
+  it('seals the role once when a refresh also changes it', async () => {
+    client.refreshSession.mockResolvedValue({
+      accessToken: jwt(NOW / 1000 + 900),
+      refreshToken: 'rt-2',
+    });
+    client.readCurrentAccount.mockResolvedValue(OWNER);
+    const read = await readWebSession(requestFor(NOW, 'rt-role'));
+    expect(read.setCookies).toHaveLength(1);
+    expect(roleOf(read.setCookies[0])).toBe('owner');
+  });
+
+  it.each(['admin', 'editor', 'custom-writer'])(
+    'refuses the %s account on a session read',
+    async (role) => {
+      client.readCurrentAccount.mockResolvedValue({
+        ...READER,
+        role,
+        permissions: ['post:create'],
+      });
+      client.logOut.mockResolvedValue(undefined);
+      await expect(readWebSession(requestFor(NOW + 60_000))).rejects.toMatchObject({
+        errorCode: 'BFF_PRIVILEGED_ACCOUNT',
+        statusCode: 403,
+      });
+    },
+  );
 
   it('logs a privileged account out, clears both cookies and refuses', async () => {
     client.readCurrentAccount.mockResolvedValue({ ...READER, permissions: ['post:update'] });
