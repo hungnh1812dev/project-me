@@ -124,9 +124,6 @@ const PAGE_CV_A_FIELD = `pageCvA(documentId: $documentId) {
     _maskedFields
   }`;
 
-/** The published CV with this `documentId`; `pageCvA` answers null when there is none. */
-export const PAGE_CV_A_QUERY = `query PageCvA($documentId: ID!) {\n  ${PAGE_CV_A_FIELD}\n}`;
-
 /** The data of a signed-in visitor: the CV and the profile in one operation, without the text. */
 export const PAGE_CV_VISITOR_QUERY = `query PageCvVisitor($documentId: ID!) {\n  ${PAGE_CV_A_FIELD}\n  ${PROFILE_FIELD}\n}`;
 

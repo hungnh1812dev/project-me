@@ -2,8 +2,16 @@ import 'server-only';
 
 import { cache } from 'react';
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 
+import { BffError } from '@/apis/server/bff/Bff.errors';
+import type { BffContext } from '@/apis/server/bff/BffRoute.server';
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
+import { OWNER_ROLE_SLUG, WEB_SESSION_COOKIE_NAME } from '@/configs/Auth.constants';
+import type { NotFoundText } from '@/features/not-found/NotFoundPage.graphql';
+import { loadNotFoundText } from '@/features/not-found/NotFoundPage.server';
+import { readSealedSessionRole, withSetCookies } from '@/features/session/SealedCookie.server';
+import { isOwnerAccount, readWebSession } from '@/features/session/WebSession.server';
 import { sanitizeRichtextOnServer } from '@/libs/SafeRichtext.server';
 
 import { CV_COMMON_TEXT_QUERY, sanitizedOrNull, type CvCommonText } from './Cv.graphql';
@@ -21,23 +29,60 @@ export function parseCvDocumentId(value: unknown): string | null {
 }
 
 /**
- * The labels of every CV page, `noCvText` sanitized; `text` is `null` when the read failed
- * (`executeGraphql` logged it), so one failure never fails the page (public-site PS-2). One read
- * per render.
+ * Whether the signed session cookie names the owner: a display gate for the page shell, never
+ * access control (the CV itself comes only from the BFF, ADR 0028 decision 1.6).
  */
-export const loadCvPageText = cache(async (): Promise<{ text: CvCommonText | null }> => {
+export async function isOwnerViewingCv(): Promise<boolean> {
+  const sessionCookie = (await cookies()).get(WEB_SESSION_COOKIE_NAME)?.value;
+  return readSealedSessionRole(sessionCookie) === OWNER_ROLE_SLUG;
+}
+
+export interface CvPageText {
+  /** `null` when the read failed (`executeGraphql` logged it). */
+  text: CvCommonText | null;
+  notFoundText: NotFoundText | null;
+}
+
+/**
+ * The labels of every CV page, `noCvText` sanitized, and the not-found text; each fails alone, so
+ * one failure never fails the page (public-site PS-2). One read per render.
+ */
+export const loadCvPageText = cache(async (): Promise<CvPageText> => {
+  const [text, notFoundText] = await Promise.all([loadCvCommonText(), loadNotFoundText()]);
+  return { text, notFoundText };
+});
+
+async function loadCvCommonText(): Promise<CvCommonText | null> {
   try {
     const { cvCommonText } = await executeGraphql<{ cvCommonText: CvCommonText }>(
       CV_COMMON_TEXT_QUERY,
       { mock: 'cv-common-text', resolveData: requireRootField('cvCommonText') },
     );
     return {
-      text: {
-        ...cvCommonText,
-        noCvText: sanitizedOrNull(cvCommonText.noCvText, sanitizeRichtextOnServer),
-      },
+      ...cvCommonText,
+      noCvText: sanitizedOrNull(cvCommonText.noCvText, sanitizeRichtextOnServer),
     };
   } catch {
-    return { text: null };
+    return null;
   }
-});
+}
+
+/**
+ * The one BFF answer of a CV route, in the PS-10 order: no session is `401 BFF_SESSION_REQUIRED`
+ * for any id; then one `404 BFF_NOT_FOUND`, the same for a non-owner session, a malformed id and
+ * a read that answers `null` (unknown, unpublished or deleted); otherwise `200` with the read.
+ */
+export async function answerOwnerCvRead<T>(
+  { request, params }: BffContext<unknown>,
+  readForOwner: (accessToken: string, documentId: string) => Promise<T | null>,
+): Promise<Response> {
+  const read = await readWebSession(request);
+  if (read.status === 'signed-out') throw new BffError('BFF_SESSION_REQUIRED', {}, read.setCookies);
+  const documentId = parseCvDocumentId(params['documentId']);
+  if (!isOwnerAccount(read.account) || documentId === null) {
+    throw new BffError('BFF_NOT_FOUND', {}, read.setCookies);
+  }
+  const data = await readForOwner(read.accessToken, documentId);
+  if (data === null) throw new BffError('BFF_NOT_FOUND', {}, read.setCookies);
+  return withSetCookies(Response.json(data), read.setCookies);
+}

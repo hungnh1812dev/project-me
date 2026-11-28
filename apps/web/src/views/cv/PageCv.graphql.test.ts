@@ -3,21 +3,13 @@ import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { parseCvDocumentId } from '@/features/cv/Cv.server';
 
-import {
-  PAGE_CV_A_QUERY,
-  PAGE_CV_VISITOR_QUERY,
-  sanitizeCvRichtext,
-  type PageCvData,
-} from './PageCv.graphql';
+import { PAGE_CV_VISITOR_QUERY, sanitizeCvRichtext, type PageCvData } from './PageCv.graphql';
 
-describeContentQueryContract({ query: PAGE_CV_A_QUERY, mockKey: 'page-cv-a', mockView: MOCK_VIEW });
 describeContentQueryContract({ query: PAGE_CV_VISITOR_QUERY, mockView: MOCK_VIEW });
 
 describe('the PageCv operations', () => {
   it('asks one CV by the documentId variable, with no main filter or list', () => {
-    expect(PAGE_CV_A_QUERY).toContain('query PageCvA($documentId: ID!)');
-    expect(PAGE_CV_A_QUERY).toContain('pageCvA(documentId: $documentId)');
-    expect(PAGE_CV_A_QUERY).not.toMatch(/is[M]ain|pageCvA[L]ist/);
+    expect(PAGE_CV_VISITOR_QUERY).not.toMatch(/is[M]ain|pageCvA[L]ist/);
   });
 
   it('gives the visitor the CV and the profile selections, without the text', () => {

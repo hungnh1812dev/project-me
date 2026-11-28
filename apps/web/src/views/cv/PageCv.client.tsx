@@ -15,23 +15,14 @@ import type { PageCvData } from './PageCv.graphql';
 import { ProjectsSection } from './ProjectsSection';
 import { ReferencesSection } from './ReferencesSection';
 
-const ANONYMOUS_ACTOR = 'anonymous';
-
-/** Who the data belongs to, so one actor's cache entry is never read by another. */
+/** Who the data belongs to, so one account's cache entry is never read by another. */
 function actorKeyOf({ status, user }: WebSession): string {
-  return status === 'authenticated' && user !== null ? `account:${user.id}` : ANONYMOUS_ACTOR;
+  return status === 'authenticated' && user !== null ? `account:${user.id}` : 'no-account';
 }
 
-/**
- * The CV data for the current visitor. Anonymous visitors (and the first paint
- * of everyone) get the server-rendered data without a request; a signed-in
- * visitor refetches through the BFF, and signing out falls back to the server
- * data. Both arrive sanitized by the server.
- */
-function usePageCvData(documentId: string, serverData: PageCvData) {
+/** The owner's CV through the BFF, sanitized by the server; dropped from memory as soon as nothing shows it. */
+function usePageCvData(documentId: string) {
   const actor = actorKeyOf(useWebSession());
-  const isAnonymous = actor === ANONYMOUS_ACTOR;
-
   return useQuery({
     queryKey: ['cv', documentId, actor],
     queryFn: async () => {
@@ -39,30 +30,25 @@ function usePageCvData(documentId: string, serverData: PageCvData) {
       return data;
     },
     retry: false,
-    ...(isAnonymous
-      ? { initialData: serverData, staleTime: Infinity }
-      : // Data read for an account is dropped as soon as nothing shows it.
-        { gcTime: 0 }),
+    gcTime: 0,
   });
 }
 
 export interface PageCvClientProps {
-  /** The id of the CV on this page, the one the signed-in refetch asks for. */
+  /** The id of the CV on this page, the one the BFF read asks for. */
   documentId: string;
-  /** What the server rendered for the public role. */
-  initialData: PageCvData;
   /** The CV labels; `null` leaves every label out. */
   text: CvCommonText | null;
 }
 
-export function PageCvClient({ documentId, initialData, text }: PageCvClientProps) {
-  const { data: fetchedData, isPending, isError } = usePageCvData(documentId, initialData);
+export function PageCvClient({ documentId, text }: PageCvClientProps) {
+  const { data, isPending, isError } = usePageCvData(documentId);
 
   if (isPending) {
     return <output aria-busy="true" className="block" />;
   }
-  // A failed signed-in refetch keeps the anonymous CV the server rendered, with no message.
-  const data = isError ? initialData : fetchedData;
+  // The not-found and no-CV-live states of a failed read come with CVB-9.
+  if (isError) return null;
   const { pageCvA: cv } = data;
 
   return (

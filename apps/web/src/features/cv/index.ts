@@ -1,10 +1,4 @@
-export {
-  CV_COMMON_TEXT_QUERY,
-  isMaskedField,
-  PROFILE_FIELD,
-  PROFILE_QUERY,
-  sanitizedOrNull,
-} from './Cv.graphql';
+export { CV_COMMON_TEXT_QUERY, isMaskedField, PROFILE_FIELD, sanitizedOrNull } from './Cv.graphql';
 export type { CvCommonText, Profile, RichtextSanitizer } from './Cv.graphql';
 export {
   contactLinkTargetOf,

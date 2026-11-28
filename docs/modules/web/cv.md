@@ -18,7 +18,7 @@ What `views/cv` (CV-A) and `views/cv-b` share, so neither imports the other (ADR
 
 ## Techniques
 
-Client-safe files (`Cv.graphql.ts`, `CvSheet.tsx`) are re-exported by `index.ts`; the server file `Cv.server.ts` is imported by its path (web RULES "Layers"). `loadCvPageText` is React `cache`d and never throws: a failed read is `text: null`, so one failure never fails the page (public-site PS-2). `noCvText` is sanitized on the server only (D13). Imports no view.
+Client-safe files (`Cv.graphql.ts`, `CvSheet.tsx`) are re-exported by `index.ts`; the server file `Cv.server.ts` is imported by its path (web RULES "Layers"). `loadCvPageText` is React `cache`d and never throws: the labels and the not-found text each fail alone (`null`), so one failure never fails the page (public-site PS-2). `noCvText` is sanitized on the server only (D13). Imports no view.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ React, `@abyss/form-commons` (`Button`).
 
 ## Entry points
 
-`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `PROFILE_FIELD`, `PROFILE_QUERY`, `isMaskedField`, `sanitizedOrNull`, `Richtext`, `ExternalLink`, `ProfilePhoto`, `CvPrintButton`, `contactLinkTargetOf`, `hasText`, `teamSizeText`, `techNamesOf`; `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `loadCvPageText`.
+`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `PROFILE_FIELD`, `isMaskedField`, `sanitizedOrNull`, `Richtext`, `ExternalLink`, `ProfilePhoto`, `CvPrintButton`, `contactLinkTargetOf`, `hasText`, `teamSizeText`, `techNamesOf`; `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
 
 ## Where to change what
 
@@ -45,8 +45,8 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `Cv.graphql.ts` | `CvCommonText` and `Profile` types, the label and profile selections and queries, `isMaskedField`, `sanitizedOrNull`; client-safe (exports `CvCommonText`, `Profile`, `PROFILE_FIELD`, `PROFILE_QUERY` +4) |
-| `Cv.server.ts` | Server-only: the UUID check, the `/cv` robots metadata and the cached label load (exports `CV_ROBOTS_METADATA`, `parseCvDocumentId`, `loadCvPageText`) |
+| `Cv.graphql.ts` | `CvCommonText` and `Profile` types, the label query and the profile selection, `isMaskedField`, `sanitizedOrNull`; client-safe (exports `CvCommonText`, `Profile`, `PROFILE_FIELD` +3) |
+| `Cv.server.ts` | Server-only: the UUID check, the `/cv` robots metadata, the owner check of a render (`isOwnerViewingCv`, the sealed role), the cached label and not-found text load and the BFF owner answer (exports `CV_ROBOTS_METADATA`, `parseCvDocumentId`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`) |
 | `CvSheet.tsx` | Shared sheet parts: richtext block, safe external link, profile photo, print button, contact link targets and text helpers (exports `ContactField`, `contactLinkTargetOf`, `hasText`, `teamSizeText` +5) |
 | `index.ts` | The client-safe public interface; re-exports no server file (exports `CV_COMMON_TEXT_QUERY`, `isMaskedField`, `PROFILE_FIELD`, `PROFILE_QUERY` +13) |
 

@@ -63,8 +63,6 @@ const CV_COMMON_TEXT_FIELD = `cvCommonText {
     noCvText
   }`;
 
-export const PROFILE_QUERY = `query Profile {\n  ${PROFILE_FIELD}\n}`;
-
 /** The labels shared by every CV. */
 export const CV_COMMON_TEXT_QUERY = `query CvCommonText {\n  ${CV_COMMON_TEXT_FIELD}\n}`;
 

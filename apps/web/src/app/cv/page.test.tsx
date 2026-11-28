@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 
 import { CV_ROBOTS_METADATA } from '@/features/cv/Cv.server';
-import PageCvView, { generateMetadata } from '@/views/cv/PageCv';
+import PageCvView from '@/views/cv/PageCv';
 
-import CvRoute, { generateMetadata as routeGenerateMetadata } from './[documentId]/page';
+import CvRoute from './[documentId]/page';
 import CvLayout, { metadata as layoutMetadata } from './layout';
 import CvIndexPage from './page';
 
@@ -17,7 +17,6 @@ vi.mock('@/views/cv/PageCv', () => ({
   default: function PageCv() {
     return null;
   },
-  generateMetadata: vi.fn<() => object>(),
 }));
 
 vi.mock('@/features/cv/Cv.server', () => ({
@@ -31,8 +30,9 @@ describe('/cv/[documentId] route', () => {
     expect(CvRoute).toBe(PageCvView);
   });
 
-  it('re-exports the page view metadata', () => {
-    expect(routeGenerateMetadata).toBe(generateMetadata);
+  it('has no generateMetadata, so the title stays the app default (PS-10)', async () => {
+    const route: Record<string, unknown> = await import('./[documentId]/page');
+    expect(route).not.toHaveProperty('generateMetadata');
   });
 });
 

@@ -31,7 +31,10 @@ const cvOf = (name: string | null, overrides: Partial<PageCvA> = {}): PageCvA =>
 });
 
 const SERVER_DATA: PageCvData = { pageCvA: cvOf('Mai Server'), profile: null };
-const OWNER_DATA: PageCvData = { pageCvA: cvOf('Mai Private'), profile: null };
+
+/** The BFF answers this data to the owner's read. */
+const answerWith = (data: PageCvData) =>
+  vi.spyOn(clientApi, 'get').mockResolvedValue({ status: 200, data } as AxiosResponse);
 
 const signedInApi = () =>
   fakeApi({ readSession: vi.fn<AuthApi['readSession']>().mockResolvedValue(TEST_USER) });
@@ -44,11 +47,11 @@ function SignOutButton() {
 afterEach(() => vi.restoreAllMocks());
 
 describe('PageCvClient', () => {
-  it('shows the server data to an anonymous visitor without a request', async () => {
-    const get = vi.spyOn(clientApi, 'get');
+  it('reads the CV through the BFF and renders it', async () => {
+    const get = answerWith(SERVER_DATA);
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} initialData={SERVER_DATA} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
       </Wrapper>,
     );
 
@@ -56,17 +59,14 @@ describe('PageCvClient', () => {
       await screen.findByRole('heading', { level: 1, name: 'Mai Server' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Platform engineer')).toBeInTheDocument();
-    expect(get).not.toHaveBeenCalled();
+    expect(get).toHaveBeenCalledWith(BFF_ENDPOINTS.CV(DOCUMENT_ID));
   });
 
   it('renders no h1 when the CV has no name', async () => {
+    answerWith({ pageCvA: cvOf(null), profile: null });
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient
-          documentId={DOCUMENT_ID}
-          initialData={{ pageCvA: cvOf(null), profile: null }}
-          text={TEXT}
-        />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
       </Wrapper>,
     );
     expect(await screen.findByText('Platform engineer')).toBeInTheDocument();
@@ -74,32 +74,29 @@ describe('PageCvClient', () => {
   });
 
   it('renders the sections and the contact card', async () => {
+    answerWith({
+      pageCvA: cvOf('Mai Server', {
+        summary: '<p>Hi there</p>',
+        projects: [
+          {
+            name: 'Billing core',
+            teamSize: null,
+            role: null,
+            liveLink: null,
+            repositoryLink: null,
+            techStack: null,
+            responsibilities: null,
+          },
+        ],
+        skills: [{ skill: 'TypeScript', level: 'Proficient' }],
+        languages: [{ language: 'English', level: 'Fluent' }],
+        references: [{ name: 'Mr. Ref', role: 'Lead', phone: '0900' }],
+      }),
+      profile: PAGE_CV_MOCK.profile,
+    });
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient
-          documentId={DOCUMENT_ID}
-          initialData={{
-            pageCvA: cvOf('Mai Server', {
-              summary: '<p>Hi there</p>',
-              projects: [
-                {
-                  name: 'Billing core',
-                  teamSize: null,
-                  role: null,
-                  liveLink: null,
-                  repositoryLink: null,
-                  techStack: null,
-                  responsibilities: null,
-                },
-              ],
-              skills: [{ skill: 'TypeScript', level: 'Proficient' }],
-              languages: [{ language: 'English', level: 'Fluent' }],
-              references: [{ name: 'Mr. Ref', role: 'Lead', phone: '0900' }],
-            }),
-            profile: PAGE_CV_MOCK.profile,
-          }}
-          text={TEXT}
-        />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
       </Wrapper>,
     );
     expect(
@@ -113,16 +110,13 @@ describe('PageCvClient', () => {
   });
 
   it('renders the CV with no section title when the labels are null', async () => {
+    answerWith({
+      pageCvA: cvOf('Mai Server', { summary: '<p>Hi there</p>' }),
+      profile: PAGE_CV_MOCK.profile,
+    });
     render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient
-          documentId={DOCUMENT_ID}
-          initialData={{
-            pageCvA: cvOf('Mai Server', { summary: '<p>Hi there</p>' }),
-            profile: PAGE_CV_MOCK.profile,
-          }}
-          text={null}
-        />
+        <PageCvClient documentId={DOCUMENT_ID} text={null} />
       </Wrapper>,
     );
     expect(await screen.findByText('Hi there')).toBeInTheDocument();
@@ -130,11 +124,11 @@ describe('PageCvClient', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Mai Server' })).toBeInTheDocument();
   });
 
-  it('shows an empty busy output while a signed-in refetch loads', async () => {
+  it('shows an empty busy output while the read loads', async () => {
     vi.spyOn(clientApi, 'get').mockReturnValue(new Promise(() => undefined));
     render(
       <Wrapper api={signedInApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} initialData={SERVER_DATA} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
       </Wrapper>,
     );
     const output = await screen.findByRole('status');
@@ -142,65 +136,45 @@ describe('PageCvClient', () => {
     expect(output).toBeEmptyDOMElement();
   });
 
-  it('refetches through the BFF once signed in', async () => {
-    const get = vi
-      .spyOn(clientApi, 'get')
-      .mockResolvedValue({ status: 200, data: OWNER_DATA } as AxiosResponse);
-    render(
+  it('shows nothing, no CV data and no alert, when the read fails', async () => {
+    const get = vi.spyOn(clientApi, 'get').mockRejectedValue(new Error('404'));
+    const { container } = render(
       <Wrapper api={signedInApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} initialData={SERVER_DATA} text={TEXT} />
-      </Wrapper>,
-    );
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Mai Private' }),
-    ).toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith(BFF_ENDPOINTS.CV(DOCUMENT_ID));
-    expect(get).toHaveBeenCalledWith('/cv/3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34');
-  });
-
-  it('keeps the server CV with no alert text when the refetch fails', async () => {
-    const get = vi.spyOn(clientApi, 'get').mockRejectedValue(new Error('401'));
-    render(
-      <Wrapper api={signedInApi()}>
-        <PageCvClient documentId={DOCUMENT_ID} initialData={SERVER_DATA} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
       </Wrapper>,
     );
     await waitFor(() => expect(get).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
-    expect(screen.getByRole('heading', { name: 'Mai Server' })).toBeInTheDocument();
+    expect(container.querySelector('article')).toBeNull();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('falls back to the server data after sign-out', async () => {
-    vi.spyOn(clientApi, 'get').mockResolvedValue({
-      status: 200,
-      data: OWNER_DATA,
-    } as AxiosResponse);
+  it('drops the CV from the screen after sign-out', async () => {
+    answerWith(SERVER_DATA);
     render(
       <Wrapper api={signedInApi()}>
         <SignOutButton />
-        <PageCvClient documentId={DOCUMENT_ID} initialData={SERVER_DATA} text={TEXT} />
+        <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
       </Wrapper>,
     );
-    await screen.findByRole('heading', { name: 'Mai Private' });
+    await screen.findByRole('heading', { name: 'Mai Server' });
+    vi.spyOn(clientApi, 'get').mockRejectedValue(new Error('401'));
 
     await userEvent.click(screen.getByRole('button', { name: 'sign out' }));
 
-    expect(await screen.findByRole('heading', { name: 'Mai Server' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Mai Server' })).not.toBeInTheDocument(),
+    );
   });
 
   it('leaves a masked value out, never raw', async () => {
+    answerWith({
+      pageCvA: cvOf('Mai Server', { summary: '***', _maskedFields: ['summary'] }),
+      profile: null,
+    });
     const { container } = render(
       <Wrapper api={fakeApi()}>
-        <PageCvClient
-          documentId={DOCUMENT_ID}
-          initialData={{
-            pageCvA: cvOf('Mai Server', { summary: '***', _maskedFields: ['summary'] }),
-            profile: null,
-          }}
-          text={null}
-        />
+        <PageCvClient documentId={DOCUMENT_ID} text={null} />
       </Wrapper>,
     );
     expect(await screen.findByRole('heading', { name: 'Mai Server' })).toBeInTheDocument();
@@ -208,24 +182,27 @@ describe('PageCvClient', () => {
   });
 
   describe('print button', () => {
-    const renderCv = (text: PageCvClientProps['text']) =>
-      render(
+    const renderCv = (text: PageCvClientProps['text']) => {
+      answerWith(SERVER_DATA);
+      return render(
         <Wrapper api={fakeApi()}>
-          <PageCvClient documentId={DOCUMENT_ID} initialData={SERVER_DATA} text={text} />
+          <PageCvClient documentId={DOCUMENT_ID} text={text} />
         </Wrapper>,
       );
+    };
 
-    it('prints once on a press, with no request, and is hidden in print', async () => {
+    it('prints once on a press, with no further request, and is hidden in print', async () => {
       const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
-      const get = vi.spyOn(clientApi, 'get');
+      const get = answerWith(SERVER_DATA);
       renderCv(TEXT);
 
       const button = await screen.findByRole('button', { name: TEXT.print });
+      const readsBeforePress = get.mock.calls.length;
       expect(button).toHaveClass('print:hidden');
       await userEvent.click(button);
 
       expect(print).toHaveBeenCalledTimes(1);
-      expect(get).not.toHaveBeenCalled();
+      expect(get).toHaveBeenCalledTimes(readsBeforePress);
     });
 
     it.each([
@@ -238,11 +215,11 @@ describe('PageCvClient', () => {
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    it('shows no button while the signed-in refetch is pending', async () => {
+    it('shows no button while the read is pending', async () => {
       vi.spyOn(clientApi, 'get').mockReturnValue(new Promise(() => undefined));
       render(
         <Wrapper api={signedInApi()}>
-          <PageCvClient documentId={DOCUMENT_ID} initialData={SERVER_DATA} text={TEXT} />
+          <PageCvClient documentId={DOCUMENT_ID} text={TEXT} />
         </Wrapper>,
       );
       await screen.findByRole('status');

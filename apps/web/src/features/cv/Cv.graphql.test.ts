@@ -2,9 +2,8 @@ import { describeContentQueryContract } from '@/apis/server/graphql/ContentQuery
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 
-import { CV_COMMON_TEXT_QUERY, isMaskedField, PROFILE_QUERY, sanitizedOrNull } from './Cv.graphql';
+import { CV_COMMON_TEXT_QUERY, isMaskedField, sanitizedOrNull } from './Cv.graphql';
 
-describeContentQueryContract({ query: PROFILE_QUERY, mockKey: 'profile', mockView: MOCK_VIEW });
 describeContentQueryContract({
   query: CV_COMMON_TEXT_QUERY,
   mockKey: 'cv-common-text',
