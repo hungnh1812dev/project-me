@@ -7,7 +7,8 @@ import { fakeApi, TEST_USER, Wrapper } from '@/features/session/Session.fixture'
 import { CvSessionReload } from './CvSessionReload';
 
 const refresh = vi.fn<() => void>();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+beforeEach(() => vi.stubGlobal('location', { reload: refresh }));
+afterAll(() => vi.unstubAllGlobals());
 
 const OWNER = { ...TEST_USER, role: 'owner' };
 const apiFor = (user: typeof OWNER | null) =>

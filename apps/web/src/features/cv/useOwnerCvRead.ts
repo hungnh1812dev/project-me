@@ -38,12 +38,15 @@ export function useOwnerCvRead<T>({
   titleOf: (data: T) => string;
 }): OwnerCvRead<T> {
   const router = useRouter();
-  const actor = actorKeyOf(useWebSession());
+  const session = useWebSession();
+  const actor = actorKeyOf(session);
   const { data, error, isError } = useQuery({
     queryKey: [CV_QUERY_KEY, endpoint, actor],
     queryFn: async () => (await clientApi.get<T>(endpoint)).data,
     retry: false,
     gcTime: 0,
+    // The actor in the key changes when the session settles; reading earlier would read twice.
+    enabled: session.status !== 'unknown',
   });
   const isSessionRequired = isError && isErrorCode(error, API_ERROR_CODES.BFF.SESSION_REQUIRED);
   const title = data === undefined ? '' : titleOf(data);

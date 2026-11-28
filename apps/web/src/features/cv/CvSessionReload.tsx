@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { OWNER_ROLE_SLUG } from '@/configs/Auth.constants';
@@ -16,7 +15,6 @@ import { CV_QUERY_KEY } from './useOwnerCvRead';
  */
 export function CvSessionReload({ isRenderedForOwner }: { isRenderedForOwner: boolean }) {
   const { status, user } = useWebSession();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const lastReloadKey = useRef<string | null>(null);
   const isOwnerSession = status === 'authenticated' && user?.role === OWNER_ROLE_SLUG;
@@ -27,8 +25,9 @@ export function CvSessionReload({ isRenderedForOwner }: { isRenderedForOwner: bo
     if (lastReloadKey.current === reloadKey) return;
     lastReloadKey.current = reloadKey;
     queryClient.removeQueries({ queryKey: [CV_QUERY_KEY] });
-    router.refresh();
-  }, [status, isOwnerSession, isRenderedForOwner, queryClient, router]);
+    // A router refresh keeps the not-found boundary of the segment, so only a full load renders the CV.
+    window.location.reload();
+  }, [status, isOwnerSession, isRenderedForOwner, queryClient]);
 
   return null;
 }
