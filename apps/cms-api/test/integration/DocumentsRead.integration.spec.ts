@@ -23,6 +23,7 @@ import { hashPassword } from '../../src/modules/identity/application/Password.se
 import {
   ARTICLE_DEFINITION,
   NOTE_DEFINITION,
+  OWNER_ONLY_DEFINITION,
   seedRolePermissions,
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
@@ -48,6 +49,7 @@ const LINK_ONLY_DEFINITION = {
   fields: [{ name: 'title', type: 'string' }],
 } as const;
 const LINK_ONLY_SLUG = LINK_ONLY_DEFINITION.slug;
+const OWNER_ONLY_SLUG = OWNER_ONLY_DEFINITION.slug;
 const LINK_ONLY_LIST_QUERIES = [
   '',
   '?filter[title][eq]=Private',
@@ -95,6 +97,7 @@ const ids = {
   draftOnly: randomUUID(),
   note: randomUUID(),
   linkOnly: randomUUID(),
+  ownerOnly: randomUUID(),
 };
 
 interface Seed {
@@ -203,6 +206,7 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       ARTICLE_DEFINITION,
       NOTE_DEFINITION,
       LINK_ONLY_DEFINITION,
+      OWNER_ONLY_DEFINITION,
     ]);
     const definitions = registry.slugs().map((slug) => registry.resolve(slug).definition);
     const client = new Client({ connectionString: databaseUrl });
@@ -242,6 +246,11 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
         documentId: ids.linkOnly,
         publishedAt: new Date(),
         values: { title: 'Private' },
+      });
+      await repository.insertTree(unit, OWNER_ONLY_SLUG, {
+        documentId: ids.ownerOnly,
+        publishedAt: new Date(),
+        values: { title: 'Owner secret' },
       });
     });
 
@@ -791,6 +800,56 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       expect((await list('', bearer(guest))).status).toBe(200);
       const articleToken = await apiToken([{ subject: 'article', action: 'read' }]);
       expect((await list('', bearer(articleToken))).status).toBe(200);
+    });
+  });
+
+  describe('owner-only type (PS-10, Q-CVS5)', () => {
+    const ownerOnlyPath = (documentId?: string) =>
+      `${DOCUMENTS}/${OWNER_ONLY_SLUG}${documentId === undefined ? '' : `/${documentId}`}`;
+    const get = (path: string, headers: JsonObject) =>
+      http()
+        .get(path)
+        .set(headers as Record<string, string>);
+    let refusedActors: JsonObject[];
+
+    beforeAll(async () => {
+      const wildcardToken = await apiToken([{ subject: '*', action: 'read' }]);
+      refusedActors = [
+        asAnonymous(),
+        bearer(await signedIn('guest')),
+        bearer(await signedIn('admin')),
+        bearer(editor),
+        bearer(wildcardToken),
+      ];
+    });
+
+    it('refuses read by id with 403 FORBIDDEN, for a known and an unknown documentId alike', async () => {
+      for (const documentId of [ids.ownerOnly, randomUUID()]) {
+        for (const headers of refusedActors) {
+          const res = await get(ownerOnlyPath(documentId), headers);
+          expect(res.status).toBe(403);
+          expect(code(res)).toBe('FORBIDDEN');
+          expect(JSON.stringify(res.body)).not.toContain('Owner secret');
+        }
+      }
+    });
+
+    it('refuses the list without a count or an id', async () => {
+      for (const headers of refusedActors) {
+        const res = await get(ownerOnlyPath(), headers);
+        expect(res.status).toBe(403);
+        expect(JSON.stringify(res.body)).not.toContain(ids.ownerOnly);
+        expect(res.body).not.toHaveProperty('meta');
+      }
+    });
+
+    it('lets the owner read and list it, and a token naming the slug read it', async () => {
+      expect((await get(ownerOnlyPath(ids.ownerOnly), bearer(owner))).status).toBe(200);
+      const listed = await get(ownerOnlyPath(), bearer(owner));
+      expect(listed.status).toBe(200);
+      expect((listed.body as Page).meta.total).toBe(1);
+      const named = await apiToken([{ subject: OWNER_ONLY_SLUG, action: 'read' }]);
+      expect((await get(ownerOnlyPath(ids.ownerOnly), bearer(named))).status).toBe(200);
     });
   });
 

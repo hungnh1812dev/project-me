@@ -27,6 +27,7 @@ import { hashPassword } from '../../src/modules/identity/application/Password.se
 import {
   ARTICLE_DEFINITION,
   NOTE_DEFINITION,
+  OWNER_ONLY_DEFINITION,
   seedRolePermissions,
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
@@ -53,6 +54,7 @@ const LINK_ONLY_DEFINITION = {
   fields: [{ name: 'title', type: 'string' }],
 } as const;
 const LINK_ONLY_ID = randomUUID();
+const OWNER_ONLY_ID = randomUUID();
 
 const PASSWORD = 'correct horse battery staple';
 const DOCUMENTS = '/api/v1/documents';
@@ -202,6 +204,7 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
       ARTICLE_DEFINITION,
       NOTE_DEFINITION,
       LINK_ONLY_DEFINITION,
+      OWNER_ONLY_DEFINITION,
     ]);
     const definitions = registry.slugs().map((slug) => registry.resolve(slug).definition);
     const client = new Client({ connectionString: databaseUrl });
@@ -241,6 +244,11 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
         documentId: LINK_ONLY_ID,
         publishedAt: new Date(),
         values: { title: 'Private' },
+      });
+      await repository.insertTree(unit, OWNER_ONLY_DEFINITION.slug, {
+        documentId: OWNER_ONLY_ID,
+        publishedAt: new Date(),
+        values: { title: 'Owner secret' },
       });
     });
 
@@ -815,6 +823,48 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
         expect(res.status).toBe(200);
         expect(JSON.stringify(bodyOf(res).data)).toContain('Private');
       }
+    });
+  });
+
+  describe('owner-only type (PS-10, Q-CVS5)', () => {
+    const QUERIES = [
+      `{ pageCvB(documentId: "${OWNER_ONLY_ID}") { title } }`,
+      '{ pageCvBList { meta { total } } }',
+    ];
+    let refused: Record<string, string>[];
+
+    beforeAll(async () => {
+      const wildcardToken = await apiToken([{ subject: '*', action: 'read' }]);
+      refused = [
+        asAnonymous(),
+        bearer(await signedIn('guest')),
+        bearer(await signedIn('admin')),
+        bearer(editor),
+        bearer(wildcardToken),
+      ];
+    });
+
+    it.each(QUERIES)(
+      'fails %j like an unknown field for every actor but the owner',
+      async (query) => {
+        const field = query.includes('List') ? 'pageCvBList' : 'pageCvB';
+        const typo = await gql(query.replace(field, `${field}X`));
+        for (const headers of refused) {
+          const res = await gql(query, { headers });
+          expect(res.status).toBe(400);
+          expect(bodyOf(res).data).toBeUndefined();
+          expect(JSON.stringify(res.body)).not.toContain('Owner secret');
+          expect(bodyOf(res).errors?.map((e) => e.message)).toEqual(
+            bodyOf(typo).errors?.map((e) => e.message.replace(`${field}X`, field)),
+          );
+        }
+      },
+    );
+
+    it('answers the owner', async () => {
+      const res = await gql(QUERIES[0] ?? '', { headers: bearer(owner) });
+      expect(res.status).toBe(200);
+      expect(JSON.stringify(bodyOf(res).data)).toContain('Owner secret');
     });
   });
 

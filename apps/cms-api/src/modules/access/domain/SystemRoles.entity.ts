@@ -133,6 +133,18 @@ export const SENSITIVE_MASKED_ROLE_SLUGS: readonly SystemRoleSlug[] = [
  */
 export const ACCOUNT_REFERENCES_HIDDEN_ROLE_SLUGS: readonly SystemRoleSlug[] = [GUEST_ROLE_SLUG];
 
+/**
+ * Content types the `*` subject never covers (PS-10): only the
+ * Owner, or a permission row naming the slug, reaches them. A later
+ * owner-only type is one more entry here.
+ */
+export const OWNER_ONLY_CONTENT_TYPES: readonly string[] = ['page-cv-b'];
+
+/** False for an owner-only type: a `*` row or scope entry then grants nothing on it. */
+export function isCoveredByWildcard(subject: string): boolean {
+  return !OWNER_ONLY_CONTENT_TYPES.includes(subject);
+}
+
 /** System roles an invited account may never hold. */
 export const UNASSIGNABLE_ROLE_SLUGS: readonly SystemRoleSlug[] = SYSTEM_ROLES.filter(
   (role) => !role.assignable,

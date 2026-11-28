@@ -19,7 +19,7 @@ import {
   type FieldList,
 } from './FieldPaths.rules';
 import type { SubjectCatalog } from './SubjectCatalog.rules';
-import { SENSITIVE_MASKED_ROLE_SLUGS } from './SystemRoles.entity';
+import { isCoveredByWildcard, SENSITIVE_MASKED_ROLE_SLUGS } from './SystemRoles.entity';
 
 /** Fields of one subject an actor may read and write (SPEC D3/D4). */
 export class FieldSelection {
@@ -244,7 +244,9 @@ export class PolicyEvaluator {
         !(action === PermissionAction.create && grant.conditions !== null),
     );
     const own = forAction.filter((grant) => grant.subject === subject);
-    if (own.length > 0 || !this.subjects.isContentType(subject)) return own;
+    if (own.length > 0 || !this.subjects.isContentType(subject) || !isCoveredByWildcard(subject)) {
+      return own;
+    }
     return forAction.filter((grant) => grant.subject === CONTENT_WILDCARD_SUBJECT);
   }
 

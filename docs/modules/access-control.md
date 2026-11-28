@@ -58,6 +58,13 @@ Folders and neighbours (each file is described in [Files](#files)):
 2. For a content type, rows naming its slug **override** the `*` rows for
    the same action. This lets a field profile for one type (e.g. masks
    on `resume`) narrow a broad `*` grant.
+   **Owner-only types** (`OWNER_ONLY_CONTENT_TYPES` in `SystemRoles.entity.ts`,
+   PS-10): the `*` subject never covers them (`isCoveredByWildcard`, used by
+   the evaluator, `intersectTokenScope`, `scopeEntriesBeyondCreator` and the
+   permission-set validator). Only a row naming the slug grants such a type,
+   so a token scoped `*` reaches none and `effectivePermissions` lists none
+   for a role without that row. REST answers `403 FORBIDDEN` and GraphQL an
+   unknown field, as for any hidden type.
 3. Rows at the same level **add up**: field lists are unioned (`null` = all
    wins), and conditions are ORed. A row without conditions makes the action
    unconditional.
@@ -361,6 +368,10 @@ fields are allowed and there are no conditions.
 | `reviewer` | read (published only)                    | media: read                                                   |
 | `public`   | read (published only)                    | none                                                          |
 
+The `*` rows never cover an owner-only type (`page-cv-b`; see "Evaluation
+rules"): no role has a row for it, so only the owner reads it. The seed
+rows are unchanged.
+
 ## Request flow and revocation (D9)
 
 1. `JwtAuthGuard` (passport-jwt, HS256 pinned) verifies the token. Then
@@ -436,7 +447,7 @@ access/ (2 files)
     http/ (5 files)
 ```
 
-Tests: 25 files (not listed).
+Tests: 26 files (not listed).
 
 | File | Description |
 |---|---|
@@ -470,7 +481,7 @@ Tests: 25 files (not listed).
 | `domain/RecordReadAccess.rules.ts` | `RecordReadAccess` / `recordReadAccess(actor, readable)`: fields + visible system fields |
 | `domain/RecordSerializer.rules.ts` | `RecordSerializer`: the one record -> response path, masks + `_maskedFields` |
 | `domain/SubjectCatalog.rules.ts` | Known subjects (`*`, registry slugs, system subjects), field paths, DSL field catalog |
-| `domain/SystemRoles.entity.ts` | The system roles with their ranks and default permissions (exports `DefaultPermission`, `SYSTEM_ROLES`, `SystemRoleSlug`, `OWNER_ROLE_SLUG` +10) |
+| `domain/SystemRoles.entity.ts` | The system roles with their ranks and default permissions (exports `DefaultPermission`, `SYSTEM_ROLES`, `SystemRoleSlug`, `OWNER_ROLE_SLUG` +10); also the owner-only type list and `isCoveredByWildcard` |
 | `domain/TokenScope.rules.ts` | Save-time check of an API token scope (`validateTokenScope`) and the D5 subset check (`scopeEntriesBeyondCreator`) |
 | `domain/WriteAllowlist.rules.ts` | `WriteAllowlist`: client tree -> writable tree, drops masks, 400 otherwise (D4) |
 | `http/AccessHttp.constants.ts` | Account, role and API token routes; `ACCESS_RATE_LIMIT_POLICIES` |

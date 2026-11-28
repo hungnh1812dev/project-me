@@ -48,6 +48,27 @@ export const NOTE_DEFINITION = {
   fields: [{ name: 'text', type: 'text' }],
 } as const;
 
+/** A type named like the first owner-only content type (PS-10), `linkOnly` as it is. */
+export const OWNER_ONLY_DEFINITION = {
+  slug: 'page-cv-b',
+  displayName: 'Owner only',
+  kind: 'collection',
+  draftAndPublish: true,
+  linkOnly: true,
+  fields: [{ name: 'title', type: 'string' }],
+} as const;
+
+/** `testCatalog()` plus the owner-only type. */
+export function ownerOnlyTestCatalog(): SubjectCatalog {
+  return new SubjectCatalog(
+    ContentTypeRegistry.fromDefinitions([
+      ARTICLE_DEFINITION,
+      NOTE_DEFINITION,
+      OWNER_ONLY_DEFINITION,
+    ]),
+  );
+}
+
 export function testCatalog(): SubjectCatalog {
   return new SubjectCatalog(
     ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION, NOTE_DEFINITION]),

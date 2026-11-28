@@ -25,6 +25,7 @@ import { IdentityModule } from '../../src/modules/identity/Identity.module';
 import {
   ARTICLE_DEFINITION,
   grant,
+  OWNER_ONLY_DEFINITION,
   seedRolePermissions,
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
@@ -90,7 +91,10 @@ describe('revocation versions + permission guard (T15, §12-11; Postgres 17 via 
     db = openPrisma(databaseUrl);
     await seedSystemRoles(db.prisma);
     await seedRolePermissions(db.prisma);
-    const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION]);
+    const registry = ContentTypeRegistry.fromDefinitions([
+      ARTICLE_DEFINITION,
+      OWNER_ONLY_DEFINITION,
+    ]);
     app = await createTestApp(
       devEnv({
         ...dbEnvOf(databaseUrl),
@@ -191,6 +195,22 @@ describe('revocation versions + permission guard (T15, §12-11; Postgres 17 via 
     const { token } = await editorToken();
     const res = await http().put(`${PROBE}/documents/missing`).set(bearer(token));
     expect(res.status).toBe(404);
+  });
+
+  it('the * rows of the editor never cover an owner-only type; a row naming it does', async () => {
+    const { token } = await editorToken();
+    const put = () =>
+      http().put(`${PROBE}/documents/${OWNER_ONLY_DEFINITION.slug}`).set(bearer(token));
+    const res = await put();
+    expect(res.status).toBe(403);
+    expect(errorCodeOf(res)).toBe(ERROR_CODES.FORBIDDEN);
+    await app
+      .get(RolePermissionsService)
+      .replacePermissions(editorRoleId, [
+        ...editorDefaults,
+        grant(OWNER_ONLY_DEFINITION.slug, update),
+      ]);
+    expect((await put()).status).toBe(204);
   });
 
   it('routes without @RequirePermission only need a valid token', async () => {
