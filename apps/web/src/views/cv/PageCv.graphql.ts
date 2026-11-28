@@ -80,6 +80,7 @@ export interface CvCommonText {
   experiences: string | null;
   projects: string | null;
   achievements: string | null;
+  featuredProject: string | null;
   educations: string | null;
   languages: string | null;
   reference: string | null;
@@ -167,6 +168,7 @@ const CV_COMMON_TEXT_FIELD = `cvCommonText {
     experiences
     projects
     achievements
+    featuredProject
     educations
     languages
     reference

@@ -55,7 +55,7 @@ Zod 4 (body schemas), Next Route Handlers (Web `Request` / `Response`), `node:ne
 server/ (0 files)
   bff/ (4 files)
   graphql/ (3 files)
-    mocks/ (6 files)
+    mocks/ (7 files)
   restful/ (2 files)
 ```
 
@@ -74,6 +74,7 @@ Tests: 9 files (not listed).
 | `graphql/mocks/ModuleStatus.mock.ts` | Mock data of the module status text (`statusText`) (exports `MODULE_STATUS_MOCK`) |
 | `graphql/mocks/NotFoundPage.mock.ts` | Mock data of the not-found page text (`notFoundText`) (exports `NOT_FOUND_PAGE_MOCK`) |
 | `graphql/mocks/PageCv.mock.ts` | Mock data of the `PageCv` operation: a sample main CV, the profile and the page text (exports `PAGE_CV_MOCK`) |
+| `graphql/mocks/PageCvB.mock.ts` | Fictional CV-B and profile for the `PageCvBVisitor` contract test; not in `MOCK_VIEW` |
 | `graphql/mocks/SignIn.mock.ts` | Mock data of the sign-in dialog and two-factor text (`signInText`) (exports `SIGN_IN_MOCK`) |
 | `graphql/mocks/SiteHeader.mock.ts` | Mock data of the header (`header`) and its text (`headerText`) (exports `SITE_HEADER_MOCK`) |
 | `restful/CmsApi.client.ts` | `cmsApiClient`: the fixed cms-api calls (log in with `rememberMe`, 2FA, refresh, log out, current account, live health) with IP forwarding, raising `WebApiError`, sent through `serverApi` |

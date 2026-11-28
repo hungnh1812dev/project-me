@@ -75,6 +75,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | site-header | `apps/web/src/features/site-header` | `docs/modules/web/site-header.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The SiteHeader content query and its loader: the header content and the nav and account-menu text |
 | status | `apps/web/src/features/status` | `docs/modules/web/status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The module status part: its text query, health call, card and live-health hook |
 | cv | `apps/web/src/views/cv` | `docs/modules/web/views-cv.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The CV page: query, loader, BFF read, sections, contact card, masked values |
+| cv-b | `apps/web/src/views/cv-b` | `docs/modules/web/cv-b.md` | complete | - | The CV-B page (HR and ATS layout) of the signed-in owner; so far its GraphQL operation and result types. |
 | home | `apps/web/src/views/home` | `docs/modules/web/views-home.md` | complete | - | The / page, which renders the module status |
 | status | `apps/web/src/views/status` | `docs/modules/web/views-status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The /status page, which renders the module status |
 | server | `apps/web/src/apis/server` | `docs/modules/web/apis-server.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | Server-only calls of the web app: the BFF request pipeline, its error list, rate limiter and visitor IP, the cms-api REST client, and the server GraphQL client |
