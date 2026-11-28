@@ -5,19 +5,17 @@ import { cache } from 'react';
 import { BffError } from '@/apis/server/bff/Bff.errors';
 import type { BffContext } from '@/apis/server/bff/BffRoute.server';
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
+import { PROFILE_QUERY, type CvCommonText, type Profile } from '@/features/cv';
+import { loadCvPageText, parseCvDocumentId } from '@/features/cv/Cv.server';
 import { withSetCookies } from '@/features/session/SealedCookie.server';
 import { readWebSession } from '@/features/session/WebSession.server';
 import { sanitizeRichtextOnServer } from '@/libs/SafeRichtext.server';
 
 import {
-  CV_COMMON_TEXT_QUERY,
   PAGE_CV_A_QUERY,
   PAGE_CV_VISITOR_QUERY,
-  PROFILE_QUERY,
   sanitizeCvRichtext,
-  type CvCommonText,
   type PageCvData,
-  type Profile,
 } from './PageCv.graphql';
 
 export type PageCvContent =
@@ -31,13 +29,6 @@ export type PageCvContent =
   | { state: 'no-cv-live'; text: CvCommonText | null }
   /** A malformed id, or no published CV has it: the page answers 404 (public-site PS-2). */
   | { state: 'not-found' };
-
-const CV_DOCUMENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** The one UUID check of the page and the BFF: the id, or `null` when `value` is not a UUID. */
-export function parseCvDocumentId(value: unknown): string | null {
-  return typeof value === 'string' && CV_DOCUMENT_ID_PATTERN.test(value) ? value : null;
-}
 
 /**
  * The CV of one `documentId`, its profile and the page text, each read on its own so one failure
@@ -61,13 +52,7 @@ export const loadPageCv = cache(async (documentId: string): Promise<PageCvConten
       });
       return read;
     }),
-    readOrNull(async () => {
-      const { cvCommonText } = await executeGraphql<{ cvCommonText: CvCommonText }>(
-        CV_COMMON_TEXT_QUERY,
-        { mock: 'cv-common-text', resolveData: requireRootField('cvCommonText') },
-      );
-      return sanitizeCommonText(cvCommonText);
-    }),
+    loadCvPageText().then(({ text: read }) => read),
   ]);
   if (cvRead === null) return { state: 'no-cv-live', text };
   // The resolver accepts a null root field: no published CV has this id, never mocked (PS-2).
@@ -85,13 +70,6 @@ async function readOrNull<T>(read: () => Promise<T>): Promise<T | null> {
   } catch {
     return null;
   }
-}
-
-function sanitizeCommonText(text: CvCommonText): CvCommonText {
-  return {
-    ...text,
-    noCvText: typeof text.noCvText === 'string' ? sanitizeRichtextOnServer(text.noCvText) : null,
-  };
 }
 
 /** The CV data as the signed-in visitor: sent with their token and never cached; `null` when no published CV has the id. */

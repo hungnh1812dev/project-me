@@ -1,10 +1,11 @@
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { API_ERROR_CODES, API_ERROR_SOURCES, logApiError, WebApiError } from '@/apis/WebApi.errors';
+import { CV_COMMON_TEXT_QUERY, PROFILE_QUERY } from '@/features/cv';
 import { readWebSession } from '@/features/session/WebSession.server';
 
-import { answerCvRead, loadPageCv, parseCvDocumentId } from './PageCv.data';
-import { CV_COMMON_TEXT_QUERY, PAGE_CV_A_QUERY, PROFILE_QUERY } from './PageCv.graphql';
+import { answerCvRead, loadPageCv } from './PageCv.data';
+import { PAGE_CV_A_QUERY } from './PageCv.graphql';
 
 // React's `cache` only memoizes inside a server request; this stand-in memoizes by first argument
 // until `renderScope.clear()`, so a test can play one render.
@@ -154,15 +155,6 @@ describe('loadPageCv', () => {
     answerWith();
     await loadPageCv(DOCUMENT_ID);
     expect(executeGraphql).toHaveBeenCalledTimes(3);
-  });
-});
-
-describe('parseCvDocumentId', () => {
-  it('returns a UUID as is and anything else as null', () => {
-    expect(parseCvDocumentId(DOCUMENT_ID)).toBe(DOCUMENT_ID);
-    expect(parseCvDocumentId('mock-page-cv')).toBeNull();
-    expect(parseCvDocumentId(`${DOCUMENT_ID} `)).toBeNull();
-    expect(parseCvDocumentId(undefined)).toBeNull();
   });
 });
 

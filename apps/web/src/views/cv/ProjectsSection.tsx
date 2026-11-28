@@ -1,14 +1,7 @@
-import {
-  CvSection,
-  ExternalLink,
-  hasText,
-  KEEP_TOGETHER_CLASS,
-  MUTED_CLASS,
-  Richtext,
-  teamSizeText,
-  TechStack,
-} from './CvSection';
-import type { CvCommonText, PageCvA, PageCvProject } from './PageCv.graphql';
+import { ExternalLink, hasText, Richtext, teamSizeText, type CvCommonText } from '@/features/cv';
+
+import { CvSection, KEEP_TOGETHER_CLASS, MUTED_CLASS, TechStack } from './CvSection';
+import type { PageCvA, PageCvProject } from './PageCv.graphql';
 
 /** "Live: <url>"; the label is left out when it is missing. */
 function ProjectLink({ label, href }: { label: string | null | undefined; href: string }) {

@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
+import type { CvCommonText } from '@/features/cv';
 
 import { MaskedTextContext } from './CvSection';
 import { ExperiencesSection } from './ExperiencesSection';
-import type { CvCommonText, PageCvA } from './PageCv.graphql';
+import type { PageCvA } from './PageCv.graphql';
 
 const TEXT = PAGE_CV_MOCK.cvCommonText;
 const MASKED_TEXT = 'Sign in to view';

@@ -3,10 +3,12 @@ import { render, screen } from '@testing-library/react';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
+import { CV_COMMON_TEXT_QUERY, PROFILE_QUERY } from '@/features/cv';
+import { CV_ROBOTS_METADATA } from '@/features/cv/Cv.server';
 import { fakeApi, Wrapper } from '@/features/session/Session.fixture';
 
-import PageCv, { CV_ROBOTS_METADATA, generateMetadata } from './PageCv';
-import { CV_COMMON_TEXT_QUERY, PAGE_CV_A_QUERY, PROFILE_QUERY } from './PageCv.graphql';
+import PageCv, { generateMetadata } from './PageCv';
+import { PAGE_CV_A_QUERY } from './PageCv.graphql';
 
 vi.mock('next/navigation', () => ({
   notFound: vi.fn<() => never>(() => {

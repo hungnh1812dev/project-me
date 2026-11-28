@@ -1,17 +1,17 @@
 'use client';
 
-import { Button } from '@abyss/form-commons';
 import { useQuery } from '@tanstack/react-query';
 
 import { clientApi } from '@/apis/client/Api.client';
 import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
+import { CvPrintButton, type CvCommonText } from '@/features/cv';
 import { useWebSession, type WebSession } from '@/features/session';
 
 import { ContactCard, ProfileAvatar } from './ContactCard';
 import { LanguagesSection, SkillsSection, SummarySection } from './CvSection';
 import { EducationsSection } from './EducationsSection';
 import { ExperiencesSection } from './ExperiencesSection';
-import type { CvCommonText, PageCvData } from './PageCv.graphql';
+import type { PageCvData } from './PageCv.graphql';
 import { ProjectsSection } from './ProjectsSection';
 import { ReferencesSection } from './ReferencesSection';
 
@@ -55,21 +55,6 @@ export interface PageCvClientProps {
   text: CvCommonText | null;
 }
 
-function CvPrintButton({ text }: { text: CvCommonText | null }) {
-  const label = text?.print?.trim();
-  if (!label) return null;
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      className="absolute top-4 right-4 print:hidden"
-      onClick={() => window.print()}
-    >
-      {label}
-    </Button>
-  );
-}
-
 export function PageCvClient({ documentId, initialData, text }: PageCvClientProps) {
   const { data: fetchedData, isPending, isError } = usePageCvData(documentId, initialData);
 
@@ -85,7 +70,7 @@ export function PageCvClient({ documentId, initialData, text }: PageCvClientProp
     // top and bottom spacing repeated on every page (see the @page note in app.css).
     <article className="text-cv-text [print-color-adjust:exact]">
       <header className="bg-cv-band print:px-cv-page relative flex flex-col gap-5 rounded-lg p-6 sm:flex-row sm:items-start print:flex-row print:rounded-none">
-        <CvPrintButton text={text} />
+        <CvPrintButton text={text} className="absolute top-4 right-4" />
         <ProfileAvatar profile={data.profile} />
         <div className="min-w-0 flex-1 pr-40 sm:pr-48 print:pr-0">
           {cv.name ? (

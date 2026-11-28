@@ -1,32 +1,19 @@
 import { describeContentQueryContract } from '@/apis/server/graphql/ContentQuery.fixture';
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
+import { parseCvDocumentId } from '@/features/cv/Cv.server';
 
-import { parseCvDocumentId } from './PageCv.data';
 import {
-  CV_COMMON_TEXT_QUERY,
   PAGE_CV_A_QUERY,
   PAGE_CV_VISITOR_QUERY,
-  PROFILE_QUERY,
   sanitizeCvRichtext,
   type PageCvData,
 } from './PageCv.graphql';
 
 describeContentQueryContract({ query: PAGE_CV_A_QUERY, mockKey: 'page-cv-a', mockView: MOCK_VIEW });
-describeContentQueryContract({ query: PROFILE_QUERY, mockKey: 'profile', mockView: MOCK_VIEW });
-describeContentQueryContract({
-  query: CV_COMMON_TEXT_QUERY,
-  mockKey: 'cv-common-text',
-  mockView: MOCK_VIEW,
-});
 describeContentQueryContract({ query: PAGE_CV_VISITOR_QUERY, mockView: MOCK_VIEW });
 
 describe('the PageCv operations', () => {
-  it('asks the print label and the mock holds one', () => {
-    expect(CV_COMMON_TEXT_QUERY).toContain('print');
-    expect(PAGE_CV_MOCK.cvCommonText.print).toBeTruthy();
-  });
-
   it('asks one CV by the documentId variable, with no main filter or list', () => {
     expect(PAGE_CV_A_QUERY).toContain('query PageCvA($documentId: ID!)');
     expect(PAGE_CV_A_QUERY).toContain('pageCvA(documentId: $documentId)');

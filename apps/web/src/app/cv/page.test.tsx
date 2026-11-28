@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
-import PageCvView, { CV_ROBOTS_METADATA, generateMetadata } from '@/views/cv/PageCv';
+import { CV_ROBOTS_METADATA } from '@/features/cv/Cv.server';
+import PageCvView, { generateMetadata } from '@/views/cv/PageCv';
 
 import CvRoute, { generateMetadata as routeGenerateMetadata } from './[documentId]/page';
 import CvLayout, { metadata as layoutMetadata } from './layout';
@@ -17,6 +18,9 @@ vi.mock('@/views/cv/PageCv', () => ({
     return null;
   },
   generateMetadata: vi.fn<() => object>(),
+}));
+
+vi.mock('@/features/cv/Cv.server', () => ({
   CV_ROBOTS_METADATA: {
     robots: { index: false, follow: false, noarchive: true, nosnippet: true },
   },

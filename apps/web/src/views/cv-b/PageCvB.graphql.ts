@@ -1,3 +1,5 @@
+import { PROFILE_FIELD, type Profile } from '@/features/cv';
+
 export interface PageCvBFeaturedProject {
   name: string | null;
   context: string | null;
@@ -63,24 +65,12 @@ export interface PageCvB {
   _maskedFields: string[];
 }
 
-export interface PageCvBProfile {
-  name: string | null;
-  address: string | null;
-  phone: string | null;
-  email: string | null;
-  linkedin: string | null;
-  github: string | null;
-  avatar: { url: string | null; alt: string | null } | null;
-  _maskedFields: string[];
-}
-
 /** What the signed-in owner reads: the CV-B and the profile, no text. */
 export interface PageCvBData {
   pageCvB: PageCvB;
-  profile: PageCvBProfile | null;
+  profile: Profile | null;
 }
 
-// The profile selection is written here as in `views/cv/PageCv.graphql.ts` until `features/cv` holds it (CVB-7).
 const PAGE_CV_B_VISITOR_FIELDS = `pageCvB(documentId: $documentId) {
     documentId
     name
@@ -131,19 +121,7 @@ const PAGE_CV_B_VISITOR_FIELDS = `pageCvB(documentId: $documentId) {
     }
     _maskedFields
   }
-  profile {
-    name
-    address
-    phone
-    email
-    linkedin
-    github
-    avatar {
-      url
-      alt
-    }
-    _maskedFields
-  }`;
+  ${PROFILE_FIELD}`;
 
 /** The data of the signed-in owner: the CV-B and the profile in one operation, without the text. */
 export const PAGE_CV_B_VISITOR_QUERY = `query PageCvBVisitor($documentId: ID!) {\n  ${PAGE_CV_B_VISITOR_FIELDS}\n}`;

@@ -1,27 +1,17 @@
 import type { ReactNode } from 'react';
 
-import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
+import {
+  contactLinkTargetOf,
+  ExternalLink,
+  isMaskedField,
+  ProfilePhoto,
+  type ContactField,
+  type Profile,
+} from '@/features/cv';
 
-import { ExternalLink, MaskedPlaceholder, useMaskedText } from './CvSection';
-import { isMaskedField, type Profile } from './PageCv.graphql';
+import { MaskedPlaceholder, useMaskedText } from './CvSection';
 
 const MAX_INITIALS = 2;
-const EMAIL_SHAPE = /^[^\s<>"'@]+@[^\s<>"'@]+$/;
-const NOT_DIALABLE = /[^\d+]/g;
-
-type ContactField = 'email' | 'phone' | 'address' | 'linkedin' | 'github';
-
-/** What a contact value turns into: a link target, or null for plain text. */
-const LINK_TARGET_OF: Record<ContactField, (value: string) => string | null> = {
-  email: (value) => (EMAIL_SHAPE.test(value) ? `mailto:${value}` : null),
-  phone: (value) => {
-    const dialable = value.replace(NOT_DIALABLE, '');
-    return dialable === '' ? null : `tel:${dialable}`;
-  },
-  address: () => null,
-  linkedin: (value) => (isSafeLinkTarget(value) ? value : null),
-  github: (value) => (isSafeLinkTarget(value) ? value : null),
-};
 
 const ICON_PATH_OF: Record<ContactField, ReactNode> = {
   phone: (
@@ -76,22 +66,22 @@ const AVATAR_FRAME_CLASS = 'border-cv-panel-edge size-28 shrink-0 rounded-lg bor
 
 /** The profile photo, or the initials of the name when there is no safe photo. */
 export function ProfileAvatar({ profile }: { profile: Profile | null }) {
-  const url = profile?.avatar?.url;
-  if (url && isSafeLinkTarget(url)) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- Cloudinary origin is allowed by the CSP; next/image would need a loader
-      <img src={url} alt={profile?.avatar?.alt ?? ''} className={AVATAR_FRAME_CLASS} />
-    );
-  }
   const name = profile?.name?.trim() ?? '';
-  if (name === '') return null;
   return (
-    <span
-      aria-hidden="true"
-      className={`${AVATAR_FRAME_CLASS} bg-cv-chip text-cv-ink flex items-center justify-center text-3xl font-bold`}
-    >
-      {initialsOf(name)}
-    </span>
+    <ProfilePhoto
+      avatar={profile?.avatar}
+      className={AVATAR_FRAME_CLASS}
+      fallback={
+        name === '' ? null : (
+          <span
+            aria-hidden="true"
+            className={`${AVATAR_FRAME_CLASS} bg-cv-chip text-cv-ink flex items-center justify-center text-3xl font-bold`}
+          >
+            {initialsOf(name)}
+          </span>
+        )
+      }
+    />
   );
 }
 
@@ -113,7 +103,7 @@ function ContactIcon({ field }: { field: ContactField }) {
 }
 
 function ContactValue({ field, value }: { field: ContactField; value: string }) {
-  const target = LINK_TARGET_OF[field](value);
+  const target = contactLinkTargetOf(field, value);
   if (target === null) return <>{value}</>;
   return field === 'email' || field === 'phone' ? (
     <a href={target} className="text-cv-ink underline-offset-4 hover:underline">

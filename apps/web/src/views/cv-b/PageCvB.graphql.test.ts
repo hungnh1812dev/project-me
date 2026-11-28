@@ -2,8 +2,8 @@ import { describeContentQueryContract } from '@/apis/server/graphql/ContentQuery
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
-import { parseCvDocumentId } from '@/views/cv/PageCv.data';
-import { CV_COMMON_TEXT_QUERY } from '@/views/cv/PageCv.graphql';
+import { CV_COMMON_TEXT_QUERY } from '@/features/cv';
+import { parseCvDocumentId } from '@/features/cv/Cv.server';
 
 import { PAGE_CV_B_VISITOR_QUERY } from './PageCvB.graphql';
 
