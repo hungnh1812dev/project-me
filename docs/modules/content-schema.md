@@ -366,6 +366,17 @@ migration and what it carries.
 
 - Comment-only: `linkOnly` is definition metadata. No DDL and no data step.
 
+### `0022_page_cv_b.sql` (`page-cv-b`, `cv-common-text.featuredProject`, PS-9)
+
+- Additive: the `page-cv-b` collection (link-only) with its component tables
+  (`featured_project`, `skill`, `experience`, `experience__role`,
+  `experience__role__project`, `education`, `language`) and `ADD COLUMN
+featured_project` (nullable text) on `content.cv_common_text`. No data step; no
+  other table changes. `ContentMigrations.integration.spec.ts` applies it on a
+  database at 0021 and checks the `page-cv-a` and `cv-common-text` rows stay as
+  they were.
+- Names (user decision 2026-11-28): the component is `featuredProject` (its table `page_cv_b__featured_project`) and the skill group field is `skillGroup` (`group` is a reserved SQL word).
+
 ## Migrations
 
 Content tables are never created at runtime. Changes go through two

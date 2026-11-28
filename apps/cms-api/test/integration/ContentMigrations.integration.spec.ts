@@ -531,4 +531,75 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     );
     expect(schema?.count).toBe('0');
   });
+
+  it('0022 (page-cv-b) applies on a database at 0021 and keeps the page-cv-a and cv-common-text rows', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'abyss-content-'));
+    cleanup.push(root);
+    const migrationsDir = join(root, 'migrations');
+    await mkdir(migrationsDir);
+    const files = (await readdir(DEFAULT_CONTENT_PATHS.migrationsDir)).filter((file) =>
+      file.endsWith('.sql'),
+    );
+    const upTo0021 = files.filter((file) => file < '0022');
+    expect(files.some((file) => file.startsWith('0022_page_cv_b'))).toBe(true);
+    for (const file of upTo0021) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+
+    const database = `t_${randomUUID().replace(/-/g, '')}`;
+    await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
+    const url = new URL(postgres.getConnectionUri());
+    url.pathname = `/${database}`;
+    const ws: Workspace = {
+      schemasDir: DEFAULT_CONTENT_PATHS.schemasDir,
+      migrationsDir,
+      databaseUrl: url.toString(),
+    };
+
+    await migrate(ws);
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.page_cv_a (document_id, name, position) VALUES ($1, 'Ada', 'Engineer')`,
+      [randomUUID()],
+    );
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.cv_common_text (document_id, summary, skills) VALUES ($1, 'Summary', 'Skills')`,
+      [randomUUID()],
+    );
+    const readRows = async () => ({
+      pageCvA: await query(
+        ws.databaseUrl,
+        'SELECT document_id, name, position FROM content.page_cv_a ORDER BY id',
+      ),
+      cvCommonText: await query(
+        ws.databaseUrl,
+        'SELECT document_id, summary, skills FROM content.cv_common_text ORDER BY id',
+      ),
+    });
+    const before = await readRows();
+    expect(before.pageCvA).toHaveLength(1);
+    expect(before.cvCommonText).toHaveLength(1);
+
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, files.find((file) => file >= '0022') ?? ''),
+      join(migrationsDir, files.find((file) => file >= '0022') ?? ''),
+    );
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+    const result = await migrate(ws);
+
+    expect(result.applied).toEqual(['0022_page_cv_b.sql']);
+    expect(await readRows()).toEqual(before);
+    expect(await contentTables(ws)).toContain('page_cv_b__featured_project');
+    expect((await columns(ws, 'cv_common_text')).map((c) => c.column_name)).toContain(
+      'featured_project',
+    );
+  });
 });
