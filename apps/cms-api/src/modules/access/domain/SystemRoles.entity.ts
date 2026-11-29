@@ -108,6 +108,8 @@ export const OWNER_ROLE_SLUG = 'owner' satisfies SystemRoleSlug;
 
 export const ADMIN_ROLE_SLUG = 'admin' satisfies SystemRoleSlug;
 
+export const EDITOR_ROLE_SLUG = 'editor' satisfies SystemRoleSlug;
+
 export const GUEST_ROLE_SLUG = 'guest' satisfies SystemRoleSlug;
 
 /** The role of ephemeral reviewer accounts (D2). */
@@ -132,6 +134,18 @@ export const SENSITIVE_MASKED_ROLE_SLUGS: readonly SystemRoleSlug[] = [
  * see `createdBy` / `updatedBy` (read-only readers, user decision 2026-10-27).
  */
 export const ACCOUNT_REFERENCES_HIDDEN_ROLE_SLUGS: readonly SystemRoleSlug[] = [GUEST_ROLE_SLUG];
+
+/**
+ * Content types the `*` subject never covers (PS-10): only the
+ * Owner, or a permission row naming the slug, reaches them. A later
+ * owner-only type is one more entry here.
+ */
+export const OWNER_ONLY_CONTENT_TYPES: readonly string[] = ['page-cv-a', 'page-cv-b', 'profile'];
+
+/** False for an owner-only type: a `*` row or scope entry then grants nothing on it. */
+export function isCoveredByWildcard(subject: string): boolean {
+  return !OWNER_ONLY_CONTENT_TYPES.includes(subject);
+}
 
 /** System roles an invited account may never hold. */
 export const UNASSIGNABLE_ROLE_SLUGS: readonly SystemRoleSlug[] = SYSTEM_ROLES.filter(

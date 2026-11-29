@@ -301,6 +301,16 @@ describe('sql-generator', () => {
     });
   });
 
+  describe('linkOnly key', () => {
+    it('plans a comment-only migration when only linkOnly changes', () => {
+      const plan = diff([post([TITLE])], [{ ...post([TITLE]), linkOnly: true }]);
+      expect(plan.statements).toEqual([]);
+      expect(plan.changedSlugs).toEqual(['post']);
+      const before = { ...post([TITLE]), linkOnly: true };
+      expect(diff([before], [post([TITLE])]).statements).toEqual([]);
+    });
+  });
+
   describe('item title keys', () => {
     const withKeys = (keys: Partial<ComponentFieldDefinition>) =>
       post([TITLE, { ...TAGS, ...keys }]);

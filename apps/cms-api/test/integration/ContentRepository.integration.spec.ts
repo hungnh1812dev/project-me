@@ -182,6 +182,7 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
         'module-not-found',
         'module-status',
         SLUG,
+        'page-cv-b',
         'profile',
       ]);
     });

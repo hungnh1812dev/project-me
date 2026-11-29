@@ -1,21 +1,14 @@
+import { hasText, isMaskedField, Richtext, teamSizeText, type CvCommonText } from '@/features/cv';
+
 import {
   CvSection,
-  hasText,
   KEEP_TOGETHER_CLASS,
   MaskedPlaceholder,
   MUTED_CLASS,
-  Richtext,
-  teamSizeText,
   TechStack,
   useMaskedText,
 } from './CvSection';
-import {
-  isMaskedField,
-  type CvCommonText,
-  type PageCvA,
-  type PageCvExperience,
-  type PageCvRole,
-} from './PageCv.graphql';
+import { type PageCvA, type PageCvExperience, type PageCvRole } from './PageCv.graphql';
 
 function RoleItem({
   role,

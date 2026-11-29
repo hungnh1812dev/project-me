@@ -14,9 +14,15 @@ export const SECURITY_RESPONSE_HEADERS = [
   { key: 'X-Frame-Options', value: 'DENY' },
 ] as const;
 
+/** The no-index header of the CV pages and of the BFF answers that carry a CV (PS-5). */
+export const CV_ROBOTS_HEADER = {
+  key: 'X-Robots-Tag',
+  value: 'noindex, nofollow, noarchive, nosnippet',
+} as const;
+
 /** Extra headers of the CV pages (PS-5): the id is the only access, so no index and no shared cache. */
 export const CV_RESPONSE_HEADERS = [
-  { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' },
+  CV_ROBOTS_HEADER,
   { key: 'Cache-Control', value: 'private, no-store' },
 ] as const;
 

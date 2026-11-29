@@ -168,7 +168,7 @@ test.describe.serial(
       await expect(listRow(page, FIRST)).toContainText(states.draft);
     });
 
-    test('Publish: Published badge, notice, public read has the values', async ({ request }) => {
+    test('Publish: Published badge, notice, published read has the values', async ({ request }) => {
       await openEdit(page, documentId);
       await button(page, actions.publish).click();
       await expect(toast(page, actions.published)).toBeVisible();
@@ -177,17 +177,22 @@ test.describe.serial(
       await expect(button(page, actions.unpublish)).toBeEnabled();
       await expect(button(page, actions.discard)).toBeDisabled();
 
-      const publicRead = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)));
-      expect(publicRead.status()).toBe(HTTP.OK);
-      const body = (await publicRead.json()) as {
+      const publishedRead = await request.get(
+        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)),
+        {
+          headers: bearer(token),
+        },
+      );
+      expect(publishedRead.status()).toBe(HTTP.OK);
+      const body = (await publishedRead.json()) as {
         values: Record<string, string>;
         publishState?: string;
       };
       expect(body.values[NAME_FIELD]).toBe(FIRST);
-      expect(body.publishState).toBeUndefined();
+      expect(body.publishState).toBe('published');
     });
 
-    test('Save an edit: Modified badge, Discard and Publish enabled, public read unchanged', async ({
+    test('Save an edit: Modified badge, Discard and Publish enabled, published read unchanged', async ({
       request,
     }) => {
       await page.getByLabel(NAME_LABEL).fill(EDITED);
@@ -197,8 +202,13 @@ test.describe.serial(
       await expect(button(page, actions.discard)).toBeEnabled();
       await expect(button(page, actions.publish)).toBeEnabled();
 
-      const publicRead = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)));
-      const body = (await publicRead.json()) as { values: Record<string, string> };
+      const publishedRead = await request.get(
+        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)),
+        {
+          headers: bearer(token),
+        },
+      );
+      const body = (await publishedRead.json()) as { values: Record<string, string> };
       expect(body.values[NAME_FIELD]).toBe(FIRST);
 
       await page.goto(contentListPath(PAGE_CV_A_SLUG));
@@ -268,7 +278,7 @@ test.describe.serial(
       );
     });
 
-    test('Unpublish: Cancel keeps it published; confirm gives Draft and removes the public read', async ({
+    test('Unpublish: Cancel keeps it published; confirm gives Draft and removes the published read', async ({
       request,
     }) => {
       await openEdit(page, documentId);
@@ -288,8 +298,13 @@ test.describe.serial(
       await expect(badge(page, states.draft)).toBeVisible();
       await expect(button(page, actions.publish)).toBeEnabled();
 
-      const publicRead = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)));
-      expect(publicRead.status()).toBe(HTTP.NOT_FOUND);
+      const publishedRead = await request.get(
+        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)),
+        {
+          headers: bearer(token),
+        },
+      );
+      expect(publishedRead.status()).toBe(HTTP.NOT_FOUND);
 
       await page.goto(contentListPath(PAGE_CV_A_SLUG));
       await expect(listRow(page, FIRST)).toContainText(states.draft);

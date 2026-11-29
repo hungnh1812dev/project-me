@@ -1,5 +1,7 @@
-import { CvSection, hasText, KEEP_TOGETHER_CLASS } from './CvSection';
-import type { CvCommonText, PageCvA, PageCvEducation } from './PageCv.graphql';
+import { hasText, type CvCommonText } from '@/features/cv';
+
+import { CvSection, KEEP_TOGETHER_CLASS } from './CvSection';
+import type { PageCvA, PageCvEducation } from './PageCv.graphql';
 
 function detailsOf({ period, degree, location }: PageCvEducation): string[] {
   return [period, degree, location].filter(hasText);

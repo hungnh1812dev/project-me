@@ -1,83 +1,43 @@
 'use client';
 
-import { Button } from '@abyss/form-commons';
-import { useQuery } from '@tanstack/react-query';
-
-import { clientApi } from '@/apis/client/Api.client';
 import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
-import { useWebSession, type WebSession } from '@/features/session';
+import {
+  CvPrintButton,
+  CvReadFallback,
+  hasText,
+  useOwnerCvRead,
+  type CvCommonText,
+} from '@/features/cv';
+import type { NotFoundText } from '@/features/not-found';
 
 import { ContactCard, ProfileAvatar } from './ContactCard';
 import { LanguagesSection, SkillsSection, SummarySection } from './CvSection';
 import { EducationsSection } from './EducationsSection';
 import { ExperiencesSection } from './ExperiencesSection';
-import type { CvCommonText, PageCvData } from './PageCv.graphql';
+import type { PageCvData } from './PageCv.graphql';
 import { ProjectsSection } from './ProjectsSection';
 import { ReferencesSection } from './ReferencesSection';
 
-const ANONYMOUS_ACTOR = 'anonymous';
-
-/** Who the data belongs to, so one actor's cache entry is never read by another. */
-function actorKeyOf({ status, user }: WebSession): string {
-  return status === 'authenticated' && user !== null ? `account:${user.id}` : ANONYMOUS_ACTOR;
-}
-
-/**
- * The CV data for the current visitor. Anonymous visitors (and the first paint
- * of everyone) get the server-rendered data without a request; a signed-in
- * visitor refetches through the BFF, and signing out falls back to the server
- * data. Both arrive sanitized by the server.
- */
-function usePageCvData(documentId: string, serverData: PageCvData) {
-  const actor = actorKeyOf(useWebSession());
-  const isAnonymous = actor === ANONYMOUS_ACTOR;
-
-  return useQuery({
-    queryKey: ['cv', documentId, actor],
-    queryFn: async () => {
-      const { data } = await clientApi.get<PageCvData>(BFF_ENDPOINTS.CV(documentId));
-      return data;
-    },
-    retry: false,
-    ...(isAnonymous
-      ? { initialData: serverData, staleTime: Infinity }
-      : // Data read for an account is dropped as soon as nothing shows it.
-        { gcTime: 0 }),
-  });
-}
-
 export interface PageCvClientProps {
-  /** The id of the CV on this page, the one the signed-in refetch asks for. */
+  /** The id of the CV on this page, the one the BFF read asks for. */
   documentId: string;
-  /** What the server rendered for the public role. */
-  initialData: PageCvData;
   /** The CV labels; `null` leaves every label out. */
   text: CvCommonText | null;
+  /** The not-found message; `null` shows the last-resort one. */
+  notFoundText: NotFoundText | null;
 }
 
-function CvPrintButton({ text }: { text: CvCommonText | null }) {
-  const label = text?.print?.trim();
-  if (!label) return null;
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      className="absolute top-4 right-4 print:hidden"
-      onClick={() => window.print()}
-    >
-      {label}
-    </Button>
-  );
-}
+const { CV: cvEndpointOf } = BFF_ENDPOINTS;
 
-export function PageCvClient({ documentId, initialData, text }: PageCvClientProps) {
-  const { data: fetchedData, isPending, isError } = usePageCvData(documentId, initialData);
+const titleOf = ({ pageCvA: { name, position } }: PageCvData) =>
+  [name, position].filter(hasText).join(' - ');
 
-  if (isPending) {
-    return <output aria-busy="true" className="block" />;
+export function PageCvClient({ documentId, text, notFoundText }: PageCvClientProps) {
+  const read = useOwnerCvRead<PageCvData>({ endpoint: cvEndpointOf(documentId), titleOf });
+  if (read.state !== 'cv') {
+    return <CvReadFallback state={read.state} text={text} notFoundText={notFoundText} />;
   }
-  // A failed signed-in refetch keeps the anonymous CV the server rendered, with no message.
-  const data = isError ? initialData : fetchedData;
+  const { data } = read;
   const { pageCvA: cv } = data;
 
   return (
@@ -85,7 +45,7 @@ export function PageCvClient({ documentId, initialData, text }: PageCvClientProp
     // top and bottom spacing repeated on every page (see the @page note in app.css).
     <article className="text-cv-text [print-color-adjust:exact]">
       <header className="bg-cv-band print:px-cv-page relative flex flex-col gap-5 rounded-lg p-6 sm:flex-row sm:items-start print:flex-row print:rounded-none">
-        <CvPrintButton text={text} />
+        <CvPrintButton text={text} className="absolute top-4 right-4" />
         <ProfileAvatar profile={data.profile} />
         <div className="min-w-0 flex-1 pr-40 sm:pr-48 print:pr-0">
           {cv.name ? (

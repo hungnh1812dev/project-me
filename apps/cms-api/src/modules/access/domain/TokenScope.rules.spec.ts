@@ -10,6 +10,7 @@ import { scopeEntriesBeyondCreator, validateTokenScope } from './TokenScope.rule
 
 const { read, create, update, delete: remove } = PermissionAction;
 const catalog = testCatalog();
+const OWNER_ONLY_SLUG = 'page-cv-b';
 const own = { all: [{ field: 'createdBy', op: 'eq', value: '$actor.id' }] };
 
 describe('validateTokenScope', () => {
@@ -152,5 +153,19 @@ describe('scopeEntriesBeyondCreator (D5 subset check)', () => {
         scopeEntriesBeyondCreator(scope({ subject: 'article', action: read }), conditional),
       ).toEqual([]);
     });
+  });
+});
+
+describe('scopeEntriesBeyondCreator with an owner-only type (PS-10)', () => {
+  const entry = { subject: OWNER_ONLY_SLUG, action: read };
+
+  it('is beyond a creator that holds only the * rows', () => {
+    expect(scopeEntriesBeyondCreator({ permissions: [entry] }, systemRole('admin'))).toEqual([0]);
+  });
+
+  it('is held by a creator with a row naming the slug, and by the owner', () => {
+    const creator = customRole(20, [grant(entry.subject, read)]);
+    expect(scopeEntriesBeyondCreator({ permissions: [entry] }, creator)).toEqual([]);
+    expect(scopeEntriesBeyondCreator({ permissions: [entry] }, systemRole('owner'))).toEqual([]);
   });
 });

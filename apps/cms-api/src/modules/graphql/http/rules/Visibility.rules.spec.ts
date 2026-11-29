@@ -17,9 +17,12 @@ const schema = new GraphQLSchema({
   }),
 });
 
-const run = (query: string, readable: string[]) =>
+const run = (query: string, readable: string[], listable: string[] = readable) =>
   validate(schema, parse(query), [
-    ContentTypeVisibilityRule((slug) => readable.includes(slug)),
+    ContentTypeVisibilityRule(
+      (slug) => readable.includes(slug),
+      (slug) => listable.includes(slug),
+    ),
   ]).map((error) => error.message);
 
 describe('ContentTypeVisibilityRule', () => {
@@ -40,5 +43,13 @@ describe('ContentTypeVisibilityRule', () => {
     const [unknown] = validate(schema, parse('{ zzzz }')).map((e) => e.message);
     const [hidden] = run('{ noteList }', []);
     expect(hidden?.replace('noteList', 'zzzz')).toBe(unknown);
+  });
+
+  it('reports a readable list field the actor may not list as an unknown field (CM-13)', () => {
+    const unknown = ['Cannot query field "noteList" on type "Query".'];
+    expect(run('{ noteList }', ['note'], [])).toEqual(unknown);
+    expect(run('{ a: noteList }', ['note'], [])).toHaveLength(1);
+    expect(run('fragment F on Query { noteList } { ...F }', ['note'], [])).toHaveLength(1);
+    expect(run('{ articleList }', ['article', 'note'], ['article'])).toEqual([]);
   });
 });

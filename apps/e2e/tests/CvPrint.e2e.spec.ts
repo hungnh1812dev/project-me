@@ -9,7 +9,6 @@ import {
 } from '@playwright/test';
 
 import { API_PATHS, apiUrl, BFF_PATHS } from '../src/Api.endpoints';
-import { WEB_COPY } from '../src/Apps.contract';
 import {
   commonTextValues,
   CV_PRINT_LABEL,
@@ -21,7 +20,7 @@ import {
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { hasPdfTools, pdfInfo, pdfPageInk, pdfStrings, pdfText } from '../src/PdfTools.client';
-import { clickAfterHumanCheck, withHumanCheck } from '../src/Session.fixture';
+import { openWebAsOwner, webSignOutButton, withHumanCheck } from '../src/Session.fixture';
 
 const CV_COMMON_TEXT_SLUG = 'cv-common-text';
 const PHONE_WIDTH = 375;
@@ -42,6 +41,7 @@ const RANDOM_UUID = '11111111-2222-4333-8444-555555555555';
 /**
  * apps/web CV print: the print button, the print-only layout and the PDF Chromium makes of it.
  * The PDF checks read the file with poppler (`pdftotext`, `pdfinfo`) and skip where it is not installed.
+ * The CV is read by the signed-in owner only (PS-10), so every test signs in as the owner on the web first.
  * The spec publishes its own CV, profile and CV labels (newest wins) and removes them afterwards.
  */
 test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
@@ -119,6 +119,10 @@ test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     }
   });
 
+  test.beforeEach(async ({ page }) => {
+    await openWebAsOwner(page);
+  });
+
   const printButton = (page: Page) =>
     page.getByRole('button', { name: CV_PRINT_LABEL, exact: true });
 
@@ -194,24 +198,13 @@ test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     }
   });
 
-  const signInReader = async (page: Page) => {
-    await page.getByRole('button', { name: WEB_COPY.session.signIn, exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('textbox', { name: WEB_COPY.login.emailLabel }).fill(e2eEnv.readerEmail);
-    await dialog.getByLabel(WEB_COPY.login.passwordLabel).fill(e2eEnv.readerPassword);
-    await expect(dialog.locator('input[name="cf-turnstile-response"]')).not.toHaveValue('');
-    await clickAfterHumanCheck(dialog.getByRole('button', { name: WEB_COPY.login.submit }));
-  };
-
-  test('no print button while the signed-in refetch is pending', async ({ page }) => {
+  test('no print button while the owner read is pending', async ({ page }) => {
     await page.route(`**${BFF_PATHS.CV}/${cvId}`, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, PENDING_DELAY_MS));
       await route.continue();
     });
     await page.goto(cvUrl);
-    await expect(printButton(page)).toBeVisible();
-    await signInReader(page);
-    await expect(page.getByRole('button', { name: WEB_COPY.session.signOut })).toBeVisible();
+    await expect(webSignOutButton(page)).toBeVisible();
     await expect(printButton(page)).toHaveCount(0);
     await expect(printButton(page)).toBeVisible({ timeout: PENDING_DELAY_MS * 3 });
   });
@@ -226,9 +219,7 @@ test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       await page.emulateMedia({ media: 'print' });
       await expect(printButton(page)).toBeHidden();
       await expect(page.getByRole('banner')).toBeHidden();
-      await expect(
-        page.getByRole('button', { name: WEB_COPY.session.signIn, exact: true }),
-      ).toBeHidden();
+      await expect(webSignOutButton(page)).toBeHidden();
       await expect(page.getByRole('heading', { level: 1, name: CV_NAME })).toBeVisible();
     });
   }
@@ -304,28 +295,16 @@ test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       expect(pdfText(path)).not.toContain(e2eEnv.webUrl);
     });
 
-    test('links print as their text only and no masked value is in clear for a visitor', async ({
+    test('links print as their text only and the owner prints every value unmasked', async ({
       page,
     }, testInfo) => {
       const path = await makePdf(page, testInfo.outputPath('cv-text.pdf'));
       const content = pdfText(path);
-      expect(content).not.toContain(SECRET_COMPANY);
-      expect(content).not.toContain(CV_PRINT_SECRET_PHONE);
-      expect(content).not.toContain(CV_PRINT_SECRET_EMAIL);
+      expect(content.toUpperCase()).toContain(SECRET_COMPANY.toUpperCase());
+      expect(content).toContain(CV_PRINT_SECRET_PHONE);
+      expect(content).toContain(CV_PRINT_SECRET_EMAIL);
       expect(content).not.toMatch(/\(https?:\/\/[^)]*\)/);
       expect(content.replace(/\s+/g, ' ')).toContain(CV_NAME.toUpperCase());
-    });
-
-    test('a signed-in reader prints the refetched data, the same as on screen', async ({
-      page,
-    }, testInfo) => {
-      await page.goto(cvUrl);
-      await signInReader(page);
-      await expect(page.getByRole('button', { name: WEB_COPY.session.signOut })).toBeVisible();
-      await expect(printButton(page)).toBeVisible();
-      const onScreen = await page.getByText(SECRET_COMPANY).count();
-      const path = await makePdf(page, testInfo.outputPath('cv-reader.pdf'), { isOpen: true });
-      expect(pdfText(path).includes(SECRET_COMPANY)).toBe(onScreen > 0);
     });
   });
 });

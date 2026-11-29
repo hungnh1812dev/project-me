@@ -211,6 +211,49 @@ describe('reviewer and anonymous actors', () => {
   });
 });
 
+describe('canWriteAny', () => {
+  it.each<[SystemRoleSlug, boolean]>([
+    ['owner', true],
+    ['admin', true],
+    ['editor', true],
+    ['guest', false],
+    ['reviewer', false],
+    ['public', false],
+  ])('role %s -> %s', (slug, expected) => {
+    expect(evaluator.canWriteAny(account(systemRole(slug)), CONTENT)).toBe(expected);
+  });
+
+  it('is true for one write action alone, false for read alone', () => {
+    expect(evaluator.canWriteAny(account(customRole(20, [grant(CONTENT, publish)])), CONTENT)).toBe(
+      true,
+    );
+    expect(evaluator.canWriteAny(account(customRole(20, [grant(CONTENT, read)])), CONTENT)).toBe(
+      false,
+    );
+  });
+
+  it('is never true for a reviewer or anonymous actor, even with write rows', () => {
+    const generous = systemRole('reviewer', [grant('*', read), grant('*', create)]);
+    expect(evaluator.canWriteAny(reviewerActor(5, 9, generous), CONTENT)).toBe(false);
+    expect(
+      evaluator.canWriteAny(anonymousActor({ ...generous, slug: 'public', rank: 0 }), CONTENT),
+    ).toBe(false);
+  });
+
+  it('is true for a token only when scope and creator both hold a write action', () => {
+    const scope = { permissions: [{ subject: CONTENT, action: update }] };
+    expect(evaluator.canWriteAny(apiTokenActor(3, 1, systemRole('editor'), scope), CONTENT)).toBe(
+      true,
+    );
+    expect(
+      evaluator.canWriteAny(
+        apiTokenActor(3, 1, customRole(20, [grant(CONTENT, read)]), scope),
+        CONTENT,
+      ),
+    ).toBe(false);
+  });
+});
+
 describe('fieldsFor', () => {
   it('owner and default roles: all fields', () => {
     for (const slug of ['owner', 'admin', 'editor'] as const) {

@@ -35,7 +35,8 @@ stack_random_secret() { openssl rand -hex "$STACK_SECRET_BYTES"; }
 
 # The one list of long-lived stack account logins kept in .localEnv.agent.
 STACK_ACCOUNT_KEYS=(STACK_OWNER_EMAIL STACK_OWNER_PASSWORD STACK_2FA_EMAIL STACK_2FA_PASSWORD
-  STACK_READER_EMAIL STACK_READER_PASSWORD STACK_READER_2FA_EMAIL STACK_READER_2FA_PASSWORD)
+  STACK_READER_EMAIL STACK_READER_PASSWORD STACK_READER_2FA_EMAIL STACK_READER_2FA_PASSWORD
+  STACK_EDITOR_EMAIL STACK_EDITOR_PASSWORD)
 LOCAL_ENV_FILE_MODE="600"
 LOCAL_ENV_IGNORE_NAME=".localEnv.agent"
 
@@ -57,6 +58,7 @@ stack_default_account_email() {
     STACK_2FA_EMAIL) localpart="e2e-2fa" ;;
     STACK_READER_EMAIL) localpart="e2e-reader" ;;
     STACK_READER_2FA_EMAIL) localpart="e2e-reader-2fa" ;;
+    STACK_EDITOR_EMAIL) localpart="e2e-editor" ;;
   esac
   echo "$localpart@$2"
 }
@@ -109,11 +111,13 @@ stack_check_seed() {
   fi
 }
 
-# stack_seed_extra_accounts: the e2e 2FA account (admin) and the two reader
-# accounts (guest; the second with email 2FA on).
+# stack_seed_extra_accounts: the e2e 2FA account (admin), the e2e editor
+# account and the two reader accounts (guest; the second with email 2FA on).
 stack_seed_extra_accounts() {
   stack_check_seed "seeds the e2e 2FA account" "$STACK_2FA_PASSWORD" \
     --email "$STACK_2FA_EMAIL" --role admin
+  stack_check_seed "seeds the e2e editor account" "$STACK_EDITOR_PASSWORD" \
+    --email "$STACK_EDITOR_EMAIL" --role editor
   stack_check_seed "seeds reader" "$STACK_READER_PASSWORD" \
     --email "$STACK_READER_EMAIL" --role guest
   stack_check_seed "seeds reader 2fa" "$STACK_READER_2FA_PASSWORD" \
@@ -163,10 +167,15 @@ STACK_TOKEN_SCOPE='{"permissions":[{"subject":"*","action":"read"}]}'
 STACK_GRANT_ROLE_SLUG="guest"
 STACK_GRANT_SUBJECT="api_tokens"
 STACK_GRANT_ACTION="create"
-STACK_MASKED_PATH="experiences.company"
 STACK_API_TIMEOUT_SECONDS=30
 STACK_HTTP_STATUS_FORMAT='%{http_code}'
-STACK_CONTENT_CHECK_QUERY='{"query":"{ pageCvAList(pageSize: 1) { data { experiences { company } _maskedFields } } }"}'
+STACK_AUTH_PROBE_QUERY='{"query":"{ cvCommonText { documentId } }"}'
+# Owner-only types the content token must not read (PS-10): each field fails validation as unknown.
+STACK_OWNER_ONLY_FIELDS=(profile pageCvA pageCvB pageCvAList pageCvBList)
+STACK_OWNER_ONLY_QUERY_FORMAT='{"query":"{ %s { __typename } }"}'
+STACK_UNKNOWN_FIELD_TEXT_PREFIX='Cannot query field \"'
+STACK_UNKNOWN_FIELD_TEXT_SUFFIX='\" on type \"Query\"'
+STACK_HTTP_BAD_REQUEST=400
 
 # stack_json_eval <json> <js expression over `data`>: prints the result (nothing for null).
 stack_json_eval() {
@@ -204,10 +213,10 @@ stack_sign_in() {
   printf '%s' "$access_token"
 }
 
-# stack_content_token_reads_cv_pages <api token>: sets STACK_API_STATUS and STACK_API_BODY
-# for the GraphQL read that proves the token authenticates.
-stack_content_token_reads_cv_pages() {
-  stack_api_call POST /graphql "$1" "$STACK_CONTENT_CHECK_QUERY"
+# stack_content_token_authenticates <api token>: sets STACK_API_STATUS and STACK_API_BODY.
+# Reads a type every content token reads (an invalid token is 401), never a CV list.
+stack_content_token_authenticates() {
+  stack_api_call POST /graphql "$1" "$STACK_AUTH_PROBE_QUERY"
   [[ "$STACK_API_STATUS" == 2* ]]
 }
 
@@ -285,19 +294,22 @@ stack_mint_with_temporary_grant() {
   return "$mint_status"
 }
 
-# stack_check_masked_profile <api token>: the token must read through the public profile,
-# so experiences.company is listed in _maskedFields of a pageCvA. With no published pageCvA
-# the list is empty (masking is reported per record), so the check says so and skips.
-stack_check_masked_profile() {
-  local record_count masked
-  stack_content_token_reads_cv_pages "$1" || { echo "Start check 'pageCvAList with the content token': HTTP $STACK_API_STATUS." >&2; return 1; }
-  record_count="$(stack_json_eval "$STACK_API_BODY" 'data.data.pageCvAList.data.length')"
-  if [[ "$record_count" == "0" ]]; then
-    echo "Start check 'pageCvAList masks $STACK_MASKED_PATH': skipped, no published pageCvA yet."
-    return 0
-  fi
-  masked="$(stack_json_eval "$STACK_API_BODY" "data.data.pageCvAList.data[0]._maskedFields.includes('$STACK_MASKED_PATH')")"
-  [[ "$masked" == "true" ]] || { echo "Start check 'pageCvAList masks $STACK_MASKED_PATH' failed: the content token reads wider than the public profile." >&2; return 1; }
+# stack_check_token_reads_no_owner_only_type <api token>: the content token reads
+# cvCommonText (it authenticates) and no owner-only type: each field in
+# STACK_OWNER_ONLY_FIELDS answers 400 with the unknown-field text, never data (PS-10).
+stack_check_token_reads_no_owner_only_type() {
+  local field expected_text
+  stack_content_token_authenticates "$1" || { echo "Start check 'content token reads cvCommonText' failed: the token does not authenticate." >&2; return 1; }
+  for field in "${STACK_OWNER_ONLY_FIELDS[@]}"; do
+    # shellcheck disable=SC2059
+    stack_api_call POST /graphql "$1" "$(printf "$STACK_OWNER_ONLY_QUERY_FORMAT" "$field")"
+    expected_text="$STACK_UNKNOWN_FIELD_TEXT_PREFIX$field$STACK_UNKNOWN_FIELD_TEXT_SUFFIX"
+    if [[ "$STACK_API_STATUS" != "$STACK_HTTP_BAD_REQUEST" || "$STACK_API_BODY" != *"$expected_text"* ]]; then
+      echo "Start check 'content token reads no owner-only type' failed on $field: HTTP $STACK_API_STATUS, the token can read it." >&2
+      return 1
+    fi
+  done
+  echo "Start check 'content token reads cvCommonText and no owner-only type': passed."
 }
 
 # stack_drop_leftover_grant <owner token>: removes an api_tokens row a killed run left on guest.
@@ -330,7 +342,7 @@ stack_mint_content_token() {
   owner_token="$(stack_sign_in "$STACK_OWNER_EMAIL" "$STACK_OWNER_PASSWORD")" \
     || { echo "Content token: owner sign-in failed." >&2; return 1; }
   stack_drop_leftover_grant "$owner_token" || { echo "Content token: the guest role could not be checked or cleaned." >&2; return 1; }
-  if [[ -n "$known" ]] && stack_content_token_reads_cv_pages "$known"; then
+  if [[ -n "$known" ]] && stack_content_token_authenticates "$known"; then
     echo "Content token: reusing $STACK_TOKEN_ENV_KEY."
   else
     stack_mint_with_temporary_grant "$owner_token" || return 1
@@ -338,6 +350,6 @@ stack_mint_content_token() {
     stack_store_local_env_value "$file" "$STACK_TOKEN_ENV_KEY" "$known"
     echo "Content token: minted and stored as $STACK_TOKEN_ENV_KEY in $(basename "$file")."
   fi
-  stack_check_masked_profile "$known" || return 1
+  stack_check_token_reads_no_owner_only_type "$known" || return 1
   printf -v "$STACK_TOKEN_ENV_KEY" '%s' "$known"
 }

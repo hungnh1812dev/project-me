@@ -11,6 +11,7 @@ import {
 } from './FieldList.rules';
 import { unionFieldLists, type FieldList } from './FieldPaths.rules';
 import type { SubjectCatalog } from './SubjectCatalog.rules';
+import { isCoveredByWildcard } from './SystemRoles.entity';
 
 /**
  * Save-time checks for a role's permission set (called before rows
@@ -123,7 +124,9 @@ function readableIn(grants: readonly PermissionGrant[], subject: string): FieldL
   const reads = grants.filter((grant) => grant.action === PermissionAction.read);
   const own = reads.filter((grant) => grant.subject === subject);
   const used =
-    own.length > 0 ? own : reads.filter((grant) => grant.subject === CONTENT_WILDCARD_SUBJECT);
+    own.length > 0 || !isCoveredByWildcard(subject)
+      ? own
+      : reads.filter((grant) => grant.subject === CONTENT_WILDCARD_SUBJECT);
   return used.length === 0 ? [] : unionFieldLists(used.map((grant) => grant.readableFields));
 }
 

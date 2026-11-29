@@ -50,3 +50,5 @@ apps/cms-admin/stats.html
 
 # reference CV PDFs hold unmasked personal data; never commit or ship them
 apps/web/public/*.pdf
+
+.agent-state-*

@@ -8,6 +8,7 @@ import { CACHE_CONTROL_HEADER, CRAWLER_FILES_CACHE_CONTROL } from './src/configs
 import {
   BFF_RESPONSE_HEADERS,
   CV_RESPONSE_HEADERS,
+  CV_ROBOTS_HEADER,
   SECURITY_RESPONSE_HEADERS,
 } from './src/configs/SecurityHeaders.constants';
 
@@ -34,8 +35,10 @@ const nextConfig: NextConfig = {
         source,
         headers: [...CV_RESPONSE_HEADERS],
       })),
-      // BFF_BASE_PATH is a route folder here; keep this literal in step with it.
+      // BFF_BASE_PATH is a route folder here; keep these literals in step with it.
       { source: '/api/:path*', headers: [...BFF_RESPONSE_HEADERS] },
+      // The CV BFF answers, errors included, are never indexed either (PS-5).
+      { source: '/api/v1/cv/:path*', headers: [CV_ROBOTS_HEADER] },
     ]),
 };
 

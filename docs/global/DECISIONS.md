@@ -41,6 +41,7 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 | D23 | cms-admin premium theme | [apps/cms-admin/SPEC.md](../apps/cms-admin/SPEC.md) |
 | D24 | Schema builder | [flows/schema-builder/SPEC.md](../flows/schema-builder/SPEC.md) |
 | D25 | Shared human check | below |
+| D26 | Affected e2e selection | [flows/affected-e2e/SPEC.md](../flows/affected-e2e/SPEC.md) |
 <!-- prettier-ignore-end -->
 <!-- decision-index:end -->
 

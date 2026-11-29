@@ -7,8 +7,11 @@ import {
   type Request,
 } from '@playwright/test';
 
-import { limitEditorToPositionField, restoreEditorRole } from '../src/AccessPages.fixture';
-import { inviteAccount } from '../src/Accounts.fixture';
+import {
+  createRoleWithRows,
+  deleteRoleAndRetireAccounts,
+  inviteAccount,
+} from '../src/Accounts.fixture';
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
@@ -20,12 +23,14 @@ import {
   openAllItems,
   toast,
 } from '../src/Locators.fixture';
-import { signInAs } from '../src/Session.fixture';
+import { ownerApiToken, signInAs } from '../src/Session.fixture';
 
 const copy = ADMIN_COPY.content;
 const merge = copy.conflict;
 const list = copy.list;
 
+/** Custom ranks run from 11 to 39. */
+const MASKED_ROLE_RANK = 23;
 const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;
 const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
 const SKILLS = ['Alpha', 'Beta', 'Gamma'].map((name) => `${name} ${RUN_ID}`);
@@ -335,39 +340,49 @@ test.describe.serial(
       await a.unroute(`**${DOCUMENTS_PATH}/*`);
     });
 
-    test.describe.serial('role with masked fields (Editor, page-cv-a reads Position only)', () => {
+    test.describe.serial('role with masked fields (page-cv-a reads Position only)', () => {
       const EDITOR_EMAIL = `e2e-masked-${RUN_ID}@domain.localhost`;
       const EDITOR_NAME = `Masked ${RUN_ID}`;
       const EDITOR_PASSWORD = `${e2eEnv.ownerPassword.slice(0, 40)}-masked`;
+      const MASKED_ROLE = {
+        slug: `e2e-masked-${RUN_ID}`,
+        name: `E2E masked reader ${RUN_ID}`,
+        rank: MASKED_ROLE_RANK,
+      };
+      const MASKED_ROLE_ROWS = [
+        { subject: PAGE_CV_A_SLUG, action: 'read', readableFields: ['position'] },
+        { subject: PAGE_CV_A_SLUG, action: 'update' },
+      ];
       const SECRET = `Secret name ${RUN_ID}`;
       const SECRET_NEWER = `Newer secret ${RUN_ID}`;
       let editorContext: BrowserContext;
       let editor: Page;
-      let roleChanged = false;
+      let ownerToken = '';
+      let roleId = '';
 
-      test.afterAll(async () => {
+      test.afterAll(async ({ request }) => {
         await editorContext?.close();
-        if (roleChanged) await restoreEditorRole(b);
+        if (roleId !== '') await deleteRoleAndRetireAccounts(request, ownerToken, roleId);
       });
 
-      test('setup: an Editor account and an Editor role that reads only Position', async ({
+      test('setup: an account whose role reads only Position and updates', async ({
         browser,
+        request,
       }) => {
+        ownerToken = await ownerApiToken(request);
+        roleId = await createRoleWithRows(request, ownerToken, MASKED_ROLE, MASKED_ROLE_ROWS);
         editor = await inviteAccount(
           b,
           browser,
           {
             email: EDITOR_EMAIL,
             name: EDITOR_NAME,
-            role: 'Editor',
+            role: MASKED_ROLE.name,
             password: EDITOR_PASSWORD,
           },
           (message) => consoleProblems.push(message),
         );
         editorContext = editor.context();
-
-        roleChanged = true;
-        await limitEditorToPositionField(b);
 
         await signInAs(editor, EDITOR_EMAIL, EDITOR_PASSWORD);
         await open(editor, editUrl);

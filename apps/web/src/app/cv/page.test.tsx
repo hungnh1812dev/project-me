@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
+import { render, screen } from '@testing-library/react';
 
-import PageCvView, { CV_ROBOTS_METADATA, generateMetadata } from '@/views/cv/PageCv';
+import { CV_ROBOTS_METADATA } from '@/features/cv/Cv.server';
+import PageCvView from '@/views/cv/PageCv';
 
-import CvRoute, { generateMetadata as routeGenerateMetadata } from './[documentId]/page';
+import CvRoute from './[documentId]/page';
 import CvLayout, { metadata as layoutMetadata } from './layout';
 import CvIndexPage from './page';
 
@@ -16,7 +18,12 @@ vi.mock('@/views/cv/PageCv', () => ({
   default: function PageCv() {
     return null;
   },
-  generateMetadata: vi.fn<() => object>(),
+}));
+
+vi.mock('@/features/cv', () => ({ CvSessionReload: () => null }));
+
+vi.mock('@/features/cv/Cv.server', () => ({
+  isOwnerViewingCv: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
   CV_ROBOTS_METADATA: {
     robots: { index: false, follow: false, noarchive: true, nosnippet: true },
   },
@@ -27,8 +34,9 @@ describe('/cv/[documentId] route', () => {
     expect(CvRoute).toBe(PageCvView);
   });
 
-  it('re-exports the page view metadata', () => {
-    expect(routeGenerateMetadata).toBe(generateMetadata);
+  it('has no generateMetadata, so the title stays the app default (PS-10)', async () => {
+    const route: Record<string, unknown> = await import('./[documentId]/page');
+    expect(route).not.toHaveProperty('generateMetadata');
   });
 });
 
@@ -40,8 +48,12 @@ describe('/cv route', () => {
 });
 
 describe('/cv layout', () => {
-  it('carries the robots meta tag of every render under /cv and passes the children through', () => {
+  it('carries the robots meta tag of every render under /cv', () => {
     expect(layoutMetadata).toBe(CV_ROBOTS_METADATA);
-    expect(CvLayout({ children: 'child' })).toBe('child');
+  });
+
+  it('renders the session reload next to the children', async () => {
+    render(await CvLayout({ children: <p>child</p> }));
+    expect(screen.getByText('child')).toBeInTheDocument();
   });
 });

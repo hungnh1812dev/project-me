@@ -1,23 +1,25 @@
 import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
 
 import { API_PATHS, apiUrl, BFF_PATHS } from '../src/Api.endpoints';
-import { WEB_COPY } from '../src/Apps.contract';
-import { HTTP, PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import {
+  BFF_ERROR_CODES,
+  CV_NO_INDEX_HEADER,
+  CV_NOT_FOUND_HEADING,
+  HTTP,
+  MALFORMED_DOCUMENT_ID,
+  PAGE_CV_A_SLUG,
+  UNKNOWN_DOCUMENT_ID,
+} from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { clickAfterHumanCheck, withHumanCheck } from '../src/Session.fixture';
+import { openWebAsOwner, withHumanCheck } from '../src/Session.fixture';
 
-const NO_INDEX_HEADER = 'noindex, nofollow, noarchive, nosnippet';
-const UNKNOWN_DOCUMENT_ID = '00000000-0000-4000-8000-000000000000';
-const MALFORMED_DOCUMENT_ID = 'abc';
-const NOT_FOUND_HEADING = 'Page not found';
 const REDIRECT_PERMANENT = 308;
-const BFF_NOT_FOUND_CODE = 'BFF_NOT_FOUND';
-const BFF_SESSION_REQUIRED_CODE = 'BFF_SESSION_REQUIRED';
 
 /**
- * apps/web `/cv/<documentId>` private link (cv-private-link CPL-A): the page states, the id
- * variants, the BFF `GET /api/v1/cv/<documentId>` answers and the signed-in refetch. The spec
- * publishes one CV, keeps a second one as a draft, and removes both afterwards.
+ * apps/web `/cv/<documentId>` private link (cv-private-link CPL-A) as the signed-in owner (PS-10):
+ * the page states, the id variants and the BFF `GET /api/v1/cv/<documentId>` answers. The spec
+ * publishes one CV, keeps a second one as a draft, and removes both afterwards. What a signed-out
+ * visitor, a reader or another account gets is in `CvOwnerOnly`.
  */
 test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
@@ -58,6 +60,10 @@ test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, 
     draftId = (await createCv(request, DRAFT_NAME)).documentId;
   });
 
+  test.beforeEach(async ({ page }) => {
+    await openWebAsOwner(page);
+  });
+
   test.afterAll(async ({ request }) => {
     for (const documentId of [publishedId, draftId]) {
       const removed = await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
@@ -80,82 +86,63 @@ test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, 
     }
   });
 
-  test('/cv, a malformed id and an unknown id give the same 404 page', async ({
+  test('/cv and a malformed id give the 404 page; an unknown id and a draft give the not-found message', async ({
     page,
-    request,
   }) => {
-    const seen: { status: number; robots: string | undefined }[] = [];
-    for (const path of ['/cv', `/cv/${MALFORMED_DOCUMENT_ID}`, `/cv/${UNKNOWN_DOCUMENT_ID}`]) {
-      const response = await request.get(webUrl(path));
-      seen.push({ status: response.status(), robots: response.headers()['x-robots-tag'] });
+    const api = page.context().request;
+    for (const path of ['/cv', `/cv/${MALFORMED_DOCUMENT_ID}`]) {
+      const response = await api.get(webUrl(path));
+      expect({ status: response.status(), robots: response.headers()['x-robots-tag'] }).toEqual({
+        status: HTTP.NOT_FOUND,
+        robots: CV_NO_INDEX_HEADER,
+      });
       await page.goto(webUrl(path));
-      await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_HEADING })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING }),
+      ).toBeVisible();
     }
-    for (const entry of seen) {
-      expect(entry).toEqual({ status: HTTP.NOT_FOUND, robots: NO_INDEX_HEADER });
+    for (const id of [UNKNOWN_DOCUMENT_ID, draftId]) {
+      const response = await api.get(webUrl(`/cv/${id}`));
+      expect(response.status(), id).toBe(HTTP.OK);
+      expect(response.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
+      await page.goto(webUrl(`/cv/${id}`));
+      await expect(
+        page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING }),
+      ).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: DRAFT_NAME })).toHaveCount(0);
     }
   });
 
-  test('the id variants follow the plain id and carry the no-index header', async ({ request }) => {
-    const upper = await request.get(webUrl(`/cv/${publishedId.toUpperCase()}`));
+  test('the id variants follow the plain id and carry the no-index header', async ({ page }) => {
+    const api = page.context().request;
+    const upper = await api.get(webUrl(`/cv/${publishedId.toUpperCase()}`));
     expect(upper.status()).toBe(HTTP.OK);
-    expect(upper.headers()['x-robots-tag']).toBe(NO_INDEX_HEADER);
+    expect(upper.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
 
-    const slash = await request.get(webUrl(`/cv/${publishedId}/`), { maxRedirects: 0 });
+    const slash = await api.get(webUrl(`/cv/${publishedId}/`), { maxRedirects: 0 });
     expect(slash.status()).toBe(REDIRECT_PERMANENT);
     expect(slash.headers()['location']).toBe(`/cv/${publishedId}`);
 
-    const extra = await request.get(webUrl(`/cv/${publishedId}/x`));
+    const extra = await api.get(webUrl(`/cv/${publishedId}/x`));
     expect(extra.status()).toBe(HTTP.NOT_FOUND);
-    expect(extra.headers()['x-robots-tag']).toBe(NO_INDEX_HEADER);
+    expect(extra.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
   });
 
-  test('the page HTML holds no other CV id and the draft id is a 404', async ({ request }) => {
-    const html = await (await request.get(webUrl(`/cv/${publishedId}`))).text();
+  test('the owner page HTML holds no other CV id', async ({ page }) => {
+    const html = await (await page.context().request.get(webUrl(`/cv/${publishedId}`))).text();
     expect(html).not.toContain(draftId);
-    expect((await request.get(webUrl(`/cv/${draftId}`))).status()).toBe(HTTP.NOT_FOUND);
   });
 
-  test('signed out, the BFF answers 401 for every id and 404 without an id', async ({
-    request,
-  }) => {
-    for (const id of [publishedId, UNKNOWN_DOCUMENT_ID, MALFORMED_DOCUMENT_ID]) {
-      const response = await request.get(webUrl(`${BFF_PATHS.CV}/${id}`));
-      expect(response.status(), id).toBe(HTTP.UNAUTHORIZED);
-      expect(((await response.json()) as { errorCode: string }).errorCode).toBe(
-        BFF_SESSION_REQUIRED_CODE,
-      );
-    }
-    expect((await request.get(webUrl(BFF_PATHS.CV))).status()).toBe(HTTP.NOT_FOUND);
-  });
-
-  test('a reader session refetches through /api/v1/cv/<id> and the BFF answers 404 alike for bad ids', async ({
+  test('the BFF answers the owner 200 for the CV and one 404 body for every bad id', async ({
     page,
   }) => {
-    const bffCalls: string[] = [];
-    page.on('request', (req) => {
-      const { pathname } = new URL(req.url());
-      if (pathname.startsWith(BFF_PATHS.CV)) bffCalls.push(pathname);
-    });
-    await page.goto(webUrl(`/cv/${publishedId}`));
-    await page.getByRole('button', { name: WEB_COPY.session.signIn, exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('textbox', { name: WEB_COPY.login.emailLabel }).fill(e2eEnv.readerEmail);
-    await dialog.getByLabel(WEB_COPY.login.passwordLabel).fill(e2eEnv.readerPassword);
-    await expect(dialog.locator('input[name="cf-turnstile-response"]')).not.toHaveValue('');
-    await clickAfterHumanCheck(dialog.getByRole('button', { name: WEB_COPY.login.submit }));
-    await expect(page.getByRole('button', { name: WEB_COPY.session.signOut })).toBeVisible();
-    await expect.poll(() => bffCalls.length).toBeGreaterThan(0);
-    expect(new Set(bffCalls)).toEqual(new Set([`${BFF_PATHS.CV}/${publishedId}`]));
-    expect(page.url()).toBe(webUrl(`/cv/${publishedId}`));
-
     const api = page.context().request;
     const bodies: string[] = [];
     for (const id of [MALFORMED_DOCUMENT_ID, UNKNOWN_DOCUMENT_ID, draftId]) {
       const response = await api.get(webUrl(`${BFF_PATHS.CV}/${id}`));
       expect(response.status(), id).toBe(HTTP.NOT_FOUND);
       const text = await response.text();
-      expect(text).toContain(BFF_NOT_FOUND_CODE);
+      expect(text).toContain(BFF_ERROR_CODES.NOT_FOUND);
       expect(text).not.toContain(id);
       bodies.push(text);
     }

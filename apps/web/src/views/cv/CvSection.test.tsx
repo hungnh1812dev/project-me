@@ -4,7 +4,6 @@ import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 
 import {
   CvSection,
-  ExternalLink,
   groupSkillsByLevel,
   LanguagesSection,
   MaskedPlaceholder,
@@ -126,22 +125,6 @@ describe('SkillsSection', () => {
       <SkillsSection cv={cvOf({ skills: [{ skill: null, level: 'Expert' }] })} text={TEXT} />,
     );
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-  });
-});
-
-describe('ExternalLink', () => {
-  it('opens a safe target in a new tab without an opener', () => {
-    render(<ExternalLink href="https://example.com">site</ExternalLink>);
-    expect(screen.getByRole('link', { name: 'site' })).toHaveAttribute(
-      'rel',
-      'noopener noreferrer',
-    );
-  });
-
-  it('renders an unsafe target as text', () => {
-    render(<ExternalLink href="javascript:alert(1)">site</ExternalLink>);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.getByText('site')).toBeInTheDocument();
   });
 });
 

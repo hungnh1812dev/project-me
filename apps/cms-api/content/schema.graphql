@@ -117,6 +117,8 @@ type Query {
   moduleStatus(status: DocumentStatus = PUBLISHED): ModuleStatus
   pageCvA(documentId: ID!, status: DocumentStatus = PUBLISHED): PageCvA
   pageCvAList(status: DocumentStatus = PUBLISHED, page: Int = 1, pageSize: Int = 20, sort: [PageCvASort!], filter: PageCvAFilter): PageCvAPage
+  pageCvB(documentId: ID!, status: DocumentStatus = PUBLISHED): PageCvB
+  pageCvBList(status: DocumentStatus = PUBLISHED, page: Int = 1, pageSize: Int = 20, sort: [PageCvBSort!], filter: PageCvBFilter): PageCvBPage
   profile(status: DocumentStatus = PUBLISHED): Profile
 }
 
@@ -149,6 +151,7 @@ type CvCommonText {
   summary: String
   experiences: String
   achievements: String
+  featuredProject: String
   skills: String
   educations: String
   languages: String
@@ -457,6 +460,130 @@ input PageCvAFilter {
   name: TextFilter
   position: TextFilter
   isMain: BooleanFilter
+  summary: TextFilter
+}
+
+type PageCvB {
+  documentId: ID!
+  version: Int!
+  publishedAt: DateTime
+  locale: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdBy: Int
+  updatedBy: Int
+  name: String
+  headline: String
+  showAvatar: Boolean
+  summary: String
+  featuredProject: PageCvB_FeaturedProject
+  skills: [PageCvB_Skill!]
+  experiences: [PageCvB_Experience!]
+  educations: [PageCvB_Education!]
+  languages: [PageCvB_Language!]
+
+  """
+  Paths of the fields the caller may not read; their values are masked or null.
+  """
+  _maskedFields: [String!]!
+}
+
+type PageCvB_FeaturedProject {
+  componentUid: ID!
+  name: String
+  context: String
+  role: String
+  period: String
+  teamSize: Int
+  summary: String
+  impact: String
+  techStack: JSON
+  liveLink: String
+  repositoryLink: String
+}
+
+type PageCvB_Skill {
+  componentUid: ID!
+  name: String
+  skillGroup: String
+  experience: String
+}
+
+type PageCvB_Experience {
+  componentUid: ID!
+  company: String
+  location: String
+  roles: [PageCvB_Experience_Role!]
+}
+
+type PageCvB_Experience_Role {
+  componentUid: ID!
+  jobTitle: String
+  period: String
+  achievements: String
+  projects: [PageCvB_Experience_Role_Project!]
+}
+
+type PageCvB_Experience_Role_Project {
+  componentUid: ID!
+  name: String
+  teamSize: Int
+  summary: String
+  techStack: JSON
+  contributions: String
+}
+
+type PageCvB_Education {
+  componentUid: ID!
+  institution: String
+  degree: String
+  period: String
+}
+
+type PageCvB_Language {
+  componentUid: ID!
+  language: String
+  level: String
+}
+
+type PageCvBPage {
+  data: [PageCvB!]!
+  meta: PageMeta!
+}
+
+input PageCvBSort {
+  field: PageCvBSortField!
+  direction: SortDirection = ASC
+}
+
+enum PageCvBSortField {
+  documentId
+  version
+  publishedAt
+  locale
+  createdAt
+  updatedAt
+  createdBy
+  updatedBy
+  name
+  headline
+  showAvatar
+  summary
+}
+
+"""One optional entry per filterable field; entries are AND-ed."""
+input PageCvBFilter {
+  documentId: IdFilter
+  version: IntFilter
+  publishedAt: DateTimeFilter
+  locale: TextFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdBy: IntFilter
+  updatedBy: IntFilter
+  name: TextFilter
+  headline: TextFilter
+  showAvatar: BooleanFilter
   summary: TextFilter
 }
 

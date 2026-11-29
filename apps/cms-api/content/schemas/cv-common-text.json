@@ -20,6 +20,12 @@
       "width": "1/2"
     },
     {
+      "name": "featuredProject",
+      "displayName": "Featured Project",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
       "name": "skills",
       "type": "text",
       "width": "1/2"

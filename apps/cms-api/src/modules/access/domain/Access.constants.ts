@@ -30,6 +30,15 @@ export const READ_ONLY_ACTIONS = [
   PermissionAction.read,
 ] as const satisfies readonly PermissionAction[];
 
+/** The actions that make an actor a writer of a document type (CM-13). */
+export const DOCUMENT_WRITE_ACTIONS = [
+  PermissionAction.create,
+  PermissionAction.update,
+  PermissionAction.delete,
+  PermissionAction.publish,
+  PermissionAction.unpublish,
+] as const satisfies readonly PermissionAction[];
+
 /** Actions whose payload is checked against `writable_fields`. */
 export const FIELD_WRITE_ACTIONS = [
   PermissionAction.create,

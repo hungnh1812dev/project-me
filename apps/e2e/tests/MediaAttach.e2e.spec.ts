@@ -53,6 +53,17 @@ test.describe.serial(
     let editUrl = '';
     const consoleProblems: string[] = [];
 
+    /** The edit URL of the profile the serial tests share; created here when this test runs alone. */
+    const ensureEditUrl = async () => {
+      if (editUrl) return editUrl;
+      await page.goto(contentNewPath(PROFILE_SLUG));
+      await page.getByLabel('Name', { exact: true }).fill(PROFILE_NAME);
+      await contentSaveButton(page).click();
+      await expect(page).toHaveURL(EDIT_URL);
+      editUrl = page.url();
+      return editUrl;
+    };
+
     test.beforeAll(async ({ browser }) => {
       context = await browser.newContext();
       page = await context.newPage();
@@ -318,6 +329,8 @@ test.describe.serial(
       // POST answers with the seeded third file; the attach and save are real.
       // The list body is read inside the route handler: reading it from a
       // response promise fails when the page navigates away first.
+      // Resolved before the route is set: a navigation with a listing in flight disposes its response.
+      const profileEditUrl = await ensureEditUrl();
       type Listed = { data: Array<{ fileName: string }> };
       let third: { fileName: string } | undefined;
       await page.route(
@@ -325,10 +338,13 @@ test.describe.serial(
         async (route) => {
           const method = route.request().method();
           if (method === 'GET') {
-            const response = await route.fetch();
+            const response = await route.fetch().catch(() => undefined);
+            if (response === undefined) return route.fallback();
             if (response.ok()) {
-              const body = (await response.json()) as Listed;
-              third = body.data.find((f) => f.fileName === THIRD_FILE_NAME) ?? third;
+              // A search refetch still in flight when the page navigates away has its
+              // response disposed; the seeded file was already read by an earlier one.
+              const body = (await response.json().catch(() => undefined)) as Listed | undefined;
+              third = body?.data.find((f) => f.fileName === THIRD_FILE_NAME) ?? third;
             }
             return route.fulfill({ response });
           }
@@ -350,7 +366,7 @@ test.describe.serial(
       await page.getByLabel(copy.filters.search).fill(THIRD_FILE_NAME);
       await expect(libraryCard(page, THIRD_FILE_NAME)).toBeVisible();
       expect(third).toBeDefined();
-      await page.goto(editUrl);
+      await page.goto(profileEditUrl);
       await avatarField(page).getByRole('button', { name: copy.input.upload }).click();
       const dialog = page.getByRole('dialog');
       await dialog.getByTestId('upload-dialog-input').setInputFiles({

@@ -5,7 +5,7 @@ import {
   SECONDS_PER_HOUR,
   SECONDS_PER_MINUTE,
 } from '../../../common/constants/Time.constants';
-import { ADMIN_ROLE_SLUG, GUEST_ROLE_SLUG } from '../../access';
+import { ADMIN_ROLE_SLUG, EDITOR_ROLE_SLUG, GUEST_ROLE_SLUG } from '../../access';
 
 /** What a one-time code may be used for. Values are stored in the database, so they stay byte-identical to the database enum. */
 export const OtpPurpose = {
@@ -107,7 +107,11 @@ export const PASSWORD_STDIN_FLAG = '--password-stdin';
  * `seed:account` (smoke stacks only, SPEC D1). Roles it may create: an
  * explicit allowlist. `owner` and `reviewer` are never in it.
  */
-export const SEED_ACCOUNT_ROLES: readonly string[] = [ADMIN_ROLE_SLUG, GUEST_ROLE_SLUG];
+export const SEED_ACCOUNT_ROLES: readonly string[] = [
+  ADMIN_ROLE_SLUG,
+  EDITOR_ROLE_SLUG,
+  GUEST_ROLE_SLUG,
+];
 
 /** Per-invocation opt-in that `seed:account` demands when NODE_ENV=production (D17). */
 export const SEED_ACCOUNT_OPT_IN = {

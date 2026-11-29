@@ -49,10 +49,22 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 10 | launch-gate | todo (stopped by user 2026-11-16; not resumed until the user asks; resume: ask for TOTP secret CLG-15/16, CLG-56 stage 2 data, Q2/Q3) | features/launch-gate/ | whole project | 9d6a334 | - |
 | 13 | deploy-docs | dropped (user 2026-11-04; folder kept as record, empty) | features/deploy-docs/ | docs/deployments | 1e7cab92 | - |
 | 42 | hotfix-cms-admin-nginx | done 2026-11-23 (user 2026-11-22: hotfix of the v0.3.1 image build; release 0.3.2 follows) | features/hotfix-cms-admin-nginx/ | apps/cms-admin (Dockerfile), CHANGELOG.md, docs/deployments | 1d8f90ac28e2bd519d659af12c6b4f570649cb1b | features/hotfix-cms-admin-nginx/SUMMARY.md |
+| 52 | link-only-types | done (CM-13 cms-api part, user 2026-11-27; before cv-b) | features/link-only-types/ | apps/cms-api, apps/cms-admin (schema builder), scripts/lib/stack-seed.sh, docs, apps/e2e (qc) | Base: 0780e71d7f6c3d2afa6643be9a2561e105a5f54d | features/link-only-types/SUMMARY.md |
+| 53 | cv-b | done (reopened 2026-11-29 for the AE-11 fixes QI-1..4 of affected-e2e; feature checks qc pass · security pass 2026-11-29; head 273a3f90) | features/cv-b/ | apps/cms-api, apps/web, scripts, docs, apps/e2e (qc) | Base: 877250948d69009365bcccae9f58d403c132538b | features/cv-b/SUMMARY.md |
+| 54 | affected-e2e | done 2026-11-29 (close commit pending) | features/affected-e2e/ | apps/e2e/src, root package.json, docs | Base: 5806fad206b0a6fc19f00ad62274073d87b79ea5 | features/affected-e2e/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
 ## Follow-ups
+- cv-b: other cms-admin forms with `mode: 'onTouched'` may lose a submit click the same way when a blur error shifts the button -> unscheduled.
+- cv-b: `liveLink` and `repositoryLink` in `page-cv-b.json` are plain text with no URL validation (the CV-B page shows http(s) only, CVB-12) -> planner or user decision, unscheduled.
+- cv-b: stale AdminContentCards list after bulk delete (cvb-a-qc#5): unproven whether pre-existing on base -> unscheduled.
+- cv-b: tier 3 re-confirmation of the full-reload behaviour (CVB-B fix 9af63dbe) suggested by qc, not required by a row -> qc, unscheduled.
+- cv-b: CCVBC-16 accepted on e2e PDF coverage; grayscale and visual print review not done (user decision).
+- cv-b: uncommitted docs from before the feature (docs/apps/web/RULES.md, docs/flows/public-site/FLOW.md, docs/flows/sign-in/FLOW.md, docs/adr/0018-web-bff.md, SPEC.md, .agent-state/features.md) stay as they are (user choice).
+- link-only-types (qc, LOT-A tier 2): CLOTA-21 showed a node TypeError trace in stack_check_masked_profile (scripts/lib/stack-seed.sh ~311, no null guard on data.data.profile); not seen on the full stack; the row stays pass. Owner decision needed.
+- link-only-types (qc, LOT-A tier 2): CLOTA-22 failure text wording differs from the row. Owner decision needed.
+- link-only-types (qc, LOT-A tier 2): editor logins fail with AUTH_INVALID_CREDENTIALS on the dev stack; the admin must be opened at admin.domain.localhost:5173 (CORS fails on localhost:5173).
 - health-routes Q-HRT3: launch-gate REPLAN of its old health path strings (DB-7, CLG-37, CLG-67, LG-api-1 step 4, CLG-45) and ADR 0012 lines 101 and 231 (`GET /api/v1/health/ready`, now 404; user 2026-11-24: deferred to this REPLAN) -> after health-routes closes, before launch-gate resumes.
 - health-live-ready Q3 (user-visible effect of the spec): `admin.<domain>/health/ready` now gets Traefik's 403, so the same launch-gate REPLAN (with Q-HRT3) also changes DB-7, CLG-37, CLG-67, LG-api-1 step 4 and CLG-45 to check `/health` through the proxy and `/health/ready` inside the cluster; its phase 5 k3s manifests add `APP_API_ORIGIN`, the web and cms-admin `/health/live` probes and the cms-admin -> cms-api NetworkPolicy rule.
 - health-live-ready: cms-admin with a read-only root file system needs a writable `/etc/nginx/conf.d` (both rendered includes land there); documented as not run -> unscheduled.

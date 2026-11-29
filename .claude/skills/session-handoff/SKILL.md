@@ -18,6 +18,8 @@ Live files hold only what is still open. Code history is in git, module details 
     board.md  handoff.md  current.md  qc-issues-handoff.md  qc-progress.md
     checklists/<checkpoint>.md   findings/   resolved/
     CHECKLIST.md  SUMMARY.md     kept after close
+  fixes/FX<n>/                   an independent bug fix (route `fix`): brief.md  current.md  findings/  resolved/
+  archive/fixes.md               one line per closed fix: FX<n> <title> · <hash>
 ```
 
 Module docs (`docs/modules/`) and the generated index `docs/modules/MODULES.md` are the long-term map of the code; builders keep them current in every task (`worker-flow`). Spec, task and phases files, design docs, ADRs and e2e tests live where `project.md` says; they are never in `<F>` and never deleted at close.
@@ -29,6 +31,7 @@ Module docs (`docs/modules/`) and the generated index `docs/modules/MODULES.md` 
 | `project.md` | manager, with the user | all, in full, at start | one line per item | never |
 | `features.md` | manager | all (the `in-progress` row); manager in full | one row per feature | never; closed rows stay `done` |
 | `conventions.md`, `conventions-<area>.md` | builders | grep the needed section | ~10 KB each | stale or module-only facts → archive |
+| `fixes/FX<n>/` | manager (`brief.md`), the fix's builder (`current.md`) | the fix's builder | one bug, tier 1 only | the folder, after the commit and the user's yes; the manager first appends a line to `archive/fixes.md` |
 | `board.md` | manager | builders (task row), manager | - | at close |
 | `handoff.md` | builders; manager adds user answers | builders, planner, in full | ~3 KB | a task's lines when it is committed; file at close |
 | `current.md` | the unit's builder (format in `worker-flow`) | checkers, manager | one unit | manager resets after the unit's last commit; at close |

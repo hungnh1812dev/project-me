@@ -8,7 +8,7 @@ import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
-import { MASK_SENTINEL, MASKED_FIELDS_KEY } from '../../src/modules/access/domain/Access.constants';
+import { MASKED_FIELDS_KEY } from '../../src/modules/access/domain/Access.constants';
 import { createContentDb } from '../../src/modules/content-engine/adapters/ContentDatabase.adapter';
 import { KyselyContentRepository } from '../../src/modules/content-engine/adapters/KyselyContent.repository';
 import { DEFAULT_CONTENT_PATHS } from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
@@ -47,7 +47,6 @@ const RAW = {
   company: 'RAW-COMPANY',
 };
 const VISIBLE = { name: 'Visible Name', linkedin: 'visible-linkedin' };
-const MASKED_PROFILE_FIELDS = ['address', 'email', 'github', 'phone'];
 
 let ipCounter = 0;
 const nextIp = () => `10.51.0.${(ipCounter += 1)}`;
@@ -65,7 +64,7 @@ interface Page {
   }[];
 }
 
-describe('sensitive fields start masked for public and reviewer (SPEC D2, RV-mask)', () => {
+describe('sensitive owner-only types are closed to everyone but the owner (SPEC D2, RV-mask)', () => {
   let postgres: TestPostgres;
   let app: NestExpressApplication;
   let db: PrismaHandle;
@@ -182,8 +181,11 @@ describe('sensitive fields start masked for public and reviewer (SPEC D2, RV-mas
     return (res.body as { accessToken: string }).accessToken;
   }
 
+  let ownerSignIn: Promise<string> | undefined;
+  const ownerToken = () => (ownerSignIn ??= signedIn('owner'));
+
   async function reviewerToken(): Promise<string> {
-    const owner = await signedIn('owner');
+    const owner = await ownerToken();
     const enabled = await http()
       .put(`${API}/reviewer/settings`)
       .set(bearer(owner))
@@ -209,73 +211,49 @@ describe('sensitive fields start masked for public and reviewer (SPEC D2, RV-mas
   describe.each([
     ['an anonymous visitor', () => Promise.resolve(undefined)],
     ['a reviewer session', reviewerToken],
+    ['an editor', () => signedIn('editor')],
   ])('%s', (_label, tokenOf) => {
     let token: string | undefined;
     beforeAll(async () => {
       token = await tokenOf();
     });
+    const authed = () => (token === undefined ? from() : bearer(token));
 
-    it('REST: profile masks every sensitive field and sends no raw value', async () => {
-      const res = await profileOf(token);
-      expect(res.status).toBe(200);
-      const [record] = (res.body as Page).data;
-      expect(record?.values).toMatchObject(VISIBLE);
-      expect(record?.values.phone).toBe('***');
-      expect(record?.[MASKED_FIELDS_KEY]).toEqual(expect.arrayContaining(MASKED_PROFILE_FIELDS));
+    it.each([
+      ['profile', PROFILE],
+      ['page-cv-a', PAGE_CV_A],
+    ])('REST: owner-only %s is 403 with no raw value', async (_slug, url) => {
+      const res = await http().get(`${url}?status=published`).set(authed());
+      expect(res.status).toBe(403);
       expectNoRawValue(res.body);
     });
 
-    it('REST: page-cv-a masks experiences.company', async () => {
-      const res = await http()
-        .get(`${PAGE_CV_A}?status=published`)
-        .set(token === undefined ? from() : bearer(token));
-      expect(res.status).toBe(200);
-      const [record] = (res.body as Page).data;
-      expect(record?.[MASKED_FIELDS_KEY]).toEqual(expect.arrayContaining(['experiences.company']));
-      expect(record?.components.experiences?.[0]?.values.location).toBe('Remote');
-      expect(record?.components.projects?.[0]?.values.name).toBe('Project Name');
-      expectNoRawValue(res.body);
-    });
-
-    it('GraphQL: profile masks the same fields and sends no raw value', async () => {
+    it('GraphQL: owner-only profile sends no raw value', async () => {
       const res = await http()
         .post(GRAPHQL)
-        .set(token === undefined ? from() : bearer(token))
-        .send({
-          query: '{ profile { name phone _maskedFields } }',
-        });
-      expect(res.status).toBe(200);
-      expect(res.body).toMatchObject({
-        data: { profile: { name: VISIBLE.name, phone: MASK_SENTINEL } },
-      });
-      expect(
-        (res.body as { data: { profile: Record<string, string[]> } }).data.profile[
-          MASKED_FIELDS_KEY
-        ],
-      ).toEqual(expect.arrayContaining(MASKED_PROFILE_FIELDS));
-      expect(JSON.stringify(res.body)).toContain('phone');
+        .set(authed())
+        .send({ query: '{ profile { name phone _maskedFields } }' });
       expectNoRawValue(res.body);
+      expect(JSON.stringify(res.body)).not.toContain(VISIBLE.name);
     });
 
-    it('filter or sort on a sensitive field is 400 FIELD_NOT_READABLE', async () => {
+    it('filter or sort on a sensitive field never reaches the data', async () => {
       for (const query of [
         `?filter[phone]=${RAW.phone}`,
         '?sort=phone',
         `?filter[email][eq]=${RAW.email}`,
       ]) {
-        const res = await http()
-          .get(`${PROFILE}${query}`)
-          .set(token === undefined ? from() : bearer(token));
-        expect(res.status).toBe(400);
-        expect(res.body).toMatchObject({ errorCode: 'FIELD_NOT_READABLE' });
+        const res = await http().get(`${PROFILE}${query}`).set(authed());
+        expect(res.status).toBe(403);
         expectNoRawValue(res.body);
       }
     });
   });
 
-  it('an editor (wildcard grant) still reads the raw values', async () => {
-    const editor = await signedIn('editor');
-    const res = await profileOf(editor);
+  it('the owner reads the raw values (owner-only types, SPEC D2)', async () => {
+    const owner = await ownerToken();
+    const res = await profileOf(owner);
+    expect(res.status).toBe(200);
     const [record] = (res.body as Page).data;
     expect(record?.values.phone).toBe(RAW.phone);
     expect(record?.[MASKED_FIELDS_KEY]).toEqual([]);

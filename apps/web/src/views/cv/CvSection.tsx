@@ -2,9 +2,9 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 
-import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
+import { hasText, isMaskedField, Richtext, techNamesOf, type CvCommonText } from '@/features/cv';
 
-import { isMaskedField, type CvCommonText, type PageCvA, type PageCvSkill } from './PageCv.graphql';
+import type { PageCvA, PageCvSkill } from './PageCv.graphql';
 
 interface SectionProps {
   cv: PageCvA;
@@ -15,12 +15,8 @@ interface SectionProps {
 export const MUTED_CLASS = 'text-sm text-cv-muted';
 /** A block the printer keeps on one page when it fits. */
 export const KEEP_TOGETHER_CLASS = 'break-inside-avoid';
-const LINK_CLASS = 'text-cv-ink underline-offset-4 hover:underline print:no-underline';
 const SECTION_TITLE_CLASS =
   'border-cv-rule text-cv-ink border-b-2 pb-1.5 text-base font-bold tracking-cv-heading uppercase break-after-avoid';
-const RICHTEXT_CLASS =
-  'text-sm leading-6 [&_a]:text-cv-ink [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-cv-rule [&_blockquote]:pl-3 [&_li]:mt-0.5 [&_li]:break-inside-avoid [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_strong]:text-cv-text [&_ul]:list-disc [&_ul]:pl-5';
-
 /** The text a masked value shows. The CV labels have no field for it yet, so nothing provides it and a masked value is left out. */
 export const MaskedTextContext = createContext<string | null>(null);
 
@@ -40,21 +36,6 @@ export function MaskedPlaceholder() {
   );
 }
 
-/** A link that opens in a new tab; a target that is not safe renders as text. */
-export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  if (!isSafeLinkTarget(href)) return <span>{children}</span>;
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-      {children}
-    </a>
-  );
-}
-
-/** Richtext that has already been through `sanitizeCvRichtext`. */
-export function Richtext({ html }: { html: string }) {
-  return <div className={RICHTEXT_CLASS} dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
 /** The frame of one page section: the ruled title when there is one, and the content. */
 export function CvSection({
   title,
@@ -72,15 +53,6 @@ export function CvSection({
   );
 }
 
-export function hasText(value: string | null | undefined): value is string {
-  return typeof value === 'string' && value.trim() !== '';
-}
-
-/** "Team of 6", or null when the label or the size is missing: a bare number says nothing. */
-export function teamSizeText(label: string | null | undefined, size: number | null): string | null {
-  return hasText(label) && size !== null ? `${label} ${size}` : null;
-}
-
 /** One rounded tag, as used for skills and technologies. */
 function Chip({ children }: { children: ReactNode }) {
   return (
@@ -92,7 +64,7 @@ function Chip({ children }: { children: ReactNode }) {
 
 /** "Technologies:" and the tags of a role or project; the label is left out when it is missing. */
 export function TechStack({ value, label }: { value: unknown; label?: string | null | undefined }) {
-  const items = Array.isArray(value) ? value.filter(hasText) : [];
+  const items = techNamesOf(value);
   if (items.length === 0) return null;
   return (
     <div className="mt-2 flex items-start gap-2">

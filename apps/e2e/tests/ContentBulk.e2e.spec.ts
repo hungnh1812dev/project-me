@@ -1,11 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { API_PATHS } from '../src/Api.endpoints';
+import {
+  createRoleWithRows,
+  deleteRoleAndRetireAccounts,
+  inviteAccount,
+} from '../src/Accounts.fixture';
+import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
-import { PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { toast } from '../src/Locators.fixture';
-import { signInAs } from '../src/Session.fixture';
+import { bearer, ownerApiToken, signInAs, withHumanCheck } from '../src/Session.fixture';
 
 const copy = ADMIN_COPY.content;
 const bulk = copy.bulk;
@@ -14,6 +19,8 @@ const collection = copy.collection;
 
 const BULK_PATH = API_PATHS.documentsBulk(PAGE_CV_A_SLUG);
 const SAMPLE_SIZE = 5;
+/** Custom ranks run from 11 to 39. */
+const READ_ONLY_ROLE_RANK = 22;
 const MAX_ITEMS = 50;
 const names = (prefix: string, count: number) =>
   Array.from({ length: count }, (_, index) => `${prefix}-${RUN_ID}-${index}`);
@@ -256,22 +263,66 @@ test.describe.serial(
   },
 );
 
-test.describe(
-  'role without content permissions',
+test.describe.serial(
+  'role that only reads page-cv-a',
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   () => {
-    test('no import, new-document button or checkboxes', async ({ page }) => {
-      await signInAs(page, e2eEnv.readerEmail, e2eEnv.readerPassword);
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+    const ROLE = {
+      slug: `e2e-bulk-read-${RUN_ID}`,
+      name: `E2E bulk read only ${RUN_ID}`,
+      rank: READ_ONLY_ROLE_RANK,
+    };
+    const ACCOUNT = {
+      email: `e2e-bulk-read-${RUN_ID}@domain.localhost`,
+      name: `Bulk read ${RUN_ID}`,
+      role: ROLE.name,
+      password: `${e2eEnv.ownerPassword.slice(0, 40)}-bulkread`,
+    };
+    let ownerToken = '';
+    let roleId = '';
+    let reader: Page;
+
+    test.beforeAll(async ({ browser, request }) => {
+      ownerToken = await ownerApiToken(request);
+      roleId = await createRoleWithRows(request, ownerToken, ROLE, [
+        { subject: PAGE_CV_A_SLUG, action: 'read' },
+      ]);
+      const ownerPage = await (await browser.newContext()).newPage();
+      await signInAs(ownerPage, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
+      reader = await inviteAccount(ownerPage, browser, ACCOUNT);
+      await ownerPage.context().close();
+      await signInAs(reader, ACCOUNT.email, ACCOUNT.password);
+    });
+
+    test.afterAll(async ({ request }) => {
+      await reader?.context().close();
+      if (roleId !== '') await deleteRoleAndRetireAccounts(request, ownerToken, roleId);
+    });
+
+    test('no import, new-document button or checkboxes', async () => {
+      await reader.goto(contentListPath(PAGE_CV_A_SLUG));
       await expect(
-        page.getByRole('heading', {
+        reader.getByRole('heading', {
           level: 1,
           name: collection.title(PAGE_CV_A_NAME),
         }),
       ).toBeVisible();
-      await expect(page.getByRole('button', { name: bulk.import, exact: true })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: collection.newDocument })).toHaveCount(0);
-      await expect(page.getByRole('checkbox')).toHaveCount(0);
+      await expect(reader.getByRole('button', { name: bulk.import, exact: true })).toHaveCount(0);
+      await expect(reader.getByRole('link', { name: collection.newDocument })).toHaveCount(0);
+      await expect(reader.getByRole('checkbox')).toHaveCount(0);
+    });
+
+    test('a bulk import through the API by that account is refused', async ({ request }) => {
+      const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+        data: withHumanCheck({ email: ACCOUNT.email, password: ACCOUNT.password }),
+      });
+      expect(login.status()).toBe(HTTP.OK);
+      const { accessToken } = (await login.json()) as { accessToken: string };
+      const refused = await request.post(apiUrl(`${BULK_PATH}/create`), {
+        headers: bearer(accessToken),
+        data: { items: [{ values: { name: `Refused-${RUN_ID}` } }] },
+      });
+      expect(refused.status()).toBe(HTTP.FORBIDDEN);
     });
   },
 );

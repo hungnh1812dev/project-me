@@ -51,6 +51,7 @@ const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 
 const KEY_SEPARATOR = '\u0000';
+const KEY_SET_SEPARATOR = '\u0001';
 
 /**
  * The schema each caller validates against (SPEC D18). It holds only the
@@ -72,16 +73,28 @@ export class GraphqlSchemaProvider {
     private readonly documents: DocumentsQueryService,
   ) {}
 
-  /** The schema of the types for which `canRead(slug)` holds. */
-  async schemaFor(canRead: (slug: string) => boolean): Promise<GraphQLSchema> {
+  async slugs(): Promise<string[]> {
+    return (await this.loadDefinitions()).map((definition) => definition.slug);
+  }
+
+  /**
+   * The schema of the types for which `canRead(slug)` holds, each with its
+   * list field only when `canList(slug)` holds (CM-13). The cache key holds
+   * both sets.
+   */
+  async schemaFor(
+    canRead: (slug: string) => boolean,
+    canList: (slug: string) => boolean,
+  ): Promise<GraphQLSchema> {
     const visible = (await this.loadDefinitions())
       .filter((definition) => canRead(definition.slug))
       .map((definition) => definition.slug)
       .sort();
-    const key = visible.join(KEY_SEPARATOR);
+    const listable = visible.filter(canList);
+    const key = [visible.join(KEY_SEPARATOR), listable.join(KEY_SEPARATOR)].join(KEY_SET_SEPARATOR);
     const cached = this.cache.get(key);
     if (cached !== undefined) return cached;
-    const built = await this.build(visible);
+    const built = await this.build(visible, new Set(listable));
     if (this.cache.size < GRAPHQL_LIMITS.MAX_CACHED_SCHEMAS) {
       this.cache.set(key, built);
     }
@@ -99,7 +112,10 @@ export class GraphqlSchemaProvider {
     return this.definitions;
   }
 
-  private async build(slugs: readonly string[]): Promise<GraphQLSchema> {
+  private async build(
+    slugs: readonly string[],
+    listable: ReadonlySet<string>,
+  ): Promise<GraphQLSchema> {
     const wanted = new Set(slugs);
     const definitions = (await this.loadDefinitions()).filter((definition) =>
       wanted.has(definition.slug),
@@ -114,7 +130,10 @@ export class GraphqlSchemaProvider {
         }),
       });
     }
-    return attachDocumentResolvers(buildGraphqlSchema(definitions), this.documents);
+    return attachDocumentResolvers(
+      buildGraphqlSchema(definitions, (slug) => listable.has(slug)),
+      this.documents,
+    );
   }
 }
 
@@ -129,6 +148,7 @@ export class GraphqlExecutor {
   constructor(
     private readonly schemas: GraphqlSchemaProvider,
     private readonly access: AccessPolicyService,
+    private readonly documents: DocumentsQueryService,
     @Inject(APP_CONFIG) private readonly config: IAppConfig,
   ) {}
 
@@ -164,10 +184,17 @@ export class GraphqlExecutor {
     const { evaluator } = await this.access.policy();
     const canRead = (slug: string) =>
       evaluator.rowFilter(actor, PermissionAction.read, slug).allowed;
-    const schema = await this.schemas.schemaFor(canRead);
+    const listable = new Set<string>();
+    await Promise.all(
+      (await this.schemas.slugs()).map(async (slug) => {
+        if (canRead(slug) && (await this.documents.canList(actor, slug))) listable.add(slug);
+      }),
+    );
+    const canList = (slug: string) => listable.has(slug);
+    const schema = await this.schemas.schemaFor(canRead, canList);
     const invalid = validate(schema, document, [
       ...specifiedRules,
-      ContentTypeVisibilityRule(canRead),
+      ContentTypeVisibilityRule(canRead, canList),
       ...(this.config.isProduction ? [NoSchemaIntrospectionCustomRule] : []),
     ]);
     if (invalid.length > 0) return fail('validate', invalid);

@@ -7,14 +7,14 @@ description: The pipeline every builder agent (core-builder, ui-builder) runs fo
 
 Run the steps in order; move on only when a step's exit check passes. Load a skill your agent file allows only at its step. qc and security-qc check your work from your `current.md`.
 
-`<F>` = `.agent-state/features/<feature>/`, the `in-progress` row of `.agent-state/features.md`. Every task, direct requests included, belongs to that feature.
+`<F>` = `.agent-state/features/<feature>/`, the `in-progress` row of `.agent-state/features.md`. Every task, direct requests included, belongs to that feature. A bug fix `FX<n>` (dispatch `TASK FX<n>`) belongs to no feature: its `<F>` is `.agent-state/fixes/FX<n>/` (`brief.md`, `current.md`, `findings/`, `resolved/`), and it has no board or `handoff.md`.
 
 ## 1. Load the task
 
 The dispatch is only `TASK <ID>` (or `BATCH: ...`) plus optional notes. Read only what you need:
 1. `.agent-state/project.md` in full (task source, spec, your scope, stack, commands).
 2. `features.md`: the `in-progress` row. `<F>/board.md`: grep the task's row and the decision lines at the top.
-3. The task's entry in the task source (`section <file> --id <ID>`, `lean-reading`): acceptance, verify, files, deps, spec refs. A direct request `DR<n>`: its `### DR<n>` brief in `<F>/handoff.md` (no spec refs).
+3. The task's entry in the task source (`section <file> --id <ID>`, `lean-reading`): acceptance, verify, files, deps, spec refs. A direct request `DR<n>`: its `### DR<n>` brief in `<F>/handoff.md` (no spec refs). A fix `FX<n>`: `<F>/brief.md`, read in full, and skip the board and `handoff.md` reads; the brief's `repro` is the failing test to write first.
 4. `<F>/handoff.md` in full: user answers, provisional decisions, follow-ups naming this task.
 5. Only the spec sections the entry cites, and the rule sections of its `Rules:` line (`section <file> "<heading>"`); with no `Rules:` line, the `RULES.md` of `docs/global/`, of your app and of the flow. This replaces the full rule reading of the root `CLAUDE.md` "Spec layout".
 6. Conventions, when needed: grep `conventions.md` (cross-cutting) and the `conventions-<area>.md` its header names for your app; history of a finished area: grep `.agent-state/archive/`.

@@ -38,7 +38,7 @@ A new not-found text: add it to `NOT_FOUND_PAGE_QUERY`, the type and `NotFoundPa
 <!-- prettier-ignore-start -->
 
 ```
-not-found/ (3 files)
+not-found/ (4 files)
 ```
 
 Tests: 2 files (not listed).
@@ -48,6 +48,7 @@ Tests: 2 files (not listed).
 | `NotFoundMessage.tsx` | The not-found markup (heading and description) both not-found routes render, from a `NotFoundText`; also the last-resort `NotFoundText` the root route shows |
 | `NotFoundPage.graphql.ts` | Client-safe `NotFoundPage` query: text type and the query string (exports `NotFoundText`, `NotFoundPage`, `NOT_FOUND_PAGE_QUERY`) |
 | `NotFoundPage.server.ts` | `server-only` cached `loadNotFoundText`: `executeGraphql` with the mock key `not-found-page`, `null` when the read fails (exports `loadNotFoundText`) |
+| `index.ts` | Client-safe facade for other features (exports `LAST_RESORT_NOT_FOUND_TEXT`, `NotFoundMessage`, `NotFoundText`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

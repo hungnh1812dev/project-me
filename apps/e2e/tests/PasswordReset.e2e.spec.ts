@@ -71,7 +71,9 @@ test.describe(
         page.getByRole('button', { name: ADMIN_COPY.password.reset.submit }),
       );
 
-      await expect(page.getByRole('status')).toHaveText(ADMIN_COPY.login.notices.passwordReset);
+      await expect(
+        page.getByRole('status').filter({ hasText: ADMIN_COPY.login.notices.passwordReset }),
+      ).toHaveText(ADMIN_COPY.login.notices.passwordReset);
       await expect(page).toHaveURL(/\/login$/);
 
       // The new password works. (Old password -> 401 is covered by the cms-api

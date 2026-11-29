@@ -15,6 +15,7 @@ import {
 } from './FieldList.rules';
 import { fieldListAllows, unionFieldLists, type FieldList } from './FieldPaths.rules';
 import type { SubjectCatalog } from './SubjectCatalog.rules';
+import { isCoveredByWildcard } from './SystemRoles.entity';
 
 /**
  * Validates an API token scope (used by API token writes): content
@@ -89,7 +90,7 @@ function coveringGrants(
   const wildcard = sameAction.filter((grant) => grant.subject === CONTENT_WILDCARD_SUBJECT);
   if (entry.subject === CONTENT_WILDCARD_SUBJECT) return wildcard;
   const specific = sameAction.filter((grant) => grant.subject === entry.subject);
-  return specific.length > 0 ? specific : wildcard;
+  return specific.length > 0 || !isCoveredByWildcard(entry.subject) ? specific : wildcard;
 }
 
 /**

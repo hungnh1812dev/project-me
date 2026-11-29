@@ -2,6 +2,7 @@ import { sql, type Expression, type SqlBool } from 'kysely';
 
 import {
   CONTENT_WILDCARD_SUBJECT,
+  DOCUMENT_WRITE_ACTIONS,
   MEDIA_SUBJECT,
   PERMISSION_STRING_SEPARATOR,
   PermissionAction,
@@ -18,7 +19,7 @@ import {
   type FieldList,
 } from './FieldPaths.rules';
 import type { SubjectCatalog } from './SubjectCatalog.rules';
-import { SENSITIVE_MASKED_ROLE_SLUGS } from './SystemRoles.entity';
+import { isCoveredByWildcard, SENSITIVE_MASKED_ROLE_SLUGS } from './SystemRoles.entity';
 
 /** Fields of one subject an actor may read and write (SPEC D3/D4). */
 export class FieldSelection {
@@ -109,6 +110,11 @@ export class PolicyEvaluator {
       }
     }
     return permissionStrings.sort();
+  }
+
+  /** True when `can()` holds for one write action; reviewers and anonymous actors never reach one (D2), a token only through scope and creator (D5). */
+  canWriteAny(actor: ActorContext, subject: string): boolean {
+    return DOCUMENT_WRITE_ACTIONS.some((action) => this.can(actor, action, subject));
   }
 
   /** Drafts need `read` + `update`; never for read-only actors. */
@@ -238,7 +244,9 @@ export class PolicyEvaluator {
         !(action === PermissionAction.create && grant.conditions !== null),
     );
     const own = forAction.filter((grant) => grant.subject === subject);
-    if (own.length > 0 || !this.subjects.isContentType(subject)) return own;
+    if (own.length > 0 || !this.subjects.isContentType(subject) || !isCoveredByWildcard(subject)) {
+      return own;
+    }
     return forAction.filter((grant) => grant.subject === CONTENT_WILDCARD_SUBJECT);
   }
 

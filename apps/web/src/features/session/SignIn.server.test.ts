@@ -6,6 +6,7 @@ import { BffError } from '@/apis/server/bff/Bff.errors';
 import { BffContext } from '@/apis/server/bff/BffRoute.server';
 
 import {
+  readSealedSessionRole,
   readTwoFactorCookie,
   writeSessionCookie,
   writeTwoFactorCookie,
@@ -52,6 +53,12 @@ function context<T>(body: T, cookie?: string): BffContext<T> {
     visitorIp: IP,
     params: {},
   };
+}
+
+const OWNER = { ...READER, role: 'owner', permissions: ['cv:read', 'post:update'] };
+
+function roleOfSession(response: Response): string | null {
+  return readSealedSessionRole(response.headers.getSetCookie()[0]?.split(';')[0]!.split('=')[1]);
 }
 
 function cookieNames(response: Response): string[] {
@@ -178,6 +185,21 @@ describe('logInVisitor', () => {
     expect(client.logOut).toHaveBeenCalledWith('rt-1', IP);
   });
 
+  it('lets the owner sign in and seals the role', async () => {
+    client.logIn.mockResolvedValue({ kind: 'signed-in', ...ISSUED });
+    client.readCurrentAccount.mockResolvedValue(OWNER);
+    const response = await logInVisitor(context(body));
+    expect(cookieNames(response)).toEqual(['__Host-abyss_web_session', '__Host-abyss_web_2fa']);
+    expect(roleOfSession(response)).toBe('owner');
+    expect(client.logOut).not.toHaveBeenCalled();
+  });
+
+  it.each(['admin', 'editor', 'custom-writer'])('refuses the %s account at login', async (role) => {
+    client.logIn.mockResolvedValue({ kind: 'signed-in', ...ISSUED });
+    client.readCurrentAccount.mockResolvedValue({ ...READER, role, permissions: ['post:create'] });
+    expect((await refusalOf(logInVisitor(context(body)))).errorCode).toBe('BFF_PRIVILEGED_ACCOUNT');
+  });
+
   it('is an upstream failure when cms-api sets no refresh token', async () => {
     client.logIn.mockResolvedValue({ kind: 'signed-in', accessToken: ACCESS });
     expect((await refusalOf(logInVisitor(context(body)))).errorCode).toBe('BFF_UPSTREAM_FAILED');
@@ -240,6 +262,25 @@ describe('two-factor routes', () => {
       user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader' },
     });
     expect(cookieNames(response)).toEqual(['__Host-abyss_web_session', '__Host-abyss_web_2fa']);
+  });
+
+  it('verify lets the owner through and seals the role', async () => {
+    client.verifyTwoFactor.mockResolvedValue(ISSUED);
+    client.readCurrentAccount.mockResolvedValue(OWNER);
+    const response = await verifyTwoFactorCode(
+      context({ code: '123456', turnstileToken: 'tt' }, challenge),
+    );
+    expect(roleOfSession(response)).toBe('owner');
+  });
+
+  it.each(['admin', 'editor', 'custom-writer'])('verify refuses the %s account', async (role) => {
+    client.verifyTwoFactor.mockResolvedValue(ISSUED);
+    client.readCurrentAccount.mockResolvedValue({ ...READER, role, permissions: ['post:create'] });
+    const error = await refusalOf(
+      verifyTwoFactorCode(context({ code: '123456', turnstileToken: 'tt' }, challenge)),
+    );
+    expect(error.errorCode).toBe('BFF_PRIVILEGED_ACCOUNT');
+    expect(client.logOut).toHaveBeenCalledWith('rt-1', IP);
   });
 
   it.each([true, false])(

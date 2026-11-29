@@ -3,11 +3,11 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP, PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { withHumanCheck } from '../src/Session.fixture';
+import { openWebAsOwner, withHumanCheck } from '../src/Session.fixture';
 
 /**
- * apps/web `/cv/<documentId>` Education section (repeatable `educations`): several entries in order, one
- * entry, none. Each case publishes its own page-cv-a and removes it afterwards.
+ * apps/web `/cv/<documentId>` Education section (repeatable `educations`) as the signed-in owner (PS-10):
+ * several entries in order, one entry, none. Each case publishes its own page-cv-a and removes it afterwards.
  */
 test.describe('cv educations', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
@@ -16,6 +16,10 @@ test.describe('cv educations', { tag: ['@web', '@cms-api', '@public-site'] }, ()
   let cvUrl = '';
   let ownerToken = '';
   const ownerHeaders = () => ({ authorization: `Bearer ${ownerToken}` });
+
+  test.beforeEach(async ({ page }) => {
+    await openWebAsOwner(page);
+  });
 
   test.beforeAll(async ({ request }) => {
     const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
