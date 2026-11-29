@@ -10,6 +10,7 @@ import {
   GraphQLObjectType,
   GraphQLSchema,
   GraphQLString,
+  printSchema,
   type GraphQLFieldConfigMap,
   type GraphQLNullableOutputType,
   type GraphQLOutputType,
@@ -28,6 +29,7 @@ import {
   isComponentField,
   type ComponentFieldDefinition,
   type ContentTypeDefinition,
+  type DerivedContentFile,
   type FieldDefinition,
   type GraphqlOutputName,
   type ScalarFieldType,
@@ -36,6 +38,7 @@ import { DEFAULT_DOCUMENT_STATUS, queryKindOfField, SYSTEM_FIELD_KINDS } from '.
 import {
   COMPONENT_UID_FIELD,
   GRAPHQL_SCHEMA_ERROR_MESSAGES,
+  GRAPHQL_SDL_FILE_NAME,
   QUERY_TYPE_NAME,
   ROOT_FIELD_EXTENSION_KEY,
   ROOT_OPERATIONS,
@@ -355,3 +358,14 @@ export function buildGraphqlSchema(
     types: SHARED_TYPES,
   });
 }
+
+/** The committed SDL text (SPEC D18): the one place that prints it, for the CLI and the schema save. */
+export function renderContentSdl(definitions: readonly ContentTypeDefinition[]): string {
+  return `${printSchema(buildGraphqlSchema(definitions))}\n`;
+}
+
+/** The SDL as a file the content engine regenerates with every definition change. */
+export const CONTENT_SDL_FILE: DerivedContentFile = {
+  fileName: GRAPHQL_SDL_FILE_NAME,
+  render: renderContentSdl,
+};

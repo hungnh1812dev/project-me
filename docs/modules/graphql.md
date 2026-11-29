@@ -83,7 +83,10 @@ validated content definitions (the same input as the registry), once per
 process on first request (the registry is already lazy, so boot still works
 with the DB down) and cached. The same function backs the SDL print script
 `graphql:print-schema` (writes the committed `apps/cms-api/content/schema.graphql`,
-`--check` fails when it is stale). Every user's schema is the same; access
+`--check` fails when it is stale). The SDL text has one owner,
+`renderContentSdl(definitions)` in `SchemaBuilder.rules.ts`; the script and the
+schema save (as `CONTENT_SDL_FILE`, a content-engine derived file) both use it,
+so change the printing there and nowhere else. Every user's schema is the same; access
 differences are handled by step 3 visibility and by masking.
 
 ### Names
@@ -461,7 +464,7 @@ Tests: 12 files (not listed).
 | `http/rules/Visibility.rules.ts` | `ContentTypeVisibilityRule`: refuses root fields of unreadable content types |
 | `http/schema/FilterInputs.rules.ts` | `FILTER_INPUTS`, `filterToClauses`, `sortToKeys`: filter and sort inputs |
 | `http/schema/Scalars.rules.ts` | `DateScalar`, `DateTimeScalar`, `TimeScalar`, `BigIntScalar`, `DecimalScalar`, `JsonScalar` |
-| `http/schema/SchemaBuilder.rules.ts` | `buildGraphqlSchema(definitions, canList)`: schema from the content registry; `canList` leaves a list field out (CM-13) |
+| `http/schema/SchemaBuilder.rules.ts` | `buildGraphqlSchema(definitions, canList)`: schema from the content registry; `canList` leaves a list field out (CM-13); `renderContentSdl` prints the committed SDL; `CONTENT_SDL_FILE` is its derived content file |
 | `http/schema/SharedTypes.entity.ts` | Shared types: document status, sort direction, page meta, media |
 | `http/schema/TypeNames.rules.ts` | Type and field names per content type, name clash detection |
 

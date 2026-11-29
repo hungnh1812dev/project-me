@@ -2,11 +2,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { printSchema } from 'graphql';
-
 import { DEFAULT_CONTENT_PATHS, loadDefinitions } from '../../content-engine';
 import { GRAPHQL_SDL_FILE_NAME } from '../application/Graphql.constants';
-import { buildGraphqlSchema } from '../http/schema/SchemaBuilder.rules';
+import { renderContentSdl } from '../http/schema/SchemaBuilder.rules';
 
 const UTF8 = 'utf8';
 
@@ -35,8 +33,7 @@ async function readIfPresent(file: string): Promise<string | undefined> {
 
 /** The SDL of the definitions in `schemasDir` (no database). */
 export async function renderSdl(schemasDir: string): Promise<string> {
-  const definitions = await loadDefinitions(schemasDir);
-  return `${printSchema(buildGraphqlSchema(definitions))}\n`;
+  return renderContentSdl(await loadDefinitions(schemasDir));
 }
 
 /** Writes the SDL, or with `shouldCheckOnly` compares it with the committed file. */

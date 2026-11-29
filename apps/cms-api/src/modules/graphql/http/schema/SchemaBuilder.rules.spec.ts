@@ -21,7 +21,12 @@ import {
   GRAPHQL_SDL_FILE_NAME,
   ROOT_FIELD_EXTENSION_KEY,
 } from '../../application/Graphql.constants';
-import { buildGraphqlSchema, GraphqlSchemaError } from './SchemaBuilder.rules';
+import {
+  buildGraphqlSchema,
+  CONTENT_SDL_FILE,
+  GraphqlSchemaError,
+  renderContentSdl,
+} from './SchemaBuilder.rules';
 import { GraphqlNameClashError } from './TypeNames.rules';
 
 const ALL_TYPES: ContentTypeDefinition = {
@@ -91,7 +96,9 @@ describe('buildGraphqlSchema', () => {
       join(DEFAULT_CONTENT_PATHS.schemasDir, '..', GRAPHQL_SDL_FILE_NAME),
       'utf8',
     );
-    expect(`${printSchema(buildGraphqlSchema(definitions))}\n`).toBe(committed);
+    expect(renderContentSdl(definitions)).toBe(committed);
+    expect(CONTENT_SDL_FILE.render(definitions)).toBe(committed);
+    expect(CONTENT_SDL_FILE.fileName).toBe(GRAPHQL_SDL_FILE_NAME);
   });
 
   it('leaves the list field and its page, filter and sort types out when canList is false (CM-13)', () => {
