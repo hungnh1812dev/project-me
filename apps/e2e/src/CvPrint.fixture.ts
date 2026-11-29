@@ -129,19 +129,21 @@ export const cvBPayload = (
     summary: '<p>Frontend developer with <strong>7 years</strong> of experience.</p>',
   },
   components: {
-    featuredProject: {
-      values: {
-        name: 'Featured Harbor Site',
-        context: 'Featured Studio',
-        role: 'Lead Developer',
-        period: '03/2025 - 12/2025',
-        teamSize: 3,
-        summary: 'A yearly wrap-up site for every player.',
-        impact: '<ul><li>Served <strong>2M users</strong> with server rendering.</li></ul>',
-        techStack: ['React', 'Next.js'],
-        liveLink: CV_B_LIVE_LINK,
+    featuredProject: [
+      {
+        values: {
+          name: 'Featured Harbor Site',
+          context: 'Featured Studio',
+          role: 'Lead Developer',
+          period: '03/2025 - 12/2025',
+          teamSize: 3,
+          summary: 'A yearly wrap-up site for every player.',
+          impact: '<ul><li>Served <strong>2M users</strong> with server rendering.</li></ul>',
+          techStack: ['React', 'Next.js'],
+          liveLink: CV_B_LIVE_LINK,
+        },
       },
-    },
+    ],
     skills: [
       { values: { name: 'React', skillGroup: 'Core skills', experience: '4 years' } },
       { values: { name: 'TypeScript', skillGroup: 'Core skills', experience: '3 years' } },

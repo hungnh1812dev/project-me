@@ -45,6 +45,10 @@ const ROBOTS_META = 'meta[name="robots"]';
 const A4_WIDTH_PT = 595;
 const A4_HEIGHT_PT = 842;
 const A4_TOLERANCE_PT = 2;
+const VIEWPORT_WIDTHS = [375, 768, 1280];
+const VIEWPORT_HEIGHT = 900;
+const DEV_CSP_STYLE_NOISE = 'Applying inline style violates';
+const WORK_EXPERIENCE_INDEX = 3;
 const SECTION_LABELS = [
   'About me',
   CV_B_FEATURED_LABEL,
@@ -172,9 +176,11 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       const markers = [
         CV_NAME,
         PROFILE_EMAIL,
-        ...SECTION_LABELS,
+        ...SECTION_LABELS.slice(0, WORK_EXPERIENCE_INDEX + 1),
         SECRET_COMPANY,
+        ...SECTION_LABELS.slice(WORK_EXPERIENCE_INDEX + 1, WORK_EXPERIENCE_INDEX + 2),
         'Example Tech University',
+        ...SECTION_LABELS.slice(WORK_EXPERIENCE_INDEX + 2),
         'English',
       ];
       const positions = markers.map((marker) => body.indexOf(marker));
@@ -212,6 +218,27 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       );
       expect(spaced).toEqual([]);
     });
+
+    for (const width of VIEWPORT_WIDTHS) {
+      test(`one column without horizontal scroll or console errors at ${width}px`, async ({
+        page,
+      }) => {
+        const consoleErrors: string[] = [];
+        page.on('console', (message) => {
+          // `next dev` injects inline styles the production CSP blocks on every page, the home page included.
+          const isDevStyleNoise = e2eEnv.isDevStack && message.text().includes(DEV_CSP_STYLE_NOISE);
+          if (message.type() === 'error' && !isDevStyleNoise) consoleErrors.push(message.text());
+        });
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        await page.goto(webUrl(cvBPath(cvId)));
+        await expect(cvHeading(page)).toBeVisible();
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+        expect(consoleErrors).toEqual([]);
+      });
+    }
 
     test('the print button is on the page', async ({ page }) => {
       await expect(page.getByRole('button', { name: CV_PRINT_LABEL, exact: true })).toBeVisible();
