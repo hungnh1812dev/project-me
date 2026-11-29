@@ -196,6 +196,7 @@ export const envSchema = z
     ALLOW_LOCAL_MEDIA_PROVIDER: optionalText,
     OWNER_SETUP_TOKEN: optionalSecret,
     REVIEWER_FEATURE_ENABLED: envBoolean(CONFIG_DEFAULTS.REVIEWER_FEATURE_ENABLED),
+    SCHEMA_SAVE_ENABLED: envBoolean(CONFIG_DEFAULTS.SCHEMA_SAVE_ENABLED),
     TURNSTILE_SECRET_KEY: optionalSecret,
     TURNSTILE_EXPECTED_HOSTNAME: z.preprocess(emptyToUndefined, hostnameList.optional()),
     ALLOW_TURNSTILE_TEST_SECRET: z.preprocess(

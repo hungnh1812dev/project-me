@@ -14,7 +14,7 @@ Flows: [`schema-builder`](../../flows/schema-builder/FLOW.md).
 
 ## Purpose
 
-Loads and validates every environment key once at boot and hands the typed `IAppConfig` to the app through `APP_CONFIG`. Boot fails closed on a missing or invalid key; production-only guards (for example the local media provider opt-in and the Turnstile secret rules, D25) live here.
+Loads and validates every environment key once at boot and hands the typed `IAppConfig` to the app through `APP_CONFIG`. Boot fails closed on a missing or invalid key; production-only guards (for example the local media provider opt-in and the Turnstile secret rules, D25, and the refusal of `SCHEMA_SAVE_ENABLED=true`, SB-15) live here. `SCHEMA_SAVE_ENABLED` (default false) is the schema-save switch, read as `config.schemaSave.isEnabled`.
 
 ## Techniques
 

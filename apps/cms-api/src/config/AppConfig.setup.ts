@@ -66,6 +66,13 @@ export interface IAppConfig {
   };
   /** Set only when the backup bucket keys are set (ADR 0013); undefined = feature off. */
   readonly backups: BackupStorageConfig | undefined;
+  readonly schemaSave: {
+    /**
+     * true = the owner may save a schema from the schema builder into the schema
+     * folder of the working copy (SB-15). Never true in production.
+     */
+    readonly isEnabled: boolean;
+  };
   readonly reviewer: {
     /**
      * false = every reviewer route answers 404 REVIEWER_FEATURE_OFF, reviewer
@@ -256,6 +263,9 @@ export function loadAppConfig(rawEnv: RawEnv): IAppConfig {
       local: localMediaConfigOf(env),
     },
     backups: backupStorageConfigOf(env),
+    schemaSave: {
+      isEnabled: env.SCHEMA_SAVE_ENABLED,
+    },
     reviewer: {
       isFeatureEnabled: env.REVIEWER_FEATURE_ENABLED,
     },

@@ -51,6 +51,7 @@ const FORMATTED_SENTINELS: Readonly<Record<string, string>> = {
   SMTP_PORT: '3103',
   SMTP_SECURE: 'true',
   REVIEWER_FEATURE_ENABLED: 'true',
+  SCHEMA_SAVE_ENABLED: 'true',
   MAIL_PROVIDER: 'smtp',
   MEDIA_PROVIDER: 'cloudinary',
   ADMIN_ORIGIN: 'https://sentinel-admin.example.test',
@@ -75,7 +76,12 @@ const FORMATTED_SENTINELS: Readonly<Record<string, string>> = {
 };
 
 /** Keys with one or two valid values cannot be unique. */
-const BOOLEAN_KEYS = ['SMTP_SECURE', 'REVIEWER_FEATURE_ENABLED', 'ALLOW_TURNSTILE_TEST_SECRET'];
+const BOOLEAN_KEYS = [
+  'SMTP_SECURE',
+  'REVIEWER_FEATURE_ENABLED',
+  'SCHEMA_SAVE_ENABLED',
+  'ALLOW_TURNSTILE_TEST_SECRET',
+];
 
 /** One unique, format-valid value per schema key. */
 function sentinelEnv(): Record<string, string> {
@@ -161,6 +167,13 @@ describe('summarizeConfig', () => {
       expectedHostnames: [],
       isTestSecretAllowed: false,
     });
+  });
+
+  it('shows the schema save switch, on or off', () => {
+    expect(summarizeConfig(loadAppConfig(devEnv())).schemaSave).toEqual({ isEnabled: false });
+    expect(
+      summarizeConfig(loadAppConfig(devEnv({ SCHEMA_SAVE_ENABLED: 'true' }))).schemaSave,
+    ).toEqual({ isEnabled: true });
   });
 
   it('shows unset secrets as unset', () => {
