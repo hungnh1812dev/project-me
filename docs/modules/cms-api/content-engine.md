@@ -30,7 +30,7 @@ NestJS 11, Kysely 0.28, PostgreSQL 17, zod, sanitize-html, Node.js `crypto`.
 
 ## Where to change what
 
-A new field type: one spec in `domain/field-types/FieldTypeRegistry.rules.ts` (and its constant in `ContentEngine.constants.ts`); a type an editor gives a value sets `acceptsDefault: true`, and a field's `default` is then checked with the type's `coerceValue` (`DefinitionSchema.rules.ts`); a type with a one-line text form sets `canTitleItem: true` so a repeatable component may use a field of it as its item title; the documents and graphql modules pick it up. A link-only type (documents reached only by `documentId`, CM-13): set `"linkOnly": true` in its definition file and run `content:generate` (a comment-only migration, no SQL); the lists are refused by the documents and graphql modules, not here. A new content type: a definition file plus `content:generate`. The migration CLIs are a tier 3 area.
+A new field type: one spec in `domain/field-types/FieldTypeRegistry.rules.ts` (and its constant in `ContentEngine.constants.ts`); a type an editor gives a value sets `acceptsDefault: true`, and a field's `default` is then checked with the type's `coerceValue` (`DefinitionSchema.rules.ts`); a type with a one-line text form sets `canTitleItem: true` so a repeatable component may use a field of it as its item title; the documents and graphql modules pick it up. A link-only type (documents reached only by `documentId`, CM-13): set `"linkOnly": true` in its definition file and run `content:generate` (a comment-only migration, no SQL); the lists are refused by the documents and graphql modules, not here. A new content type: a folder `content/schemas/<slug>/schema.json` plus `content:generate`. The migration CLIs are a tier 3 area.
 
 ## Files
 
@@ -46,7 +46,7 @@ content-engine/ (2 files)
     field-types/ (6 files)
 ```
 
-Tests: 12 files (not listed).
+Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
@@ -56,7 +56,7 @@ Tests: 12 files (not listed).
 | `adapters/ContentDatabase.adapter.ts` | Content DB connection and migration constants (lock key, file names) |
 | `adapters/KyselyContent.repository.ts` | `KyselyContentRepository`: insert, replace and load document trees |
 | `adapters/KyselyContentTransactionRunner.adapter.ts` | `KyselyContentTransactionRunner`, `contentTrxOf`: content transactions with after-commit callbacks |
-| `adapters/MigrationFiles.adapter.ts` | Load definitions, list and write migration files, snapshot (old snapshots get `component = name`), checksums |
+| `adapters/MigrationFiles.adapter.ts` | Load definitions from `<slug>/schema.json` folders (`schemaFilePath`), list and write migration files, snapshot (old snapshots get `component = name`), checksums |
 | `adapters/MigrationRunner.adapter.ts` | `runContentMigrations`: applies pending content migrations under a lock |
 | `adapters/PgContentType.repository.ts` | `PgContentTypeRepository`: stored content types |
 | `adapters/TreeLoader.adapter.ts` | `loadComponentTrees`: loads the nested component rows of documents |

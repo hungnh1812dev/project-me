@@ -21,7 +21,7 @@ import {
   MIGRATION_FILE_PATTERN,
   MIGRATION_SEQUENCE_DIGITS,
   MIGRATION_SNAPSHOT_FILE,
-  SCHEMA_FILE_EXTENSION,
+  SCHEMA_FILE_NAME,
 } from './ContentDatabase.adapter';
 
 /** File-system side of the content engine CLIs (schemas in, migrations out). */
@@ -55,41 +55,76 @@ export function checksumOf(text: string): string {
   return createHash(HASH_ALGORITHM).update(text).digest('hex');
 }
 
+/** `<schemasDir>/<slug>/schema.json`, the one file of a content type. */
+export function schemaFilePath(schemasDir: string, slug: string): string {
+  return join(schemasDir, slug, SCHEMA_FILE_NAME);
+}
+
+function schemaFileLabel(folder: string): string {
+  return `${folder}/${SCHEMA_FILE_NAME}`;
+}
+
+async function listSchemaFolders(schemasDir: string): Promise<string[]> {
+  const entries = (await readdir(schemasDir, { withFileTypes: true })).filter(
+    (entry) => !entry.name.startsWith('.'),
+  );
+  const strayFile = entries.find((entry) => !entry.isDirectory() && entry.name.endsWith('.json'));
+  if (strayFile !== undefined) {
+    throw new ContentEngineError(
+      `${strayFile.name}: a schema belongs in <slug>/${SCHEMA_FILE_NAME}, not directly in the schema folder`,
+    );
+  }
+  return entries
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+async function readSchemaFile(schemasDir: string, folder: string): Promise<unknown> {
+  const label = schemaFileLabel(folder);
+  let text: string;
+  try {
+    text = await readFile(schemaFilePath(schemasDir, folder), UTF8);
+  } catch (error) {
+    if (isMissing(error)) throw new ContentEngineError(`${label}: file is missing`);
+    throw error;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ContentEngineError(`${label}: not valid JSON`);
+  }
+}
+
 /**
- * Reads and validates every `<slug>.json` in `schemasDir`. Errors name the
- * file and the JSON path.
+ * Reads and validates `<folder>/schema.json` of every sub-folder of
+ * `schemasDir`, sorted by folder name. Errors name the file and the JSON path.
  */
 export async function loadDefinitions(schemasDir: string): Promise<ContentTypeDefinition[]> {
-  const files = (await readdir(schemasDir))
-    .filter((file) => file.endsWith(SCHEMA_FILE_EXTENSION))
-    .sort();
+  const folders = await listSchemaFolders(schemasDir);
 
   const inputs: unknown[] = [];
-  for (const file of files) {
-    const text = await readFile(join(schemasDir, file), UTF8);
-    try {
-      inputs.push(JSON.parse(text));
-    } catch {
-      throw new ContentEngineError(`${file}: not valid JSON`);
-    }
+  for (const folder of folders) {
+    inputs.push(await readSchemaFile(schemasDir, folder));
   }
 
   const validation = validateDefinitions(inputs);
   if (!validation.ok) {
     const lines = validation.errors.map((error) => {
       const [index, ...path] = error.path;
-      const file = typeof index === 'number' ? files[index] : undefined;
-      return `${file ?? '?'} ${formatDefinitionPath(path)} [${error.rule}] ${error.message}`;
+      const folder = typeof index === 'number' ? folders[index] : undefined;
+      const label = folder === undefined ? '?' : schemaFileLabel(folder);
+      return `${label} ${formatDefinitionPath(path)} [${error.rule}] ${error.message}`;
     });
     throw new ContentEngineError(`Invalid content type definitions:\n- ${lines.join('\n- ')}`);
   }
 
   const definitions = validation.definitions.map((entry) => entry.definition);
   definitions.forEach((definition, index) => {
-    const expected = `${definition.slug}${SCHEMA_FILE_EXTENSION}`;
-    if (files[index] !== expected) {
+    const folder = folders[index];
+    if (folder !== definition.slug) {
       throw new ContentEngineError(
-        `${files[index]}: slug "${definition.slug}" must live in ${expected}`,
+        `${schemaFileLabel(folder ?? '?')}: slug "${definition.slug}" must live in ${schemaFileLabel(definition.slug)}`,
       );
     }
   });

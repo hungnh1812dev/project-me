@@ -13,7 +13,8 @@ const PAGE_CV_A_PATH = join(
   '..',
   'content',
   'schemas',
-  'page-cv-a.json',
+  'page-cv-a',
+  'schema.json',
 );
 const UID = '0b9e7c1e-4c4e-4b8a-9f00-5d2a3c1b7e10';
 

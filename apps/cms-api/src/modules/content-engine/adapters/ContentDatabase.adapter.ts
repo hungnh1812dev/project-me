@@ -16,7 +16,7 @@ export const MIGRATION_LOCK_KEY = 7_163_201_906;
 
 export const MIGRATION_FILE_EXTENSION = '.sql';
 export const MIGRATION_SNAPSHOT_FILE = 'snapshot.json';
-export const SCHEMA_FILE_EXTENSION = '.json';
+export const SCHEMA_FILE_NAME = 'schema.json';
 /** `0001_<label>.sql`: zero-padded sequence keeps lexical order = apply order. */
 export const MIGRATION_SEQUENCE_DIGITS = 4;
 export const MIGRATION_LABEL_PATTERN = /^[a-z0-9_]+$/;

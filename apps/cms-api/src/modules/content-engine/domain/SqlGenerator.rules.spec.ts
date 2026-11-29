@@ -20,7 +20,7 @@ import {
 
 const PAGE_CV_A: ContentTypeDefinition = JSON.parse(
   readFileSync(
-    join(__dirname, '..', '..', '..', '..', 'content', 'schemas', 'page-cv-a.json'),
+    join(__dirname, '..', '..', '..', '..', 'content', 'schemas', 'page-cv-a', 'schema.json'),
     'utf8',
   ),
 ) as ContentTypeDefinition;

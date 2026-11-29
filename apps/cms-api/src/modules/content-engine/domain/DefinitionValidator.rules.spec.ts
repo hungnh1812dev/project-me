@@ -27,7 +27,8 @@ const PAGE_CV_A_PATH = join(
   '..',
   'content',
   'schemas',
-  'page-cv-a.json',
+  'page-cv-a',
+  'schema.json',
 );
 
 type Field = Record<string, unknown>;
@@ -69,7 +70,7 @@ function rulesOf(input: unknown): string[] {
 }
 
 describe('validateDefinition', () => {
-  describe('page-cv-a.json', () => {
+  describe('page-cv-a/schema.json', () => {
     const pageCvA: unknown = JSON.parse(readFileSync(PAGE_CV_A_PATH, 'utf8'));
 
     it('is accepted', () => {

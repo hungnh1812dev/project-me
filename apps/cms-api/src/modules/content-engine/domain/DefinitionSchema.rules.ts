@@ -12,7 +12,7 @@ import {
 import { fieldTypeOf } from './field-types';
 
 /**
- * Shape of a content type definition (`content/schemas/<slug>.json`).
+ * Shape of a content type definition (`content/schemas/<slug>/schema.json`).
  * Naming, depth and length rules are not expressed here; they live in
  * `definition.validator.ts` so each failure carries its own rule code.
  * Format reference: docs/modules/content-schema.md.
