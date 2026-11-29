@@ -30,6 +30,7 @@ const PRIVILEGED_EMAIL = `e2e-cv-owner-only-${RUN_ID}@domain.localhost`;
 const PRIVILEGED_NAME = `CV owner only ${RUN_ID}`;
 const PRIVILEGED_PASSWORD = `${e2eEnv.ownerPassword.slice(0, 40)}-cvonly`;
 const PRIVILEGED_ROLE = 'Admin';
+const ACCOUNT_LIST_PAGE_SIZE = 100;
 const ROBOTS_META = 'meta[name="robots"]';
 
 /**
@@ -68,7 +69,23 @@ test.describe('cv owner only', { tag: ['@web', '@cms-api', '@public-site'] }, ()
     });
   });
 
+  const disablePrivilegedAccount = async (request: APIRequestContext): Promise<void> => {
+    // An account cannot be deleted; the privileged one the test invites is disabled so none stays active.
+    const listed = await request.get(
+      apiUrl(`${API_PATHS.ACCOUNTS}?page=1&pageSize=${ACCOUNT_LIST_PAGE_SIZE}`),
+      { headers: ownerHeaders() },
+    );
+    const { data } = (await listed.json()) as { data: { id: string; email: string }[] };
+    const invited = data.find((account) => account.email === PRIVILEGED_EMAIL);
+    if (invited === undefined) return;
+    const disabled = await request.post(apiUrl(`${API_PATHS.ACCOUNTS}/${invited.id}/disable`), {
+      headers: ownerHeaders(),
+    });
+    expect(disabled.status()).toBe(HTTP.NO_CONTENT);
+  };
+
   test.afterAll(async ({ request }: { request: APIRequestContext }) => {
+    await disablePrivilegedAccount(request);
     const removed = await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, cvId)), {
       headers: ownerHeaders(),
     });
