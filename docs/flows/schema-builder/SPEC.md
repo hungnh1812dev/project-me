@@ -1,6 +1,6 @@
 ---
 flow: schema-builder
-summary: Owner-only cms-admin page that builds or edits a content type schema by drag and drop, checks it live against the cms-api validator and exports the JSON file
+summary: Owner-only cms-admin page that builds or edits a content type schema by drag and drop, checks it live against the cms-api validator, exports the JSON file and, behind a deploy switch off by default, saves it into the schema folder with its generated migration
 ---
 
 # Schema builder: spec
@@ -9,7 +9,7 @@ Part of the [project spec](../../../SPEC.md). Flow `schema-builder`: [SPEC.md](S
 
 ## Behaviour
 
-The owner opens the schema builder in cms-admin, starts a new content type or imports an existing schema file, builds the field tree by dragging field types from a palette onto a canvas (components nest up to 3 levels), sets each field's keys in a field properties popup, and sees the cms-api validator's errors while editing. The result is copied or downloaded as the schema JSON file. Nothing is written to the server: the developer puts the file into `apps/cms-api/content/schemas/` and continues with the [content-modeling](../content-modeling/FLOW.md) flow (`content:generate`, review, commit). The full decision is D24 in Decisions below; the schema format is [content-schema.md](../../modules/content-schema.md).
+The owner opens the schema builder in cms-admin, starts a new content type or imports an existing schema file, builds the field tree by dragging field types from a palette onto a canvas (components nest up to 3 levels), sets each field's keys in a field properties popup, and sees the cms-api validator's errors while editing. The result is copied or downloaded as the schema JSON file, and the developer saves it as `apps/cms-api/content/schemas/<slug>/schema.json` (CM-15 in [content-modeling](../content-modeling/SPEC.md)) and continues with the [content-modeling](../content-modeling/FLOW.md) flow (`content:generate`, review, commit). Where cms-api runs from the repository's working copy (the dev stack) and its save switch is on, the owner can instead save the type: cms-api writes the schema file, the next content migration with its snapshot and the GraphQL SDL, exactly as `content:generate` and `graphql:print-schema` would, so the developer only reviews, commits, builds the image and lets the init container apply it (SB-15..SB-19). The full decision is D24 in Decisions below; the schema format is [content-schema.md](../../modules/content-schema.md).
 
 ## Requirements
 
@@ -46,8 +46,23 @@ Ids `SB-<n>`. Values (debounce, throttle) are in [canonical-values.md](../../glo
 ### Export
 
 - **SB-12 Export.** "Copy JSON" (clipboard) and "Download" (`<slug>.json`) are enabled only when the last validation was of the current tree and found no error (Q-SB4); otherwise the reason is shown next to them. The JSON has 2-space indentation and a final newline, keys in the order of [content-schema.md](../../modules/content-schema.md) (type: `slug`, `displayName`, `kind`, `draftAndPublish`, `fields`; field: `name`, `displayName`, `type`, `unsigned`, `options`, `default`, `component`, `repeatable`, `titleField`, `subtitleField`, `required`, `sensitive`, `width`, `fields`; kept unknown keys last). An optional key is written when it is set to a non-default value or when the imported file held it; `options` is always written on an `enumeration`. Importing a valid file and exporting it unchanged gives the same JSON value. The repository's pre-commit formatter brings the file to the repo's layout (Q9).
-- **SB-13 Unsaved work.** The work lives in the page's memory only (Q-SB5). Leaving the page, signing out from it or starting again (SB-2) while the tree changed since the last export or import asks for confirmation; closing or reloading the tab triggers the browser's leave prompt.
-- **SB-14 Next step shown.** After an export, the page shows the next steps of the content-modeling flow: save the file under `apps/cms-api/content/schemas/`, run `content:generate`, review the migration (destructive changes need `--allow-destructive` and a note, D10), commit. It does not show or predict the SQL.
+- **SB-13 Unsaved work.** The work lives in the page's memory only (Q-SB5). Leaving the page, signing out from it or starting again (SB-2) while the tree changed since the last export, save (SB-17) or import asks for confirmation; closing or reloading the tab triggers the browser's leave prompt.
+- **SB-14 Next step shown.** After an export, the page shows the next steps of the content-modeling flow: save the file as `apps/cms-api/content/schemas/<slug>/schema.json` (CM-15), run `content:generate`, review the migration (destructive changes need `--allow-destructive` and a note, D10), commit. After a save (SB-17) it shows the files written and these steps instead: on the dev stack, apply and load it with `pnpm dev:stack` (runs `content:migrate` as the migration role and restarts cms-api, SB-19); for a deploy, review the diff, commit, build the image and roll out (the init container runs `deploy:migrate`). It does not show or predict the SQL.
+
+### Save
+
+- **SB-15 Save switch.** cms-api key `SCHEMA_SAVE_ENABLED`, boolean, default `false` (the cms-api env schema, `.env.example`). While it is off, `POST /api/v1/content-types/schema-save` answers `404 SCHEMA_SAVE_OFF` and the page shows no save control. cms-api refuses to start with the switch on when `NODE_ENV` is `production` (a config production guard): a save writes into the repository's working copy, which only a cms-api run from source has; in an image the written files are lost on the next restart and differ from git (Q-SBS2).
+- **SB-16 Save status.** `GET /api/v1/content-types/schema-save` answers `200 { "enabled": boolean }` with the switch's value, owner only as a hard rule (`requireOwnerActor`), `no-store`. cms-admin reads it once when the page opens; a failed call counts as off. The slug `schema-save` is reserved: the content-engine validator refuses it as `schema.invalid`, so no content type is hidden behind this route (`GET /content-types/:slug`).
+- **SB-17 Save on the page.** While the switch is on, a "Save to schema folder" action sits next to "Copy JSON" and "Download", enabled under the same condition (SB-12) and showing the same reason when not. It first asks for confirmation naming the file (`content/schemas/<slug>/schema.json`), whether it is created (a new content type, `mode` `create`) or replaced (an imported one, `mode` `update`; the mode the page validates with, SB-10), and that a content migration is generated. While the call runs the action is busy and the tree cannot be saved twice. On success the page lists the written files and the migration name and shows the next steps (SB-14); the tree then counts as exported (SB-13). On a refusal (SB-18) it shows the error code's message, with the errors of a `422` in the error list and on the canvas as SB-9 does, and the list of changes of a destructive refusal; nothing on the page is lost.
+- **SB-18 Save endpoint.** `POST /api/v1/content-types/schema-save`, body `{ "definition": <object>, "mode": "create" | "update" }` as SB-10 (400 and 413 as SB-10). Owner only as a hard rule (`requireOwnerActor`, as SB-10), `no-store`, throttled per actor ([canonical-values.md](../../global/reference/canonical-values.md) "Schema builder"); one save runs at a time per cms-api process (a second one meanwhile answers `409 SCHEMA_SAVE_BUSY`). In order, and all or nothing:
+  1. **Definition.** It is checked as `content:generate` checks it: with the content-engine validator, together with every other file of the schema folder (in `update` mode the file of the same slug is left out); errors answer `422 SCHEMA_INVALID` with `errors` in the SB-10 shape, only those whose path lies in the submitted definition.
+  2. **Folder in step.** The schema folder must match the snapshot of the last migration (what `content:generate --check` checks); otherwise `409 SCHEMA_FOLDER_PENDING`, so the migration a save writes holds only the saved type's change (Q-SBS5).
+  3. **File.** The path is `content/schemas/<slug>/schema.json` (CM-15), built only from the validated slug (the `slug` pattern of [content-schema.md](../../modules/content-schema.md)) and checked to resolve inside the schema folder. `create`: no folder of that slug may exist (`409 SCHEMA_FILE_EXISTS`), and the save creates it; `update`: its `schema.json` must exist (`404 SCHEMA_FILE_NOT_FOUND`). A changed slug is therefore a new type; the old folder stays until the developer removes it.
+  4. **Plan.** The migration is planned as `content:generate` plans it (diff against the snapshot). A destructive change answers `409 SCHEMA_SAVE_DESTRUCTIVE` with the list of changes and writes nothing; such a change goes through `content:generate --data-step` by hand (D10, Q-SBS4).
+  5. **Write.** cms-api writes the schema file in the SB-12 format (creating its folder in `create` mode), the next migration `content/migrations/<NNNN>_<label>.sql` with `snapshot.json` (label `<slug>` in `create` mode, `<slug>_update` in `update` mode; no migration when the plan has no change), and `content/schema.graphql` as `graphql:print-schema` writes it. A failure in any step returns every file to its content before the save (a folder it created is removed) and answers `500 SCHEMA_SAVE_FAILED` without file-system detail.
+  6. **Answer.** `200 { "files": [<path>], "migration": <file name> | null }`, paths relative to `apps/cms-api`, never absolute.
+  It runs no migration, no DDL, writes no database row or audit entry and does not change the loaded registry; it logs one info line (actor id, slug, mode, migration name). After a save, `content:generate --check` and `graphql:print-schema --check` pass, so the commit, the image build and the init container's `deploy:migrate` are all a deploy needs.
+- **SB-19 After a save.** cms-api does not restart itself (Q-SBS3): its registry and GraphQL schema come from `content._content_types`, which only `content:migrate` (the migration role, D19) changes, and a restart alone loads nothing new. Until then the validate route (SB-10) still checks against the registered types without the saved one. On the dev stack, `pnpm dev:stack` applies the migration and restarts cms-api, which then serves the type; on a deploy the init container applies it before the new pod starts.
 
 ## Acceptance
 
@@ -55,11 +70,12 @@ No global success criterion is owned by this flow; its acceptance lives in the c
 
 ## Decisions
 
-**D24 Schema builder (user 2026-11-12).** cms-admin gets an owner-only page that builds a content type schema by drag and drop and exports the JSON file (option B, export only): it never writes a schema, a migration or the registry on the server, and the developer still runs `content:generate` by hand (D10 unchanged). It both creates new content types and updates existing ones (by importing their file). The cms-api content-engine validator stays the one owner of the definition rules: cms-admin checks through `POST /content-types/validate` (SB-10), served by the content-types module with the validator content-engine exports. Drag and drop uses `@dnd-kit/core` and `@dnd-kit/sortable`, a dependency of cms-admin only (no other app or package).
+**D24 Schema builder (user 2026-11-12, amended 2026-11-29).** cms-admin gets an owner-only page that builds a content type schema by drag and drop and exports the JSON file (option B). Behind the cms-api save switch (SB-15, off by default, refused in production) it may also save it: cms-api writes the schema file and runs the same generation `content:generate` and `graphql:print-schema` run, never a migration, DDL or the registry, and never a destructive change (SB-18); the developer still reviews and commits the generated files, and the init container applies them (D10, D19 unchanged). It both creates new content types and updates existing ones (by importing their file). The cms-api content-engine validator stays the one owner of the definition rules: cms-admin checks through `POST /content-types/validate` (SB-10), served by the content-types module with the validator content-engine exports. Drag and drop uses `@dnd-kit/core` and `@dnd-kit/sortable`, a dependency of cms-admin only (no other app or package).
 
 ## Out of scope
 
-- Writing the schema file, the migration or the registry from the browser; running `content:generate` or `content:migrate` (D24, D10).
+- Writing the registry or the database from the browser, running `content:migrate`, and saving a destructive change or a data step (D24, D10, SB-18); saving where cms-api runs from an image (SB-15).
+- cms-api restarting itself, or applying a saved type to the running process (SB-19).
 - Showing the generated SQL, table names or a destructive-change preview: `content:generate` stays the authority (SB-14).
 - Loading a schema from the deployed registry (Q-SB2); autosave or drafts kept across reloads (Q-SB5).
 - Reusable components shared between types (not in the schema format).
@@ -68,6 +84,17 @@ No global success criterion is owned by this flow; its acceptance lives in the c
 - A column `DEFAULT` in the generated SQL, a default computed when used (such as "now" for a date), and a maximum length on text inputs (CM-11).
 
 ## Answered questions
+
+Answered by the user 2026-11-29 (save to the schema folder), which SB-15..SB-19 and CM-15 follow: Q-SBS1 as the alternative (a folder per type for every type, CM-15), Q-SBS2..Q-SBS7 as recommended.
+
+- **Q-SBS1 File layout.** Chosen: a folder per type, `content/schemas/<slug>/schema.json`, for every type; the 9 flat files move (CM-15). Not chosen: keep the flat `<slug>.json`.
+- **Q-SBS2 Switch.** Chosen: one cms-api env key, read by cms-admin through SB-16, refused with `NODE_ENV` `production`. Not chosen: allowed in production with a warning.
+- **Q-SBS3 Restart.** Chosen: no self-restart; the page names `pnpm dev:stack` (SB-19). Not chosen: cms-api exiting after a save; a dev stack command that migrates and restarts only cms-api.
+- **Q-SBS4 Destructive changes.** Chosen: refused; the CLI with a data step stays the only way (D10). Not chosen: an "allow destructive" confirmation.
+- **Q-SBS5 Pending folder changes.** Chosen: refused (`409 SCHEMA_FOLDER_PENDING`). Not chosen: one migration holding the other pending changes.
+- **Q-SBS6 Who may save.** Chosen: owner only as a hard rule, like the validate route. Not chosen: a grantable permission.
+- **Q-SBS7 Names.** Chosen as written: `SCHEMA_SAVE_ENABLED`, `GET` and `POST /api/v1/content-types/schema-save`, the codes `SCHEMA_SAVE_OFF`, `SCHEMA_INVALID`, `SCHEMA_FOLDER_PENDING`, `SCHEMA_FILE_EXISTS`, `SCHEMA_FILE_NOT_FOUND`, `SCHEMA_SAVE_DESTRUCTIVE`, `SCHEMA_SAVE_BUSY`, `SCHEMA_SAVE_FAILED`, the action "Save to schema folder".
+
 
 Answered by the user 2026-11-12: each as recommended, which SB-1..SB-14 follow.
 

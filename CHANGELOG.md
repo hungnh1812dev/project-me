@@ -10,6 +10,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - agents: independent bug fixes. `request-validator` adds route `fix` for a tier 1 verifiable bug (no feature needed); `manager` runs it in `.agent-state/fixes/FX<n>/` with one builder, no qc, then the commit gate and a line in `archive/fixes.md`.
 
+### Changes
+
+- docs: the schema-builder spec adds saving a built type into the schema folder behind the cms-api switch `SCHEMA_SAVE_ENABLED` (off by default, refused in production): SB-15..SB-19, D24 amended, answers Q-SBS1..Q-SBS7 (user 2026-11-29); the content-modeling spec adds CM-15, one folder per content type (`content/schemas/<slug>/schema.json`, the 9 flat files move); the content-modeling and public-site flows, the API contract, the schema builder values and the project structure and command references follow.
+
 ### Bug fixes
 
 - cms-admin: `SchemaJson.rules.test.ts` expects `page-cv-b.json` in the repository schema list.
