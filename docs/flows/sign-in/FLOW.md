@@ -135,7 +135,7 @@ sequenceDiagram
     F->>API: POST /auth/2fa/verify (turnstileToken)
     API->>T: siteverify (action two-factor, D25)
   end
-  F->>F: refuse accounts with any permission other than read (403 BFF_PRIVILEGED_ACCOUNT)
+  F->>F: refuse accounts with any permission other than read, except the owner (403 BFF_PRIVILEGED_ACCOUNT; web RULES "BFF (D21)" 4)
   F-->>B: signed-in user + sealed __Host-abyss_web_session (no token in the body)
 ```
 
