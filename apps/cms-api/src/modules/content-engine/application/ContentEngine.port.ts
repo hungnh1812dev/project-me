@@ -1,5 +1,12 @@
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
-import type { ContentDocument, ContentStatus, DocumentRef } from '../domain/ContentDocument.entity';
+import {
+  ContentEngineError,
+  type ContentDocument,
+  type ContentStatus,
+  type DocumentRef,
+} from '../domain/ContentDocument.entity';
+import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
+import type { DefinitionSnapshot } from '../domain/SqlGenerator.rules';
 import type { TreeInput } from '../domain/TreeInput.rules';
 
 export interface InsertTreeInput extends TreeInput {
@@ -69,4 +76,63 @@ export type StoredContentTypes =
  */
 export interface ContentTypeRepository {
   loadDefinitions(): Promise<StoredContentTypes>;
+}
+
+/** DI token of the `ContentFolder` binding. */
+export const CONTENT_FOLDER = Symbol('CONTENT_FOLDER');
+
+/** A file generated from the whole set of definitions; the caller owns what it holds. */
+export interface DerivedContentFile {
+  /** Path relative to the content folder, e.g. `schema.graphql`. */
+  fileName: string;
+  render(definitions: readonly ContentTypeDefinition[]): string;
+}
+
+/** What the content folder holds now; `unloadable` when a schema file or the snapshot is invalid. */
+export type ContentFolderState =
+  | {
+      status: 'loaded';
+      definitions: readonly ContentTypeDefinition[];
+      snapshot: DefinitionSnapshot;
+      /** Highest migration sequence in the folder, committed or not; 0 when none. */
+      lastSequence: number;
+    }
+  | { status: 'unloadable' };
+
+/** Everything one save writes. File content is final text; nothing here is a path from a request. */
+export interface ContentFolderChange {
+  mode: 'create' | 'update';
+  slug: string;
+  schemaText: string;
+  /** null when the plan holds no change: the snapshot is then left as it is. */
+  migration: { fileName: string; sql: string; snapshot: DefinitionSnapshot } | null;
+  derivedFiles: readonly { fileName: string; text: string }[];
+}
+
+/** Thrown by `write` in `create` mode when the type folder already exists (also when two writers race). */
+export class ContentFolderExistsError extends ContentEngineError {
+  constructor() {
+    super('The content type folder already exists.');
+    this.name = 'ContentFolderExistsError';
+  }
+}
+
+/** A read or write of the folder failed; carries no file-system path or message. */
+export class ContentFolderError extends ContentEngineError {
+  constructor() {
+    super('The content folder could not be read or written.');
+    this.name = 'ContentFolderError';
+  }
+}
+
+/** The schema folder, the migrations and the derived files of one cms-api checkout. */
+export interface ContentFolder {
+  read(): Promise<ContentFolderState>;
+  /**
+   * Writes the change all or nothing: on any failure every file it touched
+   * returns to its content and a created folder is removed.
+   * @returns the written paths relative to `apps/cms-api`.
+   * @throws ContentFolderExistsError, ContentFolderError.
+   */
+  write(change: ContentFolderChange): Promise<string[]>;
 }

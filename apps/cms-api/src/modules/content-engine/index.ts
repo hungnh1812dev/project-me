@@ -1,11 +1,17 @@
 export { ContentDbProvider } from './adapters/ContentDatabase.adapter';
 export { contentTrxOf } from './adapters/KyselyContentTransactionRunner.adapter';
-export type {
-  ContentRepository,
-  InsertTreeInput,
-  LoadTreesQuery,
-  ReplaceTreeInput,
+export {
+  CONTENT_FOLDER,
+  type ContentRepository,
+  type DerivedContentFile,
+  type InsertTreeInput,
+  type LoadTreesQuery,
+  type ReplaceTreeInput,
 } from './application/ContentEngine.port';
+export {
+  ContentTypeFilesService,
+  type SaveDefinitionOutcome,
+} from './application/ContentTypeFiles.service';
 export {
   COMPONENT_FIELD_TYPE,
   CONTENT_DB_SCHEMA,

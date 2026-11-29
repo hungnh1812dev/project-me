@@ -9,7 +9,6 @@ import {
   DEFAULT_CONTENT_PATHS,
   listMigrations,
   loadDefinitions,
-  migrationFileName,
   readSnapshot,
   writeMigration,
 } from '../adapters/MigrationFiles.adapter';
@@ -21,7 +20,7 @@ import {
   type DataStep,
 } from '../domain/DataStep.rules';
 import {
-  planMigration,
+  planContentMigration,
   renderMigrationSql,
   type DestructiveChange,
   type MigrationPlan,
@@ -63,17 +62,21 @@ export async function generateContentMigration(options: GenerateOptions): Promis
 
   const definitions = await loadDefinitions(options.schemasDir);
   const previous = await readSnapshot(options.migrationsDir);
-  const plan = planMigration(previous, definitions);
-  if (plan.changedSlugs.length === 0) {
+  const existing = await listMigrations(options.migrationsDir);
+  const planned = planContentMigration({
+    previous,
+    definitions,
+    lastSequence: existing.at(-1)?.sequence ?? 0,
+    label: options.label,
+  });
+  if (planned.status === 'no-changes') {
     if (options.dataStepFile !== undefined) {
       throw new ContentEngineError('--data-step given, but the content types have no change.');
     }
     return { status: 'no-changes' };
   }
 
-  const existing = await listMigrations(options.migrationsDir);
-  const sequence = (existing.at(-1)?.sequence ?? 0) + 1;
-  const fileName = migrationFileName(sequence, options.label);
+  const { plan, fileName } = planned;
   const dataStep = await readDataStep(options.dataStepFile, plan);
   const sql = renderMigrationSql(plan, dataStep);
 

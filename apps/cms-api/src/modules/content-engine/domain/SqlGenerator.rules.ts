@@ -5,6 +5,7 @@ import {
   CONTENT_DB_SCHEMA,
   HASH_ALGORITHM,
   MEDIA_FIELD_TYPE,
+  MIGRATION_SEQUENCE_DIGITS,
   ROOT_SYSTEM_COLUMNS,
   SNAPSHOT_FORMAT_VERSION,
 } from './ContentEngine.constants';
@@ -247,6 +248,34 @@ function renameTableSql({ from, to }: RenamedTable): string[] {
       relationNames.parentOrderIndex(to.name),
     ),
   ];
+}
+
+export function migrationFileName(sequence: number, label: string): string {
+  return `${String(sequence).padStart(MIGRATION_SEQUENCE_DIGITS, '0')}_${label}.sql`;
+}
+
+/** The migration `content:generate` and the schema save write next, or none when nothing changed. */
+export type ContentMigrationPlan =
+  { status: 'no-changes' } | { status: 'planned'; plan: MigrationPlan; fileName: string };
+
+/**
+ * The plan step both writers share: diff against the snapshot, then the next
+ * file name from the last migration's sequence. SQL comes from
+ * `renderMigrationSql`, which needs the caller's data step.
+ */
+export function planContentMigration(input: {
+  previous: DefinitionSnapshot;
+  definitions: readonly ContentTypeDefinition[];
+  lastSequence: number;
+  label: string;
+}): ContentMigrationPlan {
+  const plan = planMigration(input.previous, input.definitions);
+  if (plan.changedSlugs.length === 0) return { status: 'no-changes' };
+  return {
+    status: 'planned',
+    plan,
+    fileName: migrationFileName(input.lastSequence + 1, input.label),
+  };
 }
 
 /**

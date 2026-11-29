@@ -1,0 +1,212 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import {
+  ContentFolderError,
+  ContentFolderExistsError,
+  type ContentFolderChange,
+} from '../application/ContentEngine.port';
+import { checkContentMigrations } from '../cli/ContentGenerate.command';
+import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
+import { planContentMigration } from '../domain/SqlGenerator.rules';
+import { FsContentFolder } from './ContentFolder.adapter';
+import { schemaFilePath } from './MigrationFiles.adapter';
+
+function definitionOf(slug: string, fieldNames: string[] = ['title']): ContentTypeDefinition {
+  return {
+    slug,
+    displayName: slug,
+    kind: 'collection',
+    draftAndPublish: false,
+    fields: fieldNames.map((name) => ({ name, type: 'string' as const })),
+  };
+}
+
+describe('FsContentFolder', () => {
+  let root: string;
+  let contentDir: string;
+  let folder: FsContentFolder;
+
+  async function changeFor(
+    definition: ContentTypeDefinition,
+    mode: 'create' | 'update',
+    derivedFiles: ContentFolderChange['derivedFiles'] = [],
+  ): Promise<ContentFolderChange> {
+    const state = await folder.read();
+    if (state.status !== 'loaded') throw new Error('folder not loaded');
+    const others = state.definitions.filter(({ slug }) => slug !== definition.slug);
+    const planned = planContentMigration({
+      previous: state.snapshot,
+      definitions: [...others, definition],
+      lastSequence: state.lastSequence,
+      label: definition.slug.replaceAll('-', '_'),
+    });
+    return {
+      mode,
+      slug: definition.slug,
+      schemaText: `${JSON.stringify(definition, null, 2)}\n`,
+      migration:
+        planned.status === 'planned'
+          ? {
+              fileName: planned.fileName,
+              sql: `-- ${definition.slug}\n`,
+              snapshot: planned.plan.nextSnapshot,
+            }
+          : null,
+      derivedFiles,
+    };
+  }
+
+  /** Every file under `contentDir` with its text, to compare before and after. */
+  async function listing(dir = contentDir): Promise<Record<string, string>> {
+    const result: Record<string, string> = {};
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        result[`${entry.name}/`] = '';
+        for (const [name, text] of Object.entries(await listing(path))) {
+          result[`${entry.name}/${name}`] = text;
+        }
+      } else {
+        result[entry.name] = await readFile(path, 'utf8');
+      }
+    }
+    return result;
+  }
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'abyss-folder-'));
+    contentDir = join(root, 'content');
+    await mkdir(join(contentDir, 'schemas', 'post'), { recursive: true });
+    await mkdir(join(contentDir, 'migrations'));
+    await writeFile(
+      schemaFilePath(join(contentDir, 'schemas'), 'post'),
+      JSON.stringify(definitionOf('post')),
+    );
+    folder = new FsContentFolder(contentDir);
+    // The seed type goes through the same write path, so migrations and snapshot exist.
+    await folder.write({
+      ...(await changeFor(definitionOf('post'), 'update')),
+      schemaText: JSON.stringify(definitionOf('post')),
+    });
+  });
+
+  afterEach(() => rm(root, { recursive: true, force: true }));
+
+  const options = () => ({
+    schemasDir: join(contentDir, 'schemas'),
+    migrationsDir: join(contentDir, 'migrations'),
+    label: 'x',
+    allowDestructive: false,
+    dryRun: false,
+  });
+
+  it('creates a type: four paths relative to apps/cms-api, and the generator agrees', async () => {
+    const files = await folder.write(
+      await changeFor(definitionOf('page-cv-b'), 'create', [
+        { fileName: 'schema.graphql', text: 'type Query\n' },
+      ]),
+    );
+    expect(files).toEqual([
+      'content/schemas/page-cv-b/schema.json',
+      'content/migrations/0002_page_cv_b.sql',
+      'content/migrations/snapshot.json',
+      'content/schema.graphql',
+    ]);
+    expect(await readFile(join(contentDir, 'schema.graphql'), 'utf8')).toBe('type Query\n');
+    await expect(checkContentMigrations(options())).resolves.toMatchObject({
+      status: 'no-changes',
+    });
+  });
+
+  it('updates a type in place with the next migration', async () => {
+    const files = await folder.write(
+      await changeFor(definitionOf('post', ['title', 'note']), 'update'),
+    );
+    expect(files).toContain('content/migrations/0002_post.sql');
+    await expect(checkContentMigrations(options())).resolves.toMatchObject({
+      status: 'no-changes',
+    });
+  });
+
+  it('reads the folder with the last migration sequence, uncommitted files included', async () => {
+    await writeFile(join(contentDir, 'migrations', '0009_hand.sql'), '-- hand\n');
+    const state = await folder.read();
+    expect(state).toMatchObject({ status: 'loaded', lastSequence: 9 });
+  });
+
+  it('reads an invalid schema file as unloadable, without a path', async () => {
+    await writeFile(schemaFilePath(join(contentDir, 'schemas'), 'post'), '{not json');
+    expect(await folder.read()).toEqual({ status: 'unloadable' });
+  });
+
+  it('puts every file back and removes the created folder when a write fails late', async () => {
+    const before = await listing();
+    const change = await changeFor(definitionOf('page-cv-b'), 'create', [
+      { fileName: 'schema.graphql', text: 'ok\n' },
+      { fileName: 'missing-dir/out.graphql', text: 'fails\n' },
+    ]);
+    await expect(folder.write(change)).rejects.toBeInstanceOf(ContentFolderError);
+    expect(await listing()).toEqual(before);
+  });
+
+  it('restores the replaced schema file and snapshot on a failed update', async () => {
+    const before = await listing();
+    const change = await changeFor(definitionOf('post', ['title', 'note']), 'update', [
+      { fileName: 'missing-dir/out.graphql', text: 'fails\n' },
+    ]);
+    await expect(folder.write(change)).rejects.toBeInstanceOf(ContentFolderError);
+    expect(await listing()).toEqual(before);
+  });
+
+  it('fails the error without file-system detail', async () => {
+    const change = await changeFor(definitionOf('page-cv-b'), 'create', [
+      { fileName: 'missing-dir/out.graphql', text: 'x' },
+    ]);
+    const failure = await folder.write(change).catch((error: unknown) => error);
+    expect(String((failure as Error).message)).not.toContain(root);
+    expect((failure as Error).message).not.toMatch(/ENOENT/);
+  });
+
+  it('refuses a second create of the same folder', async () => {
+    const change = await changeFor(definitionOf('page-cv-b'), 'create');
+    await folder.write(change);
+    await expect(
+      folder.write(await changeFor(definitionOf('page-cv-b'), 'create')),
+    ).rejects.toBeInstanceOf(ContentFolderExistsError);
+  });
+
+  it('keeps the first writer when two creates race', async () => {
+    const change = await changeFor(definitionOf('page-cv-b'), 'create');
+    const results = await Promise.allSettled([folder.write(change), folder.write(change)]);
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    await expect(checkContentMigrations(options())).resolves.toMatchObject({
+      status: 'no-changes',
+    });
+  });
+
+  it('refuses a slug that resolves outside schemas/, also when called directly', async () => {
+    const before = await listing(root);
+    for (const slug of ['../x', 'a/b', '..', 'a\\b', '/etc/x', 'a\0b', '.', '']) {
+      const change = { ...(await changeFor(definitionOf('ok'), 'create')), slug };
+      await expect(folder.write(change)).rejects.toBeInstanceOf(ContentFolderError);
+    }
+    expect(await listing(root)).toEqual(before);
+  });
+
+  it('refuses a derived file or migration name that leaves the content folder', async () => {
+    const before = await listing(root);
+    const create = await changeFor(definitionOf('page-cv-b'), 'create');
+    await expect(
+      folder.write({ ...create, derivedFiles: [{ fileName: '../escape.txt', text: 'x' }] }),
+    ).rejects.toBeInstanceOf(ContentFolderError);
+    await expect(
+      folder.write({
+        ...create,
+        migration: create.migration && { ...create.migration, fileName: '../0002_x.sql' },
+      }),
+    ).rejects.toBeInstanceOf(ContentFolderError);
+    expect(await listing(root)).toEqual(before);
+  });
+});

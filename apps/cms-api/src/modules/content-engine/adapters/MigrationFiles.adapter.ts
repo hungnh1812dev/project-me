@@ -19,7 +19,6 @@ import {
 } from '../domain/SqlGenerator.rules';
 import {
   MIGRATION_FILE_PATTERN,
-  MIGRATION_SEQUENCE_DIGITS,
   MIGRATION_SNAPSHOT_FILE,
   SCHEMA_FILE_NAME,
 } from './ContentDatabase.adapter';
@@ -39,11 +38,11 @@ const UTF8 = 'utf8';
  * `apps/cms-api/content`, resolved from this file. `src/` and `dist/` sit at
  * the same depth, so the path works for ts-jest and for the built CLI.
  */
-const CONTENT_ROOT = resolve(__dirname, '..', '..', '..', '..', 'content');
+export const DEFAULT_CONTENT_DIR = resolve(__dirname, '..', '..', '..', '..', 'content');
 
 export const DEFAULT_CONTENT_PATHS = {
-  schemasDir: join(CONTENT_ROOT, 'schemas'),
-  migrationsDir: join(CONTENT_ROOT, 'migrations'),
+  schemasDir: join(DEFAULT_CONTENT_DIR, 'schemas'),
+  migrationsDir: join(DEFAULT_CONTENT_DIR, 'migrations'),
 } as const;
 
 /** No `instanceof Error`: fs errors can come from another realm (e.g. Jest). */
@@ -165,10 +164,6 @@ export async function listMigrations(migrationsDir: string): Promise<MigrationFi
     }
   }
   return migrations;
-}
-
-export function migrationFileName(sequence: number, label: string): string {
-  return `${String(sequence).padStart(MIGRATION_SEQUENCE_DIGITS, '0')}_${label}.sql`;
 }
 
 interface LooseField {
