@@ -7,9 +7,12 @@ export interface ConfigRule {
   scope: ConfigScope | Readonly<Record<string, ConfigScope>>;
 }
 
-const CMS_API = 'cms-api';
-const CMS_ADMIN = 'cms-admin';
-const WEB = 'web';
+export const CMS_API = 'cms-api';
+export const CMS_ADMIN = 'cms-admin';
+export const WEB = 'web';
+export const E2E_APP = 'e2e';
+export const FORM_COMMONS = 'form-commons';
+export const FULL_SCOPE = 'full';
 const APPS_GLOB = `{${CMS_API},${CMS_ADMIN},${WEB}}`;
 
 /** The AE-7 table of docs/flows/affected-e2e/SPEC.md; first match, top to bottom, decides. */
@@ -154,3 +157,6 @@ export const SUMMARY_MAX_LINES = 20;
 export const PUBLIC_CONSTANTS_MODULE = 'apps/cms-api/src/contract';
 export const GRAPHQL_MODULE = 'apps/cms-api/src/modules/graphql';
 export const DEFAULT_BASE_BRANCH = 'develop';
+export const E2E_SPEC_GLOB = 'apps/e2e/tests/*.e2e.spec.ts';
+export const CMS_API_CONSTANTS_GLOB = '**/*.constants.ts';
+export const CMS_API_FOLDER = 'apps/cms-api/';

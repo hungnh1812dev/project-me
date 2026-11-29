@@ -8,6 +8,7 @@ import {
   parseFlowModules,
   parseModuleRoots,
   parseSpecTags,
+  walkImporters,
 } from './AffectedSpecs.rules.ts';
 
 const ROW_SAMPLES: ReadonlyArray<[number, string, unknown]> = [
@@ -89,5 +90,54 @@ await describe('affected specs: file edges', () => {
     const edges = fileEdgesOf(graph);
     assert.deepEqual([...(edges.get('x/B.ts') ?? [])].sort(), ['x/A.ts', 'x/C.ts']);
     assert.equal(edges.size, 1);
+  });
+});
+
+function edgesOf(pairs: Array<[string, string]>) {
+  const edges = new Map<string, Set<string>>();
+  for (const [imported, importer] of pairs) {
+    edges.set(imported, (edges.get(imported) ?? new Set()).add(importer));
+  }
+  return edges;
+}
+
+await describe('affected specs: walk', () => {
+  void it('counts a file reached by two paths once and sums to seen minus F0', () => {
+    const edges = edgesOf([
+      ['a', 'b'],
+      ['a', 'c'],
+      ['b', 'd'],
+      ['c', 'd'],
+      ['d', 'e'],
+    ]);
+    const rounds = walkImporters(['a'], edges, () => false);
+    assert.deepEqual(rounds, [['b', 'c'], ['d'], ['e']]);
+    assert.equal(rounds.flat().length, 5 - 1);
+  });
+
+  void it('ends on a cycle', () => {
+    const edges = edgesOf([
+      ['a', 'b'],
+      ['b', 'a'],
+      ['b', 'c'],
+      ['c', 'b'],
+    ]);
+    assert.deepEqual(
+      walkImporters(['a'], edges, () => false),
+      [['b'], ['c']],
+    );
+  });
+
+  void it('stops when every spec is selected', () => {
+    const edges = edgesOf([
+      ['a', 'b'],
+      ['b', 'c'],
+    ]);
+    const rounds = walkImporters(['a'], edges, (found) => found.length >= 1);
+    assert.deepEqual(rounds, [['b']]);
+    assert.deepEqual(
+      walkImporters(['a'], edges, () => true),
+      [],
+    );
   });
 });

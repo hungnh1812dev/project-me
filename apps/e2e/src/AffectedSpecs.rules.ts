@@ -33,7 +33,7 @@ const TAG_OPTION = /\{\s*tag:\s*\[([^\]]*)\]/g;
 const TAG_LITERAL = /'(@[^']*)'/g;
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 const MODULES_LINE = /^modules:[ \t]*(.*)$/m;
-const APP_FOLDER = /^apps\/([^/]+)\//;
+export const APP_FOLDER = /^apps\/([^/]+)\//;
 
 export function matchConfigRule(path: string): ConfigRuleMatch {
   for (const rule of CONFIG_RULES) {
@@ -95,4 +95,91 @@ export function fileEdgesOf(graph: NodeLinkGraph): Map<string, Set<string>> {
     importers.set(imported, set);
   }
   return importers;
+}
+
+export interface SpecEntry {
+  /** Repo-root relative path. */
+  path: string;
+  tags: readonly string[];
+}
+
+export interface FlowEntry {
+  name: string;
+  /** Module folders from the flow's `FLOW.md` front matter. */
+  modules: readonly string[];
+}
+
+export interface RepoMap {
+  specs: readonly SpecEntry[];
+  moduleRoots: readonly ModuleRoot[];
+  flows: readonly FlowEntry[];
+}
+
+export type FileEdges = ReadonlyMap<string, ReadonlySet<string>>;
+
+/** `app` is an app name, or `full` for the whole suite. */
+export interface Widening {
+  file: string;
+  app: string;
+  row: number;
+}
+
+export interface Reach {
+  file: string;
+  target: string;
+  reason: string;
+}
+
+export interface RoundSummary {
+  newFiles: number;
+  newSpecs: number;
+}
+
+export interface Selection {
+  base: string;
+  f0Count: number;
+  rounds: RoundSummary[];
+  kind: 'empty' | 'full' | 'scoped';
+  emptyReason: string;
+  apps: string[];
+  flows: string[];
+  widenings: Widening[];
+  reaches: Reach[];
+  specs: string[];
+  totalSpecs: number;
+}
+
+export interface SelectSpecsInput {
+  base?: string;
+  f0: readonly string[];
+  rounds: readonly (readonly string[])[];
+  edges: FileEdges;
+  repoMap: RepoMap;
+}
+
+/**
+ * Rounds of new importers (F1..Fn) from F0, one seen set for all, no depth limit.
+ * `isEverySpecSelected` gets the rounds found so far (none first) and ends the walk when true.
+ */
+export function walkImporters(
+  f0: readonly string[],
+  edges: FileEdges,
+  isEverySpecSelected: (rounds: readonly (readonly string[])[]) => boolean,
+): string[][] {
+  const rounds: string[][] = [];
+  const seen = new Set(f0);
+  let frontier = [...f0];
+  while (frontier.length > 0 && !isEverySpecSelected(rounds)) {
+    const found = new Set<string>();
+    for (const file of frontier) {
+      for (const importer of edges.get(file) ?? []) {
+        if (!seen.has(importer)) found.add(importer);
+      }
+    }
+    if (found.size === 0) break;
+    frontier = [...found].sort();
+    for (const file of frontier) seen.add(file);
+    rounds.push(frontier);
+  }
+  return rounds;
 }
