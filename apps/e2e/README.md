@@ -44,6 +44,17 @@ pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts -g "starts" # one test
 docker compose -p abyss-smoke down -v           # when done
 ```
 
+### Only the specs a change can affect
+
+`pnpm e2e:affected [--base <git ref>] [--list]` picks the specs from the files changed since
+the base (default: merge-base of `HEAD` and `develop`) plus the working tree, runs
+`graphify update .`, walks the code graph from the changed files and maps what it finds to
+specs by flow and tag. It prints a short summary, then runs the specs through
+`pnpm e2e:spec` (same stack choice, `E2E_STACK=dev` works). `--list` prints the specs
+(relative to `apps/e2e`) and runs nothing. No graph: every spec of each touched app. Only
+non-runtime files: `scope empty`, nothing runs. No change at all: the full suite. `pnpm e2e`
+stays the full suite. Rules: `docs/flows/affected-e2e/`.
+
 `SMOKE_KEEP=1` writes the generated `E2E_*` values to `.smoke/e2e-vars.sh`
 (gitignored, mode 600); `pnpm e2e:spec` reads it and checks the stack still
 answers. The kept stack keeps its data and rate-limit counters between runs.

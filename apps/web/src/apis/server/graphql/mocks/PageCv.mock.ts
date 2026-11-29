@@ -186,6 +186,7 @@ export const PAGE_CV_MOCK = {
     experiences: 'Work experiences',
     projects: 'Projects',
     achievements: 'Achievements',
+    featuredProject: 'Featured project',
     educations: 'Educations',
     languages: 'Languages',
     reference: 'References',

@@ -70,11 +70,13 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 |---|---|---|---|---|---|
 | auth | `apps/web/src/features/auth` | `docs/modules/web/auth.md` | complete | [`sign-in`](../flows/sign-in/FLOW.md) | Web sign-in dialog with the two-factor step and its Turnstile human check (form-commons kit) |
 | crawler-files | `apps/web/src/features/crawler-files` | `docs/modules/web/crawler-files.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | Per-request robots.txt and sitemap.xml of the public site |
+| cv | `apps/web/src/features/cv` | `docs/modules/web/cv.md` | complete | - | What both CV pages share: the label and profile queries, the id check, robots metadata and the sheet parts |
 | not-found | `apps/web/src/features/not-found` | `docs/modules/web/not-found.md` | complete | - | The NotFoundPage content query, its loader and the shared not-found message |
 | session | `apps/web/src/features/session` | `docs/modules/web/session.md` | complete | [`public-site`](../flows/public-site/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md) | Who is signed in on the web: the session context and the auth API |
 | site-header | `apps/web/src/features/site-header` | `docs/modules/web/site-header.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The SiteHeader content query and its loader: the header content and the nav and account-menu text |
 | status | `apps/web/src/features/status` | `docs/modules/web/status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The module status part: its text query, health call, card and live-health hook |
 | cv | `apps/web/src/views/cv` | `docs/modules/web/views-cv.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The CV page: query, loader, BFF read, sections, contact card, masked values |
+| cv-b | `apps/web/src/views/cv-b` | `docs/modules/web/cv-b.md` | complete | - | The CV-B page (HR and ATS layout) of the signed-in owner; its GraphQL operation, owner-only server render and BFF read, and the client page (states, title, print button, header, summary, featured project, skills, work experience, education, languages). |
 | home | `apps/web/src/views/home` | `docs/modules/web/views-home.md` | complete | - | The / page, which renders the module status |
 | status | `apps/web/src/views/status` | `docs/modules/web/views-status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The /status page, which renders the module status |
 | server | `apps/web/src/apis/server` | `docs/modules/web/apis-server.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | Server-only calls of the web app: the BFF request pipeline, its error list, rate limiter and visitor IP, the cms-api REST client, and the server GraphQL client |
@@ -97,7 +99,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| src | `apps/e2e/src` | `docs/modules/e2e/src.md` | draft | - | Shared Playwright fixtures, env, constants and clients (Mailpit, smoke DB) for the e2e specs |
+| src | `apps/e2e/src` | `docs/modules/e2e/src.md` | complete | [`affected-e2e`](../flows/affected-e2e/FLOW.md) | Shared Playwright fixtures, env, constants and clients (Mailpit, smoke DB) for the e2e specs |
 
 ## Topic docs
 

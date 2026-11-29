@@ -3,6 +3,7 @@ import {
   clearSessionCookie,
   clearTwoFactorCookie,
   openCookieValue,
+  readSealedSessionRole,
   readSessionCookie,
   readTwoFactorCookie,
   sealCookieValue,
@@ -139,5 +140,30 @@ describe('cookie readers', () => {
       value: null,
       isPresent: true,
     });
+  });
+});
+
+describe('readSealedSessionRole', () => {
+  const NAME = '__Host-abyss_web_session';
+
+  it('returns the sealed role and writes and calls nothing', () => {
+    const value = valueOf(writeSessionCookie({ ...SESSION, role: 'owner' }));
+    expect(readSealedSessionRole(value)).toBe('owner');
+  });
+
+  it('returns null for an absent, unreadable or role-less cookie', () => {
+    expect(readSealedSessionRole(undefined)).toBeNull();
+    expect(readSealedSessionRole('junk')).toBeNull();
+    expect(readSealedSessionRole(valueOf(writeSessionCookie(SESSION)))).toBeNull();
+    expect(
+      readSealedSessionRole(
+        valueOf(writeTwoFactorCookie({ tempToken: 't', methods: [], rememberMe: false })),
+      ),
+    ).toBeNull();
+  });
+
+  it('still opens a cookie sealed before the role existed', () => {
+    const legacy = sealCookieValue(NAME, SESSION);
+    expect(readSessionCookie(requestWith(`${NAME}=${legacy}`)).value).toEqual(SESSION);
   });
 });

@@ -6,6 +6,7 @@ import { visitorIpOf } from '@/apis/server/bff/ClientIp.rules';
 import { cmsApiClient, type CurrentAccount } from '@/apis/server/restful/CmsApi.client';
 import {
   ACCESS_REFRESH_LEAD_MS,
+  OWNER_ROLE_SLUG,
   PERMISSION_STRING_SEPARATOR,
   READ_ACTION,
   REFRESH_RESULT_SHARE_MS,
@@ -63,6 +64,15 @@ export function isPrivilegedAccount(account: CurrentAccount): boolean {
   );
 }
 
+export function isOwnerAccount(account: CurrentAccount): boolean {
+  return account.role === OWNER_ROLE_SLUG;
+}
+
+/** A privileged account holds no web session, except the owner's (PS-10). */
+export function isRefusedOnWeb(account: CurrentAccount): boolean {
+  return isPrivilegedAccount(account) && !isOwnerAccount(account);
+}
+
 function dropExpiredRefreshes(now: number): void {
   for (const [token, entry] of refreshes) {
     if (entry.settledAt !== undefined && now - entry.settledAt >= REFRESH_RESULT_SHARE_MS) {
@@ -72,7 +82,7 @@ function dropExpiredRefreshes(now: number): void {
 }
 
 async function refreshOnce(
-  presented: Pick<SealedWebSession, 'refreshToken' | 'rememberMe'>,
+  presented: Pick<SealedWebSession, 'refreshToken' | 'rememberMe' | 'role'>,
   visitorIp: string | undefined,
 ): Promise<SealedWebSession | null> {
   const issued = await cmsApiClient.refreshSession(presented.refreshToken, visitorIp);
@@ -84,12 +94,13 @@ async function refreshOnce(
     accessToken: issued.accessToken,
     accessExpiresAt,
     rememberMe: presented.rememberMe,
+    role: presented.role,
   };
 }
 
 /** Concurrent reads of one refresh token share one call; its result is kept briefly after it settles. */
 function refreshShared(
-  presented: Pick<SealedWebSession, 'refreshToken' | 'rememberMe'>,
+  presented: Pick<SealedWebSession, 'refreshToken' | 'rememberMe' | 'role'>,
   visitorIp: string | undefined,
 ): Promise<SealedWebSession | null> {
   const { refreshToken } = presented;
@@ -121,7 +132,7 @@ async function refuseDueToPrivilege(
 /**
  * Who the request is signed in as. An unreadable cookie reads as signed out
  * and is cleared; a due access token is refreshed; a privileged account is
- * logged out at cms-api and refused with `BFF_PRIVILEGED_ACCOUNT`.
+ * logged out at cms-api and refused (the owner passes); the sealed role follows `GET /auth/me` with `BFF_PRIVILEGED_ACCOUNT`.
  */
 export async function readWebSession(request: Request): Promise<WebSessionRead> {
   const cookie = readSessionCookie(request);
@@ -131,17 +142,21 @@ export async function readWebSession(request: Request): Promise<WebSessionRead> 
   const visitorIp = visitorIpOf(request.headers, getServerEnv());
   let session = cookie.value;
   const setCookies: string[] = [];
+  let isCookieStale = false;
 
   if (session.accessExpiresAt - Date.now() < ACCESS_REFRESH_LEAD_MS) {
     const refreshed = await refreshShared(session, visitorIp);
     if (refreshed === null) return { status: 'signed-out', setCookies: [clearSessionCookie()] };
     session = refreshed;
-    setCookies.push(writeSessionCookie(session));
+    isCookieStale = true;
   }
 
   const account = await cmsApiClient.readCurrentAccount(session.accessToken, visitorIp);
   if (account === null) return { status: 'signed-out', setCookies: [clearSessionCookie()] };
-  if (isPrivilegedAccount(account)) return refuseDueToPrivilege(session.refreshToken, visitorIp);
+  if (isRefusedOnWeb(account)) return refuseDueToPrivilege(session.refreshToken, visitorIp);
+  if (isCookieStale || session.role !== account.role) {
+    setCookies.push(writeSessionCookie({ ...session, role: account.role }));
+  }
   return { status: 'signed-in', account, accessToken: session.accessToken, setCookies };
 }
 

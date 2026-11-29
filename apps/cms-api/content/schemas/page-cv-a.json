@@ -3,6 +3,7 @@
   "displayName": "Page CV (Type A)",
   "kind": "collection",
   "draftAndPublish": true,
+  "linkOnly": true,
   "fields": [
     {
       "name": "name",

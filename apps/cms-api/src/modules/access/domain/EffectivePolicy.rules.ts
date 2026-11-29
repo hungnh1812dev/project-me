@@ -12,6 +12,7 @@ import {
   type TokenScopeEntry,
 } from './ActorContext.entity';
 import { intersectFieldLists } from './FieldPaths.rules';
+import { isCoveredByWildcard } from './SystemRoles.entity';
 
 /**
  * What the actor's permissions boil down to before subjects are resolved.
@@ -75,7 +76,7 @@ export function intersectTokenScope(
     }
     const specific = sameAction.filter((grant) => grant.subject === entry.subject);
     const matching =
-      specific.length > 0
+      specific.length > 0 || !isCoveredByWildcard(entry.subject)
         ? specific
         : sameAction.filter((grant) => grant.subject === CONTENT_WILDCARD_SUBJECT);
     for (const grant of matching) {

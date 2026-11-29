@@ -21,6 +21,7 @@ import {
   documentNotFound,
   draftsForbidden,
   forbidden,
+  listNotAllowed,
   unknownContentType,
 } from '../domain/Documents.errors';
 import type { ListDocumentsQuery } from '../domain/ListQuery.rules';
@@ -48,6 +49,8 @@ interface ReadScope {
   rowCondition: RowCondition | null;
   /** The copy to read; null for a type without draft and publish. */
   status: ContentStatus | null;
+  /** CM-13: false for a link-only type and an actor with no write action. */
+  canList: boolean;
   /** Whether the reads carry `publishState`: draft readers of a draft-and-publish type. */
   includesPublishState: boolean;
 }
@@ -55,6 +58,7 @@ interface ReadScope {
 /**
  * SPEC §9 document reads. Every read follows the same order:
  * 1. the actor needs `read` (403) and, for `status=draft`, read + update (403);
+ *    a list of a link-only type also needs a write action (403, CM-13);
  * 2. fields: `fieldsFor().readable` -> `recordReadAccess` -> projected
  *    columns, so a masked column is never selected (D3);
  * 3. `QueryGuard` checks filter and sort fields before any SQL (400);
@@ -75,6 +79,7 @@ export class DocumentsQueryService {
   async list(actor: ActorContext, slug: string, query: ListDocumentsQuery): Promise<DocumentPage> {
     const scope = await this.scope(actor, slug, query.status);
     const { type, access } = scope;
+    if (!scope.canList) throw listNotAllowed();
 
     new QueryGuard(type).assert(
       {
@@ -108,6 +113,14 @@ export class DocumentsQueryService {
       data: serializedRecords,
       meta: { page: query.page, pageSize: query.pageSize, total },
     };
+  }
+
+  /** CM-13: a link-only type is listed only by an actor with a write action; the list refuses before any query. */
+  async canList(actor: ActorContext, slug: string): Promise<boolean> {
+    const { catalog, evaluator } = await this.access.policy();
+    if (!catalog.isContentType(slug)) return false;
+    const type = (await this.registry.registry()).resolve(slug);
+    return isListable(type, evaluator.canWriteAny(actor, slug));
   }
 
   /** 404 when no such row is visible to the actor (also when a row condition hides it). */
@@ -157,10 +170,15 @@ export class DocumentsQueryService {
       type,
       access: recordReadAccess(actor, readable),
       rowCondition: rowFilter.where,
+      canList: isListable(type, evaluator.canWriteAny(actor, slug)),
       status: draftAndPublish ? status : null,
       includesPublishState: draftAndPublish && evaluator.canReadDrafts(actor, slug),
     };
   }
+}
+
+function isListable(type: RegisteredContentType, isWriter: boolean): boolean {
+  return !type.definition.linkOnly || isWriter;
 }
 
 /** A published row with no draft counterpart cannot occur; it reads as its own version. */

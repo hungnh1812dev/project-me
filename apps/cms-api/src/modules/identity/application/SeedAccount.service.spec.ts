@@ -40,6 +40,26 @@ function build(state: { roleFound: boolean; emailTaken: boolean }) {
 }
 
 describe('SeedAccountService.seed', () => {
+  it.each(['editor'])('allows the %s role', async (roleSlug) => {
+    const { service, createAccount } = build({ roleFound: true, emailTaken: false });
+    await expect(
+      service.seed({ ...INPUT, roleSlug }, { NODE_ENV: 'development' }),
+    ).resolves.toMatchObject({ roleSlug });
+    expect(createAccount).toHaveBeenCalled();
+  });
+
+  it.each(['owner', 'reviewer', 'custom-role'])(
+    'refuses the %s role before any write',
+    async (roleSlug) => {
+      const { service, findRole, createAccount } = build({ roleFound: true, emailTaken: false });
+      await expect(
+        service.seed({ ...INPUT, roleSlug }, { NODE_ENV: 'development' }),
+      ).rejects.toMatchObject({ code: SEED_ACCOUNT_ERRORS.ROLE_REFUSED });
+      expect(findRole).not.toHaveBeenCalled();
+      expect(createAccount).not.toHaveBeenCalled();
+    },
+  );
+
   it('creates the account with the role id and the 2FA flag, and audits it in the same unit', async () => {
     const { service, createAccount, record, unit } = build({
       roleFound: true,

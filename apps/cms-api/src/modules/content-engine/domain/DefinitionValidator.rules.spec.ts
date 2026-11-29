@@ -154,6 +154,32 @@ describe('validateDefinition', () => {
     expect(result.ok).toBe(true);
   });
 
+  describe('linkOnly (CM-13)', () => {
+    it('accepts true and false on a collection', () => {
+      const fields = [{ name: 'a', type: 'string' }];
+      expect(validateDefinition({ ...definition(fields), linkOnly: true }).ok).toBe(true);
+      expect(validateDefinition({ ...definition(fields), linkOnly: false }).ok).toBe(true);
+    });
+
+    it('refuses true on a single type, naming the key and no value', () => {
+      const input = {
+        ...definition([{ name: 'a', type: 'string' }]),
+        kind: 'single',
+        linkOnly: true,
+      };
+      const [error] = errorsOf(input);
+      expect(error?.rule).toBe(DEFINITION_RULES.SCHEMA_INVALID);
+      expect(error?.path).toEqual(['linkOnly']);
+      expect(error?.message).toContain('linkOnly');
+    });
+
+    it('refuses a string', () => {
+      const [error] = errorsOf({ ...definition([{ name: 'a', type: 'string' }]), linkOnly: 'yes' });
+      expect(error?.rule).toBe(DEFINITION_RULES.SCHEMA_INVALID);
+      expect(error?.path).toEqual(['linkOnly']);
+    });
+  });
+
   describe('shape (schema.invalid)', () => {
     it.each<[string, unknown]>([
       ['a non-object', 'cv-page'],

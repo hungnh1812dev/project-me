@@ -61,7 +61,9 @@ test.describe.serial(
     };
 
     const graphqlSummary = async (): Promise<string | undefined> => {
+      // A CV type is link-only: only the owner lists it, so the read carries the owner token.
       const response = await api.post(apiUrl(API_PATHS.GRAPHQL), {
+        headers: bearer(token()),
         data: {
           query: `query ($name: String!) { pageCvAList(filter: { name: { eq: $name } }, pageSize: 1) { data { summary } } }`,
           variables: { name: PAGE_NAME },

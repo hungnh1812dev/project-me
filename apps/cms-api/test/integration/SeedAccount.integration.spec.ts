@@ -95,6 +95,20 @@ describe('seed:account (Postgres 17 via Testcontainers)', () => {
     expect(after).toEqual(before);
   });
 
+  it('creates an active editor account with one account.seeded row', async () => {
+    const seeded = await seedAccount(handle.prisma, input('ed@example.com', 'editor'));
+    expect(seeded).toEqual({ email: 'ed@example.com', roleSlug: 'editor' });
+    const account = await handle.prisma.account.findUniqueOrThrow({
+      where: { email: 'ed@example.com' },
+    });
+    expect(account).toMatchObject({ status: 'active', roleSlug: 'editor' });
+    expect(
+      await handle.prisma.auditLog.count({
+        where: { action: AUDIT_ACTIONS.ACCOUNT_SEEDED, targetId: account.documentId },
+      }),
+    ).toBe(1);
+  });
+
   it('refuses the owner role without creating anything', async () => {
     await expect(
       seedAccount(handle.prisma, input('o@example.com', OWNER_ROLE_SLUG)),

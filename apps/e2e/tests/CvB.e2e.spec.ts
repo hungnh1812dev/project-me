@@ -1,0 +1,355 @@
+import { writeFileSync } from 'node:fs';
+
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type APIResponse,
+  type Page,
+} from '@playwright/test';
+
+import { API_PATHS, apiUrl, BFF_PATHS } from '../src/Api.endpoints';
+import { WEB_COPY } from '../src/Apps.contract';
+import {
+  commonTextValues,
+  CV_B_FEATURED_LABEL,
+  CV_B_LIVE_LINK,
+  CV_B_SKILL_LINES,
+  CV_PRINT_LABEL,
+  cvBPayload,
+} from '../src/CvPrint.fixture';
+import {
+  BFF_ERROR_CODES,
+  CV_CACHE_CONTROL,
+  CV_NO_INDEX_HEADER,
+  CV_NOT_FOUND_HEADING,
+  HTTP,
+  MALFORMED_DOCUMENT_ID,
+  PAGE_CV_B_SLUG,
+  PROFILE_SLUG,
+  UNKNOWN_DOCUMENT_ID,
+} from '../src/E2e.constants';
+import { e2eEnv } from '../src/E2e.env';
+import { hasPdfTools, pdfInfo, pdfText } from '../src/PdfTools.client';
+import {
+  openWebAsOwner,
+  signInOnWebAsOwner,
+  signInOnWebAsReader,
+  webSignInButton,
+  webSignOutButton,
+  withHumanCheck,
+} from '../src/Session.fixture';
+
+const CV_COMMON_TEXT_SLUG = 'cv-common-text';
+const ROBOTS_META = 'meta[name="robots"]';
+const A4_WIDTH_PT = 595;
+const A4_HEIGHT_PT = 842;
+const A4_TOLERANCE_PT = 2;
+const VIEWPORT_WIDTHS = [375, 768, 1280];
+const VIEWPORT_HEIGHT = 900;
+const DEV_CSP_STYLE_NOISE = 'Applying inline style violates';
+const WORK_EXPERIENCE_INDEX = 3;
+const SECTION_LABELS = [
+  'About me',
+  CV_B_FEATURED_LABEL,
+  'Skills',
+  'Work experiences',
+  'Educations',
+  'Languages',
+];
+const PROFILE_PHONE = '+1 555 0188';
+const PROFILE_EMAIL = 'cv-b-secret@example.com';
+const PROFILE_LINKEDIN = 'https://www.linkedin.com/in/e2e-cv-b';
+
+/**
+ * apps/web `/cv/b/<documentId>` (CV-B, PS-9, PS-10): the owner's page in the PS-9 order with the ATS
+ * structure, the same 404 page and PS-5 headers for a signed-out visitor, a reader and a malformed
+ * id, `/cv/b` as a 404, the BFF 401 and 404, the sign-in and sign-out reloads, and the A4 PDF.
+ * The spec publishes its own CV-B, profile and CV labels (newest wins) and removes them afterwards;
+ * each test signs in as the owner in its own browser context, so no session outlives a test.
+ */
+test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
+  test.describe.configure({ mode: 'serial', retries: 0 });
+
+  const CV_NAME = `E2E CV B ${Date.now()}`;
+  const CV_HEADLINE = 'E2E Senior Frontend Developer';
+  const SECRET_COMPANY = `E2E CV B Secret Co ${Date.now()}`;
+
+  let ownerToken = '';
+  let cvId = '';
+  const created: [string, string][] = [];
+
+  const ownerHeaders = () => ({ authorization: `Bearer ${ownerToken}` });
+  const webUrl = (path: string): string => `${e2eEnv.webUrl}${path}`;
+  const cvBPath = (id: string): string => `/cv/b/${id}`;
+  const bffPath = (id: string): string => `${BFF_PATHS.CV}/b/${id}`;
+
+  const publish = async (
+    request: APIRequestContext,
+    slug: string,
+    response: APIResponse,
+  ): Promise<string> => {
+    expect(response.status()).toBe(HTTP.CREATED);
+    const draft = (await response.json()) as { documentId: string; version: number };
+    created.push([slug, draft.documentId]);
+    const published = await request.post(
+      apiUrl(API_PATHS.documentPublish(slug, draft.documentId)),
+      { headers: ownerHeaders(), data: { expectedVersion: draft.version } },
+    );
+    expect(published.ok()).toBe(true);
+    return draft.documentId;
+  };
+
+  const create = (request: APIRequestContext, slug: string, data: object) =>
+    request.post(apiUrl(API_PATHS.documents(slug)), { headers: ownerHeaders(), data });
+
+  test.beforeAll(async ({ request }) => {
+    const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+      data: withHumanCheck({ email: e2eEnv.ownerEmail, password: e2eEnv.ownerPassword }),
+    });
+    ownerToken = ((await login.json()) as { accessToken: string }).accessToken;
+    await publish(
+      request,
+      CV_COMMON_TEXT_SLUG,
+      await create(request, CV_COMMON_TEXT_SLUG, { values: commonTextValues() }),
+    );
+    await publish(
+      request,
+      PROFILE_SLUG,
+      await create(request, PROFILE_SLUG, {
+        values: {
+          name: 'E2E CV B Profile',
+          phone: PROFILE_PHONE,
+          email: PROFILE_EMAIL,
+          linkedin: PROFILE_LINKEDIN,
+        },
+      }),
+    );
+    cvId = await publish(
+      request,
+      PAGE_CV_B_SLUG,
+      await create(request, PAGE_CV_B_SLUG, cvBPayload(CV_NAME, CV_HEADLINE, SECRET_COMPANY)),
+    );
+  });
+
+  test.afterAll(async ({ request }) => {
+    for (const [slug, documentId] of created) {
+      const removed = await request.delete(apiUrl(API_PATHS.document(slug, documentId)), {
+        headers: ownerHeaders(),
+      });
+      expect(removed.status()).toBe(HTTP.NO_CONTENT);
+    }
+  });
+
+  const notFoundHeading = (page: Page) =>
+    page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING });
+  const cvHeading = (page: Page) => page.getByRole('heading', { level: 1, name: CV_NAME });
+
+  const expectNotFoundPage = async (page: Page, path: string): Promise<string> => {
+    const response = await page.context().request.get(webUrl(path));
+    const headers = response.headers();
+    expect(response.status(), path).toBe(HTTP.NOT_FOUND);
+    expect(headers['x-robots-tag'], path).toBe(CV_NO_INDEX_HEADER);
+    // `next dev` rewrites Cache-Control to `no-store`; the exact PS-5 value is checked on the full stack.
+    if (e2eEnv.isDevStack) expect(headers['cache-control'], path).toContain('no-store');
+    else expect(headers['cache-control'], path).toBe(CV_CACHE_CONTROL);
+    await page.goto(webUrl(path));
+    await expect(notFoundHeading(page)).toBeVisible();
+    await expect(page.locator(ROBOTS_META).first()).toHaveAttribute('content', CV_NO_INDEX_HEADER);
+    await expect(page.getByText(CV_NAME)).toHaveCount(0);
+    return response.text();
+  };
+
+  test.describe('the owner page', () => {
+    test.beforeEach(async ({ page }) => {
+      await openWebAsOwner(page);
+      await page.goto(webUrl(cvBPath(cvId)));
+      await expect(cvHeading(page)).toBeVisible();
+    });
+
+    test('the sections follow the PS-9 order, with the title and the skill line format', async ({
+      page,
+    }) => {
+      await expect(page).toHaveTitle(`${CV_NAME} - ${CV_HEADLINE}`);
+      await expect(page.getByText(CV_HEADLINE).first()).toBeVisible();
+      const body = await page.locator('main').innerText();
+      const markers = [
+        CV_NAME,
+        PROFILE_EMAIL,
+        ...SECTION_LABELS.slice(0, WORK_EXPERIENCE_INDEX + 1),
+        SECRET_COMPANY,
+        ...SECTION_LABELS.slice(WORK_EXPERIENCE_INDEX + 1, WORK_EXPERIENCE_INDEX + 2),
+        'Example Tech University',
+        ...SECTION_LABELS.slice(WORK_EXPERIENCE_INDEX + 2),
+        'English',
+      ];
+      const positions = markers.map((marker) => body.indexOf(marker));
+      expect(positions, markers.join(' | ')).not.toContain(-1);
+      expect(positions).toEqual([...positions].sort((left, right) => left - right));
+
+      for (const line of CV_B_SKILL_LINES) {
+        await expect(page.getByRole('listitem').filter({ hasText: line })).toHaveCount(1);
+      }
+      await expect(page.getByText(PROFILE_PHONE)).toBeVisible();
+      await expect(page.getByText('***', { exact: false })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: CV_B_LIVE_LINK })).toHaveText(CV_B_LIVE_LINK);
+    });
+
+    test('the page is one ATS column: one h1, h2 per section, h3 per role and project, real elements', async ({
+      page,
+    }) => {
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByRole('heading', { level: 2 })).toHaveText(SECTION_LABELS);
+      await expect(page.getByRole('heading', { level: 3 })).toHaveText([
+        'Featured Harbor Site',
+        `Senior Developer | ${SECRET_COMPANY} | Da Nang | 05/2023 - Present`,
+        'Role Project One',
+        'Role Project Two',
+      ]);
+      await expect(page.locator('main header')).toHaveCount(1);
+      await expect(page.locator('main section')).toHaveCount(SECTION_LABELS.length);
+      // Featured project, the role and its two projects.
+      await expect(page.locator('main article')).toHaveCount(4);
+      await expect(page.locator('main table, main img, main svg')).toHaveCount(0);
+      const spaced = await page.evaluate(() =>
+        [...document.querySelectorAll('main, main *')]
+          .filter((node) => getComputedStyle(node).letterSpacing !== 'normal')
+          .map((node) => node.tagName),
+      );
+      expect(spaced).toEqual([]);
+    });
+
+    for (const width of VIEWPORT_WIDTHS) {
+      test(`one column without horizontal scroll or console errors at ${width}px`, async ({
+        page,
+      }) => {
+        const consoleErrors: string[] = [];
+        page.on('console', (message) => {
+          // `next dev` injects inline styles the production CSP blocks on every page, the home page included.
+          const isDevStyleNoise = e2eEnv.isDevStack && message.text().includes(DEV_CSP_STYLE_NOISE);
+          if (message.type() === 'error' && !isDevStyleNoise) consoleErrors.push(message.text());
+        });
+        await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+        await page.goto(webUrl(cvBPath(cvId)));
+        await expect(cvHeading(page)).toBeVisible();
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+        expect(consoleErrors).toEqual([]);
+      });
+    }
+
+    test('the print button is on the page', async ({ page }) => {
+      await expect(page.getByRole('button', { name: CV_PRINT_LABEL, exact: true })).toBeVisible();
+    });
+  });
+
+  test('signed out, the CV link, a malformed id, an unknown id and /cv/b are the same 404 page', async ({
+    page,
+  }) => {
+    const bodies: string[] = [];
+    for (const path of [
+      cvBPath(cvId),
+      cvBPath(MALFORMED_DOCUMENT_ID),
+      cvBPath(UNKNOWN_DOCUMENT_ID),
+      '/cv/b',
+    ]) {
+      bodies.push(await expectNotFoundPage(page, path));
+    }
+    for (const body of bodies) {
+      expect(body).not.toContain(CV_NAME);
+      expect(body).not.toContain(CV_HEADLINE);
+    }
+    await expect(webSignInButton(page)).toBeVisible();
+  });
+
+  test('signed out, the BFF answers 401 for every id', async ({ request }) => {
+    for (const id of [cvId, UNKNOWN_DOCUMENT_ID, MALFORMED_DOCUMENT_ID]) {
+      const response = await request.get(webUrl(bffPath(id)));
+      expect(response.status(), id).toBe(HTTP.UNAUTHORIZED);
+      expect(((await response.json()) as { errorCode: string }).errorCode).toBe(
+        BFF_ERROR_CODES.SESSION_REQUIRED,
+      );
+    }
+  });
+
+  test('a reader session gets the same 404 page and one BFF 404 body for every id', async ({
+    page,
+  }) => {
+    await page.goto(webUrl(cvBPath(cvId)));
+    await signInOnWebAsReader(page);
+    await expect(notFoundHeading(page)).toBeVisible();
+    await expect(page.getByText(CV_NAME)).toHaveCount(0);
+    await expectNotFoundPage(page, cvBPath(cvId));
+
+    const api = page.context().request;
+    const bodies: string[] = [];
+    for (const id of [cvId, MALFORMED_DOCUMENT_ID, UNKNOWN_DOCUMENT_ID]) {
+      const response = await api.get(webUrl(bffPath(id)));
+      expect(response.status(), id).toBe(HTTP.NOT_FOUND);
+      const text = await response.text();
+      expect(text).toContain(BFF_ERROR_CODES.NOT_FOUND);
+      expect(text).not.toContain(CV_NAME);
+      bodies.push(text.replaceAll(id, '<id>'));
+    }
+    expect(new Set(bodies).size).toBe(1);
+  });
+
+  test('signing in as the owner on the 404 page shows the CV; a sign-out shows the 404 page again', async ({
+    page,
+  }) => {
+    await page.goto(webUrl(cvBPath(cvId)));
+    await expect(notFoundHeading(page)).toBeVisible();
+    await signInOnWebAsOwner(page);
+    await expect(cvHeading(page)).toBeVisible();
+    await expect(page).toHaveTitle(`${CV_NAME} - ${CV_HEADLINE}`);
+    expect(page.url()).toBe(webUrl(cvBPath(cvId)));
+    expect((await page.context().request.get(webUrl(bffPath(cvId)))).status()).toBe(HTTP.OK);
+
+    await webSignOutButton(page).click();
+    await expect(notFoundHeading(page)).toBeVisible();
+    await expect(cvHeading(page)).toHaveCount(0);
+    await expect(webSignInButton(page)).toBeVisible();
+    expect((await page.context().request.get(webUrl(bffPath(cvId)))).status()).toBe(
+      HTTP.UNAUTHORIZED,
+    );
+  });
+
+  test.describe('the A4 PDF', () => {
+    test.skip(!hasPdfTools, 'poppler (pdftotext, pdfinfo) is not installed');
+
+    test('portrait A4, the title is name and headline, links print in full, no site header text', async ({
+      page,
+    }, testInfo) => {
+      await openWebAsOwner(page);
+      await page.goto(webUrl(cvBPath(cvId)));
+      await expect(cvHeading(page)).toBeVisible();
+      // The Next.js dev indicator is a dev-mode overlay that the dev stack would print.
+      await page.evaluate(() =>
+        document.querySelectorAll('nextjs-portal').forEach((node) => node.remove()),
+      );
+      const path = testInfo.outputPath('cv-b.pdf');
+      writeFileSync(
+        path,
+        await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true }),
+      );
+
+      const meta = pdfInfo(path);
+      expect(meta['Page size']).toMatch(/\(A4\)/);
+      const [widthPt, heightPt] = (meta['Page size'] ?? '').split(' x ').map(parseFloat);
+      expect(Math.abs((widthPt ?? 0) - A4_WIDTH_PT)).toBeLessThan(A4_TOLERANCE_PT);
+      expect(Math.abs((heightPt ?? 0) - A4_HEIGHT_PT)).toBeLessThan(A4_TOLERANCE_PT);
+      expect(meta['Title']).toBe(`${CV_NAME} - ${CV_HEADLINE}`);
+
+      const content = pdfText(path).replace(/\s+/g, ' ');
+      expect(content).toContain(CV_B_LIVE_LINK);
+      expect(content).toContain(PROFILE_LINKEDIN);
+      expect(content).toContain(SECRET_COMPANY);
+      expect(content).not.toContain(WEB_COPY.session.signOut);
+      expect(content).not.toContain(CV_PRINT_LABEL);
+      expect(content).not.toContain(cvId);
+      expect(content).not.toContain(e2eEnv.webUrl);
+    });
+  });
+});

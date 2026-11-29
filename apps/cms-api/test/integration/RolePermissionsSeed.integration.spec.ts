@@ -4,6 +4,7 @@ import {
 } from '../../src/infrastructure/database/PrismaClient.adapter';
 import {
   DEFAULT_ROLE_PERMISSIONS,
+  OWNER_ONLY_CONTENT_TYPES,
   SYSTEM_ROLES,
 } from '../../src/modules/access/domain/SystemRoles.entity';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
@@ -62,6 +63,10 @@ describe('default role permissions seed (Postgres 17 via Testcontainers)', () =>
     for (const { slug } of SYSTEM_ROLES) {
       expect([slug, (bySlug.get(slug) ?? []).sort()]).toEqual([slug, expected(slug)]);
     }
+    const owned = await prisma.permission.count({
+      where: { subject: { in: [...OWNER_ONLY_CONTENT_TYPES] } },
+    });
+    expect(owned).toBe(0);
     const lists = await prisma.permission.findMany({
       select: { readableFields: true, writableFields: true, conditions: true },
     });

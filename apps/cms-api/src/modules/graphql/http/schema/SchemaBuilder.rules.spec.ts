@@ -94,6 +94,19 @@ describe('buildGraphqlSchema', () => {
     expect(`${printSchema(buildGraphqlSchema(definitions))}\n`).toBe(committed);
   });
 
+  it('leaves the list field and its page, filter and sort types out when canList is false (CM-13)', () => {
+    const narrowed = buildGraphqlSchema([ALL_TYPES, SETTINGS], () => false);
+    const fields = Object.keys(narrowed.getQueryType()?.getFields() ?? {});
+    expect(fields).toContain('allTypes');
+    expect(fields).toContain('siteSettings');
+    expect(fields).not.toContain('allTypesList');
+    for (const name of ['AllTypesPage', 'AllTypesFilter', 'AllTypesSort']) {
+      expect(narrowed.getType(name)).toBeUndefined();
+    }
+    expect(narrowed.getType('AllTypes')).toBeDefined();
+    expect(sdl(buildGraphqlSchema([ALL_TYPES, SETTINGS], () => true))).toBe(sdl(schema));
+  });
+
   it('is the same schema whatever the order of the definitions', () => {
     expect(sdl(buildGraphqlSchema([SETTINGS, ALL_TYPES]))).toBe(sdl(schema));
   });

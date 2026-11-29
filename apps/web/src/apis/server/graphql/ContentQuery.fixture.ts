@@ -4,7 +4,6 @@ import { resolve } from 'node:path';
 import { buildSchema, parse, validate, type FieldNode, type SelectionSetNode } from 'graphql';
 
 import { operationNameOf } from '@/apis/GraphqlResponse.rules';
-import type { MockKey } from '@/apis/server/graphql/mocks/MockView';
 
 // Read by path: the web app never imports cms-api code.
 const SDL_PATH = resolve(import.meta.dirname, '../../../../../cms-api/content/schema.graphql');
@@ -52,8 +51,8 @@ function mockPaths(value: unknown, prefix = ''): string[] {
 
 export interface ContentQueryContractInput {
   query: string;
-  /** The `MOCK_VIEW` key of this query's answer; a query with no mock (the visitor's) leaves it out. */
-  mockKey?: MockKey;
+  /** The key of this query's answer in `mockView`; a query with no mock leaves it out. */
+  mockKey?: string;
   /** `MOCK_VIEW`, passed by the spec: only specs import the mock view by value. */
   mockView: Readonly<Record<string, unknown>>;
   /** Selection paths left out of the two-way mock check because the mock holds an empty list there. */

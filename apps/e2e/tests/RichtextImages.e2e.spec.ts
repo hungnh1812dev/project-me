@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from '@
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentEditPath } from '../src/Apps.contract';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { CV_NOT_FOUND_HEADING, HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { pngOf } from '../src/Png.fixture';
 import {
@@ -13,7 +13,7 @@ import {
   type DraftRef,
   type UploadedImage,
 } from '../src/RichtextDocument.fixture';
-import { bearer, signInAsOwner } from '../src/Session.fixture';
+import { bearer, signInAsOwner, signInOnWebAsOwner } from '../src/Session.fixture';
 
 const richtext = ADMIN_COPY.content.richtext;
 const media = ADMIN_COPY.media;
@@ -273,15 +273,25 @@ test.describe.serial(
       await api.dispose();
     });
 
-    test('the CV shows the summary text and never a foreign image', async ({ page, request }) => {
+    test('the CV is owner-only and shows the summary text, never a foreign image', async ({
+      page,
+      request,
+    }) => {
       const cvUrl = `${e2eEnv.webUrl}/cv/${pageId}`;
-      const html = await (await request.get(cvUrl)).text();
-      expect(html).not.toContain('evil.example');
+      // Signed out the CV is the not-found page (PS-10): neither the body nor the page carries the summary.
+      const signedOut = await request.get(cvUrl);
+      expect(signedOut.status()).toBe(HTTP.NOT_FOUND);
+      expect(await signedOut.text()).not.toContain('evil.example');
 
       await page.goto(cvUrl);
+      await expect(
+        page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING }),
+      ).toBeVisible();
+      await signInOnWebAsOwner(page);
       await expect(page.getByRole('heading', { level: 1, name: RESUME_NAME })).toBeVisible();
       await expect(page.getByText('With pictures')).toBeVisible();
       await expect(page.locator('img[src*="evil.example"]')).toHaveCount(0);
+      expect(await page.content()).not.toContain('evil.example');
     });
   },
 );

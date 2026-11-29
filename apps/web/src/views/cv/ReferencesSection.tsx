@@ -1,16 +1,7 @@
-import {
-  CvSection,
-  hasText,
-  KEEP_TOGETHER_CLASS,
-  MaskedPlaceholder,
-  useMaskedText,
-} from './CvSection';
-import {
-  isMaskedField,
-  type CvCommonText,
-  type PageCvA,
-  type PageCvReference,
-} from './PageCv.graphql';
+import { hasText, isMaskedField, type CvCommonText } from '@/features/cv';
+
+import { CvSection, KEEP_TOGETHER_CLASS, MaskedPlaceholder, useMaskedText } from './CvSection';
+import { type PageCvA, type PageCvReference } from './PageCv.graphql';
 
 function ReferencePhone({
   phone,

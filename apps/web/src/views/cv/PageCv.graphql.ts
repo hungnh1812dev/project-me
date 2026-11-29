@@ -1,3 +1,10 @@
+import {
+  PROFILE_FIELD,
+  sanitizedOrNull,
+  type Profile,
+  type RichtextSanitizer,
+} from '@/features/cv';
+
 export interface PageCvSkill {
   level: string | null;
   skill: string | null;
@@ -62,36 +69,6 @@ export interface PageCvA {
   _maskedFields: string[];
 }
 
-export interface Profile {
-  name: string | null;
-  address: string | null;
-  phone: string | null;
-  email: string | null;
-  linkedin: string | null;
-  github: string | null;
-  avatar: { url: string | null; alt: string | null } | null;
-  _maskedFields: string[];
-}
-
-/** The labels shared by every CV; `noCvText` is richtext, the other fields plain text. */
-export interface CvCommonText {
-  summary: string | null;
-  skills: string | null;
-  experiences: string | null;
-  projects: string | null;
-  achievements: string | null;
-  educations: string | null;
-  languages: string | null;
-  reference: string | null;
-  phone: string | null;
-  technologies: string | null;
-  teamSize: string | null;
-  webLink: string | null;
-  projectLink: string | null;
-  print: string | null;
-  noCvText: string | null;
-}
-
 /** What a visitor session reads: data only, no text. */
 export interface PageCvData {
   pageCvA: PageCvA;
@@ -147,65 +124,8 @@ const PAGE_CV_A_FIELD = `pageCvA(documentId: $documentId) {
     _maskedFields
   }`;
 
-const PROFILE_FIELD = `profile {
-    name
-    address
-    phone
-    email
-    linkedin
-    github
-    avatar {
-      url
-      alt
-    }
-    _maskedFields
-  }`;
-
-const CV_COMMON_TEXT_FIELD = `cvCommonText {
-    summary
-    skills
-    experiences
-    projects
-    achievements
-    educations
-    languages
-    reference
-    phone
-    technologies
-    teamSize
-    webLink
-    projectLink
-    print
-    noCvText
-  }`;
-
-/** The published CV with this `documentId`; `pageCvA` answers null when there is none. */
-export const PAGE_CV_A_QUERY = `query PageCvA($documentId: ID!) {\n  ${PAGE_CV_A_FIELD}\n}`;
-
-export const PROFILE_QUERY = `query Profile {\n  ${PROFILE_FIELD}\n}`;
-
-/** The labels shared by every CV. */
-export const CV_COMMON_TEXT_QUERY = `query CvCommonText {\n  ${CV_COMMON_TEXT_FIELD}\n}`;
-
 /** The data of a signed-in visitor: the CV and the profile in one operation, without the text. */
 export const PAGE_CV_VISITOR_QUERY = `query PageCvVisitor($documentId: ID!) {\n  ${PAGE_CV_A_FIELD}\n  ${PROFILE_FIELD}\n}`;
-
-/** True when the API masked this field path (`experiences.company`) for the viewer. */
-export function isMaskedField(
-  { _maskedFields: maskedFields }: Pick<PageCvA | Profile, '_maskedFields'>,
-  path: string,
-): boolean {
-  return maskedFields.includes(path);
-}
-
-type RichtextSanitizer = (html: string) => string;
-
-function sanitizedOrNull(
-  value: string | null | undefined,
-  sanitize: RichtextSanitizer,
-): string | null {
-  return typeof value === 'string' ? sanitize(value) : null;
-}
 
 /**
  * Returns the data with every richtext value sanitized. The components render

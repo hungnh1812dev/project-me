@@ -17,7 +17,14 @@ export type ImportRefusal =
 export type ImportResult = { ok: true; tree: ImportedTree } | { ok: false; refusal: ImportRefusal };
 
 /** Key order of the exported JSON (content-schema.md); kept unknown keys follow. */
-const TYPE_KEY_ORDER = ['slug', 'displayName', 'kind', 'draftAndPublish', 'fields'] as const;
+const TYPE_KEY_ORDER = [
+  'slug',
+  'displayName',
+  'kind',
+  'draftAndPublish',
+  'linkOnly',
+  'fields',
+] as const;
 const FIELD_KEY_ORDER = [
   'name',
   'displayName',
@@ -35,7 +42,12 @@ const FIELD_KEY_ORDER = [
   'fields',
 ] as const;
 
-const TYPE_OPTIONAL_KEYS: readonly OptionalTypeKey[] = ['displayName', 'kind', 'draftAndPublish'];
+const TYPE_OPTIONAL_KEYS: readonly OptionalTypeKey[] = [
+  'displayName',
+  'kind',
+  'draftAndPublish',
+  'linkOnly',
+];
 const FIELD_OPTIONAL_KEYS: readonly OptionalFieldKey[] = [
   'displayName',
   'unsigned',
@@ -76,7 +88,7 @@ const FIELD_STRING_LIST_KEYS = ['options'];
 /** Keys that take any JSON value; a wrong one is the validator's to report. */
 const FIELD_ANY_VALUE_KEYS = ['default'];
 const TYPE_STRING_KEYS = ['slug', 'displayName', 'kind'];
-const TYPE_BOOLEAN_KEYS = ['draftAndPublish'];
+const TYPE_BOOLEAN_KEYS = ['draftAndPublish', 'linkOnly'];
 
 const JSON_INDENT = 2;
 

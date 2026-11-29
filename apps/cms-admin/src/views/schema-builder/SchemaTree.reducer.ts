@@ -74,13 +74,15 @@ export interface SchemaField {
   fields: readonly SchemaField[];
 }
 
-export type OptionalTypeKey = 'displayName' | 'kind' | 'draftAndPublish';
+export type OptionalTypeKey = 'displayName' | 'kind' | 'draftAndPublish' | 'linkOnly';
 
 export interface SchemaTree {
   slug: string;
   displayName?: string;
   kind?: string;
   draftAndPublish?: boolean;
+  /** Held as given; the builder has no control for it (CM-13). */
+  linkOnly?: boolean;
   heldKeys: readonly OptionalTypeKey[];
   unknownKeys: Readonly<Record<string, unknown>>;
   fields: readonly SchemaField[];

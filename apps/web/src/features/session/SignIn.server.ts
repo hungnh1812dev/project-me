@@ -23,7 +23,7 @@ import {
   writeSessionCookie,
   writeTwoFactorCookie,
 } from './SealedCookie.server';
-import { accessExpiryOf, isPrivilegedAccount, publicUserOf } from './WebSession.server';
+import { accessExpiryOf, isRefusedOnWeb, publicUserOf } from './WebSession.server';
 
 const turnstileToken = z.string().min(1).max(TURNSTILE_TOKEN_MAX_LENGTH);
 
@@ -68,7 +68,7 @@ async function withExpiredChallengeCleared<T>(step: () => Promise<T>): Promise<T
   }
 }
 
-/** The session cookie for the tokens cms-api issued, unless the account is privileged (logged out again, cookies cleared). */
+/** The session cookie for the tokens cms-api issued, unless the account is privileged and not the owner's (logged out again, cookies cleared). */
 async function sealSession(
   issued: IssuedTokens,
   rememberMe: boolean,
@@ -80,7 +80,7 @@ async function sealSession(
   }
   const account = await cmsApiClient.readCurrentAccount(issued.accessToken, visitorIp);
   if (account === null) throw new BffError('BFF_UPSTREAM_FAILED');
-  if (isPrivilegedAccount(account)) {
+  if (isRefusedOnWeb(account)) {
     await cmsApiClient.logOut(issued.refreshToken, visitorIp).catch(() => undefined);
     throw new BffError('BFF_PRIVILEGED_ACCOUNT', {}, [
       clearSessionCookie(),
@@ -92,6 +92,7 @@ async function sealSession(
     accessToken: issued.accessToken,
     accessExpiresAt,
     rememberMe,
+    role: account.role,
   };
   return {
     user: publicUserOf(account),

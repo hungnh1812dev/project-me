@@ -33,6 +33,8 @@ export const BFF_ENDPOINTS = {
   SESSION: '/session',
   /** One CV by its `documentId`; the segment is encoded. */
   CV: (documentId: string) => `/cv/${encodeURIComponent(documentId)}` as const,
+  /** One CV-B by its `documentId`; the segment is encoded. */
+  CV_B: (documentId: string) => `/cv/b/${encodeURIComponent(documentId)}` as const,
   LOGIN: '/auth/login',
   EMAIL_CODE: '/auth/two-factor/email-code',
   VERIFY_TWO_FACTOR: '/auth/two-factor/verify',

@@ -64,6 +64,8 @@ export interface ContentTypeDefinition {
   displayName: string;
   kind: ContentTypeKind;
   draftAndPublish: boolean;
+  /** Documents reached only by `documentId`, never by a list (CM-13). Missing means `false`. */
+  linkOnly?: boolean | undefined;
   fields: FieldDefinition[];
 }
 
@@ -222,13 +224,24 @@ const fieldSchema: z.ZodType<FieldDefinition> = z.discriminatedUnion('type', [
 
 const fieldListSchema: z.ZodType<FieldDefinition[]> = z.array(fieldSchema).min(1);
 
-export const contentTypeDefinitionSchema: z.ZodType<ContentTypeDefinition> = z.strictObject({
-  slug: z.string().min(1),
-  displayName: z.string(),
-  kind: z.enum(CONTENT_TYPE_KINDS),
-  draftAndPublish: z.boolean(),
-  fields: fieldListSchema,
-});
+export const contentTypeDefinitionSchema: z.ZodType<ContentTypeDefinition> = z
+  .strictObject({
+    slug: z.string().min(1),
+    displayName: z.string(),
+    kind: z.enum(CONTENT_TYPE_KINDS),
+    draftAndPublish: z.boolean(),
+    linkOnly: z.boolean().optional(),
+    fields: fieldListSchema,
+  })
+  .superRefine((definition, context) => {
+    if (definition.linkOnly === true && definition.kind === 'single') {
+      context.addIssue({
+        code: 'custom',
+        path: ['linkOnly'],
+        message: 'A single type cannot set "linkOnly".',
+      });
+    }
+  });
 
 export function isComponentField(field: FieldDefinition): field is ComponentFieldDefinition {
   return field.type === COMPONENT_FIELD_TYPE;

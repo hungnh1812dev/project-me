@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from './Api.endpoints';
-import { ADMIN_COPY, API_ENDPOINTS } from './Apps.contract';
+import { ADMIN_COPY, API_ENDPOINTS, WEB_COPY } from './Apps.contract';
 import { E2E_HUMAN_CHECK_TOKEN, HTTP, HUMAN_CHECK_TOKEN_FIELD } from './E2e.constants';
 import { e2eEnv } from './E2e.env';
 
@@ -97,4 +97,42 @@ export async function clickAfterHumanCheck(button: Locator): Promise<void> {
 /** Adds the human-check token a direct call to a protected cms-api route needs. */
 export function withHumanCheck<T extends object>(body: T): T & Record<string, string> {
   return { ...body, [HUMAN_CHECK_TOKEN_FIELD]: E2E_HUMAN_CHECK_TOKEN };
+}
+
+/** The site header's sign-in button, on any page of apps/web. */
+export const webSignInButton = (page: Page): Locator =>
+  page.getByRole('button', { name: WEB_COPY.session.signIn, exact: true });
+
+/** The site header's sign-out button, shown while a web session is open. */
+export const webSignOutButton = (page: Page): Locator =>
+  page.getByRole('button', { name: WEB_COPY.session.signOut });
+
+/** Opens the site header's sign-in dialog on the current page and submits it; does not wait for the result. */
+export async function submitWebSignIn(page: Page, email: string, password: string): Promise<void> {
+  await webSignInButton(page).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: WEB_COPY.login.emailLabel }).fill(email);
+  await dialog.getByLabel(WEB_COPY.login.passwordLabel).fill(password);
+  await clickAfterHumanCheck(dialog.getByRole('button', { name: WEB_COPY.login.submit }));
+}
+
+/** Signs in on the open page of apps/web as the reader account and waits for the signed-in header. */
+export async function signInOnWebAsReader(page: Page): Promise<void> {
+  await submitWebSignIn(page, e2eEnv.readerEmail, e2eEnv.readerPassword);
+  await expect(webSignOutButton(page)).toBeVisible();
+}
+
+/** Signs in on the open page of apps/web as the owner and waits for the signed-in header. The stack owner has no 2FA. */
+export async function signInOnWebAsOwner(page: Page): Promise<void> {
+  await submitWebSignIn(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
+  await expect(webSignOutButton(page)).toBeVisible();
+}
+
+/**
+ * Opens the site home and signs in there as the owner, so the next `goto` of a CV link is the
+ * owner's render. Each test runs in its own browser context: no owner web session outlives it.
+ */
+export async function openWebAsOwner(page: Page): Promise<void> {
+  await page.goto(e2eEnv.webUrl);
+  await signInOnWebAsOwner(page);
 }

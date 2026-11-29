@@ -20,6 +20,10 @@ interface Fakes {
   canReadDrafts?: boolean;
   isReadAllowed?: boolean;
   isDraftAndPublish?: boolean;
+  isLinkOnly?: boolean;
+  isWriter?: boolean;
+  /** Counts repository `list` calls. */
+  listCalls?: { count: number };
   /** Row `findOne` and `list` return. */
   row?: { version: number; publishedAt: Date | null; counterpartVersion: number | null };
 }
@@ -28,6 +32,7 @@ function build(fakes: Fakes = {}) {
   const storedRow = () => fakes.row && { ...rawRecord(TYPE, 2).record, ...fakes.row };
   const evaluator = {
     canReadDrafts: () => fakes.canReadDrafts ?? true,
+    canWriteAny: () => fakes.isWriter ?? false,
     rowFilter: () => ({ allowed: fakes.isReadAllowed ?? true, where: null }),
     fieldsFor: () => ({ readable: FieldSelection.ALL }),
   };
@@ -44,21 +49,35 @@ function build(fakes: Fakes = {}) {
         Promise.resolve({
           resolve: () => ({
             ...TYPE,
-            definition: { ...TYPE.definition, draftAndPublish: fakes.isDraftAndPublish ?? true },
+            definition: {
+              ...TYPE.definition,
+              draftAndPublish: fakes.isDraftAndPublish ?? true,
+              linkOnly: fakes.isLinkOnly ?? false,
+            },
           }),
         }),
     } as never,
     {
       findOne: () => Promise.resolve(storedRow()),
-      list: () =>
-        Promise.resolve({
+      list: () => {
+        if (fakes.listCalls) fakes.listCalls.count += 1;
+        return Promise.resolve({
           documents: fakes.row ? [storedRow()] : [],
           total: 1,
-        }),
+        });
+      },
     } as never,
     { embed: () => Promise.resolve() } as never,
   );
 }
+
+const LIST_QUERY = {
+  status: 'draft',
+  filters: [],
+  sort: [],
+  page: 1,
+  pageSize: 10,
+} as never;
 
 describe('DocumentsQueryService.get', () => {
   it('answers an unknown content type with the default 404', async () => {
@@ -95,13 +114,6 @@ describe('DocumentsQueryService.get', () => {
 });
 
 describe('DocumentsQueryService publishState (SPEC §16.2)', () => {
-  const LIST_QUERY = {
-    status: 'draft',
-    filters: [],
-    sort: [],
-    page: 1,
-    pageSize: 10,
-  } as never;
   const DRAFT_ROW = { version: 4, publishedAt: null, counterpartVersion: 3 };
   const PUBLISHED_ROW = { version: 3, publishedAt: new Date(), counterpartVersion: 4 };
 
@@ -154,5 +166,48 @@ describe('DocumentsQueryService publishState (SPEC §16.2)', () => {
       'draft',
     );
     expect('publishState' in record).toBe(false);
+  });
+});
+
+describe('DocumentsQueryService link-only lists (CM-13)', () => {
+  it('refuses the list of a link-only type to a non-writer before any query', async () => {
+    const listCalls = { count: 0 };
+    await expect(
+      build({ isLinkOnly: true, listCalls }).list(ACTOR, 'x', LIST_QUERY),
+    ).rejects.toMatchObject({
+      kind: DOMAIN_ERROR_KINDS.FORBIDDEN,
+      errorCode: 'DOCUMENT_LIST_NOT_ALLOWED',
+      message: DOCUMENT_ERROR_MESSAGES.LIST_NOT_ALLOWED,
+    });
+    expect(listCalls.count).toBe(0);
+  });
+
+  it('keeps the plain read refusal for an actor without read', async () => {
+    await expect(
+      build({ isLinkOnly: true, isReadAllowed: false }).list(ACTOR, 'x', LIST_QUERY),
+    ).rejects.toMatchObject({ kind: DOMAIN_ERROR_KINDS.FORBIDDEN, hasMessage: false });
+  });
+
+  it('lists a link-only type for a writer and a plain type for a non-writer', async () => {
+    const listCalls = { count: 0 };
+    await build({ isLinkOnly: true, isWriter: true, listCalls }).list(ACTOR, 'x', LIST_QUERY);
+    await build({ listCalls }).list(ACTOR, 'x', LIST_QUERY);
+    expect(listCalls.count).toBe(2);
+  });
+
+  it('reads a link-only document by id for a non-writer', async () => {
+    const record = await build({
+      isLinkOnly: true,
+      row: { version: 1, publishedAt: new Date(), counterpartVersion: null },
+    }).get(ACTOR, 'x', 'id', 'published');
+    expect(record).toBeDefined();
+  });
+
+  it.each([
+    [true, false, false],
+    [true, true, true],
+    [false, false, true],
+  ])('canList: linkOnly %s, writer %s -> %s', async (isLinkOnly, isWriter, expected) => {
+    expect(await build({ isLinkOnly, isWriter }).canList(ACTOR, 'x')).toBe(expected);
   });
 });

@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 
+import type { Profile } from '@/features/cv';
+
 import { ContactCard, ProfileAvatar } from './ContactCard';
 import { MaskedTextContext } from './CvSection';
-import type { Profile } from './PageCv.graphql';
 
 function profileOf(overrides: Partial<Profile> = {}): Profile {
   return {

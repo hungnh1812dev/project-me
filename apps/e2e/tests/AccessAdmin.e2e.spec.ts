@@ -160,9 +160,9 @@ test.describe.serial(
           .getByLabel(labelStartingWith(ADMIN_COPY.password.confirmPasswordLabel))
           .fill(INVITEE_PASSWORD);
         await inviteePage.getByRole('button', { name: ADMIN_COPY.password.set.submit }).click();
-        await expect(inviteePage.getByRole('status')).toHaveText(
-          ADMIN_COPY.login.notices.passwordSet,
-        );
+        await expect(
+          inviteePage.getByRole('status').filter({ hasText: ADMIN_COPY.login.notices.passwordSet }),
+        ).toHaveText(ADMIN_COPY.login.notices.passwordSet);
 
         // Owner disables the now-active account: confirmation names it.
         await page.reload();
@@ -249,9 +249,9 @@ test.describe.serial(
           await expect(inviteePage.getByRole('alert')).toBeVisible();
         }
         await fillForm(newCode);
-        await expect(inviteePage.getByRole('status')).toHaveText(
-          ADMIN_COPY.login.notices.passwordSet,
-        );
+        await expect(
+          inviteePage.getByRole('status').filter({ hasText: ADMIN_COPY.login.notices.passwordSet }),
+        ).toHaveText(ADMIN_COPY.login.notices.passwordSet);
       } finally {
         await inviteeContext.close();
       }

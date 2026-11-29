@@ -154,6 +154,17 @@ describe('schemaTreeReducer', () => {
     expect(tree.changedSinceSnapshot).toBe(false);
   });
 
+  it('keeps linkOnly across edits of other keys', () => {
+    const tree = run(
+      createNewSchemaTree(),
+      { type: 'setTypeKey', key: 'linkOnly', value: true },
+      { type: 'setTypeKey', key: 'kind', value: 'single' },
+      { type: 'setTypeKey', key: 'slug', value: 'page' },
+    );
+    expect(tree.linkOnly).toBe(true);
+    expect(tree.heldKeys).toContain('linkOnly');
+  });
+
   it('adds fields at an index with the lowest free name and selects the new one', () => {
     let tree = add(add(createNewSchemaTree(), 'text'), 'integer');
     expect(names(tree)).toEqual(['field1', 'field2']);

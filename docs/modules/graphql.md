@@ -389,7 +389,13 @@ Architecture test (like `RecordSerializer.architecture.spec.ts`): files in
 
 - Validation runs against the caller's own schema (`GraphqlSchemaProvider.schemaFor`):
   only the content types the caller can read (with their Page / Filter / Sort
-  / component types), cached by the readable set (max `MAX_CACHED_SCHEMAS`).
+  / component types), cached by the readable set and the listable set (max
+  `MAX_CACHED_SCHEMAS`). A type's `<type>List` field is in the schema only for
+  an actor who may list it (`DocumentsQueryService.canList`, CM-13: a link-only
+  type needs a write action); otherwise the field is unknown, aliases and
+  fragments included, and `ContentTypeVisibilityRule(canRead, canList)` answers
+  it with the same text as a second line of defence. `item` fields are
+  unchanged. The SDL written to `content/schema.graphql` keeps every field.
   A hidden type is absent, so graphql-js itself gives the unknown-field and
   unknown-type errors: same count, messages and locations as for a name that
   never existed (user decision: hidden types are invisible, type names too).
@@ -455,7 +461,7 @@ Tests: 12 files (not listed).
 | `http/rules/Visibility.rules.ts` | `ContentTypeVisibilityRule`: refuses root fields of unreadable content types |
 | `http/schema/FilterInputs.rules.ts` | `FILTER_INPUTS`, `filterToClauses`, `sortToKeys`: filter and sort inputs |
 | `http/schema/Scalars.rules.ts` | `DateScalar`, `DateTimeScalar`, `TimeScalar`, `BigIntScalar`, `DecimalScalar`, `JsonScalar` |
-| `http/schema/SchemaBuilder.rules.ts` | `buildGraphqlSchema`: schema from the content registry and the caller's access |
+| `http/schema/SchemaBuilder.rules.ts` | `buildGraphqlSchema(definitions, canList)`: schema from the content registry; `canList` leaves a list field out (CM-13) |
 | `http/schema/SharedTypes.entity.ts` | Shared types: document status, sort direction, page meta, media |
 | `http/schema/TypeNames.rules.ts` | Type and field names per content type, name clash detection |
 

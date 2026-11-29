@@ -70,6 +70,12 @@ export const PAGE_CV_A_SLUG = 'page-cv-a';
 /** Display name of page-cv-a; screens show it, never the slug. */
 export const PAGE_CV_A_NAME = 'Page CV (Type A)';
 
+/** Owner-only CV-B collection of the smoke and dev stacks. */
+export const PAGE_CV_B_SLUG = 'page-cv-b';
+
+/** Display name of page-cv-b; screens show it, never the slug. */
+export const PAGE_CV_B_NAME = 'Page CV (Type B)';
+
 /** Display names of the content types of the smoke and dev stacks (the repo schemas), by slug. */
 export const CONTENT_TYPE_NAMES = {
   'common-text': 'Common Text',
@@ -79,6 +85,7 @@ export const CONTENT_TYPE_NAMES = {
   'module-not-found': 'Not Found Page',
   'module-status': 'Module Status',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,
+  [PAGE_CV_B_SLUG]: PAGE_CV_B_NAME,
   profile: 'Profile',
 } as const;
 
@@ -102,3 +109,24 @@ export const HUMAN_CHECK_TOKEN_FIELD = 'turnstileToken';
 
 /** Any non-empty token: the dev and smoke stacks verify it against Cloudflare's always-pass test secret. */
 export const E2E_HUMAN_CHECK_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+
+/** `X-Robots-Tag` of every response under `/cv` (public-site PS-5). */
+export const CV_NO_INDEX_HEADER = 'noindex, nofollow, noarchive, nosnippet';
+
+/** `Cache-Control` of every response under `/cv` (public-site PS-5). */
+export const CV_CACHE_CONTROL = 'private, no-store';
+
+/** The one h1 of the CV not-found page and of the in-page not-found message. */
+export const CV_NOT_FOUND_HEADING = 'Page not found';
+
+/** A well-formed `documentId` no CV has. */
+export const UNKNOWN_DOCUMENT_ID = '00000000-0000-4000-8000-000000000000';
+
+/** Not a UUID, so the web answers 404 before any read. */
+export const MALFORMED_DOCUMENT_ID = 'abc';
+
+/** `errorCode` of the web BFF answers the CV specs check. */
+export const BFF_ERROR_CODES = {
+  NOT_FOUND: 'BFF_NOT_FOUND',
+  SESSION_REQUIRED: 'BFF_SESSION_REQUIRED',
+} as const;

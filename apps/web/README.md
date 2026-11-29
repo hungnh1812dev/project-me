@@ -19,6 +19,11 @@ Routes:
   `MaskedPlaceholder` ("Sign in to view"), never the value. Richtext is
   sanitized on the server (`sanitizeCvRichtext` in `PageCv.data.ts`), so the
   components only see clean HTML.
+- `/cv/b/<documentId>` is the CV-B page of the signed-in owner (public-site PS-9, PS-10). `app/cv/b/[documentId]/page.tsx`
+  renders `views/cv-b/PageCvB`: not-found for a malformed id or a session that is not the owner's,
+  else the client shell `PageCvBClient`, which reads `GET /api/v1/cv/b/{documentId}` (BFF,
+  `answerCvBRead`, owner only) and shows the CV-B; `/cv/b` alone is not-found. It carries the
+  same no-index and private cache headers as `/cv`.
 - `app/error.tsx` is the error state for any page (client component, "Try
   again" calls Next's `retry`). It never reads the thrown error, so no server
   message and no other visitor's data is shown. A failure while the page
