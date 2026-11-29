@@ -113,10 +113,14 @@ test.describe(
         return (await answer.json()) as ValidateAnswer;
       };
 
-      const files = readdirSync(SCHEMA_DIR).filter((name) => name.endsWith('.json'));
+      const files = readdirSync(SCHEMA_DIR, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => `${entry.name}.json`);
       expect(files).toEqual(expect.arrayContaining(MODULE_SLUGS.map((slug) => `${slug}.json`)));
       for (const file of files) {
-        const definition = JSON.parse(readFileSync(new URL(file, SCHEMA_DIR), 'utf8')) as {
+        const definition = JSON.parse(
+          readFileSync(new URL(`${file.replace(/\.json$/, '')}/schema.json`, SCHEMA_DIR), 'utf8'),
+        ) as {
           slug: string;
         };
         expect(await post(definition, 'update'), file).toEqual({ valid: true, errors: [] });

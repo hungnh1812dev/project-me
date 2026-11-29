@@ -31,8 +31,14 @@ const BLOCKED_STATUS = 429;
 const EDITED_SLUG = 'page-cv-a-edited';
 const FREE_SLUG_PREFIX = 'e2e-final-';
 
-const schemaFiles = readdirSync(SCHEMA_DIR).filter((name) => name.endsWith('.json'));
-const readSchema = (name: string) => readFileSync(new URL(name, SCHEMA_DIR), 'utf8');
+const SCHEMA_FILE_NAME = 'schema.json';
+
+// One folder per content type: `<slug>/schema.json`; a file is named by its download name `<slug>.json`.
+const schemaFiles = readdirSync(SCHEMA_DIR, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => `${entry.name}.json`);
+const readSchema = (name: string) =>
+  readFileSync(new URL(`${name.replace(/\.json$/, '')}/${SCHEMA_FILE_NAME}`, SCHEMA_DIR), 'utf8');
 
 const openBuilder = async (page: Page) => {
   await page.goto('/schema-builder');
@@ -194,6 +200,9 @@ test.describe(
       expect((JSON.parse(clipboard) as { slug: string }).slug).toBe(EDITED_SLUG);
       expect(clipboard.endsWith('\n')).toBe(true);
       await expect(page.getByText(copy.export.nextSteps.heading)).toBeVisible();
+      await expect(
+        page.getByText(`apps/cms-api/content/schemas/${EDITED_SLUG}/schema.json`),
+      ).toBeVisible();
     });
 
     test('every schema file imports and downloads as the same JSON value, named <slug>.json', async ({
