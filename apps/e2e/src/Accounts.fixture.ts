@@ -1,6 +1,8 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 
+import { API_PATHS, apiUrl } from './Api.endpoints';
 import { ADMIN_COPY } from './Apps.contract';
+import { HTTP } from './E2e.constants';
 import { labelStartingWith } from './Locators.fixture';
 import { mailIdsFor, waitForCode } from './Mailpit.client';
 
@@ -48,6 +50,54 @@ export async function inviteAccount(
   await page.getByLabel(labelStartingWith(password.newPasswordLabel)).fill(account.password);
   await page.getByLabel(labelStartingWith(password.confirmPasswordLabel)).fill(account.password);
   await page.getByRole('button', { name: password.set.submit }).click();
-  await expect(page.getByRole('status')).toHaveText(ADMIN_COPY.login.notices.passwordSet);
+  await expect(
+    page.getByRole('status').filter({ hasText: ADMIN_COPY.login.notices.passwordSet }),
+  ).toHaveText(ADMIN_COPY.login.notices.passwordSet);
   return page;
+}
+
+interface CustomRole {
+  slug: string;
+  /** Carries `RUN_ID`, e.g. `E2E <purpose> <RUN_ID>`. */
+  name: string;
+  /** Custom ranks only (11 to 39). */
+  rank: number;
+}
+
+/** One permission row of `PUT /roles/:id/permissions`, e.g. `{ subject, action: 'read' }`. */
+export type RoleRow = Record<string, unknown>;
+
+const ownerHeaders = (ownerToken: string) => ({ authorization: `Bearer ${ownerToken}` });
+
+/** Creates a custom role holding exactly `rows` through the API; returns its id. */
+export async function createRoleWithRows(
+  request: APIRequestContext,
+  ownerToken: string,
+  role: CustomRole,
+  rows: readonly RoleRow[],
+): Promise<string> {
+  const created = await request.post(apiUrl(API_PATHS.ROLES), {
+    headers: ownerHeaders(ownerToken),
+    data: role,
+  });
+  expect(created.status()).toBe(HTTP.CREATED);
+  const { id } = (await created.json()) as { id: string };
+  const filled = await request.put(apiUrl(`${API_PATHS.ROLES}/${id}/permissions`), {
+    headers: ownerHeaders(ownerToken),
+    data: { permissions: rows },
+  });
+  expect(filled.status()).toBe(HTTP.OK);
+  return id;
+}
+
+/** Deletes a custom role (delete its accounts first). */
+export async function deleteRole(
+  request: APIRequestContext,
+  ownerToken: string,
+  id: string,
+): Promise<void> {
+  const removed = await request.delete(apiUrl(`${API_PATHS.ROLES}/${id}`), {
+    headers: ownerHeaders(ownerToken),
+  });
+  expect(removed.status()).toBe(HTTP.NO_CONTENT);
 }
