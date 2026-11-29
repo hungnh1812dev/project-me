@@ -50,7 +50,7 @@ Tests: 5 files (not listed).
 | File | Description |
 |---|---|
 | `AccessPages.fixture.ts` | Locators and steps for the accounts and role-permission pages |
-| `Accounts.fixture.ts` | `inviteAccount`: invite an account through the UI; `createRoleWithRows`, `deleteRole`: a custom role with named permission rows through the API (owner token) |
+| `Accounts.fixture.ts` | `inviteAccount`: invite an account through the UI; `createRoleWithRows`, `deleteRole`, `deleteRoleAndRetireAccounts`: a custom role with named permission rows through the API (owner token), and its removal (the accounts holding it move to a built-in role and are disabled first) |
 | `AffectedSpecs.command.ts` | The `pnpm e2e:affected` command: options, changed files from git (AE-3), graph update and fallback (AE-4), repo map reader, summary, `--list` or the `pnpm e2e:spec` run (exports `CommandOptions`, `parseArgs`, `widenToTouchedApps`) |
 | `AffectedSpecs.constants.ts` | The affected-specs selector's ordered config rule table (AE-7), import edge kinds, summary line cap, public-constants and GraphQL module paths, default base branch (exports `ConfigScope`, `ConfigRule`, `CONFIG_RULES`, `IMPORT_RELATIONS` +4) |
 | `AffectedSpecs.rules.ts` | Pure selector rules and shared types: first-match config rule lookup, spec tag, module roots and flow `modules:` parsers, graph import edges as importers by imported file, the importer walk with one seen set (`walkImporters`) (exports `RepoMap`, `Selection`, `Reach`, `Widening` +14) |

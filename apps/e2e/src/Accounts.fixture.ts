@@ -101,3 +101,69 @@ export async function deleteRole(
   });
   expect(removed.status()).toBe(HTTP.NO_CONTENT);
 }
+
+const ACCOUNT_PAGE_SIZE = 100;
+
+/** Built-in role a retired account moves to; invitable and without access to owner-only types. */
+const RETIRED_ACCOUNT_ROLE_SLUG = 'editor';
+
+interface RoleListItem {
+  id: string;
+  slug: string;
+  accountCount: number;
+}
+
+interface AccountListItem {
+  id: string;
+  role: { id: string };
+}
+
+async function accountsHoldingRole(
+  request: APIRequestContext,
+  ownerToken: string,
+  roleId: string,
+  expectedCount: number,
+): Promise<AccountListItem[]> {
+  const held: AccountListItem[] = [];
+  for (let page = 1; held.length < expectedCount; page += 1) {
+    const response = await request.get(
+      apiUrl(`${API_PATHS.ACCOUNTS}?page=${page}&pageSize=${ACCOUNT_PAGE_SIZE}`),
+      { headers: ownerHeaders(ownerToken) },
+    );
+    expect(response.status()).toBe(HTTP.OK);
+    const { data } = (await response.json()) as { data: AccountListItem[] };
+    held.push(...data.filter((account) => account.role.id === roleId));
+    if (data.length < ACCOUNT_PAGE_SIZE) break;
+  }
+  return held;
+}
+
+/**
+ * Removes a custom role together with the accounts that hold it. An account
+ * cannot be deleted and a role in use cannot be deleted, so each account moves
+ * to a built-in role (`editor`) and is disabled first.
+ */
+export async function deleteRoleAndRetireAccounts(
+  request: APIRequestContext,
+  ownerToken: string,
+  id: string,
+): Promise<void> {
+  const listed = await request.get(apiUrl(API_PATHS.ROLES), { headers: ownerHeaders(ownerToken) });
+  expect(listed.status()).toBe(HTTP.OK);
+  const { data: roles } = (await listed.json()) as { data: RoleListItem[] };
+  const role = roles.find((candidate) => candidate.id === id);
+  const fallback = roles.find((candidate) => candidate.slug === RETIRED_ACCOUNT_ROLE_SLUG);
+  if (role === undefined || fallback === undefined) return;
+  for (const account of await accountsHoldingRole(request, ownerToken, id, role.accountCount)) {
+    const moved = await request.patch(apiUrl(`${API_PATHS.ACCOUNTS}/${account.id}`), {
+      headers: ownerHeaders(ownerToken),
+      data: { roleId: fallback.id },
+    });
+    expect(moved.status()).toBe(HTTP.OK);
+    const disabled = await request.post(apiUrl(`${API_PATHS.ACCOUNTS}/${account.id}/disable`), {
+      headers: ownerHeaders(ownerToken),
+    });
+    expect(disabled.status()).toBe(HTTP.NO_CONTENT);
+  }
+  await deleteRole(request, ownerToken, id);
+}

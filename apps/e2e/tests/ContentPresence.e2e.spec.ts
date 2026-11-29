@@ -1,11 +1,15 @@
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 
-import { inviteAccount } from '../src/Accounts.fixture';
+import {
+  createRoleWithRows,
+  deleteRoleAndRetireAccounts,
+  inviteAccount,
+} from '../src/Accounts.fixture';
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath, PRESENCE_HEARTBEAT_MS } from '../src/Apps.contract';
 import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { signInAs } from '../src/Session.fixture';
+import { ownerApiToken, signInAs } from '../src/Session.fixture';
 
 const copy = ADMIN_COPY.content;
 const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;
@@ -16,6 +20,17 @@ const TEST_TIMEOUT_MS = 180_000;
 const EDITOR_EMAIL = `e2e-presence-${RUN_ID}@domain.localhost`;
 const EDITOR_NAME = `Presence ${RUN_ID}`;
 const EDITOR_PASSWORD = `${e2eEnv.ownerPassword.slice(0, 40)}-presence`;
+/** Custom ranks run from 11 to 39. */
+const EDITOR_ROLE_RANK = 24;
+const EDITOR_ROLE = {
+  slug: `e2e-presence-${RUN_ID}`,
+  name: `E2E presence editor ${RUN_ID}`,
+  rank: EDITOR_ROLE_RANK,
+};
+const EDITOR_ROLE_ROWS = [
+  { subject: PAGE_CV_A_SLUG, action: 'read' },
+  { subject: PAGE_CV_A_SLUG, action: 'update' },
+];
 const ALSO_ON = /is also on this document\.$/;
 
 const isBeat = (request: Request) =>
@@ -48,6 +63,8 @@ test.describe.serial(
     let owner: Page;
     let editor: Page;
     let editUrl = '';
+    let ownerToken = '';
+    let roleId = '';
     const consoleProblems: string[] = [];
 
     test.beforeAll(async ({ browser }) => {
@@ -57,25 +74,28 @@ test.describe.serial(
       await signInAs(owner, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
     });
 
-    test.afterAll(async () => {
+    test.afterAll(async ({ request }) => {
       await editorContext?.close();
       await ownerContext.close();
+      if (roleId !== '') await deleteRoleAndRetireAccounts(request, ownerToken, roleId);
     });
 
-    test('setup: a draft and a second account that can edit it', async ({ browser }) => {
+    test('setup: a draft and a second account that can edit it', async ({ browser, request }) => {
       await owner.goto(contentNewPath(PAGE_CV_A_SLUG));
       await position(owner).fill(`Presence ${RUN_ID}`);
       await owner.keyboard.press('Enter');
       await expect(owner).toHaveURL(EDIT_URL);
       editUrl = owner.url();
 
+      ownerToken = await ownerApiToken(request);
+      roleId = await createRoleWithRows(request, ownerToken, EDITOR_ROLE, EDITOR_ROLE_ROWS);
       editor = await inviteAccount(
         owner,
         browser,
         {
           email: EDITOR_EMAIL,
           name: EDITOR_NAME,
-          role: 'Admin',
+          role: EDITOR_ROLE.name,
           password: EDITOR_PASSWORD,
         },
         (message) => consoleProblems.push(message),
