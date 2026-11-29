@@ -7,8 +7,10 @@ export const DOMAIN_ERROR_KINDS = {
   CONFLICT: 'conflict',
   TOO_LARGE: 'too_large',
   UNSUPPORTED_MEDIA_TYPE: 'unsupported_media_type',
+  UNPROCESSABLE: 'unprocessable',
   RATE_LIMITED: 'rate_limited',
   UNAVAILABLE: 'unavailable',
+  INTERNAL: 'internal',
 } as const;
 
 export type DomainErrorKind = (typeof DOMAIN_ERROR_KINDS)[keyof typeof DOMAIN_ERROR_KINDS];

@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### New features
 
+- cms-api, cms-admin: save a built content type into the schema folder behind `SCHEMA_SAVE_ENABLED` (off by default, refused in production): owner-only `GET` and `POST /api/v1/content-types/schema-save` write the schema file, the next migration with its snapshot and `content/schema.graphql` all or nothing (SB-15..SB-19); content types live in `content/schemas/<slug>/schema.json` (CM-15). The cms-api routes are in; the cms-admin page follows.
+
 - agents: independent bug fixes. `request-validator` adds route `fix` for a tier 1 verifiable bug (no feature needed); `manager` runs it in `.agent-state/fixes/FX<n>/` with one builder, no qc, then the commit gate and a line in `archive/fixes.md`.
 
 ### Changes

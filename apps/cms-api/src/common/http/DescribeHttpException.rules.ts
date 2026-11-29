@@ -13,8 +13,10 @@ export const DOMAIN_ERROR_HTTP_STATUS: Readonly<Record<DomainErrorKind, number>>
   [DOMAIN_ERROR_KINDS.CONFLICT]: HttpStatus.CONFLICT,
   [DOMAIN_ERROR_KINDS.TOO_LARGE]: HttpStatus.PAYLOAD_TOO_LARGE,
   [DOMAIN_ERROR_KINDS.UNSUPPORTED_MEDIA_TYPE]: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+  [DOMAIN_ERROR_KINDS.UNPROCESSABLE]: HttpStatus.UNPROCESSABLE_ENTITY,
   [DOMAIN_ERROR_KINDS.RATE_LIMITED]: HttpStatus.TOO_MANY_REQUESTS,
   [DOMAIN_ERROR_KINDS.UNAVAILABLE]: HttpStatus.SERVICE_UNAVAILABLE,
+  [DOMAIN_ERROR_KINDS.INTERNAL]: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
 /** What Nest's own exception for the status says when no message is given. */
@@ -26,8 +28,10 @@ export const DOMAIN_ERROR_DEFAULT_MESSAGE: Readonly<Record<DomainErrorKind, stri
   [DOMAIN_ERROR_KINDS.CONFLICT]: 'Conflict',
   [DOMAIN_ERROR_KINDS.TOO_LARGE]: 'Payload Too Large',
   [DOMAIN_ERROR_KINDS.UNSUPPORTED_MEDIA_TYPE]: 'Unsupported Media Type',
+  [DOMAIN_ERROR_KINDS.UNPROCESSABLE]: 'Unprocessable Entity',
   [DOMAIN_ERROR_KINDS.RATE_LIMITED]: 'Too Many Requests',
   [DOMAIN_ERROR_KINDS.UNAVAILABLE]: 'Service Unavailable',
+  [DOMAIN_ERROR_KINDS.INTERNAL]: 'Internal Server Error',
 };
 
 /** Default `errorCode` for an HTTP status when the exception names none. */

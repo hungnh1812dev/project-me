@@ -1,0 +1,401 @@
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+
+import {
+  openPrisma,
+  type PrismaHandle,
+} from '../../src/infrastructure/database/PrismaClient.adapter';
+import { FsContentFolder } from '../../src/modules/content-engine/adapters/ContentFolder.adapter';
+import {
+  CONTENT_FOLDER,
+  type ContentFolder,
+  type ContentFolderChange,
+} from '../../src/modules/content-engine/application/ContentEngine.port';
+import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
+import { checkContentMigrations } from '../../src/modules/content-engine/cli/ContentGenerate.command';
+import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
+import { printSchemaFile } from '../../src/modules/graphql/cli/PrintSchema.command';
+import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import {
+  ARTICLE_DEFINITION,
+  NOTE_DEFINITION,
+  seedRolePermissions,
+  seedSystemRoles,
+} from '../fixtures/Access.fixture';
+import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import {
+  dbEnvOf,
+  devEnv,
+  TEST_ADMIN_ORIGIN,
+  TEST_JWT_KID,
+  TEST_SECRET_32_BYTES,
+  TEST_WEB_ORIGIN,
+} from '../fixtures/Env.fixture';
+import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
+import { createTestApp, type ProviderOverride } from '../fixtures/TestApp.fixture';
+
+const PASSWORD = 'correct horse battery staple';
+const SCHEMA_SAVE = '/api/v1/content-types/schema-save';
+const LOGIN = '/api/v1/auth/login';
+const REAL_CONTENT_DIR = resolve(__dirname, '../../content');
+const OCTET_RANGE = 250;
+const SAVES_PER_MINUTE = 10;
+const BAD_DERIVED_FILE = 'missing-dir/out.graphql';
+
+let ipCounter = 0;
+function nextIp(): string {
+  ipCounter += 1;
+  return `10.5.${Math.floor(ipCounter / OCTET_RANGE)}.${(ipCounter % OCTET_RANGE) + 1}`;
+}
+
+const newDefinition = (slug: string, extra: Record<string, unknown> = {}) => ({
+  slug,
+  displayName: slug,
+  kind: 'collection',
+  draftAndPublish: false,
+  fields: [{ name: 'title', type: 'string' }],
+  ...extra,
+});
+
+/** Lets a spec make the next write fail late, after the real adapter planned it. */
+class FailableFolder implements ContentFolder {
+  shouldFailNextWrite = false;
+  constructor(private readonly inner: FsContentFolder) {}
+  read() {
+    return this.inner.read();
+  }
+  write(change: ContentFolderChange) {
+    if (!this.shouldFailNextWrite) return this.inner.write(change);
+    this.shouldFailNextWrite = false;
+    return this.inner.write({
+      ...change,
+      derivedFiles: [...change.derivedFiles, { fileName: BAD_DERIVED_FILE, text: 'x' }],
+    });
+  }
+}
+
+async function listing(dir: string): Promise<Record<string, string>> {
+  const result: Record<string, string> = {};
+  for (const entry of await readdir(dir, { withFileTypes: true, recursive: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    result[path.slice(dir.length)] = await readFile(path, 'utf8');
+  }
+  return result;
+}
+
+describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testcontainers)', () => {
+  let postgres: TestPostgres;
+  let db: PrismaHandle;
+  let appOn: NestExpressApplication;
+  let appOff: NestExpressApplication;
+  let tempRoot: string;
+  let contentDir: string;
+  let folder: FailableFolder;
+  let accountCount = 0;
+  const tokens: Record<string, string> = {};
+  let ownerToken = '';
+  let databaseUrl = '';
+  let overrides: ProviderOverride[] = [];
+  /** The throttle counts per app and per owner, so each group of saves gets its own app. */
+  let saveApp: NestExpressApplication;
+
+  const env = (url: string, isSaveOn: boolean) =>
+    devEnv({
+      ...dbEnvOf(url),
+      JWT_ACCESS_SECRET: TEST_SECRET_32_BYTES,
+      JWT_ACCESS_KID: TEST_JWT_KID,
+      OTP_PEPPER: TEST_SECRET_32_BYTES,
+      ADMIN_ORIGIN: TEST_ADMIN_ORIGIN,
+      WEB_ORIGIN: TEST_WEB_ORIGIN,
+      TRUST_PROXY_HOPS: '1',
+      SCHEMA_SAVE_ENABLED: isSaveOn ? 'true' : 'false',
+    });
+
+  async function resetContentDir(): Promise<void> {
+    await rm(contentDir, { recursive: true, force: true });
+    await cp(REAL_CONTENT_DIR, contentDir, { recursive: true });
+  }
+
+  beforeAll(async () => {
+    postgres = await startPostgres();
+    const template = await createCoreTemplate(postgres.getConnectionUri());
+    databaseUrl = await template.fresh();
+    db = openPrisma(databaseUrl);
+    await seedSystemRoles(db.prisma);
+    await seedRolePermissions(db.prisma);
+    tempRoot = await mkdtemp(join(tmpdir(), 'abyss-schema-save-'));
+    contentDir = join(tempRoot, 'content');
+    await resetContentDir();
+    folder = new FailableFolder(new FsContentFolder(contentDir));
+    const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION, NOTE_DEFINITION]);
+    overrides = [
+      { token: ContentRegistry, value: { registry: () => Promise.resolve(registry) } },
+      { token: CONTENT_FOLDER, value: folder },
+    ];
+    appOn = await createTestApp(env(databaseUrl, true), overrides);
+    saveApp = appOn;
+    appOff = await createTestApp(env(databaseUrl, false), overrides);
+    for (const role of ['owner', 'admin', 'editor']) tokens[role] = await signedIn(role);
+    ownerToken = tokens.owner ?? '';
+  });
+
+  afterAll(async () => {
+    await appOn?.close();
+    await appOff?.close();
+    await db?.close();
+    await postgres?.stop();
+    if (tempRoot) await rm(tempRoot, { recursive: true, force: true });
+  });
+
+  beforeEach(resetContentDir);
+
+  async function useFreshSaveApp(): Promise<void> {
+    saveApp = await createTestApp(env(databaseUrl, true), overrides);
+  }
+
+  const headers = (token?: string) => ({
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    'X-Forwarded-For': nextIp(),
+  });
+  const getStatus = (app: NestExpressApplication, token?: string) =>
+    request(app.getHttpServer()).get(SCHEMA_SAVE).set(headers(token));
+  const save = (app: NestExpressApplication, token: string | undefined, body: unknown) =>
+    request(app.getHttpServer())
+      .post(SCHEMA_SAVE)
+      .set(headers(token))
+      .send(body as object);
+  const ownerSave = (body: unknown) => {
+    return save(saveApp, ownerToken, body);
+  };
+
+  async function signedIn(roleSlug: string): Promise<string> {
+    accountCount += 1;
+    const email = `ssv7-user${accountCount}@example.test`;
+    await db.prisma.account.create({
+      data: {
+        email,
+        displayName: `User ${accountCount}`,
+        passwordHash: await hashPassword(PASSWORD),
+        status: 'active',
+        role: { connect: { slug: roleSlug } },
+      },
+    });
+    const res = await request(appOn.getHttpServer())
+      .post(LOGIN)
+      .set('X-Forwarded-For', nextIp())
+      .send({ email, password: PASSWORD });
+    expect(res.status).toBe(200);
+    return (res.body as { accessToken: string }).accessToken;
+  }
+
+  describe('access', () => {
+    it('answers 401 to an anonymous caller on both routes', async () => {
+      expect((await getStatus(appOn)).status).toBe(401);
+      expect((await save(appOn, undefined, {})).status).toBe(401);
+    });
+
+    it.each(['admin', 'editor'])(
+      'answers 403 to %s on both routes, switch on or off, writing nothing',
+      async (role) => {
+        const before = await listing(contentDir);
+        for (const app of [appOn, appOff]) {
+          expect((await getStatus(app, tokens[role])).status).toBe(403);
+          const res = await save(app, tokens[role], {
+            definition: newDefinition('page'),
+            mode: 'create',
+          });
+          expect(res.status).toBe(403);
+        }
+        expect(await listing(contentDir)).toEqual(before);
+      },
+    );
+  });
+
+  describe('switch off', () => {
+    it('reports enabled false and refuses the save with 404 SCHEMA_SAVE_OFF', async () => {
+      const status = await getStatus(appOff, ownerToken);
+      expect(status.status).toBe(200);
+      expect(status.headers['cache-control']).toContain('no-store');
+      expect(status.body).toEqual({ enabled: false });
+      const before = await listing(contentDir);
+      const res = await save(appOff, ownerToken, { definition: newDefinition('page') });
+      expect(res.status).toBe(404);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_OFF' });
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(await listing(contentDir)).toEqual(before);
+    });
+  });
+
+  describe('switch on', () => {
+    it('reports enabled true, no-store, and is not caught by the slug route', async () => {
+      const res = await getStatus(appOn, ownerToken);
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(res.body).toEqual({ enabled: true });
+    });
+
+    it('creates a type: four paths, a migration, and both generators pass on the folder', async () => {
+      const res = await ownerSave({ definition: newDefinition('page'), mode: 'create' });
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toContain('no-store');
+      const body = res.body as { files: string[]; migration: string };
+      expect(body.files).toHaveLength(4);
+      expect(body.files).toEqual(
+        expect.arrayContaining([
+          'content/schemas/page/schema.json',
+          'content/schema.graphql',
+          expect.stringMatching(/^content\/migrations\/\d{4}_page\.sql$/) as unknown as string,
+          'content/migrations/snapshot.json',
+        ]),
+      );
+      expect(body.migration).toMatch(/^\d{4}_page\.sql$/);
+      await expect(
+        checkContentMigrations({
+          schemasDir: join(contentDir, 'schemas'),
+          migrationsDir: join(contentDir, 'migrations'),
+          label: 'check',
+          allowDestructive: false,
+          dryRun: true,
+        }),
+      ).resolves.toMatchObject({ status: 'no-changes' });
+      await expect(
+        printSchemaFile({
+          schemasDir: join(contentDir, 'schemas'),
+          sdlFile: join(contentDir, 'schema.graphql'),
+          shouldCheckOnly: true,
+        }),
+      ).resolves.toEqual({ status: 'up-to-date' });
+    });
+
+    it('answers 409 SCHEMA_FILE_EXISTS for the same create again', async () => {
+      await ownerSave({ definition: newDefinition('page'), mode: 'create' });
+      const after = await listing(contentDir);
+      const res = await ownerSave({ definition: newDefinition('page'), mode: 'create' });
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_FILE_EXISTS' });
+      expect(await listing(contentDir)).toEqual(after);
+    });
+
+    it('answers 404 SCHEMA_FILE_NOT_FOUND for an update of an unknown slug', async () => {
+      const res = await ownerSave({ definition: newDefinition('nothing'), mode: 'update' });
+      expect(res.status).toBe(404);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_FILE_NOT_FOUND' });
+    });
+
+    it('answers 409 SCHEMA_SAVE_DESTRUCTIVE with changes and changes no file', async () => {
+      const header = JSON.parse(
+        await readFile(join(contentDir, 'schemas', 'header', 'schema.json'), 'utf8'),
+      ) as { fields: unknown[] };
+      const before = await listing(contentDir);
+      const res = await ownerSave({
+        definition: { ...header, fields: header.fields.slice(1) },
+        mode: 'update',
+      });
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_DESTRUCTIVE' });
+      const { changes } = (res.body as { details: { changes: string[] } }).details;
+      expect(changes.length).toBeGreaterThan(0);
+      expect(changes.every((change) => typeof change === 'string')).toBe(true);
+      expect(await listing(contentDir)).toEqual(before);
+    });
+
+    it('answers 409 SCHEMA_FOLDER_PENDING when the folder holds a hand-added change', async () => {
+      await writeFile(
+        join(contentDir, 'schemas', 'common-text', 'schema.json'),
+        JSON.stringify(newDefinition('common-text', { displayName: 'Hand edited' })),
+      );
+      const handEdited = JSON.parse(
+        await readFile(join(REAL_CONTENT_DIR, 'schemas', 'profile', 'schema.json'), 'utf8'),
+      ) as { fields: { name: string; type: string }[] };
+      await writeFile(
+        join(contentDir, 'schemas', 'profile', 'schema.json'),
+        JSON.stringify({
+          ...handEdited,
+          fields: [...handEdited.fields, { name: 'handAdded', type: 'string' }],
+        }),
+      );
+      const res = await ownerSave({ definition: newDefinition('page'), mode: 'create' });
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_FOLDER_PENDING' });
+    });
+
+    it('answers 422 SCHEMA_INVALID with only the candidate errors for a candidate that breaks a rule while the folder holds other types', async () => {
+      const res = await ownerSave({
+        definition: newDefinition('page', {
+          fields: [
+            { name: 'teamSize', type: 'integer' },
+            { name: 'team_size', type: 'integer' },
+          ],
+        }),
+        mode: 'create',
+      });
+      expect(res.status).toBe(422);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_INVALID' });
+      const { errors } = (res.body as { details: { errors: { path: unknown[] }[] } }).details;
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors.every(({ path }) => path[0] === 'fields')).toBe(true);
+      expect(JSON.stringify(res.body)).not.toContain('"header"');
+    });
+  });
+
+  describe('switch on, second group', () => {
+    beforeAll(useFreshSaveApp);
+    afterAll(() => saveApp.close());
+
+    it('answers 422 for the reserved slug schema-save', async () => {
+      const res = await ownerSave({ definition: newDefinition('schema-save'), mode: 'create' });
+      expect(res.status).toBe(422);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_INVALID' });
+    });
+
+    it('answers 400 for a malformed body and for an unknown key', async () => {
+      expect((await ownerSave({ mode: 'create' })).status).toBe(400);
+      expect(
+        (await ownerSave({ definition: newDefinition('page'), mode: 'create', extra: 1 })).status,
+      ).toBe(400);
+    });
+
+    it('answers 500 SCHEMA_SAVE_FAILED with no path and leaves every file as before', async () => {
+      const before = await listing(contentDir);
+      folder.shouldFailNextWrite = true;
+      const res = await ownerSave({ definition: newDefinition('page'), mode: 'create' });
+      expect(res.status).toBe(500);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_FAILED' });
+      expect(JSON.stringify(res.body)).not.toContain(tempRoot);
+      expect(await listing(contentDir)).toEqual(before);
+    });
+
+    it('answers one of two simultaneous saves with 409 SCHEMA_SAVE_BUSY', async () => {
+      const results = await Promise.all([
+        ownerSave({ definition: newDefinition('page-a'), mode: 'create' }),
+        ownerSave({ definition: newDefinition('page-b'), mode: 'create' }),
+      ]);
+      const statuses = results.map(({ status }) => status).sort();
+      expect(statuses).toEqual([200, 409]);
+      const busy = results.find(({ status }) => status === 409);
+      expect(busy?.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_BUSY' });
+    });
+  });
+
+  describe('switch on, throttle', () => {
+    beforeAll(useFreshSaveApp);
+    afterAll(() => saveApp.close());
+
+    it('answers 429 once the owner passes ten saves in a minute, with no path in any body', async () => {
+      const bodies: unknown[] = [];
+      let last = 0;
+      for (let call = 0; call <= SAVES_PER_MINUTE; call += 1) {
+        const res = await ownerSave({ definition: newDefinition('page'), mode: 'update' });
+        bodies.push(res.body);
+        last = res.status;
+      }
+      expect(last).toBe(429);
+      expect(JSON.stringify(bodies)).not.toContain(tempRoot);
+    });
+  });
+});

@@ -11,6 +11,7 @@ export {
 export {
   ContentTypeFilesService,
   type SaveDefinitionOutcome,
+  type SaveMode,
 } from './application/ContentTypeFiles.service';
 export {
   COMPONENT_FIELD_TYPE,

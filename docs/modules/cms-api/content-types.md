@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/content-types
 app: cms-api
-summary: Catalog of registered content types (slug, display name, kind, fields) filtered to what the caller may read, plus the owner-only definition validate route of the schema builder.
+summary: Catalog of registered content types (slug, display name, kind, fields) filtered to what the caller may read, plus the owner-only validate and save routes of the schema builder.
 ---
 
 # Content types (cms-api)
@@ -14,7 +14,7 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md), [`content-modeling`](
 
 ## Purpose
 
-Serves `GET /api/v1/content-types` and `/:slug`. cms-admin uses it for the side menu, titles and the permission editor. `POST /content-types/validate` (SB-10, D24) checks a candidate definition for the owner's schema builder: the content-engine validator runs on it next to the registered definitions; nothing is written and no audit row is made.
+Serves `GET /api/v1/content-types` and `/:slug`. cms-admin uses it for the side menu, titles and the permission editor. `POST /content-types/validate` (SB-10, D24) checks a candidate definition for the owner's schema builder: the content-engine validator runs on it next to the registered definitions; nothing is written and no audit row is made. `GET` and `POST /content-types/schema-save` (SB-15, SB-16, SB-18) report the save switch and save a built type into the schema folder through content-engine `ContentTypeFilesService`, all or nothing, only while `SCHEMA_SAVE_ENABLED` is on; no audit entry, database row or registry change.
 
 ## Techniques
 
@@ -26,11 +26,11 @@ NestJS; the content-engine registry and the access module.
 
 ## Entry points
 
-`GET /content-types`, `GET /content-types/:slug`, `POST /content-types/validate` (owner only through `requireOwnerActor`, `no-store`, `definition-validate:actor` 120 per minute); export `ContentTypesModule`.
+`GET /content-types`, `GET /content-types/:slug`, `POST /content-types/validate` (owner only through `requireOwnerActor`, `no-store`, `definition-validate:actor` 120 per minute), `GET /content-types/schema-save` (owner only, `{ enabled }`, declared before `:slug`), `POST /content-types/schema-save` (owner, then the switch (404 `SCHEMA_SAVE_OFF`), then the body, then the lock (409 `SCHEMA_SAVE_BUSY`); `schema-save:actor` 10 per minute; 200 `{ files, migration }`, 422 `SCHEMA_INVALID`, 409 `SCHEMA_FOLDER_PENDING` / `SCHEMA_FILE_EXISTS` / `SCHEMA_SAVE_DESTRUCTIVE`, 404 `SCHEMA_FILE_NOT_FOUND`, 500 `SCHEMA_SAVE_FAILED`); export `ContentTypesModule`.
 
 ## Where to change what
 
-A new view key: `ContentTypeView.rules.ts` and the key list in `ContentTypeView.contract.spec.ts`; changes stay additive (frontends read these keys). Content field views carry `width` (the schema value or the default; absent on components and system fields) and `displayName` only when the definition sets it (ADR 0019); `options` only on an `enumeration` field (`unsigned` is not exposed, the API enforces it); `default` only on a field whose schema sets one, in the API's value form from `normalizedDefaultOf` (passed in `ViewVocabulary`, as a layer rule forbids the value import; CM-11); `titleField` and `subtitleField` only on a component view whose definition sets them, never on a scalar or system field (CM-14). The validate route: `DefinitionValidation.service.ts` (modes in `DEFINITION_VALIDATION_MODES`; calls `validateCandidateDefinition`; a registry load failure is rethrown and answered by the standard 5xx handling, never as valid) and the route's strict body schema and throttle policy in `ContentTypes.controller.ts`; the rules themselves stay in content-engine `DefinitionValidator.rules.ts`.
+A new view key: `ContentTypeView.rules.ts` and the key list in `ContentTypeView.contract.spec.ts`; changes stay additive (frontends read these keys). Content field views carry `width` (the schema value or the default; absent on components and system fields) and `displayName` only when the definition sets it (ADR 0019); `options` only on an `enumeration` field (`unsigned` is not exposed, the API enforces it); `default` only on a field whose schema sets one, in the API's value form from `normalizedDefaultOf` (passed in `ViewVocabulary`, as a layer rule forbids the value import; CM-11); `titleField` and `subtitleField` only on a component view whose definition sets them, never on a scalar or system field (CM-14). The validate route: `DefinitionValidation.service.ts` (modes in `DEFINITION_VALIDATION_MODES`; calls `validateCandidateDefinition`; a registry load failure is rethrown and answered by the standard 5xx handling, never as valid) and the route's strict body schema and throttle policy in `ContentTypes.controller.ts`; the rules themselves stay in content-engine `DefinitionValidator.rules.ts`. The save route: `SchemaSave.service.ts` (switch, lock, log line; the SDL file comes from the `SCHEMA_SAVE_DERIVED_FILES` provider in `ContentTypes.module.ts`), `SchemaSave.rules.ts` (a new code or outcome), the planning and writing stay in content-engine `ContentTypeFiles.service.ts`. The `graphql` edge in `ModuleEdges.constants.ts` also lists `documents`, because the graphql facade reaches it.
 
 ## Files
 
@@ -39,12 +39,12 @@ A new view key: `ContentTypeView.rules.ts` and the key list in `ContentTypeView.
 
 ```
 content-types/ (2 files)
-  application/ (2 files)
-  domain/ (1 file)
+  application/ (3 files)
+  domain/ (2 files)
   http/ (1 file)
 ```
 
-Tests: 3 files (not listed).
+Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
@@ -52,8 +52,10 @@ Tests: 3 files (not listed).
 | `index.ts` | Public export (exports `ContentTypesModule`) |
 | `application/ContentTypes.service.ts` | Lists and resolves types the caller may read (exports `ContentTypesService`) |
 | `application/DefinitionValidation.service.ts` | Runs the content-engine validator on a candidate next to the registered definitions (exports `DEFINITION_VALIDATION_MODES`, `DefinitionValidationMode`, `DefinitionValidationResult`, `DefinitionValidationService`) |
+| `application/SchemaSave.service.ts` | The save switch, the one-at-a-time lock, the derived files from the wiring and the info log line around `ContentTypeFilesService.saveDefinition` (exports `SCHEMA_SAVE_DERIVED_FILES`, `SchemaSaveStatus`, `SchemaSaveResult`, `SchemaSaveService`) |
 | `domain/ContentTypeView.rules.ts` | Builds the type view (incl. `displayName`, `options`, `default`, `titleField`, `subtitleField`) and the not-found error (exports `ContentFieldView`, `SystemFieldView`, `FieldView`, `ContentTypeView` +6) |
-| `http/ContentTypes.controller.ts` | The two read routes and the owner-only validate route with its body schema and throttle policy (exports `CONTENT_TYPES_ROUTES`, `ContentTypesController`) |
+| `domain/SchemaSave.rules.ts` | The `SCHEMA_*` error codes and messages and the outcome-to-`DomainError` mapping of a save (exports `SCHEMA_SAVE_ERROR_CODES`, `SCHEMA_SAVE_MESSAGES`, `SchemaSaveRefusal`, `schemaSaveOff` +3) |
+| `http/ContentTypes.controller.ts` | The two read routes, the owner-only validate and schema-save routes (status and save) with their body schema and throttle policies (exports `CONTENT_TYPES_ROUTES`, `ContentTypesController`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
