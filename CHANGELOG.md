@@ -6,6 +6,34 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.6.0 (2026-11-29)
+
+Repo 0.6.0; cms-api 0.6.0, cms-admin 0.5.0, web 0.5.0, e2e 0.2.0: both CV pages (`page-cv-a`, and the new `page-cv-b`) show every value only to the signed-in owner, a link-only content type option, the affected-e2e selector (`pnpm e2e:affected`), and the editor account on the dev and smoke stacks.
+
+### Versions
+
+| Part                  | Version | Changed in this release |
+| --------------------- | ------- | ----------------------- |
+| repo                  | 0.6.0   | yes                     |
+| `@abyss/cms-api`      | 0.6.0   | yes                     |
+| `@abyss/cms-admin`    | 0.5.0   | yes                     |
+| `@abyss/web`          | 0.5.0   | yes                     |
+| `@abyss/base-config`  | 0.1.0   | no                      |
+| `@abyss/form-commons` | 0.1.0   | no                      |
+| e2e                   | 0.2.0   | yes                     |
+
+### New features
+
+- cms-api: the `page-cv-b` content type, with one featured project, named projects under each role, the `profile` contact line and a photo the CV can hide; `cv-common-text` gains `featuredProject`.
+- cms-api: `page-cv-a`, `page-cv-b` and `profile` are owner-only: the `*` wildcard no longer covers them, only a row naming the slug grants them.
+- cms-api: a content type accepts the `linkOnly` option; `page-cv-a` sets it; a read-only actor gets `403 DOCUMENT_LIST_NOT_ALLOWED` on its list.
+- cms-api: `seed:account --role editor` creates an editor account.
+- cms-admin: the schema builder import and export keep `linkOnly`.
+- web: the owner-only CV-A and CV-B pages read through the BFF for the signed-in owner; CV-B adds the header, summary, featured project, skills, work experience, education and languages.
+- web: owner sign-in seals the role in the web session.
+- e2e: `pnpm e2e:affected [--base <ref>] [--list]` runs the Chromium specs a change can affect.
+- scripts: the dev and smoke stacks seed the e2e editor account and the `page-cv-b` content; stack start checks that the content token cannot list a CV.
+
 ### Changes
 
 - web: the CV BFF answers `/api/v1/cv/<documentId>` and `/api/v1/cv/b/<documentId>`, errors included, carry `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` as an extra safeguard (public-site PS-5); the other `/api/*` routes do not.
@@ -16,10 +44,17 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - cms-api: spec: content-modeling CM-13 and acceptance criterion 31 follow the owner-only rule (cv-b reopen, user 2026-11-29, Q-CVB-R1, affected-e2e QI-3): `403 DOCUMENT_LIST_NOT_ALLOWED` answers only an actor that may read a link-only type but holds no write action on it; an actor with no read on the type gets the plain `403 FORBIDDEN` of any unreadable type, before the link-only rule, and reads no document by id; for `page-cv-a` that is anonymous, `guest`, `reviewer` and every actor without a row naming the slug. No API change.
 - web: design: ADR 0028 (`DESIGN cv-b-layout`): a CV page render checks the owner from the role sealed in the web session cookie (no refresh, no cookie write, no cms-api call); what both CV pages share, the owner's BFF read and the session reload included, moves into `features/cv`; `/cv` gets its own `not-found.tsx`; the CV-B page is one ATS column with the featured project as the one tinted block; web RULES "Page layout" 6 and "Not-found pages" say so.
 - scripts, cms-api: dev and smoke stacks seed an e2e editor account (`STACK_EDITOR_*`); `seed:account` accepts `--role editor`.
+- web: the CV-A and CV-B pages share their code in `features/cv`.
 
 ### Bug fixes
 
 - cms-admin: the "Create token" dialog no longer validates the name on blur, so an error appearing before the click can no longer move the Create button and swallow the click; an empty submit shows the name error and "Choose at least one permission." together (cvb-a-qc#4).
+- cms-api: a `*` subject no longer covers the owner-only content types.
+- web: the CV session reload guard holds across page loads; the CV page reloads after owner sign-in and reads the CV once.
+
+### DevOps patches
+
+- None.
 
 ## 0.5.0 (2026-11-27)
 
