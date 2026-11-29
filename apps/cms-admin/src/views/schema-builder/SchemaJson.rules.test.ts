@@ -45,6 +45,7 @@ describe('schema files round trip', () => {
       'module-not-found.json',
       'module-status.json',
       'page-cv-a.json',
+      'page-cv-b.json',
       'profile.json',
     ]);
   });

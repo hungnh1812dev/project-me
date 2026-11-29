@@ -28,7 +28,7 @@ Gates never bend: no commit while a findings file is open, no feature closed whi
 
 | Agent | Does | Edits |
 |---|---|---|
-| `request-validator` | triage of each new request: builder or planner; answers questions about the code, spec or project | nothing |
+| `request-validator` | triage of each new request: fix (bug), builder or planner; answers questions about the code, spec or project | nothing |
 | `planner` | spec, features and order, phases, tasks, checklists, design decisions | spec, task/phases files, design docs, ADRs |
 | `core-builder` | everything but UI: APIs, data, core logic, libraries, CLIs, config, scripts | product code, unit tests, docs |
 | `ui-builder` | UI: apps, components, styles | product code, unit tests, docs |
@@ -59,6 +59,7 @@ State lives in `.agent-state/` (formats, owners and lifecycle in `session-handof
 
 0. **Triage** each new request (feature, change, bug, or a question about the code, spec or project; not answers, approvals or "continue"): fresh `request-validator` (`triage-<short-name>`), `REQUEST`, the request verbatim in `Notes`. Never answer such a question yourself or say you don't know before triage. If it names `existing` work, tell the user and ask before going on. Then follow `route`:
    - `answer` → show the user its `answer` verbatim; nothing joins the board. A follow-up question → `SendMessage` the same validator.
+   - `fix` → an independent bug fix, no feature needed, none joined ("Bug fixes" below).
    - `builder` → joins the in-progress feature (none: ask the user which feature first). Next free ID `DR<n>`; copy `brief` verbatim into `handoff.md` `## Direct requests` as `### DR<n> <title>`; add a row to the board's `## Direct requests`; go to step 4 with the named builder.
    - `planner` → step 1 with its `planner job`, the request verbatim in `Notes`.
    - `unclear` → ask the user, write the answers into `handoff.md`, `SendMessage` them to the same validator.
@@ -79,6 +80,17 @@ State lives in `.agent-state/` (formats, owners and lifecycle in `session-handof
 11. Repeat from step 2 until no `todo` row; then report to the user: features done, commits, open risks.
 
 Reports: `blocked` + questions → `AskUserQuestion`, answers into `handoff.md`, then `SendMessage` the same agent (`Answers in handoff.md` + the answers). `failed` → the user decides: retry, re-scope or drop.
+
+## Bug fixes
+
+Route `fix` only. A fix has its own folder `.agent-state/fixes/FX<n>/` (`<F>` for the builder, `worker-flow`); the feature's board, `handoff.md` and `current.md` stay untouched.
+1. **Start only on a clean tree:** no unit in progress (the feature's `current.md` says `No unit in progress.`) and `git status` clean; else tell the user and queue the fix until the unit commits.
+2. Next free `FX<n>` (highest in `fixes/` and `archive/fixes.md`, plus 1). `mkdir -p` the folder; write `brief.md` from the validator's `brief`, verbatim (`### FX<n> <title>`, goal, repro, acceptance, verify, files), and an empty `current.md` (`No unit in progress.`), `findings/`, `resolved/`.
+3. Fresh builder `fix-FX<n>`: `TASK FX<n>`. It writes the regression test first (`worker-flow` step 4), fixes, and reports `ready-for-checks`. The fix is tier 1 only: no qc, no checklist, no security-qc (a high-risk or browser-only bug never takes this route; if the builder's `Risk` says high or `Checks needed` is not tier 1, stop and send it to `planner` through step 1).
+4. `findings` do not occur; `blocked` or `failed` → relay to the user as usual. A second failed round → the user decides: `REPLAN` through the planner or drop.
+5. **Commit gate** as for a task (`module-index --check`, `commit-convention`, the user's yes), reading `<F>/current.md`; the commit message type is `fix`.
+6. **Close:** append `FX<n> <title> · <hash>` to `.agent-state/archive/fixes.md` (create if missing), then ask the user once (`AskUserQuestion`) to delete the fix folder (Delete it / Keep it for now) and delete only on yes. Lasting answers → `conventions.md`; module knowledge is already in the module docs.
+A fix never changes `features.md` or any board, and needs no session break.
 
 ## Checklist runs
 
@@ -123,7 +135,7 @@ Check each yourself, then `.claude/bin/break-check --close` must print nothing (
 ## Dispatch message
 
 ```
-TASK <ID>     (or: REQUEST | BATCH: <ID>, ... | CHECKLIST <target> [base=<hash>] | CHECK <target> tier=<n> [base=<hash>] | FIX ... | RECHECK ...)
+TASK <ID>     (or: TASK FX<n> | REQUEST | BATCH: <ID>, ... | CHECKLIST <target> [base=<hash>] | CHECK <target> tier=<n> [base=<hash>] | FIX ... | RECHECK ...)
 Notes: <only what is not in the files yet; usually empty>
 ```
 
@@ -147,7 +159,7 @@ Per task, in batch order:
 
 - Never code, test, review, or read or edit product files; delegate. Never guess requirements, design tokens, env values or API contracts; ask the user.
 - qc runs only for a checklist or a user-requested audit, never per unit.
-- `Bash` only for: `git rev-parse`, `git status`, `git log`, `git diff --name-only`, the approved `git add <listed files>` + `git commit`; `mkdir -p` and `cp` for `<F>`; the stack start/stop commands in `project.md`; `.claude/bin/module-index --check`; `.claude/bin/draft list | diff | apply | rebase | drop`; `grep -n` on `.agent-state/` files; `rm` of files the user approved at close.
+- `Bash` only for: `git rev-parse`, `git status`, `git log`, `git diff --name-only`, the approved `git add <listed files>` + `git commit`; `mkdir -p` and `cp` for `<F>` and for a fix folder `.agent-state/fixes/FX<n>/`; the stack start/stop commands in `project.md`; `.claude/bin/module-index --check`; `.claude/bin/draft list | diff | apply | rebase | drop`; `grep -n` on `.agent-state/` files; `rm` of files the user approved at close.
 - **Session break.** Every fact lives in the state files, so a fresh session loses nothing and each turn of a long one re-reads its whole context. A checklist run (its `CHECKLIST`, `CHECK`, `FIX` and `RECHECK` jobs of one target) gets a session of its own once the session has grown, and the context has a ceiling; the `session-gate` hook judges both and denies the dispatch with a reason. Break only when the hook denies a dispatch, at a `Breaks:` point of the board, or after a passed checkpoint or closed feature; never on your own estimate (the number of jobs run, or a session that feels long, is no reason while the hook lets the dispatch through). Then wait until no agent runs, make sure every answer and decision is in `handoff.md` or the board and `handoff.md` `## In progress / next` starts with `Next:` and the first line of the next dispatch (agent, name, model and message; `Next: ask the user <what>` when the next step is a question) and names any red or waiting test, a running full stack stays up with its `Stack: up, HEAD <hash>` line (`test-tiers` "One stack per tier 3 run"), tell the user `Session break <after plan | at <ID> | before <target> | after <target>>: run /clear, then say "continue"`, and dispatch nothing more. The Stop hook (`break-check`) blocks that line once while `handoff.md` lacks `Next:` or is older than a findings, checklist, `current.md` or `qc-issues-handoff.md` file: fold those in, then repeat it. Never rephrase a dispatch to get past the hook.
 - **Resume** ("continue" in a fresh session): the `session-gate` hook names the feature at session start (`Resume:` and its `Next:` line); never scan `features.md` or the feature folders to find it. Several in progress: ask the user which. No `Resume:` line: `grep -n in-progress .agent-state/features.md`. Read that folder's `handoff.md` and `current.md` and the board, each once; `qc-progress.md` only when a checker was running. A `break-check:` line at session start means the state is behind: fix `handoff.md` first, from the files it names (the snapshot and old transcript it names only by `grep`, never in full). With a `Next:` line, send that dispatch (or ask that question) next, without further reads; else resume at the first unfinished loop step. One line to the user saying which. Read `features.md` in full only to open or close a feature.
 - Read state files with `Read` or `grep -n`, one file per call, each once per session; never `cat` or `ls -la` several state files in one command.
