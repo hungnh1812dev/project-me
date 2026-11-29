@@ -160,3 +160,12 @@ export const DEFAULT_BASE_BRANCH = 'develop';
 export const E2E_SPEC_GLOB = 'apps/e2e/tests/*.e2e.spec.ts';
 export const CMS_API_CONSTANTS_GLOB = '**/*.constants.ts';
 export const CMS_API_FOLDER = 'apps/cms-api/';
+
+export const GRAPH_JSON_PATH = 'graphify-out/graph.json';
+export const MODULE_ROOTS_PATH = 'docs/modules/module-roots.txt';
+export const FLOWS_FOLDER = 'docs/flows';
+export const FLOW_FILE_NAME = 'FLOW.md';
+export const E2E_FOLDER = 'apps/e2e';
+export const E2E_TESTS_FOLDER = 'apps/e2e/tests';
+export const GRAPHIFY_BINARY = 'graphify';
+export const SPEC_RUNNER_SCRIPT = 'e2e:spec';

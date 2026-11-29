@@ -26,11 +26,13 @@ Playwright (Chromium), `otplib`, Node.js `zlib` and `child_process`.
 
 ## Entry points
 
-Imported by the specs in `apps/e2e/tests/*.e2e.spec.ts`; run with `pnpm e2e:spec` against a running stack.
+Imported by the specs in `apps/e2e/tests/*.e2e.spec.ts`; run with `pnpm e2e:spec` against a running stack; `pnpm e2e:affected` picks the specs a change can affect.
 
 ## Where to change what
 
 A new spec in `tests/*.e2e.spec.ts` carries `{ tag: [...] }` on its top-level `test.describe` (a file of bare tests is wrapped in one): an app tag for every app it exercises (`@cms-admin`, `@web`, `@cms-api`; `@cms-api` on every spec that sends a request to cms-api, through a page or directly) and one `@<flow>` per flow in `docs/flows/` it walks (an app-wide spec has no flow tag). `SpecTags.contract.test.ts` (tier 1, in `test:unit`) fails, naming the file and tag, when a tag option has no app tag or a tag names no folder of `docs/apps/` or `docs/flows/`. `*.contract.spec.ts` files get no tag. Select by tag with `pnpm e2e:spec --grep @<flow>`.
+
+The affected-specs selector (`pnpm e2e:affected`, flow `affected-e2e`) is four `AffectedSpecs.*` source files: `constants` (rule table), `rules` (parsers, edges, walk), `selection` (mapping, summary), `command` (git, graphify, run). A new path rule is one `CONFIG_RULES` entry in `AffectedSpecs.constants.ts` plus its AE-7 row in the flow spec.
 
 A helper used by two or more specs goes here; one spec's helper stays in the spec. App constants come only through `Apps.contract.ts`, never copied.
 
@@ -40,15 +42,16 @@ A helper used by two or more specs goes here; one spec's helper stays in the spe
 <!-- prettier-ignore-start -->
 
 ```
-src/ (20 files)
+src/ (21 files)
 ```
 
-Tests: 4 files (not listed).
+Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|
 | `AccessPages.fixture.ts` | Locators and steps for the accounts and role-permission pages |
 | `Accounts.fixture.ts` | `inviteAccount`: invite an account through the UI |
+| `AffectedSpecs.command.ts` | The `pnpm e2e:affected` command: options, changed files from git (AE-3), graph update and fallback (AE-4), repo map reader, summary, `--list` or the `pnpm e2e:spec` run (exports `CommandOptions`, `parseArgs`, `widenToTouchedApps`) |
 | `AffectedSpecs.constants.ts` | The affected-specs selector's ordered config rule table (AE-7), import edge kinds, summary line cap, public-constants and GraphQL module paths, default base branch (exports `ConfigScope`, `ConfigRule`, `CONFIG_RULES`, `IMPORT_RELATIONS` +4) |
 | `AffectedSpecs.rules.ts` | Pure selector rules and shared types: first-match config rule lookup, spec tag, module roots and flow `modules:` parsers, graph import edges as importers by imported file, the importer walk with one seen set (`walkImporters`) (exports `RepoMap`, `Selection`, `Reach`, `Widening` +14) |
 | `AffectedSpecs.selection.ts` | Scope selection from changed files and walk rounds: the AE-6 mapping with the AE-10 cms-api reaches (`selectSpecs`) and the AE-8 summary (`formatSummary`) |
