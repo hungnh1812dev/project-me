@@ -140,7 +140,7 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
     appOn = await createTestApp(env(databaseUrl, true), overrides);
     saveApp = appOn;
     appOff = await createTestApp(env(databaseUrl, false), overrides);
-    for (const role of ['owner', 'admin', 'editor']) tokens[role] = await signedIn(role);
+    for (const role of ['owner', 'admin', 'editor', 'guest']) tokens[role] = await signedIn(role);
     ownerToken = tokens.owner ?? '';
   });
 
@@ -199,7 +199,7 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       expect((await save(appOn, undefined, {})).status).toBe(401);
     });
 
-    it.each(['admin', 'editor'])(
+    it.each(['admin', 'editor', 'guest'])(
       'answers 403 to %s on both routes, switch on or off, writing nothing',
       async (role) => {
         const before = await listing(contentDir);
