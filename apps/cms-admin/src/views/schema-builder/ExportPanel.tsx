@@ -86,6 +86,7 @@ export function ExportPanel({
         <div className="grid gap-2 border-t border-border pt-3">
           <h3 className="m-0 text-sm font-semibold">{copy.nextSteps.heading}</h3>
           <ol className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
+            <li>{copy.nextSteps.saveFile(tree.slug)}</li>
             {copy.nextSteps.steps.map((step) => (
               <li key={step}>{step}</li>
             ))}

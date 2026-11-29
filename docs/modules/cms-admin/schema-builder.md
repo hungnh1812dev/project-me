@@ -45,7 +45,7 @@ Tests: 12 files (not listed).
 
 | File | Description |
 |---|---|
-| `ExportPanel.tsx` | Copy JSON and Download (`<slug>.json`) enabled only for a current, error-free check; the reason when off; next steps after an export (exports `ExportPanel`) |
+| `ExportPanel.tsx` | Copy JSON and Download (`<slug>.json`) enabled only for a current, error-free check; the reason when off; next steps after an export, the first naming `apps/cms-api/content/schemas/<slug>/schema.json` (exports `ExportPanel`) |
 | `FieldPalette.tsx` | Field type palette (one button per palette item, a group standing in for its member types; adds the item's default type at the end of the top level, plus a drag handle per item) and the same list as the per-list "Add field" menu; Component left out past the depth limit (exports `FieldPalette`, `AddFieldMenu`) |
 | `FieldPropertiesDialog.tsx` | The selected field's properties in a popup (Done, Esc and overlay close it; each change applies at once): name, display name, type, Number or Date type select, enum options editor, Default value control (the document editor's `FieldValueInput`; selects for yes / no and enum), required, sensitive, width or component, repeatable and (on a repeatable component) the item title and subtitle selects, with the errors of each key and the reason a type change is refused (exports `FieldPropertiesDialog`) |
 | `FieldRow.tsx` | One canvas row: name, type, markers, error marker, and the Edit (properties), move up, move down, move to, duplicate and delete controls and the drag handle it is given (exports `MoveTarget`, `FieldRow`) |

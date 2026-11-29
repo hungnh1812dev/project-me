@@ -1270,11 +1270,11 @@
       },
       "nextSteps": {
         "heading": "Next steps",
+        "saveFile": "Save the file as apps/cms-api/content/schemas/SAMPLE/schema.json.",
         "steps": {
-          "0": "Save the file under apps/cms-api/content/schemas/.",
-          "1": "Run content:generate to create the migration.",
-          "2": "Review the migration. Destructive changes need --allow-destructive and a note.",
-          "3": "Commit the schema file and the migration."
+          "0": "Run content:generate to create the migration.",
+          "1": "Review the migration. Destructive changes need --allow-destructive and a note.",
+          "2": "Commit the schema file and the migration."
         }
       }
     }

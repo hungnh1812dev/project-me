@@ -206,8 +206,9 @@ export const SCHEMA_BUILDER_COPY = {
     },
     nextSteps: {
       heading: 'Next steps',
+      saveFile: (slug: string) =>
+        `Save the file as apps/cms-api/content/schemas/${slug}/schema.json.`,
       steps: [
-        'Save the file under apps/cms-api/content/schemas/.',
         'Run content:generate to create the migration.',
         'Review the migration. Destructive changes need --allow-destructive and a note.',
         'Commit the schema file and the migration.',

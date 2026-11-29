@@ -92,6 +92,7 @@ describe('ExportPanel', () => {
     expect(screen.queryByText(copy.nextSteps.heading)).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: copy.copy }));
     expect(await screen.findByText(copy.nextSteps.heading)).toBeVisible();
+    expect(screen.getByText(copy.nextSteps.saveFile(tree.slug))).toBeVisible();
     for (const step of copy.nextSteps.steps) expect(screen.getByText(step)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'edit' }));
     expect(screen.queryByText(copy.nextSteps.heading)).not.toBeInTheDocument();
