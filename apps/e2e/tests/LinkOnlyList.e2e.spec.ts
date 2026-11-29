@@ -7,11 +7,13 @@ import { e2eEnv } from '../src/E2e.env';
 import { bearer, ownerApiToken, signInAsOwner, withHumanCheck } from '../src/Session.fixture';
 
 const LIST_REFUSED_CODE = 'DOCUMENT_LIST_NOT_ALLOWED';
+const FORBIDDEN_CODE = 'FORBIDDEN';
 const LIST_QUERIES = ['', '?page=1', '?pageSize=5', '?sort=name', '?filter[position]=x'];
 const CV_LIST_QUERY = '{ pageCvAList { meta { total } } }';
 const CV_ALIAS_QUERY = '{ cvs: pageCvAList { meta { total } } }';
 const CV_FRAGMENT_QUERY = 'fragment F on Query { pageCvAList { meta { total } } } { ...F }';
 const TYPO_QUERY = '{ pageCvAListt { meta { total } } }';
+const UNKNOWN_DOCUMENT_ID = 'e2e-unknown-document';
 const CV_NAME = `E2E LinkOnly CV ${RUN_ID}`;
 
 const READ_ROW = { subject: PAGE_CV_A_SLUG, action: 'read' };
@@ -23,8 +25,9 @@ interface GraphqlBody {
 }
 
 /**
- * Link-only list (link-only-types LOT-A): the list of `page-cv-a` is refused to actors without
- * a write action over REST and left out of their GraphQL schema; read by id is unchanged.
+ * Link-only list (CM-13, PS-10): `page-cv-a` is owner-only, so an actor with no read on it (anonymous,
+ * the seeded reader) is refused with the generic `FORBIDDEN` before the link-only rule; an actor with
+ * a named `read` and no write action gets `DOCUMENT_LIST_NOT_ALLOWED` and still reads by id.
  */
 test.describe(
   'link-only list',
@@ -108,22 +111,39 @@ test.describe(
       }
     });
 
-    test('REST list is refused to actors without a write action, with one body', async ({
+    test('REST list is refused with the generic code to actors with no read, with one body', async ({
       request,
     }) => {
-      for (const token of [null, readerToken, readOnlyToken]) {
+      for (const token of [null, readerToken]) {
         const bodies = new Set<string>();
         for (const query of LIST_QUERIES) {
           const response = await list(request, token, query);
           expect(response.status()).toBe(HTTP.FORBIDDEN);
           expect(response.headers()['x-total-count']).toBeUndefined();
           const text = await response.text();
-          expect(text).toContain(LIST_REFUSED_CODE);
+          expect(text).toContain(FORBIDDEN_CODE);
+          expect(text).not.toContain(LIST_REFUSED_CODE);
           expect(text).not.toContain(CV_NAME);
           bodies.add(text.replace(/"requestId":"[^"]*"/, ''));
         }
         expect(bodies.size).toBe(1);
       }
+    });
+
+    test('REST list is refused as link-only to a read-only token, with one body', async ({
+      request,
+    }) => {
+      const bodies = new Set<string>();
+      for (const query of LIST_QUERIES) {
+        const response = await list(request, readOnlyToken, query);
+        expect(response.status()).toBe(HTTP.FORBIDDEN);
+        expect(response.headers()['x-total-count']).toBeUndefined();
+        const text = await response.text();
+        expect(text).toContain(LIST_REFUSED_CODE);
+        expect(text).not.toContain(CV_NAME);
+        bodies.add(text.replace(/"requestId":"[^"]*"/, ''));
+      }
+      expect(bodies.size).toBe(1);
     });
 
     test('REST list works for the owner and for a token with a write scope', async ({
@@ -135,38 +155,79 @@ test.describe(
       }
     });
 
-    test('read by id is unchanged for every actor', async ({ request }) => {
-      for (const token of [null, readerToken, readOnlyToken]) {
-        const response = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
-          headers: token === null ? {} : bearer(token),
-        });
-        expect(response.status()).toBe(HTTP.OK);
-        expect(await response.text()).toContain(CV_NAME);
+    test('read by id is refused to actors with no read, with one answer', async ({ request }) => {
+      const answers = new Set<string>();
+      for (const token of [null, readerToken]) {
+        for (const id of [documentId, UNKNOWN_DOCUMENT_ID]) {
+          const response = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, id)), {
+            headers: token === null ? {} : bearer(token),
+          });
+          expect(response.status()).toBe(HTTP.FORBIDDEN);
+          const text = await response.text();
+          expect(text).toContain(FORBIDDEN_CODE);
+          expect(text).not.toContain(CV_NAME);
+          answers.add(
+            `${token === null ? 'anonymous' : 'reader'} ${text.replace(/"requestId":"[^"]*"/, '')}`,
+          );
+        }
       }
+      expect(answers.size).toBe(2);
     });
 
-    test('GraphQL hides pageCvAList like a typo and keeps pageCvA(documentId:)', async ({
-      request,
-    }) => {
-      for (const token of [null, readerToken, readOnlyToken]) {
+    test('read by id is served to a read-only token', async ({ request }) => {
+      const response = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
+        headers: bearer(readOnlyToken),
+      });
+      expect(response.status()).toBe(HTTP.OK);
+      expect(await response.text()).toContain(CV_NAME);
+    });
+
+    test('GraphQL gives actors with no read no pageCvA field, like a typo', async ({ request }) => {
+      for (const token of [null, readerToken]) {
         const typo = await graphql(request, token, TYPO_QUERY);
         expect(typo.body.errors?.length).toBeGreaterThan(0);
-        for (const query of [CV_LIST_QUERY, CV_ALIAS_QUERY, CV_FRAGMENT_QUERY]) {
+        const queries = [
+          CV_LIST_QUERY,
+          CV_ALIAS_QUERY,
+          CV_FRAGMENT_QUERY,
+          `{ pageCvA(documentId: "${documentId}") { documentId } }`,
+        ];
+        for (const query of queries) {
           const hidden = await graphql(request, token, query);
           expect(hidden.status).toBe(typo.status);
           expect(hidden.body.data ?? null).toBeNull();
-          expect(
-            hidden.body.errors?.map((error) => error.message.replace(/pageCvAList/, '<f>')),
-          ).toEqual(typo.body.errors?.map((error) => error.message.replace(/pageCvAListt/, '<f>')));
+          expect(JSON.stringify(hidden.body)).not.toContain(CV_NAME);
+          expect(hidden.body.errors?.length).toBeGreaterThan(0);
+          for (const error of hidden.body.errors ?? []) {
+            expect(error.message).toMatch(/Cannot query field/);
+          }
         }
-        const byId = await graphql(
-          request,
-          token,
-          `{ pageCvA(documentId: "${documentId}") { documentId } }`,
-        );
-        expect(byId.body.errors).toBeUndefined();
-        expect(byId.body.data?.['pageCvA']).not.toBeNull();
       }
+    });
+
+    test('GraphQL hides pageCvAList from a read-only token and keeps pageCvA(documentId:)', async ({
+      request,
+    }) => {
+      const typo = await graphql(request, readOnlyToken, TYPO_QUERY);
+      expect(typo.body.errors?.length).toBeGreaterThan(0);
+      for (const query of [CV_LIST_QUERY, CV_ALIAS_QUERY, CV_FRAGMENT_QUERY]) {
+        const hidden = await graphql(request, readOnlyToken, query);
+        expect(hidden.status).toBe(typo.status);
+        expect(hidden.body.data ?? null).toBeNull();
+        expect(
+          hidden.body.errors?.map((error) => error.message.replace(/pageCvAList/, '<f>')),
+        ).toEqual(typo.body.errors?.map((error) => error.message.replace(/pageCvAListt/, '<f>')));
+      }
+      const byId = await graphql(
+        request,
+        readOnlyToken,
+        `{ pageCvA(documentId: "${documentId}") { documentId } }`,
+      );
+      expect(byId.body.errors).toBeUndefined();
+      expect(byId.body.data?.['pageCvA']).not.toBeNull();
+    });
+
+    test('GraphQL lists for the owner and for a token with a write scope', async ({ request }) => {
       for (const token of [ownerToken, writeToken]) {
         const listed = await graphql(request, token, CV_LIST_QUERY);
         expect(listed.body.errors).toBeUndefined();
