@@ -54,7 +54,7 @@ Tests: 15 files (not listed).
 | `index.ts` | Public exports for documents, graphql and media |
 | `adapters/ComponentTableSync.adapter.ts` | `syncChildren`: insert, update and delete component rows of a tree (`restore` mode keeps unknown uids on discard) |
 | `adapters/ContentDatabase.adapter.ts` | Content DB connection and migration constants (lock key, file names) |
-| `adapters/ContentFolder.adapter.ts` | `FsContentFolder`: reads the schema folder, snapshot and last migration sequence; writes one save all or nothing (type folder by a non-recursive `mkdir`, migration with the exclusive flag, every replaced file kept for the rollback); each path checked to lie inside its folder |
+| `adapters/ContentFolder.adapter.ts` | `FsContentFolder`: reads the schema folder, snapshot and last migration sequence; writes one save all or nothing (type folder by a non-recursive `mkdir`, migration with the exclusive flag, every replaced file kept for the rollback); each path checked to lie inside its folder, and none of them or their folders a symbolic link |
 | `adapters/KyselyContent.repository.ts` | `KyselyContentRepository`: insert, replace and load document trees |
 | `adapters/KyselyContentTransactionRunner.adapter.ts` | `KyselyContentTransactionRunner`, `contentTrxOf`: content transactions with after-commit callbacks |
 | `adapters/MigrationFiles.adapter.ts` | Load definitions from `<slug>/schema.json` folders (`schemaFilePath`), list and write migration files, snapshot (old snapshots get `component = name`), checksums |

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import {
@@ -72,6 +72,7 @@ export class FsContentFolder implements ContentFolder {
   async write(change: ContentFolderChange): Promise<string[]> {
     const typeDir = this.typeDirOf(change.slug);
     const targets = this.targetsOf(change, typeDir);
+    await this.refuseSymbolicLinks(change, typeDir, targets);
     const undos: Undo[] = [];
     try {
       await this.prepareTypeFolder(change.mode, typeDir, undos);
@@ -118,6 +119,31 @@ export class FsContentFolder implements ContentFolder {
         return { path, text: file.text };
       }),
     };
+  }
+
+  /**
+   * Refuses the save when a folder or file it would write, or a folder of
+   * `content/` above it, is a symbolic link (`lstat`: no link is followed).
+   */
+  private async refuseSymbolicLinks(
+    change: ContentFolderChange,
+    typeDir: string,
+    targets: ReturnType<FsContentFolder['targetsOf']>,
+  ): Promise<void> {
+    const paths = [this.schemasDir, this.migrationsDir, typeDir, targets.schema];
+    if (change.migration !== null) paths.push(targets.migration, targets.snapshot);
+    for (const { path } of targets.derived) {
+      paths.push(path);
+      if (dirname(path) !== this.contentDir) paths.push(dirname(path));
+    }
+    for (const path of paths) {
+      try {
+        if ((await lstat(path)).isSymbolicLink()) throw new ContentFolderError();
+      } catch (error) {
+        if (error instanceof ContentFolderError) throw error;
+        if (!hasCode(error, FILE_MISSING_CODE)) throw new ContentFolderError();
+      }
+    }
   }
 
   /** `create`: a non-recursive `mkdir` that fails when the folder exists, so two writers cannot both win. */

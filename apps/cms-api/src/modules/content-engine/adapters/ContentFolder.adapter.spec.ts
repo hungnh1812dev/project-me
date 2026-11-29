@@ -1,4 +1,13 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -208,5 +217,41 @@ describe('FsContentFolder', () => {
       }),
     ).rejects.toBeInstanceOf(ContentFolderError);
     expect(await listing(root)).toEqual(before);
+  });
+
+  describe('symbolic links', () => {
+    let outside: string;
+
+    beforeEach(async () => {
+      outside = join(root, 'outside');
+      await mkdir(outside);
+    });
+
+    it('refuses a symlinked type folder', async () => {
+      const change = await changeFor(definitionOf('post', ['title', 'note']), 'update');
+      await rename(join(contentDir, 'schemas', 'post'), join(root, 'moved'));
+      await symlink(outside, join(contentDir, 'schemas', 'post'));
+      await expect(folder.write(change)).rejects.toBeInstanceOf(ContentFolderError);
+      expect(await readdir(outside)).toEqual([]);
+    });
+
+    it('refuses a symlinked derived file', async () => {
+      await writeFile(join(outside, 'target.txt'), 'keep');
+      await symlink(join(outside, 'target.txt'), join(contentDir, 'schema.graphql'));
+      const change = await changeFor(definitionOf('page-cv-b'), 'create', [
+        { fileName: 'schema.graphql', text: 'x\n' },
+      ]);
+      await expect(folder.write(change)).rejects.toBeInstanceOf(ContentFolderError);
+      expect(await readdir(outside)).toEqual(['target.txt']);
+      expect(await readFile(join(outside, 'target.txt'), 'utf8')).toBe('keep');
+    });
+
+    it('refuses a symlinked migrations folder', async () => {
+      const change = await changeFor(definitionOf('page-cv-b'), 'create');
+      await rename(join(contentDir, 'migrations'), join(root, 'moved'));
+      await symlink(outside, join(contentDir, 'migrations'));
+      await expect(folder.write(change)).rejects.toBeInstanceOf(ContentFolderError);
+      expect(await readdir(outside)).toEqual([]);
+    });
   });
 });
