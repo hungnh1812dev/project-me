@@ -5,12 +5,12 @@ import {
   deleteRoleAndRetireAccounts,
   inviteAccount,
 } from '../src/Accounts.fixture';
-import { API_PATHS } from '../src/Api.endpoints';
+import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
-import { PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { toast } from '../src/Locators.fixture';
-import { ownerApiToken, signInAs } from '../src/Session.fixture';
+import { bearer, ownerApiToken, signInAs, withHumanCheck } from '../src/Session.fixture';
 
 const copy = ADMIN_COPY.content;
 const bulk = copy.bulk;
@@ -310,6 +310,19 @@ test.describe.serial(
       await expect(reader.getByRole('button', { name: bulk.import, exact: true })).toHaveCount(0);
       await expect(reader.getByRole('link', { name: collection.newDocument })).toHaveCount(0);
       await expect(reader.getByRole('checkbox')).toHaveCount(0);
+    });
+
+    test('a bulk import through the API by that account is refused', async ({ request }) => {
+      const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+        data: withHumanCheck({ email: ACCOUNT.email, password: ACCOUNT.password }),
+      });
+      expect(login.status()).toBe(HTTP.OK);
+      const { accessToken } = (await login.json()) as { accessToken: string };
+      const refused = await request.post(apiUrl(`${BULK_PATH}/create`), {
+        headers: bearer(accessToken),
+        data: { items: [{ values: { name: `Refused-${RUN_ID}` } }] },
+      });
+      expect(refused.status()).toBe(HTTP.FORBIDDEN);
     });
   },
 );
