@@ -5,6 +5,7 @@ import {
   MAX_COMPONENT_DEPTH,
   MAX_IDENTIFIER_BYTES,
   PARSE_SAFE_NESTING_LIMIT,
+  RESERVED_CONTENT_TYPE_SLUGS,
   SLUG_PATTERN,
   SQL_IDENTIFIER_PATTERN,
   SQL_RESERVED_WORDS,
@@ -73,6 +74,14 @@ function checkSlug(slug: string, errors: DefinitionValidationError[]): void {
       path,
       rule: DEFINITION_RULES.IDENTIFIER_INVALID,
       message: `Slug "${slug}" must be lowercase kebab-case: a letter first, then letters, digits and single hyphens (e.g. "cv-page").`,
+    });
+    return;
+  }
+  if (RESERVED_CONTENT_TYPE_SLUGS.has(slug)) {
+    errors.push({
+      path,
+      rule: DEFINITION_RULES.SCHEMA_INVALID,
+      message: `Slug "${slug}" is reserved for a route. Choose another slug.`,
     });
     return;
   }

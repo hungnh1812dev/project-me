@@ -550,6 +550,32 @@ describe('validateDefinition', () => {
     });
   });
 
+  describe('reserved slug (SB-16)', () => {
+    const fields = [{ name: 'a', type: 'string' }];
+
+    it('refuses schema-save as schema.invalid on the slug', () => {
+      expect(errorsOf(definition(fields, 'schema-save'))).toEqual([
+        expect.objectContaining({ path: ['slug'], rule: DEFINITION_RULES.SCHEMA_INVALID }),
+      ]);
+    });
+
+    it('refuses it in validateDefinitions and validateCandidateDefinition', () => {
+      expect(validateDefinitions([definition(fields, 'schema-save')])).toMatchObject({
+        ok: false,
+        errors: [{ path: [0, 'slug'], rule: DEFINITION_RULES.SCHEMA_INVALID }],
+      });
+      expect(validateCandidateDefinition(definition(fields, 'schema-save'), [])).toEqual([
+        expect.objectContaining({ path: ['slug'], rule: DEFINITION_RULES.SCHEMA_INVALID }),
+      ]);
+    });
+
+    it('accepts schema-saves and a slug that only starts or ends with the reserved one', () => {
+      for (const slug of ['schema-saves', 'schema-save-b', 'my-schema-save']) {
+        expect(validateDefinition(definition(fields, slug)).ok).toBe(true);
+      }
+    });
+  });
+
   describe('reserved names (identifier.reserved)', () => {
     it.each([
       'id',
