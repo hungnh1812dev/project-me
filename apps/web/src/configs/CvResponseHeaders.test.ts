@@ -1,4 +1,4 @@
-import { CV_RESPONSE_HEADERS } from './SecurityHeaders.constants';
+import { CV_RESPONSE_HEADERS, CV_ROBOTS_HEADER } from './SecurityHeaders.constants';
 
 type HeaderEntry = { source: string; headers: { key: string; value: string }[] };
 
@@ -28,5 +28,16 @@ describe('CV response headers (PS-5)', () => {
 
   it('keeps the CV headers off the public pages', async () => {
     expect(await headersOf('/')).not.toContainEqual(CV_RESPONSE_HEADERS[0]);
+  });
+
+  it.each([
+    '/api/v1/cv/3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34',
+    '/api/v1/cv/b/3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34',
+  ])('sends no-index on the BFF answer %s', async (pathname) => {
+    expect(await headersOf(pathname)).toContainEqual(CV_ROBOTS_HEADER);
+  });
+
+  it.each(['/api/v1/health', '/api/v1/session'])('keeps no-index off %s', async (pathname) => {
+    expect(await headersOf(pathname)).not.toContainEqual(CV_ROBOTS_HEADER);
   });
 });
