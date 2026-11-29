@@ -10,6 +10,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - agents: independent bug fixes. `request-validator` adds route `fix` for a tier 1 verifiable bug (no feature needed); `manager` runs it in `.agent-state/fixes/FX<n>/` with one builder, no qc, then the commit gate and a line in `archive/fixes.md`.
 
+### Bug fixes
+
+- cms-admin: `SchemaJson.rules.test.ts` expects `page-cv-b.json` in the repository schema list.
+
 ## 0.6.0 (2026-11-29)
 
 Repo 0.6.0; cms-api 0.6.0, cms-admin 0.5.0, web 0.5.0, e2e 0.2.0: both CV pages (`page-cv-a`, and the new `page-cv-b`) show every value only to the signed-in owner, a link-only content type option, the affected-e2e selector (`pnpm e2e:affected`), and the editor account on the dev and smoke stacks.
