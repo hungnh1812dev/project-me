@@ -40,15 +40,17 @@ A helper used by two or more specs goes here; one spec's helper stays in the spe
 <!-- prettier-ignore-start -->
 
 ```
-src/ (17 files)
+src/ (19 files)
 ```
 
-Tests: 2 files (not listed).
+Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
 | `AccessPages.fixture.ts` | Locators and steps for the accounts and role-permission pages |
 | `Accounts.fixture.ts` | `inviteAccount`: invite an account through the UI |
+| `AffectedSpecs.constants.ts` | The affected-specs selector's ordered config rule table (AE-7), import edge kinds, summary line cap, public-constants and GraphQL module paths, default base branch (exports `ConfigScope`, `ConfigRule`, `CONFIG_RULES`, `IMPORT_RELATIONS` +4) |
+| `AffectedSpecs.rules.ts` | Pure selector rules: first-match config rule lookup, spec tag, module roots and flow `modules:` parsers, graph import edges as importers by imported file (exports `ConfigRuleMatch`, `ModuleRoot`, `GraphNode`, `GraphLink` +6) |
 | `Api.endpoints.ts` | `API_PATHS`, `apiUrl`: API paths the specs call directly |
 | `Apps.contract.ts` | Re-exports the apps' routes, copy, error codes and limits for the tests, and the web mock text (page-cv-a, module-status, sign-in, header) |
 | `CspWatch.fixture.ts` | `watchCsp`, `expectNoViolation`: fail on CSP console violations |
