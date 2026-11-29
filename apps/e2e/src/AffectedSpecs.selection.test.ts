@@ -198,4 +198,15 @@ await describe('affected specs: selection', () => {
     assert.match(lines.at(-2) ?? '', /^\+\d+ more$/);
     assert.equal(files.length, 30);
   });
+
+  void it('criterion 9: the summary names base, F0, one line per round, scope and spec count', () => {
+    const file = 'apps/cms-api/src/modules/backups/Backups.service.ts';
+    const selection = select([file], [[file, 'apps/cms-api/src/modules/backups/Other.ts']]);
+    const lines = formatSummary(selection).split('\n');
+    assert.equal(lines[0], 'base abc');
+    assert.equal(lines[1], 'F0: 1 files');
+    assert.match(lines[2] ?? '', /^F1: \d+ files, \d+ specs$/);
+    assert.ok(lines.some((line) => line.startsWith('scope: ')));
+    assert.match(lines.at(-1) ?? '', /^specs \d+ of 6$/);
+  });
 });

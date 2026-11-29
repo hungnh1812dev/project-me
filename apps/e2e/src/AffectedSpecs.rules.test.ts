@@ -140,4 +140,12 @@ await describe('affected specs: walk', () => {
       [],
     );
   });
+
+  void it('has no depth cap: a chain of 12 files is walked to its end', () => {
+    const chain = Array.from({ length: 13 }, (_, index) => `f${index}`);
+    const pairs = chain.slice(1).map((file, index): [string, string] => [chain[index] ?? '', file]);
+    const rounds = walkImporters(['f0'], edgesOf(pairs), () => false);
+    assert.equal(rounds.length, 12);
+    assert.deepEqual(rounds.at(-1), ['f12']);
+  });
 });
