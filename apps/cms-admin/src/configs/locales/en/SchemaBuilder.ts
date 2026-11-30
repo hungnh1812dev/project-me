@@ -10,6 +10,7 @@ export const SCHEMA_BUILDER_COPY = {
     hint: 'Begin with an empty definition, or import an existing schema file to change it.',
     newType: 'New content type',
     importJson: 'Import JSON',
+    openSchema: 'Open schema',
   },
   restartDialog: {
     title: 'Start again?',
@@ -159,6 +160,18 @@ export const SCHEMA_BUILDER_COPY = {
     json: 'JSON',
     media: 'Media',
     component: 'Component',
+  },
+  openSchema: {
+    title: 'Open a schema',
+    description:
+      'Pick a content type saved in the schema folder to change it. Its slug stays fixed.',
+    listLabel: 'Content types in the schema folder',
+    loading: 'Reading the schema folder',
+    loadingFile: (name: string) => `Opening ${name}`,
+    empty: 'No content types in the schema folder',
+    unavailable: 'Schema folder unavailable',
+    retry: 'Try again',
+    cancel: 'Cancel',
   },
   import: {
     title: 'Import a schema file',

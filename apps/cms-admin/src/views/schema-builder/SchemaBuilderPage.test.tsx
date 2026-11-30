@@ -447,6 +447,63 @@ describe('SchemaBuilderPage', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    describe('open schema', () => {
+      const { SCHEMA_FILES, SCHEMA_FILE } = API_ENDPOINTS.CONTENT_TYPES;
+      const openable: Record<string, FakeHandler> = {
+        ...savedOk,
+        [`GET ${SCHEMA_FILES}`]: () => ({
+          status: 200,
+          data: { schemas: [{ slug: 'cv-page', displayName: 'CV page' }] },
+        }),
+        [`GET ${SCHEMA_FILE('cv-page')}`]: () => ({
+          status: 200,
+          data: {
+            slug: 'cv-page',
+            json: '{"slug":"cv-page","displayName":"CV page","x-extra":{"a":1},"fields":[]}',
+          },
+        }),
+      };
+      const openCvPage = async () => {
+        await userEvent.click(await screen.findByRole('button', { name: copy.start.openSchema }));
+        await userEvent.click(await screen.findByRole('button', { name: /CV page/ }));
+        await screen.findByLabelText(new RegExp(copy.typeKeys.slug));
+      };
+
+      it('shows no action while the switch is off or the status failed', async () => {
+        await open(TEST_USER);
+        await screen.findByRole('button', { name: copy.start.newType });
+        expect(screen.queryByRole('button', { name: copy.start.openSchema })).toBeNull();
+      });
+
+      it('shows no action when the status call failed', async () => {
+        await open(TEST_USER, undefined, { [`GET ${SAVE}`]: () => ({ status: 500, data: {} }) });
+        await screen.findByRole('button', { name: copy.start.newType });
+        expect(screen.queryByRole('button', { name: copy.start.openSchema })).toBeNull();
+      });
+
+      it('opens a type with its slug read only, in update mode, saying replaced', async () => {
+        const { api } = await open(TEST_USER, undefined, openable);
+        await openCvPage();
+        expect(slugInput()).toHaveValue('cv-page');
+        expect(slugInput()).toHaveAttribute('readonly');
+        await saveAgain(copy.export.save.dialog.update('cv-page'));
+        await vi.waitFor(() => expect(api.callsTo(`POST ${SAVE}`)).toHaveLength(1));
+        const body = saveBody(api, 0) as { mode: string; definition: Record<string, unknown> };
+        expect(body.mode).toBe('update');
+        expect(body.definition['x-extra']).toEqual({ a: 1 });
+      });
+
+      it('asks to start again first over unsaved work', async () => {
+        await open(TEST_USER, undefined, openable);
+        await startNew();
+        await userEvent.type(slugInput(), 'x');
+        await userEvent.click(screen.getByRole('button', { name: copy.start.openSchema }));
+        expect(await screen.findByRole('dialog', { name: copy.restartDialog.title })).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: copy.restartDialog.confirm }));
+        expect(await screen.findByRole('dialog', { name: copy.openSchema.title })).toBeVisible();
+      });
+    });
+
     it('shows the errors of a refused save in the list and on the canvas, keeps the work and the guard, until the tree changes', async () => {
       await open(TEST_USER, undefined, {
         ...saveOn,

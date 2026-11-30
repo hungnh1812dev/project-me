@@ -38,10 +38,10 @@ A new field type: one entry in `FIELD_TYPES` plus one copy label (`fieldTypes`).
 <!-- prettier-ignore-start -->
 
 ```
-schema-builder/ (16 files)
+schema-builder/ (17 files)
 ```
 
-Tests: 12 files (not listed).
+Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
@@ -50,10 +50,11 @@ Tests: 12 files (not listed).
 | `FieldPropertiesDialog.tsx` | The selected field's properties in a popup (Done, Esc and overlay close it; each change applies at once): name, display name, type, Number or Date type select, enum options editor, Default value control (the document editor's `FieldValueInput`; selects for yes / no and enum), required, sensitive, width or component, repeatable and (on a repeatable component) the item title and subtitle selects, with the errors of each key and the reason a type change is refused (exports `FieldPropertiesDialog`) |
 | `FieldRow.tsx` | One canvas row: name, type, markers, error marker, and the Edit (properties), move up, move down, move to, duplicate and delete controls and the drag handle it is given (exports `MoveTarget`, `FieldRow`) |
 | `FieldTypes.registry.ts` | Field types, the Text input, Number and Datetime picker groups with their variants, and the palette order (exports `FIELD_TYPES`, `FIELD_TYPE_GROUPS`, `paletteItems`, `variantOf`, `findVariant`, `FieldTypeName`, `COMPONENT_FIELD_TYPE`, `findFieldType`, `titleFieldCandidates`) |
-| `ImportSchemaDialog.tsx` | Pick a `.json` file or paste text (in a `CodeTextarea`), refuse with one message or hand the parsed tree to the page (exports `ImportSchemaDialog`) |
+| `ImportSchemaDialog.tsx` | Pick a `.json` file or paste text (in a `CodeTextarea`), refuse with one message or hand the parsed tree to the page (exports `ImportSchemaDialog`, `useImportRefusalMessage`) |
 | `ItemTitleSelects.tsx` | The "Item title field" and "Item subtitle field" selects of a repeatable component (None plus the direct text-like children from `titleFieldCandidates`; subtitle disabled until a title is set and without the title child; a stale reference stays as the current value; each change applies at once) (exports `ItemTitleSelects`) |
+| `OpenSchemaDialog.tsx` | Lists the schema folder's types (display name and slug, order received; loading, empty, unavailable with retry), loads the chosen file and refuses it with the import message or hands the parsed tree to the page (exports `OpenSchemaDialog`) |
 | `SaveSchemaDialog.tsx` | Confirmation before a save: names `content/schemas/<slug>/schema.json`, whether it is created or replaced and that a migration is generated; Cancel left, Save files right, both held while the call runs, Esc closed only when idle (exports `SaveSchemaDialog`) |
-| `SchemaBuilderPage.tsx` | `/schema-builder` page: owner gate, start and import, the work origin and its mode, restart confirm, leave guard, live check (exports `SchemaBuilderPage`) |
+| `SchemaBuilderPage.tsx` | `/schema-builder` page: owner gate, start (Open schema when saving is on, Import, New), the work origin and its mode, restart confirm, leave guard, live check (exports `SchemaBuilderPage`) |
 | `SchemaCanvas.tsx` | The field tree as rows and component boxes with per-list Add field, move, duplicate, delete with confirm, focus kept on a moved row, and each list as a sortable drop zone (exports `SchemaCanvas`) |
 | `SchemaDragContext.tsx` | The one `@dnd-kit` context around canvas and palette: pointer and keyboard sensors (the keyboard one listens from pick-up, so keys pressed at once are not lost), the lists a dragged item may enter (`moveTargetsOf`, depth rule), drop to add or move (a move selects nothing), the arrow-key step getter (first onto the announced place, then to the nearest zone, out of an empty box), screen-reader announcements (exports `SchemaDragContext`, `allowedOwnersOf`, `placeOf`, `listDropId`, `useIsListOffered`, `builderKeyboardCoordinates`) |
 | `SchemaJson.rules.ts` | Import and export of the schema JSON: parse text into an editor tree or refuse with one reason, serialize in content-schema.md key order, map validator error paths to fields (exports `ImportRefusal`, `ImportResult`, `parseSchemaJson`, `SerializedSchema` +5) |

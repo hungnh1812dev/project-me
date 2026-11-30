@@ -18,6 +18,7 @@ import { FieldPalette } from './FieldPalette';
 import { FieldPropertiesDialog } from './FieldPropertiesDialog';
 import type { FieldTypeName } from './FieldTypes.registry';
 import { ImportSchemaDialog } from './ImportSchemaDialog';
+import { OpenSchemaDialog } from './OpenSchemaDialog';
 import { SchemaCanvas } from './SchemaCanvas';
 import { SchemaDragContext } from './SchemaDragContext';
 import { fieldIdOfErrorPath, serializeSchemaTree, type LocatedError } from './SchemaJson.rules';
@@ -32,7 +33,7 @@ import {
 import { TypeKeysForm } from './TypeKeysForm';
 import { ValidationPanel } from './ValidationPanel';
 
-type StartKind = 'new' | 'import';
+type StartKind = 'new' | 'import' | 'open';
 
 type WorkOrigin = 'new' | 'imported' | 'opened';
 
@@ -47,6 +48,7 @@ export function SchemaBuilderPage() {
   const [workId, setWorkId] = useState(0);
   const [pendingStart, setPendingStart] = useState<StartKind | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isOpenSchemaOpen, setIsOpenSchemaOpen] = useState(false);
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [seenAddedId, setSeenAddedId] = useState<string | null>(null);
   const { rememberOpener, restoreFocus } = useRestoreFocus();
@@ -89,14 +91,17 @@ export function SchemaBuilderPage() {
     setSelectedFieldId(null);
     setWorkId((id) => id + 1);
   };
-  const loadImport = (imported: ImportedTree) => {
-    dispatch({ type: 'load', tree: imported });
-    setWorkOrigin('imported');
+  const loadTree = (loaded: ImportedTree, origin: WorkOrigin) => {
+    dispatch({ type: 'load', tree: loaded });
+    setWorkOrigin(origin);
     setIsStarted(true);
     setIsImportOpen(false);
+    setIsOpenSchemaOpen(false);
     setSelectedFieldId(null);
     setWorkId((id) => id + 1);
   };
+  const showStartDialog = (kind: Exclude<StartKind, 'new'>) =>
+    kind === 'import' ? setIsImportOpen(true) : setIsOpenSchemaOpen(true);
   const begin = (kind: StartKind) => {
     rememberOpener(document.activeElement);
     if (hasUnsavedWork) {
@@ -104,13 +109,13 @@ export function SchemaBuilderPage() {
       return;
     }
     if (kind === 'new') startNew();
-    else setIsImportOpen(true);
+    else showStartDialog(kind);
   };
   const confirmRestart = () => {
     const kind = pendingStart;
     setPendingStart(null);
     if (kind === 'new') startNew();
-    if (kind === 'import') setIsImportOpen(true);
+    else if (kind !== null) showStartDialog(kind);
   };
 
   const currentErrors = useMemo<LocatedError[]>(
@@ -153,6 +158,11 @@ export function SchemaBuilderPage() {
 
   const startActions = (
     <div className="flex flex-wrap gap-2">
+      {isSaveEnabled ? (
+        <Button type="button" onClick={() => begin('open')}>
+          {copy.start.openSchema}
+        </Button>
+      ) : null}
       <Button type="button" onClick={() => begin('import')}>
         {copy.start.importJson}
       </Button>
@@ -277,8 +287,15 @@ export function SchemaBuilderPage() {
       )}
       {isImportOpen ? (
         <ImportSchemaDialog
-          onLoad={loadImport}
+          onLoad={(loaded) => loadTree(loaded, 'imported')}
           onClose={() => setIsImportOpen(false)}
+          onCloseAutoFocus={restoreFocus}
+        />
+      ) : null}
+      {isOpenSchemaOpen ? (
+        <OpenSchemaDialog
+          onLoad={(loaded) => loadTree(loaded, 'opened')}
+          onClose={() => setIsOpenSchemaOpen(false)}
           onCloseAutoFocus={restoreFocus}
         />
       ) : null}
