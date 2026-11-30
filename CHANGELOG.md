@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - cms-admin: the schema builder error text for a schema folder that cannot be read now reads "The schema folder could not be read. Check the schema files and try again." (request 2026-11-30).
 - docs: open an existing schema in the schema builder (request 2026-11-30): with the save switch on, the page gets "Open schema", which lists and loads a type from the schema folder through the new owner-only read routes `GET /api/v1/content-types/schema-save/files` and `/files/:slug`; an opened type keeps its slug and is saved over its own file in `update` mode, as is a new type after its first save (SB-20, SB-21; SB-2, SB-3, SB-8, SB-13, SB-17 and D24 amended; Q-SBO1..Q-SBO4 answered as recommended).
+- docs: new decision D28 (untrusted input): cms-api is the one trust boundary for every form field of cms-admin and web; every input is capped, U+0000 and lone surrogates are refused, each sink (SQL, HTML, links, email, logs) keeps its guard, refusals never answer `500` or echo the value; new input inventory and probe set; global rules "Untrusted input (D28)", acceptance criterion 32, canonical values "Input caps".
 
 ### Bug fixes
 
