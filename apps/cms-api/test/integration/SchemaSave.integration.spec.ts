@@ -323,6 +323,11 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       expect(res.body).toMatchObject({ errorCode: 'SCHEMA_FILE_NOT_FOUND' });
     });
 
+    it('answers 400 for a slug longer than the file-system name limit', async () => {
+      const res = await getFiles(appOn, ownerToken, 'a'.repeat(300));
+      expect(res.status).toBe(400);
+    });
+
     it.each(['Bad_Name', '..%2F..', '..%2F..%2Fpackage', '%2e%2e', 'a%2Fb'])(
       'never reads a file outside the folder for the slug %s',
       async (slug) => {

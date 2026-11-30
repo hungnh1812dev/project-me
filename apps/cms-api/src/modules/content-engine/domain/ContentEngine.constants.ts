@@ -19,6 +19,9 @@ export const MIGRATION_SEQUENCE_DIGITS = 4;
 
 export const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
+/** Longest slug a route accepts; keeps the folder name under the file-system name limit. */
+export const SLUG_MAX_LENGTH = 100;
+
 /** Slugs no content type may take: each names a route under `/content-types` (SB-16). */
 export const RESERVED_CONTENT_TYPE_SLUGS: ReadonlySet<string> = new Set(['schema-save']);
 

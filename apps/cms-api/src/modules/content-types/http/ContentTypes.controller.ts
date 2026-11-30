@@ -22,7 +22,12 @@ import {
 import { Throttle } from '../../../common/guards/Throttle.guard';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import { requireOwnerActor } from '../../access';
-import { SLUG_PATTERN, type SchemaFileEntry, type SchemaFileText } from '../../content-engine';
+import {
+  SLUG_MAX_LENGTH,
+  SLUG_PATTERN,
+  type SchemaFileEntry,
+  type SchemaFileText,
+} from '../../content-engine';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../identity';
 import { ContentTypesService } from '../application/ContentTypes.service';
 import {
@@ -77,7 +82,7 @@ export const CONTENT_TYPES_RATE_LIMIT_POLICIES = {
   ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
 
-const schemaFileSlugSchema = z.string().regex(SLUG_PATTERN);
+const schemaFileSlugSchema = z.string().max(SLUG_MAX_LENGTH).regex(SLUG_PATTERN);
 
 /** `POST /content-types/validate`. Strict: unknown keys are rejected. */
 const validateDefinitionSchema = z.strictObject({

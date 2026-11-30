@@ -27,6 +27,7 @@ export {
   RICHTEXT_TEXT_COLORS,
   ROOT_SYSTEM_COLUMNS,
   SCALAR_FIELD_TYPES,
+  SLUG_MAX_LENGTH,
   SLUG_PATTERN,
 } from './domain/ContentEngine.constants';
 export { ContentEngineModule } from './ContentEngine.module';
