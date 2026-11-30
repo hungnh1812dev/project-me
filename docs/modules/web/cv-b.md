@@ -42,17 +42,19 @@ A new CV-B field: `content/schema.graphql`, then the types, the operation here a
 <!-- prettier-ignore-start -->
 
 ```
-cv-b/ (8 files)
+cv-b/ (10 files)
 ```
 
-Tests: 8 files (not listed).
+Tests: 9 files (not listed).
 
 | File | Description |
 |---|---|
-| `CvBHeader.tsx` | The CV header: photo (when `showAvatar` and the profile has one, alt = name), the `h1` name, headline and the plain-text contact line |
+| `CvBHeader.tsx` | The CV header band in a light or dark style (`HEADER_STYLES`): photo (when switched on and safe, alt = name), the `h1` name, the headline and the contact list, each value after its icon |
+| `CvBIcon.tsx` | The 17 decorative outline icons (`aria-hidden`, no text); the only file here with an `svg` (exports `CvBIconName`, `CV_B_ICON_PATHS`, `CvBIcon`) |
 | `CvBSection.tsx` | Section frame (`h2`), technologies and link lines, the http(s) check, the Summary, Skills, Education and Languages sections |
+| `CvBToolbar.tsx` | The owner bar above the sheet: Photo, Dark header and Black and white switches (`aria-pressed`, labels from `cvCommonText`, a blank label or no photo leaves one out) and Print last as the one primary; `print:hidden` (exports `CvBHeaderStyle`, `CvBViewOptions`, `TOOLBAR_SWITCHES`, `CvBToolbar`) |
 | `FeaturedProjectSection.tsx` | The featured project: one tinted `article` with an `h3`, context line, summary, impact, technologies and links |
-| `PageCvB.client.tsx` | Client shell: reads the CV-B through the BFF, sets the title `name - headline`, shows the fallback states the print toolbar, and the header and sections in PS-9 order |
+| `PageCvB.client.tsx` | Client shell: reads the CV-B through the BFF, sets the title `name - headline`, shows the fallback states; `CvBDocument` holds the view options (not stored) and renders the toolbar and the white sheet (header, then the sections in PS-9 order) |
 | `PageCvB.data.ts` | Server only: the owner's token read of the CV-B and profile (sanitized) and the BFF answer `answerCvBRead` |
 | `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV-B and profile selections), its result types, `sanitizeCvBRichtext` and `skillLinesOf` |
 | `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels, inside a `data-wide-page` wrapper (widens the layout `main`) carrying the three self-hosted face variables (`next/font/google`) |

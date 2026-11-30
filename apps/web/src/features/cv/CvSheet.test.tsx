@@ -5,6 +5,7 @@ import {
   contactLinkTargetOf,
   CvPrintButton,
   ExternalLink,
+  hasProfilePhoto,
   hasText,
   ProfilePhoto,
   Richtext,
@@ -21,6 +22,17 @@ describe('ExternalLink', () => {
     );
   });
 
+  it('takes the class it is given in place of the CV-A one', () => {
+    render(
+      <ExternalLink href="https://example.com" className="cv-b-link">
+        site
+      </ExternalLink>,
+    );
+    const link = screen.getByRole('link', { name: 'site' });
+    expect(link).toHaveClass('cv-b-link');
+    expect(link).not.toHaveClass('text-cv-ink');
+  });
+
   it('renders an unsafe target as text', () => {
     render(<ExternalLink href="javascript:alert(1)">site</ExternalLink>);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -32,6 +44,22 @@ describe('Richtext', () => {
   it('renders the html it is given', () => {
     render(<Richtext html="<p>Builds <strong>calm</strong> systems.</p>" />);
     expect(screen.getByText('calm')).toBeInTheDocument();
+  });
+
+  it('takes the class it is given in place of the CV-A one', () => {
+    const { container } = render(<Richtext html="<p>x</p>" className="cv-b-richtext" />);
+    expect(container.firstElementChild).toHaveClass('cv-b-richtext');
+    expect(container.firstElementChild).not.toHaveClass('leading-6');
+  });
+});
+
+describe('hasProfilePhoto', () => {
+  it('is true only for a safe photo URL', () => {
+    expect(hasProfilePhoto({ url: 'https://example.com/a.png', alt: null })).toBe(true);
+    expect(hasProfilePhoto({ url: 'javascript:alert(1)', alt: null })).toBe(false);
+    expect(hasProfilePhoto({ url: null, alt: null })).toBe(false);
+    expect(hasProfilePhoto(null)).toBe(false);
+    expect(hasProfilePhoto(undefined)).toBe(false);
   });
 });
 
@@ -97,6 +125,18 @@ describe('CvPrintButton', () => {
     expect(button).toHaveClass('print:hidden', 'absolute');
     await userEvent.click(button);
     expect(print).toHaveBeenCalledTimes(1);
+  });
+
+  it('is the secondary button by default and takes the variant and the icon it is given', () => {
+    const { rerender } = render(<CvPrintButton text={text} />);
+    expect(screen.getByRole('button', { name: 'Print CV' })).toHaveAttribute(
+      'data-variant',
+      'secondary',
+    );
+    rerender(<CvPrintButton text={text} variant="primary" icon={<svg data-testid="icon" />} />);
+    const button = screen.getByRole('button', { name: 'Print CV' });
+    expect(button).toHaveAttribute('data-variant', 'primary');
+    expect(button).toContainElement(screen.getByTestId('icon'));
   });
 
   it('renders nothing without text or with a blank label', () => {
