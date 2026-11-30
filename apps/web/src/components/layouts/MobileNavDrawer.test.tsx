@@ -135,6 +135,6 @@ describe('MobileNavDrawer', () => {
       .filter((el) => el.hasAttribute('aria-current'));
     expect(current).toHaveLength(1);
     expect(current[0]).toHaveTextContent('Notes');
-    expect(current[0]).toHaveClass('border-l-2');
+    expect(current[0]).toHaveClass('border-primary');
   });
 });

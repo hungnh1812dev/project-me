@@ -21,9 +21,10 @@ const ICON_BUTTON_CLASS =
   'text-foreground hover:bg-muted focus-visible:ring-ring inline-flex size-11 shrink-0 items-center justify-center rounded-item focus-visible:ring-2 focus-visible:outline-none';
 const PANEL_CLASS =
   'top-0 right-0 left-auto flex h-dvh max-h-none w-72 max-w-[calc(100%-3rem)] translate-x-0 translate-y-0 flex-col gap-0 rounded-none rounded-l-surface p-0 transition-transform duration-(--duration-base) ease-out starting:translate-x-full data-[state=open]:animate-none motion-reduce:transition-none';
-const ROW_CLASS = 'text-foreground flex min-h-11 items-center text-sm font-medium';
-/** The current page (PS-12): a start border as well as the weight, never colour alone. */
-const ACTIVE_ROW_CLASS = 'border-primary -ml-px border-l-2 pl-3 font-semibold';
+const ROW_CLASS = 'text-foreground flex min-h-11 items-center border-l-2 text-sm font-medium';
+/** The current page (PS-12): a start border as well as the weight, never colour alone; every row keeps the border space so the text stays aligned. */
+const ACTIVE_ROW_CLASS = 'border-primary font-semibold';
+const IDLE_ROW_CLASS = 'border-transparent';
 
 function MenuIcon({ isClose }: { isClose: boolean }) {
   return (
@@ -54,7 +55,7 @@ function DrawerEntry({
 }) {
   if (!isNavEntryShown(entry) || !entry.title) return null;
   const subEntries = (entry.subNavs ?? []).filter(isNavEntryShown);
-  const indentClass = isSub ? 'pl-4' : '';
+  const indentClass = isSub ? 'pl-7' : 'pl-3';
   const hasLink = entry.link !== null && isNavEntryShown({ ...entry, subNavs: null });
   const isActive = entry.link !== null && entry.link === activeLink;
   return (
@@ -63,12 +64,14 @@ function DrawerEntry({
         <NavLink
           title={entry.title}
           link={entry.link}
-          className={`${ROW_CLASS} ${isActive ? ACTIVE_ROW_CLASS : indentClass}`}
+          className={`${ROW_CLASS} ${indentClass} ${isActive ? ACTIVE_ROW_CLASS : IDLE_ROW_CLASS}`}
           isActive={isActive}
           onClick={onNavigate}
         />
       ) : (
-        <span className={`${ROW_CLASS} text-muted-foreground ${indentClass}`}>{entry.title}</span>
+        <span className={`${ROW_CLASS} text-muted-foreground ${indentClass} ${IDLE_ROW_CLASS}`}>
+          {entry.title}
+        </span>
       )}
       {subEntries.length > 0 ? (
         <ul className="flex flex-col">
