@@ -287,6 +287,8 @@ Health routes (SPEC ADM-12, reached in the cluster only): nginx answers `GET /he
 
 `public/robots.txt` disallows every crawler on the admin host (public-site PS-4); Vite copies it to the root of `dist/` and nginx serves it before the SPA fallback.
 
+The app icon set (D27) is `public/favicon.ico`, `public/icon.png` and `public/apple-touch-icon.png`, byte-identical copies of the `apps/web/public/` files (steps to make a new icon: `apps/web/README.md`). `index.html` links all three; `APP_ICON_PATHS` in `src/configs/App.routes.ts` names the same paths, and `App.routes.test.ts` checks the two agree. The app name link of the side menu and top bar shows `icon.png`.
+
 ## Scripts
 
 | Script      | What it does                                                                          |

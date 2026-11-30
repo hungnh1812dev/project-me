@@ -94,7 +94,7 @@ describe('ReviewerSessionsPage', () => {
     expect(await screen.findByText('Recruiter')).toBeInTheDocument();
     expect(screen.getByText('Hiring, Networking')).toBeInTheDocument();
     expect(screen.getByText(hostile)).toBeInTheDocument();
-    expect(document.querySelector('img')).toBeNull();
+    expect(screen.getByText(hostile).querySelector('img')).toBeNull();
     expect(screen.getByText(copy.status.active)).toBeInTheDocument();
     expect(screen.getByText(copy.status.ended)).toBeInTheDocument();
     expect(screen.getByText(copy.noNotes)).toBeInTheDocument();

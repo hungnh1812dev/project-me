@@ -1,4 +1,6 @@
 import { API_ENDPOINTS } from '@configs/Api.endpoints';
+import { APP_ICON_PATHS } from '@configs/App.routes';
+import { COMMON_TEXT } from '@configs/locales';
 import { EN_TEXT } from '@configs/locales/en';
 import { NAV_GROUP_OPEN_STORAGE_KEY } from '@configs/NavSections.constants';
 import type { Role } from '@features/access/Access.api';
@@ -332,6 +334,16 @@ describe('MobileMenu', () => {
         screen.getByRole('button', { name: EN_TEXT.session.accountMenu(TEST_USER.displayName) }),
       ).toBeInTheDocument();
     });
+  });
+
+  it('shows the app icon with an empty alt beside the app name', async () => {
+    await open();
+
+    const link = screen.getAllByRole('link', { name: COMMON_TEXT.app.name })[0] as HTMLElement;
+    const icon = link.querySelector('img') as HTMLImageElement;
+    expect(icon).toHaveAttribute('src', APP_ICON_PATHS.ICON);
+    expect(icon).toHaveAttribute('alt', '');
+    expect(link).toHaveTextContent(COMMON_TEXT.app.name);
   });
 
   it('shows the nav landmark and the Menu button together for an owner', async () => {
