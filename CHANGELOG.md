@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Bug fixes
 
+- e2e: the schema open-and-reopen spec restores its generated file through `restoreTrackedFiles` in `SmokeDatabase.client.ts` instead of importing `node:child_process`, and the XSS probe flag has no leading underscore, so root `pnpm lint` passes (FX3).
 - e2e: the CSP watch fixture no longer uses a leading-underscore window property, so `no-underscore-dangle` no longer flags it (FX2).
 
 ## 0.7.0 (2026-11-30)

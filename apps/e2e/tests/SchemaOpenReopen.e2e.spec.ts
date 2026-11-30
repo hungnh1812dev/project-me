@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
@@ -6,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
+import { restoreTrackedFiles } from '../src/SmokeDatabase.client';
 
 const copy = ADMIN_COPY.schemaBuilder;
 const SLUG = 'module-status';
@@ -63,10 +63,7 @@ test.describe(
         for (const name of readdirSync(MIGRATIONS)) {
           if (!migrationsBefore.has(name)) rmSync(new URL(name, MIGRATIONS));
         }
-        execFileSync('git', ['checkout', '--', ...GENERATED_TRACKED], {
-          cwd: MIGRATIONS,
-          stdio: 'ignore',
-        });
+        restoreTrackedFiles(GENERATED_TRACKED, MIGRATIONS);
       }
     });
   },

@@ -17,6 +17,11 @@ function assertSmokeStack(): void {
   }
 }
 
+/** Restore tracked files a test run regenerated; `cwd` is the folder the paths are relative to. */
+export function restoreTrackedFiles(files: string[], cwd: URL): void {
+  execFileSync('git', ['checkout', '--', ...files], { cwd, stdio: 'ignore' });
+}
+
 function runSql(statement: string): void {
   querySql(statement);
 }
