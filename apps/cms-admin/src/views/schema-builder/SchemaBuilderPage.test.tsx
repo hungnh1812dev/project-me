@@ -493,6 +493,26 @@ describe('SchemaBuilderPage', () => {
         expect(body.definition['x-extra']).toEqual({ a: 1 });
       });
 
+      it('keeps an unknown key in Copy JSON', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+        await open(TEST_USER, undefined, openable);
+        await openCvPage();
+        const copyButton = screen.getByRole('button', { name: copy.export.copy });
+        await vi.waitFor(() => expect(copyButton).toBeEnabled());
+        await userEvent.click(copyButton);
+        await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+        expect(JSON.parse(writeText.mock.calls[0][0] as string)['x-extra']).toEqual({ a: 1 });
+      });
+
+      it('counts the opened tree as unchanged: no leave prompt on New content type', async () => {
+        await open(TEST_USER, undefined, openable);
+        await openCvPage();
+        await userEvent.click(screen.getByRole('button', { name: copy.start.newType }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(slugInput()).not.toHaveAttribute('readonly');
+      });
+
       it('asks to start again first over unsaved work', async () => {
         await open(TEST_USER, undefined, openable);
         await startNew();
