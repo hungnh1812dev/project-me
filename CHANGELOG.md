@@ -14,6 +14,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- docs: the app icon (user 2026-11-30): D27 adds one icon set (`favicon.ico`, `icon.png`, `apple-touch-icon.png`) for web and cms-admin; the public-site spec adds PS-11, the web header bar icon from the CMS `header.appIcon` with the static icon as fallback, and PS-4 serves the new favicon set; the cms-admin spec adds ADM-13, its favicon and bar mark (Q-AI1..Q-AI7 answered by the user 2026-11-30).
+
 - docs: the schema-builder spec adds saving a built type into the schema folder behind the cms-api switch `SCHEMA_SAVE_ENABLED` (off by default, refused in production): SB-15..SB-19, D24 amended, answers Q-SBS1..Q-SBS7 (user 2026-11-29); the content-modeling spec adds CM-15, one folder per content type (`content/schemas/<slug>/schema.json`, the 9 flat files move); the content-modeling and public-site flows, the API contract, the schema builder values and the project structure and command references follow.
 
 ### Bug fixes

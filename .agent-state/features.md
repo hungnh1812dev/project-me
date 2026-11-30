@@ -53,6 +53,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 53 | cv-b | done (reopened 2026-11-29 for the AE-11 fixes QI-1..4 of affected-e2e; feature checks qc pass · security pass 2026-11-29; head 273a3f90) | features/cv-b/ | apps/cms-api, apps/web, scripts, docs, apps/e2e (qc) | Base: 877250948d69009365bcccae9f58d403c132538b | features/cv-b/SUMMARY.md |
 | 54 | affected-e2e | done 2026-11-29 (close commit 77679725) | features/affected-e2e/ | apps/e2e/src, root package.json, docs | Base: 5806fad206b0a6fc19f00ad62274073d87b79ea5 | features/affected-e2e/SUMMARY.md |
 | 55 | schema-save | done (opened 2026-11-29; plan from draft plan-schema-save, SPEC from spec-schema-save) | features/schema-save/ | apps/cms-api, apps/cms-admin, scripts/smoke, docs, CHANGELOG.md, apps/e2e (qc) | Base: bb3be0cc0cf526a2951d20a3cf26dfe04d509eed | features/schema-save/SUMMARY.md |
+| 56 | app-icon | in-progress (Base: 2e6053fec3bf3ef25a1dd0cbfd9bbb4aff52f0f4; plan from draft plan-app-icon, SPEC from spec-app-icon; D27) | features/app-icon/ | apps/web, apps/cms-admin, docs, CHANGELOG.md, apps/e2e (qc) | Base: 2e6053fec3bf3ef25a1dd0cbfd9bbb4aff52f0f4 | - |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
