@@ -23,6 +23,43 @@
   --spacing-cv-label: 10.5rem;
 }
 
+/* CV-B sheet tokens (/cv/<id>/b): the slate-and-navy look of the CV-B layout; every colour in views/cv-b is one of these. */
+@theme {
+  --color-cv-b-primary: #1e3a5f;
+  --color-cv-b-primary-hover: #162c49;
+  --color-cv-b-secondary: #2563eb;
+  --color-cv-b-secondary-tint: #eff6ff;
+  --color-cv-b-secondary-edge: #bfdbfe;
+  --color-cv-b-accent-tint: #ecfdf5;
+  --color-cv-b-accent-edge: #6ee7b7;
+  --color-cv-b-accent-ink: #065f46;
+  --color-cv-b-ink: #0f172a;
+  --color-cv-b-text: #334155;
+  --color-cv-b-muted: #475569;
+  --color-cv-b-sheet: #ffffff;
+  --color-cv-b-fill: #f8fafc;
+  --color-cv-b-band: #eef2f6;
+  --color-cv-b-chip: #f1f5f9;
+  --color-cv-b-line: #cbd5e1;
+  --color-cv-b-line-soft: #e2e8f0;
+  --color-cv-b-rail: #94a3b8;
+  --color-cv-b-header-dark: #1e293b;
+  --color-cv-b-on-dark: #ffffff;
+  --color-cv-b-on-dark-muted: #cbd5e1;
+  --color-cv-b-headline-dark: #93c5fd;
+
+  --shadow-cv-b-sheet: 0 20px 50px -12px rgb(15 23 42 / 0.12), 0 0 0 1px rgb(203 213 225 / 0.6);
+
+  --container-cv-b-sheet: 56.25rem;
+}
+
+/* inline so the face variable set on the CV-B wrapper resolves where the class is used. */
+@theme inline {
+  --font-cv-b-display: var(--cv-b-face-display), ui-sans-serif, sans-serif;
+  --font-cv-b-body: var(--cv-b-face-body), ui-sans-serif, sans-serif;
+  --font-cv-b-mono: var(--cv-b-face-mono), ui-monospace, monospace;
+}
+
 /*
  * A4 paper with a zero page margin: Chrome prints its header and footer (URL, date, title, page
  * number) only inside a page margin, so the margin is 0 and the 12 mm top and bottom spacing of every
