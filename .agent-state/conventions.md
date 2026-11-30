@@ -77,6 +77,7 @@ App-specific facts: `conventions-backend.md` (apps/cms-api), `conventions-fronte
 - Schema open (2026-11-30, user, feature schema-open, Q-SBO1..Q-SBO4 approved as recommended): open from the schema folder while the save switch is on; slug read only; a saved type stays in update mode; names as in the SPEC; invalid-slug folders are skipped in the list.
 - Schema open copy (2026-11-30, user, feature schema-open): the refusal toast keeps its current text; SCHEMA_READ_FAILED reworded per DR1 (commit 4032e6d4).
 - Root typecheck (2026-11-30, user): leave it; APP_ENV is needed only for production.
+- CV-B mockup (2026-11-30, user, feature cv-b-redesign, Q-CVR8): never commit `uiux/cv-type-b-preview.html`; the untracked `uiux/` folder stays outside the format gate.
 
 ## Gotchas
 - base-config `abyss/file-names` is opt-in: `baseEslint({ fileNames: {...} })` (options in packages/base-config/README.md); lint paths are relative to the lint cwd, so it only checks `src`, `test`, `tests` by default. Rebuild base-config (`build`) before a consumer lints.
