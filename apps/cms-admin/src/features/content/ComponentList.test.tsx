@@ -184,6 +184,41 @@ describe('ComponentList', () => {
       expect(screen.getByRole('button', { name: '1: Lead' })).toBeInTheDocument();
     });
 
+    describe('one-line header (CE-7)', () => {
+      const longTitle = 'x'.repeat(300);
+      const longItems = [
+        { __uid: 'a', role: longTitle },
+        { __uid: 'b', role: 'Designer' },
+      ];
+
+      it('keeps the full long title as the toggle name', () => {
+        render(<Harness node={titled} items={longItems} />);
+        expect(screen.getByRole('button', { name: `1: ${longTitle}` })).toBeInTheDocument();
+      });
+
+      it('bounds the list, section and item columns and cuts only the header text', () => {
+        render(<Harness node={titled} items={longItems} />);
+        const toggle = screen.getByRole('button', { name: `1: ${longTitle}` });
+        const item = toggle.closest('li')!;
+        expect(item).toHaveClass('grid-cols-1');
+        expect(item.closest('ol')).toHaveClass('grid-cols-1');
+        expect(item.closest('section')).toHaveClass('grid-cols-1');
+        expect(within(toggle).getByText(`1: ${longTitle}`)).toHaveClass('truncate');
+        expect(screen.getByRole('button', { name: 'Remove experience 1' })).toHaveClass('shrink-0');
+        const moveGroup = screen.getByRole('button', {
+          name: 'Move experience 1 down',
+        }).parentElement!;
+        expect(moveGroup).toHaveClass('shrink-0');
+      });
+
+      it('bounds a nested item and section too', () => {
+        render(<Harness node={titled} items={longItems} depth={2} />);
+        const item = screen.getByRole('button', { name: `1: ${longTitle}` }).closest('li')!;
+        expect(item).toHaveClass('grid-cols-1');
+        expect(item.closest('section')).toHaveClass('grid-cols-1');
+      });
+    });
+
     it('renders a non-repeatable item with no toggle and an open body', () => {
       render(<Harness node={makeNode({ repeatable: false })} items={[{ __uid: 'a' }]} />);
       expect(screen.queryByRole('button', { name: /Experience 1$/ })).toBeNull();
