@@ -1,6 +1,6 @@
 # ADR 0006: Clean-architecture layers inside each cms-api module
 
-- Status: implemented (2026-10-26; CR commits ba1df5a through 87bbd8b, closed by CR-cl-1; base 1988376). Accepted (2026-10-25) for sections 1-6 with the user's answers to Q-CA1..Q-CA4 (end of this file). Section 7 holds the amendments the audit (CA1a-CA4) proved and CA5 settled. The audit questions Q-CA5..Q-CA17 were answered by the user on 2026-10-25 (end of this file). Item 7.13 (file granularity) was decided by the user on 2026-10-25.
+- Status: implemented (2026-11-30, feature schema-save, bb3be0cc..26bd9535: error kinds unprocessable 422 and internal 500 added to the final list). Earlier: implemented (2026-10-26; CR commits ba1df5a through 87bbd8b, closed by CR-cl-1; base 1988376). Accepted (2026-10-25) for sections 1-6 with the user's answers to Q-CA1..Q-CA4 (end of this file). Section 7 holds the amendments the audit (CA1a-CA4) proved and CA5 settled. The audit questions Q-CA5..Q-CA17 were answered by the user on 2026-10-25 (end of this file). Item 7.13 (file granularity) was decided by the user on 2026-10-25.
 - Date: 2026-10-25
 - Amends (once accepted): SPEC §2 "Module directions (cms-api)", §5 project structure and naming
 
