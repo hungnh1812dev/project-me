@@ -124,4 +124,17 @@ describe('MobileNavDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus());
   });
+
+  it('marks the row of the current page, with a border as well as colour', () => {
+    mockPathname = '/library/notes';
+    render(<MobileNavDrawer navs={NAV} appName="Abyss" />);
+    openDrawer();
+    const dialog = screen.getByRole('dialog');
+    const current = within(dialog)
+      .getAllByRole('link')
+      .filter((el) => el.hasAttribute('aria-current'));
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Notes');
+    expect(current[0]).toHaveClass('border-l-2');
+  });
 });

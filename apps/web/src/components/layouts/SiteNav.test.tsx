@@ -149,4 +149,20 @@ describe('SiteNav', () => {
     rerender(<SiteNav navs={NAV} />);
     expect(parent).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('marks only the current page with aria-current and a non-colour cue', () => {
+    mockPathname = '/blog';
+    render(<SiteNav navs={NAV} />);
+    const current = screen.getAllByRole('link').filter((el) => el.hasAttribute('aria-current'));
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Blog');
+    expect(current[0]).toHaveAttribute('aria-current', 'page');
+    expect(current[0]).toHaveClass('underline');
+  });
+
+  it('marks nothing when no entry matches the path', () => {
+    mockPathname = '/nowhere';
+    render(<SiteNav navs={NAV} />);
+    expect(document.querySelector('[aria-current]')).toBeNull();
+  });
 });

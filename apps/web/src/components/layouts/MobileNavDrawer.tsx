@@ -11,6 +11,7 @@ import {
 } from '@abyss/form-commons';
 
 import { MOBILE_NAV_TEXT } from '../../configs/LastResort.constants';
+import { findActiveNavLink } from '../../utils/NavActive.rules';
 import { isNavEntryShown, NavLink, type NavEntry } from './SiteNav';
 
 /** Must equal Tailwind `md`: the width from which the header bar shows the entries instead of the drawer. */
@@ -21,6 +22,8 @@ const ICON_BUTTON_CLASS =
 const PANEL_CLASS =
   'top-0 right-0 left-auto flex h-dvh max-h-none w-72 max-w-[calc(100%-3rem)] translate-x-0 translate-y-0 flex-col gap-0 rounded-none rounded-l-surface p-0 transition-transform duration-(--duration-base) ease-out starting:translate-x-full data-[state=open]:animate-none motion-reduce:transition-none';
 const ROW_CLASS = 'text-foreground flex min-h-11 items-center text-sm font-medium';
+/** The current page (PS-12): a start border as well as the weight, never colour alone. */
+const ACTIVE_ROW_CLASS = 'border-primary -ml-px border-l-2 pl-3 font-semibold';
 
 function MenuIcon({ isClose }: { isClose: boolean }) {
   return (
@@ -40,10 +43,12 @@ function MenuIcon({ isClose }: { isClose: boolean }) {
 
 function DrawerEntry({
   entry,
+  activeLink,
   isSub,
   onNavigate,
 }: {
   entry: NavEntry;
+  activeLink: string | null;
   isSub: boolean;
   onNavigate: () => void;
 }) {
@@ -51,13 +56,15 @@ function DrawerEntry({
   const subEntries = (entry.subNavs ?? []).filter(isNavEntryShown);
   const indentClass = isSub ? 'pl-4' : '';
   const hasLink = entry.link !== null && isNavEntryShown({ ...entry, subNavs: null });
+  const isActive = entry.link !== null && entry.link === activeLink;
   return (
     <li>
       {hasLink && entry.link ? (
         <NavLink
           title={entry.title}
           link={entry.link}
-          className={`${ROW_CLASS} ${indentClass}`}
+          className={`${ROW_CLASS} ${isActive ? ACTIVE_ROW_CLASS : indentClass}`}
+          isActive={isActive}
           onClick={onNavigate}
         />
       ) : (
@@ -66,7 +73,13 @@ function DrawerEntry({
       {subEntries.length > 0 ? (
         <ul className="flex flex-col">
           {subEntries.map((sub, index) => (
-            <DrawerEntry key={`${sub.link}-${index}`} entry={sub} isSub onNavigate={onNavigate} />
+            <DrawerEntry
+              key={`${sub.link}-${index}`}
+              entry={sub}
+              activeLink={activeLink}
+              isSub
+              onNavigate={onNavigate}
+            />
           ))}
         </ul>
       ) : null}
@@ -75,12 +88,14 @@ function DrawerEntry({
 }
 
 function DrawerNavList({ navs, onNavigate }: { navs: NavEntry[]; onNavigate: () => void }) {
+  const activeLink = findActiveNavLink(navs, usePathname());
   return (
     <ul className="flex flex-col gap-1 overflow-y-auto px-4 py-3">
       {navs.map((entry, index) => (
         <DrawerEntry
           key={`${entry.link}-${index}`}
           entry={entry}
+          activeLink={activeLink}
           isSub={false}
           onNavigate={onNavigate}
         />
