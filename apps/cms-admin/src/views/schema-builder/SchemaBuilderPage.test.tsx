@@ -370,6 +370,161 @@ describe('SchemaBuilderPage', () => {
       expect(await screen.findByRole('dialog', { name: copy.restartDialog.title })).toBeVisible();
     });
 
+    const savedOk: Record<string, FakeHandler> = {
+      ...saveOn,
+      [`POST ${SAVE}`]: () => ({
+        status: 200,
+        data: { files: ['content/schemas/cv-page/schema.json'], migration: null },
+      }),
+    };
+    const slugInput = () => screen.getByLabelText(new RegExp(copy.typeKeys.slug));
+    const saveBody = (api: Awaited<ReturnType<typeof open>>['api'], index: number) =>
+      JSON.parse(String(api.callsTo(`POST ${SAVE}`)[index]?.data)) as { mode: string };
+    const saveAgain = async (dialogText: string) => {
+      await userEvent.type(screen.getByLabelText(copy.typeKeys.displayName), 'CV');
+      const action = await screen.findByRole('button', { name: copy.export.save.action });
+      await vi.waitFor(() => expect(action).toBeEnabled());
+      await userEvent.click(action);
+      expect(await screen.findByRole('dialog')).toHaveTextContent(dialogText);
+      await userEvent.click(
+        await screen.findByRole('button', { name: copy.export.save.dialog.confirm }),
+      );
+    };
+
+    it('stays in update mode after the first save: replaced wording, mode update, slug read only', async () => {
+      const { api } = await open(TEST_USER, undefined, savedOk);
+      await startNew();
+      await saveNow();
+      await screen.findByText(copy.export.save.result.heading);
+      expect(slugInput()).toHaveAttribute('readonly');
+      expect(slugInput()).not.toBeDisabled();
+      expect(slugInput()).toHaveAccessibleDescription(
+        expect.stringContaining(copy.typeKeys.slugLockedHint),
+      );
+      await saveAgain(copy.export.save.dialog.update('cv-page'));
+      await vi.waitFor(() => expect(api.callsTo(`POST ${SAVE}`)).toHaveLength(2));
+      expect(saveBody(api, 0).mode).toBe('create');
+      expect(saveBody(api, 1).mode).toBe('update');
+    });
+
+    it('keeps the slug of an import editable and saves it in update mode', async () => {
+      const { api } = await open(TEST_USER, undefined, savedOk);
+      await userEvent.click(await screen.findByRole('button', { name: copy.start.importJson }));
+      await userEvent.click(await screen.findByLabelText(copy.import.textLabel));
+      await userEvent.paste('{"slug":"cv-page","displayName":"CV","fields":[]}');
+      await userEvent.click(screen.getByRole('button', { name: copy.import.submit }));
+      await screen.findByLabelText(new RegExp(copy.typeKeys.slug));
+      expect(slugInput()).not.toHaveAttribute('readonly');
+      const action = await screen.findByRole('button', { name: copy.export.save.action });
+      await vi.waitFor(() => expect(action).toBeEnabled());
+      await userEvent.click(action);
+      await userEvent.click(
+        await screen.findByRole('button', { name: copy.export.save.dialog.confirm }),
+      );
+      await screen.findByText(copy.export.save.result.heading);
+      expect(saveBody(api, 0).mode).toBe('update');
+    });
+
+    it('resets to create mode with an editable slug on New content type after a save', async () => {
+      const { api } = await open(TEST_USER, undefined, savedOk);
+      await startNew();
+      await saveNow();
+      await screen.findByText(copy.export.save.result.heading);
+      expect(slugInput()).toHaveAttribute('readonly');
+      await userEvent.click(screen.getByRole('button', { name: copy.start.newType }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(slugInput()).not.toHaveAttribute('readonly');
+      expect(slugInput()).toHaveValue('');
+      await vi.waitFor(() => expect(lastRequest(api).mode).toBe('create'));
+    });
+
+    it('turns the leave guard off after a save until the next change', async () => {
+      await open(TEST_USER, undefined, savedOk);
+      await startNew();
+      await saveNow();
+      await screen.findByText(copy.export.save.result.heading);
+      await userEvent.click(screen.getByRole('button', { name: copy.start.newType }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    describe('open schema', () => {
+      const { SCHEMA_FILES, SCHEMA_FILE } = API_ENDPOINTS.CONTENT_TYPES;
+      const openable: Record<string, FakeHandler> = {
+        ...savedOk,
+        [`GET ${SCHEMA_FILES}`]: () => ({
+          status: 200,
+          data: { schemas: [{ slug: 'cv-page', displayName: 'CV page' }] },
+        }),
+        [`GET ${SCHEMA_FILE('cv-page')}`]: () => ({
+          status: 200,
+          data: {
+            slug: 'cv-page',
+            json: '{"slug":"cv-page","displayName":"CV page","x-extra":{"a":1},"fields":[]}',
+          },
+        }),
+      };
+      const openCvPage = async () => {
+        await userEvent.click(await screen.findByRole('button', { name: copy.start.openSchema }));
+        await userEvent.click(await screen.findByRole('button', { name: /CV page/ }));
+        await screen.findByLabelText(new RegExp(copy.typeKeys.slug));
+      };
+
+      it('shows no action while the switch is off or the status failed', async () => {
+        await open(TEST_USER);
+        await screen.findByRole('button', { name: copy.start.newType });
+        expect(screen.queryByRole('button', { name: copy.start.openSchema })).toBeNull();
+      });
+
+      it('shows no action when the status call failed', async () => {
+        await open(TEST_USER, undefined, { [`GET ${SAVE}`]: () => ({ status: 500, data: {} }) });
+        await screen.findByRole('button', { name: copy.start.newType });
+        expect(screen.queryByRole('button', { name: copy.start.openSchema })).toBeNull();
+      });
+
+      it('opens a type with its slug read only, in update mode, saying replaced', async () => {
+        const { api } = await open(TEST_USER, undefined, openable);
+        await openCvPage();
+        expect(slugInput()).toHaveValue('cv-page');
+        expect(slugInput()).toHaveAttribute('readonly');
+        await saveAgain(copy.export.save.dialog.update('cv-page'));
+        await vi.waitFor(() => expect(api.callsTo(`POST ${SAVE}`)).toHaveLength(1));
+        const body = saveBody(api, 0) as { mode: string; definition: Record<string, unknown> };
+        expect(body.mode).toBe('update');
+        expect(body.definition['x-extra']).toEqual({ a: 1 });
+      });
+
+      it('keeps an unknown key in Copy JSON', async () => {
+        const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+        await open(TEST_USER, undefined, openable);
+        await openCvPage();
+        const copyButton = screen.getByRole('button', { name: copy.export.copy });
+        await vi.waitFor(() => expect(copyButton).toBeEnabled());
+        await userEvent.click(copyButton);
+        await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+        const copied = JSON.parse(writeText.mock.calls[0]?.[0] ?? '') as Record<string, unknown>;
+        expect(copied['x-extra']).toEqual({ a: 1 });
+      });
+
+      it('counts the opened tree as unchanged: no leave prompt on New content type', async () => {
+        await open(TEST_USER, undefined, openable);
+        await openCvPage();
+        await userEvent.click(screen.getByRole('button', { name: copy.start.newType }));
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(slugInput()).not.toHaveAttribute('readonly');
+      });
+
+      it('asks to start again first over unsaved work', async () => {
+        await open(TEST_USER, undefined, openable);
+        await startNew();
+        await userEvent.type(slugInput(), 'x');
+        await userEvent.click(screen.getByRole('button', { name: copy.start.openSchema }));
+        expect(await screen.findByRole('dialog', { name: copy.restartDialog.title })).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: copy.restartDialog.confirm }));
+        expect(await screen.findByRole('dialog', { name: copy.openSchema.title })).toBeVisible();
+      });
+    });
+
     it('shows the errors of a refused save in the list and on the canvas, keeps the work and the guard, until the tree changes', async () => {
       await open(TEST_USER, undefined, {
         ...saveOn,

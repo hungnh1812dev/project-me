@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import type { HeaderNav } from '../../features/site-header/SiteHeader.graphql';
+import { findActiveNavLink } from '../../utils/NavActive.rules';
 import { isSafeLinkTarget } from '../../utils/SafeLinkTarget.rules';
 
 export interface NavEntry {
@@ -28,7 +29,11 @@ export interface NavEntry {
 const TOUCH_POINTER = 'touch';
 
 const NAV_LINK_CLASS =
-  'text-muted-foreground hover:text-foreground pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-sm font-medium';
+  'rounded-item focus-visible:ring-ring pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none';
+const NAV_LINK_IDLE_CLASS = 'text-muted-foreground hover:text-foreground';
+/** The current page (PS-12): an underline as well as the colour, so it never rests on colour alone. */
+const NAV_LINK_ACTIVE_CLASS =
+  'text-foreground decoration-primary underline decoration-2 underline-offset-8';
 
 interface TriggerProps {
   title: string;
@@ -38,15 +43,23 @@ interface TriggerProps {
   'aria-controls'?: string;
 }
 
+interface ActiveProps {
+  /** True for the entry of the current page: sets `aria-current="page"` and, on the bar's own style, the active look. */
+  isActive?: boolean;
+}
+
 /** A link of the bar; `className` replaces the bar's link style (the mobile drawer sets its own row style). */
 export function NavLink({
   title,
   link,
-  className = NAV_LINK_CLASS,
+  className,
+  isActive = false,
   ref,
   onClick,
-  ...aria
-}: TriggerProps & { link: string; className?: string }) {
+  ...rest
+}: TriggerProps & ActiveProps & { link: string; className?: string }) {
+  const aria = { ...rest, ...(isActive ? { 'aria-current': 'page' as const } : {}) };
+  className ??= `${NAV_LINK_CLASS} ${isActive ? NAV_LINK_ACTIVE_CLASS : NAV_LINK_IDLE_CLASS}`;
   if (link.startsWith('/')) {
     return (
       <Link href={link} className={className} ref={ref} {...(onClick ? { onClick } : {})} {...aria}>
@@ -71,7 +84,13 @@ export function NavLink({
 /** An entry with sub entries and no safe link: opens its list on click, tap, hover and focus. */
 function NavLabel({ title, ref, onClick, ...aria }: TriggerProps) {
   return (
-    <button type="button" className={NAV_LINK_CLASS} ref={ref} onClick={onClick} {...aria}>
+    <button
+      type="button"
+      className={`${NAV_LINK_CLASS} ${NAV_LINK_IDLE_CLASS}`}
+      ref={ref}
+      onClick={onClick}
+      {...aria}
+    >
       {title}
     </button>
   );
@@ -85,7 +104,15 @@ export function isNavEntryShown(entry: NavEntry): boolean {
 }
 
 /** One header.navs item (or sub item). An entry without a safe link but with a shown sub entry is a label. */
-function NavItem({ entry, children }: { entry: NavEntry; children?: ReactNode }) {
+function NavItem({
+  entry,
+  activeLink,
+  children,
+}: {
+  entry: NavEntry;
+  activeLink: string | null;
+  children?: ReactNode;
+}) {
   const [isSubNavOpen, setIsSubNavOpen] = useState(false);
   const itemRef = useRef<HTMLLIElement>(null);
   const triggerRef = useRef<(HTMLAnchorElement & HTMLButtonElement) | null>(null);
@@ -161,12 +188,13 @@ function NavItem({ entry, children }: { entry: NavEntry; children?: ReactNode })
           <NavLink
             {...triggerProps}
             link={entry.link}
+            isActive={entry.link === activeLink}
             onClick={hasSubNav ? openOnFirstTouchTap : undefined}
           />
         ) : hasSubNav ? (
           <NavLabel {...triggerProps} onClick={openOnLabelClick} />
         ) : (
-          <span className={NAV_LINK_CLASS}>{entry.title}</span>
+          <span className={`${NAV_LINK_CLASS} ${NAV_LINK_IDLE_CLASS}`}>{entry.title}</span>
         )}
         {hasSubNav ? <div id={subNavId}>{children}</div> : null}
       </div>
@@ -174,14 +202,22 @@ function NavItem({ entry, children }: { entry: NavEntry; children?: ReactNode })
   );
 }
 
-function SubNav({ entries, isAlignedToEnd }: { entries: NavEntry[]; isAlignedToEnd: boolean }) {
+function SubNav({
+  entries,
+  activeLink,
+  isAlignedToEnd,
+}: {
+  entries: NavEntry[];
+  activeLink: string | null;
+  isAlignedToEnd: boolean;
+}) {
   const sideClass = isAlignedToEnd ? 'right-0' : 'left-0';
   return (
     <ul
       className={`border-border bg-card absolute top-full ${sideClass} z-10 hidden max-w-[calc(100vw-2rem)] min-w-40 flex-col gap-2 rounded-md border p-3 shadow-sm group-data-subnav-open:flex`}
     >
       {entries.map((entry, index) => (
-        <NavItem key={`${entry.link}-${index}`} entry={entry} />
+        <NavItem key={`${entry.link}-${index}`} entry={entry} activeLink={activeLink} />
       ))}
     </ul>
   );
@@ -189,12 +225,17 @@ function SubNav({ entries, isAlignedToEnd }: { entries: NavEntry[]; isAlignedToE
 
 /** Header links: the shown `header.navs` items, each with its `subNavs`. */
 export function SiteNav({ navs }: { navs: HeaderNav[] | null }) {
+  const activeLink = findActiveNavLink(navs ?? [], usePathname());
   return (
     <ul className="flex items-center gap-4">
       {(navs ?? []).map((entry, index) => (
-        <NavItem key={`${entry.link}-${index}`} entry={entry}>
+        <NavItem key={`${entry.link}-${index}`} entry={entry} activeLink={activeLink}>
           {entry.subNavs && entry.subNavs.some(isNavEntryShown) ? (
-            <SubNav entries={entry.subNavs} isAlignedToEnd={index >= (navs ?? []).length / 2} />
+            <SubNav
+              entries={entry.subNavs}
+              activeLink={activeLink}
+              isAlignedToEnd={index >= (navs ?? []).length / 2}
+            />
           ) : null}
         </NavItem>
       ))}

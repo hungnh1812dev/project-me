@@ -135,4 +135,17 @@ export interface ContentFolder {
    * @throws ContentFolderExistsError, ContentFolderError.
    */
   write(change: ContentFolderChange): Promise<string[]>;
+  /**
+   * The slugs of the type folders that hold a regular `schema.json`, in slug
+   * order. Symbolic links, dot entries, files and folders with an invalid
+   * name or no schema file are skipped; a missing schema folder gives `[]`.
+   * @throws ContentFolderError.
+   */
+  listTypeFolders(): Promise<string[]>;
+  /**
+   * The text of `<slug>/schema.json` exactly as stored, or `null` when the
+   * folder or file is missing or is not a real directory or regular file.
+   * @throws ContentFolderError for an invalid slug or any other failure.
+   */
+  readSchemaFile(slug: string): Promise<string | null>;
 }

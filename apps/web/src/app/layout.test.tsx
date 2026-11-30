@@ -28,6 +28,13 @@ describe('RootLayout', () => {
     expect(providersRendered).toHaveBeenCalled();
   });
 
+  it('widens main only for a page marked wide, and never in print', async () => {
+    render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('max-w-3xl', 'not-print:has-[[data-wide-page]]:max-w-5xl');
+    expect(main).toHaveClass('print:max-w-none');
+  });
+
   it('titles the page with the brand', async () => {
     vi.mocked(loadSiteHeader).mockResolvedValue({
       header: { ...SITE_HEADER_MOCK.header, navs: [] },

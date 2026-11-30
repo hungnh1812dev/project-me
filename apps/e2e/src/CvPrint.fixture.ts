@@ -38,6 +38,11 @@ export const commonTextValues = (): Record<string, string> => ({
   projectLink: 'Repository',
   print: CV_PRINT_LABEL,
   featuredProject: CV_B_FEATURED_LABEL,
+  photo: 'Photo',
+  darkHeader: 'Dark header',
+  blackAndWhite: 'Black and white',
+  spotlight: 'Spotlight',
+  project: 'Project',
   noCvText: '<p>No CV is live yet.</p>',
 });
 
@@ -111,10 +116,15 @@ export const CV_B_FEATURED_LABEL = 'Featured project';
 
 export const CV_B_LIVE_LINK = 'https://example.com/cv-b-live-project';
 
-export const CV_B_SKILL_LINES = [
-  'Core skills: React (4 years), TypeScript (3 years)',
-  'Soft skills: Ownership, Code review',
+export const CV_B_ROLE_LIVE_LINK = 'https://example.com/cv-b-role-live-project';
+
+/** The skill groups of the CV-B payload: the `h3` of each group and its pill texts (`name (experience)` or `name`). */
+export const CV_B_SKILL_GROUPS = [
+  { group: 'Core skills', pills: ['React (4 years)', 'TypeScript (3 years)'] },
+  { group: 'Soft skills', pills: ['Ownership', 'Code review'] },
 ];
+
+export const CV_B_TOOLBAR_LABELS = ['Dark header', 'Black and white'];
 
 /** A CV-B with one featured project, two skill groups, one role with two projects, one education and one language. */
 export const cvBPayload = (
@@ -169,6 +179,7 @@ export const cvBPayload = (
                       summary: 'The first project of the role.',
                       teamSize: 4,
                       techStack: ['Next.js', 'Strapi'],
+                      liveLink: CV_B_ROLE_LIVE_LINK,
                       contributions: '<ul><li>Moved the site to the App Router.</li></ul>',
                     },
                   },

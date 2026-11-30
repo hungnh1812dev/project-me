@@ -185,6 +185,11 @@
                 {
                   "name": "contributions",
                   "type": "richtext"
+                },
+                {
+                  "name": "liveLink",
+                  "displayName": "Live Link",
+                  "type": "text"
                 }
               ]
             }

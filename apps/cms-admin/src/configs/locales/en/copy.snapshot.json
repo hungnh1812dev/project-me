@@ -1075,7 +1075,8 @@
       "title": "Start a content type",
       "hint": "Begin with an empty definition, or import an existing schema file to change it.",
       "newType": "New content type",
-      "importJson": "Import JSON"
+      "importJson": "Import JSON",
+      "openSchema": "Open schema"
     },
     "restartDialog": {
       "title": "Start again?",
@@ -1087,6 +1088,7 @@
       "heading": "Content type",
       "slug": "Slug",
       "slugHint": "Lower case, used in the API path and as the schema file name.",
+      "slugLockedHint": "The slug of an opened type cannot change: it names the schema file.",
       "displayName": "Display name",
       "kind": "Kind",
       "kindOptions": {
@@ -1225,6 +1227,17 @@
       "media": "Media",
       "component": "Component"
     },
+    "openSchema": {
+      "title": "Open a schema",
+      "description": "Pick a content type saved in the schema folder to change it. Its slug stays fixed.",
+      "listLabel": "Content types in the schema folder",
+      "loading": "Reading the schema folder",
+      "loadingFile": "Opening SAMPLE",
+      "empty": "No content types in the schema folder",
+      "unavailable": "Schema folder unavailable",
+      "retry": "Try again",
+      "cancel": "Cancel"
+    },
     "import": {
       "title": "Import a schema file",
       "description": "Load an existing content type to change it, or a file you saved earlier. Your current work stays if the file is refused.",
@@ -1309,7 +1322,8 @@
             "SCHEMA_FILE_NOT_FOUND": "No content type with this slug exists in the schema folder. Start a new type to create it.",
             "SCHEMA_SAVE_DESTRUCTIVE": "This change would remove data and cannot be saved here. Use content:generate --data-step by hand.",
             "SCHEMA_SAVE_BUSY": "Another save is running. Try again in a moment.",
-            "SCHEMA_SAVE_FAILED": "The save failed and no file was changed."
+            "SCHEMA_SAVE_FAILED": "The save failed and no file was changed.",
+            "SCHEMA_READ_FAILED": "The schema folder could not be read. Check the schema files and try again."
           },
           "unknown": "The save did not go through and no file was changed. Check your connection, then try again."
         }

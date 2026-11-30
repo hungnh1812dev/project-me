@@ -23,6 +23,7 @@ function show(
   handlers: Record<string, FakeHandler> = {},
 ) {
   const onExported = vi.fn<() => void>();
+  const onSaved = vi.fn<() => void>();
   const onSaveInvalid = vi.fn<(tree: SchemaTree, errors: unknown[]) => void>();
   const { api, services } = createTestServices(handlers);
   const view = renderInApp(
@@ -34,11 +35,12 @@ function show(
       isResultCurrent
       mode="create"
       onExported={onExported}
+      onSaved={onSaved}
       onSaveInvalid={onSaveInvalid}
       {...props}
     />,
   );
-  return { onExported, onSaveInvalid, api, ...view };
+  return { onExported, onSaved, onSaveInvalid, api, ...view };
 }
 
 const saveOn = (): Record<string, FakeHandler> => ({
@@ -85,11 +87,12 @@ describe('ExportPanel', () => {
   it('copies the JSON, then shows the next steps and reports the export', async () => {
     const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    const { onExported } = show();
+    const { onExported, onSaved } = show();
     await userEvent.click(await screen.findByRole('button', { name: copy.copy }));
     expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^\{\n {2}"slug": "cv-page"/));
     expect(writeText.mock.calls[0]?.[0]).toMatch(/\n$/);
     expect(onExported).toHaveBeenCalledOnce();
+    expect(onSaved).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
 
@@ -216,7 +219,7 @@ describe('ExportPanel', () => {
     it('sends the definition once with the mode, then lists the files, migration and steps', async () => {
       let release: () => void = () => undefined;
       const gate = new Promise<void>((resolve) => (release = resolve));
-      const { api, onExported } = show(
+      const { api, onExported, onSaved } = show(
         { mode: 'update', tree: SAVED_TREE },
         {
           ...saveOn(),
@@ -250,6 +253,7 @@ describe('ExportPanel', () => {
       for (const step of saveCopy.result.nextSteps) expect(screen.getByText(step)).toBeVisible();
       expect(screen.queryByText(copy.nextSteps.saveFile('cv-page'))).not.toBeInTheDocument();
       expect(onExported).toHaveBeenCalledOnce();
+      expect(onSaved).toHaveBeenCalledOnce();
     });
 
     it('says when no migration was needed', async () => {
@@ -275,7 +279,7 @@ describe('ExportPanel', () => {
       ['SCHEMA_SAVE_BUSY', 409],
       ['SCHEMA_SAVE_FAILED', 500],
     ] as const)('shows the message of %s and does not count as exported', async (code, status) => {
-      const { onExported, onSaveInvalid } = show(
+      const { onExported, onSaved, onSaveInvalid } = show(
         {},
         { ...saveOn(), [`POST ${SAVE}`]: refuse(status, code) },
       );
@@ -283,6 +287,7 @@ describe('ExportPanel', () => {
       expect(await screen.findByText(saveCopy.refusal.message[code])).toBeVisible();
       expect(screen.queryByText(saveCopy.result.heading)).not.toBeInTheDocument();
       expect(onExported).not.toHaveBeenCalled();
+      expect(onSaved).not.toHaveBeenCalled();
       expect(onSaveInvalid).not.toHaveBeenCalled();
     });
 

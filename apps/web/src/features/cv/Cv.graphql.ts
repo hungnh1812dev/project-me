@@ -16,6 +16,11 @@ export interface CvCommonText {
   projectLink: string | null;
   print: string | null;
   noCvText: string | null;
+  photo: string | null;
+  darkHeader: string | null;
+  blackAndWhite: string | null;
+  spotlight: string | null;
+  project: string | null;
 }
 
 export interface Profile {
@@ -61,6 +66,11 @@ const CV_COMMON_TEXT_FIELD = `cvCommonText {
     projectLink
     print
     noCvText
+    photo
+    darkHeader
+    blackAndWhite
+    spotlight
+    project
   }`;
 
 /** The labels shared by every CV. */

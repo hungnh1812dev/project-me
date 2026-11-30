@@ -278,11 +278,16 @@ test.describe.serial(
       page.once('dialog', (dialog) => void dialog.accept(BAD_LINK));
       await applyFormat(page, editor, toolbarButton(toolbar, copy.richtext.link));
 
+      // The editor hands its value to the form after the last keystroke; save only once the link is in place.
+      await expect(editor.locator(`a[href="${SAFE_LINK}"]`)).toHaveCount(1);
+      await page.waitForTimeout(FORMAT_SETTLE_MS);
+
       const recorder = recordWrites(page);
       await saveDraftAndExpectNotice(page);
       recorder.stop();
       const sent = bodyOf(recorder.writes[0] as Request);
       expect(JSON.stringify(sent)).toContain('<strong>');
+      expect(JSON.stringify(sent)).toContain(SAFE_LINK);
 
       await page.reload();
       const reloaded = richtextEditor(page, 'Summary');

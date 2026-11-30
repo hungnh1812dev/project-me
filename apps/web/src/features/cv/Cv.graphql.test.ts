@@ -17,6 +17,15 @@ describe('the shared CV operations', () => {
   });
 });
 
+describe('the CV-B labels', () => {
+  it('are asked and the mock holds each', () => {
+    for (const label of ['photo', 'darkHeader', 'blackAndWhite', 'spotlight', 'project'] as const) {
+      expect(CV_COMMON_TEXT_QUERY).toContain(label);
+      expect(PAGE_CV_MOCK.cvCommonText[label]).toBeTruthy();
+    }
+  });
+});
+
 describe('isMaskedField', () => {
   it('is true only for a path the API listed', () => {
     const data = { _maskedFields: ['experiences.company'] };

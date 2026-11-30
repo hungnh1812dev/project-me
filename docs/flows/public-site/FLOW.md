@@ -1,6 +1,6 @@
 ---
 flow: public-site
-modules: apps/cms-api/src/modules/graphql, apps/web/src/apis/server, apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/health, apps/web/src/views/cv, apps/web/src/features/status, apps/web/src/views/status, apps/web/src/features/session, apps/web/src/features/crawler-files, apps/web/src/features/site-header, apps/cms-api/src/modules/content-engine
+modules: apps/cms-api/src/modules/graphql, apps/web/src/apis/server, apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/health, apps/web/src/views/cv, apps/web/src/views/cv-b, apps/web/src/features/cv, apps/web/src/features/status, apps/web/src/views/status, apps/web/src/features/session, apps/web/src/features/crawler-files, apps/web/src/features/site-header, apps/cms-api/src/modules/content-engine
 ---
 
 # Public site: flow
@@ -21,7 +21,7 @@ Part of the [project spec](../../../SPEC.md). Flow `public-site`: [SPEC.md](SPEC
 4. Richtext is sanitized again with DOMPurify when rendering (D13).
 5. The homepage `/` and `/status` show only the module status card, which polls `GET /api/v1/health` and loads no CV data (D21, Q-BFF2, Q-PS5).
 6. A crawler reads `/robots.txt`, follows its `Sitemap:` line to `/sitemap.xml` and reads the pages listed there (`/` and `/status`); a crawler that keeps to `robots.txt` never fetches `/cv` in production (`Disallow: /cv`); a browser fetches `/favicon.ico`. The web server answers all three itself from its own config, without a cms-api call (PS-4). On the admin host, cms-admin's `/robots.txt` disallows everything (PS-4).
-7. On a CV, the visitor presses the print button; the browser opens its print dialog and prints, or saves as PDF, the CV as shown, in the print layout of the reference; the site header and every control stay off the paper (PS-7). Nothing is sent to the server. A CV-B prints in its own layout by the print rules of PS-9.
+7. On a CV, the visitor presses the print button; the browser opens its print dialog and prints, or saves as PDF, the CV as shown, in the print layout of the reference; the site header and every control stay off the paper (PS-7). Nothing is sent to the server. On a CV-B the owner may first switch the photo, the dark header and the black-and-white screen preview in the page toolbar; the choices last for that page view only and the print follows the photo and header choices, never the grayscale preview (PS-13). A CV-B prints in its own layout by the print rules of PS-9.
 8. The hosting's OneShield sends `GET /health` to `<domain>` every 10 s; the web server answers 200 `{"status":"ok"}` itself, without a cms-api call; the image health check uses the same route and the pod probes `/health/live`; `/health/live` and `/health/ready` are reached in the cluster only (the proxy answers them with 403) and `/health/ready` asks cms-api (PS-8, global RULES "Health routes").
 
 ```mermaid
@@ -58,6 +58,8 @@ sequenceDiagram
 | `apps/cms-api/src/modules/access` | Document auth guard, public field profile, masking | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-api/src/modules/health` | Health endpoints behind the status card | [health.md](../../modules/cms-api/health.md) |
 | `apps/web/src/views/cv` | CV page | [views-cv.md](../../modules/web/views-cv.md) |
+| `apps/web/src/views/cv-b` | CV-B page: owner toolbar, sheet and sections (PS-9, PS-13) | [cv-b.md](../../modules/web/cv-b.md) |
+| `apps/web/src/features/cv` | What both CV pages share: labels, profile, id check, owner render and read | [cv.md](../../modules/web/cv.md) |
 | `apps/web/src/features/status` | Service status card (`GET /api/v1/health`) | [status.md](../../modules/web/status.md) |
 | `apps/web/src/views/status` | Status view | [views-status.md](../../modules/web/views-status.md) |
 | `apps/web/src/features/session` | Who is signed in, for `GET /api/v1/cv/{documentId}` | [session.md](../../modules/web/session.md) |

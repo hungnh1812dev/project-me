@@ -41,6 +41,8 @@ export const PUBLIC_HANDLERS: readonly PublicHandler[] = [
     'validate',
     'schemaSaveStatus',
     'saveSchema',
+    'listSchemaFiles',
+    'readSchemaFile',
   ]),
   ...publicHandlers('GraphqlController', 'document-auth-guard', ['query']),
 ];

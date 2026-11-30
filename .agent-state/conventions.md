@@ -74,6 +74,10 @@ App-specific facts: `conventions-backend.md` (apps/cms-api), `conventions-fronte
 - CV-B module doc (2026-11-28, user, feature cv-b, CCVBC-10): the doc is `docs/modules/web/cv-b.md`, not `views-cv-b.md`.
 - Stack editor account (2026-11-28, user, feature cv-b, ADR 0020 decision 9): every stack start seeds an `editor` account (`STACK_EDITOR_*`); `seed:account` may create `editor`; the admin checks use the existing `STACK_2FA_*` account, no new admin account.
 - CV-B layout (2026-11-28, user, feature cv-b, ADR 0028): role sits in the sealed session cookie; CV-B is one ATS column with a plain contact line.
+- Schema open (2026-11-30, user, feature schema-open, Q-SBO1..Q-SBO4 approved as recommended): open from the schema folder while the save switch is on; slug read only; a saved type stays in update mode; names as in the SPEC; invalid-slug folders are skipped in the list.
+- Schema open copy (2026-11-30, user, feature schema-open): the refusal toast keeps its current text; SCHEMA_READ_FAILED reworded per DR1 (commit 4032e6d4).
+- Root typecheck (2026-11-30, user): leave it; APP_ENV is needed only for production.
+- CV-B mockup (2026-11-30, user, feature cv-b-redesign, Q-CVR8): never commit `uiux/cv-type-b-preview.html`; the untracked `uiux/` folder stays outside the format gate.
 
 ## Gotchas
 - base-config `abyss/file-names` is opt-in: `baseEslint({ fileNames: {...} })` (options in packages/base-config/README.md); lint paths are relative to the lint cwd, so it only checks `src`, `test`, `tests` by default. Rebuild base-config (`build`) before a consumer lints.

@@ -377,6 +377,16 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   they were.
 - Names (user decision 2026-11-28): the component is `featuredProject` (its table `page_cv_b__featured_project`) and the skill group field is `skillGroup` (`group` is a reserved SQL word).
 
+### `0023_cv_b_labels_and_project_link.sql` (CV-B labels and role project link, PS-3, PS-13)
+
+- Additive: five nullable text columns on `content.cv_common_text` (`photo`,
+  `dark_header`, `black_and_white`, `spotlight`, `project`: the CV-B toolbar and
+  section labels) and `ADD COLUMN live_link` (nullable text) on
+  `content.page_cv_b__experience__role__project` (the role project `liveLink`).
+  No data step; no other table changes. `ContentMigrations.integration.spec.ts`
+  applies it on a database at 0022 and checks the `cv-common-text` and
+  `page-cv-b` rows stay as they were.
+
 ## Migrations
 
 Content tables are never created at runtime. Changes go through two

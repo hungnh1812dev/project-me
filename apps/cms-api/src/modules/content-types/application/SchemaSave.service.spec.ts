@@ -2,24 +2,39 @@ import { DomainError } from '../../../common/errors/Domain.errors';
 import type { IAppConfig } from '../../../config/AppConfig.setup';
 import type { AppLogger } from '../../../infrastructure/logging/AppLogger.port';
 import type { AccountActor } from '../../access';
-import type { ContentTypeFilesService, SaveDefinitionOutcome } from '../../content-engine';
+import type {
+  ContentTypeFilesService,
+  SaveDefinitionOutcome,
+  SchemaFileEntry,
+  SchemaFileText,
+} from '../../content-engine';
 import { SCHEMA_SAVE_ERROR_CODES } from '../domain/SchemaSave.rules';
 import { SchemaSaveService } from './SchemaSave.service';
 
 const OWNER = { kind: 'account', accountId: 7 } as unknown as AccountActor;
 const INPUT = { definition: { slug: 'page' }, mode: 'create' } as const;
 
-function serviceWith(options: { enabled?: boolean; save: () => Promise<SaveDefinitionOutcome> }) {
+function serviceWith(options: {
+  enabled?: boolean;
+  save?: () => Promise<SaveDefinitionOutcome>;
+  list?: () => Promise<SchemaFileEntry[]>;
+  read?: () => Promise<SchemaFileText | null>;
+}) {
   const info = jest.fn();
-  const logger: AppLogger = { info, warn: jest.fn(), error: jest.fn() };
-  const files = { saveDefinition: jest.fn(options.save) };
+  const error = jest.fn();
+  const logger: AppLogger = { info, warn: jest.fn(), error };
+  const files = {
+    saveDefinition: jest.fn(options.save ?? (() => Promise.reject(new Error()))),
+    listSchemaFiles: jest.fn(options.list ?? (() => Promise.resolve([]))),
+    readSchemaFile: jest.fn(options.read ?? (() => Promise.resolve(null))),
+  };
   const service = new SchemaSaveService(
     files as unknown as ContentTypeFilesService,
     { schemaSave: { isEnabled: options.enabled ?? true } } as IAppConfig,
     logger,
     [],
   );
-  return { service, files, logger, info };
+  return { service, files, logger, info, logError: error };
 }
 
 const refusalOf = async (promise: Promise<unknown>): Promise<DomainError> => {
@@ -114,5 +129,52 @@ describe('SchemaSaveService', () => {
       Promise.resolve({ status: 'saved', files: [], migration: null }),
     );
     await expect(service.save(OWNER, INPUT)).resolves.toEqual({ files: [], migration: null });
+  });
+
+  describe('reads of the schema folder (SB-21)', () => {
+    it('answers the list and logs nothing on success', async () => {
+      const entry = { slug: 'page', displayName: 'Page' };
+      const { service, info } = serviceWith({ list: () => Promise.resolve([entry]) });
+      await expect(service.listFiles()).resolves.toEqual({ schemas: [entry] });
+      expect(info).not.toHaveBeenCalled();
+    });
+
+    it('answers one file', async () => {
+      const text = { slug: 'page', json: '{}\n' };
+      const { service } = serviceWith({ read: () => Promise.resolve(text) });
+      await expect(service.readFile('page')).resolves.toEqual(text);
+    });
+
+    it('answers SCHEMA_FILE_NOT_FOUND for a missing file', async () => {
+      const { service } = serviceWith({ read: () => Promise.resolve(null) });
+      const error = await refusalOf(service.readFile('page'));
+      expect([error.errorCode, error.kind]).toEqual([
+        SCHEMA_SAVE_ERROR_CODES.FILE_NOT_FOUND,
+        'not_found',
+      ]);
+    });
+
+    it('refuses both reads with SCHEMA_SAVE_OFF while the switch is off, touching nothing', async () => {
+      const { service, files } = serviceWith({ enabled: false });
+      expect((await refusalOf(service.listFiles())).errorCode).toBe(SCHEMA_SAVE_ERROR_CODES.OFF);
+      expect((await refusalOf(service.readFile('page'))).errorCode).toBe(
+        SCHEMA_SAVE_ERROR_CODES.OFF,
+      );
+      expect(files.listSchemaFiles).not.toHaveBeenCalled();
+      expect(files.readSchemaFile).not.toHaveBeenCalled();
+    });
+
+    it('answers SCHEMA_READ_FAILED with no path and logs the error name only', async () => {
+      const { service, logError } = serviceWith({
+        list: () => Promise.reject(new TypeError('/abs/path boom')),
+      });
+      const error = await refusalOf(service.listFiles());
+      expect([error.errorCode, error.kind]).toEqual([
+        SCHEMA_SAVE_ERROR_CODES.READ_FAILED,
+        'internal',
+      ]);
+      expect(error.message).not.toContain('/abs/path');
+      expect(logError).toHaveBeenCalledWith('schema read failed: TypeError', expect.any(String));
+    });
   });
 });

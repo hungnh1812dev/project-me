@@ -8,6 +8,10 @@ import { fakeApi, Wrapper } from '@/features/session/Session.fixture';
 import PageCvB from './PageCvB';
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/font/google', () => {
+  const face = (name: string) => () => ({ variable: `face-${name}` });
+  return { Archivo: face('display'), Space_Grotesk: face('body'), JetBrains_Mono: face('mono') };
+});
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn<() => void>() }),
   notFound: vi.fn<() => never>(() => {
@@ -40,6 +44,14 @@ describe('PageCvB for the owner', () => {
     expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
     expect(container).toHaveTextContent('');
     expect(notFound).not.toHaveBeenCalled();
+  });
+
+  it('wraps the page in the wide-page marker with the three face classes', async () => {
+    const { container } = render(
+      <Wrapper api={fakeApi()}>{await PageCvB(routeOf(DOCUMENT_ID))}</Wrapper>,
+    );
+    const wrapper = container.querySelector('[data-wide-page]');
+    expect(wrapper).toHaveClass('face-display', 'face-body', 'face-mono');
   });
 });
 

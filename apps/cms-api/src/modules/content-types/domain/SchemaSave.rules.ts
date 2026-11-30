@@ -11,6 +11,7 @@ export const SCHEMA_SAVE_ERROR_CODES = {
   DESTRUCTIVE: 'SCHEMA_SAVE_DESTRUCTIVE',
   BUSY: 'SCHEMA_SAVE_BUSY',
   FAILED: 'SCHEMA_SAVE_FAILED',
+  READ_FAILED: 'SCHEMA_READ_FAILED',
 } as const;
 
 export const SCHEMA_SAVE_MESSAGES = {
@@ -22,6 +23,7 @@ export const SCHEMA_SAVE_MESSAGES = {
   DESTRUCTIVE: 'The change would remove data and is not saved here.',
   BUSY: 'Another save is running.',
   FAILED: 'The save failed and no file was changed.',
+  READ_FAILED: 'The schema folder could not be read.',
 } as const;
 
 export type SchemaSaveRefusal = Exclude<SaveDefinitionOutcome, { status: 'saved' }>;
@@ -43,6 +45,13 @@ export const schemaSaveOff = (): DomainError => refusal(DOMAIN_ERROR_KINDS.NOT_F
 
 /** Any thrown error of a save; the transport hides the message, so no path leaves. */
 export const schemaSaveFailed = (): DomainError => refusal(DOMAIN_ERROR_KINDS.INTERNAL, 'FAILED');
+
+/** Any thrown error of a read of the schema folder; no path leaves. */
+export const schemaReadFailed = (): DomainError =>
+  refusal(DOMAIN_ERROR_KINDS.INTERNAL, 'READ_FAILED');
+
+export const schemaFileNotFound = (): DomainError =>
+  refusal(DOMAIN_ERROR_KINDS.NOT_FOUND, 'FILE_NOT_FOUND');
 
 export const schemaSaveBusy = (): DomainError => refusal(DOMAIN_ERROR_KINDS.CONFLICT, 'BUSY');
 

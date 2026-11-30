@@ -53,19 +53,39 @@ export function techNamesOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter(hasText) : [];
 }
 
-/** A link that opens in a new tab; a target that is not safe renders as text. */
-export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+/** A link that opens in a new tab; a target that is not safe renders as text. `className` replaces the CV-A look. */
+export function ExternalLink({
+  href,
+  children,
+  className = LINK_CLASS,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
   if (!isSafeLinkTarget(href)) return <span>{children}</span>;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
       {children}
     </a>
   );
 }
 
-/** Richtext that has already been sanitized on the server. */
-export function Richtext({ html }: { html: string }) {
-  return <div className={RICHTEXT_CLASS} dangerouslySetInnerHTML={{ __html: html }} />;
+/** Richtext that has already been sanitized on the server. `className` replaces the CV-A look. */
+export function Richtext({
+  html,
+  className = RICHTEXT_CLASS,
+}: {
+  html: string;
+  className?: string;
+}) {
+  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** True when the profile has a photo whose URL is a safe target. */
+export function hasProfilePhoto(avatar: Profile['avatar'] | undefined): boolean {
+  const url = avatar?.url;
+  return Boolean(url) && isSafeLinkTarget(url as string);
 }
 
 /** The profile photo when its URL is a safe target, else `fallback` (nothing by default). */
@@ -78,31 +98,35 @@ export function ProfilePhoto({
   className?: string;
   fallback?: ReactNode;
 }) {
-  const url = avatar?.url;
-  if (!url || !isSafeLinkTarget(url)) return fallback;
+  if (!hasProfilePhoto(avatar)) return fallback;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- Cloudinary origin is allowed by the CSP; next/image would need a loader
-    <img src={url} alt={avatar?.alt ?? ''} className={className} />
+    <img src={avatar?.url ?? undefined} alt={avatar?.alt ?? ''} className={className} />
   );
 }
 
-/** The print button; nothing when the label is missing or blank. `className` places it. */
+/** The print button; nothing when the label is missing or blank. `className` places it, `icon` goes before the label. */
 export function CvPrintButton({
   text,
   className,
+  variant = 'secondary',
+  icon,
 }: {
   text: CvCommonText | null;
   className?: string;
+  variant?: 'primary' | 'secondary';
+  icon?: ReactNode;
 }) {
   const label = text?.print?.trim();
   if (!label) return null;
   return (
     <Button
       type="button"
-      variant="secondary"
+      variant={variant}
       className={className ? `${className} print:hidden` : 'print:hidden'}
       onClick={() => window.print()}
     >
+      {icon}
       {label}
     </Button>
   );
