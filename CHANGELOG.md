@@ -6,7 +6,19 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.7.0 (2026-11-30)
+
+| App / package | Version           |
+| ------------- | ----------------- |
+| repo          | 0.7.0             |
+| cms-api       | 0.7.0             |
+| cms-admin     | 0.6.0             |
+| web           | 0.5.1             |
+| e2e           | 0.2.0 (unchanged) |
+
 ### New features
+
+- web, cms-admin: the D27 app icon set (`favicon.ico`, `icon.png`, `apple-touch-icon.png`) and its head links. The web header bar shows the CMS `header.appIcon` when it is a usable https image on the Cloudinary origin, else the static icon.
 
 - cms-api, cms-admin: save a built content type into the schema folder behind `SCHEMA_SAVE_ENABLED` (off by default, refused in production): owner-only `GET` and `POST /api/v1/content-types/schema-save` write the schema file, the next migration with its snapshot and `content/schema.graphql` all or nothing (SB-15..SB-19); content types live in `content/schemas/<slug>/schema.json` (CM-15). The cms-api routes are in; the cms-admin page follows.
 
@@ -20,7 +32,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Bug fixes
 
+- cms-api: refuse a schema save that would write through a symbolic link; list the schema-save routes in the route snapshot and test guest access.
+
+- cms-admin, form-commons: wrap saved file paths, valid alert markup, save-aware intro.
+
 - cms-admin: `SchemaJson.rules.test.ts` expects `page-cv-b.json` in the repository schema list.
+
+### DevOps patches
+
+- None in this release.
 
 ## 0.6.0 (2026-11-29)
 
