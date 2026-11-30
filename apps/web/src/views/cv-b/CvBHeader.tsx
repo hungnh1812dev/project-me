@@ -79,7 +79,10 @@ function ContactList({
       className={`${style.contact} flex flex-wrap gap-x-4 gap-y-1.5 text-sm md:flex-col md:items-end print:flex-col print:items-end`}
     >
       {items.map(({ field, value }) => (
-        <li key={field} className="flex min-w-0 items-center gap-2 wrap-break-word">
+        <li
+          key={field}
+          className="flex min-w-0 items-center gap-2 wrap-break-word print:shrink-0 print:break-normal print:whitespace-nowrap"
+        >
           <CvBIcon name={field} className={`${style.icon} size-4 shrink-0`} />
           <span className="min-w-0">
             <ContactValue field={field} value={value} />
@@ -108,7 +111,7 @@ export function CvBHeader({
     <header
       className={`${style.band} flex flex-col gap-4 px-5 py-5 sm:rounded-t-xl sm:px-8 md:flex-row md:items-center md:justify-between print:flex-row print:items-center print:justify-between print:rounded-none`}
     >
-      <div className="flex min-w-0 items-center gap-4">
+      <div className="flex min-w-0 items-center gap-4 print:flex-1">
         {isPhotoShown && avatar ? (
           <ProfilePhoto
             avatar={{ url: avatar.url, alt: cv.name }}
