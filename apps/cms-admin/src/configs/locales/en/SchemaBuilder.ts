@@ -2,6 +2,8 @@ export const SCHEMA_BUILDER_COPY = {
   title: 'Schema builder',
   description:
     'Design a content type and export its schema file. Nothing is saved on the server: you add the file to the repository yourself.',
+  descriptionWithSave:
+    'Design a content type and save its schema files to the schema folder, or export the schema file and add it to the repository yourself.',
   forbidden: 'Only the owner can use the schema builder.',
   start: {
     title: 'Start a content type',

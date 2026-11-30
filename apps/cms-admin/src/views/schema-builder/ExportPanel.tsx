@@ -161,9 +161,9 @@ export function ExportPanel({
         <div className="grid gap-2 border-t border-border pt-3">
           <h3 className="m-0 text-sm font-semibold">{copy.save.result.heading}</h3>
           <p className="m-0 text-sm font-medium">{copy.save.result.files}</p>
-          <ul className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
+          <ul className="m-0 grid min-w-0 gap-1 pl-5 text-sm text-muted-foreground">
             {saved.files.map((file) => (
-              <li key={file}>
+              <li key={file} className="min-w-0 break-all">
                 <code>{file}</code>
               </li>
             ))}

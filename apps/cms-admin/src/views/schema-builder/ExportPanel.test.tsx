@@ -301,6 +301,7 @@ describe('ExportPanel', () => {
         await screen.findByText(saveCopy.refusal.message.SCHEMA_SAVE_DESTRUCTIVE),
       ).toBeVisible();
       expect(screen.getByText('drop column cv_page.title')).toBeVisible();
+      expect(screen.getByRole('alert').tagName).toBe('DIV');
     });
 
     it('hands the errors of a 422 to the page', async () => {

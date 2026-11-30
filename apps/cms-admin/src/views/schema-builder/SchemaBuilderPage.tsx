@@ -17,6 +17,7 @@ import { useScreenText } from '@configs/locales';
 import { useCallerAccess } from '@features/access';
 import {
   useDefinitionValidation,
+  useSchemaSaveStatus,
   type DefinitionError,
   type DefinitionValidationMode,
 } from '@features/content-types';
@@ -48,6 +49,7 @@ const DEFAULT_KIND = 'collection';
 export function SchemaBuilderPage() {
   const copy = useScreenText('schemaBuilder').schemaBuilder;
   const caller = useCallerAccess();
+  const { isEnabled: isSaveEnabled } = useSchemaSaveStatus();
   const [tree, dispatch] = useReducer(schemaTreeReducer, undefined, createNewSchemaTree);
   const [isStarted, setIsStarted] = useState(false);
   const [mode, setMode] = useState<DefinitionValidationMode>('create');
@@ -180,7 +182,7 @@ export function SchemaBuilderPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader
         title={copy.title}
-        description={copy.description}
+        description={isSaveEnabled ? copy.descriptionWithSave : copy.description}
         action={caller.isOwner && isStarted ? startActions : undefined}
       />
       {!caller.isOwner ? (
