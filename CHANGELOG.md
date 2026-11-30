@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.8.0 (2026-11-30)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.8.0   |
+| cms-api       | 0.8.0   |
+| cms-admin     | 0.6.1   |
+| web           | 0.6.0   |
+| e2e           | 0.2.1   |
+
 ### New features
 
 - cms-api: the schema builder opens a type from the schema folder (`GET /content-types/schema-save/files` and `/files/:slug`, owner only, save switch on) and saves it over its own file, and a new type stays in `update` mode after its first save (SB-20, SB-21, SB-17).
@@ -21,8 +31,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ### Bug fixes
 
 - cms-admin: a long header of a repeatable component item stays on one line, ends in an ellipsis and no longer pushes the move buttons out of the item (CE-7).
+- web: keep the CV-B print contact links on one line and fill the brand icons.
+- web: align the active row text in the mobile nav drawer.
+- cms-api: cap the schema file slug length at 100.
 - e2e: the schema open-and-reopen spec restores its generated file through `restoreTrackedFiles` in `SmokeDatabase.client.ts` instead of importing `node:child_process`, and the XSS probe flag has no leading underscore, so root `pnpm lint` passes (FX3).
 - e2e: the CSP watch fixture no longer uses a leading-underscore window property, so `no-underscore-dangle` no longer flags it (FX2).
+
+### DevOps patches
+
+- None in this release.
 
 ## 0.7.0 (2026-11-30)
 
