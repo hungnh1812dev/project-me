@@ -29,6 +29,7 @@ export interface PageCvBProject {
   summary: string | null;
   teamSize: number | null;
   techStack: unknown;
+  liveLink: string | null;
   contributions: string | null;
 }
 
@@ -111,6 +112,7 @@ const PAGE_CV_B_VISITOR_FIELDS = `pageCvB(documentId: $documentId) {
           summary
           teamSize
           techStack
+          liveLink
           contributions
         }
       }
@@ -183,4 +185,30 @@ export function skillLinesOf(skills: PageCvBSkill[] | null): PageCvBSkillLine[] 
     lines.set(group, [...(lines.get(group) ?? []), skill]);
   }
   return [...lines].map(([group, names]) => ({ group, skills: names }));
+}
+
+export interface PageCvBSkillGroup {
+  /** The group name; `null` for the skills that have none. */
+  group: string | null;
+  skills: { name: string; experience: string | null }[];
+  /** True when at least one skill of the group states its experience. */
+  hasExperience: boolean;
+}
+
+/** The skills grouped in the order each group first appears; a skill with no name is left out. */
+export function skillGroupsOf(skills: PageCvBSkill[] | null): PageCvBSkillGroup[] {
+  const groups = new Map<string | null, PageCvBSkillGroup['skills']>();
+  for (const { name, skillGroup, experience } of skills ?? []) {
+    if (!name?.trim()) continue;
+    const group = skillGroup?.trim() || null;
+    groups.set(group, [
+      ...(groups.get(group) ?? []),
+      { name, experience: experience?.trim() || null },
+    ]);
+  }
+  return [...groups].map(([group, items]) => ({
+    group,
+    skills: items,
+    hasExperience: items.some((skill) => skill.experience !== null),
+  }));
 }

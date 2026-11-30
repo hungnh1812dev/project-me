@@ -59,6 +59,7 @@ export const PAGE_CV_B_MOCK = {
                 summary: 'A yearly achievement summary for every player of the game.',
                 teamSize: 3,
                 techStack: ['React', 'Next.js', 'TypeScript', 'Tailwind CSS', 'GSAP', 'K6'],
+                liveLink: 'https://example.com/starfall-harbor-wrap-up',
                 contributions:
                   '<ul><li>Shaped the component structure in the early design talks.</li><li>Built the profile system for <strong>2M+ users</strong> with server rendering and caching.</li><li>Cut animation render time by <strong>38%</strong>.</li></ul>',
               },
@@ -67,6 +68,7 @@ export const PAGE_CV_B_MOCK = {
                 summary: 'The marketing site of a racing game, rebuilt for a new brand.',
                 teamSize: 4,
                 techStack: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Strapi'],
+                liveLink: null,
                 contributions:
                   '<ul><li>Moved the site to the Next.js App Router: Lighthouse went from <strong>40 to 60</strong>.</li><li>Added a CMS for the download store, so a new platform link needs no deploy.</li></ul>',
               },
@@ -83,6 +85,7 @@ export const PAGE_CV_B_MOCK = {
                 summary: 'The official website of a multiplayer game and its expansion launches.',
                 teamSize: 6,
                 techStack: ['React', 'Next.js', 'TypeScript', 'GraphQL', 'Strapi', 'Sentry'],
+                liveLink: null,
                 contributions:
                   '<ul><li>Built the CMS and the static rendering from scratch; the content team publishes localized updates without code.</li><li>Day-1 sessions reached <strong>64,320</strong> at the third expansion launch, up from 15,240.</li><li>Set up Sentry for script errors and Web Vitals.</li></ul>',
               },
