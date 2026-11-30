@@ -168,25 +168,6 @@ export function sanitizeCvBRichtext(data: PageCvBData, sanitize: RichtextSanitiz
   };
 }
 
-export interface PageCvBSkillLine {
-  /** The group name; `null` for the skills that have none. */
-  group: string | null;
-  /** Each skill as `name` or `name (experience)`. */
-  skills: string[];
-}
-
-/** The skills as one line per group, in the order each group first appears; a skill with no name is left out. */
-export function skillLinesOf(skills: PageCvBSkill[] | null): PageCvBSkillLine[] {
-  const lines = new Map<string | null, string[]>();
-  for (const { name, skillGroup, experience } of skills ?? []) {
-    if (!name?.trim()) continue;
-    const group = skillGroup?.trim() || null;
-    const skill = experience?.trim() ? `${name} (${experience})` : name;
-    lines.set(group, [...(lines.get(group) ?? []), skill]);
-  }
-  return [...lines].map(([group, names]) => ({ group, skills: names }));
-}
-
 export interface PageCvBSkillGroup {
   /** The group name; `null` for the skills that have none. */
   group: string | null;

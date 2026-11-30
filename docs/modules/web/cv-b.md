@@ -18,7 +18,7 @@ The page `/cv/b/<documentId>` (PS-9, PS-10) shown only to the signed-in owner. B
 
 ## Techniques
 
-Same server path as `views/cv` through `features/cv` (ADR 0028 decisions 2 and 3): the page is the shell, the CV-B loads in the browser from `GET /api/v1/cv/b/{documentId}` (`answerCvBRead` = `answerOwnerCvRead` with the owner's token, never cached). Client-safe `.graphql.ts` file (web RULES "Page layout"), which also holds `sanitizeCvBRichtext` and `skillLinesOf`; one ATS column, no icon, no tracking, links only for `http:`/`https:` values (`isWebAddress`); the mock is seed data, never a fallback, and is not in `MOCK_VIEW`.
+Same server path as `views/cv` through `features/cv` (ADR 0028 decisions 2 and 3): the page is the shell, the CV-B loads in the browser from `GET /api/v1/cv/b/{documentId}` (`answerCvBRead` = `answerOwnerCvRead` with the owner's token, never cached). Client-safe `.graphql.ts` file (web RULES "Page layout"), which also holds `sanitizeCvBRichtext` and `skillGroupsOf`; one ATS column, decorative icons only, no tracking, links only for `http:`/`https:` values (`isWebAddress`); the mock is seed data, never a fallback, and is not in `MOCK_VIEW`.
 
 ## Technologies
 
@@ -51,12 +51,12 @@ Tests: 9 files (not listed).
 |---|---|
 | `CvBHeader.tsx` | The CV header band in a light or dark style (`HEADER_STYLES`): photo (when switched on and safe, alt = name), the `h1` name, the headline and the contact list, each value after its icon |
 | `CvBIcon.tsx` | The 17 decorative outline icons (`aria-hidden`, no text); the only file here with an `svg` (exports `CvBIconName`, `CV_B_ICON_PATHS`, `CvBIcon`) |
-| `CvBSection.tsx` | Section frame (`h2`), technologies and link lines, the http(s) check, the Summary, Skills, Education and Languages sections |
+| `CvBSection.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), `CV_B_RICHTEXT_CLASS`, chips, technology tags and lines, icon link lines, the http(s) check, the Summary, Skills (group pills), Education and Languages sections |
 | `CvBToolbar.tsx` | The owner bar above the sheet: Photo, Dark header and Black and white switches (`aria-pressed`, labels from `cvCommonText`, a blank label or no photo leaves one out) and Print last as the one primary; `print:hidden` (exports `CvBHeaderStyle`, `CvBViewOptions`, `TOOLBAR_SWITCHES`, `CvBToolbar`) |
-| `FeaturedProjectSection.tsx` | The featured project: one tinted `article` with an `h3`, context line, summary, impact, technologies and links |
+| `FeaturedProjectSection.tsx` | The featured project on the spotlight band: one `article` with an `h3`, spotlight badge, context line, period and team size chips, summary, impact, technology tags and icon links |
 | `PageCvB.client.tsx` | Client shell: reads the CV-B through the BFF, sets the title `name - headline`, shows the fallback states; `CvBDocument` holds the view options (not stored) and renders the toolbar and the white sheet (header, then the sections in PS-9 order) |
 | `PageCvB.data.ts` | Server only: the owner's token read of the CV-B and profile (sanitized) and the BFF answer `answerCvBRead` |
-| `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV-B and profile selections), its result types, `sanitizeCvBRichtext` and `skillLinesOf` |
+| `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV-B and profile selections), its result types, `sanitizeCvBRichtext` and `skillGroupsOf` |
 | `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels, inside a `data-wide-page` wrapper (widens the layout `main`) carrying the three self-hosted face variables (`next/font/google`) |
 | `WorkExperienceSection.tsx` | Work experience: one `article` per role (`h3` line: job title, company, location, period), its achievements, then its projects (`article` with `h3`, summary, team size, contributions, technologies) |
 

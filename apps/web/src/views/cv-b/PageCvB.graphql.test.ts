@@ -5,7 +5,7 @@ import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import { CV_COMMON_TEXT_QUERY } from '@/features/cv';
 import { parseCvDocumentId } from '@/features/cv/Cv.server';
 
-import { PAGE_CV_B_VISITOR_QUERY, skillGroupsOf, skillLinesOf } from './PageCvB.graphql';
+import { PAGE_CV_B_VISITOR_QUERY, skillGroupsOf } from './PageCvB.graphql';
 
 // The CV-B mock is not in MOCK_VIEW (no anonymous fallback shows it), so the contract gets its own view.
 const CV_B_MOCK_VIEW = { 'page-cv-b-visitor': PAGE_CV_B_MOCK };
@@ -61,28 +61,6 @@ describe('the PageCvB mock', () => {
 
   it('gives the CV-A labels a featured project title', () => {
     expect(PAGE_CV_MOCK.cvCommonText.featuredProject).toBe('Featured project');
-  });
-});
-
-describe('skillLinesOf', () => {
-  it('groups in first-seen order, writes the experience in brackets and keeps ungrouped skills in one line', () => {
-    expect(
-      skillLinesOf([
-        { name: 'Soft', skillGroup: 'B', experience: null },
-        { name: 'CSS', skillGroup: 'A', experience: '5 years' },
-        { name: 'Solo', skillGroup: null, experience: null },
-        { name: 'Git', skillGroup: 'B', experience: ' ' },
-        { name: ' ', skillGroup: 'A', experience: null },
-      ]),
-    ).toEqual([
-      { group: 'B', skills: ['Soft', 'Git'] },
-      { group: 'A', skills: ['CSS (5 years)'] },
-      { group: null, skills: ['Solo'] },
-    ]);
-  });
-
-  it('returns no line for no skill', () => {
-    expect(skillLinesOf(null)).toEqual([]);
   });
 });
 

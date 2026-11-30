@@ -69,7 +69,7 @@ export function WorkExperienceSection({ cv, text }: { cv: PageCvB; text: CvCommo
   );
   if (roles.length === 0) return null;
   return (
-    <CvBSection title={text?.experiences}>
+    <CvBSection title={text?.experiences} icon="experiences">
       {roles.map(({ role, company, location }, index) => (
         <RoleItem
           key={`${role.jobTitle}-${index}`}
