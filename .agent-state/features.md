@@ -55,6 +55,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 55 | schema-save | done (opened 2026-11-29; plan from draft plan-schema-save, SPEC from spec-schema-save) | features/schema-save/ | apps/cms-api, apps/cms-admin, scripts/smoke, docs, CHANGELOG.md, apps/e2e (qc) | Base: bb3be0cc0cf526a2951d20a3cf26dfe04d509eed | features/schema-save/SUMMARY.md |
 | 56 | app-icon | done | features/app-icon/ | apps/web, apps/cms-admin, docs, CHANGELOG.md, apps/e2e (qc) | Base: 2e6053fec3bf3ef25a1dd0cbfd9bbb4aff52f0f4 | features/app-icon/SUMMARY.md |
 | 57 | schema-open | done | features/schema-open/ | apps/cms-api (content-engine, content-types), apps/cms-admin (features/content-types, views/schema-builder), docs, CHANGELOG.md, apps/e2e (qc) | Base: 9203b73e49d87e2df3018b261f979bca88863611 | features/schema-open/SUMMARY.md |
+| 58 | header-nav-bar | done | features/header-nav-bar/ | apps/web (components/layouts, utils, mocks), docs, CHANGELOG.md | 0bb5a41f | features/header-nav-bar/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
