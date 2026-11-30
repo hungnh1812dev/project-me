@@ -20,7 +20,7 @@ D10 (Decisions below) and §8.2 of [data-model.md](../../global/reference/data-m
 
 ### Field metadata and component names (feature `cv-page-schema`, ADR 0019, user 2026-11-05)
 
-The schema format of `apps/cms-api/content/schemas/cv-page.json` as changed on 2026-11-05 is the target format: cms-api and cms-admin support it, it is not reverted.
+The schema format of the content type files (`apps/cms-api/content/schemas/<slug>/schema.json`, CM-15) as changed on 2026-11-05 in the `cv-page` type (since removed, Q-PS7 in [public-site](../public-site/SPEC.md)) is the target format: cms-api and cms-admin support it, it is not reverted.
 
 - **CM-1 Text types.** `text` is short text (one line). `string` is long plain text (several lines). Both store in a `text` column, filter as condition kind `string` and mask as `"***"`, so switching a field between them is a comment-only migration (no DDL). There is no alias: an existing schema field that holds a short value is changed from `string` to `text`.
 - **CM-2 `name` is the API key.** A field's `name` is its key in stored trees, REST and GraphQL responses, its GraphQL field name and its permission field path (`experiences.company`), and the source of its column name (snake_case). Nothing else changes these.

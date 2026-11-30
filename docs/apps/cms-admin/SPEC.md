@@ -75,6 +75,15 @@ Success criteria (the feature checklist rows come from these):
   - **Check.** Inside the stack network, cms-admin's `/health` and `/health/live` on port 8080 answer 200 `{"status":"ok"}` with the D17 headers, still 200 with cms-api stopped; `/health/ready` answers 200 with cms-api up and 503 `{"status":"error"}` within about 2 s with cms-api stopped; `/health/other` answers 404, never the app shell; through the proxy, `admin.<domain>/health` is cms-api's answer and `/health/live` and `/health/ready` the proxy's 403 (rule 4); the status card shows cms-api up through `/health` and down with cms-api stopped; the cms-admin container fails to start without `APP_API_ORIGIN`.
   - **Not in scope:** a public cms-admin health path; the status card; any other nginx route.
 
+### App icon (ADM-13)
+
+- **ADM-13 App icon in cms-admin** (user 2026-11-30, feature `app-icon`; the request and the icon set: D27; Q-AI7).
+  - **Favicon.** The page head links the D27 set from the app's static folder in place of today's empty icon (`data:,`); the nginx image serves the files as they are, never the app shell, with the D17 headers.
+  - **Bar mark.** The app name link of the side menu and the top bar shows `icon.png` in the square that holds the letter mark today (same size, radius and spacing; the letter mark goes), `alt=""` beside the app name. It is always the static file, before and after sign-in: cms-admin never reads the web `header` content for it (Q-AI7).
+  - **Check.** Tier 1: the app name link renders the image with an empty `alt`. Tier 2 (dev server): the favicon set answers 200 with image content types and the bar shows the icon at desktop and mobile widths. Tier 3: the built image serves the three files, not `index.html`.
+  - **Not in scope:** a configurable cms-admin icon; an icon on the sign-in and owner-setup screens beyond the favicon.
+- **Q-AI7** (user 2026-11-30, as recommended): the cms-admin bar mark is the static D27 icon, not the CMS `header.appIcon` the web bar reads (public-site PS-11). Trade-off: changing the icon in the CMS does not change cms-admin; reading it would need a content read on every cms-admin page and still a static icon on the sign-in screen, where no session exists.
+
 ## Decisions
 
 It follows D14 and D17 ([DECISIONS.md](../../global/DECISIONS.md)).

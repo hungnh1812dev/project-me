@@ -32,11 +32,33 @@ describe('RootLayout', () => {
     vi.mocked(loadSiteHeader).mockResolvedValue({
       header: { ...SITE_HEADER_MOCK.header, navs: [] },
     });
-    expect(await generateMetadata()).toEqual({ title: SITE_HEADER_MOCK.header.appName });
+    expect(await generateMetadata()).toMatchObject({ title: SITE_HEADER_MOCK.header.appName });
   });
 
   it('titles the page with the last-resort brand when the header did not load', async () => {
     vi.mocked(loadSiteHeader).mockResolvedValue(null);
-    expect(await generateMetadata()).toEqual({ title: LAST_RESORT_TEXT.appName });
+    expect(await generateMetadata()).toMatchObject({ title: LAST_RESORT_TEXT.appName });
+  });
+
+  describe('icon links', () => {
+    const expectedIcons = {
+      icon: [
+        { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { url: '/icon.png', type: 'image/png', sizes: '128x128' },
+      ],
+      apple: [{ url: '/apple-touch-icon.png', sizes: '180x180' }],
+    };
+
+    it('links the three icons with their sizes', async () => {
+      vi.mocked(loadSiteHeader).mockResolvedValue({
+        header: { ...SITE_HEADER_MOCK.header, navs: [] },
+      });
+      expect((await generateMetadata()).icons).toEqual(expectedIcons);
+    });
+
+    it('links the three icons when the header read fails', async () => {
+      vi.mocked(loadSiteHeader).mockResolvedValue(null);
+      expect((await generateMetadata()).icons).toEqual(expectedIcons);
+    });
   });
 });

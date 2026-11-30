@@ -35,12 +35,14 @@ const SLUG_INVALID: DefinitionValidation = {
 async function open(
   user: CurrentUser,
   validate: FakeHandler = () => ({ status: 200, data: VALID }),
+  extra: Record<string, FakeHandler> = {},
 ) {
   const { api, services } = createTestServices({
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
     [`GET ${ME}`]: () => ({ status: 200, data: user }),
     [`GET ${API_ENDPOINTS.ROLES.LIST}`]: () => ({ status: 200, data: { data: [adminRole] } }),
     [VALIDATE]: validate,
+    ...extra,
   });
   await services.session.restore();
   renderApp(services, APP_ROUTES.SCHEMA_BUILDER);
@@ -332,6 +334,78 @@ describe('SchemaBuilderPage', () => {
       expect(screen.getByLabelText(copy.property.name)).toHaveAccessibleDescription(
         expect.stringContaining('Use snake case'),
       );
+    });
+  });
+
+  describe('save to the schema folder', () => {
+    const SAVE = API_ENDPOINTS.CONTENT_TYPES.SCHEMA_SAVE;
+    const saveOn: Record<string, FakeHandler> = {
+      [`GET ${SAVE}`]: () => ({ status: 200, data: { enabled: true } }),
+    };
+    const saveNow = async () => {
+      await userEvent.type(screen.getByLabelText(new RegExp(copy.typeKeys.slug)), 'cv-page');
+      const action = await screen.findByRole('button', { name: copy.export.save.action });
+      await vi.waitFor(() => expect(action).toBeEnabled());
+      await userEvent.click(action);
+      await userEvent.click(
+        await screen.findByRole('button', { name: copy.export.save.dialog.confirm }),
+      );
+    };
+
+    it('counts the tree as exported after a save, until the next change', async () => {
+      await open(TEST_USER, undefined, {
+        ...saveOn,
+        [`POST ${SAVE}`]: () => ({
+          status: 200,
+          data: { files: ['content/schemas/cv-page/schema.json'], migration: null },
+        }),
+      });
+      await startNew();
+      await saveNow();
+      expect(await screen.findByText(copy.export.save.result.heading)).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: copy.start.newType }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText(new RegExp(copy.typeKeys.slug)), 'x');
+      await userEvent.click(screen.getByRole('button', { name: copy.start.newType }));
+      expect(await screen.findByRole('dialog', { name: copy.restartDialog.title })).toBeVisible();
+    });
+
+    it('shows the errors of a refused save in the list and on the canvas, keeps the work and the guard, until the tree changes', async () => {
+      await open(TEST_USER, undefined, {
+        ...saveOn,
+        [`POST ${SAVE}`]: () => ({
+          status: 422,
+          data: {
+            errorCode: 'SCHEMA_INVALID',
+            message: 'invalid',
+            details: {
+              errors: [
+                { path: ['fields', 0, 'name'], rule: 'name-clash', message: 'Name clashes' },
+              ],
+            },
+          },
+        }),
+      });
+      await startNew();
+      await userEvent.click(screen.getByRole('button', { name: copy.fields.addField }));
+      await userEvent.click(
+        await screen.findByRole('menuitem', { name: copy.fieldGroups.textInput }),
+      );
+      await userEvent.click(await screen.findByRole('button', { name: copy.property.done }));
+      await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await saveNow();
+      expect(await screen.findByText('Name clashes')).toBeVisible();
+      await vi.waitFor(() =>
+        expect(screen.getByRole('button', { name: copy.row.select('field1') })).toHaveTextContent(
+          copy.row.hasErrors,
+        ),
+      );
+      expect(screen.getByLabelText(new RegExp(copy.typeKeys.slug))).toHaveValue('cv-page');
+      await userEvent.click(screen.getByRole('button', { name: copy.start.newType }));
+      expect(await screen.findByRole('dialog', { name: copy.restartDialog.title })).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: copy.restartDialog.cancel }));
+      await userEvent.type(screen.getByLabelText(copy.typeKeys.displayName), 'CV');
+      await vi.waitFor(() => expect(screen.queryByText('Name clashes')).not.toBeInTheDocument());
     });
   });
 });

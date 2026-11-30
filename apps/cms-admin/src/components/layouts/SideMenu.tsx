@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Button, CONTROL_FOCUS_RING_ONLY_CLASSES } from '@abyss/form-commons';
-import { APP_ROUTES } from '@configs/App.routes';
+import { APP_ICON_PATHS, APP_ROUTES } from '@configs/App.routes';
 import { COMMON_TEXT } from '@configs/locales';
 import {
   collectLeafIds,
@@ -60,19 +60,19 @@ function useMenuState(nav: NavSource): MenuState {
 
 export function AppNameLink() {
   const handleClick = useGuardedLinkClick();
-  const mark = COMMON_TEXT.app.name.charAt(0).toUpperCase() || 'A';
   return (
     <Link
       to={APP_ROUTES.HOME}
       onClick={(event) => handleClick(event, APP_ROUTES.HOME)}
       className={`group duration-fast flex items-center gap-2.5 rounded-item py-1 text-sm font-semibold tracking-tight transition-opacity hover:opacity-90 ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
     >
-      <span
-        aria-hidden="true"
-        className="flex size-7 items-center justify-center rounded-control bg-primary text-xs font-bold text-primary-foreground shadow-xs"
-      >
-        {mark}
-      </span>
+      <img
+        src={APP_ICON_PATHS.ICON}
+        alt=""
+        width={28}
+        height={28}
+        className="size-7 rounded-control shadow-xs"
+      />
       <span className="text-foreground">{COMMON_TEXT.app.name}</span>
     </Link>
   );

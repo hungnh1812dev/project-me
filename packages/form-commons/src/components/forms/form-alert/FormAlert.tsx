@@ -22,11 +22,11 @@ const URGENT_TONES: ReadonlySet<FormAlertTone> = new Set(['error', 'warning']);
  */
 export function FormAlert({ tone, children }: FormAlertProps) {
   return (
-    <p
+    <div
       role={URGENT_TONES.has(tone) ? 'alert' : 'status'}
       className={`rounded-item px-3 py-2 text-sm ${TONE_CLASS[tone]}`}
     >
       {children}
-    </p>
+    </div>
   );
 }

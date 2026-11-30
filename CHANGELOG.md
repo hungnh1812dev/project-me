@@ -6,7 +6,19 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.7.0 (2026-11-30)
+
+| App / package | Version           |
+| ------------- | ----------------- |
+| repo          | 0.7.0             |
+| cms-api       | 0.7.0             |
+| cms-admin     | 0.6.0             |
+| web           | 0.5.1             |
+| e2e           | 0.2.0 (unchanged) |
+
 ### New features
+
+- web, cms-admin: the D27 app icon set (`favicon.ico`, `icon.png`, `apple-touch-icon.png`) and its head links. The web header bar shows the CMS `header.appIcon` when it is a usable https image on the Cloudinary origin, else the static icon.
 
 - cms-api, cms-admin: save a built content type into the schema folder behind `SCHEMA_SAVE_ENABLED` (off by default, refused in production): owner-only `GET` and `POST /api/v1/content-types/schema-save` write the schema file, the next migration with its snapshot and `content/schema.graphql` all or nothing (SB-15..SB-19); content types live in `content/schemas/<slug>/schema.json` (CM-15). The cms-api routes are in; the cms-admin page follows.
 
@@ -14,11 +26,21 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- docs: the app icon (user 2026-11-30): D27 adds one icon set (`favicon.ico`, `icon.png`, `apple-touch-icon.png`) for web and cms-admin; the public-site spec adds PS-11, the web header bar icon from the CMS `header.appIcon` with the static icon as fallback, and PS-4 serves the new favicon set; the cms-admin spec adds ADM-13, its favicon and bar mark (Q-AI1..Q-AI7 answered by the user 2026-11-30).
+
 - docs: the schema-builder spec adds saving a built type into the schema folder behind the cms-api switch `SCHEMA_SAVE_ENABLED` (off by default, refused in production): SB-15..SB-19, D24 amended, answers Q-SBS1..Q-SBS7 (user 2026-11-29); the content-modeling spec adds CM-15, one folder per content type (`content/schemas/<slug>/schema.json`, the 9 flat files move); the content-modeling and public-site flows, the API contract, the schema builder values and the project structure and command references follow.
 
 ### Bug fixes
 
+- cms-api: refuse a schema save that would write through a symbolic link; list the schema-save routes in the route snapshot and test guest access.
+
+- cms-admin, form-commons: wrap saved file paths, valid alert markup, save-aware intro.
+
 - cms-admin: `SchemaJson.rules.test.ts` expects `page-cv-b.json` in the repository schema list.
+
+### DevOps patches
+
+- None in this release.
 
 ## 0.6.0 (2026-11-29)
 

@@ -8,13 +8,23 @@ import { connection } from 'next/server';
 import { Providers } from '@/components/layouts/AppProviders';
 import { CspNonce } from '@/components/layouts/CspNonce';
 import { SiteHeader } from '@/components/layouts/SiteHeader';
+import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import { NONCE_HEADER } from '@/configs/Security.constants';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteHeader = await loadSiteHeader();
-  return { title: siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName };
+  return {
+    title: siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName,
+    icons: {
+      icon: [
+        { url: APP_ICON_PATHS.FAVICON, sizes: '16x16 32x32 48x48' },
+        { url: APP_ICON_PATHS.ICON, type: 'image/png', sizes: '128x128' },
+      ],
+      apple: [{ url: APP_ICON_PATHS.APPLE_TOUCH_ICON, sizes: '180x180' }],
+    },
+  };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {

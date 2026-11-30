@@ -25,15 +25,24 @@ describe('content-types facade', () => {
       'DefinitionValidation',
       'DefinitionValidationMode',
       'FieldWidth',
+      'SchemaSaveErrorCode',
+      'SchemaSaveFailure',
+      'SchemaSaveResult',
       'getContentTypes',
+      'schemaSaveFailureOf',
       'useContentTypesApi',
       'useDefinitionValidation',
+      'useSaveSchema',
+      'useSchemaSaveStatus',
     ]);
     expect(Object.keys(contentTypesFacade).sort()).toEqual([
       'ContentTypesApiProvider',
       'getContentTypes',
+      'schemaSaveFailureOf',
       'useContentTypesApi',
       'useDefinitionValidation',
+      'useSaveSchema',
+      'useSchemaSaveStatus',
     ]);
   });
 });

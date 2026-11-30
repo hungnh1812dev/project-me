@@ -6,6 +6,7 @@ import { e2eEnv } from '../src/E2e.env';
 const ROBOTS_PATH = '/robots.txt';
 const SITEMAP_PATH = '/sitemap.xml';
 const FAVICON_PATH = '/favicon.ico';
+const APP_ICON_PNG_PATHS = ['/icon.png', '/apple-touch-icon.png'];
 const CRAWLER_CACHE_CONTROL = 'public, max-age=3600';
 const NONCE_CSP_MARKER = "'nonce-";
 const SITEMAP_PAGE_PATHS = ['/', '/status'];
@@ -65,6 +66,24 @@ test.describe('crawler files', { tag: ['@public-site', '@web', '@cms-admin'] }, 
     expect(response.status()).toBe(HTTP.OK);
     expect(response.headers()['content-type']).toMatch(ICON_CONTENT_TYPE);
     expect(response.headers()['content-security-policy'] ?? '').not.toContain(NONCE_CSP_MARKER);
+  });
+
+  test('the app icon PNGs answer 200 as images on both hosts, without the nonce CSP on web', async ({
+    request,
+  }) => {
+    for (const path of [FAVICON_PATH, ...APP_ICON_PNG_PATHS]) {
+      const webResponse = await request.get(`${webOrigin}${path}`);
+      const adminResponse = await request.get(`${e2eEnv.adminUrl}${path}`);
+
+      expect(webResponse.status()).toBe(HTTP.OK);
+      expect(webResponse.headers()['content-type']).toMatch(/^image\//);
+      expect(webResponse.headers()['content-security-policy'] ?? '').not.toContain(
+        NONCE_CSP_MARKER,
+      );
+      expect(adminResponse.status()).toBe(HTTP.OK);
+      expect(adminResponse.headers()['content-type']).toMatch(/^image\//);
+      expect(await adminResponse.body()).toEqual(await webResponse.body());
+    }
   });
 
   test('a page and an unknown path next to the crawler files keep the nonce CSP', async ({

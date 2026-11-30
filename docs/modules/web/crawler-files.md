@@ -52,3 +52,5 @@ Tests: 1 file (not listed).
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
+
+- The app icon files (`APP_ICON_PATHS`, D27) sit in `public/` next to these paths: linked by `metadata.icons` in `app/layout.tsx` and skipped by the same `proxy.ts` matcher; a new icon is made from a new source (steps in `apps/web/README.md`).
