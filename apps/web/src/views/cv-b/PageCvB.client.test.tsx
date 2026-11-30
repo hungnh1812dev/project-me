@@ -70,7 +70,22 @@ describe('PageCvBClient', () => {
     expect(container.querySelector('header')?.parentElement).toHaveClass(
       'print:px-cv-page',
       'print:py-cv-page-y',
+      'print:[box-decoration-break:clone]',
+      '[print-color-adjust:exact]',
+      'print:mx-0',
+      'print:max-w-none',
+      'print:rounded-none',
+      'print:shadow-none',
+      'print:filter-none',
     );
+  });
+
+  it('keeps the print classes and drops the filter in print with black and white pressed', async () => {
+    answerWith(DATA);
+    const { container } = renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: TEXT.blackAndWhite ?? '' }));
+    const sheet = container.querySelector('header')?.parentElement;
+    expect(sheet).toHaveClass('grayscale', 'print:filter-none', '[print-color-adjust:exact]');
   });
 
   it('reads the CV-B through its own BFF endpoint', async () => {

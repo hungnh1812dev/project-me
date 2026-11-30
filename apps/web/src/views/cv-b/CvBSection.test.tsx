@@ -4,13 +4,13 @@ import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 
 import {
+  CvBChip,
   CvBSection,
   EducationsSection,
   LanguagesSection,
   LinkLine,
   SkillsSection,
   SummarySection,
-  TechnologiesLine,
   TechTags,
 } from './CvBSection';
 import type { PageCvB } from './PageCvB.graphql';
@@ -130,16 +130,16 @@ describe('TechTags', () => {
   });
 });
 
-describe('TechnologiesLine', () => {
-  it('is one comma-separated text line', () => {
-    const { container } = render(<TechnologiesLine label="Technologies" value={['A', 'B']} />);
-    expect(container).toHaveTextContent('Technologies: A, B');
-    expect(within(container).queryByRole('list')).not.toBeInTheDocument();
-  });
-
-  it('is left out with no technology', () => {
-    const { container } = render(<TechnologiesLine label="Technologies" value={null} />);
-    expect(container).toBeEmptyDOMElement();
+describe('CvBChip', () => {
+  it('has a default and a primary tone', () => {
+    render(
+      <>
+        <CvBChip>one</CvBChip>
+        <CvBChip tone="primary">two</CvBChip>
+      </>,
+    );
+    expect(screen.getByText('one')).toHaveClass('bg-cv-b-sheet');
+    expect(screen.getByText('two')).toHaveClass('text-cv-b-primary');
   });
 });
 

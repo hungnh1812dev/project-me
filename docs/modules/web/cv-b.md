@@ -30,11 +30,11 @@ None.
 
 ## Print
 
-Print classes sit on the existing zero-margin A4 `@page` (ADR 0028 decision 5): the client root takes `print:px-cv-page print:py-cv-page-y` and exact colours; `CvPrintButton` is `print:hidden`; roles, projects, the featured project and list items take `break-inside-avoid`, headings `break-after-avoid`; links print their full address as text (the `ExternalLink` text is the address). Text is `text-sm` or larger (over 9 pt).
+Decided in [ADR 0029](../../adr/0029-cv-b-sheet-toolbar-tokens-and-fonts.md) decision 3 (replaces ADR 0028 decision 5 for CV-B): the sheet takes `print:px-cv-page print:py-cv-page-y print:[box-decoration-break:clone] [print-color-adjust:exact]` and `print:mx-0 print:max-w-none print:rounded-none print:shadow-none`, always `print:filter-none` (black and white never prints). Section bands, `h3` and `h4` take `break-after-avoid`; skill groups, education items, pills, the company bar and chip rows take `break-inside-avoid`; roles and projects may break. Links print their full address as text without underline. `CvPrintButton` and the toolbar are `print:hidden`. Text is `text-xs` or larger.
 
 ## Where to change what
 
-A new CV-B field: `content/schema.graphql`, then the types, the operation here and `apis/server/graphql/mocks/PageCvB.mock.ts` (the contract test checks all three). The profile selection moves to `features/cv` at CVB-7.
+A new CV-B field: `content/schema.graphql`, then the types, the operation here and `apis/server/graphql/mocks/PageCvB.mock.ts` (the contract test checks all three). The profile selection moves to `features/cv` at CVB-7. The work experience look (ADR 0029 decision 6): a new role or project part is one more element in `RoleItem` or `ProjectCard` of `WorkExperienceSection.tsx`; a new chip tone is one more `CHIP_TONES` entry in `CvBSection.tsx`.
 
 ## Files
 
@@ -51,14 +51,14 @@ Tests: 9 files (not listed).
 |---|---|
 | `CvBHeader.tsx` | The CV header band in a light or dark style (`HEADER_STYLES`): photo (when switched on and safe, alt = name), the `h1` name, the headline and the contact list, each value after its icon |
 | `CvBIcon.tsx` | The 17 decorative outline icons (`aria-hidden`, no text); the only file here with an `svg` (exports `CvBIconName`, `CV_B_ICON_PATHS`, `CvBIcon`) |
-| `CvBSection.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), `CV_B_RICHTEXT_CLASS`, chips, technology tags and lines, icon link lines, the http(s) check, the Summary, Skills (group pills), Education and Languages sections |
+| `CvBSection.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), `CV_B_RICHTEXT_CLASS`, chips (default and primary tone), technology tags, icon link lines, the http(s) check, the Summary, Skills (group pills), Education and Languages sections |
 | `CvBToolbar.tsx` | The owner bar above the sheet: Photo, Dark header and Black and white switches (`aria-pressed`, labels from `cvCommonText`, a blank label or no photo leaves one out) and Print last as the one primary; `print:hidden` (exports `CvBHeaderStyle`, `CvBViewOptions`, `TOOLBAR_SWITCHES`, `CvBToolbar`) |
 | `FeaturedProjectSection.tsx` | The featured project on the spotlight band: one `article` with an `h3`, spotlight badge, context line, period and team size chips, summary, impact, technology tags and icon links |
 | `PageCvB.client.tsx` | Client shell: reads the CV-B through the BFF, sets the title `name - headline`, shows the fallback states; `CvBDocument` holds the view options (not stored) and renders the toolbar and the white sheet (header, then the sections in PS-9 order) |
 | `PageCvB.data.ts` | Server only: the owner's token read of the CV-B and profile (sanitized) and the BFF answer `answerCvBRead` |
 | `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV-B and profile selections), its result types, `sanitizeCvBRichtext` and `skillGroupsOf` |
 | `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels, inside a `data-wide-page` wrapper (widens the layout `main`) carrying the three self-hosted face variables (`next/font/google`) |
-| `WorkExperienceSection.tsx` | Work experience: one `article` per role (`h3` line: job title, company, location, period), its achievements, then its projects (`article` with `h3`, summary, team size, contributions, technologies) |
+| `WorkExperienceSection.tsx` | Work experience: per company a bar (dot, company, located icon), its roles on a timeline (`aria-hidden` dot and rail, `h3` title, primary period chip, achievements) and each project as a card (badge, `h4`, team size, summary, contributions, tags, live link) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

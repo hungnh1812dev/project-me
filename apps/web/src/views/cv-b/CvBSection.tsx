@@ -5,8 +5,6 @@ import { ExternalLink, hasText, Richtext, techNamesOf, type CvCommonText } from 
 import { CvBIcon, type CvBIconName } from './CvBIcon';
 import { skillGroupsOf, type PageCvB } from './PageCvB.graphql';
 
-/** The text between the parts of a contact, context or role line; no icon or box carries it. */
-export const CONTACT_SEPARATOR = ' | ';
 /** The text between two facts of one line (`role · context`, `language · level`). */
 export const FACT_SEPARATOR = ' · ';
 const WEB_PROTOCOLS = new Set(['http:', 'https:']);
@@ -41,7 +39,7 @@ export type CvBSectionTone = keyof typeof SECTION_TONES;
 
 /** Richtext with a small square marker instead of a disc; the marker is a decoration with no text (PS-9 rule 1). */
 export const CV_B_RICHTEXT_CLASS =
-  'text-cv-b-text text-sm leading-relaxed [&_li]:relative [&_li]:pl-4 [&_li]:leading-relaxed [&_li]:[orphans:2] [&_li]:[widows:2] [&_ol]:list-decimal [&_ol]:pl-5 [&_ol>li]:pl-1 [&_p+p]:mt-2 [&_strong]:font-semibold [&_strong]:text-cv-b-ink [&_ul]:space-y-1 [&_ul>li]:before:absolute [&_ul>li]:before:top-2.25 [&_ul>li]:before:left-0 [&_ul>li]:before:size-1.25 [&_ul>li]:before:bg-cv-b-primary';
+  'text-cv-b-text text-sm leading-relaxed [&_li]:relative [&_li]:pl-4 [&_li]:leading-relaxed [&_li]:[orphans:2] [&_li]:[widows:2] [&_ol]:list-decimal [&_ol]:pl-5 [&_ol>li]:pl-1 [&_p+p]:mt-2 [&_strong]:font-semibold [&_strong]:text-cv-b-ink print:[&_a]:no-underline [&_ul]:space-y-1 [&_ul>li]:before:absolute [&_ul>li]:before:top-2.25 [&_ul>li]:before:left-0 [&_ul>li]:before:size-1.25 [&_ul>li]:before:bg-cv-b-primary';
 
 /** The frame of one CV section: a band with its icon badge and `h2` when the label loaded, then the content. */
 export function CvBSection({
@@ -79,10 +77,21 @@ export function CvBSection({
   );
 }
 
-/** A small framed fact (a period, a team size). */
-export function CvBChip({ children }: { children: ReactNode }) {
+const CHIP_TONES = {
+  default: 'text-cv-b-ink border-cv-b-line bg-cv-b-sheet',
+  primary: 'text-cv-b-primary border-cv-b-primary/25 bg-cv-b-primary/10 font-semibold',
+} as const;
+
+/** A small framed fact (a period, a team size); the `primary` tone marks a role period. */
+export function CvBChip({
+  tone = 'default',
+  children,
+}: {
+  tone?: keyof typeof CHIP_TONES;
+  children: ReactNode;
+}) {
   return (
-    <span className="font-cv-b-mono text-cv-b-ink border-cv-b-line bg-cv-b-sheet rounded border px-2 py-0.5 text-xs">
+    <span className={`font-cv-b-mono rounded border px-2 py-0.5 text-xs ${CHIP_TONES[tone]}`}>
       {children}
     </span>
   );
@@ -103,24 +112,6 @@ export function TechTags({ value }: { value: unknown }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** "Technologies: Next.js, Strapi" as one text line; nothing when there is no technology. */
-export function TechnologiesLine({
-  label,
-  value,
-}: {
-  label: string | null | undefined;
-  value: unknown;
-}) {
-  const names = techNamesOf(value);
-  if (names.length === 0) return null;
-  return (
-    <p className="text-cv-b-text mt-2 text-sm">
-      {hasText(label) ? <span className="font-semibold">{label}: </span> : null}
-      {names.join(', ')}
-    </p>
   );
 }
 
