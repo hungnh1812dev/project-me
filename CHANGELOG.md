@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- cms-admin: the schema builder error text for a schema folder that cannot be read now reads "The schema folder could not be read. Check the schema files and try again." (request 2026-11-30).
 - docs: open an existing schema in the schema builder (request 2026-11-30): with the save switch on, the page gets "Open schema", which lists and loads a type from the schema folder through the new owner-only read routes `GET /api/v1/content-types/schema-save/files` and `/files/:slug`; an opened type keeps its slug and is saved over its own file in `update` mode, as is a new type after its first save (SB-20, SB-21; SB-2, SB-3, SB-8, SB-13, SB-17 and D24 amended; Q-SBO1..Q-SBO4 answered as recommended).
 
 ## 0.7.0 (2026-11-30)

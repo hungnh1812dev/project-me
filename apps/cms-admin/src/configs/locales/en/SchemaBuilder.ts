@@ -268,7 +268,8 @@ export const SCHEMA_BUILDER_COPY = {
             'This change would remove data and cannot be saved here. Use content:generate --data-step by hand.',
           SCHEMA_SAVE_BUSY: 'Another save is running. Try again in a moment.',
           SCHEMA_SAVE_FAILED: 'The save failed and no file was changed.',
-          SCHEMA_READ_FAILED: 'Schema folder unavailable. Try again in a moment.',
+          SCHEMA_READ_FAILED:
+            'The schema folder could not be read. Check the schema files and try again.',
         },
         unknown:
           'The save did not go through and no file was changed. Check your connection, then try again.',
