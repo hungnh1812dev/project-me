@@ -4,10 +4,12 @@ import {
   ForbiddenException,
   HttpException,
   HttpStatus,
+  InternalServerErrorException,
   NotFoundException,
   PayloadTooLargeException,
   ServiceUnavailableException,
   UnauthorizedException,
+  UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 
@@ -65,8 +67,10 @@ describe('describeError', () => {
     conflict: () => new ConflictException(),
     too_large: () => new PayloadTooLargeException(),
     unsupported_media_type: () => new UnsupportedMediaTypeException(),
+    unprocessable: () => new UnprocessableEntityException(),
     rate_limited: () => new HttpException('Too Many Requests', HttpStatus.TOO_MANY_REQUESTS),
     unavailable: () => new ServiceUnavailableException(),
+    internal: () => new InternalServerErrorException(),
   };
 
   it.each(Object.values(DOMAIN_ERROR_KINDS))(
