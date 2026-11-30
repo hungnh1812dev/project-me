@@ -1,3 +1,4 @@
+import { apiDetailsOf, apiFailureOf } from '@apis/client/ApiFailure.errors';
 import { API_ENDPOINTS } from '@configs/Api.endpoints';
 import type { AxiosInstance } from 'axios';
 
@@ -62,6 +63,62 @@ export interface DefinitionValidation {
   errors: DefinitionError[];
 }
 
+/** What the save route answers on success. */
+export interface SchemaSaveResult {
+  /** Written files, relative to `apps/cms-api`. */
+  files: string[];
+  /** Name of the generated migration; null when the plan had no change. */
+  migration: string | null;
+}
+
+export interface SchemaSaveStatus {
+  enabled: boolean;
+}
+
+export const SCHEMA_SAVE_ERROR_CODES = [
+  'SCHEMA_SAVE_OFF',
+  'SCHEMA_INVALID',
+  'SCHEMA_FOLDER_PENDING',
+  'SCHEMA_FILE_EXISTS',
+  'SCHEMA_FILE_NOT_FOUND',
+  'SCHEMA_SAVE_DESTRUCTIVE',
+  'SCHEMA_SAVE_BUSY',
+  'SCHEMA_SAVE_FAILED',
+] as const;
+
+/** A code the save route answers. */
+export type SchemaSaveErrorCode = (typeof SCHEMA_SAVE_ERROR_CODES)[number];
+
+/** A refused or failed save: the status, the save route code when it is one, and its details. */
+export interface SchemaSaveFailure {
+  status: number | undefined;
+  /** Absent for a network failure, a throttle or any other code. */
+  code: SchemaSaveErrorCode | undefined;
+  /** Rule errors of a `422 SCHEMA_INVALID`; empty otherwise. */
+  errors: DefinitionError[];
+  /** Changes of a `409 SCHEMA_SAVE_DESTRUCTIVE`; empty otherwise. */
+  changes: unknown[];
+}
+
+function isSchemaSaveErrorCode(code: string | undefined): code is SchemaSaveErrorCode {
+  return (SCHEMA_SAVE_ERROR_CODES as readonly string[]).includes(code ?? '');
+}
+
+/** Reads a failed save call: its code, `details.errors` and `details.changes`. */
+export function schemaSaveFailureOf(error: unknown): SchemaSaveFailure {
+  const failure = apiFailureOf(error);
+  if (failure.kind !== 'http') {
+    return { status: undefined, code: undefined, errors: [], changes: [] };
+  }
+  const details = apiDetailsOf(error);
+  return {
+    status: failure.status,
+    code: isSchemaSaveErrorCode(failure.errorCode) ? failure.errorCode : undefined,
+    errors: Array.isArray(details.errors) ? (details.errors as DefinitionError[]) : [],
+    changes: Array.isArray(details.changes) ? details.changes : [],
+  };
+}
+
 export function createContentTypesApi(client: AxiosInstance) {
   return {
     /** Asks cms-api whether a candidate definition passes the content-engine validator. */
@@ -70,6 +127,19 @@ export function createContentTypesApi(client: AxiosInstance) {
     ): Promise<DefinitionValidation> => {
       const { data } = await client.post<DefinitionValidation>(
         API_ENDPOINTS.CONTENT_TYPES.VALIDATE,
+        request,
+      );
+      return data;
+    },
+    /** Whether the owner's cms-api has the schema save switched on. */
+    getSchemaSaveStatus: async (): Promise<SchemaSaveStatus> => {
+      const { data } = await client.get<SchemaSaveStatus>(API_ENDPOINTS.CONTENT_TYPES.SCHEMA_SAVE);
+      return data;
+    },
+    /** Writes the definition into the schema folder with its migration. */
+    saveSchema: async (request: DefinitionValidationRequest): Promise<SchemaSaveResult> => {
+      const { data } = await client.post<SchemaSaveResult>(
+        API_ENDPOINTS.CONTENT_TYPES.SCHEMA_SAVE,
         request,
       );
       return data;

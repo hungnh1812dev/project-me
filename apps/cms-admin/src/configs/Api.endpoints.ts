@@ -51,6 +51,7 @@ export const API_ENDPOINTS = {
   CONTENT_TYPES: {
     LIST: '/content-types',
     VALIDATE: '/content-types/validate',
+    SCHEMA_SAVE: '/content-types/schema-save',
     ONE: (slug: string) => `/content-types/${encodeURIComponent(slug)}`,
   },
   /** Reviewer sessions (owner) and the on/off switch. */
