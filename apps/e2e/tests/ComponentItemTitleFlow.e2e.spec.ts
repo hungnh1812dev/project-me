@@ -16,7 +16,7 @@ import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 const builder = ADMIN_COPY.schemaBuilder;
 const content = ADMIN_COPY.content;
 const list = content.list;
-const SCHEMA_URL = new URL('../../cms-api/content/schemas/page-cv-a.json', import.meta.url);
+const SCHEMA_URL = new URL('../../cms-api/content/schemas/page-cv-a/schema.json', import.meta.url);
 const COMPANY = `Company ${RUN_ID}`;
 const LOCATION = `Place ${RUN_ID}`;
 const LETTERS = 'abc';

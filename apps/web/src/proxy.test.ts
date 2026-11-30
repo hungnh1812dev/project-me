@@ -17,13 +17,15 @@ describe('proxy', () => {
     expect(second.headers.get('content-security-policy')).not.toBe(csp);
   });
 
-  it('skips the crawler files, the favicon and the health routes and keeps pages and unknown paths', () => {
+  it('skips the crawler files, the app icons and the health routes and keeps pages and unknown paths', () => {
     const source = config.matcher[0]?.source ?? '';
     const matches = new RegExp(`^${source}$`);
     for (const skipped of [
       '/robots.txt',
       '/sitemap.xml',
       '/favicon.ico',
+      '/icon.png',
+      '/apple-touch-icon.png',
       '/health',
       '/health/live',
       '/health/ready',
@@ -40,6 +42,9 @@ describe('proxy', () => {
       '/health/other',
       '/health/live/x',
       '/healthz',
+      '/icons',
+      '/icon.png.html',
+      '/x/icon.png',
     ]) {
       expect(matches.test(kept)).toBe(true);
     }

@@ -2,12 +2,15 @@ import { render, screen } from '@testing-library/react';
 
 import { SIGN_IN_MOCK } from '../../apis/server/graphql/mocks/SignIn.mock';
 import { SITE_HEADER_MOCK } from '../../apis/server/graphql/mocks/SiteHeader.mock';
+import { APP_ICON_PATHS } from '../../configs/Api.endpoints';
 import { LAST_RESORT_TEXT } from '../../configs/LastResort.constants';
+import { CLOUDINARY_IMAGE_ORIGIN } from '../../configs/Security.constants';
 import { loadSignInText } from '../../features/auth/SignIn.server';
 import { loadSiteHeader } from '../../features/site-header/SiteHeader.server';
 import { SiteHeader } from './SiteHeader';
 
-vi.mock('../../features/site-header/SiteHeader.server', () => ({
+vi.mock('../../features/site-header/SiteHeader.server', async (importActual) => ({
+  ...(await importActual<typeof import('../../features/site-header/SiteHeader.server')>()),
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
 }));
 vi.mock('../../features/auth/SignIn.server', () => ({
@@ -33,6 +36,7 @@ beforeEach(() => {
   vi.mocked(loadSiteHeader).mockResolvedValue({
     header: {
       appName: SITE_HEADER_MOCK.header.appName,
+      appIcon: null,
       navs: [{ title: 'CV', link: '/status', subNavs: [] }],
       author: SITE_HEADER_MOCK.header.author,
     },
@@ -47,6 +51,32 @@ vi.mock('./MobileNavDrawer', () => ({
 }));
 
 describe('SiteHeader', () => {
+  const brandImage = () => screen.getByRole('link', { name: /./ }).querySelector('img');
+
+  it('shows the CMS icon before the app name', async () => {
+    const src = `${CLOUDINARY_IMAGE_ORIGIN}/demo/image/upload/thumb.png`;
+    vi.mocked(loadSiteHeader).mockResolvedValue({
+      header: { ...SITE_HEADER_MOCK.header, appIcon: { url: null, thumbnailUrl: src }, navs: [] },
+    });
+    await renderHeader();
+    expect(brandImage()).toHaveAttribute('src', src);
+    expect(brandImage()).toHaveAttribute('alt', '');
+    expect(brandImage()).toHaveAttribute('width', '28');
+    expect(brandImage()).toHaveAttribute('height', '28');
+  });
+
+  it('shows the static icon when the header has no icon', async () => {
+    await renderHeader();
+    expect(brandImage()).toHaveAttribute('src', APP_ICON_PATHS.ICON);
+  });
+
+  it('shows the static icon next to the last-resort name when the header did not load', async () => {
+    vi.mocked(loadSiteHeader).mockResolvedValue(null);
+    await renderHeader();
+    expect(brandImage()).toHaveAttribute('src', APP_ICON_PATHS.ICON);
+    expect(brandImage()).toHaveAttribute('alt', '');
+  });
+
   it('shows the brand, the nav and the account menu from the loaded text', async () => {
     await renderHeader();
     expect(screen.getByRole('link', { name: SITE_HEADER_MOCK.header.appName })).toHaveAttribute(

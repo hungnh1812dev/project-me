@@ -14,7 +14,10 @@ import { join } from 'node:path';
 
 import { Client } from 'pg';
 
-import { DEFAULT_CONTENT_PATHS } from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
+import {
+  DEFAULT_CONTENT_PATHS,
+  schemaFilePath,
+} from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
 import { runContentMigrations } from '../../src/modules/content-engine/adapters/MigrationRunner.adapter';
 import { createMigrationDb } from '../../src/modules/content-engine/cli/ContentEngineCli.setup';
 import {
@@ -24,7 +27,7 @@ import {
 } from '../../src/modules/content-engine/cli/ContentGenerate.command';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 
-const PAGE_CV_A_FILE = 'page-cv-a.json';
+const PAGE_CV_A = 'page-cv-a';
 
 interface Workspace {
   schemasDir: string;
@@ -65,9 +68,10 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     cleanup.push(root);
     const schemasDir = join(root, 'schemas');
     await mkdir(schemasDir);
+    await mkdir(join(schemasDir, PAGE_CV_A));
     await copyFile(
-      join(DEFAULT_CONTENT_PATHS.schemasDir, PAGE_CV_A_FILE),
-      join(schemasDir, PAGE_CV_A_FILE),
+      schemaFilePath(DEFAULT_CONTENT_PATHS.schemasDir, PAGE_CV_A),
+      schemaFilePath(schemasDir, PAGE_CV_A),
     );
 
     const database = `t_${randomUUID().replace(/-/g, '')}`;
@@ -124,7 +128,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     ws: Workspace,
     edit: (definition: { fields: Record<string, unknown>[] }) => void,
   ): Promise<void> {
-    const file = join(ws.schemasDir, PAGE_CV_A_FILE);
+    const file = schemaFilePath(ws.schemasDir, PAGE_CV_A);
     const definition = JSON.parse(await readFile(file, 'utf8')) as {
       fields: Record<string, unknown>[];
     };
@@ -252,7 +256,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     await generate(ws);
     await migrate(ws);
     const tablesBefore = await contentTables(ws);
-    const file = join(ws.schemasDir, PAGE_CV_A_FILE);
+    const file = schemaFilePath(ws.schemasDir, PAGE_CV_A);
     const definition = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
     await writeFile(file, JSON.stringify({ ...definition, displayName: 'Renamed Page CV' }));
 
@@ -400,7 +404,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
 
   it('renames component tables with their rows, constraints and indexes', async () => {
     const ws = await workspace();
-    await rm(join(ws.schemasDir, PAGE_CV_A_FILE));
+    await rm(join(ws.schemasDir, PAGE_CV_A), { recursive: true });
     const definition = (parent: string, child: string) => ({
       slug: 'rename-demo',
       displayName: 'Rename demo',
@@ -426,8 +430,13 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
         },
       ],
     });
-    const write = (parent: string, child: string) =>
-      writeFile(join(ws.schemasDir, 'rename-demo.json'), JSON.stringify(definition(parent, child)));
+    const write = async (parent: string, child: string) => {
+      await mkdir(join(ws.schemasDir, 'rename-demo'), { recursive: true });
+      await writeFile(
+        schemaFilePath(ws.schemasDir, 'rename-demo'),
+        JSON.stringify(definition(parent, child)),
+      );
+    };
 
     await write('parts', 'entries');
     await generate(ws);

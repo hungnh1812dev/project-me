@@ -2,6 +2,8 @@ export const SCHEMA_BUILDER_COPY = {
   title: 'Schema builder',
   description:
     'Design a content type and export its schema file. Nothing is saved on the server: you add the file to the repository yourself.',
+  descriptionWithSave:
+    'Design a content type and save its schema files to the schema folder, or export the schema file and add it to the repository yourself.',
   forbidden: 'Only the owner can use the schema builder.',
   start: {
     title: 'Start a content type',
@@ -206,12 +208,56 @@ export const SCHEMA_BUILDER_COPY = {
     },
     nextSteps: {
       heading: 'Next steps',
+      saveFile: (slug: string) =>
+        `Save the file as apps/cms-api/content/schemas/${slug}/schema.json.`,
       steps: [
-        'Save the file under apps/cms-api/content/schemas/.',
         'Run content:generate to create the migration.',
         'Review the migration. Destructive changes need --allow-destructive and a note.',
         'Commit the schema file and the migration.',
       ],
+    },
+    save: {
+      action: 'Save to schema folder',
+      dialog: {
+        title: 'Save to schema folder',
+        create: (slug: string) =>
+          `This creates content/schemas/${slug}/schema.json for a new content type.`,
+        update: (slug: string) =>
+          `This replaces content/schemas/${slug}/schema.json with this definition.`,
+        migration: 'A content migration is generated with it. Nothing is applied to a database.',
+        cancel: 'Cancel',
+        confirm: 'Save files',
+      },
+      result: {
+        heading: 'Saved to the schema folder',
+        files: 'Files written',
+        migration: (name: string) => `Migration: ${name}`,
+        noMigration: 'No migration was needed.',
+        nextSteps: [
+          'On the dev stack, run pnpm dev:stack to apply the migration and restart cms-api.',
+          'For a deploy, review the diff, commit, build the image and roll it out.',
+        ],
+      },
+      refusal: {
+        heading: 'Not saved',
+        changesHeading: 'Changes that would remove data',
+        message: {
+          SCHEMA_SAVE_OFF: 'Saving to the schema folder is switched off on this server.',
+          SCHEMA_INVALID: 'The definition is not valid. Fix the errors in the list, then save.',
+          SCHEMA_FOLDER_PENDING:
+            'The schema folder has changes that no migration holds yet. Run content:generate, commit, then save again.',
+          SCHEMA_FILE_EXISTS:
+            'A content type with this slug already exists in the schema folder. Change the slug or import that type.',
+          SCHEMA_FILE_NOT_FOUND:
+            'No content type with this slug exists in the schema folder. Start a new type to create it.',
+          SCHEMA_SAVE_DESTRUCTIVE:
+            'This change would remove data and cannot be saved here. Use content:generate --data-step by hand.',
+          SCHEMA_SAVE_BUSY: 'Another save is running. Try again in a moment.',
+          SCHEMA_SAVE_FAILED: 'The save failed and no file was changed.',
+        },
+        unknown:
+          'The save did not go through and no file was changed. Check your connection, then try again.',
+      },
     },
   },
 } as const;

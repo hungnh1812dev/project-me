@@ -17,7 +17,9 @@ const initialProps: { definition: object | null } = { definition: { slug: 'a' } 
 
 function setup(validateDefinition: ContentTypesApi['validateDefinition']) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <ContentTypesApiProvider api={{ validateDefinition }}>{children}</ContentTypesApiProvider>
+    <ContentTypesApiProvider api={{ validateDefinition } as ContentTypesApi}>
+      {children}
+    </ContentTypesApiProvider>
   );
   return renderHook(
     ({ definition }: { definition: object | null }) =>

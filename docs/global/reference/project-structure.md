@@ -18,7 +18,7 @@ abyss/
 ├── apps/
 │   ├── cms-api/ # @abyss/cms-api
 │   │   ├── prisma/ # core schema + migrations (public)
-│   │   ├── content/ # schemas/*.json + generated migrations/ + schema.graphql (printed SDL, D18)
+│   │   ├── content/ # schemas/<slug>/schema.json (CM-15) + generated migrations/ + schema.graphql (printed SDL, D18)
 │   │   ├── src/
 │   │   │   ├── main.ts · Bootstrap.setup.ts · App.module.ts · App.setup.ts # composition root
 │   │   │   ├── config/ # Env.schema.ts (Zod), AppConfig.setup.ts (frozen IAppConfig), Config.constants.ts, Config.module.ts

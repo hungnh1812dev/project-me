@@ -27,7 +27,8 @@ const PAGE_CV_A_PATH = join(
   '..',
   'content',
   'schemas',
-  'page-cv-a.json',
+  'page-cv-a',
+  'schema.json',
 );
 
 type Field = Record<string, unknown>;
@@ -69,7 +70,7 @@ function rulesOf(input: unknown): string[] {
 }
 
 describe('validateDefinition', () => {
-  describe('page-cv-a.json', () => {
+  describe('page-cv-a/schema.json', () => {
     const pageCvA: unknown = JSON.parse(readFileSync(PAGE_CV_A_PATH, 'utf8'));
 
     it('is accepted', () => {
@@ -546,6 +547,32 @@ describe('validateDefinition', () => {
       expect(errorsOf(definition([component('items', [{ name: 'Bad', type: 'string' }])]))).toEqual(
         [expect.objectContaining({ path: ['fields', 0, 'fields', 0, 'name'] })],
       );
+    });
+  });
+
+  describe('reserved slug (SB-16)', () => {
+    const fields = [{ name: 'a', type: 'string' }];
+
+    it('refuses schema-save as schema.invalid on the slug', () => {
+      expect(errorsOf(definition(fields, 'schema-save'))).toEqual([
+        expect.objectContaining({ path: ['slug'], rule: DEFINITION_RULES.SCHEMA_INVALID }),
+      ]);
+    });
+
+    it('refuses it in validateDefinitions and validateCandidateDefinition', () => {
+      expect(validateDefinitions([definition(fields, 'schema-save')])).toMatchObject({
+        ok: false,
+        errors: [{ path: [0, 'slug'], rule: DEFINITION_RULES.SCHEMA_INVALID }],
+      });
+      expect(validateCandidateDefinition(definition(fields, 'schema-save'), [])).toEqual([
+        expect.objectContaining({ path: ['slug'], rule: DEFINITION_RULES.SCHEMA_INVALID }),
+      ]);
+    });
+
+    it('accepts schema-saves and a slug that only starts or ends with the reserved one', () => {
+      for (const slug of ['schema-saves', 'schema-save-b', 'my-schema-save']) {
+        expect(validateDefinition(definition(fields, slug)).ok).toBe(true);
+      }
     });
   });
 

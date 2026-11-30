@@ -2,7 +2,7 @@ import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { DEFAULT_CONTENT_PATHS } from '../adapters/MigrationFiles.adapter';
+import { DEFAULT_CONTENT_PATHS, schemaFilePath } from '../adapters/MigrationFiles.adapter';
 import { ContentEngineError } from '../domain/ContentDocument.entity';
 import {
   checkContentMigrations,
@@ -11,7 +11,7 @@ import {
   type GenerateOptions,
 } from './ContentGenerate.command';
 
-const PAGE_CV_A_FILE = 'page-cv-a.json';
+const PAGE_CV_A = 'page-cv-a';
 
 describe('content:generate --check', () => {
   let root: string;
@@ -21,9 +21,10 @@ describe('content:generate --check', () => {
     root = await mkdtemp(join(tmpdir(), 'abyss-check-'));
     const schemasDir = join(root, 'schemas');
     await mkdir(schemasDir);
+    await mkdir(join(schemasDir, PAGE_CV_A));
     await copyFile(
-      join(DEFAULT_CONTENT_PATHS.schemasDir, PAGE_CV_A_FILE),
-      join(schemasDir, PAGE_CV_A_FILE),
+      schemaFilePath(DEFAULT_CONTENT_PATHS.schemasDir, PAGE_CV_A),
+      schemaFilePath(schemasDir, PAGE_CV_A),
     );
     options = {
       schemasDir,
@@ -76,7 +77,8 @@ describe('content:generate --data-step', () => {
   };
 
   async function writeDefinition(definition: object): Promise<void> {
-    await writeFile(join(options.schemasDir, 'post.json'), JSON.stringify(definition));
+    await mkdir(join(options.schemasDir, 'post'), { recursive: true });
+    await writeFile(schemaFilePath(options.schemasDir, 'post'), JSON.stringify(definition));
   }
 
   async function writeDataStep(lines: string[]): Promise<void> {

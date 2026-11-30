@@ -15,7 +15,7 @@ Part of the [project spec](../../../SPEC.md). Flow `content-modeling`: [SPEC.md]
 
 ## Steps
 
-1. Write or change `content/schemas/<type>.json` (root + up to 3 component levels), by hand or with the cms-admin schema builder ([schema-builder](../schema-builder/FLOW.md)).
+1. Write or change `content/schemas/<slug>/schema.json` (CM-15) (root + up to 3 component levels), by hand or with the cms-admin schema builder ([schema-builder](../schema-builder/FLOW.md)); the builder's save (SB-18) also does step 2.
 2. `content:generate` validates it, diffs against `snapshot.json` and writes `content/migrations/000N_*.sql`; `graphql:print-schema` writes the SDL.
 3. Review and commit; destructive changes need `--allow-destructive` and a data-migration note.
 4. CI checks both outputs; the cms-api image is built.
@@ -24,7 +24,7 @@ Part of the [project spec](../../../SPEC.md). Flow `content-modeling`: [SPEC.md]
 
 ```mermaid
 flowchart LR
-  s["content/schemas/*.json<br/>cv-page, resume, header ..."] --> g["content:generate<br/>validate, diff vs snapshot.json"]
+  s["content/schemas/*/schema.json<br/>cv-page, resume, header ..."] --> g["content:generate<br/>validate, diff vs snapshot.json"]
   g --> m["content/migrations/000N_*.sql<br/>+ snapshot.json"]
   g --> sdl["graphql:print-schema<br/>content/schema.graphql"]
   m --> rev["review + commit"] --> ci["CI checks<br/>generate --check, print-schema --check"]

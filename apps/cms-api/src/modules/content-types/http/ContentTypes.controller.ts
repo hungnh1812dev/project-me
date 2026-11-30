@@ -29,6 +29,11 @@ import {
   DefinitionValidationService,
   type DefinitionValidationResult,
 } from '../application/DefinitionValidation.service';
+import {
+  SchemaSaveService,
+  type SchemaSaveResult,
+  type SchemaSaveStatus,
+} from '../application/SchemaSave.service';
 import type { ContentTypeView } from '../domain/ContentTypeView.rules';
 
 /** SPEC §9 content types, read-only. `:slug` is a registry slug. */
@@ -36,6 +41,7 @@ export const CONTENT_TYPES_ROUTES = {
   ROOT: 'content-types',
   BY_SLUG: ':slug',
   VALIDATE: 'validate',
+  SCHEMA_SAVE: 'schema-save',
 } as const;
 
 export const CONTENT_TYPES_RATE_LIMIT_POLICIES = {
@@ -45,6 +51,15 @@ export const CONTENT_TYPES_RATE_LIMIT_POLICIES = {
       name: 'definition-validate:actor',
       keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
       maxHits: 120,
+      windowMs: ONE_MINUTE_MS,
+    },
+  ],
+  /** `POST /content-types/schema-save` (SB-18, D24): its own counter, per owner, in memory. */
+  SCHEMA_SAVE: [
+    {
+      name: 'schema-save:actor',
+      keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
+      maxHits: 10,
       windowMs: ONE_MINUTE_MS,
     },
   ],
@@ -67,12 +82,21 @@ export class ContentTypesController {
   constructor(
     private readonly contentTypes: ContentTypesService,
     private readonly definitionValidation: DefinitionValidationService,
+    private readonly schemaSave: SchemaSaveService,
   ) {}
 
   @Get()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   async list(@Req() req: AuthenticatedRequest): Promise<{ data: ContentTypeView[] }> {
     return { data: await this.contentTypes.list(req.user.actor) };
+  }
+
+  /** Declared before `:slug` so the slug route never catches it (SB-16). */
+  @Get(CONTENT_TYPES_ROUTES.SCHEMA_SAVE)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  schemaSaveStatus(@Req() req: AuthenticatedRequest): SchemaSaveStatus {
+    requireOwnerActor(req.user.actor);
+    return this.schemaSave.status();
   }
 
   @Get(CONTENT_TYPES_ROUTES.BY_SLUG)
@@ -92,5 +116,16 @@ export class ContentTypesController {
   ): Promise<DefinitionValidationResult> {
     requireOwnerActor(req.user.actor);
     return this.definitionValidation.validate(parseRequest(validateDefinitionSchema, body));
+  }
+
+  /** Owner, then the switch, then the body (SB-18): a bad body is 403 for others and 404 while off. */
+  @Post(CONTENT_TYPES_ROUTES.SCHEMA_SAVE)
+  @HttpCode(HttpStatus.OK)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @Throttle(CONTENT_TYPES_RATE_LIMIT_POLICIES.SCHEMA_SAVE)
+  saveSchema(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<SchemaSaveResult> {
+    const owner = requireOwnerActor(req.user.actor);
+    this.schemaSave.requireEnabled();
+    return this.schemaSave.save(owner, parseRequest(validateDefinitionSchema, body));
   }
 }

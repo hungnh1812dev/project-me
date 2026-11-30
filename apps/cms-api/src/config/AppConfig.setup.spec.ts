@@ -249,6 +249,7 @@ describe('loadAppConfig', () => {
 
   describe.each([
     ['REVIEWER_FEATURE_ENABLED', false],
+    ['SCHEMA_SAVE_ENABLED', false],
     ['SMTP_SECURE', false],
   ])('boolean key %s', (key, defaultValue) => {
     const valueOf = (raw: string | undefined) => {
@@ -260,7 +261,10 @@ describe('loadAppConfig', () => {
           ...(raw === undefined ? {} : { [key]: raw }),
         }),
       );
-      return key === 'SMTP_SECURE' ? config.mail.smtp?.secure : config.reviewer.isFeatureEnabled;
+      if (key === 'SMTP_SECURE') return config.mail.smtp?.secure;
+      return key === 'SCHEMA_SAVE_ENABLED'
+        ? config.schemaSave.isEnabled
+        : config.reviewer.isFeatureEnabled;
     };
 
     it('uses the default when unset or empty', () => {
@@ -281,6 +285,35 @@ describe('loadAppConfig', () => {
         expect(call).toThrow(`- ${key}: must be true or false`);
       },
     );
+  });
+
+  describe('SCHEMA_SAVE_ENABLED production guard (SB-15)', () => {
+    const issuesOf = (env: Record<string, string | undefined>) =>
+      configErrorOf(env).issues.join('\n');
+
+    it('refuses the switch on in production, naming the key', () => {
+      const issues = issuesOf(productionEnv({ SCHEMA_SAVE_ENABLED: 'true' }));
+      expect(issues).toContain('SCHEMA_SAVE_ENABLED is not allowed in production');
+    });
+
+    it('loads in production with the switch off or unset', () => {
+      expect(
+        loadAppConfig(productionEnv({ SCHEMA_SAVE_ENABLED: 'false' })).schemaSave.isEnabled,
+      ).toBe(false);
+      expect(loadAppConfig(productionEnv()).schemaSave.isEnabled).toBe(false);
+    });
+
+    it.each(['development', 'staging'])('loads in %s with the switch on', (nodeEnv) => {
+      const config = loadAppConfig(devEnv({ NODE_ENV: nodeEnv, SCHEMA_SAVE_ENABLED: 'true' }));
+      expect(config.schemaSave.isEnabled).toBe(true);
+    });
+
+    it.each(['1', 'TRUE', ' true '])('refuses spelling %j in production', (raw) => {
+      const call = () => loadAppConfig(productionEnv({ SCHEMA_SAVE_ENABLED: raw }));
+      expect(call).toThrow(ConfigValidationError);
+      expect(call).toThrow('SCHEMA_SAVE_ENABLED');
+      expect(issuesOf(productionEnv({ SCHEMA_SAVE_ENABLED: raw }))).not.toContain(`=${raw}`);
+    });
   });
 
   describe('OWNER_SETUP_TOKEN (ADR 0005)', () => {

@@ -1,7 +1,7 @@
 # Content schema format
 
 A content type is defined in one JSON file per type under
-`apps/cms-api/content/schemas/<slug>.json`. The content engine turns each file
+`apps/cms-api/content/schemas/<slug>/schema.json`. The content engine turns each file
 into tables in the Postgres schema `content` (SPEC §8.2). Before any SQL is
 generated, the definition must pass the validator.
 
@@ -207,7 +207,7 @@ collision checks run only once every name is well formed.
 
 ## Worked example: `page-cv-a`
 
-`apps/cms-api/content/schemas/page-cv-a.json` (a collection of CV pages, no
+`apps/cms-api/content/schemas/page-cv-a/schema.json` (a collection of CV pages, no
 web reader yet). A component field carries its `component` value, which names
 its table; `width` is `1/3`, `1/2` or `full`:
 
@@ -392,8 +392,11 @@ pnpm build && pnpm content:migrate        # apply pending migrations (needs the 
 
 ### content:generate
 
-1. Loads and validates every `content/schemas/*.json` (the file name must be
-   `<slug>.json`).
+1. Loads and validates `<folder>/schema.json` of every sub-folder of
+   `content/schemas/`, sorted by folder name (dot entries are skipped, other
+   files of a type folder are ignored). It fails naming the path when a `.json`
+   file sits directly in `content/schemas/`, a folder has no `schema.json`, a
+   file is not valid JSON, or the `slug` differs from its folder name.
 2. Diffs them against `content/migrations/snapshot.json`, the state of all
    definitions as of the latest migration (hash + definition per slug). The
    snapshot is in the repo, so generating needs no database and gives the

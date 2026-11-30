@@ -15,7 +15,7 @@ interface Definition {
 /** The real page-cv-a definition of cms-api, so tests follow the schema. */
 const definition = JSON.parse(
   readFileSync(
-    resolve(import.meta.dirname, '../../cms-api/content/schemas/page-cv-a.json'),
+    resolve(import.meta.dirname, '../../cms-api/content/schemas/page-cv-a/schema.json'),
     'utf8',
   ),
 ) as {

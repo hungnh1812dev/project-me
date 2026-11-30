@@ -38,6 +38,16 @@ export const APP_ROUTES = {
   CONTENT_EDIT: '/content/:slug/:documentId',
 } as const;
 
+/**
+ * App icon files in `public/`, served as static files at the root (not client
+ * routes, D27). `index.html` names the same paths in its head links.
+ */
+export const APP_ICON_PATHS = {
+  FAVICON: '/favicon.ico',
+  ICON: '/icon.png',
+  APPLE_TOUCH_ICON: '/apple-touch-icon.png',
+} as const;
+
 /** `/content/<slug>` */
 export function contentListPath(slug: string): string {
   return APP_ROUTES.CONTENT_LIST.replace(':slug', encodeURIComponent(slug));

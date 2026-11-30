@@ -83,6 +83,9 @@ export function summarizeConfig(config: IAppConfig): Record<string, unknown> {
             accessKeyId: secretState(backups.accessKeyId),
             secretAccessKey: secretState(backups.secretAccessKey),
           },
+    schemaSave: {
+      isEnabled: config.schemaSave.isEnabled,
+    },
     reviewer: {
       isFeatureEnabled: config.reviewer.isFeatureEnabled,
     },

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { API_ENDPOINTS } from '@configs/Api.endpoints';
 import { EN_TEXT } from '@configs/locales/en';
+import type { FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ExportPanel } from './ExportPanel';
@@ -11,21 +13,48 @@ const copy = EN_TEXT.schemaBuilder.export;
 const VALID = { valid: true, errors: [] };
 const tree: SchemaTree = { ...createNewSchemaTree(), slug: 'cv-page', changedSinceSnapshot: true };
 
-function show(props: Partial<Parameters<typeof ExportPanel>[0]> = {}) {
+const SAVE = API_ENDPOINTS.CONTENT_TYPES.SCHEMA_SAVE;
+const saveCopy = copy.save;
+/** The page clears the flag once a save reports as exported. */
+const SAVED_TREE: SchemaTree = { ...tree, changedSinceSnapshot: false };
+
+function show(
+  props: Partial<Parameters<typeof ExportPanel>[0]> = {},
+  handlers: Record<string, FakeHandler> = {},
+) {
   const onExported = vi.fn<() => void>();
+  const onSaveInvalid = vi.fn<(tree: SchemaTree, errors: unknown[]) => void>();
+  const { api, services } = createTestServices(handlers);
   const view = renderInApp(
-    createTestServices().services,
+    services,
     <ExportPanel
       tree={tree}
       status="checked"
       validation={VALID}
       isResultCurrent
+      mode="create"
       onExported={onExported}
+      onSaveInvalid={onSaveInvalid}
       {...props}
     />,
   );
-  return { onExported, ...view };
+  return { onExported, onSaveInvalid, api, ...view };
 }
+
+const saveOn = (): Record<string, FakeHandler> => ({
+  [`GET ${SAVE}`]: () => ({ status: 200, data: { enabled: true } }),
+});
+const saveButton = () => screen.findByRole('button', { name: saveCopy.action });
+const confirm = async () => {
+  await userEvent.click(await saveButton());
+  await userEvent.click(await screen.findByRole('button', { name: saveCopy.dialog.confirm }));
+};
+const refuse =
+  (status: number, errorCode: string, details: unknown = {}): FakeHandler =>
+  () => ({
+    status,
+    data: { errorCode, message: 'refused', details },
+  });
 
 const exportButtons = () => [
   screen.getByRole('button', { name: copy.copy }),
@@ -83,6 +112,8 @@ describe('ExportPanel', () => {
             status="checked"
             validation={VALID}
             isResultCurrent
+            mode="create"
+            onSaveInvalid={() => undefined}
             onExported={() => setCurrent({ ...current, changedSinceSnapshot: false })}
           />
         </>
@@ -92,6 +123,7 @@ describe('ExportPanel', () => {
     expect(screen.queryByText(copy.nextSteps.heading)).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: copy.copy }));
     expect(await screen.findByText(copy.nextSteps.heading)).toBeVisible();
+    expect(screen.getByText(copy.nextSteps.saveFile(tree.slug))).toBeVisible();
     for (const step of copy.nextSteps.steps) expect(screen.getByText(step)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'edit' }));
     expect(screen.queryByText(copy.nextSteps.heading)).not.toBeInTheDocument();
@@ -129,5 +161,167 @@ describe('ExportPanel', () => {
     expect(await screen.findByText(copy.copyFailed)).toBeVisible();
     expect(onExported).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  describe('save to the schema folder', () => {
+    it.each([
+      ['no status answer', {}],
+      ['a failed status', { [`GET ${SAVE}`]: () => ({ status: 500 }) }],
+      ['the switch off', { [`GET ${SAVE}`]: () => ({ status: 200, data: { enabled: false } }) }],
+    ] as [string, Record<string, FakeHandler>][])(
+      'shows no action for %s',
+      async (_n, handlers) => {
+        show({}, handlers);
+        await screen.findByRole('button', { name: copy.copy });
+        await waitFor(() => expect(screen.queryByText(saveCopy.action)).not.toBeInTheDocument());
+      },
+    );
+
+    it.each([
+      ['checking', { status: 'checking', isResultCurrent: false }, copy.reason.checking],
+      ['stale', { isResultCurrent: false }, copy.reason.checking],
+      ['failed', { validation: { valid: false, errors: [] } }, copy.reason.invalid],
+    ] as [string, Partial<Parameters<typeof ExportPanel>[0]>, string][])(
+      'is disabled while the check is %s, with the reason',
+      async (_n, props, reason) => {
+        show(props, saveOn());
+        expect(await saveButton()).toBeDisabled();
+        expect(screen.getByText(reason)).toBeVisible();
+      },
+    );
+
+    it.each([
+      ['create', saveCopy.dialog.create('cv-page')],
+      ['update', saveCopy.dialog.update('cv-page')],
+    ] as const)('names the file and the %s outcome in the confirmation', async (mode, text) => {
+      show({ mode }, saveOn());
+      await userEvent.click(await saveButton());
+      const dialog = await screen.findByRole('dialog', { name: saveCopy.dialog.title });
+      expect(dialog).toHaveTextContent(text);
+      expect(dialog).toHaveTextContent('content/schemas/cv-page/schema.json');
+      expect(dialog).toHaveTextContent(saveCopy.dialog.migration);
+    });
+
+    it('closes on Escape and gives focus back to the action', async () => {
+      const { api } = show({}, saveOn());
+      const action = await saveButton();
+      await userEvent.click(action);
+      await screen.findByRole('dialog');
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(action).toHaveFocus());
+      expect(api.callsTo(`POST ${SAVE}`)).toHaveLength(0);
+    });
+
+    it('sends the definition once with the mode, then lists the files, migration and steps', async () => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const { api, onExported } = show(
+        { mode: 'update', tree: SAVED_TREE },
+        {
+          ...saveOn(),
+          [`POST ${SAVE}`]: async () => {
+            await gate;
+            return {
+              status: 200,
+              data: {
+                files: [
+                  'content/schemas/cv-page/schema.json',
+                  'content/migrations/0004_cv_page_update.sql',
+                ],
+                migration: '0004_cv_page_update.sql',
+              },
+            };
+          },
+        },
+      );
+      await userEvent.click(await saveButton());
+      const confirmButton = await screen.findByRole('button', { name: saveCopy.dialog.confirm });
+      await userEvent.click(confirmButton);
+      await waitFor(() => expect(confirmButton).toBeDisabled());
+      await userEvent.click(confirmButton);
+      release();
+      expect(await screen.findByText(saveCopy.result.heading)).toBeVisible();
+      expect(api.callsTo(`POST ${SAVE}`)).toHaveLength(1);
+      const body = JSON.parse(String(api.callsTo(`POST ${SAVE}`)[0]?.data)) as { mode: string };
+      expect(body.mode).toBe('update');
+      expect(screen.getByText('content/schemas/cv-page/schema.json')).toBeVisible();
+      expect(screen.getByText(saveCopy.result.migration('0004_cv_page_update.sql'))).toBeVisible();
+      for (const step of saveCopy.result.nextSteps) expect(screen.getByText(step)).toBeVisible();
+      expect(screen.queryByText(copy.nextSteps.saveFile('cv-page'))).not.toBeInTheDocument();
+      expect(onExported).toHaveBeenCalledOnce();
+    });
+
+    it('says when no migration was needed', async () => {
+      show(
+        { tree: SAVED_TREE },
+        {
+          ...saveOn(),
+          [`POST ${SAVE}`]: () => ({
+            status: 200,
+            data: { files: ['a/schema.json'], migration: null },
+          }),
+        },
+      );
+      await confirm();
+      expect(await screen.findByText(saveCopy.result.noMigration)).toBeVisible();
+    });
+
+    it.each([
+      ['SCHEMA_SAVE_OFF', 404],
+      ['SCHEMA_FOLDER_PENDING', 409],
+      ['SCHEMA_FILE_EXISTS', 409],
+      ['SCHEMA_FILE_NOT_FOUND', 404],
+      ['SCHEMA_SAVE_BUSY', 409],
+      ['SCHEMA_SAVE_FAILED', 500],
+    ] as const)('shows the message of %s and does not count as exported', async (code, status) => {
+      const { onExported, onSaveInvalid } = show(
+        {},
+        { ...saveOn(), [`POST ${SAVE}`]: refuse(status, code) },
+      );
+      await confirm();
+      expect(await screen.findByText(saveCopy.refusal.message[code])).toBeVisible();
+      expect(screen.queryByText(saveCopy.result.heading)).not.toBeInTheDocument();
+      expect(onExported).not.toHaveBeenCalled();
+      expect(onSaveInvalid).not.toHaveBeenCalled();
+    });
+
+    it('lists the changes of a destructive refusal', async () => {
+      show(
+        {},
+        {
+          ...saveOn(),
+          [`POST ${SAVE}`]: refuse(409, 'SCHEMA_SAVE_DESTRUCTIVE', {
+            changes: ['drop column cv_page.title'],
+          }),
+        },
+      );
+      await confirm();
+      expect(
+        await screen.findByText(saveCopy.refusal.message.SCHEMA_SAVE_DESTRUCTIVE),
+      ).toBeVisible();
+      expect(screen.getByText('drop column cv_page.title')).toBeVisible();
+      expect(screen.getByRole('alert').tagName).toBe('DIV');
+    });
+
+    it('hands the errors of a 422 to the page', async () => {
+      const errors = [{ path: ['slug'], rule: 'slug-format', message: 'Slug is taken' }];
+      const { onSaveInvalid } = show(
+        {},
+        {
+          ...saveOn(),
+          [`POST ${SAVE}`]: refuse(422, 'SCHEMA_INVALID', { errors }),
+        },
+      );
+      await confirm();
+      expect(await screen.findByText(saveCopy.refusal.message.SCHEMA_INVALID)).toBeVisible();
+      expect(onSaveInvalid).toHaveBeenCalledWith(tree, errors);
+    });
+
+    it('shows a generic message when the call fails without a code', async () => {
+      show({}, { ...saveOn(), [`POST ${SAVE}`]: () => 'network-error' });
+      await confirm();
+      expect(await screen.findByText(saveCopy.refusal.unknown)).toBeVisible();
+    });
   });
 });

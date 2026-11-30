@@ -20,7 +20,7 @@ D10 (Decisions below) and §8.2 of [data-model.md](../../global/reference/data-m
 
 ### Field metadata and component names (feature `cv-page-schema`, ADR 0019, user 2026-11-05)
 
-The schema format of `apps/cms-api/content/schemas/cv-page.json` as changed on 2026-11-05 is the target format: cms-api and cms-admin support it, it is not reverted.
+The schema format of the content type files (`apps/cms-api/content/schemas/<slug>/schema.json`, CM-15) as changed on 2026-11-05 in the `cv-page` type (since removed, Q-PS7 in [public-site](../public-site/SPEC.md)) is the target format: cms-api and cms-admin support it, it is not reverted.
 
 - **CM-1 Text types.** `text` is short text (one line). `string` is long plain text (several lines). Both store in a `text` column, filter as condition kind `string` and mask as `"***"`, so switching a field between them is a comment-only migration (no DDL). There is no alias: an existing schema field that holds a short value is changed from `string` to `text`.
 - **CM-2 `name` is the API key.** A field's `name` is its key in stored trees, REST and GraphQL responses, its GraphQL field name and its permission field path (`experiences.company`), and the source of its column name (snake_case). Nothing else changes these.
@@ -48,6 +48,10 @@ The schema format of `apps/cms-api/content/schemas/cv-page.json` as changed on 2
 ### Item title fields (feature `component-item-collapse`, user 2026-11-26)
 
 - **CM-14 `titleField` and `subtitleField`.** Optional on a `component` field with `repeatable: true`; on a non-repeatable component or any other field they are `schema.invalid`. Each value is the `name` of one direct child field of that component (not a field of a nested component) whose type has a one-line text form: `text`, `string`, `enumeration`, `integer`, `biginteger`, `decimal`, `float`, `double`, `date`, `datetime`, `time`. A name that is no child, or a child of another type (`boolean`, `richtext`, `json`, `media`, `component`), is `schema.invalid` with path `fields[i].titleField` / `fields[i].subtitleField`. `subtitleField` needs a `titleField` and names a different child (else `schema.invalid`, path `fields[i].subtitleField`). Both are metadata only, like `width` (comment-only migration, no DDL; stored documents unchanged; no REST or GraphQL value changes). `GET /content-types` component views carry each one only when the schema sets it. cms-admin uses them for the collapsed item header (CE-6 in [content-editing](../content-editing/SPEC.md)); the schema builder sets them (SB-8, SB-12 in [schema-builder](../schema-builder/SPEC.md)). A new type that may serve as an item title is one field type entry that says so.
+
+### Schema folder layout (feature schema-save, schema-builder Q-SBS1, user 2026-11-29)
+
+- **CM-15 One folder per content type.** Each content type's definition lives in `apps/cms-api/content/schemas/<slug>/schema.json`, the folder named by the type's `slug`. `content:generate`, `graphql:print-schema` and every other reader of the schema folder load only `schema.json` of each type folder; a folder whose `schema.json` is missing or whose `slug` differs from the folder name, and any `.json` file directly in `content/schemas/`, fail the load with a message naming the path, so a half-moved tree never generates. The 9 existing flat files `<slug>.json` move to `<slug>/schema.json` unchanged (one commit, `git mv`); the move changes no definition, so it makes no migration and `snapshot.json` stays as it is (`content:generate --check` and `graphql:print-schema --check` pass on it). Every doc, test and script that names a schema file follows the new path. The schema builder saves into this layout (SB-18).
 
 ## Acceptance
 

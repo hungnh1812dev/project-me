@@ -162,6 +162,12 @@ const rejectConsoleMailProvider: EnvRule = (env, ctx) => {
   }
 };
 
+const rejectSchemaSave: EnvRule = (env, ctx) => {
+  if (env.SCHEMA_SAVE_ENABLED) {
+    addIssue(ctx, 'SCHEMA_SAVE_ENABLED', 'SCHEMA_SAVE_ENABLED is not allowed in production');
+  }
+};
+
 const requireHttpsBackupEndpoint: EnvRule = (env, ctx) => {
   const endpoint = env.BACKUP_STORAGE_ENDPOINT;
   if (endpoint !== undefined && !endpoint.startsWith('https:')) {
@@ -218,6 +224,7 @@ const PRODUCTION_RULES: readonly EnvRule[] = [
   rejectFakeMediaProvider,
   rejectLocalMediaProviderWithoutOptIn,
   rejectConsoleMailProvider,
+  rejectSchemaSave,
   requireHttpsBackupEndpoint,
   requireProductionKeys,
   requireSafeTurnstileSecret,

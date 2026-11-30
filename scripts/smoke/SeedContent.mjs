@@ -59,7 +59,7 @@ const outDir = process.argv[2];
 if (!outDir) throw new Error('Usage: SeedContent.mjs <out dir>');
 mkdirSync(outDir, { recursive: true });
 for (const { slug, data } of SEEDS) {
-  const schema = JSON.parse(readFileSync(path.join(SCHEMAS_DIR, `${slug}.json`), 'utf8'));
+  const schema = JSON.parse(readFileSync(path.join(SCHEMAS_DIR, slug, 'schema.json'), 'utf8'));
   writeFileSync(
     path.join(outDir, `${slug}.json`),
     JSON.stringify(toTree(schema.fields, data, slug)),

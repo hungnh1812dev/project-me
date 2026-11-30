@@ -54,6 +54,13 @@ export const CRAWLER_FILE_PATHS = {
   SITEMAP: '/sitemap.xml',
 } as const;
 
+/** App icon files in `public/` (D27); `proxy.ts` names the paths too. */
+export const APP_ICON_PATHS = {
+  FAVICON: '/favicon.ico',
+  ICON: '/icon.png',
+  APPLE_TOUCH_ICON: '/apple-touch-icon.png',
+} as const;
+
 /** The CV pages (private link, PS-5): never in the sitemap, disallowed in robots.txt, sent with no-index and private cache headers. */
 export const CV_PAGE_PATH = '/cv';
 

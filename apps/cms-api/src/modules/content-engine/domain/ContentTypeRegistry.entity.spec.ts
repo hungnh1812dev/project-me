@@ -13,7 +13,8 @@ const PAGE_CV_A_PATH = join(
   '..',
   'content',
   'schemas',
-  'page-cv-a.json',
+  'page-cv-a',
+  'schema.json',
 );
 
 function loadPageCvA(): Record<string, unknown> {

@@ -14,7 +14,13 @@ export const MAX_IDENTIFIER_BYTES = 63;
 export const SQL_IDENTIFIER_PATTERN = /^[a-z][a-z0-9_]*$/;
 
 /** Content type slug as written in the definition (kebab-case, used in URLs). */
+/** `0001_<label>.sql`: zero-padded sequence keeps lexical order = apply order. */
+export const MIGRATION_SEQUENCE_DIGITS = 4;
+
 export const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+
+/** Slugs no content type may take: each names a route under `/content-types` (SB-16). */
+export const RESERVED_CONTENT_TYPE_SLUGS: ReadonlySet<string> = new Set(['schema-save']);
 
 /** Joins the slug and component values into a component table name. */
 export const TABLE_PATH_SEPARATOR = '__';

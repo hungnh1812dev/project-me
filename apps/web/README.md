@@ -64,7 +64,8 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
 - The Next server never sends, receives or stores a user token. No Server
   Actions, Route Handlers or `cookies()` for auth: the browser calls the API
   with a Bearer token held in memory.
-- `public/favicon.ico` is the "A" letter-mark (16, 32 and 48 px layers), served as-is at `/favicon.ico`; no `<link rel="icon">` (ADR 0024).
+- The app icon set (D27) is three files in `public/`, served as-is: `favicon.ico` (PNG images of 16, 32 and 48 px), `icon.png` (128 px, the source bytes) and `apple-touch-icon.png` (180 px). The root layout links all three (`metadata.icons`, paths in `APP_ICON_PATHS`) and `proxy.ts` skips the two PNGs, so they carry no nonce CSP.
+- A new icon is made once from a new source PNG into the same file names and sizes, here and in `apps/cms-admin/public/` (no code change, no dependency): `cp <source> icon.png`; `sips -z 180 180 <source> --out apple-touch-icon.png`; `sips -z <n> <n> <source> --out f<n>.png` for 16, 32 and 48, then pack the three PNGs into `favicon.ico` (a 6-byte ICONDIR header, one 16-byte entry per image, then the PNG bytes) with a throwaway script, not committed.
 
 ## Config
 

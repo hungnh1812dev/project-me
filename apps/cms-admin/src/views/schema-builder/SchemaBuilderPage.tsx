@@ -15,7 +15,12 @@ import { PageHeader } from '@components/PageStates';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText } from '@configs/locales';
 import { useCallerAccess } from '@features/access';
-import { useDefinitionValidation, type DefinitionValidationMode } from '@features/content-types';
+import {
+  useDefinitionValidation,
+  useSchemaSaveStatus,
+  type DefinitionError,
+  type DefinitionValidationMode,
+} from '@features/content-types';
 
 import { ExportPanel } from './ExportPanel';
 import { FieldPalette } from './FieldPalette';
@@ -44,6 +49,7 @@ const DEFAULT_KIND = 'collection';
 export function SchemaBuilderPage() {
   const copy = useScreenText('schemaBuilder').schemaBuilder;
   const caller = useCallerAccess();
+  const { isEnabled: isSaveEnabled } = useSchemaSaveStatus();
   const [tree, dispatch] = useReducer(schemaTreeReducer, undefined, createNewSchemaTree);
   const [isStarted, setIsStarted] = useState(false);
   const [mode, setMode] = useState<DefinitionValidationMode>('create');
@@ -64,6 +70,19 @@ export function SchemaBuilderPage() {
     [caller.isOwner, isStarted, tree],
   );
   const check = useDefinitionValidation(definition, mode);
+  // The errors of a refused save replace the check's until the tree changes (SB-17).
+  const [saveRefusal, setSaveRefusal] = useState<{
+    tree: typeof tree;
+    errors: DefinitionError[];
+  } | null>(null);
+  const shown =
+    saveRefusal?.tree === tree
+      ? {
+          status: 'checked' as const,
+          validation: { valid: false, errors: saveRefusal.errors },
+          isResultCurrent: true,
+        }
+      : check;
 
   // A field just added or duplicated is selected (SB-6); adjust during render, not in an effect.
   if (tree.lastAddedId !== seenAddedId) {
@@ -104,13 +123,13 @@ export function SchemaBuilderPage() {
 
   const currentErrors = useMemo<LocatedError[]>(
     () =>
-      check.isResultCurrent
-        ? (check.validation?.errors ?? []).map((error) => ({
+      shown.isResultCurrent
+        ? (shown.validation?.errors ?? []).map((error) => ({
             ...fieldIdOfErrorPath(tree, error.path),
             message: error.message,
           }))
         : [],
-    [check.isResultCurrent, check.validation, tree],
+    [shown.isResultCurrent, shown.validation, tree],
   );
   const selectedField =
     selectedFieldId === null ? null : (findField(tree.fields, selectedFieldId) ?? null);
@@ -130,9 +149,9 @@ export function SchemaBuilderPage() {
     dispatch({ type: 'moveField', fieldId, parentId, index });
 
   const keyErrors = (key: string) =>
-    !check.isResultCurrent
+    !shown.isResultCurrent
       ? undefined
-      : check.validation?.errors
+      : shown.validation?.errors
           .filter((error) => {
             const target = fieldIdOfErrorPath(tree, error.path);
             return target.fieldId === null && target.key === key;
@@ -163,7 +182,7 @@ export function SchemaBuilderPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader
         title={copy.title}
-        description={copy.description}
+        description={isSaveEnabled ? copy.descriptionWithSave : copy.description}
         action={caller.isOwner && isStarted ? startActions : undefined}
       />
       {!caller.isOwner ? (
@@ -294,8 +313,8 @@ export function SchemaBuilderPage() {
               </Card>
               <ValidationPanel
                 tree={tree}
-                status={check.status}
-                validation={check.validation}
+                status={shown.status}
+                validation={shown.validation}
                 onRetry={check.retry}
                 onSelectField={setSelectedFieldId}
               />
@@ -305,6 +324,10 @@ export function SchemaBuilderPage() {
                 status={check.status}
                 validation={check.validation}
                 isResultCurrent={check.isResultCurrent}
+                mode={mode}
+                onSaveInvalid={(refusedTree, errors) =>
+                  setSaveRefusal({ tree: refusedTree, errors })
+                }
                 onExported={() => dispatch({ type: 'snapshotTaken' })}
               />
             </div>

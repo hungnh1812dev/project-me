@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -22,8 +22,8 @@ describe('print-schema', () => {
     dir = await mkdtemp(join(tmpdir(), 'print-schema-'));
     schemasDir = join(dir, 'schemas');
     sdlFile = join(dir, 'schema.graphql');
-    await import('node:fs/promises').then(({ mkdir }) => mkdir(schemasDir));
-    await writeFile(join(schemasDir, 'note.json'), DEFINITION);
+    await mkdir(join(schemasDir, 'note'), { recursive: true });
+    await writeFile(join(schemasDir, 'note', 'schema.json'), DEFINITION);
   });
 
   afterEach(() => rm(dir, { recursive: true, force: true }));

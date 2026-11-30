@@ -14,7 +14,7 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md), [`content-model
 
 ## Purpose
 
-Turns the content type definitions (JSON) into database tables in the `content` schema and stores document trees (root rows plus nested component tables): definition validation (also of one candidate against the registered types, `validateCandidateDefinition`), migration generation (with data steps that carry data across a restructure) and running (`content:generate`, `content:migrate`), the content type registry, the content repository and the field-type rules (value parsing, media columns, richtext sanitizing). Format: `docs/modules/content-schema.md`.
+Turns the content type definitions (JSON) into database tables in the `content` schema and stores document trees (root rows plus nested component tables): definition validation (also of one candidate against the registered types, `validateCandidateDefinition`), saving one definition into the schema folder with its migration, snapshot and derived files, all or nothing (`ContentTypeFilesService`, SB-18; the route and the switch belong to content-types), migration generation (with data steps that carry data across a restructure) and running (`content:generate`, `content:migrate`), the content type registry, the content repository and the field-type rules (value parsing, media columns, richtext sanitizing). Format: `docs/modules/content-schema.md`.
 
 ## Techniques
 
@@ -26,11 +26,11 @@ NestJS 11, Kysely 0.28, PostgreSQL 17, zod, sanitize-html, Node.js `crypto`.
 
 ## Entry points
 
-`pnpm content:generate` (`--check` in CI, `--dry-run`, `--data-step <file>`), `pnpm content:migrate` (part of `deploy:migrate`); `ContentRegistry`, `ContentRepository`, `ContentDbProvider` and the field-type exports in `index.ts` for documents, graphql and media.
+`pnpm content:generate` (`--check` in CI, `--dry-run`, `--data-step <file>`), `pnpm content:migrate` (part of `deploy:migrate`); `ContentRegistry`, `ContentTypeFilesService` (`saveDefinition`, no route yet), `ContentRepository`, `ContentDbProvider` and the field-type exports in `index.ts` for documents, graphql and media.
 
 ## Where to change what
 
-A new field type: one spec in `domain/field-types/FieldTypeRegistry.rules.ts` (and its constant in `ContentEngine.constants.ts`); a type an editor gives a value sets `acceptsDefault: true`, and a field's `default` is then checked with the type's `coerceValue` (`DefinitionSchema.rules.ts`); a type with a one-line text form sets `canTitleItem: true` so a repeatable component may use a field of it as its item title; the documents and graphql modules pick it up. A link-only type (documents reached only by `documentId`, CM-13): set `"linkOnly": true` in its definition file and run `content:generate` (a comment-only migration, no SQL); the lists are refused by the documents and graphql modules, not here. A new content type: a definition file plus `content:generate`. The migration CLIs are a tier 3 area.
+A new field type: one spec in `domain/field-types/FieldTypeRegistry.rules.ts` (and its constant in `ContentEngine.constants.ts`); a type an editor gives a value sets `acceptsDefault: true`, and a field's `default` is then checked with the type's `coerceValue` (`DefinitionSchema.rules.ts`); a type with a one-line text form sets `canTitleItem: true` so a repeatable component may use a field of it as its item title; the documents and graphql modules pick it up. A link-only type (documents reached only by `documentId`, CM-13): set `"linkOnly": true` in its definition file and run `content:generate` (a comment-only migration, no SQL); the lists are refused by the documents and graphql modules, not here. A new reserved slug (one that names a route): one entry in `RESERVED_CONTENT_TYPE_SLUGS` (`ContentEngine.constants.ts`; the validator refuses it as `schema.invalid`). A new file generated from the definitions (such as the GraphQL SDL): one `DerivedContentFile` handed to `saveDefinition` by the caller; content-engine knows nothing of its format. A new refusal of the save: one `SaveDefinitionOutcome` kind. The architecture test lists `documents` next to `graphql` for `content-types` because it follows the graphql facade's re-exports (the module imports only `../graphql`). A new content type: a folder `content/schemas/<slug>/schema.json` plus `content:generate`. The migration CLIs are a tier 3 area.
 
 ## Files
 
@@ -39,14 +39,14 @@ A new field type: one spec in `domain/field-types/FieldTypeRegistry.rules.ts` (a
 
 ```
 content-engine/ (2 files)
-  adapters/ (8 files)
-  application/ (2 files)
+  adapters/ (9 files)
+  application/ (3 files)
   cli/ (3 files)
   domain/ (11 files)
     field-types/ (6 files)
 ```
 
-Tests: 12 files (not listed).
+Tests: 15 files (not listed).
 
 | File | Description |
 |---|---|
@@ -54,14 +54,16 @@ Tests: 12 files (not listed).
 | `index.ts` | Public exports for documents, graphql and media |
 | `adapters/ComponentTableSync.adapter.ts` | `syncChildren`: insert, update and delete component rows of a tree (`restore` mode keeps unknown uids on discard) |
 | `adapters/ContentDatabase.adapter.ts` | Content DB connection and migration constants (lock key, file names) |
+| `adapters/ContentFolder.adapter.ts` | `FsContentFolder`: reads the schema folder, snapshot and last migration sequence; writes one save all or nothing (type folder by a non-recursive `mkdir`, migration with the exclusive flag, every replaced file kept for the rollback); each path checked to lie inside its folder, and none of them or their folders a symbolic link |
 | `adapters/KyselyContent.repository.ts` | `KyselyContentRepository`: insert, replace and load document trees |
 | `adapters/KyselyContentTransactionRunner.adapter.ts` | `KyselyContentTransactionRunner`, `contentTrxOf`: content transactions with after-commit callbacks |
-| `adapters/MigrationFiles.adapter.ts` | Load definitions, list and write migration files, snapshot (old snapshots get `component = name`), checksums |
+| `adapters/MigrationFiles.adapter.ts` | Load definitions from `<slug>/schema.json` folders (`schemaFilePath`), list and write migration files, snapshot (old snapshots get `component = name`), checksums |
 | `adapters/MigrationRunner.adapter.ts` | `runContentMigrations`: applies pending content migrations under a lock |
 | `adapters/PgContentType.repository.ts` | `PgContentTypeRepository`: stored content types |
 | `adapters/TreeLoader.adapter.ts` | `loadComponentTrees`: loads the nested component rows of documents |
-| `application/ContentEngine.port.ts` | Ports: `ContentRepository`, `ContentTypeRepository` and their inputs |
+| `application/ContentEngine.port.ts` | Ports: `ContentRepository`, `ContentTypeRepository`, `ContentFolder` (token `CONTENT_FOLDER`), `DerivedContentFile` and their inputs and errors |
 | `application/ContentRegistry.service.ts` | `ContentRegistry`: the loaded content types |
+| `application/ContentTypeFiles.service.ts` | `ContentTypeFilesService.saveDefinition`: SB-18 steps 1-5 (validate, folder in step, file, destructive plan, write) through the `ContentFolder` port; returns a `SaveDefinitionOutcome` |
 | `cli/ContentEngineCli.setup.ts` | `createMigrationDb` for the CLIs |
 | `cli/ContentGenerate.command.ts` | `content:generate`: writes or checks migrations; `--data-step`; refuses destructive changes the data step does not declare |
 | `cli/ContentMigrate.command.ts` | `content:migrate`: runs pending content migrations |
@@ -74,7 +76,7 @@ Tests: 12 files (not listed).
 | `domain/DefinitionSchema.rules.ts` | `contentTypeDefinitionSchema`: zod shape of a definition (`component`, `displayName`, `width`, `linkOnly`, `unsigned`, `options`, `default`) and `normalizedDefaultOf` |
 | `domain/DefinitionValidator.rules.ts` | `validateDefinition(s)`: rules beyond the schema (names, `component` values, field `displayName`, depth, relations); `validateCandidateDefinition`: one candidate against the registered types, only its own errors, a clash names the other type by slug |
 | `domain/Naming.rules.ts` | `planTables` (tables named by `component`, with `apiPath`), `toSqlIdentifier`, table and relation names |
-| `domain/SqlGenerator.rules.ts` | `planMigration` (renames first, then create and column diff; destructive statements kept apart), `pairRenamedTables`, `renderMigrationSql` (additive, data step, destructive), snapshots and column types |
+| `domain/SqlGenerator.rules.ts` | `planMigration` (renames first, then create and column diff; destructive statements kept apart), `pairRenamedTables`, `planContentMigration` and `migrationFileName` (the plan step `content:generate` and the schema save share), `renderMigrationSql` (additive, data step, destructive), snapshots and column types |
 | `domain/TreeInput.rules.ts` | `assertTreeInput`: checks a submitted document tree |
 | `domain/field-types/FieldType.entity.ts` | `FieldTypeSpec` (incl. `acceptsDefault`), `FieldValueKind`, `CoerceContext` |
 | `domain/field-types/FieldTypeRegistry.rules.ts` | `FIELD_TYPE_SPECS`, `fieldTypeOf`: one spec per field type |

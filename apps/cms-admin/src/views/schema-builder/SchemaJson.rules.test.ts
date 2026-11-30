@@ -18,7 +18,9 @@ import {
 } from './SchemaTree.reducer';
 
 const SCHEMAS_DIR = join(__dirname, '../../../../cms-api/content/schemas');
-const schemaFiles = readdirSync(SCHEMAS_DIR).filter((name) => name.endsWith('.json'));
+const schemaFiles = readdirSync(SCHEMAS_DIR, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
 
 interface ExportedType {
   fields: Record<string, unknown>[];
@@ -38,20 +40,20 @@ function load(text: string): SchemaTree {
 describe('schema files round trip', () => {
   it('finds the repository schemas', () => {
     expect([...schemaFiles].sort()).toEqual([
-      'common-text.json',
-      'cv-common-text.json',
-      'header.json',
-      'module-auth.json',
-      'module-not-found.json',
-      'module-status.json',
-      'page-cv-a.json',
-      'page-cv-b.json',
-      'profile.json',
+      'common-text',
+      'cv-common-text',
+      'header',
+      'module-auth',
+      'module-not-found',
+      'module-status',
+      'page-cv-a',
+      'page-cv-b',
+      'profile',
     ]);
   });
 
   it.each(schemaFiles)('%s keeps the same JSON value', (name) => {
-    const text = readFileSync(join(SCHEMAS_DIR, name), 'utf8');
+    const text = readFileSync(join(SCHEMAS_DIR, name, 'schema.json'), 'utf8');
     const { json, definition } = serializeSchemaTree(load(text));
     expect(JSON.parse(json)).toEqual(JSON.parse(text));
     expect(definition).toEqual(JSON.parse(text));
