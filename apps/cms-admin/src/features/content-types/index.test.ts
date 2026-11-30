@@ -25,6 +25,7 @@ describe('content-types facade', () => {
       'DefinitionValidation',
       'DefinitionValidationMode',
       'FieldWidth',
+      'SchemaFileEntry',
       'SchemaSaveErrorCode',
       'SchemaSaveFailure',
       'SchemaSaveResult',
@@ -32,7 +33,9 @@ describe('content-types facade', () => {
       'schemaSaveFailureOf',
       'useContentTypesApi',
       'useDefinitionValidation',
+      'useLoadSchemaFile',
       'useSaveSchema',
+      'useSchemaFiles',
       'useSchemaSaveStatus',
     ]);
     expect(Object.keys(contentTypesFacade).sort()).toEqual([
@@ -41,7 +44,9 @@ describe('content-types facade', () => {
       'schemaSaveFailureOf',
       'useContentTypesApi',
       'useDefinitionValidation',
+      'useLoadSchemaFile',
       'useSaveSchema',
+      'useSchemaFiles',
       'useSchemaSaveStatus',
     ]);
   });

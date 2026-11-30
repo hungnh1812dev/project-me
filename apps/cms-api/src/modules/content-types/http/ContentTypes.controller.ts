@@ -22,6 +22,12 @@ import {
 import { Throttle } from '../../../common/guards/Throttle.guard';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import { requireOwnerActor } from '../../access';
+import {
+  SLUG_MAX_LENGTH,
+  SLUG_PATTERN,
+  type SchemaFileEntry,
+  type SchemaFileText,
+} from '../../content-engine';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../identity';
 import { ContentTypesService } from '../application/ContentTypes.service';
 import {
@@ -42,6 +48,8 @@ export const CONTENT_TYPES_ROUTES = {
   BY_SLUG: ':slug',
   VALIDATE: 'validate',
   SCHEMA_SAVE: 'schema-save',
+  SCHEMA_FILES: 'schema-save/files',
+  SCHEMA_FILE: 'schema-save/files/:slug',
 } as const;
 
 export const CONTENT_TYPES_RATE_LIMIT_POLICIES = {
@@ -63,7 +71,18 @@ export const CONTENT_TYPES_RATE_LIMIT_POLICIES = {
       windowMs: ONE_MINUTE_MS,
     },
   ],
+  /** Both `GET /content-types/schema-save/files` routes (SB-21, D24): one counter, per owner, in memory. */
+  SCHEMA_FILES: [
+    {
+      name: 'schema-files:actor',
+      keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
+      maxHits: 60,
+      windowMs: ONE_MINUTE_MS,
+    },
+  ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
+
+const schemaFileSlugSchema = z.string().max(SLUG_MAX_LENGTH).regex(SLUG_PATTERN);
 
 /** `POST /content-types/validate`. Strict: unknown keys are rejected. */
 const validateDefinitionSchema = z.strictObject({
@@ -97,6 +116,28 @@ export class ContentTypesController {
   schemaSaveStatus(@Req() req: AuthenticatedRequest): SchemaSaveStatus {
     requireOwnerActor(req.user.actor);
     return this.schemaSave.status();
+  }
+
+  /** Owner, then the switch, then the param (SB-21); declared before `:slug`. */
+  @Get(CONTENT_TYPES_ROUTES.SCHEMA_FILES)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @Throttle(CONTENT_TYPES_RATE_LIMIT_POLICIES.SCHEMA_FILES)
+  listSchemaFiles(@Req() req: AuthenticatedRequest): Promise<{ schemas: SchemaFileEntry[] }> {
+    requireOwnerActor(req.user.actor);
+    this.schemaSave.requireEnabled();
+    return this.schemaSave.listFiles();
+  }
+
+  @Get(CONTENT_TYPES_ROUTES.SCHEMA_FILE)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @Throttle(CONTENT_TYPES_RATE_LIMIT_POLICIES.SCHEMA_FILES)
+  readSchemaFile(
+    @Req() req: AuthenticatedRequest,
+    @Param(SLUG_PARAM) slug: string,
+  ): Promise<SchemaFileText> {
+    requireOwnerActor(req.user.actor);
+    this.schemaSave.requireEnabled();
+    return this.schemaSave.readFile(parseRequest(schemaFileSlugSchema, slug));
   }
 
   @Get(CONTENT_TYPES_ROUTES.BY_SLUG)

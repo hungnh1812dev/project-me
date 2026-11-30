@@ -6,6 +6,41 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.8.0 (2026-11-30)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.8.0   |
+| cms-api       | 0.8.0   |
+| cms-admin     | 0.6.1   |
+| web           | 0.6.0   |
+| e2e           | 0.2.1   |
+
+### New features
+
+- cms-api: the schema builder opens a type from the schema folder (`GET /content-types/schema-save/files` and `/files/:slug`, owner only, save switch on) and saves it over its own file, and a new type stays in `update` mode after its first save (SB-20, SB-21, SB-17).
+
+### Changes
+
+- docs: the CV-B page `/cv/b/<documentId>` is rebuilt after the review mockup `uiux/cv-type-b-preview.html` (request 2026-11-30): an owner toolbar (photo, dark header, black-and-white screen preview, print; no schema JSON view), a white sheet with a light or dark header band, section bands with icons, skill and language pills, roles grouped under their company on a timeline, project cards; role projects gain an optional `liveLink` and `cv-common-text` five optional labels; PS-9 ATS rules 1 to 4 and its print rules relaxed for the new look, letter spacing still banned (new PS-13; PS-9, PS-3 amended; Q-CVR1..Q-CVR8 answered as recommended).
+- docs: the web header bar shows the main sections (Home, Portfolio, Blog, Knowledge) as flat `header.navs` entries, marks the current page, is sticky and `max-w-5xl` (request 2026-11-30; new PS-12, Q-HB1..Q-HB4 open); no change to the `header` data or the query.
+- cms-admin: the schema builder error text for a schema folder that cannot be read now reads "The schema folder could not be read. Check the schema files and try again." (request 2026-11-30).
+- docs: open an existing schema in the schema builder (request 2026-11-30): with the save switch on, the page gets "Open schema", which lists and loads a type from the schema folder through the new owner-only read routes `GET /api/v1/content-types/schema-save/files` and `/files/:slug`; an opened type keeps its slug and is saved over its own file in `update` mode, as is a new type after its first save (SB-20, SB-21; SB-2, SB-3, SB-8, SB-13, SB-17 and D24 amended; Q-SBO1..Q-SBO4 answered as recommended).
+- docs: new decision D28 (untrusted input): cms-api is the one trust boundary for every form field of cms-admin and web; every input is capped, U+0000 and lone surrogates are refused, each sink (SQL, HTML, links, email, logs) keeps its guard, refusals never answer `500` or echo the value; new input inventory and probe set; global rules "Untrusted input (D28)", acceptance criterion 32, canonical values "Input caps".
+
+### Bug fixes
+
+- cms-admin: a long header of a repeatable component item stays on one line, ends in an ellipsis and no longer pushes the move buttons out of the item (CE-7).
+- web: keep the CV-B print contact links on one line and fill the brand icons.
+- web: align the active row text in the mobile nav drawer.
+- cms-api: cap the schema file slug length at 100.
+- e2e: the schema open-and-reopen spec restores its generated file through `restoreTrackedFiles` in `SmokeDatabase.client.ts` instead of importing `node:child_process`, and the XSS probe flag has no leading underscore, so root `pnpm lint` passes (FX3).
+- e2e: the CSP watch fixture no longer uses a leading-underscore window property, so `no-underscore-dangle` no longer flags it (FX2).
+
+### DevOps patches
+
+- None in this release.
+
 ## 0.7.0 (2026-11-30)
 
 | App / package | Version           |

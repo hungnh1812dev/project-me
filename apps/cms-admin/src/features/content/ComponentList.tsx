@@ -22,7 +22,7 @@ export interface ComponentListProps {
   depth: number;
 }
 
-const ITEM_CLASSES = 'grid gap-4';
+const ITEM_CLASSES = 'grid grid-cols-1 gap-4';
 
 /** A top-level item is a Card; an item inside another item is a muted section (no card in a card). */
 function Item({ isNested, children }: { isNested: boolean; children: ReactNode }) {
@@ -87,6 +87,7 @@ function ItemRow({
           <IconButton
             type="button"
             variant="ghost"
+            className="shrink-0"
             label={copy.remove(node.label, index)}
             onClick={onRemove}
           >
@@ -115,7 +116,7 @@ function ItemRow({
           </h3>
         </div>
         {reorderable ? (
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <IconButton
               type="button"
               variant="ghost"
@@ -220,7 +221,11 @@ export function ComponentList({ node, name, masked, depth }: ComponentListProps)
   return (
     <section
       aria-labelledby={headingId}
-      className={depth > 1 ? 'grid gap-3 border-l-2 border-border pl-4' : 'grid gap-3'}
+      className={
+        depth > 1
+          ? 'grid grid-cols-1 gap-3 border-l-2 border-border pl-4'
+          : 'grid grid-cols-1 gap-3'
+      }
     >
       <h2
         id={headingId}
@@ -229,7 +234,7 @@ export function ComponentList({ node, name, masked, depth }: ComponentListProps)
         {node.label}
       </h2>
       {fields.length > 0 ? (
-        <ol ref={listRef} className="m-0 grid list-none gap-3 p-0">
+        <ol ref={listRef} className="m-0 grid list-none grid-cols-1 gap-3 p-0">
           {fields.map((field, index) => (
             <ItemRow
               key={field.id}

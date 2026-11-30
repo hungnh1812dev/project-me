@@ -6,12 +6,12 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. The validate and save routes are owner only as a hard rule (`requireOwnerActor`) that no role grant can open; `no-store`; throttled per actor (SB-10, SB-16, SB-18, D24).
+1. The validate, save and schema file routes are owner only as a hard rule (`requireOwnerActor`) that no role grant can open; `no-store`; throttled per actor (SB-10, SB-16, SB-18, SB-21, D24).
 2. Check definitions only with the validator content-engine exports; a new definition rule is added there, never in cms-admin or in the content-types module (D24).
 3. Return only the errors whose path lies in the submitted definition; never echo another type's definition or its paths (SB-10).
 4. Add a field type to the palette as one registry entry (SB-4).
-5. The slug `schema-save` stays reserved (SB-16). The save builds its file path only from the validated slug and checks that the path resolves inside the schema folder; it plans and writes with the generation code `content:generate` and `graphql:print-schema` use, never a copy of it (SB-18).
-6. A save is all or nothing: on any failure every file it touched returns to its content before the save; error bodies hold no file-system path or message (SB-18).
+5. The slug `schema-save` stays reserved (SB-16). The save and the schema file read build their file path only from a slug matching the `slug` pattern and check that the path resolves inside the schema folder (SB-21); it plans and writes with the generation code `content:generate` and `graphql:print-schema` use, never a copy of it (SB-18).
+6. A save is all or nothing: on any failure every file it touched returns to its content before the save; error bodies of the save and the file routes hold no file-system path or message (SB-18, SB-21).
 
 ## Must never
 
@@ -21,6 +21,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 4. Start cms-api with the save switch on under `NODE_ENV` `production` (SB-15).
 5. Enable export or save for a tree whose last validation is missing, failed or older than the tree (SB-12).
 6. Use `@dnd-kit` outside cms-admin (D24).
+7. Serve the schema file routes while the save switch is off, or read through them anything but the `schema.json` files of the schema folder's type folders (SB-21).
 
 ## Also follows
 

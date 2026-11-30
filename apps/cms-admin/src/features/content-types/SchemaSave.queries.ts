@@ -26,3 +26,36 @@ export function useSaveSchema() {
   const { saveSchema } = useContentTypesApi();
   return useMutation({ mutationFn: saveSchema, retry: false });
 }
+
+export const SCHEMA_FILES_QUERY_KEY = ['content-types', 'schema-files'] as const;
+
+/**
+ * Lists the schema folder each time it is opened: nothing is kept between
+ * openings, no retry, no refetch on focus. Idle while closed.
+ */
+export function useSchemaFiles(isOpen: boolean) {
+  const { listSchemaFiles } = useContentTypesApi();
+  const query = useQuery({
+    queryKey: SCHEMA_FILES_QUERY_KEY,
+    queryFn: listSchemaFiles,
+    enabled: isOpen,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return {
+    data: query.data,
+    error: query.error,
+    isLoading: query.isFetching,
+    isError: query.isError,
+    refetch: query.refetch,
+  };
+}
+
+/** Reads one schema file as text; never retried, `isPending` while it runs. */
+export function useLoadSchemaFile() {
+  const { getSchemaFile } = useContentTypesApi();
+  return useMutation({ mutationFn: (slug: string) => getSchemaFile(slug), retry: false });
+}

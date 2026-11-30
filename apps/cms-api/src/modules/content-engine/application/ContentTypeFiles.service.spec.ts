@@ -33,6 +33,16 @@ class FakeContentFolder implements ContentFolder {
     return Promise.resolve(this.state);
   }
 
+  schemaTexts = new Map<string, string>();
+
+  listTypeFolders(): Promise<string[]> {
+    return Promise.resolve([...this.schemaTexts.keys()].sort());
+  }
+
+  readSchemaFile(slug: string): Promise<string | null> {
+    return Promise.resolve(this.schemaTexts.get(slug) ?? null);
+  }
+
   write(change: ContentFolderChange): Promise<string[]> {
     if (this.writeError !== null) return Promise.reject(this.writeError);
     this.written.push(change);
@@ -181,5 +191,36 @@ describe('ContentTypeFilesService.saveDefinition', () => {
     const folder = folderWith([]);
     folder.writeError = new Error('disk');
     await expect(save(folder, definitionOf('beta'), 'create')).rejects.toThrow('disk');
+  });
+});
+
+describe('ContentTypeFilesService schema file reads', () => {
+  it('lists the slugs in order with the file displayName, null when missing, not a string or unparsable', async () => {
+    const folder = folderWith([]);
+    folder.schemaTexts.set('b-type', '{"displayName": "B type"}');
+    folder.schemaTexts.set('a-type', '{"slug": "a-type"}');
+    folder.schemaTexts.set('c-type', '{"displayName": 3}');
+    folder.schemaTexts.set('d-type', '{ not json');
+    folder.schemaTexts.set('e-type', '[]');
+
+    const entries = await new ContentTypeFilesService(folder).listSchemaFiles();
+
+    expect(entries).toEqual([
+      { slug: 'a-type', displayName: null },
+      { slug: 'b-type', displayName: 'B type' },
+      { slug: 'c-type', displayName: null },
+      { slug: 'd-type', displayName: null },
+      { slug: 'e-type', displayName: null },
+    ]);
+  });
+
+  it('reads the file text byte for byte, null when there is no file', async () => {
+    const folder = folderWith([]);
+    const text = '{  "slug":"a-type" }\n';
+    folder.schemaTexts.set('a-type', text);
+    const service = new ContentTypeFilesService(folder);
+
+    expect(await service.readSchemaFile('a-type')).toEqual({ slug: 'a-type', json: text });
+    expect(await service.readSchemaFile('missing')).toBeNull();
   });
 });

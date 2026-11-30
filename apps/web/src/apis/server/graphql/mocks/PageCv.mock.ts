@@ -197,5 +197,10 @@ export const PAGE_CV_MOCK = {
     projectLink: 'Repository',
     print: 'Print / Save as PDF',
     noCvText: '<p>No CV is live yet.</p>',
+    photo: 'Photo',
+    darkHeader: 'Dark header',
+    blackAndWhite: 'Black and white',
+    spotlight: 'Spotlight',
+    project: 'Project',
   },
 };

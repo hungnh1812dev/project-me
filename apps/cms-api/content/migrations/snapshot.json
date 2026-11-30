@@ -17,7 +17,7 @@
       }
     },
     "cv-common-text": {
-      "hash": "3cdbe0f39952665c76090ef6578922b66ec0f4a0443111a754ff24fd64c4aa7c",
+      "hash": "1078f32e26fee33b22016fb56102a1dc3dbb5e7dd529eaa8c7efd2603938c021",
       "definition": {
         "slug": "cv-common-text",
         "displayName": "CV Common Text",
@@ -42,6 +42,36 @@
           {
             "name": "featuredProject",
             "displayName": "Featured Project",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "photo",
+            "displayName": "Photo",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "darkHeader",
+            "displayName": "Dark Header",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "blackAndWhite",
+            "displayName": "Black And White",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "spotlight",
+            "displayName": "Spotlight",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "project",
+            "displayName": "Project",
             "type": "text",
             "width": "1/2"
           },
@@ -753,7 +783,7 @@
       }
     },
     "page-cv-b": {
-      "hash": "e61b3da93b2e7cb2431fc42fae3e19b7e32e84c0d468346a5b22b51eb5a5988d",
+      "hash": "400053078f3077dc284812e6f4330197d2a3ab92684e532798f6966998fe8f9f",
       "definition": {
         "slug": "page-cv-b",
         "displayName": "Page CV (Type B)",
@@ -941,6 +971,11 @@
                       {
                         "name": "contributions",
                         "type": "richtext"
+                      },
+                      {
+                        "name": "liveLink",
+                        "displayName": "Live Link",
+                        "type": "text"
                       }
                     ]
                   }

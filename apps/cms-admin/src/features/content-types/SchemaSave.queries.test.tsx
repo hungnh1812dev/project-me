@@ -1,12 +1,21 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
-import { AxiosError, type AxiosResponse } from 'axios';
+import { AxiosError, type AxiosInstance, type AxiosResponse } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 
-import { schemaSaveFailureOf, type ContentTypesApi } from './ContentTypes.api';
+import {
+  createContentTypesApi,
+  schemaSaveFailureOf,
+  type ContentTypesApi,
+} from './ContentTypes.api';
 import { ContentTypesApiProvider } from './ContentTypesApi.context';
-import { useSaveSchema, useSchemaSaveStatus } from './SchemaSave.queries';
+import {
+  useLoadSchemaFile,
+  useSaveSchema,
+  useSchemaFiles,
+  useSchemaSaveStatus,
+} from './SchemaSave.queries';
 
 function failedWith(status: number, data: unknown): AxiosError {
   const response = { status, data, headers: {} } as AxiosResponse;
@@ -88,5 +97,88 @@ describe('schemaSaveFailureOf', () => {
   it('gives no code for a network failure or an unknown code', () => {
     expect(schemaSaveFailureOf(new AxiosError('down')).code).toBeUndefined();
     expect(schemaSaveFailureOf(failedWith(400, { errorCode: 'OTHER' })).code).toBeUndefined();
+  });
+});
+
+describe('schema file calls', () => {
+  it('lists the schemas array', async () => {
+    const schemas = [{ slug: 'article', displayName: null }];
+    const get = vi.fn<AxiosInstance['get']>().mockResolvedValue({ data: { schemas } });
+    const api = createContentTypesApi({ get } as unknown as AxiosInstance);
+    await expect(api.listSchemaFiles()).resolves.toEqual(schemas);
+    expect(get).toHaveBeenCalledWith('/content-types/schema-save/files');
+  });
+
+  it('reads the file text unchanged through an encoded slug', async () => {
+    const get = vi
+      .fn<AxiosInstance['get']>()
+      .mockResolvedValue({ data: { slug: 'a/b', json: '{ "x": 1 }\n' } });
+    const api = createContentTypesApi({ get } as unknown as AxiosInstance);
+    await expect(api.getSchemaFile('a/b')).resolves.toBe('{ "x": 1 }\n');
+    expect(get).toHaveBeenCalledWith('/content-types/schema-save/files/a%2Fb');
+  });
+
+  it('maps a read failure code', () => {
+    const error = failedWith(500, { errorCode: 'SCHEMA_READ_FAILED' });
+    expect(schemaSaveFailureOf(error)).toMatchObject({ status: 500, code: 'SCHEMA_READ_FAILED' });
+  });
+});
+
+describe('useSchemaFiles', () => {
+  it('does not fetch while closed and fetches again on each opening', async () => {
+    const listSchemaFiles = vi
+      .fn<ContentTypesApi['listSchemaFiles']>()
+      .mockResolvedValue([{ slug: 'article', displayName: 'Article' }]);
+    const wrapper = wrapperFor({ listSchemaFiles });
+    const { result, rerender } = renderHook(({ isOpen }) => useSchemaFiles(isOpen), {
+      wrapper,
+      initialProps: { isOpen: false },
+    });
+    expect(listSchemaFiles).not.toHaveBeenCalled();
+    rerender({ isOpen: true });
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    rerender({ isOpen: false });
+    rerender({ isOpen: true });
+    await waitFor(() => expect(listSchemaFiles).toHaveBeenCalledTimes(2));
+  });
+
+  it('fails once without retry and refetches on demand', async () => {
+    const listSchemaFiles = vi
+      .fn<ContentTypesApi['listSchemaFiles']>()
+      .mockRejectedValueOnce(failedWith(500, { errorCode: 'SCHEMA_READ_FAILED' }))
+      .mockResolvedValue([]);
+    const { result } = renderHook(() => useSchemaFiles(true), {
+      wrapper: wrapperFor({ listSchemaFiles }),
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(listSchemaFiles).toHaveBeenCalledTimes(1);
+    await result.current.refetch();
+    await waitFor(() => expect(result.current.data).toEqual([]));
+    expect(listSchemaFiles).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useLoadSchemaFile', () => {
+  it('returns the text of the chosen file', async () => {
+    const getSchemaFile = vi.fn<ContentTypesApi['getSchemaFile']>().mockResolvedValue('{}');
+    const { result } = renderHook(() => useLoadSchemaFile(), {
+      wrapper: wrapperFor({ getSchemaFile }),
+    });
+    result.current.mutate('article');
+    await waitFor(() => expect(result.current.data).toBe('{}'));
+    expect(getSchemaFile).toHaveBeenCalledWith('article');
+  });
+
+  it('fails once with the error code and no retry', async () => {
+    const getSchemaFile = vi
+      .fn<ContentTypesApi['getSchemaFile']>()
+      .mockRejectedValue(failedWith(404, { errorCode: 'SCHEMA_FILE_NOT_FOUND' }));
+    const { result } = renderHook(() => useLoadSchemaFile(), {
+      wrapper: wrapperFor({ getSchemaFile }),
+    });
+    result.current.mutate('gone');
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(schemaSaveFailureOf(result.current.error).code).toBe('SCHEMA_FILE_NOT_FOUND');
+    expect(getSchemaFile).toHaveBeenCalledTimes(1);
   });
 });

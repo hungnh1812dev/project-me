@@ -21,6 +21,7 @@ export const API_PATHS = {
   AUTH_PREFIX: '/auth/',
   ACCOUNTS: '/accounts',
   CONTENT_TYPES_VALIDATE: '/content-types/validate',
+  SCHEMA_SAVE_FILES: '/content-types/schema-save/files',
   API_TOKENS: '/api-tokens',
   GRAPHQL: '/graphql',
   MEDIA: '/media',

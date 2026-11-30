@@ -14,11 +14,11 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md), [`schema-builde
 
 ## Purpose
 
-Reads the content type catalog (`ContentType`: slug, `displayName`, kind, draft and publish flag, fields) that the content menu, list and edit pages build on. It also checks a candidate definition with `POST /content-types/validate` for the schema builder (D24), reads whether the schema save is on (`GET /content-types/schema-save`) and saves a definition into the schema folder (`POST`, SB-16..SB-18).
+Reads the content type catalog (`ContentType`: slug, `displayName`, kind, draft and publish flag, fields) that the content menu, list and edit pages build on. It also checks a candidate definition with `POST /content-types/validate` for the schema builder (D24), reads whether the schema save is on (`GET /content-types/schema-save`) saves a definition into the schema folder (`POST`, SB-16..SB-18) and reads the folder's files back (`GET .../schema-save/files` and `/files/:slug`, SB-20, SB-21).
 
 ## Techniques
 
-`useDefinitionValidation(definition, mode)` waits `SCHEMA_VALIDATE_DEBOUNCE_MS` after the last change, posts the serialized definition and keeps the last result while a newer check runs; `isResultCurrent` is true only for a successful check of the current definition; a failed call is `unavailable` until `retry`. `useSchemaSaveStatus()` reads the save switch once (no refetch, no retry; a failure is off); `useSaveSchema()` is a mutation without retry; `schemaSaveFailureOf(error)` reduces a failed save to its status, `SchemaSaveErrorCode`, `errors` (422) and `changes` (409 destructive). The validator rules stay in cms-api (D24). `displayName` is the only name shown to people, the slug stays in routes and API calls.
+`useDefinitionValidation(definition, mode)` waits `SCHEMA_VALIDATE_DEBOUNCE_MS` after the last change, posts the serialized definition and keeps the last result while a newer check runs; `isResultCurrent` is true only for a successful check of the current definition; a failed call is `unavailable` until `retry`. `useSchemaSaveStatus()` reads the save switch once (no refetch, no retry; a failure is off); `useSaveSchema()` is a mutation without retry; `useSchemaFiles(isOpen)` lists the schema folder on every opening (no cache between openings, no retry, no refetch on focus; `refetch` serves the retry button) and `useLoadSchemaFile()` reads one file's text (mutation, no retry); `schemaSaveFailureOf(error)` reduces a failed save to its status, `SchemaSaveErrorCode`, `errors` (422) and `changes` (409 destructive). The validator rules stay in cms-api (D24). `displayName` is the only name shown to people, the slug stays in routes and API calls.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ axios (through the shared API client).
 
 ## Entry points
 
-`index.ts` exports `getContentTypes`, `useDefinitionValidation`, `useSchemaSaveStatus`, `useSaveSchema`, `schemaSaveFailureOf`, `useContentTypesApi`, `ContentTypesApiProvider` and the model and check types; `contentTypesFeature` registers the `createContentTypesApi` service.
+`index.ts` exports `getContentTypes`, `useDefinitionValidation`, `useSchemaSaveStatus`, `useSaveSchema`, `useSchemaFiles`, `useLoadSchemaFile`, `schemaSaveFailureOf`, `useContentTypesApi`, `ContentTypesApiProvider` and the model and check types; `contentTypesFeature` registers the `createContentTypesApi` service.
 
 ## Where to change what
 
@@ -45,11 +45,11 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `ContentTypes.api.ts` | Content type and field types (a field carries `options` for `enumeration`, and `titleField` / `subtitleField` on a repeatable component), the catalog call, the validate call, the save status and save calls with the save result and failure reader (exports `ContentTypeField`, `ContentType`, `getContentTypes`, `createContentTypesApi`, `DefinitionError`) |
+| `ContentTypes.api.ts` | Content type and field types (a field carries `options` for `enumeration`, and `titleField` / `subtitleField` on a repeatable component), the catalog call, the validate call, the save status, save and schema file list and read calls with the save result and failure reader (exports `ContentTypeField`, `ContentType`, `getContentTypes`, `createContentTypesApi`, `DefinitionError`) |
 | `ContentTypes.constants.ts` | Debounce time of the definition check (exports `SCHEMA_VALIDATE_DEBOUNCE_MS`) |
 | `ContentTypes.feature.ts` | Feature registration (exports `contentTypesFeature`) |
 | `ContentTypesApi.context.tsx` | React context and hook of the content-types API service |
-| `SchemaSave.queries.ts` | Save status read once without refetch or retry (a failure is off) and the save mutation without retry (exports `SCHEMA_SAVE_STATUS_QUERY_KEY`, `useSchemaSaveStatus`, `useSaveSchema`) |
+| `SchemaSave.queries.ts` | Save status read once without refetch or retry (a failure is off) the save mutation without retry, the schema file list read on each opening and the file read mutation (exports `SCHEMA_SAVE_STATUS_QUERY_KEY`, `SCHEMA_FILES_QUERY_KEY`, `useSchemaSaveStatus`, `useSaveSchema`, `useSchemaFiles`, `useLoadSchemaFile`) |
 | `index.ts` | Public exports (exports `getContentTypes`, `ContentType`, `ContentTypeField`) |
 | `useDefinitionValidation.ts` | Debounced definition check with stale-result and unavailable states (exports `DefinitionCheckStatus`, `useDefinitionValidation`) |
 

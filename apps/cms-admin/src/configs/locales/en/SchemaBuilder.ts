@@ -10,6 +10,7 @@ export const SCHEMA_BUILDER_COPY = {
     hint: 'Begin with an empty definition, or import an existing schema file to change it.',
     newType: 'New content type',
     importJson: 'Import JSON',
+    openSchema: 'Open schema',
   },
   restartDialog: {
     title: 'Start again?',
@@ -21,6 +22,7 @@ export const SCHEMA_BUILDER_COPY = {
     heading: 'Content type',
     slug: 'Slug',
     slugHint: 'Lower case, used in the API path and as the schema file name.',
+    slugLockedHint: 'The slug of an opened type cannot change: it names the schema file.',
     displayName: 'Display name',
     kind: 'Kind',
     kindOptions: { collection: 'Collection (many documents)', single: 'Single (one document)' },
@@ -159,6 +161,18 @@ export const SCHEMA_BUILDER_COPY = {
     media: 'Media',
     component: 'Component',
   },
+  openSchema: {
+    title: 'Open a schema',
+    description:
+      'Pick a content type saved in the schema folder to change it. Its slug stays fixed.',
+    listLabel: 'Content types in the schema folder',
+    loading: 'Reading the schema folder',
+    loadingFile: (name: string) => `Opening ${name}`,
+    empty: 'No content types in the schema folder',
+    unavailable: 'Schema folder unavailable',
+    retry: 'Try again',
+    cancel: 'Cancel',
+  },
   import: {
     title: 'Import a schema file',
     description:
@@ -254,6 +268,8 @@ export const SCHEMA_BUILDER_COPY = {
             'This change would remove data and cannot be saved here. Use content:generate --data-step by hand.',
           SCHEMA_SAVE_BUSY: 'Another save is running. Try again in a moment.',
           SCHEMA_SAVE_FAILED: 'The save failed and no file was changed.',
+          SCHEMA_READ_FAILED:
+            'The schema folder could not be read. Check the schema files and try again.',
         },
         unknown:
           'The save did not go through and no file was changed. Check your connection, then try again.',

@@ -14,7 +14,9 @@ import {
   commonTextValues,
   CV_B_FEATURED_LABEL,
   CV_B_LIVE_LINK,
-  CV_B_SKILL_LINES,
+  CV_B_ROLE_LIVE_LINK,
+  CV_B_SKILL_GROUPS,
+  CV_B_TOOLBAR_LABELS,
   CV_PRINT_LABEL,
   cvBPayload,
 } from '../src/CvPrint.fixture';
@@ -49,6 +51,11 @@ const VIEWPORT_WIDTHS = [375, 768, 1280];
 const VIEWPORT_HEIGHT = 900;
 const DEV_CSP_STYLE_NOISE = 'Applying inline style violates';
 const WORK_EXPERIENCE_INDEX = 3;
+const GOOGLE_FONT_HOSTS = ['googleapis.com', 'gstatic.com'];
+const FONT_PATH = '/_next/static/media/';
+const FONT_FAMILIES = ['Archivo', 'Space Grotesk', 'JetBrains Mono'];
+const A4_PRINT_WIDTH_PX = 1280;
+const MAIN_SCREEN_MAX_WIDTH_PX = 1024;
 const SECTION_LABELS = [
   'About me',
   CV_B_FEATURED_LABEL,
@@ -60,6 +67,7 @@ const SECTION_LABELS = [
 const PROFILE_PHONE = '+1 555 0188';
 const PROFILE_EMAIL = 'cv-b-secret@example.com';
 const PROFILE_LINKEDIN = 'https://www.linkedin.com/in/e2e-cv-b';
+const CONTACT_ITEMS = [PROFILE_EMAIL, PROFILE_PHONE, PROFILE_LINKEDIN];
 
 /**
  * apps/web `/cv/b/<documentId>` (CV-B, PS-9, PS-10): the owner's page in the PS-9 order with the ATS
@@ -172,7 +180,8 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     }) => {
       await expect(page).toHaveTitle(`${CV_NAME} - ${CV_HEADLINE}`);
       await expect(page.getByText(CV_HEADLINE).first()).toBeVisible();
-      const body = await page.locator('main').innerText();
+      // The section titles are upper-cased by the page styles, so compare in lower case.
+      const body = (await page.locator('main').innerText()).toLowerCase();
       const markers = [
         CV_NAME,
         PROFILE_EMAIL,
@@ -183,34 +192,61 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
         ...SECTION_LABELS.slice(WORK_EXPERIENCE_INDEX + 2),
         'English',
       ];
-      const positions = markers.map((marker) => body.indexOf(marker));
+      const positions = markers.map((marker) => body.indexOf(marker.toLowerCase()));
       expect(positions, markers.join(' | ')).not.toContain(-1);
       expect(positions).toEqual([...positions].sort((left, right) => left - right));
 
-      for (const line of CV_B_SKILL_LINES) {
-        await expect(page.getByRole('listitem').filter({ hasText: line })).toHaveCount(1);
+      for (const { group, pills } of CV_B_SKILL_GROUPS) {
+        await expect(
+          page.getByRole('heading', { level: 3, name: group, exact: true }),
+        ).toBeVisible();
+        for (const pill of pills) {
+          await expect(page.getByRole('listitem').filter({ hasText: pill }).first()).toHaveText(
+            pill,
+          );
+        }
+      }
+      for (const label of CV_B_TOOLBAR_LABELS) {
+        await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
       }
       await expect(page.getByText(PROFILE_PHONE)).toBeVisible();
       await expect(page.getByText('***', { exact: false })).toHaveCount(0);
       await expect(page.getByRole('link', { name: CV_B_LIVE_LINK })).toHaveText(CV_B_LIVE_LINK);
+      await expect(page.getByRole('link', { name: CV_B_ROLE_LIVE_LINK })).toHaveText(
+        CV_B_ROLE_LIVE_LINK,
+      );
     });
 
-    test('the page is one ATS column: one h1, h2 per section, h3 per role and project, real elements', async ({
+    test('the page is one ATS column: one h1, h2 per section, h3 per item, h4 per role project, real elements', async ({
       page,
     }) => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(SECTION_LABELS);
+      // The featured project, the skill groups, the job title and the institution; the company is a bar.
       await expect(page.getByRole('heading', { level: 3 })).toHaveText([
         'Featured Harbor Site',
-        `Senior Developer | ${SECRET_COMPANY} | Da Nang | 05/2023 - Present`,
+        ...CV_B_SKILL_GROUPS.map(({ group }) => group),
+        'Senior Developer',
+        'Example Tech University',
+      ]);
+      await expect(page.getByRole('heading', { level: 4 })).toHaveText([
         'Role Project One',
         'Role Project Two',
       ]);
+      await expect(page.getByRole('heading', { name: SECRET_COMPANY })).toHaveCount(0);
+      // Contact items are a list of plain values, with no ` | ` between them.
+      const contact = page.locator('main header li');
+      await expect(contact).toHaveCount(CONTACT_ITEMS.length);
+      await expect(contact).toHaveText(CONTACT_ITEMS);
+      await expect(page.locator('main header')).not.toContainText(' | ');
       await expect(page.locator('main header')).toHaveCount(1);
       await expect(page.locator('main section')).toHaveCount(SECTION_LABELS.length);
       // Featured project, the role and its two projects.
       await expect(page.locator('main article')).toHaveCount(4);
-      await expect(page.locator('main table, main img, main svg')).toHaveCount(0);
+      await expect(page.locator('main table, main img')).toHaveCount(0);
+      // Every icon is decorative: hidden from assistive technology and carries no text.
+      await expect(page.locator('main svg:not([aria-hidden="true"])')).toHaveCount(0);
+      await expect(page.locator('main svg:has(title), main svg:has(text)')).toHaveCount(0);
       const spaced = await page.evaluate(() =>
         [...document.querySelectorAll('main, main *')]
           .filter((node) => getComputedStyle(node).letterSpacing !== 'normal')
@@ -239,6 +275,77 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
         expect(consoleErrors).toEqual([]);
       });
     }
+
+    test('the three faces are self-hosted from the web origin and the CSP blocks nothing', async ({
+      page,
+    }) => {
+      const fontResponses: { url: string; status: number; contentType: string }[] = [];
+      const foreignHosts = new Set<string>();
+      const consoleErrors: string[] = [];
+      const webOrigin = new URL(e2eEnv.webUrl).origin;
+      page.on('response', (response) => {
+        if (response.request().resourceType() === 'font') {
+          fontResponses.push({
+            url: response.url(),
+            status: response.status(),
+            contentType: response.headers()['content-type'] ?? '',
+          });
+        }
+      });
+      page.on('request', (request) => {
+        const { origin, hostname } = new URL(request.url());
+        if (origin !== webOrigin && GOOGLE_FONT_HOSTS.some((host) => hostname.endsWith(host))) {
+          foreignHosts.add(hostname);
+        }
+      });
+      page.on('console', (message) => {
+        const isDevStyleNoise = e2eEnv.isDevStack && message.text().includes(DEV_CSP_STYLE_NOISE);
+        if (message.type() === 'error' && !isDevStyleNoise) consoleErrors.push(message.text());
+      });
+      await page.goto(webUrl(cvBPath(cvId)));
+      await expect(cvHeading(page)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const loadedFamilies = await page.evaluate(() =>
+        [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family),
+      );
+      expect(fontResponses.length).toBeGreaterThan(0);
+      for (const font of fontResponses) {
+        expect(font.url.startsWith(`${webOrigin}${FONT_PATH}`), font.url).toBe(true);
+        expect(font.status, font.url).toBe(HTTP.OK);
+        expect(font.contentType, font.url).toContain('font/');
+      }
+      for (const family of FONT_FAMILIES) {
+        expect(
+          loadedFamilies.some((loaded) => loaded.includes(family)),
+          family,
+        ).toBe(true);
+      }
+      expect([...foreignHosts]).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+    });
+
+    test('print media keeps the sheet full width with the toolbar hidden and no overflow', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: A4_PRINT_WIDTH_PX, height: VIEWPORT_HEIGHT });
+      await page.emulateMedia({ media: 'print' });
+      await page.goto(webUrl(cvBPath(cvId)));
+      await expect(cvHeading(page)).toBeVisible();
+      await expect(page.getByRole('button', { name: CV_PRINT_LABEL, exact: true })).toBeHidden();
+      const layout = await page.evaluate(() => {
+        const main = document.querySelector('main');
+        return {
+          mainWidth: main?.getBoundingClientRect().width ?? 0,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          grayscaled: [...document.querySelectorAll('*')].some(
+            (element) => getComputedStyle(element).filter !== 'none',
+          ),
+        };
+      });
+      expect(layout.mainWidth).toBeGreaterThan(MAIN_SCREEN_MAX_WIDTH_PX);
+      expect(layout.overflow).toBeLessThanOrEqual(0);
+      expect(layout.grayscaled).toBe(false);
+    });
 
     test('the print button is on the page', async ({ page }) => {
       await expect(page.getByRole('button', { name: CV_PRINT_LABEL, exact: true })).toBeVisible();

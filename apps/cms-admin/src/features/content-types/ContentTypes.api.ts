@@ -75,6 +75,12 @@ export interface SchemaSaveStatus {
   enabled: boolean;
 }
 
+/** One schema folder entry; `displayName` is null when the file has none. */
+export interface SchemaFileEntry {
+  slug: string;
+  displayName: string | null;
+}
+
 export const SCHEMA_SAVE_ERROR_CODES = [
   'SCHEMA_SAVE_OFF',
   'SCHEMA_INVALID',
@@ -84,6 +90,7 @@ export const SCHEMA_SAVE_ERROR_CODES = [
   'SCHEMA_SAVE_DESTRUCTIVE',
   'SCHEMA_SAVE_BUSY',
   'SCHEMA_SAVE_FAILED',
+  'SCHEMA_READ_FAILED',
 ] as const;
 
 /** A code the save route answers. */
@@ -143,6 +150,20 @@ export function createContentTypesApi(client: AxiosInstance) {
         request,
       );
       return data;
+    },
+    /** Lists the schema folder's files, in slug order. */
+    listSchemaFiles: async (): Promise<SchemaFileEntry[]> => {
+      const { data } = await client.get<{ schemas: SchemaFileEntry[] }>(
+        API_ENDPOINTS.CONTENT_TYPES.SCHEMA_FILES,
+      );
+      return data.schemas;
+    },
+    /** Reads one schema file as its unparsed text. */
+    getSchemaFile: async (slug: string): Promise<string> => {
+      const { data } = await client.get<{ slug: string; json: string }>(
+        API_ENDPOINTS.CONTENT_TYPES.SCHEMA_FILE(slug),
+      );
+      return data.json;
     },
   };
 }

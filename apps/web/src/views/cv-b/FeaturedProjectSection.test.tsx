@@ -28,19 +28,26 @@ describe('FeaturedProjectSection', () => {
     expect(article).toContainElement(screen.getByRole('heading', { level: 3 }));
   });
 
-  it('writes role, company, period and team size on one separated line', () => {
+  it('writes the role and context on one line and the period and team size as chips', () => {
     render(<FeaturedProjectSection cv={cvOf({ teamSize: 6 })} text={TEXT} />);
     expect(
-      screen.getByText(
-        `Senior Frontend Developer and Reviewer | Northwind Studio | 03/2025 - 12/2025 | ${TEXT.teamSize} 6`,
-      ),
+      screen.getByText('Senior Frontend Developer and Reviewer · Northwind Studio'),
     ).toBeInTheDocument();
+    expect(screen.getByText('03/2025 - 12/2025')).toBeInTheDocument();
+    expect(screen.getByText(`${TEXT.teamSize} 6`)).toBeInTheDocument();
+  });
+
+  it('shows the spotlight badge only with a label', () => {
+    const { rerender } = render(<FeaturedProjectSection cv={cvOf({})} text={TEXT} />);
+    expect(screen.getByText(TEXT.spotlight ?? '')).toBeInTheDocument();
+    rerender(<FeaturedProjectSection cv={cvOf({})} text={{ ...TEXT, spotlight: null }} />);
+    expect(screen.queryByText(TEXT.spotlight ?? '')).not.toBeInTheDocument();
   });
 
   it('keeps impact bullets as a list and technologies as text', () => {
     render(<FeaturedProjectSection cv={cvOf({})} text={TEXT} />);
     expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0);
-    expect(screen.getByText(/React, Next\.js, TypeScript/)).toBeInTheDocument();
+    expect(screen.getByText('Next.js')).toBeInTheDocument();
   });
 
   it('links only http(s) addresses, with the full address as text', () => {

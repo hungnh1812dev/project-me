@@ -26,6 +26,36 @@
       "width": "1/2"
     },
     {
+      "name": "photo",
+      "displayName": "Photo",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
+      "name": "darkHeader",
+      "displayName": "Dark Header",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
+      "name": "blackAndWhite",
+      "displayName": "Black And White",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
+      "name": "spotlight",
+      "displayName": "Spotlight",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
+      "name": "project",
+      "displayName": "Project",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
       "name": "skills",
       "type": "text",
       "width": "1/2"

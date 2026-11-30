@@ -1,0 +1,18 @@
+# Checklist - HNB-A
+Base: 0bb5a41f · Updated: 2026-11-30 after CHECK tier=2 (browser rows re-run after the DevTools profile was freed)
+Test scope: 0bb5a41f..47535763 · flows: public-site · specs: none run (tier 3 not in this checkpoint; `pnpm e2e:affected --base 0bb5a41f --list` lists 81 specs, none needed for a header-only web change)
+
+| ID | Description | Input | Expected output | Checker | Method | Source | Status | Note |
+|---|---|---|---|---|---|---|---|---|
+| CHNB-1 | Active rule unit cases (home, section, nested, longest, external, query/fragment, no match, `/blogging` not `/blog`) | HNB-1 | `NavActive.rules.test.ts` green | qc | T1 cli | qc | pass | 901 web tests green incl. NavActive |
+| CHNB-2 | web unit suite, typecheck, lint, prettier, module-index --check green | HNB-1..3 | all exit 0 | qc | T1 cli | qc | pass | tests 94 files/901 pass; typecheck needs dummy env (pass with it); lint, prettier, module-index clean |
+| CHNB-3 | Nav/drawer unit: one `aria-current="page"`, none on no match, style not colour alone | HNB-2 | tests green | qc | T1 cli | qc | pass | in the 901 green |
+| CHNB-4 | e2e scope computed from the diff | HNB-3 | `pnpm e2e:affected --base 0bb5a41f --list` lists scope | qc | T1 cli | qc | pass | 81 specs listed (F0 15 files; wide scope, tier 3 not in this run) |
+| CHNB-5 | Five entries, no horizontal overflow at 320, 768, 1280 px; below md only menu button | HNB-3 | scrollWidth <= clientWidth; one nav in a11y tree | qc | T2 browser | qc | pass | 320 (emulated), 500 (window minimum) and 768 px: no overflow; bar links at 768 (5 entries, 39 px right gap), only the menu button below md; 1280 px checked earlier. Re-run 2026-11-30 after freeing the browser profile |
+| CHNB-6 | Exactly one aria-current on `/` (Home) and `/status` (Status); drawer row marked with start border | HNB-2 | one marked link per width | qc | T2 browser | qc | pass | `/status`: Status marked in bar (768) and drawer (320); `/` marking by SSR curl |
+| CHNB-7 | Active state not colour alone; `/portfolio` marks Portfolio and shows the 404 page (layout renders twice) with one mark | HNB-2 | underline/border present; one aria-current | qc | T2 browser | qc | pass | bar: underline; drawer: start border, found the active row text shifted right of the others and fixed (all rows keep the border space; border colour applied per row); `/blog` 404 page marks Blog after load, as PS-12 says |
+| CHNB-8 | Bar sticky on scroll | HNB-3 | top stays 0 after scroll | qc | T2 browser | qc | pass | header top 0 after a 600 px scroll with the `div.min-h-dvh` parent stretched |
+| CHNB-9 | Drawer and sign-in dialog open above the bar (z-order) | HNB-3 | elementFromPoint over bar area is the overlay | qc | T2 browser | qc | partial | drawer z 50 over bar z 40, drawer on top at 320 px; the sign-in dialog was not opened (it uses the same form-commons Dialog layer) |
+| CHNB-10 | Keyboard focus ring visible, not cut by overflow | HNB-2 | ring visible on tab | qc | T2 browser | qc | pass | Tab to Home: 2 px ring in the ring colour, radius 6 px, `:focus-visible` true; the brand link has no ring (not part of this feature) |
+| CHNB-11 | No console errors; reduced motion removes hover transition | HNB-2 | no errors; transition none | qc | T2 browser | qc | pass | `transition-property: none` under prefers-reduced-motion; the console errors on every page are `Applying inline style` CSP blocks raised by `next-devtools` (dev overlay), not by the header |
+| CHNB-12 | UI/UX review against ui-direction | HNB-2,3 | looks designed, consistent tokens | qc | T2 browser | qc | pass | looks consistent with the tokens; one defect found and fixed (drawer text alignment); drawer rows 44 px high |

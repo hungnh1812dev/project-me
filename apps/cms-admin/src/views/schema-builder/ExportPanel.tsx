@@ -30,6 +30,8 @@ interface ExportPanelProps {
   mode: DefinitionValidationMode;
   /** Called after a copy, download or save so the page can clear its unsaved flag. */
   onExported: () => void;
+  /** Called after a successful save only; the type is then an opened one (SB-17). */
+  onSaved?: () => void;
   /** Called with the tree a save was refused for and the errors of a `422`. */
   onSaveInvalid: (tree: SchemaTree, errors: DefinitionError[]) => void;
 }
@@ -51,6 +53,7 @@ export function ExportPanel({
   isResultCurrent,
   mode,
   onExported,
+  onSaved,
   onSaveInvalid,
 }: ExportPanelProps) {
   const copy = useScreenText('schemaBuilder').schemaBuilder.export;
@@ -93,6 +96,7 @@ export function ExportPanel({
       setRefusal(null);
       setCopyFailed(false);
       markExported();
+      onSaved?.();
     } catch (error) {
       const failure = schemaSaveFailureOf(error);
       setSaved(null);

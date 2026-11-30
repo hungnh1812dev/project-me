@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <Providers>
           <div className="min-h-dvh">
             <SiteHeader />
-            <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12 print:max-w-none print:p-0">
+            <main className="mx-auto max-w-3xl px-4 py-8 not-print:has-[[data-wide-page]]:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
               {children}
             </main>
           </div>

@@ -5,6 +5,7 @@ export {
   CvPrintButton,
   CvReadFallback,
   ExternalLink,
+  hasProfilePhoto,
   hasText,
   ProfilePhoto,
   Richtext,

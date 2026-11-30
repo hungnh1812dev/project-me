@@ -611,4 +611,77 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
       'featured_project',
     );
   });
+
+  it('0023 (CV-B labels and project link) applies on a database at 0022 and keeps the cv-common-text and page-cv-b rows', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'abyss-content-'));
+    cleanup.push(root);
+    const migrationsDir = join(root, 'migrations');
+    await mkdir(migrationsDir);
+    const files = (await readdir(DEFAULT_CONTENT_PATHS.migrationsDir)).filter((file) =>
+      file.endsWith('.sql'),
+    );
+    const file0023 = files.find((file) => file.startsWith('0023_cv_b_labels_and_project_link'));
+    expect(file0023).toBeDefined();
+    for (const file of files.filter((file) => file < '0023')) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+
+    const database = `t_${randomUUID().replace(/-/g, '')}`;
+    await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
+    const url = new URL(postgres.getConnectionUri());
+    url.pathname = `/${database}`;
+    const ws: Workspace = {
+      schemasDir: DEFAULT_CONTENT_PATHS.schemasDir,
+      migrationsDir,
+      databaseUrl: url.toString(),
+    };
+
+    await migrate(ws);
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.cv_common_text (document_id, summary, featured_project) VALUES ($1, 'Summary', 'Featured')`,
+      [randomUUID()],
+    );
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.page_cv_b (document_id, name) VALUES ($1, 'Ada')`,
+      [randomUUID()],
+    );
+    const readRows = async () => ({
+      cvCommonText: await query(
+        ws.databaseUrl,
+        'SELECT document_id, summary, featured_project FROM content.cv_common_text ORDER BY id',
+      ),
+      pageCvB: await query(
+        ws.databaseUrl,
+        'SELECT document_id, name FROM content.page_cv_b ORDER BY id',
+      ),
+    });
+    const before = await readRows();
+    expect(before.cvCommonText).toHaveLength(1);
+    expect(before.pageCvB).toHaveLength(1);
+
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, file0023 ?? ''),
+      join(migrationsDir, file0023 ?? ''),
+    );
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+    const result = await migrate(ws);
+
+    expect(result.applied).toEqual([file0023]);
+    expect(await readRows()).toEqual(before);
+    expect((await columns(ws, 'cv_common_text')).map((c) => c.column_name)).toEqual(
+      expect.arrayContaining(['photo', 'dark_header', 'black_and_white', 'spotlight', 'project']),
+    );
+    expect(
+      (await columns(ws, 'page_cv_b__experience__role__project')).map((c) => c.column_name),
+    ).toContain('live_link');
+  });
 });

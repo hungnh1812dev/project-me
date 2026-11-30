@@ -1,14 +1,5 @@
 import { useMemo, useReducer, useRef, useState } from 'react';
-import {
-  Button,
-  Card,
-  Checkbox,
-  Field,
-  FormAlert,
-  Input,
-  Label,
-  NativeSelect,
-} from '@abyss/form-commons';
+import { Button, Card, FormAlert } from '@abyss/form-commons';
 import { ConfirmDialog } from '@components/ConfirmDialog';
 import { useLeaveGuard } from '@components/layouts/LeaveGuard';
 import { PageHeader } from '@components/PageStates';
@@ -27,6 +18,7 @@ import { FieldPalette } from './FieldPalette';
 import { FieldPropertiesDialog } from './FieldPropertiesDialog';
 import type { FieldTypeName } from './FieldTypes.registry';
 import { ImportSchemaDialog } from './ImportSchemaDialog';
+import { OpenSchemaDialog } from './OpenSchemaDialog';
 import { SchemaCanvas } from './SchemaCanvas';
 import { SchemaDragContext } from './SchemaDragContext';
 import { fieldIdOfErrorPath, serializeSchemaTree, type LocatedError } from './SchemaJson.rules';
@@ -38,12 +30,12 @@ import {
   type ImportedTree,
   type ListOwnerId,
 } from './SchemaTree.reducer';
+import { TypeKeysForm } from './TypeKeysForm';
 import { ValidationPanel } from './ValidationPanel';
 
-type StartKind = 'new' | 'import';
+type StartKind = 'new' | 'import' | 'open';
 
-const KIND_VALUES = ['collection', 'single'] as const;
-const DEFAULT_KIND = 'collection';
+type WorkOrigin = 'new' | 'imported' | 'opened';
 
 /** `/schema-builder` (owner): build a content type definition and export its JSON (SB-1 to SB-14). */
 export function SchemaBuilderPage() {
@@ -52,10 +44,11 @@ export function SchemaBuilderPage() {
   const { isEnabled: isSaveEnabled } = useSchemaSaveStatus();
   const [tree, dispatch] = useReducer(schemaTreeReducer, undefined, createNewSchemaTree);
   const [isStarted, setIsStarted] = useState(false);
-  const [mode, setMode] = useState<DefinitionValidationMode>('create');
+  const [workOrigin, setWorkOrigin] = useState<WorkOrigin>('new');
   const [workId, setWorkId] = useState(0);
   const [pendingStart, setPendingStart] = useState<StartKind | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isOpenSchemaOpen, setIsOpenSchemaOpen] = useState(false);
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [seenAddedId, setSeenAddedId] = useState<string | null>(null);
   const { rememberOpener, restoreFocus } = useRestoreFocus();
@@ -69,6 +62,7 @@ export function SchemaBuilderPage() {
     () => (caller.isOwner && isStarted ? serializeSchemaTree(tree).definition : null),
     [caller.isOwner, isStarted, tree],
   );
+  const mode: DefinitionValidationMode = workOrigin === 'new' ? 'create' : 'update';
   const check = useDefinitionValidation(definition, mode);
   // The errors of a refused save replace the check's until the tree changes (SB-17).
   const [saveRefusal, setSaveRefusal] = useState<{
@@ -92,19 +86,22 @@ export function SchemaBuilderPage() {
 
   const startNew = () => {
     dispatch({ type: 'startNew' });
-    setMode('create');
+    setWorkOrigin('new');
     setIsStarted(true);
     setSelectedFieldId(null);
     setWorkId((id) => id + 1);
   };
-  const loadImport = (imported: ImportedTree) => {
-    dispatch({ type: 'load', tree: imported });
-    setMode('update');
+  const loadTree = (loaded: ImportedTree, origin: WorkOrigin) => {
+    dispatch({ type: 'load', tree: loaded });
+    setWorkOrigin(origin);
     setIsStarted(true);
     setIsImportOpen(false);
+    setIsOpenSchemaOpen(false);
     setSelectedFieldId(null);
     setWorkId((id) => id + 1);
   };
+  const showStartDialog = (kind: Exclude<StartKind, 'new'>) =>
+    kind === 'import' ? setIsImportOpen(true) : setIsOpenSchemaOpen(true);
   const begin = (kind: StartKind) => {
     rememberOpener(document.activeElement);
     if (hasUnsavedWork) {
@@ -112,13 +109,13 @@ export function SchemaBuilderPage() {
       return;
     }
     if (kind === 'new') startNew();
-    else setIsImportOpen(true);
+    else showStartDialog(kind);
   };
   const confirmRestart = () => {
     const kind = pendingStart;
     setPendingStart(null);
     if (kind === 'new') startNew();
-    if (kind === 'import') setIsImportOpen(true);
+    else if (kind !== null) showStartDialog(kind);
   };
 
   const currentErrors = useMemo<LocatedError[]>(
@@ -159,12 +156,13 @@ export function SchemaBuilderPage() {
           .map((error) => error.message)
           .join(' ') || undefined;
 
-  const kind = tree.kind ?? DEFAULT_KIND;
-  const kindValues = (KIND_VALUES as readonly string[]).includes(kind)
-    ? KIND_VALUES
-    : [...KIND_VALUES, kind];
   const startActions = (
     <div className="flex flex-wrap gap-2">
+      {isSaveEnabled ? (
+        <Button type="button" onClick={() => begin('open')}>
+          {copy.start.openSchema}
+        </Button>
+      ) : null}
       <Button type="button" onClick={() => begin('import')}>
         {copy.start.importJson}
       </Button>
@@ -201,90 +199,12 @@ export function SchemaBuilderPage() {
         <SchemaDragContext tree={tree} onAdd={addToList} onMove={moveField}>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
             <div className="grid gap-6">
-              <Card className="grid gap-4">
-                <h2 className="m-0 text-base font-semibold">{copy.typeKeys.heading}</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label={copy.typeKeys.slug}
-                    description={copy.typeKeys.slugHint}
-                    error={keyErrors('slug')}
-                  >
-                    {(control) => (
-                      <Input
-                        {...control}
-                        value={tree.slug}
-                        autoComplete="off"
-                        spellCheck={false}
-                        onChange={(event) =>
-                          dispatch({ type: 'setTypeKey', key: 'slug', value: event.target.value })
-                        }
-                      />
-                    )}
-                  </Field>
-                  <Field label={copy.typeKeys.displayName} error={keyErrors('displayName')}>
-                    {(control) => (
-                      <Input
-                        {...control}
-                        value={tree.displayName ?? ''}
-                        onChange={(event) =>
-                          dispatch({
-                            type: 'setTypeKey',
-                            key: 'displayName',
-                            value: event.target.value,
-                          })
-                        }
-                      />
-                    )}
-                  </Field>
-                  <Field label={copy.typeKeys.kind} error={keyErrors('kind')}>
-                    {(control) => (
-                      <NativeSelect
-                        {...control}
-                        value={kind}
-                        onChange={(event) =>
-                          dispatch({ type: 'setTypeKey', key: 'kind', value: event.target.value })
-                        }
-                      >
-                        {kindValues.map((value) => (
-                          <option key={value} value={value}>
-                            {value in copy.typeKeys.kindOptions
-                              ? copy.typeKeys.kindOptions[
-                                  value as keyof typeof copy.typeKeys.kindOptions
-                                ]
-                              : value}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    )}
-                  </Field>
-                  <div className="grid content-start gap-1.5">
-                    <div className="flex items-center gap-2 sm:pt-7">
-                      <Checkbox
-                        id="schema-draft-and-publish"
-                        checked={tree.draftAndPublish ?? true}
-                        onCheckedChange={(checked) =>
-                          dispatch({
-                            type: 'setTypeKey',
-                            key: 'draftAndPublish',
-                            value: checked === true,
-                          })
-                        }
-                      />
-                      <Label htmlFor="schema-draft-and-publish">
-                        {copy.typeKeys.draftAndPublish}
-                      </Label>
-                    </div>
-                    <p className="m-0 text-sm text-muted-foreground">
-                      {copy.typeKeys.draftAndPublishHint}
-                    </p>
-                    {keyErrors('draftAndPublish') === undefined ? null : (
-                      <p className="m-0 text-sm text-destructive-strong">
-                        {keyErrors('draftAndPublish')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </Card>
+              <TypeKeysForm
+                tree={tree}
+                isSlugLocked={workOrigin === 'opened'}
+                keyErrors={keyErrors}
+                onSetKey={(key, value) => dispatch({ type: 'setTypeKey', key, value })}
+              />
               <Card className="grid gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="m-0 text-base font-semibold">{copy.fields.heading}</h2>
@@ -329,6 +249,7 @@ export function SchemaBuilderPage() {
                   setSaveRefusal({ tree: refusedTree, errors })
                 }
                 onExported={() => dispatch({ type: 'snapshotTaken' })}
+                onSaved={() => setWorkOrigin('opened')}
               />
             </div>
           </div>
@@ -366,8 +287,15 @@ export function SchemaBuilderPage() {
       )}
       {isImportOpen ? (
         <ImportSchemaDialog
-          onLoad={loadImport}
+          onLoad={(loaded) => loadTree(loaded, 'imported')}
           onClose={() => setIsImportOpen(false)}
+          onCloseAutoFocus={restoreFocus}
+        />
+      ) : null}
+      {isOpenSchemaOpen ? (
+        <OpenSchemaDialog
+          onLoad={(loaded) => loadTree(loaded, 'opened')}
+          onClose={() => setIsOpenSchemaOpen(false)}
           onCloseAutoFocus={restoreFocus}
         />
       ) : null}

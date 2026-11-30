@@ -1,83 +1,150 @@
 import { hasText, Richtext, teamSizeText, type CvCommonText } from '@/features/cv';
 
-import { CONTACT_SEPARATOR, CvBSection, KEEP_TOGETHER_CLASS, TechnologiesLine } from './CvBSection';
-import type { PageCvB, PageCvBProject, PageCvBRole } from './PageCvB.graphql';
+import { CvBIcon } from './CvBIcon';
+import {
+  CV_B_RICHTEXT_CLASS,
+  CvBChip,
+  CvBSection,
+  KEEP_TOGETHER_CLASS,
+  LinkLine,
+  TechTags,
+} from './CvBSection';
+import type { PageCvB, PageCvBExperience, PageCvBProject, PageCvBRole } from './PageCvB.graphql';
 
-const HEADING_CLASS = 'text-cv-ink break-after-avoid text-base font-semibold';
-
-function ProjectItem({ project, text }: { project: PageCvBProject; text: CvCommonText | null }) {
+function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommonText | null }) {
   const teamSize = teamSizeText(text?.teamSize, project.teamSize);
+  const hasHead = [project.name, teamSize].some(hasText);
   return (
-    <article className={`mt-3 ${KEEP_TOGETHER_CLASS}`}>
-      {hasText(project.name) ? <h3 className={HEADING_CLASS}>{project.name}</h3> : null}
-      {hasText(project.summary) ? (
-        <p className="text-cv-text mt-0.5 text-sm">{project.summary}</p>
-      ) : null}
-      {hasText(teamSize) ? <p className="text-cv-muted mt-0.5 text-sm">{teamSize}</p> : null}
-      {hasText(project.contributions) ? (
-        <div className="mt-1">
-          <Richtext html={project.contributions} />
+    <article className="border-cv-b-line bg-cv-b-fill mt-3 rounded-lg border p-3.5">
+      {hasHead ? (
+        <div
+          className={`flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-center justify-between gap-2`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {hasText(text?.project) ? (
+              <span className="font-cv-b-mono bg-cv-b-primary text-cv-b-on-dark rounded px-1.5 py-0.5 text-xs font-semibold uppercase">
+                {text.project}
+              </span>
+            ) : null}
+            {hasText(project.name) ? (
+              <h4 className="font-cv-b-display text-cv-b-ink break-after-avoid text-sm font-bold">
+                {project.name}
+              </h4>
+            ) : null}
+          </div>
+          {hasText(teamSize) ? <CvBChip>{teamSize}</CvBChip> : null}
         </div>
       ) : null}
-      <TechnologiesLine label={text?.technologies} value={project.techStack} />
+      {hasText(project.summary) ? (
+        <p className="text-cv-b-text mt-2 text-sm leading-relaxed">{project.summary}</p>
+      ) : null}
+      {hasText(project.contributions) ? (
+        <div className="mt-2">
+          <Richtext html={project.contributions} className={CV_B_RICHTEXT_CLASS} />
+        </div>
+      ) : null}
+      <div className="border-cv-b-line mt-3 flex flex-col gap-2 border-t pt-3 empty:hidden">
+        <TechTags value={project.techStack} />
+        <LinkLine icon="liveLink" label={text?.webLink} href={project.liveLink} />
+      </div>
     </article>
   );
 }
 
 function RoleItem({
   role,
-  company,
-  location,
+  isLast,
   text,
 }: {
   role: PageCvBRole;
-  company: string | null;
-  location: string | null;
+  isLast: boolean;
   text: CvCommonText | null;
 }) {
-  const roleLine = [role.jobTitle, company, location, role.period]
-    .filter(hasText)
-    .join(CONTACT_SEPARATOR);
   const projects = role.projects ?? [];
   return (
-    <article className={`mt-5 first:mt-0 ${projects.length === 0 ? KEEP_TOGETHER_CLASS : ''}`}>
-      {roleLine === '' ? null : <h3 className={HEADING_CLASS}>{roleLine}</h3>}
+    <article className={`relative pl-5 ${isLast ? '' : 'pb-6'}`}>
+      {isLast ? null : (
+        <span
+          aria-hidden="true"
+          className="bg-cv-b-rail absolute top-2.5 bottom-0 left-[5px] w-px"
+        />
+      )}
+      <span
+        aria-hidden="true"
+        className="border-cv-b-primary bg-cv-b-sheet absolute top-1.5 left-0 size-2.75 rounded-full border-2"
+      />
+      <div
+        className={`flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-baseline justify-between gap-2`}
+      >
+        {hasText(role.jobTitle) ? (
+          <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-sm font-bold uppercase">
+            {role.jobTitle}
+          </h3>
+        ) : null}
+        {hasText(role.period) ? <CvBChip tone="primary">{role.period}</CvBChip> : null}
+      </div>
       {hasText(role.achievements) ? (
-        <div className="mt-1.5">
-          <Richtext html={role.achievements} />
+        <div className="mt-2">
+          <Richtext html={role.achievements} className={CV_B_RICHTEXT_CLASS} />
         </div>
       ) : null}
-      {projects.length > 0 ? (
-        <div className="mt-3">
-          {hasText(text?.projects) ? (
-            <p className="text-cv-muted break-after-avoid text-sm font-semibold">
-              {text?.projects}
-            </p>
-          ) : null}
-          {projects.map((project, index) => (
-            <ProjectItem key={`${project.name}-${index}`} project={project} text={text} />
-          ))}
-        </div>
-      ) : null}
+      {projects.map((project, index) => (
+        <ProjectCard key={`${project.name}-${index}`} project={project} text={text} />
+      ))}
     </article>
   );
 }
 
-export function WorkExperienceSection({ cv, text }: { cv: PageCvB; text: CvCommonText | null }) {
-  const roles = (cv.experiences ?? []).flatMap(({ company, location, roles: experienceRoles }) =>
-    (experienceRoles ?? []).map((role) => ({ role, company, location })),
-  );
-  if (roles.length === 0) return null;
+function CompanyBlock({
+  experience,
+  text,
+}: {
+  experience: PageCvBExperience;
+  text: CvCommonText | null;
+}) {
+  const roles = experience.roles ?? [];
+  const hasBar = [experience.company, experience.location].some(hasText);
   return (
-    <CvBSection title={text?.experiences}>
-      {roles.map(({ role, company, location }, index) => (
+    <div className="mt-4 first:mt-0">
+      {hasBar ? (
+        <div
+          className={`bg-cv-b-chip border-cv-b-line mb-3 flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2`}
+        >
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="bg-cv-b-primary size-2 rounded-full" />
+            {hasText(experience.company) ? (
+              <p className="font-cv-b-display text-cv-b-primary text-base font-bold">
+                {experience.company}
+              </p>
+            ) : null}
+          </div>
+          {hasText(experience.location) ? (
+            <span className="text-cv-b-muted inline-flex items-center gap-1 text-xs">
+              <CvBIcon name="address" className="size-3.5" />
+              {experience.location}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {roles.map((role, index) => (
         <RoleItem
           key={`${role.jobTitle}-${index}`}
           role={role}
-          company={company}
-          location={location}
+          isLast={index === roles.length - 1}
           text={text}
         />
+      ))}
+    </div>
+  );
+}
+
+export function WorkExperienceSection({ cv, text }: { cv: PageCvB; text: CvCommonText | null }) {
+  const experiences = (cv.experiences ?? []).filter(({ roles }) => (roles ?? []).length > 0);
+  if (experiences.length === 0) return null;
+  return (
+    <CvBSection title={text?.experiences} icon="experiences">
+      {experiences.map((experience, index) => (
+        <CompanyBlock key={`${experience.company}-${index}`} experience={experience} text={text} />
       ))}
     </CvBSection>
   );

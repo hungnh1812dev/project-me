@@ -16,8 +16,8 @@ export async function SiteHeader() {
   const appName = siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName;
   const iconSrc = chooseHeaderIconSrc(siteHeader);
   return (
-    <header className="border-border bg-card border-b print:hidden">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="border-border bg-card sticky top-0 z-40 border-b print:hidden">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex min-w-0 items-center gap-2.5 text-sm font-semibold">
           {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary origin is allowed by the CSP; next/image would need a loader */}
           <img

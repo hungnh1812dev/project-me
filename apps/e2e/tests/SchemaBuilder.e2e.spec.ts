@@ -283,11 +283,11 @@ test.describe(
     test('markup in imported names shows as text only', async ({ page }) => {
       await signInAsOwner(page);
       await openBuilder(page);
-      const markup = '<img src=x onerror="window.__xss=1">';
+      const markup = '<img src=x onerror="window.xssProbe=1">';
       const text = JSON.stringify({ slug: 'xss-test', displayName: markup, fields: [] });
       await importText(page, text);
       await expect(page.getByLabel(copy.typeKeys.displayName)).toHaveValue(markup);
-      expect(await page.evaluate(() => (window as { __xss?: number }).__xss)).toBeUndefined();
+      expect(await page.evaluate(() => (window as { xssProbe?: number }).xssProbe)).toBeUndefined();
       await expect(page.locator('main img')).toHaveCount(0);
     });
 

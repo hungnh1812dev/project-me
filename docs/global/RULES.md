@@ -88,6 +88,16 @@ Every app keeps these rules: cms-api (API-3), cms-admin (ADM-12), web (public-si
 5. Every answer: `Content-Type: application/json`, `Cache-Control: no-store`, the app's D17 headers, the body `{ status }` only (no version, host name, uptime or error text; the same on every stack); `HEAD` gets the same status with no body; a trailing slash is tolerated; any other path under `/health/` keeps the app's 404. No credentials, no cookie set, no per-request log line, no rate limit of its own.
 6. Pod probes: liveness `GET /health/live` on every app; readiness `GET /health/ready` on cms-api, `GET /health/live` on cms-admin and web, so a cms-api outage never takes them out of service (they keep serving their own pages and error states) (Q-HL4, user 2026-11-24). A probe path change ships in the same deploy commit as the image that serves it, with a `patch-<app>-<repo version>.md` note.
 
+## Untrusted input (D28)
+
+1. A cms-api route reads its path parameters, query and body only through its request schema, checked before the use case; a frontend or BFF check never replaces it (D28 point 1).
+2. Every string, array, number and body in a request schema has its cap from a named constant (`canonical-values.md` "Input caps"); a new content field type adds its value cap in the field type registry (D28 point 2).
+3. The shared string check of cms-api refuses U+0000 and lone surrogates in every request string, `json` values included (D28 point 3).
+4. A `like` / `ilike` term goes through the one shared escape function of cms-api; never a second copy (D28 point 4).
+5. In cms-admin, web and form-commons: no `dangerouslySetInnerHTML` except for richtext sanitized as D13 says; no `innerHTML`, `eval` or `new Function` with any data; a link from content or input passes the app's one safe-link check before it becomes an `href` (D28 point 4).
+6. An error body or log line of a refused input names the field path and the code, never the value; a malformed input never causes a `500` (D28 point 5).
+7. A new form, field or route adds its rows to [input-inventory.md](reference/input-inventory.md) and its route to the probe set in the same task (D28 point 6, criterion 32).
+
 ## Design tokens and themes (D23)
 
 - Every colour, radius, shadow and duration value lives once, in form-commons `src/styles/tokens.css`: primitives (raw scales, never used by components), then semantic tokens per theme (`:root` default, `[data-theme='<name>']` blocks); `theme.css` maps semantic tokens to Tailwind names. Apps and form-commons components read semantic tokens only.

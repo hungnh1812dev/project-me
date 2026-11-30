@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -44,6 +44,8 @@ const LOGIN = '/api/v1/auth/login';
 const REAL_CONTENT_DIR = resolve(__dirname, '../../content');
 const OCTET_RANGE = 250;
 const SAVES_PER_MINUTE = 10;
+const FILE_READS_PER_MINUTE = 60;
+const SCHEMA_FILES = `${SCHEMA_SAVE}/files`;
 const BAD_DERIVED_FILE = 'missing-dir/out.graphql';
 
 let ipCounter = 0;
@@ -64,9 +66,23 @@ const newDefinition = (slug: string, extra: Record<string, unknown> = {}) => ({
 /** Lets a spec make the next write fail late, after the real adapter planned it. */
 class FailableFolder implements ContentFolder {
   shouldFailNextWrite = false;
+  shouldFailNextRead = false;
   constructor(private readonly inner: FsContentFolder) {}
   read() {
     return this.inner.read();
+  }
+  listTypeFolders() {
+    this.failReadOnce();
+    return this.inner.listTypeFolders();
+  }
+  readSchemaFile(slug: string) {
+    this.failReadOnce();
+    return this.inner.readSchemaFile(slug);
+  }
+  private failReadOnce(): void {
+    if (!this.shouldFailNextRead) return;
+    this.shouldFailNextRead = false;
+    throw new Error(`${this.inner.constructor.name} failed at ${REAL_CONTENT_DIR}`);
   }
   write(change: ContentFolderChange) {
     if (!this.shouldFailNextWrite) return this.inner.write(change);
@@ -169,6 +185,10 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       .post(SCHEMA_SAVE)
       .set(headers(token))
       .send(body as object);
+  const getFiles = (app: NestExpressApplication, token?: string, slug?: string) =>
+    request(app.getHttpServer())
+      .get(slug === undefined ? SCHEMA_FILES : `${SCHEMA_FILES}/${slug}`)
+      .set(headers(token));
   const ownerSave = (body: unknown) => {
     return save(saveApp, ownerToken, body);
   };
@@ -214,6 +234,17 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
         expect(await listing(contentDir)).toEqual(before);
       },
     );
+
+    it('answers 401 and 403 on both file routes, switch on or off', async () => {
+      for (const app of [appOn, appOff]) {
+        for (const slug of [undefined, 'article']) {
+          expect((await getFiles(app, undefined, slug)).status).toBe(401);
+          for (const role of ['admin', 'editor', 'guest']) {
+            expect((await getFiles(app, tokens[role], slug)).status).toBe(403);
+          }
+        }
+      }
+    });
   });
 
   describe('switch off', () => {
@@ -228,6 +259,104 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       expect(res.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_OFF' });
       expect(res.headers['cache-control']).toContain('no-store');
       expect(await listing(contentDir)).toEqual(before);
+    });
+  });
+
+  describe('schema files, switch off', () => {
+    it('answers 404 SCHEMA_SAVE_OFF on both file routes', async () => {
+      for (const slug of [undefined, 'article']) {
+        const res = await getFiles(appOff, ownerToken, slug);
+        expect(res.status).toBe(404);
+        expect(res.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_OFF' });
+        expect(res.headers['cache-control']).toContain('no-store');
+      }
+    });
+  });
+
+  describe('schema files, switch on', () => {
+    const typeSlugs = async () => {
+      const entries = await readdir(join(contentDir, 'schemas'), { withFileTypes: true });
+      return entries
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
+    };
+
+    it('lists the folder in slug order with display names, an unparsable file with null', async () => {
+      await mkdir(join(contentDir, 'schemas', 'zz-broken'));
+      await writeFile(join(contentDir, 'schemas', 'zz-broken', 'schema.json'), '{ nope');
+      const before = await listing(contentDir);
+      const res = await getFiles(appOn, ownerToken);
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toContain('no-store');
+      const schemas = (res.body as { schemas: { slug: string; displayName: string | null }[] })
+        .schemas;
+      expect(schemas.map(({ slug }) => slug)).toEqual(await typeSlugs());
+      for (const { slug, displayName } of schemas) {
+        const text = await readFile(join(contentDir, 'schemas', slug, 'schema.json'), 'utf8');
+        const parsed: unknown = slug === 'zz-broken' ? null : JSON.parse(text);
+        const expected = (parsed as { displayName?: unknown } | null)?.displayName;
+        expect(displayName).toBe(typeof expected === 'string' ? expected : null);
+      }
+      expect(schemas.at(-1)).toEqual({ slug: 'zz-broken', displayName: null });
+      expect(JSON.stringify(res.body)).not.toContain(tempRoot);
+      expect(await listing(contentDir)).toEqual(before);
+    });
+
+    it('answers a file byte for byte, and a save still works after reads', async () => {
+      const [slug] = await typeSlugs();
+      const text = await readFile(join(contentDir, 'schemas', slug ?? '', 'schema.json'), 'utf8');
+      const res = await getFiles(appOn, ownerToken, slug);
+      expect(res.status).toBe(200);
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(res.body).toEqual({ slug, json: text });
+      const created = await save(appOn, ownerToken, {
+        definition: newDefinition('after-read'),
+        mode: 'create',
+      });
+      expect(created.status).toBe(200);
+    });
+
+    it('answers 404 SCHEMA_FILE_NOT_FOUND for an unknown slug', async () => {
+      const res = await getFiles(appOn, ownerToken, 'missing-type');
+      expect(res.status).toBe(404);
+      expect(res.body).toMatchObject({ errorCode: 'SCHEMA_FILE_NOT_FOUND' });
+    });
+
+    it('answers 400 for a slug longer than the file-system name limit', async () => {
+      const res = await getFiles(appOn, ownerToken, 'a'.repeat(300));
+      expect(res.status).toBe(400);
+    });
+
+    it.each(['Bad_Name', '..%2F..', '..%2F..%2Fpackage', '%2e%2e', 'a%2Fb'])(
+      'never reads a file outside the folder for the slug %s',
+      async (slug) => {
+        const res = await getFiles(appOn, ownerToken, slug);
+        expect([400, 404]).toContain(res.status);
+        expect(JSON.stringify(res.body)).not.toContain(tempRoot);
+      },
+    );
+
+    it('neither lists nor reads a symbolic-link type folder pointing outside', async () => {
+      const outside = join(tempRoot, 'outside');
+      await mkdir(outside, { recursive: true });
+      await writeFile(join(outside, 'schema.json'), '{"displayName":"Secret"}');
+      await symlink(outside, join(contentDir, 'schemas', 'linked'));
+      const list = await getFiles(appOn, ownerToken);
+      expect(JSON.stringify(list.body)).not.toContain('linked');
+      const res = await getFiles(appOn, ownerToken, 'linked');
+      expect(res.status).toBe(404);
+      expect(JSON.stringify(res.body)).not.toContain('Secret');
+    });
+
+    it('answers 500 SCHEMA_READ_FAILED with no path for an adapter error', async () => {
+      for (const slug of [undefined, 'article']) {
+        folder.shouldFailNextRead = true;
+        const res = await getFiles(appOn, ownerToken, slug);
+        expect(res.status).toBe(500);
+        expect(res.body).toMatchObject({ errorCode: 'SCHEMA_READ_FAILED' });
+        expect(JSON.stringify(res.body)).not.toContain(REAL_CONTENT_DIR);
+      }
     });
   });
 
@@ -396,6 +525,25 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       }
       expect(last).toBe(429);
       expect(JSON.stringify(bodies)).not.toContain(tempRoot);
+    });
+  });
+
+  describe('schema files, throttle', () => {
+    beforeAll(useFreshSaveApp);
+    afterAll(() => saveApp.close());
+
+    it('answers 429 on the 61st read across both routes while a save is not throttled by them', async () => {
+      let last = 0;
+      for (let call = 0; call <= FILE_READS_PER_MINUTE; call += 1) {
+        const res = await getFiles(saveApp, ownerToken, call % 2 ? 'article' : undefined);
+        last = res.status;
+      }
+      expect(last).toBe(429);
+      const created = await ownerSave({
+        definition: newDefinition('after-throttle'),
+        mode: 'create',
+      });
+      expect(created.status).toBe(200);
     });
   });
 });

@@ -12,6 +12,8 @@ export {
   ContentTypeFilesService,
   type SaveDefinitionOutcome,
   type SaveMode,
+  type SchemaFileEntry,
+  type SchemaFileText,
 } from './application/ContentTypeFiles.service';
 export {
   COMPONENT_FIELD_TYPE,
@@ -25,6 +27,8 @@ export {
   RICHTEXT_TEXT_COLORS,
   ROOT_SYSTEM_COLUMNS,
   SCALAR_FIELD_TYPES,
+  SLUG_MAX_LENGTH,
+  SLUG_PATTERN,
 } from './domain/ContentEngine.constants';
 export { ContentEngineModule } from './ContentEngine.module';
 export { ContentRegistry } from './application/ContentRegistry.service';

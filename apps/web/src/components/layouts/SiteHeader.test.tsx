@@ -65,6 +65,23 @@ describe('SiteHeader', () => {
     expect(brandImage()).toHaveAttribute('height', '28');
   });
 
+  it('is a sticky bar with a wide container that stays out of print', async () => {
+    const { container } = await renderHeader();
+    const header = container.querySelector('header');
+    expect(header).toHaveClass('sticky', 'top-0', 'z-40', 'print:hidden');
+    expect(header?.firstElementChild).toHaveClass('max-w-5xl');
+  });
+
+  it('lists the main sections in the mock header (PS-12)', () => {
+    expect(SITE_HEADER_MOCK.header.navs.map((nav) => [nav.title, nav.link])).toEqual([
+      ['Home', '/'],
+      ['Portfolio', '/portfolio'],
+      ['Blog', '/blog'],
+      ['Knowledge', '/knowledge'],
+      ['Status', '/status'],
+    ]);
+  });
+
   it('shows the static icon when the header has no icon', async () => {
     await renderHeader();
     expect(brandImage()).toHaveAttribute('src', APP_ICON_PATHS.ICON);

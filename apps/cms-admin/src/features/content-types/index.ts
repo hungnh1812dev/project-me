@@ -6,6 +6,7 @@ export type {
   DefinitionValidation,
   DefinitionValidationMode,
   FieldWidth,
+  SchemaFileEntry,
   SchemaSaveErrorCode,
   SchemaSaveFailure,
   SchemaSaveResult,
@@ -13,4 +14,9 @@ export type {
 export { ContentTypesApiProvider, useContentTypesApi } from './ContentTypesApi.context';
 export { useDefinitionValidation } from './useDefinitionValidation';
 export type { DefinitionCheckStatus } from './useDefinitionValidation';
-export { useSaveSchema, useSchemaSaveStatus } from './SchemaSave.queries';
+export {
+  useLoadSchemaFile,
+  useSaveSchema,
+  useSchemaFiles,
+  useSchemaSaveStatus,
+} from './SchemaSave.queries';

@@ -5,7 +5,7 @@ import { e2eEnv } from './E2e.env';
 declare global {
   interface Window {
     /** Filled by the init script below; one line per reported CSP violation. */
-    __cspViolations: string[];
+    cspViolations: string[];
   }
 }
 
@@ -29,9 +29,9 @@ export function isCspConsoleProblem(text: string): boolean {
  */
 export async function watchCsp(page: Page): Promise<() => Promise<string[]>> {
   await page.addInitScript(() => {
-    window.__cspViolations = [];
+    window.cspViolations = [];
     document.addEventListener('securitypolicyviolation', (event) => {
-      window.__cspViolations.push(`${event.violatedDirective} ${event.blockedURI} ${event.sample}`);
+      window.cspViolations.push(`${event.violatedDirective} ${event.blockedURI} ${event.sample}`);
     });
   });
   const consoleErrors: string[] = [];
@@ -41,7 +41,7 @@ export async function watchCsp(page: Page): Promise<() => Promise<string[]>> {
     }
   });
   return async () => {
-    const events = await page.evaluate(() => window.__cspViolations);
+    const events = await page.evaluate(() => window.cspViolations);
     return [...events, ...consoleErrors];
   };
 }

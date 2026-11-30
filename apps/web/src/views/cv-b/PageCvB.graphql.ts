@@ -29,6 +29,7 @@ export interface PageCvBProject {
   summary: string | null;
   teamSize: number | null;
   techStack: unknown;
+  liveLink: string | null;
   contributions: string | null;
 }
 
@@ -111,6 +112,7 @@ const PAGE_CV_B_VISITOR_FIELDS = `pageCvB(documentId: $documentId) {
           summary
           teamSize
           techStack
+          liveLink
           contributions
         }
       }
@@ -166,21 +168,28 @@ export function sanitizeCvBRichtext(data: PageCvBData, sanitize: RichtextSanitiz
   };
 }
 
-export interface PageCvBSkillLine {
+export interface PageCvBSkillGroup {
   /** The group name; `null` for the skills that have none. */
   group: string | null;
-  /** Each skill as `name` or `name (experience)`. */
-  skills: string[];
+  skills: { name: string; experience: string | null }[];
+  /** True when at least one skill of the group states its experience. */
+  hasExperience: boolean;
 }
 
-/** The skills as one line per group, in the order each group first appears; a skill with no name is left out. */
-export function skillLinesOf(skills: PageCvBSkill[] | null): PageCvBSkillLine[] {
-  const lines = new Map<string | null, string[]>();
+/** The skills grouped in the order each group first appears; a skill with no name is left out. */
+export function skillGroupsOf(skills: PageCvBSkill[] | null): PageCvBSkillGroup[] {
+  const groups = new Map<string | null, PageCvBSkillGroup['skills']>();
   for (const { name, skillGroup, experience } of skills ?? []) {
     if (!name?.trim()) continue;
     const group = skillGroup?.trim() || null;
-    const skill = experience?.trim() ? `${name} (${experience})` : name;
-    lines.set(group, [...(lines.get(group) ?? []), skill]);
+    groups.set(group, [
+      ...(groups.get(group) ?? []),
+      { name, experience: experience?.trim() || null },
+    ]);
   }
-  return [...lines].map(([group, names]) => ({ group, skills: names }));
+  return [...groups].map(([group, items]) => ({
+    group,
+    skills: items,
+    hasExperience: items.some((skill) => skill.experience !== null),
+  }));
 }

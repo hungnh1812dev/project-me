@@ -257,3 +257,61 @@ test.describe(
     });
   },
 );
+
+const MIN_BUTTON_WIDTH = 24;
+const LONG_TITLE = `${'W'.repeat(300)}`;
+const VIEWPORTS = [
+  { width: 1280, height: 800 },
+  { width: 375, height: 800 },
+];
+
+const rightEdge = async (target: Locator): Promise<number> => {
+  const box = await target.boundingBox();
+  expect(box).not.toBeNull();
+  return (box?.x ?? 0) + (box?.width ?? 0);
+};
+
+test.describe(
+  'owner: a long item title stays on one line inside the item',
+  { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
+  () => {
+    for (const viewport of VIEWPORTS) {
+      test(`the header is cut and its buttons stay inside at ${viewport.width} px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await withItemTitleKeys(page, PAGE_CV_A_SLUG, 'experiences', { titleField: 'company' });
+        await signInAsOwner(page);
+        await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+        await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
+        const item = itemWithBody(page, 'Experiences', 0);
+        await fieldByLabel(item, 'Company').fill(LONG_TITLE);
+        const toggle = page.getByRole('button', {
+          name: list.itemHeader(1, LONG_TITLE),
+          exact: true,
+        });
+        await expect(toggle).toBeVisible();
+        await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
+
+        const itemRight = await rightEdge(item);
+        expect(await rightEdge(toggle)).toBeLessThanOrEqual(itemRight + 1);
+        expect(await rightEdge(page.locator('form').first())).toBeGreaterThanOrEqual(itemRight - 1);
+        for (const name of [list.remove('Experiences', 0), list.moveDown('Experiences', 0)]) {
+          const button = item.getByRole('button', { name }).first();
+          await expect(button).toBeVisible();
+          expect(await rightEdge(button)).toBeLessThanOrEqual(itemRight + 1);
+          expect((await button.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(MIN_BUTTON_WIDTH);
+        }
+        const isCut = await toggle.evaluate((el) => {
+          const text = el.querySelector('.truncate') ?? el;
+          return text.scrollWidth > text.clientWidth;
+        });
+        expect(isCut).toBe(true);
+        const pageScrolls = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        );
+        expect(pageScrolls).toBe(false);
+      });
+    }
+  },
+);

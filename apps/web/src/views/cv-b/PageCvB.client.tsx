@@ -1,17 +1,20 @@
 'use client';
 
+import { useState } from 'react';
+
 import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
 import {
-  CvPrintButton,
   CvReadFallback,
   hasText,
   useOwnerCvRead,
   type CvCommonText,
+  type Profile,
 } from '@/features/cv';
 import type { NotFoundText } from '@/features/not-found';
 
 import { CvBHeader } from './CvBHeader';
 import { EducationsSection, LanguagesSection, SkillsSection, SummarySection } from './CvBSection';
+import { CvBToolbar, type CvBViewOptions } from './CvBToolbar';
 import { FeaturedProjectSection } from './FeaturedProjectSection';
 import type { PageCvBData } from './PageCvB.graphql';
 import { WorkExperienceSection } from './WorkExperienceSection';
@@ -30,26 +33,50 @@ const { CV_B: cvBEndpointOf } = BFF_ENDPOINTS;
 const titleOf = ({ pageCvB: { name, headline } }: PageCvBData) =>
   [name, headline].filter(hasText).join(' - ');
 
+/** The toolbar and the sheet; a separate component so the view options start from the loaded CV. */
+function CvBDocument({
+  cv,
+  profile,
+  text,
+}: {
+  cv: PageCvBData['pageCvB'];
+  profile: Profile | null;
+  text: CvCommonText | null;
+}) {
+  const [options, setOptions] = useState<CvBViewOptions>({
+    isPhotoShown: cv.showAvatar === true,
+    headerStyle: 'light',
+    isBlackAndWhite: false,
+  });
+  return (
+    <>
+      <CvBToolbar text={text} profile={profile} options={options} onChange={setOptions} />
+      <div
+        className={`bg-cv-b-sheet font-cv-b-body text-cv-b-text max-w-cv-b-sheet sm:shadow-cv-b-sheet print:px-cv-page print:py-cv-page-y -mx-4 w-auto [print-color-adjust:exact] sm:mx-auto sm:w-full sm:rounded-xl print:mx-0 print:max-w-none print:rounded-none print:[box-decoration-break:clone] print:shadow-none print:filter-none ${options.isBlackAndWhite ? 'contrast-[1.06] grayscale' : ''}`}
+      >
+        <CvBHeader
+          cv={cv}
+          profile={profile}
+          isPhotoShown={options.isPhotoShown}
+          headerStyle={options.headerStyle}
+        />
+        <div className="px-5 pb-8 sm:px-8 print:px-0 print:pb-0">
+          <SummarySection cv={cv} text={text} />
+          <FeaturedProjectSection cv={cv} text={text} />
+          <SkillsSection cv={cv} text={text} />
+          <WorkExperienceSection cv={cv} text={text} />
+          <EducationsSection cv={cv} text={text} />
+          <LanguagesSection cv={cv} text={text} />
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function PageCvBClient({ documentId, text, notFoundText }: PageCvBClientProps) {
   const read = useOwnerCvRead<PageCvBData>({ endpoint: cvBEndpointOf(documentId), titleOf });
   if (read.state !== 'cv') {
     return <CvReadFallback state={read.state} text={text} notFoundText={notFoundText} />;
   }
-
-  const { pageCvB: cv, profile } = read.data;
-  return (
-    // The toolbar and the print padding are ADR 0028 decision 5's.
-    <div className="text-cv-text print:px-cv-page print:py-cv-page-y [print-color-adjust:exact] print:[box-decoration-break:clone]">
-      <div className="flex justify-end">
-        <CvPrintButton text={text} />
-      </div>
-      <CvBHeader cv={cv} profile={profile} />
-      <SummarySection cv={cv} text={text} />
-      <FeaturedProjectSection cv={cv} text={text} />
-      <SkillsSection cv={cv} text={text} />
-      <WorkExperienceSection cv={cv} text={text} />
-      <EducationsSection cv={cv} text={text} />
-      <LanguagesSection cv={cv} text={text} />
-    </div>
-  );
+  return <CvBDocument cv={read.data.pageCvB} profile={read.data.profile} text={text} />;
 }

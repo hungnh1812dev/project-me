@@ -12,11 +12,22 @@ interface ImportSchemaDialogProps {
   onCloseAutoFocus: (event: Event) => void;
 }
 
+/** The one message of a refused schema text; shared by the import and open dialogs. */
+export function useImportRefusalMessage() {
+  const copy = useScreenText('schemaBuilder').schemaBuilder.import;
+  return (refusal: ImportRefusal): string => {
+    if (refusal === 'tooManyFields') return copy.refusal.tooManyFields(MAX_IMPORT_FIELDS);
+    if (refusal === 'tooDeep') return copy.refusal.tooDeep(MAX_IMPORT_DEPTH);
+    return copy.refusal[refusal];
+  };
+}
+
 /** Pick a `.json` file or paste its text; a refused text keeps the current work (SB-3). */
 export function ImportSchemaDialog({ onLoad, onClose, onCloseAutoFocus }: ImportSchemaDialogProps) {
   const copy = useScreenText('schemaBuilder').schemaBuilder.import;
   const [text, setText] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const refusalMessage = useImportRefusalMessage();
 
   const readFile = async (file: File | undefined) => {
     if (file === undefined) return;
@@ -26,12 +37,6 @@ export function ImportSchemaDialog({ onLoad, onClose, onCloseAutoFocus }: Import
     } catch {
       setMessage(copy.readFailed);
     }
-  };
-
-  const refusalMessage = (refusal: ImportRefusal): string => {
-    if (refusal === 'tooManyFields') return copy.refusal.tooManyFields(MAX_IMPORT_FIELDS);
-    if (refusal === 'tooDeep') return copy.refusal.tooDeep(MAX_IMPORT_DEPTH);
-    return copy.refusal[refusal];
   };
 
   const submit = (event: FormEvent) => {

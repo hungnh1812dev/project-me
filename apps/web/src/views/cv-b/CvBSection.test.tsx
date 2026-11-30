@@ -4,13 +4,14 @@ import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 
 import {
+  CvBChip,
   CvBSection,
   EducationsSection,
   LanguagesSection,
   LinkLine,
   SkillsSection,
   SummarySection,
-  TechnologiesLine,
+  TechTags,
 } from './CvBSection';
 import type { PageCvB } from './PageCvB.graphql';
 
@@ -23,12 +24,40 @@ const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
 
 describe('CvBSection', () => {
   it('names the section by an h2 when the label loaded', () => {
-    render(<CvBSection title="Skills">x</CvBSection>);
+    render(
+      <CvBSection title="Skills" icon="skills">
+        x
+      </CvBSection>,
+    );
     expect(screen.getByRole('heading', { level: 2, name: 'Skills' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Skills' })).toBeInTheDocument();
+  });
+
+  it('keeps its icon out of the text and the accessibility tree', () => {
+    const { container } = render(
+      <CvBSection title="Skills" icon="skills">
+        x
+      </CvBSection>,
+    );
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(container).toHaveTextContent('Skillsx');
+  });
+
+  it('takes the spotlight tone', () => {
+    const { container } = render(
+      <CvBSection title="Featured" icon="featuredProject" tone="spotlight">
+        x
+      </CvBSection>,
+    );
+    expect(container.querySelector('.border-l-cv-b-secondary')).not.toBeNull();
   });
 
   it('leaves the heading out without a label', () => {
-    render(<CvBSection title={null}>x</CvBSection>);
+    render(
+      <CvBSection title={null} icon="skills">
+        x
+      </CvBSection>,
+    );
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 });
@@ -47,23 +76,40 @@ describe('SummarySection', () => {
 });
 
 describe('SkillsSection', () => {
-  it('writes one line per group with the experience in brackets, as text', () => {
+  const skills = [
+    { name: 'CSS', skillGroup: 'Core skills', experience: '5 years' },
+    { name: 'React', skillGroup: 'Core skills', experience: null },
+    { name: 'Mentoring', skillGroup: 'Soft skills', experience: null },
+  ];
+
+  it('writes an h3 per group and one pill per skill, the experience in brackets after the name', () => {
+    render(<SkillsSection cv={cvOf({ skills })} text={TEXT} />);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Core skills',
+      'Soft skills',
+    ]);
+    const pills = screen.getAllByRole('listitem');
+    expect(pills.map((pill) => pill.textContent)).toEqual(['CSS (5 years)', 'React', 'Mentoring']);
+  });
+
+  it('shows a dot before each name only in a group where no skill has an experience', () => {
+    const { container } = render(<SkillsSection cv={cvOf({ skills })} text={TEXT} />);
+    const lists = container.querySelectorAll('ul');
+    const core = lists.item(0);
+    const soft = lists.item(1);
+    expect(core.querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(soft.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+  });
+
+  it('writes no h3 for the skills without a group', () => {
     render(
       <SkillsSection
-        cv={cvOf({
-          skills: [
-            { name: 'CSS', skillGroup: 'Core skills', experience: '5 years' },
-            { name: 'React', skillGroup: 'Core skills', experience: null },
-            { name: 'Mentoring', skillGroup: 'Soft skills', experience: null },
-          ],
-        })}
+        cv={cvOf({ skills: [{ name: 'Solo', skillGroup: null, experience: null }] })}
         text={TEXT}
       />,
     );
-    const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent('Core skills: CSS (5 years), React');
-    expect(items[1]).toHaveTextContent('Soft skills: Mentoring');
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Solo');
   });
 
   it('is left out with no skill', () => {
@@ -72,22 +118,34 @@ describe('SkillsSection', () => {
   });
 });
 
-describe('TechnologiesLine', () => {
-  it('is one comma-separated text line', () => {
-    const { container } = render(<TechnologiesLine label="Technologies" value={['A', 'B']} />);
-    expect(container).toHaveTextContent('Technologies: A, B');
-    expect(within(container).queryByRole('list')).not.toBeInTheDocument();
+describe('TechTags', () => {
+  it('lists each technology as a tag', () => {
+    render(<TechTags value={['A', ' ', 'B']} />);
+    expect(screen.getAllByRole('listitem').map((tag) => tag.textContent)).toEqual(['A', 'B']);
   });
 
   it('is left out with no technology', () => {
-    const { container } = render(<TechnologiesLine label="Technologies" value={null} />);
+    const { container } = render(<TechTags value={null} />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('CvBChip', () => {
+  it('has a default and a primary tone', () => {
+    render(
+      <>
+        <CvBChip>one</CvBChip>
+        <CvBChip tone="primary">two</CvBChip>
+      </>,
+    );
+    expect(screen.getByText('one')).toHaveClass('bg-cv-b-sheet');
+    expect(screen.getByText('two')).toHaveClass('text-cv-b-primary');
   });
 });
 
 describe('LinkLine', () => {
   it('links an https address with the full address as text and a safe rel', () => {
-    render(<LinkLine label="Live link" href="https://x.example.com/a" />);
+    render(<LinkLine icon="liveLink" label="Live link" href="https://x.example.com/a" />);
     const link = screen.getByRole('link', { name: 'https://x.example.com/a' });
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
@@ -95,25 +153,44 @@ describe('LinkLine', () => {
   it.each(['javascript:alert(1)', 'data:text/html,x', '/relative/path'])(
     'renders %s as plain text, not a link',
     (href) => {
-      const { container } = render(<LinkLine label="Live link" href={href} />);
+      const { container } = render(<LinkLine icon="liveLink" label="Live link" href={href} />);
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
       expect(container).toHaveTextContent(href);
     },
   );
 
   it('is left out with no value', () => {
-    const { container } = render(<LinkLine label="Live link" href={null} />);
+    const { container } = render(<LinkLine icon="liveLink" label="Live link" href={null} />);
     expect(container).toBeEmptyDOMElement();
   });
 });
 
 describe('EducationsSection', () => {
-  it('lists the institution with its degree and period as text', () => {
+  it('lists the institution as an h3 with its degree and its period chip', () => {
     render(<EducationsSection cv={cvOf()} text={TEXT} />);
     const item = screen.getByRole('listitem');
-    expect(item).toHaveTextContent('Example University of Science');
-    expect(item).toHaveTextContent('Bachelor - Information Technology | 09/2012 - 06/2016');
+    expect(within(item).getByRole('heading', { level: 3 })).toHaveTextContent(
+      'Example University of Science',
+    );
+    expect(item).toHaveTextContent('Bachelor - Information Technology');
+    expect(item).toHaveTextContent('09/2012 - 06/2016');
     expect(screen.getByRole('heading', { level: 2, name: TEXT.educations ?? '' })).toBeVisible();
+  });
+
+  it('leaves out an item with no value and an h3 with no institution', () => {
+    render(
+      <EducationsSection
+        cv={cvOf({
+          educations: [
+            { institution: ' ', degree: null, period: null },
+            { institution: null, degree: 'Diploma', period: null },
+          ],
+        })}
+        text={TEXT}
+      />,
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
   });
 
   it('is left out when empty', () => {
@@ -123,9 +200,19 @@ describe('EducationsSection', () => {
 });
 
 describe('LanguagesSection', () => {
-  it('lists each language with its level', () => {
+  it('writes each language as a pill "language · level"', () => {
     render(<LanguagesSection cv={cvOf()} text={TEXT} />);
-    expect(screen.getByRole('listitem')).toHaveTextContent('English - Intermediate');
+    expect(screen.getByRole('listitem')).toHaveTextContent('English · Intermediate');
+  });
+
+  it('leaves the level and the dot out when the level is blank', () => {
+    render(
+      <LanguagesSection
+        cv={cvOf({ languages: [{ language: 'French', level: ' ' }] })}
+        text={TEXT}
+      />,
+    );
+    expect(screen.getByRole('listitem').textContent).toBe('French');
   });
 
   it('is left out when empty', () => {
