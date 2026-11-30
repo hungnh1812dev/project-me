@@ -152,6 +152,11 @@ type CvCommonText {
   experiences: String
   achievements: String
   featuredProject: String
+  photo: String
+  darkHeader: String
+  blackAndWhite: String
+  spotlight: String
+  project: String
   skills: String
   educations: String
   languages: String
@@ -531,6 +536,7 @@ type PageCvB_Experience_Role_Project {
   summary: String
   techStack: JSON
   contributions: String
+  liveLink: String
 }
 
 type PageCvB_Education {
