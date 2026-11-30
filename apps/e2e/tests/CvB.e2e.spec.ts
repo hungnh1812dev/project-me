@@ -51,6 +51,11 @@ const VIEWPORT_WIDTHS = [375, 768, 1280];
 const VIEWPORT_HEIGHT = 900;
 const DEV_CSP_STYLE_NOISE = 'Applying inline style violates';
 const WORK_EXPERIENCE_INDEX = 3;
+const GOOGLE_FONT_HOSTS = ['googleapis.com', 'gstatic.com'];
+const FONT_PATH = '/_next/static/media/';
+const FONT_FAMILIES = ['Archivo', 'Space Grotesk', 'JetBrains Mono'];
+const A4_PRINT_WIDTH_PX = 1280;
+const MAIN_SCREEN_MAX_WIDTH_PX = 1024;
 const SECTION_LABELS = [
   'About me',
   CV_B_FEATURED_LABEL,
@@ -270,6 +275,77 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
         expect(consoleErrors).toEqual([]);
       });
     }
+
+    test('the three faces are self-hosted from the web origin and the CSP blocks nothing', async ({
+      page,
+    }) => {
+      const fontResponses: { url: string; status: number; contentType: string }[] = [];
+      const foreignHosts = new Set<string>();
+      const consoleErrors: string[] = [];
+      const webOrigin = new URL(e2eEnv.webUrl).origin;
+      page.on('response', (response) => {
+        if (response.request().resourceType() === 'font') {
+          fontResponses.push({
+            url: response.url(),
+            status: response.status(),
+            contentType: response.headers()['content-type'] ?? '',
+          });
+        }
+      });
+      page.on('request', (request) => {
+        const { origin, hostname } = new URL(request.url());
+        if (origin !== webOrigin && GOOGLE_FONT_HOSTS.some((host) => hostname.endsWith(host))) {
+          foreignHosts.add(hostname);
+        }
+      });
+      page.on('console', (message) => {
+        const isDevStyleNoise = e2eEnv.isDevStack && message.text().includes(DEV_CSP_STYLE_NOISE);
+        if (message.type() === 'error' && !isDevStyleNoise) consoleErrors.push(message.text());
+      });
+      await page.goto(webUrl(cvBPath(cvId)));
+      await expect(cvHeading(page)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const loadedFamilies = await page.evaluate(() =>
+        [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family),
+      );
+      expect(fontResponses.length).toBeGreaterThan(0);
+      for (const font of fontResponses) {
+        expect(font.url.startsWith(`${webOrigin}${FONT_PATH}`), font.url).toBe(true);
+        expect(font.status, font.url).toBe(HTTP.OK);
+        expect(font.contentType, font.url).toContain('font/');
+      }
+      for (const family of FONT_FAMILIES) {
+        expect(
+          loadedFamilies.some((loaded) => loaded.includes(family)),
+          family,
+        ).toBe(true);
+      }
+      expect([...foreignHosts]).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+    });
+
+    test('print media keeps the sheet full width with the toolbar hidden and no overflow', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: A4_PRINT_WIDTH_PX, height: VIEWPORT_HEIGHT });
+      await page.emulateMedia({ media: 'print' });
+      await page.goto(webUrl(cvBPath(cvId)));
+      await expect(cvHeading(page)).toBeVisible();
+      await expect(page.getByRole('button', { name: CV_PRINT_LABEL, exact: true })).toBeHidden();
+      const layout = await page.evaluate(() => {
+        const main = document.querySelector('main');
+        return {
+          mainWidth: main?.getBoundingClientRect().width ?? 0,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          grayscaled: [...document.querySelectorAll('*')].some(
+            (element) => getComputedStyle(element).filter !== 'none',
+          ),
+        };
+      });
+      expect(layout.mainWidth).toBeGreaterThan(MAIN_SCREEN_MAX_WIDTH_PX);
+      expect(layout.overflow).toBeLessThanOrEqual(0);
+      expect(layout.grayscaled).toBe(false);
+    });
 
     test('the print button is on the page', async ({ page }) => {
       await expect(page.getByRole('button', { name: CV_PRINT_LABEL, exact: true })).toBeVisible();
