@@ -8,8 +8,12 @@ import {
   ContentTypeFilesService,
   type DerivedContentFile,
   type SaveMode,
+  type SchemaFileEntry,
+  type SchemaFileText,
 } from '../../content-engine';
 import {
+  schemaFileNotFound,
+  schemaReadFailed,
   schemaSaveBusy,
   schemaSaveFailed,
   schemaSaveOff,
@@ -55,6 +59,20 @@ export class SchemaSaveService {
     if (!this.config.schemaSave.isEnabled) throw schemaSaveOff();
   }
 
+  /** SB-21: the types in the schema folder; no lock, no success log line. */
+  async listFiles(): Promise<{ schemas: SchemaFileEntry[] }> {
+    this.requireEnabled();
+    return { schemas: await this.read(() => this.files.listSchemaFiles()) };
+  }
+
+  /** SB-21: one file's text as stored; `SCHEMA_FILE_NOT_FOUND` when there is none. */
+  async readFile(slug: string): Promise<SchemaFileText> {
+    this.requireEnabled();
+    const file = await this.read(() => this.files.readSchemaFile(slug));
+    if (!file) throw schemaFileNotFound();
+    return file;
+  }
+
   async save(
     actor: AccountActor,
     input: { definition: Record<string, unknown>; mode: SaveMode },
@@ -84,6 +102,18 @@ export class SchemaSaveService {
         LOG_CONTEXT,
       );
       throw schemaSaveFailed();
+    }
+  }
+
+  private async read<T>(action: () => Promise<T>): Promise<T> {
+    try {
+      return await action();
+    } catch (error) {
+      this.logger.error(
+        `schema read failed: ${error instanceof Error ? error.name : 'unknown'}`,
+        LOG_CONTEXT,
+      );
+      throw schemaReadFailed();
     }
   }
 }

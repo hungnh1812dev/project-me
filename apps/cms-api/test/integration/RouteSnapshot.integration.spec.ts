@@ -57,6 +57,8 @@ const EXPECTED_ROUTES: string[] = [
   'PUT /api/v1/roles/:id/permissions',
   'GET /api/v1/content-types',
   'GET /api/v1/content-types/schema-save',
+  'GET /api/v1/content-types/schema-save/files',
+  'GET /api/v1/content-types/schema-save/files/:slug',
   'GET /api/v1/content-types/:slug',
   'POST /api/v1/content-types/validate',
   'POST /api/v1/content-types/schema-save',
