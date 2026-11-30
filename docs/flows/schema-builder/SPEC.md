@@ -90,14 +90,16 @@ No global success criterion is owned by this flow; its acceptance lives in the c
 
 ## Open questions
 
-Raised 2026-11-30 (request: open an existing schema in the builder, edit it and save over its file). The requirements above follow each recommendation; the change to Q-SB2 is that import stays and opening from the schema folder is added.
-
-- **Q-SBO1 Source and availability of "Open schema".** Recommended: the schema folder, through SB-21, offered only while the save switch is on (the folder is then the working copy the save writes, so what is opened is what is replaced; with the switch off cms-api may run from an image whose folder is not the repo's). Alternative: the deployed registry (`content._content_types`), offered always (works in production; but it may be older than the repo file, as Q-SB2 said, and a save of it would overwrite newer file changes).
-- **Q-SBO2 Slug of an opened type.** Recommended: read only (a save in `update` mode needs the same slug's file, SB-18 step 3; renaming a type is a data change the CLI handles). Alternative: editable, a changed slug then saving as a new type in `create` mode (the old folder stays until the developer removes it, so two types share every field).
-- **Q-SBO3 After saving a new type.** Recommended: the page goes on in `update` mode for that slug, so saving again replaces the file (today a second save of a new type fails with `409 SCHEMA_FILE_EXISTS`). Alternative: keep `create` mode and ask the owner to open the type again.
-- **Q-SBO4 Names.** Recommended as written: the action "Open schema", `GET /api/v1/content-types/schema-save/files` and `/files/:slug`, the response keys `schemas` and `json`, the code `SCHEMA_READ_FAILED`, the copy "Schema folder unavailable" and "No content types in the schema folder".
+None.
 
 ## Answered questions
+
+Answered by the user 2026-11-30 (open an existing schema in the builder), which SB-3, SB-17, SB-20 and SB-21 follow: Q-SBO1..Q-SBO4 as recommended. Import stays, so Q-SB2 is amended, not replaced.
+
+- **Q-SBO1 Source and availability of "Open schema".** Chosen: the schema folder, through SB-21, offered only while the save switch is on (what is opened is what the save replaces). Not chosen: the deployed registry (`content._content_types`), offered always.
+- **Q-SBO2 Slug of an opened type.** Chosen: read only (SB-18 step 3; renaming a type is a CLI data change). Not chosen: editable, a changed slug saving as a new type in `create` mode.
+- **Q-SBO3 After saving a new type.** Chosen: the page goes on in `update` mode for that slug, so saving again replaces the file. Not chosen: keep `create` mode and ask the owner to open the type again.
+- **Q-SBO4 Names.** Chosen as written: the action "Open schema", `GET /api/v1/content-types/schema-save/files` and `/files/:slug`, the response keys `schemas` and `json`, the code `SCHEMA_READ_FAILED`, the copy "Schema folder unavailable" and "No content types in the schema folder".
 
 Answered by the user 2026-11-29 (save to the schema folder), which SB-15..SB-19 and CM-15 follow: Q-SBS1 as the alternative (a folder per type for every type, CM-15), Q-SBS2..Q-SBS7 as recommended.
 
