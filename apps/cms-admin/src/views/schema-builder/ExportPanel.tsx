@@ -1,8 +1,20 @@
 import { useState } from 'react';
 import { Button, Card, FormAlert, useToast } from '@abyss/form-commons';
+import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText } from '@configs/locales';
-import type { DefinitionCheckStatus, DefinitionValidation } from '@features/content-types';
+import {
+  schemaSaveFailureOf,
+  useSaveSchema,
+  useSchemaSaveStatus,
+  type DefinitionCheckStatus,
+  type DefinitionError,
+  type DefinitionValidation,
+  type DefinitionValidationMode,
+  type SchemaSaveFailure,
+  type SchemaSaveResult,
+} from '@features/content-types';
 
+import { SaveSchemaDialog } from './SaveSchemaDialog';
 import { serializeSchemaTree } from './SchemaJson.rules';
 import type { SchemaTree } from './SchemaTree.reducer';
 
@@ -14,8 +26,12 @@ interface ExportPanelProps {
   status: DefinitionCheckStatus;
   validation: DefinitionValidation | null;
   isResultCurrent: boolean;
-  /** Called after a copy or download so the page can clear its unsaved flag. */
+  /** The mode the page validates with; a save uses the same one (SB-17). */
+  mode: DefinitionValidationMode;
+  /** Called after a copy, download or save so the page can clear its unsaved flag. */
   onExported: () => void;
+  /** Called with the tree a save was refused for and the errors of a `422`. */
+  onSaveInvalid: (tree: SchemaTree, errors: DefinitionError[]) => void;
 }
 
 function downloadAsFile(fileName: string, json: string) {
@@ -27,16 +43,26 @@ function downloadAsFile(fileName: string, json: string) {
   URL.revokeObjectURL(url);
 }
 
-/** Copy and download of the schema JSON, enabled only for a current, error-free check (SB-12, SB-14). */
+/** Copy, download and save of the schema JSON, enabled only for a current, error-free check (SB-12, SB-14, SB-17). */
 export function ExportPanel({
   tree,
   status,
   validation,
   isResultCurrent,
+  mode,
   onExported,
+  onSaveInvalid,
 }: ExportPanelProps) {
   const copy = useScreenText('schemaBuilder').schemaBuilder.export;
   const { showToast } = useToast();
+  const { isEnabled: isSaveEnabled } = useSchemaSaveStatus();
+  const saveSchema = useSaveSchema();
+  const { rememberOpener, restoreFocus } = useRestoreFocus();
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [saved, setSaved] = useState<SchemaSaveResult | null>(null);
+  const [refusal, setRefusal] = useState<{ tree: SchemaTree; failure: SchemaSaveFailure } | null>(
+    null,
+  );
   const [hasExported, setHasExported] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const canExport = isResultCurrent && validation?.valid === true;
@@ -52,6 +78,30 @@ export function ExportPanel({
     onExported();
   };
 
+  const openConfirm = () => {
+    rememberOpener(document.activeElement);
+    setIsConfirmOpen(true);
+  };
+  const confirmSave = async () => {
+    if (saveSchema.isPending) return;
+    try {
+      const result = await saveSchema.mutateAsync({
+        definition: serializeSchemaTree(tree).definition,
+        mode,
+      });
+      setSaved(result);
+      setRefusal(null);
+      setCopyFailed(false);
+      markExported();
+    } catch (error) {
+      const failure = schemaSaveFailureOf(error);
+      setSaved(null);
+      setRefusal({ tree, failure });
+      if (failure.code === 'SCHEMA_INVALID') onSaveInvalid(tree, failure.errors);
+    }
+    setIsConfirmOpen(false);
+  };
+
   const copyJson = async () => {
     try {
       await navigator.clipboard.writeText(serializeSchemaTree(tree).json);
@@ -60,12 +110,14 @@ export function ExportPanel({
       return;
     }
     setCopyFailed(false);
+    setSaved(null);
     showToast({ tone: 'success', title: copy.copied, key: COPY_TOAST_KEY });
     markExported();
   };
   const download = () => {
     downloadAsFile(`${tree.slug}.json`, serializeSchemaTree(tree).json);
     setCopyFailed(false);
+    setSaved(null);
     markExported();
   };
 
@@ -76,13 +128,59 @@ export function ExportPanel({
         <Button type="button" disabled={!canExport} onClick={() => void copyJson()}>
           {copy.copy}
         </Button>
+        {isSaveEnabled ? (
+          <Button type="button" disabled={!canExport} onClick={openConfirm}>
+            {copy.save.action}
+          </Button>
+        ) : null}
         <Button type="button" variant="primary" disabled={!canExport} onClick={download}>
           {copy.download}
         </Button>
       </div>
       {reason === null ? null : <p className="m-0 text-sm text-muted-foreground">{reason}</p>}
       {copyFailed ? <FormAlert tone="warning">{copy.copyFailed}</FormAlert> : null}
-      {hasExported && !tree.changedSinceSnapshot ? (
+      {refusal?.tree === tree ? (
+        <FormAlert tone="error">
+          <strong>{copy.save.refusal.heading}</strong>{' '}
+          {refusal.failure.code === undefined
+            ? copy.save.refusal.unknown
+            : copy.save.refusal.message[refusal.failure.code]}
+          {refusal.failure.changes.length === 0 ? null : (
+            <>
+              <span className="mt-2 block font-medium">{copy.save.refusal.changesHeading}</span>
+              <ul className="m-0 pl-5">
+                {refusal.failure.changes.map((change) => (
+                  <li key={String(change)}>{String(change)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </FormAlert>
+      ) : null}
+      {hasExported && !tree.changedSinceSnapshot && saved !== null ? (
+        <div className="grid gap-2 border-t border-border pt-3">
+          <h3 className="m-0 text-sm font-semibold">{copy.save.result.heading}</h3>
+          <p className="m-0 text-sm font-medium">{copy.save.result.files}</p>
+          <ul className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
+            {saved.files.map((file) => (
+              <li key={file}>
+                <code>{file}</code>
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 text-sm text-muted-foreground">
+            {saved.migration === null
+              ? copy.save.result.noMigration
+              : copy.save.result.migration(saved.migration)}
+          </p>
+          <h3 className="m-0 text-sm font-semibold">{copy.nextSteps.heading}</h3>
+          <ol className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
+            {copy.save.result.nextSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      ) : hasExported && !tree.changedSinceSnapshot ? (
         <div className="grid gap-2 border-t border-border pt-3">
           <h3 className="m-0 text-sm font-semibold">{copy.nextSteps.heading}</h3>
           <ol className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
@@ -92,6 +190,16 @@ export function ExportPanel({
             ))}
           </ol>
         </div>
+      ) : null}
+      {isConfirmOpen ? (
+        <SaveSchemaDialog
+          slug={tree.slug}
+          mode={mode}
+          isSaving={saveSchema.isPending}
+          onConfirm={() => void confirmSave()}
+          onCancel={() => setIsConfirmOpen(false)}
+          onCloseAutoFocus={restoreFocus}
+        />
       ) : null}
     </Card>
   );
