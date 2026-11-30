@@ -14,7 +14,7 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-Owns the `SiteHeader` query (`SITE_HEADER_QUERY`, the one root field `header`, with `appName`, `navs` and their `subNavs`, no `requiresRole`: every entry shows to every visitor; the CV link is not built in, and the mock has no `/cv` entry because the CV is reached only by its private link, PS-5; it holds a `/status` entry so the nav stays visible in dev) and its loader for `components/layouts/SiteHeader.tsx` and the layout metadata ([public-site flow](../../flows/public-site/FLOW.md), PS-1). It fails on its own: `null` never affects the sign-in or page queries.
+Owns the `SiteHeader` query (`SITE_HEADER_QUERY`, the one root field `header`, with `appName`, `appIcon { url thumbnailUrl }`, `navs` and their `subNavs`, no `requiresRole`: every entry shows to every visitor; the CV link is not built in, and the mock has no `/cv` entry because the CV is reached only by its private link, PS-5; it holds a `/status` entry so the nav stays visible in dev) and its loader for `components/layouts/SiteHeader.tsx` and the layout metadata ([public-site flow](../../flows/public-site/FLOW.md), PS-1). `chooseHeaderIconSrc` (server file) picks the header bar image (PS-11): the `appIcon` `thumbnailUrl`, else its `url`, only when it is an `https:` URL on `CLOUDINARY_IMAGE_ORIGIN`; otherwise `APP_ICON_PATHS.ICON` (also with no header). The mock has `appIcon: null`, so it shows the static icon. It fails on its own: `null` never affects the sign-in or page queries.
 
 ## Techniques
 
@@ -30,11 +30,11 @@ React (`cache`); `next/headers`; `graphql` (dev, in specs).
 
 ## Entry points
 
-`loadSiteHeader`, `SITE_HEADER_QUERY` (server file), the types (`SiteHeader.graphql.ts`).
+`loadSiteHeader`, `chooseHeaderIconSrc`, `SITE_HEADER_QUERY` (server file), the types (`SiteHeader.graphql.ts`).
 
 ## Where to change what
 
-A new entry kind: change `SiteNav.tsx` once (`isNavEntryShown`, `NavLink`); the drawer follows. A new header text: add it to `SITE_HEADER_QUERY`, the type and `SiteHeader.mock.ts` together; `SiteHeader.graphql.test.ts` fails when they differ. Keep the D18 limits. The header has no role filter (`SiteNav` `isNavEntryShown` decides by title and safe link); the WEB-7 role rule (`useCanSee`) comes back in `NavItem` with the later role feature.
+A new entry kind: change `SiteNav.tsx` once (`isNavEntryShown`, `NavLink`); the drawer follows. The image rule of the bar icon (accepted origin, thumbnail first): `chooseHeaderIconSrc` in `SiteHeader.server.ts`. A new header text: add it to `SITE_HEADER_QUERY`, the type and `SiteHeader.mock.ts` together; `SiteHeader.graphql.test.ts` fails when they differ. Keep the D18 limits. The header has no role filter (`SiteNav` `isNavEntryShown` decides by title and safe link); the WEB-7 role rule (`useCanSee`) comes back in `NavItem` with the later role feature.
 
 ## Files
 
@@ -49,8 +49,8 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `SiteHeader.graphql.ts` | Client-safe `SiteHeader` query: header content types and the query string (exports `HeaderNavLink`, `HeaderNav`, `HeaderContent` +3) |
-| `SiteHeader.server.ts` | `server-only` `loadSiteHeader`, one result per request (React `cache` + `WeakMap` on the request headers): `executeGraphql` with the mock key `site-header`, `null` when the read failed (exports `loadSiteHeader`) |
+| `SiteHeader.graphql.ts` | Client-safe `SiteHeader` query: header content types (with the `appIcon` selection) and the query string (exports `HeaderNavLink`, `HeaderNav`, `HeaderContent` +3) |
+| `SiteHeader.server.ts` | `server-only` `loadSiteHeader`, one result per request (React `cache` + `WeakMap` on the request headers): `executeGraphql` with the mock key `site-header`, `null` when the read failed; `chooseHeaderIconSrc` picks the bar icon (exports `loadSiteHeader`, `chooseHeaderIconSrc`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
