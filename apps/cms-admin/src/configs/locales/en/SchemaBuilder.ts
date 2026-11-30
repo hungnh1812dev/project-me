@@ -21,6 +21,7 @@ export const SCHEMA_BUILDER_COPY = {
     heading: 'Content type',
     slug: 'Slug',
     slugHint: 'Lower case, used in the API path and as the schema file name.',
+    slugLockedHint: 'The slug of an opened type cannot change: it names the schema file.',
     displayName: 'Display name',
     kind: 'Kind',
     kindOptions: { collection: 'Collection (many documents)', single: 'Single (one document)' },
