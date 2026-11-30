@@ -35,12 +35,39 @@ export type SaveDefinitionOutcome =
   | { status: 'file-not-found' }
   | { status: 'destructive'; changes: DestructiveChange[] };
 
+/** One row of the schema folder list; `displayName` is null when the file holds none. */
+export interface SchemaFileEntry {
+  slug: string;
+  displayName: string | null;
+}
+
+/** A schema file's text exactly as stored. */
+export interface SchemaFileText {
+  slug: string;
+  json: string;
+}
+
 const UPDATE_LABEL_SUFFIX = '_update';
 
 /** Migration labels hold `[a-z0-9_]` only, so each `-` of a slug becomes `_`. */
 function migrationLabelOf(slug: string, mode: SaveMode): string {
   const base = slug.replaceAll('-', '_');
   return mode === 'update' ? `${base}${UPDATE_LABEL_SUFFIX}` : base;
+}
+
+function displayNameOf(schemaText: string | null): string | null {
+  if (schemaText === null) return null;
+  try {
+    const parsed: unknown = JSON.parse(schemaText);
+    return typeof parsed === 'object' &&
+      parsed !== null &&
+      'displayName' in parsed &&
+      typeof parsed.displayName === 'string'
+      ? parsed.displayName
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function slugOf(definition: unknown): unknown {
@@ -57,6 +84,23 @@ function slugOf(definition: unknown): unknown {
 @Injectable()
 export class ContentTypeFilesService {
   constructor(@Inject(CONTENT_FOLDER) private readonly folder: ContentFolder) {}
+
+  /** Every type folder with its file's `displayName`; a file that does not parse is still listed. */
+  async listSchemaFiles(): Promise<SchemaFileEntry[]> {
+    const slugs = await this.folder.listTypeFolders();
+    return Promise.all(
+      slugs.map(async (slug) => ({
+        slug,
+        displayName: displayNameOf(await this.folder.readSchemaFile(slug)),
+      })),
+    );
+  }
+
+  /** @returns null when the type has no schema file. */
+  async readSchemaFile(slug: string): Promise<SchemaFileText | null> {
+    const json = await this.folder.readSchemaFile(slug);
+    return json === null ? null : { slug, json };
+  }
 
   async saveDefinition(input: SaveDefinitionInput): Promise<SaveDefinitionOutcome> {
     const state = await this.folder.read();

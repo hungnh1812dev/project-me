@@ -1,4 +1,5 @@
-import { lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import type { Stats } from 'node:fs';
+import { lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import {
@@ -31,6 +32,16 @@ type Undo = () => Promise<void>;
 /** No `instanceof Error`: fs errors can come from another realm (e.g. Jest). */
 function hasCode(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+}
+
+/** `lstat`, so a symbolic link is reported as one and never followed; `null` when missing. */
+async function lstatOrNull(path: string): Promise<Stats | null> {
+  try {
+    return await lstat(path);
+  } catch (error) {
+    if (hasCode(error, FILE_MISSING_CODE)) return null;
+    throw error;
+  }
 }
 
 /** `target` lies strictly inside `parent`, after resolving both. */
@@ -67,6 +78,43 @@ export class FsContentFolder implements ContentFolder {
       if (error instanceof ContentEngineError) return { status: 'unloadable' };
       throw new ContentFolderError();
     }
+  }
+
+  async listTypeFolders(): Promise<string[]> {
+    try {
+      const entries = await readdir(this.schemasDir, { withFileTypes: true });
+      const slugs = entries
+        .filter((entry) => entry.isDirectory() && SLUG_PATTERN.test(entry.name))
+        .map((entry) => entry.name)
+        .sort();
+      const listed: string[] = [];
+      for (const slug of slugs) {
+        if (await this.hasRegularSchemaFile(slug)) listed.push(slug);
+      }
+      return listed;
+    } catch (error) {
+      if (hasCode(error, FILE_MISSING_CODE)) return [];
+      throw new ContentFolderError();
+    }
+  }
+
+  async readSchemaFile(slug: string): Promise<string | null> {
+    const typeDir = this.typeDirOf(slug);
+    try {
+      const folderStats = await lstatOrNull(typeDir);
+      if (folderStats === null || !folderStats.isDirectory()) return null;
+      const filePath = join(typeDir, SCHEMA_FILE_NAME);
+      const fileStats = await lstatOrNull(filePath);
+      if (fileStats === null || !fileStats.isFile()) return null;
+      return await readFile(filePath, UTF8);
+    } catch {
+      throw new ContentFolderError();
+    }
+  }
+
+  private async hasRegularSchemaFile(slug: string): Promise<boolean> {
+    const stats = await lstatOrNull(join(this.typeDirOf(slug), SCHEMA_FILE_NAME));
+    return stats?.isFile() ?? false;
   }
 
   async write(change: ContentFolderChange): Promise<string[]> {

@@ -68,6 +68,12 @@ class FailableFolder implements ContentFolder {
   read() {
     return this.inner.read();
   }
+  listTypeFolders() {
+    return this.inner.listTypeFolders();
+  }
+  readSchemaFile(slug: string) {
+    return this.inner.readSchemaFile(slug);
+  }
   write(change: ContentFolderChange) {
     if (!this.shouldFailNextWrite) return this.inner.write(change);
     this.shouldFailNextWrite = false;

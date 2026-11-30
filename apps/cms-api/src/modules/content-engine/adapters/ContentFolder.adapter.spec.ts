@@ -254,4 +254,58 @@ describe('FsContentFolder', () => {
       expect(await readdir(outside)).toEqual([]);
     });
   });
+  describe('schema file reads', () => {
+    const schemas = () => join(contentDir, 'schemas');
+    let outside: string;
+
+    beforeEach(async () => {
+      outside = join(root, 'outside');
+      await mkdir(outside);
+      await writeFile(join(outside, 'schema.json'), '{"displayName":"Outside"}');
+    });
+
+    it('lists the real type folders in slug order and keeps the file text byte for byte', async () => {
+      await mkdir(join(schemas(), 'alpha'));
+      const text = '{ "slug":  "alpha" }\n\n';
+      await writeFile(join(schemas(), 'alpha', 'schema.json'), text);
+
+      expect(await folder.listTypeFolders()).toEqual(['alpha', 'post']);
+      expect(await folder.readSchemaFile('alpha')).toBe(text);
+    });
+
+    it('skips and reads as null every entry that is not a real type folder', async () => {
+      await writeFile(join(schemas(), 'stray.json'), '{}');
+      await writeFile(join(schemas(), '.DS_Store'), 'x');
+      await mkdir(join(schemas(), 'empty'));
+      await mkdir(join(schemas(), 'Bad_Name'));
+      await writeFile(join(schemas(), 'Bad_Name', 'schema.json'), '{}');
+      await symlink(outside, join(schemas(), 'linked'));
+      await mkdir(join(schemas(), 'linkfile'));
+      await symlink(join(outside, 'schema.json'), join(schemas(), 'linkfile', 'schema.json'));
+
+      expect(await folder.listTypeFolders()).toEqual(['post']);
+      for (const slug of ['empty', 'linked', 'linkfile', 'missing', 'stray']) {
+        expect(await folder.readSchemaFile(slug)).toBeNull();
+      }
+    });
+
+    it('gives an empty list when schemas/ is missing', async () => {
+      await rm(schemas(), { recursive: true, force: true });
+      expect(await folder.listTypeFolders()).toEqual([]);
+    });
+
+    it.each(['..', 'a/b', '', 'Upper'])('throws for the slug %j', async (slug) => {
+      await expect(folder.readSchemaFile(slug)).rejects.toBeInstanceOf(ContentFolderError);
+    });
+
+    it('throws an error without a path when the read fails', async () => {
+      await rm(schemas(), { recursive: true, force: true });
+      await writeFile(schemas(), 'not a folder');
+
+      const failure = await folder.readSchemaFile('post').catch((error: unknown) => error);
+      expect(failure).toBeInstanceOf(ContentFolderError);
+      expect((failure as Error).message).not.toContain(root);
+      await expect(folder.listTypeFolders()).rejects.toBeInstanceOf(ContentFolderError);
+    });
+  });
 });
