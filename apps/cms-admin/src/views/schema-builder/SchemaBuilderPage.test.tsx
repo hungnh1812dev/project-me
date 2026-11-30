@@ -494,7 +494,7 @@ describe('SchemaBuilderPage', () => {
       });
 
       it('keeps an unknown key in Copy JSON', async () => {
-        const writeText = vi.fn().mockResolvedValue(undefined);
+        const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
         await open(TEST_USER, undefined, openable);
         await openCvPage();
@@ -502,7 +502,8 @@ describe('SchemaBuilderPage', () => {
         await vi.waitFor(() => expect(copyButton).toBeEnabled());
         await userEvent.click(copyButton);
         await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-        expect(JSON.parse(writeText.mock.calls[0][0] as string)['x-extra']).toEqual({ a: 1 });
+        const copied = JSON.parse(writeText.mock.calls[0]?.[0] ?? '') as Record<string, unknown>;
+        expect(copied['x-extra']).toEqual({ a: 1 });
       });
 
       it('counts the opened tree as unchanged: no leave prompt on New content type', async () => {
