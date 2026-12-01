@@ -9,7 +9,11 @@ import {
   DialogTitle,
 } from '@abyss/form-commons';
 import { useScreenText } from '@configs/locales';
-import type { DestructiveSaveAction, SchemaSaveChange } from '@features/content-types';
+import {
+  DESTRUCTIVE_SAVE_ACTION,
+  type DestructiveSaveAction,
+  type SchemaSaveChange,
+} from '@features/content-types';
 
 interface DestructiveSaveDialogProps {
   changes: SchemaSaveChange[];
@@ -67,7 +71,7 @@ export function DestructiveSaveDialog({
             disabled={!schemaOnlyAllowed}
             loading={isSaving}
             aria-describedby={schemaOnlyAllowed ? undefined : blockedReasonId}
-            onClick={() => onChoose('schema-only')}
+            onClick={() => onChoose(DESTRUCTIVE_SAVE_ACTION.SCHEMA_ONLY)}
           >
             {copy.schemaOnly}
           </Button>
@@ -75,7 +79,7 @@ export function DestructiveSaveDialog({
             type="button"
             variant="destructive"
             loading={isSaving}
-            onClick={() => onChoose('apply')}
+            onClick={() => onChoose(DESTRUCTIVE_SAVE_ACTION.APPLY)}
           >
             {copy.apply}
           </Button>

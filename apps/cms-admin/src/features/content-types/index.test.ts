@@ -20,6 +20,7 @@ describe('content-types facade', () => {
       'ContentType',
       'ContentTypeField',
       'ContentTypesApiProvider',
+      'DESTRUCTIVE_SAVE_ACTION',
       'DESTRUCTIVE_SAVE_ACTIONS',
       'DefinitionCheckStatus',
       'DefinitionError',
@@ -45,6 +46,7 @@ describe('content-types facade', () => {
     ]);
     expect(Object.keys(contentTypesFacade).sort()).toEqual([
       'ContentTypesApiProvider',
+      'DESTRUCTIVE_SAVE_ACTION',
       'DESTRUCTIVE_SAVE_ACTIONS',
       'getContentTypes',
       'schemaSaveFailureOf',
