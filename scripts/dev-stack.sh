@@ -143,6 +143,9 @@ export_api_env() {
   # Cloudflare's public always-pass test secret (same value as the smoke stack).
   TURNSTILE_SECRET_KEY="$(sed -n 's/^TURNSTILE_SECRET_KEY=//p' "$ROOT_DIR/scripts/stack/cms-api.env")"
   export TURNSTILE_SECRET_KEY
+  # The test secret's replies name a fixed test hostname, so a hostname check from the shell or
+  # apps/cms-api/.env.local would fail the always-pass token. Empty reads as unset (shell values win over the file).
+  export TURNSTILE_EXPECTED_HOSTNAME=""
   # Reviewer features stay on in the dev stack (ADR 0014).
   export REVIEWER_FEATURE_ENABLED=true
   # Unset: dev defaults for the key ids; the setup route stays closed.
