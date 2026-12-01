@@ -119,9 +119,9 @@ export function CvBHeader({
           />
         ) : null}
         <div className="min-w-0">
-          {hasText(cv.name) ? (
+          {hasText(profile?.name) ? (
             <h1 className={`${style.name} font-cv-b-display text-2xl font-bold sm:text-3xl`}>
-              {cv.name}
+              {profile?.name}
             </h1>
           ) : null}
           {hasText(cv.headline) ? (
