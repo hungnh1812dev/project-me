@@ -58,6 +58,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 57 | schema-open | done | features/schema-open/ | apps/cms-api (content-engine, content-types), apps/cms-admin (features/content-types, views/schema-builder), docs, CHANGELOG.md, apps/e2e (qc) | Base: 9203b73e49d87e2df3018b261f979bca88863611 | features/schema-open/SUMMARY.md |
 | 58 | header-nav-bar | done | features/header-nav-bar/ | apps/web (components/layouts, utils, mocks), docs, CHANGELOG.md | 0bb5a41f | features/header-nav-bar/SUMMARY.md |
 | 59 | cv-b-redesign | done | features/cv-b-redesign/ | apps/cms-api (content schemas, migration 0023), apps/web (views/cv-b, features/cv, mocks, styles), apps/e2e (qc), docs, CHANGELOG.md | Base: 2af33b8ed6f3c6b3cd5c3301bbe1c2e17d71ed1c | features/cv-b-redesign/SUMMARY.md |
+| 61 | schema-save-destructive | done | features/schema-save-destructive/ | apps/cms-api (content-engine, content-types, test/integration), apps/cms-admin (features/content-types, views/schema-builder, configs/locales/en), docs (modules, api-contract), CHANGELOG.md, apps/e2e (qc) | Base: 53ea683db9a8a424db220d0f6bcb6046c9ffe6ae | features/schema-save-destructive/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
@@ -167,3 +168,4 @@ Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (
 - schema-save (qc tier 2, low): two 502s (/auth/refresh, /setup/status) on the first page load, looked like the dev API restarting; not in this feature -> unscheduled.
 - schema-save (qc tier 2, low): Import JSON dialog: a value set programmatically in the paste box was not seen by "Load schema" until a real key press; probably a test-tool artefact -> qc to confirm, unscheduled.
 - schema-save: `apps/cms-api/src/common/http/DescribeHttpException.rules.spec.ts` had an uncommitted test-only change in the working tree at close; user decides whether it is committed -> user.
+- schema-save-destructive (qc tier 2, low): POST /content-types/schema-save is limited to 10 per owner per minute; a 429 shows "Not saved ... Check your connection, then try again." (misleading); a destructive save needs two POSTs -> user decides the limit and copy, then ui-builder, unscheduled.
