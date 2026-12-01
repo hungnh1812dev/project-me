@@ -1,15 +1,15 @@
 import { hasText, Richtext, teamSizeText, type CvCommonText } from '@/features/cv';
 
-import { CvBIcon } from './CvBIcon';
+import { CvBIcon } from '../CvBIcon';
+import type { PageCvB, PageCvBExperience, PageCvBProject, PageCvBRole } from '../PageCvB.graphql';
 import {
+  Chip,
   CV_B_RICHTEXT_CLASS,
-  CvBChip,
-  CvBSection,
   KEEP_TOGETHER_CLASS,
   LinkLine,
+  Section,
   TechTags,
-} from './CvBSection';
-import type { PageCvB, PageCvBExperience, PageCvBProject, PageCvBRole } from './PageCvB.graphql';
+} from '../section/Section';
 
 function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommonText | null }) {
   const teamSize = teamSizeText(text?.teamSize, project.teamSize);
@@ -32,7 +32,7 @@ function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommo
               </h4>
             ) : null}
           </div>
-          {hasText(teamSize) ? <CvBChip>{teamSize}</CvBChip> : null}
+          {hasText(teamSize) ? <Chip>{teamSize}</Chip> : null}
         </div>
       ) : null}
       {hasText(project.summary) ? (
@@ -81,7 +81,7 @@ function RoleItem({
             {role.jobTitle}
           </h3>
         ) : null}
-        {hasText(role.period) ? <CvBChip tone="primary">{role.period}</CvBChip> : null}
+        {hasText(role.period) ? <Chip tone="primary">{role.period}</Chip> : null}
       </div>
       {hasText(role.achievements) ? (
         <div className="mt-2">
@@ -142,10 +142,10 @@ export function WorkExperienceSection({ cv, text }: { cv: PageCvB; text: CvCommo
   const experiences = (cv.experiences ?? []).filter(({ roles }) => (roles ?? []).length > 0);
   if (experiences.length === 0) return null;
   return (
-    <CvBSection title={text?.experiences} icon="experiences">
+    <Section title={text?.experiences} icon="experiences">
       {experiences.map((experience, index) => (
         <CompanyBlock key={`${experience.company}-${index}`} experience={experience} text={text} />
       ))}
-    </CvBSection>
+    </Section>
   );
 }

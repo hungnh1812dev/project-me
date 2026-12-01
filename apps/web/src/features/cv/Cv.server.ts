@@ -14,7 +14,7 @@ import { readSealedSessionRole, withSetCookies } from '@/features/session/Sealed
 import { isOwnerAccount, readWebSession } from '@/features/session/WebSession.server';
 import { sanitizeRichtextOnServer } from '@/libs/SafeRichtext.server';
 
-import { CV_COMMON_TEXT_QUERY, sanitizedOrNull, type CvCommonText } from './Cv.graphql';
+import { CV_COMMON_TEXT_QUERY, CvCommonText, CvCommonTextRaw, sanitizedOrNull } from './Cv.graphql';
 
 /** The meta tag of every `/cv` response, the not-found one included (public-site PS-5). */
 export const CV_ROBOTS_METADATA: Metadata = {
@@ -52,16 +52,19 @@ export const loadCvPageText = cache(async (): Promise<CvPageText> => {
   return { text, notFoundText };
 });
 
-async function loadCvCommonText(): Promise<CvCommonText | null> {
+async function loadCvCommonText(): Promise<Record<string, string | null> | null> {
   try {
-    const { cvCommonText } = await executeGraphql<{ cvCommonText: CvCommonText }>(
+    const { cvCommonText } = await executeGraphql<{ cvCommonText: CvCommonTextRaw }>(
       CV_COMMON_TEXT_QUERY,
       { mock: 'cv-common-text', resolveData: requireRootField('cvCommonText') },
     );
-    return {
-      ...cvCommonText,
-      noCvText: sanitizedOrNull(cvCommonText.noCvText, sanitizeRichtextOnServer),
-    };
+
+    const text = cvCommonText.text;
+
+    if (text) {
+      text['noCvText'] = sanitizedOrNull(cvCommonText.noCvText, sanitizeRichtextOnServer);
+    }
+    return text;
   } catch {
     return null;
   }

@@ -4,20 +4,20 @@ import userEvent from '@testing-library/user-event';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import type { Profile } from '@/features/cv';
 
-import { CvBToolbar, TOOLBAR_SWITCHES, type CvBViewOptions } from './CvBToolbar';
+import { Toolbar, TOOLBAR_SWITCHES, type ViewOptions } from './Toolbar';
 
 const TEXT = PAGE_CV_MOCK.cvCommonText;
-const START: CvBViewOptions = { isPhotoShown: true, headerStyle: 'light', isBlackAndWhite: false };
+const START: ViewOptions = { isPhotoShown: true, headerStyle: 'light', isBlackAndWhite: false };
 const PROFILE = {
   avatar: { url: 'https://res.cloudinary.com/x/a.jpg', alt: null },
 } as Profile;
 
 const renderBar = (
-  props: Partial<Parameters<typeof CvBToolbar>[0]> = {},
-  onChange = vi.fn<(options: CvBViewOptions) => void>(),
+  props: Partial<Parameters<typeof Toolbar>[0]> = {},
+  onChange = vi.fn<(options: ViewOptions) => void>(),
 ) => {
   const view = render(
-    <CvBToolbar text={TEXT} profile={PROFILE} options={START} onChange={onChange} {...props} />,
+    <Toolbar text={TEXT} profile={PROFILE} options={START} onChange={onChange} {...props} />,
   );
   return { ...view, onChange };
 };
@@ -71,7 +71,7 @@ describe('CvBToolbar', () => {
 
   it('toggles back from the pressed state', () => {
     const [photo, header, blackAndWhite] = TOOLBAR_SWITCHES;
-    const pressed: CvBViewOptions = {
+    const pressed: ViewOptions = {
       isPhotoShown: true,
       headerStyle: 'dark',
       isBlackAndWhite: true,
@@ -85,7 +85,7 @@ describe('CvBToolbar', () => {
     const { rerender, onChange } = renderBar({ profile: null });
     expect(buttonNames()).toEqual([TEXT.darkHeader, TEXT.blackAndWhite, TEXT.print]);
     rerender(
-      <CvBToolbar
+      <Toolbar
         text={TEXT}
         profile={{ avatar: { url: 'javascript:alert(1)', alt: null } } as Profile}
         options={START}

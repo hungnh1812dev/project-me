@@ -2,8 +2,8 @@ import { useId, type ReactNode } from 'react';
 
 import { ExternalLink, hasText, Richtext, techNamesOf, type CvCommonText } from '@/features/cv';
 
-import { CvBIcon, type CvBIconName } from './CvBIcon';
-import { skillGroupsOf, type PageCvB } from './PageCvB.graphql';
+import { CvBIcon, CvBIconName } from '../CvBIcon';
+import { PageCvB, skillGroupsOf } from '../PageCvB.graphql';
 
 /** The text between two facts of one line (`role · context`, `language · level`). */
 export const FACT_SEPARATOR = ' · ';
@@ -35,14 +35,14 @@ const SECTION_TONES = {
   },
 } as const;
 
-export type CvBSectionTone = keyof typeof SECTION_TONES;
+export type SectionTone = keyof typeof SECTION_TONES;
 
 /** Richtext with a small square marker instead of a disc; the marker is a decoration with no text (PS-9 rule 1). */
 export const CV_B_RICHTEXT_CLASS =
   'text-cv-b-text text-sm leading-relaxed [&_li]:relative [&_li]:pl-4 [&_li]:leading-relaxed [&_li]:[orphans:2] [&_li]:[widows:2] [&_ol]:list-decimal [&_ol]:pl-5 [&_ol>li]:pl-1 [&_p+p]:mt-2 [&_strong]:font-semibold [&_strong]:text-cv-b-ink print:[&_a]:no-underline [&_ul]:space-y-1 [&_ul>li]:before:absolute [&_ul>li]:before:top-2.25 [&_ul>li]:before:left-0 [&_ul>li]:before:size-1.25 [&_ul>li]:before:bg-cv-b-primary';
 
 /** The frame of one CV section: a band with its icon badge and `h2` when the label loaded, then the content. */
-export function CvBSection({
+export function Section({
   title,
   icon,
   tone = 'default',
@@ -50,7 +50,7 @@ export function CvBSection({
 }: {
   title: string | null | undefined;
   icon: CvBIconName;
-  tone?: CvBSectionTone;
+  tone?: SectionTone;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -83,7 +83,7 @@ const CHIP_TONES = {
 } as const;
 
 /** A small framed fact (a period, a team size); the `primary` tone marks a role period. */
-export function CvBChip({
+export function Chip({
   tone = 'default',
   children,
 }: {
@@ -155,9 +155,9 @@ interface SectionProps {
 export function SummarySection({ cv, text }: SectionProps) {
   if (!hasText(cv.summary)) return null;
   return (
-    <CvBSection title={text?.summary} icon="summary">
+    <Section title={text?.summary} icon="summary">
       <Richtext html={cv.summary} className={CV_B_RICHTEXT_CLASS} />
-    </CvBSection>
+    </Section>
   );
 }
 
@@ -168,7 +168,7 @@ export function SkillsSection({ cv, text }: SectionProps) {
   const groups = skillGroupsOf(cv.skills);
   if (groups.length === 0) return null;
   return (
-    <CvBSection title={text?.skills} icon="skills">
+    <Section title={text?.skills} icon="skills">
       <div className="space-y-4">
         {groups.map(({ group, skills, hasExperience }) => (
           <div key={group ?? ''} className={KEEP_TOGETHER_CLASS}>
@@ -202,7 +202,7 @@ export function SkillsSection({ cv, text }: SectionProps) {
           </div>
         ))}
       </div>
-    </CvBSection>
+    </Section>
   );
 }
 
@@ -212,7 +212,7 @@ export function EducationsSection({ cv, text }: SectionProps) {
   );
   if (educations.length === 0) return null;
   return (
-    <CvBSection title={text?.educations} icon="educations">
+    <Section title={text?.educations} icon="educations">
       <ul className="divide-cv-b-line-soft divide-y">
         {educations.map(({ institution, degree, period }, index) => (
           <li
@@ -225,11 +225,11 @@ export function EducationsSection({ cv, text }: SectionProps) {
               ) : null}
               {hasText(degree) ? <p className="text-cv-b-text text-sm">{degree}</p> : null}
             </div>
-            {hasText(period) ? <CvBChip>{period}</CvBChip> : null}
+            {hasText(period) ? <Chip>{period}</Chip> : null}
           </li>
         ))}
       </ul>
-    </CvBSection>
+    </Section>
   );
 }
 
@@ -239,7 +239,7 @@ export function LanguagesSection({ cv, text }: SectionProps) {
     .filter((line) => line !== '');
   if (languages.length === 0) return null;
   return (
-    <CvBSection title={text?.languages} icon="languages">
+    <Section title={text?.languages} icon="languages">
       <ul className="flex flex-wrap gap-1.5">
         {languages.map((line, index) => (
           <li key={index} className={`${PILL_CLASS} bg-cv-b-chip`}>
@@ -247,6 +247,6 @@ export function LanguagesSection({ cv, text }: SectionProps) {
           </li>
         ))}
       </ul>
-    </CvBSection>
+    </Section>
   );
 }

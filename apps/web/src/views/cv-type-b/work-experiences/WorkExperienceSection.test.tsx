@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 
-import type { PageCvB, PageCvBProject, PageCvBRole } from './PageCvB.graphql';
+import type { PageCvB, PageCvBProject, PageCvBRole } from '../PageCvB.graphql';
 import { WorkExperienceSection } from './WorkExperienceSection';
 
 const TEXT = PAGE_CV_MOCK.cvCommonText;

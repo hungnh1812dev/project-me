@@ -1,27 +1,10 @@
 /** The labels shared by every CV; `noCvText` is richtext, the other fields plain text. */
-export interface CvCommonText {
-  summary: string | null;
-  skills: string | null;
-  experiences: string | null;
-  projects: string | null;
-  achievements: string | null;
-  featuredProject: string | null;
-  educations: string | null;
-  languages: string | null;
-  reference: string | null;
-  phone: string | null;
-  technologies: string | null;
-  teamSize: string | null;
-  webLink: string | null;
-  projectLink: string | null;
-  print: string | null;
+export interface CvCommonTextRaw {
+  text: Record<string, string | null> | null;
   noCvText: string | null;
-  photo: string | null;
-  darkHeader: string | null;
-  blackAndWhite: string | null;
-  spotlight: string | null;
-  project: string | null;
 }
+
+export type CvCommonText = Record<string, string | null>;
 
 export interface Profile {
   name: string | null;
@@ -50,27 +33,7 @@ export const PROFILE_FIELD = `profile {
   }`;
 
 const CV_COMMON_TEXT_FIELD = `cvCommonText {
-    summary
-    skills
-    experiences
-    projects
-    achievements
-    featuredProject
-    educations
-    languages
-    reference
-    phone
-    technologies
-    teamSize
-    webLink
-    projectLink
-    print
-    noCvText
-    photo
-    darkHeader
-    blackAndWhite
-    spotlight
-    project
+    text
   }`;
 
 /** The labels shared by every CV. */

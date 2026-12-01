@@ -8,23 +8,23 @@ import {
   type Profile,
 } from '@/features/cv';
 
-import { CvBIcon, type CvBIconName } from './CvBIcon';
+import { CvBIcon, CvBIconName } from '../CvBIcon';
 
-export type CvBHeaderStyle = 'light' | 'dark';
+export type HeaderStyle = 'light' | 'dark';
 
 /** What the owner has switched on for this page view; never stored. */
-export interface CvBViewOptions {
+export interface ViewOptions {
   isPhotoShown: boolean;
-  headerStyle: CvBHeaderStyle;
+  headerStyle: HeaderStyle;
   isBlackAndWhite: boolean;
 }
 
 interface ToolbarSwitch {
-  option: keyof CvBViewOptions;
+  option: keyof ViewOptions;
   label: 'photo' | 'darkHeader' | 'blackAndWhite';
   icon: CvBIconName;
-  isPressed: (options: CvBViewOptions) => boolean;
-  toggle: (options: CvBViewOptions) => CvBViewOptions;
+  isPressed: (options: ViewOptions) => boolean;
+  toggle: (options: ViewOptions) => ViewOptions;
 }
 
 /** The switches in toolbar order; a new view option is one more entry here. */
@@ -61,7 +61,7 @@ const PRINT_CLASS =
   'h-8 gap-1.5 px-3 bg-cv-b-primary text-cv-b-on-dark hover:bg-cv-b-primary-hover active:bg-cv-b-primary-hover';
 
 /** The owner's bar above the sheet: the view switches and Print last. A label that is blank leaves its control out; no control, no bar. */
-export function CvBToolbar({
+export function Toolbar({
   text,
   profile,
   options,
@@ -69,8 +69,8 @@ export function CvBToolbar({
 }: {
   text: CvCommonText | null;
   profile: Profile | null;
-  options: CvBViewOptions;
-  onChange: (options: CvBViewOptions) => void;
+  options: ViewOptions;
+  onChange: (options: ViewOptions) => void;
 }) {
   const switches = TOOLBAR_SWITCHES.filter(
     ({ label, option }) =>

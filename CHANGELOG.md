@@ -12,6 +12,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- web: the CV B views move from `views/cv-b` to `views/cv-type-b` (part folders `header`, `section`, `toolbar`, `featured-project`, `work-experiences`); the `/cv/b` route and the `api/v1/cv/b` route import it from there; `features/cv` reads the shared labels as one key-to-text record (`cvCommonText.text`) instead of one field per label.
+- cms-api: the `cv-common-text` schema keeps its labels in one `text` field (schema, `schema.graphql`, `snapshot.json`, migrations `0025_cv_common_text_update` and `0026_cv_common_text_update`).
 - dev stack: `pnpm dev:stack` starts cms-api with an empty `TURNSTILE_EXPECTED_HOSTNAME`, so the owner sign-in with the test Turnstile secret no longer fails on a hostname set in the shell or `apps/cms-api/.env.local` (DevOps).
 - docs: the schema builder save accepts destructive changes after the owner confirms them (request 2026-12-01): a `409 SCHEMA_SAVE_DESTRUCTIVE` opens the "This save deletes data" dialog, where the owner chooses "Delete now" (the migration drops the columns and tables when applied, as `--allow-destructive`) or "Delete from schema only" (columns and tables stay in the database, recorded as kept in `snapshot.json`); the save body gains the optional `destructive` confirmation, the 409 gains `kind` per change and `schemaOnlyAllowed`; no backup step at save or migrate time (new SB-22, CM-16; SB-17, SB-18, D24, D10 amended; Q-SBD1..Q-SBD4 answered, Q-SBS4 superseded; Q-SBD5, Q-SBD6 answered).
 

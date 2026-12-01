@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import type { Profile } from '@/features/cv';
 
-import { CvBHeader } from './CvBHeader';
-import type { CvBHeaderStyle } from './CvBToolbar';
-import type { PageCvB } from './PageCvB.graphql';
+import type { PageCvB } from '../PageCvB.graphql';
+import { HeaderStyle } from '../toolbar/Toolbar';
+import { Header } from './Header';
 
 const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
   ...PAGE_CV_B_MOCK.pageCvB,
@@ -31,11 +31,11 @@ const renderHeader = (
     cv?: PageCvB;
     profile?: Profile | null;
     isPhotoShown?: boolean;
-    headerStyle?: CvBHeaderStyle;
+    headerStyle?: HeaderStyle;
   } = {},
 ) =>
   render(
-    <CvBHeader
+    <Header
       cv={props.cv ?? cvOf()}
       profile={props.profile === undefined ? profileOf() : props.profile}
       isPhotoShown={props.isPhotoShown ?? true}
@@ -99,12 +99,10 @@ describe('CvBHeader', () => {
   it('shows the photo with the name as alt only when it is switched on and safe', () => {
     const { rerender } = renderHeader();
     expect(screen.getByRole('img', { name: 'Alex Morgan' })).toBeInTheDocument();
-    rerender(
-      <CvBHeader cv={cvOf()} profile={profileOf()} isPhotoShown={false} headerStyle="light" />,
-    );
+    rerender(<Header cv={cvOf()} profile={profileOf()} isPhotoShown={false} headerStyle="light" />);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     rerender(
-      <CvBHeader
+      <Header
         cv={cvOf()}
         profile={profileOf({ avatar: { url: 'javascript:alert(1)', alt: null } })}
         isPhotoShown

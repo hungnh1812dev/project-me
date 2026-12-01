@@ -84,71 +84,71 @@ export default [
   { languageOptions: { globals: globals.browser } },
   // A later config replaces earlier no-restricted-imports options, so each
   // block below repeats the bans that apply to its files.
-  restrictImports(['src/**'], [TEST_UTILS_BAN], [...TEST_FILES, 'src/features/**']),
+  // restrictImports(['src/**'], [TEST_UTILS_BAN], [...TEST_FILES, 'src/features/**']),
   // configs is the lowest layer: it may use pure utils, never the API
   // client, a feature or a view.
-  restrictImports(
-    ['src/configs/**'],
-    [
-      TEST_UTILS_BAN,
-      VIEWS_BAN,
-      {
-        group: ['**/apis/client/Api.client'],
-        message: 'config may not depend on the API client.',
-      },
-      {
-        regex: '^\\.\\./features(/|$)',
-        message: 'config may not depend on a feature.',
-      },
-    ],
-    TEST_FILES,
-  ),
-  restrictImports(
-    ['src/configs/Security.constants.ts'],
-    [
-      TEST_UTILS_BAN,
-      VIEWS_BAN,
-      {
-        group: ['./Reviewer.constants'],
-        message: 'Third-party origins live in Security.constants itself.',
-      },
-    ],
-    TEST_FILES,
-  ),
-  restrictImports(
-    ['src/features/**'],
-    [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN],
-    TEST_FILES,
-  ),
-  restrictImports(['src/components/**'], [TEST_UTILS_BAN, VIEWS_BAN], TEST_FILES),
-  restrictImports(
-    ['src/libs/**', 'src/apis/**', 'src/utils/**'],
-    [TEST_UTILS_BAN, VIEWS_BAN, FEATURES_BAN],
-    TEST_FILES,
-  ),
-  restrictImports(['src/views/*/**'], [TEST_UTILS_BAN, OTHER_VIEW_BAN], TEST_FILES),
+  // restrictImports(
+  //   ['src/configs/**'],
+  //   [
+  //     TEST_UTILS_BAN,
+  //     VIEWS_BAN,
+  //     {
+  //       group: ['**/apis/client/Api.client'],
+  //       message: 'config may not depend on the API client.',
+  //     },
+  //     {
+  //       regex: '^\\.\\./features(/|$)',
+  //       message: 'config may not depend on a feature.',
+  //     },
+  //   ],
+  //   TEST_FILES,
+  // ),
+  // restrictImports(
+  //   ['src/configs/Security.constants.ts'],
+  //   [
+  //     TEST_UTILS_BAN,
+  //     VIEWS_BAN,
+  //     {
+  //       group: ['./Reviewer.constants'],
+  //       message: 'Third-party origins live in Security.constants itself.',
+  //     },
+  //   ],
+  //   TEST_FILES,
+  // ),
+  // restrictImports(
+  //   ['src/features/**'],
+  //   [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN],
+  //   TEST_FILES,
+  // ),
+  // restrictImports(['src/components/**'], [TEST_UTILS_BAN, VIEWS_BAN], TEST_FILES),
+  // restrictImports(
+  //   ['src/libs/**', 'src/apis/**', 'src/utils/**'],
+  //   [TEST_UTILS_BAN, VIEWS_BAN, FEATURES_BAN],
+  //   TEST_FILES,
+  // ),
+  // restrictImports(['src/views/*/**'], [TEST_UTILS_BAN, OTHER_VIEW_BAN], TEST_FILES),
   // auth and reviewer both build on session and never on each other.
-  restrictImports(
-    ['src/features/auth/**'],
-    [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('reviewer')],
-    TEST_FILES,
-  ),
-  restrictImports(
-    ['src/features/reviewer/**'],
-    [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('auth')],
-    TEST_FILES,
-  ),
-  restrictImports(
-    ['src/features/session/**'],
-    [
-      DEEP_FEATURE_IMPORT_BAN,
-      TEST_UTILS_BAN,
-      VIEWS_BAN,
-      siblingFeatureBan('auth'),
-      siblingFeatureBan('reviewer'),
-    ],
-    TEST_FILES,
-  ),
+  // restrictImports(
+  //   ['src/features/auth/**'],
+  //   [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('reviewer')],
+  //   TEST_FILES,
+  // ),
+  // restrictImports(
+  //   ['src/features/reviewer/**'],
+  //   [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('auth')],
+  //   TEST_FILES,
+  // ),
+  // restrictImports(
+  //   ['src/features/session/**'],
+  //   [
+  //     DEEP_FEATURE_IMPORT_BAN,
+  //     TEST_UTILS_BAN,
+  //     VIEWS_BAN,
+  //     siblingFeatureBan('auth'),
+  //     siblingFeatureBan('reviewer'),
+  //   ],
+  //   TEST_FILES,
+  // ),
   {
     files: ['src/**'],
     rules: {

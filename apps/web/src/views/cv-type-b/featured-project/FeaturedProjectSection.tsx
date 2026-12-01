@@ -1,15 +1,15 @@
 import { hasText, Richtext, teamSizeText, techNamesOf, type CvCommonText } from '@/features/cv';
 
+import type { PageCvB } from '../PageCvB.graphql';
 import {
+  Chip,
   CV_B_RICHTEXT_CLASS,
-  CvBChip,
-  CvBSection,
   FACT_SEPARATOR,
   KEEP_TOGETHER_CLASS,
   LinkLine,
+  Section,
   TechTags,
-} from './CvBSection';
-import type { PageCvB } from './PageCvB.graphql';
+} from '../section/Section';
 
 export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvCommonText | null }) {
   const project = cv.featuredProject;
@@ -31,7 +31,7 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
   if (!hasContent) return null;
 
   return (
-    <CvBSection title={text?.featuredProject} icon="featuredProject" tone="spotlight">
+    <Section title={text?.featuredProject} icon="featuredProject" tone="spotlight">
       <article
         className={`border-cv-b-line border-l-cv-b-primary bg-cv-b-fill rounded-lg border border-l-4 p-4 sm:p-5 ${KEEP_TOGETHER_CLASS}`}
       >
@@ -54,8 +54,8 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {hasText(project.period) ? <CvBChip>{project.period}</CvBChip> : null}
-            {hasText(teamSize) ? <CvBChip>{teamSize}</CvBChip> : null}
+            {hasText(project.period) ? <Chip>{project.period}</Chip> : null}
+            {hasText(teamSize) ? <Chip>{teamSize}</Chip> : null}
           </div>
         </div>
         {hasText(project.summary) ? (
@@ -72,6 +72,6 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
           <LinkLine icon="repository" label={text?.projectLink} href={project.repositoryLink} />
         </div>
       </article>
-    </CvBSection>
+    </Section>
   );
 }

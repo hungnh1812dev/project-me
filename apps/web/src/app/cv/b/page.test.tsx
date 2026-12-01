@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import PageCvB from '@/views/cv-b/PageCvB';
+import PageCvB from '@/views/cv-type-b/PageCvB';
 
 import CvBRoute from './[documentId]/page';
 import CvBIndexPage from './page';

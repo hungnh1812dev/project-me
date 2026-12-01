@@ -7,16 +7,16 @@ import {
   type Profile,
 } from '@/features/cv';
 
-import { CvBIcon } from './CvBIcon';
-import { isWebAddress } from './CvBSection';
-import type { CvBHeaderStyle } from './CvBToolbar';
-import type { PageCvB } from './PageCvB.graphql';
+import { CvBIcon } from '../CvBIcon';
+import { PageCvB } from '../PageCvB.graphql';
+import { isWebAddress } from '../section/Section';
+import { HeaderStyle } from '../toolbar/Toolbar';
 
 /** Reading order of the contact items. */
 const CONTACT_FIELDS: readonly ContactField[] = ['email', 'phone', 'address', 'linkedin', 'github'];
 
 const HEADER_STYLES: Record<
-  CvBHeaderStyle,
+  HeaderStyle,
   {
     band: string;
     name: string;
@@ -67,7 +67,7 @@ function ContactList({
   style,
 }: {
   profile: Profile | null;
-  style: (typeof HEADER_STYLES)[CvBHeaderStyle];
+  style: (typeof HEADER_STYLES)[HeaderStyle];
 }) {
   const items = CONTACT_FIELDS.flatMap((field) => {
     const value = profile?.[field];
@@ -94,7 +94,7 @@ function ContactList({
 }
 
 /** The CV-B header band: the photo (only when switched on and the profile has one), the name, the headline and the contacts. */
-export function CvBHeader({
+export function Header({
   cv,
   profile,
   isPhotoShown,
@@ -103,7 +103,7 @@ export function CvBHeader({
   cv: PageCvB;
   profile: Profile | null;
   isPhotoShown: boolean;
-  headerStyle: CvBHeaderStyle;
+  headerStyle: HeaderStyle;
 }) {
   const style = HEADER_STYLES[headerStyle];
   const avatar = profile?.avatar;

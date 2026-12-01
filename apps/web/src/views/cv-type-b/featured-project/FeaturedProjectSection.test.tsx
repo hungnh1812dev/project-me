@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 
+import type { PageCvB } from '../PageCvB.graphql';
 import { FeaturedProjectSection } from './FeaturedProjectSection';
-import type { PageCvB } from './PageCvB.graphql';
 
 const TEXT = PAGE_CV_MOCK.cvCommonText;
 const cvOf = (overrides: Partial<PageCvB['featuredProject'] & object> | null): PageCvB => ({

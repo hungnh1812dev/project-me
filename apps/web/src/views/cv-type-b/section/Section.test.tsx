@@ -3,17 +3,17 @@ import { render, screen, within } from '@testing-library/react';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 
+import { PageCvB } from '../PageCvB.graphql';
 import {
-  CvBChip,
-  CvBSection,
+  Chip,
   EducationsSection,
   LanguagesSection,
   LinkLine,
+  Section,
   SkillsSection,
   SummarySection,
   TechTags,
-} from './CvBSection';
-import type { PageCvB } from './PageCvB.graphql';
+} from './Section';
 
 const TEXT = PAGE_CV_MOCK.cvCommonText;
 const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
@@ -25,9 +25,9 @@ const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
 describe('CvBSection', () => {
   it('names the section by an h2 when the label loaded', () => {
     render(
-      <CvBSection title="Skills" icon="skills">
+      <Section title="Skills" icon="skills">
         x
-      </CvBSection>,
+      </Section>,
     );
     expect(screen.getByRole('heading', { level: 2, name: 'Skills' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Skills' })).toBeInTheDocument();
@@ -35,9 +35,9 @@ describe('CvBSection', () => {
 
   it('keeps its icon out of the text and the accessibility tree', () => {
     const { container } = render(
-      <CvBSection title="Skills" icon="skills">
+      <Section title="Skills" icon="skills">
         x
-      </CvBSection>,
+      </Section>,
     );
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(container).toHaveTextContent('Skillsx');
@@ -45,18 +45,18 @@ describe('CvBSection', () => {
 
   it('takes the spotlight tone', () => {
     const { container } = render(
-      <CvBSection title="Featured" icon="featuredProject" tone="spotlight">
+      <Section title="Featured" icon="featuredProject" tone="spotlight">
         x
-      </CvBSection>,
+      </Section>,
     );
     expect(container.querySelector('.border-l-cv-b-secondary')).not.toBeNull();
   });
 
   it('leaves the heading out without a label', () => {
     render(
-      <CvBSection title={null} icon="skills">
+      <Section title={null} icon="skills">
         x
-      </CvBSection>,
+      </Section>,
     );
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
@@ -134,8 +134,8 @@ describe('CvBChip', () => {
   it('has a default and a primary tone', () => {
     render(
       <>
-        <CvBChip>one</CvBChip>
-        <CvBChip tone="primary">two</CvBChip>
+        <Chip>one</Chip>
+        <Chip tone="primary">two</Chip>
       </>,
     );
     expect(screen.getByText('one')).toHaveClass('bg-cv-b-sheet');

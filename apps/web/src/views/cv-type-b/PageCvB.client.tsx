@@ -12,12 +12,17 @@ import {
 } from '@/features/cv';
 import type { NotFoundText } from '@/features/not-found';
 
-import { CvBHeader } from './CvBHeader';
-import { EducationsSection, LanguagesSection, SkillsSection, SummarySection } from './CvBSection';
-import { CvBToolbar, type CvBViewOptions } from './CvBToolbar';
-import { FeaturedProjectSection } from './FeaturedProjectSection';
+import { FeaturedProjectSection } from './featured-project/FeaturedProjectSection';
+import { Header } from './header/Header';
 import type { PageCvBData } from './PageCvB.graphql';
-import { WorkExperienceSection } from './WorkExperienceSection';
+import {
+  EducationsSection,
+  LanguagesSection,
+  SkillsSection,
+  SummarySection,
+} from './section/Section';
+import { Toolbar, ViewOptions } from './toolbar/Toolbar';
+import { WorkExperienceSection } from './work-experiences/WorkExperienceSection';
 
 export interface PageCvBClientProps {
   /** The id of the CV-B on this page, the one the BFF read asks for. */
@@ -43,18 +48,18 @@ function CvBDocument({
   profile: Profile | null;
   text: CvCommonText | null;
 }) {
-  const [options, setOptions] = useState<CvBViewOptions>({
+  const [options, setOptions] = useState<ViewOptions>({
     isPhotoShown: cv.showAvatar === true,
     headerStyle: 'light',
     isBlackAndWhite: false,
   });
   return (
     <>
-      <CvBToolbar text={text} profile={profile} options={options} onChange={setOptions} />
+      <Toolbar text={text} profile={profile} options={options} onChange={setOptions} />
       <div
         className={`bg-cv-b-sheet font-cv-b-body text-cv-b-text max-w-cv-b-sheet sm:shadow-cv-b-sheet print:px-cv-page print:py-cv-page-y -mx-4 w-auto [print-color-adjust:exact] sm:mx-auto sm:w-full sm:rounded-xl print:mx-0 print:max-w-none print:rounded-none print:[box-decoration-break:clone] print:shadow-none print:filter-none ${options.isBlackAndWhite ? 'contrast-[1.06] grayscale' : ''}`}
       >
-        <CvBHeader
+        <Header
           cv={cv}
           profile={profile}
           isPhotoShown={options.isPhotoShown}
