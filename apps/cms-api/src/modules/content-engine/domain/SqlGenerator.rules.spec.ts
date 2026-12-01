@@ -10,6 +10,7 @@ import type {
 import { planTables } from './Naming.rules';
 import {
   buildSnapshot,
+  confirmsPlan,
   emptySnapshot,
   hashDefinition,
   pairRenamedTables,
@@ -483,5 +484,39 @@ describe('sql-generator', () => {
   it('quotes identifiers and escapes embedded quotes', () => {
     expect(quoteIdentifier('page_cv_a')).toBe('"page_cv_a"');
     expect(quoteIdentifier('a"b')).toBe('"a""b"');
+  });
+});
+
+describe('confirmsPlan', () => {
+  const plan = {
+    destructiveChanges: [
+      { target: 'a.x', description: '', kind: 'drop-column' as const },
+      { target: 'b', description: '', kind: 'drop-table' as const },
+    ],
+  };
+  const decide = (action: 'apply' | 'schema-only', targets: string[]) => ({
+    action,
+    targets,
+    decidedBy: 1,
+    decidedOn: '2026-12-01',
+  });
+
+  it('accepts the exact target set in any order', () => {
+    expect(confirmsPlan(plan, decide('apply', ['b', 'a.x']))).toBe(true);
+    expect(confirmsPlan(plan, decide('schema-only', ['a.x', 'b']))).toBe(true);
+  });
+
+  it('refuses a missing, extra, repeated or foreign target', () => {
+    for (const targets of [['a.x'], ['a.x', 'b', 'c'], ['a.x', 'a.x'], ['a.x', 'c']]) {
+      expect(confirmsPlan(plan, decide('apply', targets))).toBe(false);
+    }
+  });
+
+  it('refuses schema-only when a change is a type change', () => {
+    const typed = {
+      destructiveChanges: [{ ...plan.destructiveChanges[0]!, kind: 'change-type' as const }],
+    };
+    expect(confirmsPlan(typed, decide('schema-only', ['a.x']))).toBe(false);
+    expect(confirmsPlan(typed, decide('apply', ['a.x']))).toBe(true);
   });
 });

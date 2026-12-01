@@ -16,10 +16,12 @@ export {
   type SchemaFileText,
 } from './application/ContentTypeFiles.service';
 export {
+  CHANGE_TARGET_PATTERN,
   COMPONENT_FIELD_TYPE,
   CONTENT_DB_SCHEMA,
   CONTENT_STATUSES,
   DEFAULT_FIELD_WIDTH,
+  DESTRUCTIVE_SAVE_ACTIONS,
   MEDIA_FIELD_TYPE,
   RICHTEXT_FIELD_TYPE,
   RICHTEXT_ALLOWED_URL_SCHEMES,
@@ -29,6 +31,7 @@ export {
   SCALAR_FIELD_TYPES,
   SLUG_MAX_LENGTH,
   SLUG_PATTERN,
+  type DestructiveChangeKind,
 } from './domain/ContentEngine.constants';
 export { ContentEngineModule } from './ContentEngine.module';
 export { ContentRegistry } from './application/ContentRegistry.service';
@@ -82,7 +85,7 @@ export {
   validateCandidateDefinition,
   type DefinitionValidationError,
 } from './domain/DefinitionValidator.rules';
-export { quoteIdentifier } from './domain/SqlGenerator.rules';
+export { quoteIdentifier, type DestructiveDecision } from './domain/SqlGenerator.rules';
 export {
   assertTreeInput,
   ContentTreeError,

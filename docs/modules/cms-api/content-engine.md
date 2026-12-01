@@ -26,7 +26,7 @@ NestJS 11, Kysely 0.28, PostgreSQL 17, zod, sanitize-html, Node.js `crypto`.
 
 ## Entry points
 
-`pnpm content:generate` (`--check` in CI, `--dry-run`, `--data-step <file>`), `pnpm content:migrate` (part of `deploy:migrate`); `ContentRegistry`, `ContentTypeFilesService` (`saveDefinition`; `listSchemaFiles` and `readSchemaFile` read the schema folder, no route yet), `ContentRepository`, `ContentDbProvider` and the field-type exports in `index.ts` for documents, graphql and media.
+`pnpm content:generate` (`--check` in CI, `--dry-run`, `--data-step <file>`), `pnpm content:migrate` (part of `deploy:migrate`); `ContentRegistry`, `ContentTypeFilesService` (`saveDefinition`: a plan that deletes data is written only with `SaveDefinitionInput.destructive`, a `DestructiveDecision` the plan's change targets match exactly (`confirmsPlan`); `apply` writes the drops, `schema-only` keeps the dropped targets in `snapshot.kept` when `isSchemaOnlyAllowed`; each change gets a `-- Discards` / `-- Kept` line in the migration; otherwise the outcome is `destructive` with `schemaOnlyAllowed` and nothing is written; `listSchemaFiles` and `readSchemaFile` read the schema folder, no route yet), `ContentRepository`, `ContentDbProvider` and the field-type exports in `index.ts` for documents, graphql and media.
 
 ## Where to change what
 
@@ -63,7 +63,7 @@ Tests: 16 files (not listed).
 | `adapters/TreeLoader.adapter.ts` | `loadComponentTrees`: loads the nested component rows of documents |
 | `application/ContentEngine.port.ts` | Ports: `ContentRepository`, `ContentTypeRepository`, `ContentFolder` (token `CONTENT_FOLDER`), `DerivedContentFile` and their inputs and errors |
 | `application/ContentRegistry.service.ts` | `ContentRegistry`: the loaded content types |
-| `application/ContentTypeFiles.service.ts` | `ContentTypeFilesService`: `listSchemaFiles` / `readSchemaFile` (SB-21, the folder's files as stored); `saveDefinition`: SB-18 steps 1-5 (validate, folder in step, file, destructive plan, write) through the `ContentFolder` port; returns a `SaveDefinitionOutcome` |
+| `application/ContentTypeFiles.service.ts` | `ContentTypeFilesService`: `listSchemaFiles` / `readSchemaFile` (SB-21, the folder's files as stored); `saveDefinition`: SB-18 steps 1-5 (validate, folder in step, file, destructive plan, write) through the `ContentFolder` port; returns a `SaveDefinitionOutcome`; with the owner's `destructive` decision it writes the plan (`apply`) or keeps the dropped targets (`schema-only`), else answers `destructive` with `schemaOnlyAllowed` |
 | `cli/ContentEngineCli.setup.ts` | `createMigrationDb` for the CLIs |
 | `cli/ContentGenerate.command.ts` | `content:generate`: writes or checks migrations; `--data-step`; refuses destructive changes the data step does not declare |
 | `cli/ContentMigrate.command.ts` | `content:migrate`: runs pending content migrations |
@@ -77,7 +77,7 @@ Tests: 16 files (not listed).
 | `domain/DefinitionValidator.rules.ts` | `validateDefinition(s)`: rules beyond the schema (names, `component` values, field `displayName`, depth, relations); `validateCandidateDefinition`: one candidate against the registered types, only its own errors, a clash names the other type by slug |
 | `domain/KeptTargets.rules.ts` | Kept targets (CM-16): `planKeptTargets` (renames carried; name reuse and dropped parents give `drop-kept` drops, children first), `isSchemaOnlyAllowed`, `keepDroppedTargets` |
 | `domain/Naming.rules.ts` | `planTables` (tables named by `component`, with `apiPath`), `toSqlIdentifier`, table and relation names |
-| `domain/SqlGenerator.rules.ts` | `planMigration` (renames first, then create and column diff; destructive statements kept apart), `pairRenamedTables`, `planContentMigration` and `migrationFileName` (the plan step `content:generate` and the schema save share), `renderMigrationSql` (kept drops, additive, data step, destructive), a `kind` per destructive change, `kept` in the snapshot, snapshots and column types |
+| `domain/SqlGenerator.rules.ts` | `planMigration` (renames first, then create and column diff; destructive statements kept apart), `pairRenamedTables`, `planContentMigration` and `migrationFileName` (the plan step `content:generate` and the schema save share), `renderMigrationSql` (kept drops, additive, data step, destructive), a `kind` per destructive change, `kept` in the snapshot, snapshots and column types; `DestructiveDecision`, `confirmsPlan` and the `-- Discards` / `-- Kept` lines of `renderMigrationSql` |
 | `domain/TreeInput.rules.ts` | `assertTreeInput`: checks a submitted document tree |
 | `domain/field-types/FieldType.entity.ts` | `FieldTypeSpec` (incl. `acceptsDefault`), `FieldValueKind`, `CoerceContext` |
 | `domain/field-types/FieldTypeRegistry.rules.ts` | `FIELD_TYPE_SPECS`, `fieldTypeOf`: one spec per field type |

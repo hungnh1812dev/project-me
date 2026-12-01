@@ -101,6 +101,7 @@ describe('SchemaSaveService', () => {
         Promise.resolve({
           status: 'destructive',
           changes: [{ target: 'x', description: 'drops x', kind: 'drop-table' }],
+          schemaOnlyAllowed: true,
         }),
     });
     expect((await refusalOf(service.save(OWNER, INPUT))).details).toEqual({
