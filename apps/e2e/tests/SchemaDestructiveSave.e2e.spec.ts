@@ -90,7 +90,8 @@ test.describe(
   () => {
     test.describe.configure({ mode: 'serial' });
     const slugs: string[] = [];
-    let migrationsBefore = new Set<string>();
+    // Stays undefined when the switch is off and the test is skipped: afterEach must then remove nothing.
+    let migrationsBefore: Set<string> | undefined;
 
     test.beforeEach(async ({ request }) => {
       const token = await ownerApiToken(request);
@@ -103,6 +104,7 @@ test.describe(
 
     // Undo everything the saves wrote: the scratch type folders, the new migrations, the tracked snapshot.
     test.afterEach(() => {
+      if (!migrationsBefore) return;
       for (const slug of slugs.splice(0)) {
         rmSync(new URL(`${slug}/`, SCHEMAS), { recursive: true, force: true });
       }
@@ -112,6 +114,7 @@ test.describe(
         }
       }
       restoreTrackedFiles(GENERATED_TRACKED, MIGRATIONS);
+      migrationsBefore = undefined;
     });
 
     test('Cancel writes nothing; Delete from schema only keeps the column', async ({ page }) => {
