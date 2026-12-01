@@ -17,7 +17,7 @@
       }
     },
     "cv-common-text": {
-      "hash": "1078f32e26fee33b22016fb56102a1dc3dbb5e7dd529eaa8c7efd2603938c021",
+      "hash": "c318fb857ef5d789b2ac3a60ab7493a57fe371d39766c9d7a7ee1c5ba05c8be2",
       "definition": {
         "slug": "cv-common-text",
         "displayName": "CV Common Text",
@@ -138,6 +138,11 @@
             "name": "print",
             "type": "text",
             "width": "1/2"
+          },
+          {
+            "name": "text",
+            "displayName": "Common Text",
+            "type": "json"
           },
           {
             "name": "noCvText",

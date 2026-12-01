@@ -120,6 +120,11 @@
       "width": "1/2"
     },
     {
+      "name": "text",
+      "displayName": "Common Text",
+      "type": "json"
+    },
+    {
       "name": "noCvText",
       "displayName": "No CV Text",
       "type": "richtext"

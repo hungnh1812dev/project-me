@@ -169,6 +169,7 @@ type CvCommonText {
   webLink: String
   adminLink: String
   print: String
+  text: JSON
   noCvText: String
 
   """
