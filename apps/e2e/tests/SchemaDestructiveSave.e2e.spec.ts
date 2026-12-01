@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
@@ -13,6 +13,8 @@ const SCHEMAS = new URL('../../cms-api/content/schemas/', import.meta.url);
 const MIGRATIONS = new URL('../../cms-api/content/migrations/', import.meta.url);
 const GENERATED_TRACKED = ['snapshot.json', '../schema.graphql'];
 const NOT_FOUND = 404;
+// POST /content-types/schema-save allows 10 hits per owner per minute; one test uses up to 6.
+const SAVE_WINDOW_MS = 61_000;
 const SLUG_PREFIX = 'e2e-destructive-';
 const KEPT_LINE = '-- Kept';
 const DISCARDS_LINE = '-- Discards';
@@ -83,6 +85,25 @@ const removeFieldAndSave = async (page: Page) => {
   return destructive;
 };
 
+const openSavedType = async (page: Page, slug: string) => {
+  await page.goto('/schema-builder');
+  await page.getByRole('button', { name: copy.start.openSchema }).click();
+  const list = page.getByRole('dialog', { name: copy.openSchema.title });
+  await list.getByRole('button', { name: new RegExp(slug) }).click();
+  await expect(list).toBeHidden();
+};
+
+const saveToSchemaFolder = async (page: Page) => {
+  await page.getByText(copy.validation.valid, { exact: true }).waitFor();
+  await page.getByRole('button', { name: save.action }).click();
+  await page
+    .getByRole('dialog', { name: save.dialog.title })
+    .getByRole('button', { name: save.dialog.confirm })
+    .click();
+};
+
+const snapshotText = () => readFileSync(new URL('snapshot.json', MIGRATIONS), 'utf8');
+
 // Writes into the repository schema folder, so it runs only on a stack with the save switch on (dev stack).
 test.describe(
   'schema builder: destructive save dialog',
@@ -92,14 +113,18 @@ test.describe(
     const slugs: string[] = [];
     // Stays undefined when the switch is off and the test is skipped: afterEach must then remove nothing.
     let migrationsBefore: Set<string> | undefined;
+    let isFirstTest = true;
 
     test.beforeEach(async ({ request }) => {
+      test.setTimeout(SAVE_WINDOW_MS + 60_000);
       const token = await ownerApiToken(request);
       const list = await request.get(apiUrl(API_PATHS.SCHEMA_SAVE_FILES), {
         headers: bearer(token),
       });
       test.skip(list.status() === NOT_FOUND, 'schema save switch is off on this stack');
       migrationsBefore = migrationNames();
+      if (!isFirstTest) await new Promise((resolve) => setTimeout(resolve, SAVE_WINDOW_MS));
+      isFirstTest = false;
     });
 
     // Undo everything the saves wrote: the scratch type folders, the new migrations, the tracked snapshot.
@@ -158,6 +183,101 @@ test.describe(
       const text = newMigrationText(afterCreate);
       expect(text).toContain(DISCARDS_LINE);
       expect(text).toContain(DROP_COLUMN);
+    });
+
+    test('Keep a field, then reuse its name: the migration drops the kept column first', async ({
+      page,
+    }) => {
+      const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
+      slugs.push(slug);
+      await createAndReopen(page, slug);
+      const afterCreate = migrationNames();
+
+      const first = await removeFieldAndSave(page);
+      await first.getByRole('button', { name: save.destructive.schemaOnly }).click();
+      await expect(page.getByText(save.result.heading)).toBeVisible();
+      expect(snapshotText()).toContain('"kept"');
+      const afterKeep = migrationNames();
+      expect(afterKeep.size).toBeGreaterThan(afterCreate.size);
+
+      await addStringField(page);
+      await saveToSchemaFolder(page);
+      const second = page.getByRole('dialog', { name: save.destructive.title });
+      await expect(second).toBeVisible();
+      await expect(second).toContainText(REMOVED_FIELD);
+      await expect(
+        second.getByRole('button', { name: save.destructive.schemaOnly }),
+      ).toBeDisabled();
+      expect(migrationNames()).toEqual(afterKeep);
+
+      await second.getByRole('button', { name: save.destructive.apply }).click();
+      await expect(page.getByText(save.result.heading)).toBeVisible();
+      const text = newMigrationText(afterKeep);
+      expect(text).toContain(DROP_COLUMN);
+      expect(text).toContain(REMOVED_FIELD);
+      expect(text.indexOf(DROP_COLUMN)).toBeLessThan(text.indexOf('ADD COLUMN'));
+      expect(snapshotText()).not.toContain('"kept"');
+    });
+
+    test('A change made meanwhile replaces the list in the open dialog and writes nothing', async ({
+      page,
+    }) => {
+      const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
+      slugs.push(slug);
+      await createAndReopen(page, slug);
+      await addStringField(page);
+      await saveToSchemaFolder(page);
+      await expect(page.getByText(save.result.heading)).toBeVisible();
+      await openSavedType(page, slug);
+
+      const resent: unknown[] = [];
+      page.on('request', (request) => {
+        const body = request.postData();
+        if (request.method() === 'POST' && body?.includes('"destructive"')) {
+          resent.push(JSON.parse(body));
+        }
+      });
+      const dialog = await removeFieldAndSave(page);
+      await expect(dialog).toContainText(REMOVED_FIELD);
+
+      const other = await page.context().newPage();
+      await openSavedType(other, slug);
+      await other.getByRole('button', { name: copy.row.remove(KEPT_FIELD) }).click();
+      await saveToSchemaFolder(other);
+      await other
+        .getByRole('dialog', { name: save.destructive.title })
+        .getByRole('button', { name: save.destructive.schemaOnly })
+        .click();
+      await expect(other.getByText(save.result.heading)).toBeVisible();
+      await other.close();
+      const beforeRefused = migrationNames();
+
+      await dialog.getByRole('button', { name: save.destructive.apply }).click();
+      await expect(dialog).toContainText(KEPT_FIELD);
+      await expect(dialog).toBeVisible();
+      expect(migrationNames()).toEqual(beforeRefused);
+      expect(resent).toHaveLength(1);
+    });
+
+    test('An additive save shows no dialog and ignores a destructive body', async ({ page }) => {
+      const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
+      slugs.push(slug);
+      await createAndReopen(page, slug);
+      await addStringField(page);
+      await page.route('**/content-types/schema-save', async (route) => {
+        const body = route.request().postDataJSON() as Record<string, unknown>;
+        await route.continue({
+          postData: JSON.stringify({
+            ...body,
+            destructive: { action: 'apply', targets: [`${slug.replaceAll('-', '_')}.field9`] },
+          }),
+        });
+      });
+      await saveToSchemaFolder(page);
+      await expect(page.getByText(save.result.heading)).toBeVisible();
+      await expect(page.getByRole('dialog', { name: save.destructive.title })).toHaveCount(0);
+      expect(existsSync(new URL(`${slug}/schema.json`, SCHEMAS))).toBe(true);
+      expect(snapshotText()).not.toContain('"kept"');
     });
   },
 );
