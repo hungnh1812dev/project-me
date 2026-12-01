@@ -53,13 +53,20 @@ The schema format of the content type files (`apps/cms-api/content/schemas/<slug
 
 - **CM-15 One folder per content type.** Each content type's definition lives in `apps/cms-api/content/schemas/<slug>/schema.json`, the folder named by the type's `slug`. `content:generate`, `graphql:print-schema` and every other reader of the schema folder load only `schema.json` of each type folder; a folder whose `schema.json` is missing or whose `slug` differs from the folder name, and any `.json` file directly in `content/schemas/`, fail the load with a message naming the path, so a half-moved tree never generates. The 9 existing flat files `<slug>.json` move to `<slug>/schema.json` unchanged (one commit, `git mv`); the move changes no definition, so it makes no migration and `snapshot.json` stays as it is (`content:generate --check` and `graphql:print-schema --check` pass on it). Every doc, test and script that names a schema file follows the new path. The schema builder saves into this layout (SB-18).
 
+### Kept tables and columns (schema builder destructive save, schema-builder Q-SBD5, user 2026-12-01)
+
+- **CM-16 Kept tables and columns.** A destructive change that drops a column or a table may instead be kept: the planned migration leaves out its `DROP` statement, the column or table stays in the database with its data, and `snapshot.json` lists it under `kept` (`[{ "target": "<table>.<column>" | "<table>", "parent"?: "<table>" }]`, optional, sorted; `parent`, on a kept table only, names the table its `parent_id` points to, so case 2 below can drop it first; a table's own columns are not listed). Only the schema builder's "Delete from schema only" keeps a change (SB-22); a type change cannot be kept. A kept target is in no definition, so the registry, REST, GraphQL and cms-admin never read or write it; content columns take `NULL`, so writes go on. In these two cases the planner drops a kept target, as a destructive change of kind `drop-kept` that needs confirming like any other (`--allow-destructive`, a `discards` declaration of CM-12, or SB-22 "Delete now"), and leaves `kept` when dropped:
+  1. a column or table the plan would create, or a table it would rename to (CM-5), under a kept name drops the kept one first; its `DROP` is the one destructive statement placed before the additive statements;
+  2. a dropped table takes its kept columns with it, and a dropped table with kept tables below it drops them first (children first), as the parent foreign key needs.
+  A renamed table (CM-5) renames its kept entries. A snapshot without `kept` reads as none (as CM-6 reads old snapshots), and `content:generate --check` compares definitions only, so a save that keeps data passes it.
+
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 16, 31.
 
 ## Decisions
 
-**D10 Content engine.** One engine for all content types: JSON schema → validated definition → generated SQL migration in PG schema `content`, applied by a migration command/Job, never at request time. Prisma owns only `public`, so Prisma migrate never sees content tables or proposes a drift reset. Adding a schema = generate → review the migration → deploy; nothing happens "automatically on file drop". Destructive changes (drop or rename a field) need an explicit `--allow-destructive` flag and a written data-migration note.
+**D10 Content engine.** One engine for all content types: JSON schema → validated definition → generated SQL migration in PG schema `content`, applied by a migration command/Job, never at request time. Prisma owns only `public`, so Prisma migrate never sees content tables or proposes a drift reset. Adding a schema = generate → review the migration → deploy; nothing happens "automatically on file drop". Destructive changes (drop or rename a field) need an explicit `--allow-destructive` flag and a written data-migration note. Amended 2026-12-01: a schema builder save may stand for both, through the owner's confirmation and its migration lines (D24, SB-22).
 
 Q1 (Kysely for content queries) is global: [DECISIONS.md](../../global/DECISIONS.md).
 

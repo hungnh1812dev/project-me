@@ -16,7 +16,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 ## Must never
 
 1. Let Prisma see or migrate the `content` schema (D10).
-2. Make a destructive change (drop or rename a field) unless a data step declares it (`carries` or `discards` with who decided, CM-12) or, for data nobody keeps, `--allow-destructive` is passed; either way with a written data-migration note (D10).
+2. Make a destructive change (drop or rename a field) unless a data step declares it (`carries` or `discards` with who decided, CM-12) or, for data nobody keeps, `--allow-destructive` is passed or the owner confirms it in a schema builder save (SB-22); either way with a written data-migration note (D10). A kept table or column (CM-16) is dropped only the same way.
 3. Add `_lnk` tables: components are owned exclusively ([data-model.md](../../global/reference/data-model.md) §8.2).
 4. Edit a generated migration file, or put transaction control or DDL in a data step (CM-12).
 

@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### Changes
+
+- docs: the schema builder save accepts destructive changes after the owner confirms them (request 2026-12-01): a `409 SCHEMA_SAVE_DESTRUCTIVE` opens the "This save deletes data" dialog, where the owner chooses "Delete now" (the migration drops the columns and tables when applied, as `--allow-destructive`) or "Delete from schema only" (columns and tables stay in the database, recorded as kept in `snapshot.json`); the save body gains the optional `destructive` confirmation, the 409 gains `kind` per change and `schemaOnlyAllowed`; no backup step at save or migrate time (new SB-22, CM-16; SB-17, SB-18, D24, D10 amended; Q-SBD1..Q-SBD4 answered, Q-SBS4 superseded; Q-SBD5, Q-SBD6 open).
+
 ## 0.8.0 (2026-11-30)
 
 | App / package | Version |
