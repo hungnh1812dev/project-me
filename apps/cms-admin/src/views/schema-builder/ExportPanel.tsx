@@ -154,7 +154,7 @@ export function ExportPanel({
               <span className="mt-2 block font-medium">{copy.save.refusal.changesHeading}</span>
               <ul className="m-0 pl-5">
                 {refusal.failure.changes.map((change) => (
-                  <li key={String(change)}>{String(change)}</li>
+                  <li key={change.target}>{change.description}</li>
                 ))}
               </ul>
             </>

@@ -2,6 +2,8 @@ import { apiDetailsOf, apiFailureOf } from '@apis/client/ApiFailure.errors';
 import { API_ENDPOINTS } from '@configs/Api.endpoints';
 import type { AxiosInstance } from 'axios';
 
+import type { DestructiveSaveAction } from './ContentTypes.constants';
+
 /** Share of the admin form row a field takes. */
 export type FieldWidth = '1/3' | '1/2' | 'full';
 
@@ -63,6 +65,16 @@ export interface DefinitionValidation {
   errors: DefinitionError[];
 }
 
+/** The owner's confirmation of a destructive save: the chosen action and the changes it covers. */
+export interface DestructiveSaveConfirmation {
+  action: DestructiveSaveAction;
+  targets: string[];
+}
+
+export interface SchemaSaveRequest extends DefinitionValidationRequest {
+  destructive?: DestructiveSaveConfirmation;
+}
+
 /** What the save route answers on success. */
 export interface SchemaSaveResult {
   /** Written files, relative to `apps/cms-api`. */
@@ -104,7 +116,31 @@ export interface SchemaSaveFailure {
   /** Rule errors of a `422 SCHEMA_INVALID`; empty otherwise. */
   errors: DefinitionError[];
   /** Changes of a `409 SCHEMA_SAVE_DESTRUCTIVE`; empty otherwise. */
-  changes: unknown[];
+  changes: SchemaSaveChange[];
+  /** True only when a `409` body says the schema-only action is allowed. */
+  schemaOnlyAllowed: boolean;
+}
+
+/** One change a destructive save refuses without confirmation; `kind` is the server's change kind. */
+export interface SchemaSaveChange {
+  target: string;
+  description: string;
+  kind: string;
+}
+
+function schemaSaveChangesOf(value: unknown): SchemaSaveChange[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry: Record<string, unknown> | null) =>
+    typeof entry?.target === 'string' && typeof entry.description === 'string'
+      ? [
+          {
+            target: entry.target,
+            description: entry.description,
+            kind: typeof entry.kind === 'string' ? entry.kind : '',
+          },
+        ]
+      : [],
+  );
 }
 
 function isSchemaSaveErrorCode(code: string | undefined): code is SchemaSaveErrorCode {
@@ -115,14 +151,21 @@ function isSchemaSaveErrorCode(code: string | undefined): code is SchemaSaveErro
 export function schemaSaveFailureOf(error: unknown): SchemaSaveFailure {
   const failure = apiFailureOf(error);
   if (failure.kind !== 'http') {
-    return { status: undefined, code: undefined, errors: [], changes: [] };
+    return {
+      status: undefined,
+      code: undefined,
+      errors: [],
+      changes: [],
+      schemaOnlyAllowed: false,
+    };
   }
   const details = apiDetailsOf(error);
   return {
     status: failure.status,
     code: isSchemaSaveErrorCode(failure.errorCode) ? failure.errorCode : undefined,
     errors: Array.isArray(details.errors) ? (details.errors as DefinitionError[]) : [],
-    changes: Array.isArray(details.changes) ? details.changes : [],
+    changes: schemaSaveChangesOf(details.changes),
+    schemaOnlyAllowed: details.schemaOnlyAllowed === true,
   };
 }
 
@@ -144,7 +187,7 @@ export function createContentTypesApi(client: AxiosInstance) {
       return data;
     },
     /** Writes the definition into the schema folder with its migration. */
-    saveSchema: async (request: DefinitionValidationRequest): Promise<SchemaSaveResult> => {
+    saveSchema: async (request: SchemaSaveRequest): Promise<SchemaSaveResult> => {
       const { data } = await client.post<SchemaSaveResult>(
         API_ENDPOINTS.CONTENT_TYPES.SCHEMA_SAVE,
         request,
