@@ -35,7 +35,7 @@ export function RichtextField({ name, label, labels, loadingLabel }: RichtextFie
           <div
             aria-busy="true"
             aria-live="polite"
-            className="h-32 animate-pulse rounded-md bg-muted"
+            className="max-h-60 min-h-32 animate-pulse rounded-md bg-muted"
           >
             <span className="sr-only">{loadingLabel}</span>
           </div>
