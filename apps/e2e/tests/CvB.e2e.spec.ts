@@ -80,6 +80,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
   const CV_NAME = `E2E CV B ${Date.now()}`;
+  const PROFILE_NAME = 'E2E CV B Profile';
   const CV_HEADLINE = 'E2E Senior Frontend Developer';
   const SECRET_COMPANY = `E2E CV B Secret Co ${Date.now()}`;
 
@@ -126,7 +127,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       PROFILE_SLUG,
       await create(request, PROFILE_SLUG, {
         values: {
-          name: 'E2E CV B Profile',
+          name: PROFILE_NAME,
           phone: PROFILE_PHONE,
           email: PROFILE_EMAIL,
           linkedin: PROFILE_LINKEDIN,
@@ -151,7 +152,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
 
   const notFoundHeading = (page: Page) =>
     page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING });
-  const cvHeading = (page: Page) => page.getByRole('heading', { level: 1, name: CV_NAME });
+  const cvHeading = (page: Page) => page.getByRole('heading', { level: 1, name: PROFILE_NAME });
 
   const expectNotFoundPage = async (page: Page, path: string): Promise<string> => {
     const response = await page.context().request.get(webUrl(path));
@@ -183,7 +184,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       // The section titles are upper-cased by the page styles, so compare in lower case.
       const body = (await page.locator('main').innerText()).toLowerCase();
       const markers = [
-        CV_NAME,
+        PROFILE_NAME,
         PROFILE_EMAIL,
         ...SECTION_LABELS.slice(0, WORK_EXPERIENCE_INDEX + 1),
         SECRET_COMPANY,
