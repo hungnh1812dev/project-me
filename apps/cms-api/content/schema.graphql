@@ -148,27 +148,6 @@ type CvCommonText {
   updatedAt: DateTime!
   createdBy: Int
   updatedBy: Int
-  summary: String
-  experiences: String
-  achievements: String
-  featuredProject: String
-  photo: String
-  darkHeader: String
-  blackAndWhite: String
-  spotlight: String
-  project: String
-  skills: String
-  educations: String
-  languages: String
-  reference: String
-  phone: String
-  technologies: String
-  teamSize: String
-  projects: String
-  projectLink: String
-  webLink: String
-  adminLink: String
-  print: String
   text: JSON
   noCvText: String
 
