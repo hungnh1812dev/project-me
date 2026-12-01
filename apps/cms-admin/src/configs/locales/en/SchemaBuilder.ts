@@ -244,7 +244,7 @@ export const SCHEMA_BUILDER_COPY = {
       },
       destructive: {
         title: 'This save deletes data',
-        intro: 'Saving removes these fields:',
+        intro: 'Saving makes these changes:',
         warning:
           'The data in these columns and tables cannot be restored from this save, and no backup is taken.',
         hintApply: 'Delete now: the migration drops them when it is applied.',
