@@ -91,6 +91,18 @@ describe('SchemaBuilderPage', () => {
     expect(api.callsTo(VALIDATE)).toHaveLength(0);
   });
 
+  it('shows a non-owner no owner intro and sends no schema-save request', async () => {
+    const status = `GET ${API_ENDPOINTS.CONTENT_TYPES.SCHEMA_SAVE}`;
+    const { api } = await open(admin, undefined, {
+      [status]: () => ({ status: 403, data: {} }),
+    });
+    await screen.findByText(copy.forbidden);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(copy.description)).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.descriptionWithSave)).not.toBeInTheDocument();
+    expect(api.callsTo(status)).toHaveLength(0);
+  });
+
   it('starts a new type with the defaults and checks it in create mode', async () => {
     const { api } = await open(TEST_USER, () => ({ status: 200, data: SLUG_INVALID }));
     await startNew();
