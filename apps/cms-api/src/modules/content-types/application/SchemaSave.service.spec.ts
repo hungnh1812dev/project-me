@@ -9,13 +9,15 @@ import type {
   SchemaFileText,
 } from '../../content-engine';
 import { SCHEMA_SAVE_ERROR_CODES } from '../domain/SchemaSave.rules';
-import { SchemaSaveService } from './SchemaSave.service';
+import { SchemaSaveService, type SchemaSaveInput } from './SchemaSave.service';
 
 const OWNER = { kind: 'account', accountId: 7 } as unknown as AccountActor;
+const DEFAULT_NOW_MS = Date.UTC(2026, 11, 1, 12, 0);
 const INPUT = { definition: { slug: 'page' }, mode: 'create' } as const;
 
 function serviceWith(options: {
   enabled?: boolean;
+  now?: number;
   save?: () => Promise<SaveDefinitionOutcome>;
   list?: () => Promise<SchemaFileEntry[]>;
   read?: () => Promise<SchemaFileText | null>;
@@ -23,6 +25,7 @@ function serviceWith(options: {
   const info = jest.fn();
   const error = jest.fn();
   const logger: AppLogger = { info, warn: jest.fn(), error };
+  const clock = { now: jest.fn(() => options.now ?? DEFAULT_NOW_MS) };
   const files = {
     saveDefinition: jest.fn(options.save ?? (() => Promise.reject(new Error()))),
     listSchemaFiles: jest.fn(options.list ?? (() => Promise.resolve([]))),
@@ -33,6 +36,7 @@ function serviceWith(options: {
     { schemaSave: { isEnabled: options.enabled ?? true } } as IAppConfig,
     logger,
     [],
+    clock,
   );
   return { service, files, logger, info, logError: error };
 }
@@ -84,7 +88,11 @@ describe('SchemaSaveService', () => {
     [{ status: 'file-exists' }, SCHEMA_SAVE_ERROR_CODES.FILE_EXISTS, 'conflict'],
     [{ status: 'file-not-found' }, SCHEMA_SAVE_ERROR_CODES.FILE_NOT_FOUND, 'not_found'],
     [
-      { status: 'destructive', changes: [{ target: 't', description: 'drops t' }] },
+      {
+        status: 'destructive',
+        changes: [{ target: 't', description: 'drops t', kind: 'drop-table' }],
+        schemaOnlyAllowed: true,
+      },
       SCHEMA_SAVE_ERROR_CODES.DESTRUCTIVE,
       'conflict',
     ],
@@ -95,7 +103,7 @@ describe('SchemaSaveService', () => {
     expect(info).not.toHaveBeenCalled();
   });
 
-  it('lists destructive changes as descriptions only', async () => {
+  it('lists destructive changes with target, description and kind, and the schema-only flag', async () => {
     const { service } = serviceWith({
       save: () =>
         Promise.resolve({
@@ -105,7 +113,55 @@ describe('SchemaSaveService', () => {
         }),
     });
     expect((await refusalOf(service.save(OWNER, INPUT))).details).toEqual({
-      changes: ['drops x'],
+      changes: [{ target: 'x', description: 'drops x', kind: 'drop-table' }],
+      schemaOnlyAllowed: true,
+    });
+  });
+
+  describe('destructive confirmation (SB-22)', () => {
+    const CONFIRMED: SchemaSaveInput = {
+      ...INPUT,
+      destructive: { action: 'apply', targets: ['page.old', 'page_gone'] },
+    };
+    const saved = () =>
+      Promise.resolve<SaveDefinitionOutcome>({ status: 'saved', files: [], migration: null });
+
+    it.each([
+      ['23:30 UTC', Date.UTC(2026, 11, 1, 23, 30), '2026-12-01'],
+      ['00:30 UTC the next day', Date.UTC(2026, 11, 2, 0, 30), '2026-12-02'],
+    ])('passes the actor id and the UTC date at %s', async (_label, now, decidedOn) => {
+      const { service, files } = serviceWith({ now, save: saved });
+      await service.save(OWNER, CONFIRMED);
+      expect(files.saveDefinition).toHaveBeenCalledWith(
+        expect.objectContaining({
+          destructive: {
+            action: 'apply',
+            targets: ['page.old', 'page_gone'],
+            decidedBy: 7,
+            decidedOn,
+          },
+        }),
+      );
+    });
+
+    it('sends no decision when the body had none', async () => {
+      const { service, files } = serviceWith({ save: saved });
+      await service.save(OWNER, INPUT);
+      expect((files.saveDefinition.mock.calls as unknown[][])[0]?.[0]).not.toHaveProperty(
+        'destructive',
+      );
+    });
+
+    it('logs the action and targets of a confirmed save, and not of a plain one', async () => {
+      const confirmed = serviceWith({ save: saved });
+      await confirmed.service.save(OWNER, CONFIRMED);
+      expect(confirmed.info).toHaveBeenCalledWith(
+        expect.stringContaining('destructive=apply targets=page.old,page_gone'),
+        expect.any(String),
+      );
+      const plain = serviceWith({ save: saved });
+      await plain.service.save(OWNER, INPUT);
+      expect((plain.info.mock.calls as string[][])[0]?.[0]).not.toContain('destructive=');
     });
   });
 

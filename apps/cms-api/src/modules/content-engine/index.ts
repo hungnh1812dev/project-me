@@ -32,6 +32,7 @@ export {
   SLUG_MAX_LENGTH,
   SLUG_PATTERN,
   type DestructiveChangeKind,
+  type DestructiveSaveAction,
 } from './domain/ContentEngine.constants';
 export { ContentEngineModule } from './ContentEngine.module';
 export { ContentRegistry } from './application/ContentRegistry.service';
