@@ -1,9 +1,16 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ContentEngineError } from '../domain/ContentDocument.entity';
-import { loadDefinitions, schemaFilePath } from './MigrationFiles.adapter';
+import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
+import { buildSnapshot } from '../domain/SqlGenerator.rules';
+import {
+  loadDefinitions,
+  readSnapshot,
+  schemaFilePath,
+  writeMigration,
+} from './MigrationFiles.adapter';
 
 function definitionOf(slug: string): string {
   return JSON.stringify({
@@ -72,5 +79,66 @@ describe('loadDefinitions', () => {
   it('names <slug>/schema.json in validator errors', async () => {
     await writeSchema('alpha', JSON.stringify({ slug: 'alpha' }));
     await expect(loadDefinitions(schemasDir)).rejects.toThrow(/alpha\/schema\.json/);
+  });
+});
+
+describe('snapshot kept entries', () => {
+  const POST = JSON.parse(definitionOf('post')) as ContentTypeDefinition;
+  let migrationsDir: string;
+
+  async function writeSnapshot(extra: object): Promise<void> {
+    const snapshot = { ...buildSnapshot([POST]), ...extra };
+    await writeFile(join(migrationsDir, 'snapshot.json'), JSON.stringify(snapshot));
+  }
+
+  beforeEach(async () => {
+    migrationsDir = await mkdtemp(join(tmpdir(), 'abyss-migrations-'));
+  });
+
+  afterEach(() => rm(migrationsDir, { recursive: true, force: true }));
+
+  it('reads none when the key is absent', async () => {
+    await writeSnapshot({});
+    expect(await readSnapshot(migrationsDir)).not.toHaveProperty('kept');
+  });
+
+  it('reads column and table entries, sorted by target', async () => {
+    await writeSnapshot({
+      kept: [{ target: 'post__tags', parent: 'post' }, { target: 'post.legacy' }],
+    });
+    expect((await readSnapshot(migrationsDir)).kept).toEqual([
+      { target: 'post.legacy' },
+      { target: 'post__tags', parent: 'post' },
+    ]);
+  });
+
+  it.each([
+    ['a repeated target', [{ target: 'post.a' }, { target: 'post.a' }]],
+    ['a column of a kept table', [{ target: 'post__tags' }, { target: 'post__tags.label' }]],
+    ['a parent on a column', [{ target: 'post.a', parent: 'post' }]],
+    ['a table that is its own parent', [{ target: 'post__tags', parent: 'post__tags' }]],
+    ['a quoted name', [{ target: 'post."a"' }]],
+    ['a schema prefix', [{ target: 'content.post.a' }]],
+    ['an extra key', [{ target: 'post.a', note: 'x' }]],
+    ['a dotted parent', [{ target: 'post__tags', parent: 'content.post' }]],
+  ])('refuses %s', async (_label, kept) => {
+    await writeSnapshot({ kept });
+    await expect(readSnapshot(migrationsDir)).rejects.toThrow('snapshot.json: invalid format');
+  });
+
+  it('writes kept sorted by target, and no key when nothing is kept', async () => {
+    const base = buildSnapshot([POST]);
+    await writeMigration(migrationsDir, '0001_a.sql', '-- a', {
+      ...base,
+      kept: [{ target: 'post.b' }, { target: 'post.a' }],
+    });
+    const written = JSON.parse(await readFile(join(migrationsDir, 'snapshot.json'), 'utf8')) as {
+      kept: unknown;
+    };
+    expect(written.kept).toEqual([{ target: 'post.a' }, { target: 'post.b' }]);
+
+    await writeMigration(migrationsDir, '0002_b.sql', '-- b', { ...base, kept: [] });
+    const empty = await readFile(join(migrationsDir, 'snapshot.json'), 'utf8');
+    expect(empty).toBe(`${JSON.stringify(base, null, 2)}\n`);
   });
 });

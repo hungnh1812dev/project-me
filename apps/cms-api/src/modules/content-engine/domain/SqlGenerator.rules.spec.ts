@@ -114,6 +114,17 @@ describe('sql-generator', () => {
     });
   });
 
+  describe('a snapshot that keeps nothing', () => {
+    it('plans no kept drop and leaves no kept key', () => {
+      const plan = diff([post([TITLE])], [post([TITLE, TAGS])]);
+      expect(plan.keptDropStatements).toEqual([]);
+      expect(plan.nextSnapshot).not.toHaveProperty('kept');
+      expect(renderMigrationSql(plan)).toBe(
+        renderMigrationSql({ ...plan, keptDropStatements: [] }),
+      );
+    });
+  });
+
   describe('renderMigrationSql with a data step', () => {
     const plan = diff(
       [post([TITLE, { name: 'body', type: 'string' }])],
@@ -177,7 +188,7 @@ describe('sql-generator', () => {
       'ALTER TABLE "content"."post" DROP COLUMN "body";',
     ]);
     expect(plan.destructiveChanges).toEqual([
-      { target: 'post.body', description: 'Drop column post.body' },
+      { target: 'post.body', description: 'Drop column post.body', kind: 'drop-column' },
     ]);
   });
 
@@ -193,6 +204,7 @@ describe('sql-generator', () => {
       {
         target: 'post.rank',
         description: 'Change type of post.rank from text to integer',
+        kind: 'change-type',
       },
     ]);
   });
@@ -235,6 +247,7 @@ describe('sql-generator', () => {
       'post__tags__links',
       'post__tags',
     ]);
+    expect(plan.destructiveChanges.map(({ kind }) => kind)).toEqual(['drop-table', 'drop-table']);
   });
 
   it('drops every table of a removed content type', () => {
@@ -443,6 +456,7 @@ describe('sql-generator', () => {
       expect(plan.destructiveChanges).toContainEqual({
         target: 'post__tags',
         description: 'Drop table post__tags',
+        kind: 'drop-table',
       });
     });
 

@@ -145,6 +145,27 @@ export const META_TABLES = {
 export const SNAPSHOT_FORMAT_VERSION = 1;
 export const HASH_ALGORITHM = 'sha256';
 
+/** What a destructive change does to data (SB-18 step 4); `drop-kept` removes a column or table CM-16 kept. */
+export const DESTRUCTIVE_CHANGE_KINDS = {
+  DROP_COLUMN: 'drop-column',
+  DROP_TABLE: 'drop-table',
+  CHANGE_TYPE: 'change-type',
+  DROP_KEPT: 'drop-kept',
+} as const;
+export type DestructiveChangeKind =
+  (typeof DESTRUCTIVE_CHANGE_KINDS)[keyof typeof DESTRUCTIVE_CHANGE_KINDS];
+
+/** How the owner resolves a destructive save: drop the data (`apply`) or keep it in the database (`schema-only`). */
+export const DESTRUCTIVE_SAVE_ACTIONS = {
+  APPLY: 'apply',
+  SCHEMA_ONLY: 'schema-only',
+} as const;
+export type DestructiveSaveAction =
+  (typeof DESTRUCTIVE_SAVE_ACTIONS)[keyof typeof DESTRUCTIVE_SAVE_ACTIONS];
+
+/** `<table>.<column>` or `<table>`: the target of a destructive change, a data step declaration and a kept entry. */
+export const CHANGE_TARGET_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$/;
+
 /**
  * Which row of a document an operation targets (SPEC D11). The root tables
  * have no status column: a draft row has `published_at IS NULL`, the

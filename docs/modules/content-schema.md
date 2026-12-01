@@ -424,10 +424,36 @@ pnpm build && pnpm content:migrate        # apply pending migrations (needs the 
 | Removed field                           | `DROP COLUMN`                                  | yes          |
 | Removed component / content type        | `DROP TABLE` (children first)                  | yes          |
 | Renamed field                           | drop + add; data kept only through a data step | yes          |
+| Kept column or table reused or orphaned | `DROP COLUMN` / `DROP TABLE` (see below)       | yes          |
 
-Statement order in a migration: renames, creates and added columns; the data
-step; then the destructive statements (type changes, dropped columns, dropped
-tables children first).
+Statement order in a migration: drops of kept targets (below); renames,
+creates and added columns; the data step; then the destructive statements (type
+changes, dropped columns, dropped tables children first).
+
+Each destructive change has a `kind`: `drop-column`, `change-type`, `drop-table`
+or `drop-kept`. Its `target` is `<table>.<column>` or `<table>`.
+
+**`kept` in `snapshot.json`** (CM-16): the schema save's "Delete from schema
+only" removes a column or table from the definition and leaves it in the
+database; the snapshot lists it as `{ "target": "<table>.<column>" }` or
+`{ "target": "<table>", "parent": "<table>" }` (`parent` is the table its
+`parent_id` points to; none on a root table). The key is optional and read as
+none when absent; it is written only when not empty, sorted by `target`. Each
+entry is strict (the target pattern above, no repeats, no `parent` on a column,
+no column of a kept table); anything else fails the read with `snapshot.json:
+invalid format`. `content:generate` never adds an entry; it only carries them
+(a renamed table renames its kept columns and the `parent` of its kept tables).
+
+A later change that touches a kept target gives a `drop-kept` change, refused
+like any destructive change (data step `-- discards <target>: ...` or
+`--allow-destructive`), and its entry leaves `kept`:
+
+| Later change                                               | Statement (rendered before the additive ones)                        |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| A created table, or a table renamed to, takes a kept name  | `DROP TABLE` of the kept table, kept tables below it first           |
+| An added column takes a kept `<table>.<column>`            | `DROP COLUMN` of the kept column                                     |
+| A table with kept columns is dropped                       | none: the table's `DROP TABLE` takes the columns                     |
+| A table with kept tables below it (by `parent`) is dropped | `DROP TABLE` of each kept table, children first, before the parent's |
 
 `--data-step <file>` is a SQL file the developer writes: top comment lines
 `-- carries <target>` (data moved elsewhere in this migration) or

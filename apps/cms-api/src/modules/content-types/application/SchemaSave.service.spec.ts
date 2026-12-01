@@ -100,7 +100,7 @@ describe('SchemaSaveService', () => {
       save: () =>
         Promise.resolve({
           status: 'destructive',
-          changes: [{ target: 'x', description: 'drops x' }],
+          changes: [{ target: 'x', description: 'drops x', kind: 'drop-table' }],
         }),
     });
     expect((await refusalOf(service.save(OWNER, INPUT))).details).toEqual({

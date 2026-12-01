@@ -77,8 +77,12 @@ describe('data-step', () => {
 
   describe('undeclaredDestructiveChanges', () => {
     const destructiveChanges: DestructiveChange[] = [
-      { target: 'header.name', description: 'Drop column header.name' },
-      { target: 'header.nav_label', description: 'Drop column header.nav_label' },
+      { target: 'header.name', description: 'Drop column header.name', kind: 'drop-column' },
+      {
+        target: 'header.nav_label',
+        description: 'Drop column header.nav_label',
+        kind: 'drop-column',
+      },
     ];
 
     it('lists only the changes the data step does not declare', () => {

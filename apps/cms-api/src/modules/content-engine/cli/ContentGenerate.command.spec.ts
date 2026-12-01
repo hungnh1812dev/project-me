@@ -169,3 +169,80 @@ describe('content:generate --data-step', () => {
     );
   });
 });
+
+describe('content:generate with a kept column in the snapshot', () => {
+  let root: string;
+  let options: GenerateOptions;
+  const POST = {
+    slug: 'post',
+    displayName: 'Post',
+    kind: 'collection',
+    draftAndPublish: false,
+    fields: [{ name: 'title', type: 'string' }],
+  };
+  const POST_WITH_LEGACY = {
+    ...POST,
+    fields: [...POST.fields, { name: 'legacy', type: 'string' }],
+  };
+
+  async function writeDefinition(definition: object): Promise<void> {
+    await mkdir(join(options.schemasDir, 'post'), { recursive: true });
+    await writeFile(schemaFilePath(options.schemasDir, 'post'), JSON.stringify(definition));
+  }
+
+  async function keepLegacyColumn(): Promise<void> {
+    const file = join(options.migrationsDir, 'snapshot.json');
+    const snapshot = JSON.parse(await readFile(file, 'utf8')) as object;
+    await writeFile(file, JSON.stringify({ ...snapshot, kept: [{ target: 'post.legacy' }] }));
+  }
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'abyss-kept-'));
+    const schemasDir = join(root, 'schemas');
+    await mkdir(schemasDir);
+    options = {
+      schemasDir,
+      migrationsDir: join(root, 'migrations'),
+      label: 'test',
+      allowDestructive: false,
+      dryRun: false,
+    };
+    await writeDefinition(POST);
+    await generateContentMigration(options);
+    await keepLegacyColumn();
+    await writeDefinition(POST_WITH_LEGACY);
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('refuses a drop-kept change without --allow-destructive or a declaration', async () => {
+    const failure = generateContentMigration(options);
+    await expect(failure).rejects.toBeInstanceOf(DestructiveChangeError);
+    await expect(failure).rejects.toThrow(/Drop kept column post\.legacy/);
+    expect(await readdir(options.migrationsDir)).toHaveLength(2);
+  });
+
+  it('writes it with --allow-destructive: the kept drop first, no kept entry left', async () => {
+    const result = await generateContentMigration({ ...options, allowDestructive: true });
+    const sql = result.status === 'written' ? result.sql : '';
+    expect(sql.indexOf('DROP COLUMN "legacy"')).toBeGreaterThan(-1);
+    expect(sql.indexOf('DROP COLUMN "legacy"')).toBeLessThan(sql.indexOf('ADD COLUMN "legacy"'));
+    const snapshot = JSON.parse(
+      await readFile(join(options.migrationsDir, 'snapshot.json'), 'utf8'),
+    ) as object;
+    expect(snapshot).not.toHaveProperty('kept');
+  });
+
+  it('writes it when a data step discards the target, and never writes a kept entry', async () => {
+    const dataStepFile = join(root, 'step.sql');
+    await writeFile(dataStepFile, '-- discards post.legacy: owner 1, 2026-12-01\nSELECT 1;');
+    const result = await generateContentMigration({ ...options, dataStepFile });
+    expect(result).toMatchObject({ status: 'written' });
+    const snapshot = JSON.parse(
+      await readFile(join(options.migrationsDir, 'snapshot.json'), 'utf8'),
+    ) as object;
+    expect(snapshot).not.toHaveProperty('kept');
+  });
+});
