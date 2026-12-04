@@ -19,7 +19,7 @@ describeContentQueryContract({
   query: CV_COMMON_TEXT_QUERY,
   mockKey: 'cv-common-text',
   mockView: MOCK_VIEW,
-  ignoredMockPaths: ['cvCommonText.text.', 'cvCommonText.noCvText'],
+  ignoredMockPaths: ['cvCommonText.text.'],
 });
 
 describe('the PageCvB mock', () => {
@@ -42,7 +42,7 @@ describe('the PageCvB mock', () => {
 
   it('shows the avatar and has a featured project, skill groups, two roles at one company and projects', () => {
     expect(cv.featuredProject.name).toBeTruthy();
-    // expect(new Set(cv.skills.map((skill) => skill.name))).size).toBeGreaterThan(1);
+    expect(cv.skills.length).toBeGreaterThan(1);
     expect(cv.experiences).toHaveLength(1);
     expect(cv.experiences[0]?.roles).toHaveLength(2);
     expect(cv.experiences[0]?.roles.every((role) => role.projects.length > 0)).toBe(true);
@@ -76,43 +76,47 @@ describe('the role project live link', () => {
 });
 
 describe('skillGroupsOf', () => {
-  it('groups in first-seen order, keeps the null group and flags groups that state an experience', () => {
+  it('keeps stored order, the null group, trims names and flags groups that state an experience', () => {
     expect(
-      // skillGroupsOf([
-      //   { name: 'Soft', skillGroup: 'B', experience: null },
-      //   { name: 'CSS', skillGroup: 'A', experience: '5 years' },
-      //   { name: 'Solo', skillGroup: null, experience: null },
-      //   { name: 'Git', skillGroup: 'B', experience: ' ' },
-      //   { name: ' ', skillGroup: 'A', experience: null },
-      // ]),
       skillGroupsOf([
         {
-          name: 'A',
-          items: [
-            { name: 'CSS', experience: '5 years' },
-            { name: ' ', experience: null },
-          ],
-        },
-        {
-          name: 'B',
+          name: ' B ',
           items: [
             { name: 'Soft', experience: null },
-            { name: 'Git', experience: ' ' },
+            { name: 'Git', experience: 0 },
           ],
         },
+        { name: 'A', items: [{ name: 'CSS', experience: 5 }] },
+        { name: ' ', items: [{ name: 'Solo', experience: null }] },
       ]),
     ).toEqual([
       {
         group: 'B',
         skills: [
           { name: 'Soft', experience: null },
-          { name: 'Git', experience: null },
+          { name: 'Git', experience: 0 },
         ],
-        hasExperience: false,
+        hasExperience: true,
       },
-      { group: 'A', skills: [{ name: 'CSS', experience: '5 years' }], hasExperience: true },
+      { group: 'A', skills: [{ name: 'CSS', experience: 5 }], hasExperience: true },
       { group: null, skills: [{ name: 'Solo', experience: null }], hasExperience: false },
     ]);
+  });
+
+  it('leaves out a skill with a blank name and a group left with no skill', () => {
+    expect(
+      skillGroupsOf([
+        {
+          name: 'A',
+          items: [
+            { name: ' ', experience: 3 },
+            { name: null, experience: null },
+          ],
+        },
+        { name: 'B', items: null },
+        { name: 'C', items: [{ name: 'Go', experience: null }] },
+      ]),
+    ).toEqual([{ group: 'C', skills: [{ name: 'Go', experience: null }], hasExperience: false }]);
   });
 
   it('returns no group for an empty or null list', () => {

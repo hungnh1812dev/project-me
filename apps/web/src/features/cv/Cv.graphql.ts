@@ -34,6 +34,7 @@ export const PROFILE_FIELD = `profile {
 
 const CV_COMMON_TEXT_FIELD = `cvCommonText {
     text
+    noCvText
   }`;
 
 /** The labels shared by every CV. */

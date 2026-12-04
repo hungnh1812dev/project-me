@@ -80,7 +80,7 @@ describe('SkillsSection', () => {
     {
       name: 'Core skills',
       items: [
-        { name: 'CSS', experience: '5 years' },
+        { name: 'CSS', experience: 5 },
         { name: 'React', experience: null },
       ],
     },

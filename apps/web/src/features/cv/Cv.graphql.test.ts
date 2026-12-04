@@ -8,9 +8,8 @@ describeContentQueryContract({
   query: CV_COMMON_TEXT_QUERY,
   mockKey: 'cv-common-text',
   mockView: MOCK_VIEW,
-  // `text` is one JSON field: its label keys are not selected one by one. `noCvText` is ignored
-  // because the committed query does not select it yet (see the CBU-2 record).
-  ignoredMockPaths: ['cvCommonText.text.', 'cvCommonText.noCvText'],
+  // `text` is one JSON field: its label keys are not selected one by one.
+  ignoredMockPaths: ['cvCommonText.text.'],
 });
 
 describe('the CV labels in the mock', () => {
