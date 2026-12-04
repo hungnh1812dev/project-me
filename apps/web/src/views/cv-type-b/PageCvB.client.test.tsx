@@ -55,16 +55,17 @@ afterEach(() => {
 });
 
 describe('PageCvBClient', () => {
-  it('shows work experience, education and languages after the skills, with the sheet print padding', async () => {
+  it('shows the sections in the order of PS-9, with the sheet print padding', async () => {
     answerWith(DATA);
     const { container } = renderPage();
     const headings = (await screen.findAllByRole('heading', { level: 2 })).map(
       (heading) => heading.textContent,
     );
-    expect(headings.slice(-4)).toEqual([
+    expect(headings.slice(-5)).toEqual([
+      TEXT.educations,
       TEXT.skills,
       TEXT.experiences,
-      TEXT.educations,
+      TEXT.featuredProject,
       TEXT.languages,
     ]);
     expect(container.querySelector('header')?.parentElement).toHaveClass(
@@ -95,7 +96,7 @@ describe('PageCvBClient', () => {
     expect(get).toHaveBeenCalledWith(BFF_ENDPOINTS.CV_B(DOCUMENT_ID));
   });
 
-  it('sets the document title to name - headline once the CV-B has loaded', async () => {
+  it('sets the document title to name - position once the CV-B has loaded', async () => {
     answerWith(DATA);
     renderPage();
     await screen.findByRole('button', { name: TEXT.print ?? '' });
@@ -137,7 +138,7 @@ describe('PageCvBClient', () => {
   describe('toolbar', () => {
     const sheetOf = (container: HTMLElement) => container.querySelector('header')?.parentElement;
 
-    it('starts from showAvatar, a light header and colour', async () => {
+    it('starts with the photo on, a dark header and colour', async () => {
       answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB } });
       const { container } = renderPage();
       expect(await screen.findByRole('img', { name: 'Mai Server' })).toBeInTheDocument();
@@ -147,19 +148,10 @@ describe('PageCvBClient', () => {
       );
       expect(screen.getByRole('button', { name: TEXT.headerStyle ?? '' })).toHaveAttribute(
         'aria-pressed',
-        'false',
+        'true',
       );
+      expect(container.querySelector('header')).toHaveClass('bg-cv-b-header-dark');
       expect(sheetOf(container)).not.toHaveClass('grayscale');
-    });
-
-    it('starts without the photo when showAvatar is off', async () => {
-      answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB } });
-      renderPage();
-      expect(await screen.findByRole('button', { name: TEXT.showAvatar ?? '' })).toHaveAttribute(
-        'aria-pressed',
-        'false',
-      );
-      expect(screen.queryByRole('img')).not.toBeInTheDocument();
     });
 
     it('changes the photo, the header and the sheet filter and writes nothing to storage', async () => {
@@ -169,7 +161,7 @@ describe('PageCvBClient', () => {
       await userEvent.click(await screen.findByRole('button', { name: TEXT.showAvatar ?? '' }));
       expect(screen.queryByRole('img')).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: TEXT.headerStyle ?? '' }));
-      expect(container.querySelector('header')).toHaveClass('bg-cv-b-header-dark');
+      expect(container.querySelector('header')).not.toHaveClass('bg-cv-b-header-dark');
       await userEvent.click(screen.getByRole('button', { name: TEXT.printColor ?? '' }));
       expect(sheetOf(container)).toHaveClass('grayscale', 'print:filter-none');
       expect(container.querySelector('.print\\:hidden')).not.toHaveClass('grayscale');

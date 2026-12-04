@@ -35,7 +35,7 @@ export interface PageCvBClientProps {
 
 const { CV_B: cvBEndpointOf } = BFF_ENDPOINTS;
 
-const titleOf = ({ pageCvB: { name, headline } }: PageCvBData) =>
+const titleOf = ({ pageCvB: { name, position: headline } }: PageCvBData) =>
   [name, headline].filter(hasText).join(' - ');
 
 /** The toolbar and the sheet; a separate component so the view options start from the loaded CV. */
@@ -49,8 +49,8 @@ function CvBDocument({
   text: CvCommonText | null;
 }) {
   const [options, setOptions] = useState<ViewOptions>({
-    isPhotoShown: cv.showAvatar === true,
-    headerStyle: 'light',
+    isPhotoShown: true,
+    headerStyle: 'dark',
     isBlackAndWhite: false,
   });
   return (
@@ -67,10 +67,10 @@ function CvBDocument({
         />
         <div className="px-5 pb-8 sm:px-8 print:px-0 print:pb-0">
           <SummarySection cv={cv} text={text} />
-          <FeaturedProjectSection cv={cv} text={text} />
+          <EducationsSection cv={cv} text={text} />
           <SkillsSection cv={cv} text={text} />
           <WorkExperienceSection cv={cv} text={text} />
-          <EducationsSection cv={cv} text={text} />
+          <FeaturedProjectSection cv={cv} text={text} />
           <LanguagesSection cv={cv} text={text} />
         </div>
       </div>

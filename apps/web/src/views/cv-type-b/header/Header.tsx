@@ -124,9 +124,9 @@ export function Header({
               {profile?.name}
             </h1>
           ) : null}
-          {hasText(cv.headline) ? (
+          {hasText(cv.position) ? (
             <p className={`${style.headline} mt-1 text-sm font-semibold uppercase`}>
-              {cv.headline}
+              {cv.position}
             </p>
           ) : null}
         </div>

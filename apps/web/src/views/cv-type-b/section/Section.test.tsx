@@ -100,6 +100,29 @@ describe('SkillsSection', () => {
     expect(pills.map((pill) => pill.textContent)).toEqual(['CSS (5 years)', 'React', 'Mentoring']);
   });
 
+  it('writes the number alone when the years label is blank, and the name alone for 0', () => {
+    render(
+      <SkillsSection
+        cv={cvOf({
+          skills: [
+            {
+              name: 'Core',
+              items: [
+                { name: 'CSS', experience: 5 },
+                { name: 'Git', experience: 0 },
+              ],
+            },
+          ],
+        })}
+        text={{ ...TEXT, years: ' ' }}
+      />,
+    );
+    expect(screen.getAllByRole('listitem').map((pill) => pill.textContent)).toEqual([
+      'CSS (5)',
+      'Git',
+    ]);
+  });
+
   it('shows a dot before each name only in a group where no skill has an experience', () => {
     const { container } = render(<SkillsSection cv={cvOf({ skills })} text={TEXT} />);
     const lists = container.querySelectorAll('ul');
@@ -112,7 +135,7 @@ describe('SkillsSection', () => {
   it('writes no h3 for the skills without a group', () => {
     render(
       <SkillsSection
-        cv={cvOf({ skills: [{ name: 'Solo', items: [{ name: 'Solo', experience: null }] }] })}
+        cv={cvOf({ skills: [{ name: null, items: [{ name: 'Solo', experience: null }] }] })}
         text={TEXT}
       />,
     );

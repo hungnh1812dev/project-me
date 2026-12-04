@@ -21,7 +21,7 @@ export interface ViewOptions {
 
 interface ToolbarSwitch {
   option: keyof ViewOptions;
-  label: 'photo' | 'darkHeader' | 'blackAndWhite';
+  label: 'showAvatar' | 'headerStyle' | 'printColor';
   icon: CvBIconName;
   isPressed: (options: ViewOptions) => boolean;
   toggle: (options: ViewOptions) => ViewOptions;
@@ -31,14 +31,14 @@ interface ToolbarSwitch {
 export const TOOLBAR_SWITCHES: readonly ToolbarSwitch[] = [
   {
     option: 'isPhotoShown',
-    label: 'photo',
+    label: 'showAvatar',
     icon: 'photo',
     isPressed: (options) => options.isPhotoShown,
     toggle: (options) => ({ ...options, isPhotoShown: !options.isPhotoShown }),
   },
   {
     option: 'headerStyle',
-    label: 'darkHeader',
+    label: 'headerStyle',
     icon: 'darkHeader',
     isPressed: (options) => options.headerStyle === 'dark',
     toggle: (options) => ({
@@ -48,7 +48,7 @@ export const TOOLBAR_SWITCHES: readonly ToolbarSwitch[] = [
   },
   {
     option: 'isBlackAndWhite',
-    label: 'blackAndWhite',
+    label: 'printColor',
     icon: 'blackAndWhite',
     isPressed: (options) => options.isBlackAndWhite,
     toggle: (options) => ({ ...options, isBlackAndWhite: !options.isBlackAndWhite }),

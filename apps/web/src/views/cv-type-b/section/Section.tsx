@@ -190,10 +190,12 @@ export function SkillsSection({ cv, text }: SectionProps) {
                     />
                   )}
                   {name}
-                  {experience === null ? null : (
+                  {experience === null || experience === 0 ? null : (
                     <>
                       {' '}
-                      <span className="font-cv-b-mono text-cv-b-muted">({experience})</span>
+                      <span className="font-cv-b-mono text-cv-b-muted">
+                        ({hasText(text?.years) ? `${experience} ${text.years}` : experience})
+                      </span>
                     </>
                   )}
                 </li>
