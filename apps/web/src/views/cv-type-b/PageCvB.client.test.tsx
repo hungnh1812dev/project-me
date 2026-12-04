@@ -16,10 +16,10 @@ import type { PageCvBData } from './PageCvB.graphql';
 const refresh = vi.fn<() => void>();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const DOCUMENT_ID = '3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34';
 const DATA: PageCvBData = {
-  pageCvB: { ...PAGE_CV_B_MOCK.pageCvB, name: 'Mai Server', headline: 'Platform engineer' },
+  pageCvB: { ...PAGE_CV_B_MOCK.pageCvB, name: 'Mai Server', position: 'Platform engineer' },
   profile: null,
 };
 const WITH_PHOTO: PageCvBData = {
@@ -83,7 +83,7 @@ describe('PageCvBClient', () => {
   it('keeps the print classes and drops the filter in print with black and white pressed', async () => {
     answerWith(DATA);
     const { container } = renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: TEXT.blackAndWhite ?? '' }));
+    await userEvent.click(await screen.findByRole('button', { name: TEXT.printColor ?? '' }));
     const sheet = container.querySelector('header')?.parentElement;
     expect(sheet).toHaveClass('grayscale', 'print:filter-none', '[print-color-adjust:exact]');
   });
@@ -138,14 +138,14 @@ describe('PageCvBClient', () => {
     const sheetOf = (container: HTMLElement) => container.querySelector('header')?.parentElement;
 
     it('starts from showAvatar, a light header and colour', async () => {
-      answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB, showAvatar: true } });
+      answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB } });
       const { container } = renderPage();
       expect(await screen.findByRole('img', { name: 'Mai Server' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: TEXT.photo ?? '' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: TEXT.showAvatar ?? '' })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
-      expect(screen.getByRole('button', { name: TEXT.darkHeader ?? '' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: TEXT.headerStyle ?? '' })).toHaveAttribute(
         'aria-pressed',
         'false',
       );
@@ -153,9 +153,9 @@ describe('PageCvBClient', () => {
     });
 
     it('starts without the photo when showAvatar is off', async () => {
-      answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB, showAvatar: false } });
+      answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB } });
       renderPage();
-      expect(await screen.findByRole('button', { name: TEXT.photo ?? '' })).toHaveAttribute(
+      expect(await screen.findByRole('button', { name: TEXT.showAvatar ?? '' })).toHaveAttribute(
         'aria-pressed',
         'false',
       );
@@ -164,13 +164,13 @@ describe('PageCvBClient', () => {
 
     it('changes the photo, the header and the sheet filter and writes nothing to storage', async () => {
       const setItem = vi.spyOn(Storage.prototype, 'setItem');
-      answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB, showAvatar: true } });
+      answerWith({ ...WITH_PHOTO, pageCvB: { ...WITH_PHOTO.pageCvB } });
       const { container } = renderPage();
-      await userEvent.click(await screen.findByRole('button', { name: TEXT.photo ?? '' }));
+      await userEvent.click(await screen.findByRole('button', { name: TEXT.showAvatar ?? '' }));
       expect(screen.queryByRole('img')).not.toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: TEXT.darkHeader ?? '' }));
+      await userEvent.click(screen.getByRole('button', { name: TEXT.headerStyle ?? '' }));
       expect(container.querySelector('header')).toHaveClass('bg-cv-b-header-dark');
-      await userEvent.click(screen.getByRole('button', { name: TEXT.blackAndWhite ?? '' }));
+      await userEvent.click(screen.getByRole('button', { name: TEXT.printColor ?? '' }));
       expect(sheetOf(container)).toHaveClass('grayscale', 'print:filter-none');
       expect(container.querySelector('.print\\:hidden')).not.toHaveClass('grayscale');
       expect(setItem).not.toHaveBeenCalled();
@@ -181,7 +181,7 @@ describe('PageCvBClient', () => {
       answerWith(DATA);
       renderPage();
       await screen.findByRole('button', { name: TEXT.print ?? '' });
-      expect(screen.queryByRole('button', { name: TEXT.photo ?? '' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: TEXT.showAvatar ?? '' })).not.toBeInTheDocument();
     });
   });
 

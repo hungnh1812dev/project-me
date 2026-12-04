@@ -6,7 +6,7 @@ import type { Profile } from '@/features/cv';
 
 import { Toolbar, TOOLBAR_SWITCHES, type ViewOptions } from './Toolbar';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const START: ViewOptions = { isPhotoShown: true, headerStyle: 'light', isBlackAndWhite: false };
 const PROFILE = {
   avatar: { url: 'https://res.cloudinary.com/x/a.jpg', alt: null },
@@ -27,7 +27,7 @@ const buttonNames = () => screen.getAllByRole('button').map((button) => button.t
 describe('CvBToolbar', () => {
   it('lists Photo, Dark header, Black and white, then Print last as the one primary', () => {
     renderBar();
-    expect(buttonNames()).toEqual([TEXT.photo, TEXT.darkHeader, TEXT.blackAndWhite, TEXT.print]);
+    expect(buttonNames()).toEqual([TEXT.showAvatar, TEXT.headerStyle, TEXT.printColor, TEXT.print]);
     const primary = screen
       .getAllByRole('button')
       .filter((button) => button.getAttribute('data-variant') === 'primary');
@@ -45,15 +45,15 @@ describe('CvBToolbar', () => {
 
   it('shows the pressed state of each switch with aria-pressed, never with words', () => {
     renderBar({ options: { isPhotoShown: true, headerStyle: 'dark', isBlackAndWhite: false } });
-    expect(screen.getByRole('button', { name: TEXT.photo ?? '' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: TEXT.showAvatar ?? '' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(screen.getByRole('button', { name: TEXT.darkHeader ?? '' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: TEXT.headerStyle ?? '' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(screen.getByRole('button', { name: TEXT.blackAndWhite ?? '' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: TEXT.printColor ?? '' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -61,11 +61,11 @@ describe('CvBToolbar', () => {
 
   it('reports the toggled options on a press', async () => {
     const { onChange } = renderBar();
-    await userEvent.click(screen.getByRole('button', { name: TEXT.photo ?? '' }));
+    await userEvent.click(screen.getByRole('button', { name: TEXT.showAvatar ?? '' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...START, isPhotoShown: false });
-    await userEvent.click(screen.getByRole('button', { name: TEXT.darkHeader ?? '' }));
+    await userEvent.click(screen.getByRole('button', { name: TEXT.headerStyle ?? '' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...START, headerStyle: 'dark' });
-    await userEvent.click(screen.getByRole('button', { name: TEXT.blackAndWhite ?? '' }));
+    await userEvent.click(screen.getByRole('button', { name: TEXT.printColor ?? '' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...START, isBlackAndWhite: true });
   });
 
@@ -83,7 +83,7 @@ describe('CvBToolbar', () => {
 
   it('leaves the Photo switch out without a safe profile photo', () => {
     const { rerender, onChange } = renderBar({ profile: null });
-    expect(buttonNames()).toEqual([TEXT.darkHeader, TEXT.blackAndWhite, TEXT.print]);
+    expect(buttonNames()).toEqual([TEXT.headerStyle, TEXT.printColor, TEXT.print]);
     rerender(
       <Toolbar
         text={TEXT}
@@ -92,17 +92,17 @@ describe('CvBToolbar', () => {
         onChange={onChange}
       />,
     );
-    expect(screen.queryByRole('button', { name: TEXT.photo ?? '' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: TEXT.showAvatar ?? '' })).not.toBeInTheDocument();
   });
 
   it('leaves out each control whose label is blank', () => {
-    renderBar({ text: { ...TEXT, darkHeader: '  ', print: null } });
-    expect(buttonNames()).toEqual([TEXT.photo, TEXT.blackAndWhite]);
+    renderBar({ text: { ...TEXT, headerStyle: '  ', print: null } });
+    expect(buttonNames()).toEqual([TEXT.showAvatar, TEXT.printColor]);
   });
 
   it('renders no bar when no control remains', () => {
     const { container } = renderBar({
-      text: { ...TEXT, photo: null, darkHeader: null, blackAndWhite: null, print: null },
+      text: { ...TEXT, showAvatar: null, headerStyle: null, printColor: null, print: null },
     });
     expect(container).toBeEmptyDOMElement();
   });

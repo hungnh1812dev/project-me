@@ -10,8 +10,7 @@ import { Header } from './Header';
 const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
   ...PAGE_CV_B_MOCK.pageCvB,
   name: 'Alex Morgan',
-  headline: 'Senior Frontend Developer',
-  showAvatar: true,
+  position: 'Senior Frontend Developer',
   ...overrides,
 });
 const profileOf = (overrides: Partial<Profile> = {}): Profile => ({

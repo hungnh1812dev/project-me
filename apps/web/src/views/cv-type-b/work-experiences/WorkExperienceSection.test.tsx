@@ -6,7 +6,7 @@ import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import type { PageCvB, PageCvBProject, PageCvBRole } from '../PageCvB.graphql';
 import { WorkExperienceSection } from './WorkExperienceSection';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
   ...PAGE_CV_B_MOCK.pageCvB,
   _maskedFields: [],

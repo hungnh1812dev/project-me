@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(isOwnerViewingCv).mockResolvedValue(true);
   vi.mocked(loadCvPageText).mockResolvedValue({
-    text: PAGE_CV_MOCK.cvCommonText,
+    text: PAGE_CV_MOCK.cvCommonText.text,
     notFoundText: null,
   });
 });

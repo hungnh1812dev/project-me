@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/views/cv-b/PageCvB', () => ({
+vi.mock('@/views/cv-type-b/PageCvB', () => ({
   default: function PageCvBStub() {
     return null;
   },

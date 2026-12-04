@@ -15,7 +15,7 @@ import {
   TechTags,
 } from './Section';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
   ...PAGE_CV_B_MOCK.pageCvB,
   _maskedFields: [],
@@ -77,9 +77,17 @@ describe('SummarySection', () => {
 
 describe('SkillsSection', () => {
   const skills = [
-    { name: 'CSS', skillGroup: 'Core skills', experience: '5 years' },
-    { name: 'React', skillGroup: 'Core skills', experience: null },
-    { name: 'Mentoring', skillGroup: 'Soft skills', experience: null },
+    {
+      name: 'Core skills',
+      items: [
+        { name: 'CSS', experience: '5 years' },
+        { name: 'React', experience: null },
+      ],
+    },
+    {
+      name: 'Soft skills',
+      items: [{ name: 'Mentoring', experience: null }],
+    },
   ];
 
   it('writes an h3 per group and one pill per skill, the experience in brackets after the name', () => {
@@ -104,7 +112,7 @@ describe('SkillsSection', () => {
   it('writes no h3 for the skills without a group', () => {
     render(
       <SkillsSection
-        cv={cvOf({ skills: [{ name: 'Solo', skillGroup: null, experience: null }] })}
+        cv={cvOf({ skills: [{ name: 'Solo', items: [{ name: 'Solo', experience: null }] }] })}
         text={TEXT}
       />,
     );

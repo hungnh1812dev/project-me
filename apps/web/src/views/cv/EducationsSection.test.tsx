@@ -5,7 +5,7 @@ import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { EducationsSection } from './EducationsSection';
 import type { PageCvA } from './PageCv.graphql';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 
 function cvOf(educations: PageCvA['educations']): PageCvA {
   return {

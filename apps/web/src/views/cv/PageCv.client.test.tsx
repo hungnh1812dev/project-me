@@ -16,7 +16,7 @@ import type { PageCvA, PageCvData } from './PageCv.graphql';
 const refresh = vi.fn<() => void>();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const DOCUMENT_ID = '3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34';
 
 const cvOf = (name: string | null, overrides: Partial<PageCvA> = {}): PageCvA => ({

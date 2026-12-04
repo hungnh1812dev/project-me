@@ -6,7 +6,7 @@ import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import type { PageCvB } from '../PageCvB.graphql';
 import { FeaturedProjectSection } from './FeaturedProjectSection';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const cvOf = (overrides: Partial<PageCvB['featuredProject'] & object> | null): PageCvB => ({
   ...PAGE_CV_B_MOCK.pageCvB,
   featuredProject:
