@@ -666,7 +666,7 @@
     "deleteDialog": {
       "title": "Delete SAMPLE?",
       "description": "The file leaves the library and can no longer be attached. This cannot be undone.",
-      "submit": "Delete SAMPLE",
+      "submit": "Delete",
       "cancel": "Cancel",
       "deleted": "SAMPLE deleted."
     },

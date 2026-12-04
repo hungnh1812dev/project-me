@@ -85,7 +85,7 @@ export function DeleteMediaDialog({
                   remove.mutate(file);
                 }}
               >
-                {copy.submit(file.fileName)}
+                {copy.submit}
               </Button>
             </DialogFooter>
           </>

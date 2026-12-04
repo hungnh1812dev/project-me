@@ -36,7 +36,7 @@ export const MEDIA_COPY = {
     title: (name: string) => `Delete ${name}?`,
     description:
       'The file leaves the library and can no longer be attached. This cannot be undone.',
-    submit: (name: string) => `Delete ${name}`,
+    submit: 'Delete',
     cancel: 'Cancel',
     deleted: (name: string) => `${name} deleted.`,
   },
