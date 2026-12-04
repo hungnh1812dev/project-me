@@ -458,11 +458,10 @@ type PageCvB {
   createdBy: Int
   updatedBy: Int
   name: String
-  headline: String
-  showAvatar: Boolean
+  position: String
   summary: String
   featuredProject: PageCvB_FeaturedProject
-  skills: [PageCvB_Skill!]
+  skills: [PageCvB_SkillGroup!]
   experiences: [PageCvB_Experience!]
   educations: [PageCvB_Education!]
   languages: [PageCvB_Language!]
@@ -487,11 +486,16 @@ type PageCvB_FeaturedProject {
   repositoryLink: String
 }
 
-type PageCvB_Skill {
+type PageCvB_SkillGroup {
   componentUid: ID!
   name: String
-  skillGroup: String
-  experience: String
+  items: [PageCvB_SkillGroup_Skill!]
+}
+
+type PageCvB_SkillGroup_Skill {
+  componentUid: ID!
+  name: String
+  experience: Int
 }
 
 type PageCvB_Experience {
@@ -552,8 +556,7 @@ enum PageCvBSortField {
   createdBy
   updatedBy
   name
-  headline
-  showAvatar
+  position
   summary
 }
 
@@ -568,8 +571,7 @@ input PageCvBFilter {
   createdBy: IntFilter
   updatedBy: IntFilter
   name: TextFilter
-  headline: TextFilter
-  showAvatar: BooleanFilter
+  position: TextFilter
   summary: TextFilter
 }
 

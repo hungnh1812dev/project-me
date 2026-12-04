@@ -684,4 +684,131 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
       (await columns(ws, 'page_cv_b__experience__role__project')).map((c) => c.column_name),
     ).toContain('live_link');
   });
+
+  it('0027-0031 (page-cv-b position and grouped skills) apply on a database at 0026 and lose the old headline, avatar flag and experience only', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'abyss-content-'));
+    cleanup.push(root);
+    const migrationsDir = join(root, 'migrations');
+    await mkdir(migrationsDir);
+    const files = (await readdir(DEFAULT_CONTENT_PATHS.migrationsDir)).filter((file) =>
+      file.endsWith('.sql'),
+    );
+    const update = files.filter((name) => name >= '0027' && name < '0032');
+    expect(update).toHaveLength(5);
+    for (const file of files.filter((name) => name < '0027')) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+
+    const database = `t_${randomUUID().replace(/-/g, '')}`;
+    await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
+    const url = new URL(postgres.getConnectionUri());
+    url.pathname = `/${database}`;
+    const ws: Workspace = {
+      schemasDir: DEFAULT_CONTENT_PATHS.schemasDir,
+      migrationsDir,
+      databaseUrl: url.toString(),
+    };
+
+    await migrate(ws);
+    const parentId = (
+      await query<{ id: number }>(
+        ws.databaseUrl,
+        `INSERT INTO content.page_cv_b (document_id, name, headline, show_avatar)
+       VALUES ($1, 'Ada', 'Engineer', true) RETURNING id`,
+        [randomUUID()],
+      )
+    )[0]?.id;
+    for (const [index, skill] of ['TypeScript', 'SQL'].entries()) {
+      await query(
+        ws.databaseUrl,
+        `INSERT INTO content.page_cv_b__skill (component_uid, parent_id, order_index, name, skill_group, experience)
+         VALUES ($1, $2, $3, $4, 'Core Skills', '4')`,
+        [randomUUID(), parentId, index, skill],
+      );
+    }
+
+    for (const file of update) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+    const result = await migrate(ws);
+    expect(result.applied).toEqual(update);
+
+    const pageColumns = (await columns(ws, 'page_cv_b')).map((c) => c.column_name);
+    expect(pageColumns).toContain('position');
+    expect(pageColumns).not.toContain('headline');
+    expect(pageColumns).not.toContain('show_avatar');
+    expect(
+      await query(ws.databaseUrl, 'SELECT position FROM content.page_cv_b WHERE id = $1', [
+        parentId,
+      ]),
+    ).toEqual([{ position: null }]);
+
+    const tables = await contentTables(ws);
+    expect(tables).toContain('page_cv_b__skill_group');
+    expect(tables).toContain('page_cv_b__skill_group__skill');
+    expect(tables).not.toContain('page_cv_b__skill');
+    expect(
+      await query(
+        ws.databaseUrl,
+        'SELECT name, parent_id FROM content.page_cv_b__skill_group ORDER BY order_index',
+      ),
+    ).toEqual([
+      { name: 'TypeScript', parent_id: parentId },
+      { name: 'SQL', parent_id: parentId },
+    ]);
+    const groupColumns = (await columns(ws, 'page_cv_b__skill_group')).map((c) => c.column_name);
+    expect(groupColumns).not.toContain('skill_group');
+    expect(groupColumns).not.toContain('experience');
+
+    const constraints = await query<{ conname: string; confdeltype: string }>(
+      ws.databaseUrl,
+      `SELECT c.conname, c.confdeltype FROM pg_constraint c
+       JOIN pg_namespace n ON n.oid = c.connamespace
+       WHERE n.nspname = 'content' AND c.conrelid::regclass::text LIKE '%page_cv_b__skill_group%'`,
+    );
+    expect(constraints.map((c) => c.conname)).toEqual(
+      expect.arrayContaining([
+        'page_cv_b__skill_group_pk',
+        'page_cv_b__skill_group_parent_fk',
+        'page_cv_b__skill_group__skill_pk',
+        'page_cv_b__skill_group__skill_parent_fk',
+      ]),
+    );
+    expect(
+      constraints.find((c) => c.conname === 'page_cv_b__skill_group__skill_parent_fk')?.confdeltype,
+    ).toBe('c');
+    const indexes = await query<{ indexname: string }>(
+      ws.databaseUrl,
+      `SELECT indexname FROM pg_indexes WHERE schemaname = 'content' AND tablename LIKE 'page_cv_b__skill_group%'`,
+    );
+    expect(indexes.map((i) => i.indexname)).toContain('page_cv_b__skill_group_parent_idx');
+
+    const groupId = (
+      await query<{ id: number }>(
+        ws.databaseUrl,
+        'SELECT id FROM content.page_cv_b__skill_group ORDER BY order_index LIMIT 1',
+      )
+    )[0]?.id;
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.page_cv_b__skill_group__skill (component_uid, parent_id, name, experience)
+       VALUES ($1, $2, 'React', 4)`,
+      [randomUUID(), groupId],
+    );
+    await query(ws.databaseUrl, 'DELETE FROM content.page_cv_b WHERE id = $1', [parentId]);
+    expect(await query(ws.databaseUrl, 'SELECT id FROM content.page_cv_b__skill_group')).toEqual(
+      [],
+    );
+    expect(
+      await query(ws.databaseUrl, 'SELECT id FROM content.page_cv_b__skill_group__skill'),
+    ).toEqual([]);
+  });
 });

@@ -375,7 +375,7 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   other table changes. `ContentMigrations.integration.spec.ts` applies it on a
   database at 0021 and checks the `page-cv-a` and `cv-common-text` rows stay as
   they were.
-- Names (user decision 2026-11-28): the component is `featuredProject` (its table `page_cv_b__featured_project`) and the skill group field is `skillGroup` (`group` is a reserved SQL word).
+- Names (user decision 2026-11-28): the component is `featuredProject` (its table `page_cv_b__featured_project`). The skill-group field name `skillGroup` of that decision is replaced by `0027`-`0031` below (the `skillGroup` component).
 
 ### `0023_cv_b_labels_and_project_link.sql` (CV-B labels and role project link, PS-3, PS-13)
 
@@ -386,6 +386,24 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   No data step; no other table changes. `ContentMigrations.integration.spec.ts`
   applies it on a database at 0022 and checks the `cv-common-text` and
   `page-cv-b` rows stay as they were.
+
+### `0027`-`0031` (`page-cv-b` position and grouped skills, `header` nav title, PS-9, PS-3)
+
+- Generated from the owner's schema save of 2026-12-02 (destructive, accepted in
+  Q-CBU1): `page-cv-b` gets `position` (nullable text) and loses `headline` and
+  `show_avatar` (`0027`); the component `skill` becomes `skillGroup` (one group
+  per row, `name` with the options Core Skills, Soft Skills, Main Skills, Others)
+  with a nested repeatable `skill` (`name`, `experience` integer, in years).
+  `0031` renames `page_cv_b__skill` to `page_cv_b__skill_group` (primary key,
+  foreign key and index too), creates `page_cv_b__skill_group__skill` (parent
+  foreign key `ON DELETE CASCADE`) and drops the old `skill_group` and
+  `experience` columns. `0028`, `0029` (`page-cv-b`) and `0030` (`header`: nav
+  `titleField` is `title`) are definition metadata only: no DDL.
+- No data step: every stored CV-B headline, show-avatar value and experience is
+  lost, and the old group rows (named after single skills) stay for the owner to
+  delete in cms-admin. `ContentMigrations.integration.spec.ts` applies the five
+  files on a database at 0026 and checks the columns, the renamed table, the
+  constraints and the cascade.
 
 ## Migrations
 
