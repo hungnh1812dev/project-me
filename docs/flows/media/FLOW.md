@@ -1,6 +1,6 @@
 ---
 flow: media
-modules: apps/cms-api/src/modules/media, apps/cms-api/src/modules/security-audit, apps/cms-api/src/infrastructure/scheduling, apps/cms-admin/src/features/media, apps/cms-admin/src/features/auth, apps/cms-admin/src/views/media-library, packages/form-commons/src/components/forms
+modules: apps/cms-api/src/modules/media, apps/cms-api/src/modules/security-audit, apps/cms-api/src/infrastructure/scheduling, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/content-types, apps/cms-admin/src/features/media, apps/cms-admin/src/features/auth, apps/cms-admin/src/views/media-library, apps/cms-admin/src/features/content-types, apps/cms-admin/src/features/content, apps/cms-admin/src/views/schema-builder, packages/form-commons/src/components/forms
 ---
 
 # Media: flow
@@ -11,15 +11,16 @@ Part of the [project spec](../../../SPEC.md). Flow `media`: [SPEC.md](SPEC.md) Â
 
 - **Editor**: with media permissions.
 - **cms-api media**: receives, checks, re-encodes and stores files.
-- **Cloudinary**: stores the objects; keys are UUIDv7.
+- **Cloudinary**: stores the objects; the public id is the UUIDv7 key, the folder comes from `asset_folder`, the console name from `display_name` (MU-6 to MU-8).
 
 ## Steps
 
 1. The upload dialog sends `POST /media` (multipart) with a 4 min client timeout and a fresh access token (MU-2); the row shows the sent percentage, then an indeterminate bar while the server processes (MU-1).
 2. cms-api enforces the size limit per kind, detects the type from magic bytes, re-encodes images (strips EXIF), hashes the bytes and names the file `<stem>_<hash8>.<ext>` (MU-3).
-3. The object is stored under a UUIDv7 key, then the `file_library` row is created; if the row fails, the object is deleted.
+3. The object is stored under a UUIDv7 key (on Cloudinary with the stored name as display name, in `CLOUDINARY_FOLDER`, MU-6 to MU-8), then the `file_library` row is created; if the row fails, the object is deleted.
 4. Replace in place: `PUT /media/:id/file` keeps the id and stores the new name and hash.
 5. Delete: refused with `409 MEDIA_IN_USE` while a document references the file; otherwise a soft delete plus audit row; the purge job deletes the cloud object later.
+6. A `media` field with `allowedKinds` (MU-10): its picker lists and its upload accepts only those kinds; cms-api refuses a document write that points the field at a file of another kind.
 
 ```mermaid
 sequenceDiagram
@@ -72,13 +73,18 @@ sequenceDiagram
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/media` | Upload pipeline, replace, alt text, delete, purge job, storage adapters, media refs; `storedFileNameOf` (MU-3) | [media.md](../../modules/cms-api/media.md) |
+| `apps/cms-api/src/modules/media` | Upload pipeline, replace, alt text, delete, purge job, storage adapters (Cloudinary names and folder, MU-6 to MU-8), allowlist (audio, MU-9), media refs and their kind check (MU-10); `storedFileNameOf` (MU-3) | [media.md](../../modules/cms-api/media.md) |
 | `apps/cms-api/src/modules/security-audit` | Audit row for media delete (D15) | [security-audit.md](../../modules/cms-api/security-audit.md) |
 | `apps/cms-api/src/infrastructure/scheduling` | Runs the purge job | [scheduling.md](../../modules/cms-api/scheduling.md) |
-| `apps/cms-admin/src/features/media` | Media API client, upload queue and dialog, grid, picker (MU-1, MU-2, MU-4) | [media.md](../../modules/cms-admin/media.md) |
+| `apps/cms-api/src/modules/content-engine` | Schema format: the `allowedKinds` key of a `media` field (MU-10) | [content-engine.md](../../modules/cms-api/content-engine.md) |
+| `apps/cms-api/src/modules/content-types` | `GET /content-types` reports `allowedKinds` (MU-10) | [content-types.md](../../modules/cms-api/content-types.md) |
+| `apps/cms-admin/src/features/media` | Media API client, upload queue and dialog, grid, picker (MU-1, MU-2, MU-4, MU-9, MU-10) | [media.md](../../modules/cms-admin/media.md) |
 | `apps/cms-admin/src/features/auth` | Fresh token before an upload (MU-2) | [auth.md](../../modules/cms-admin/auth.md) |
 | `apps/cms-admin/src/views/media-library` | The File Library page (`/media`) | [media-library.md](../../modules/cms-admin/media-library.md) |
-| `packages/form-commons/src/components/forms` | `media-input/`: `MediaInput`, `MediaDetails`, `FileName` (MU-4, MU-5) | [forms.md](../../modules/form-commons/forms.md) |
+| `apps/cms-admin/src/features/content-types` | Field model and live check of `allowedKinds` (MU-10) | [content-types.md](../../modules/cms-admin/content-types.md) |
+| `apps/cms-admin/src/features/content` | Document form: hands a `media` field's `allowedKinds` to the media field (MU-10) | [content.md](../../modules/cms-admin/content.md) |
+| `apps/cms-admin/src/views/schema-builder` | "Allowed file types" control in the field popup (MU-10) | [schema-builder.md](../../modules/cms-admin/schema-builder.md) |
+| `packages/form-commons/src/components/forms` | `media-input/`: `MediaInput`, `MediaDetails`, `FileName`, `MediaPreview` kind icons (MU-4, MU-5, MU-11) | [forms.md](../../modules/form-commons/forms.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->
