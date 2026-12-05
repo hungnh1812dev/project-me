@@ -757,8 +757,7 @@
         "image/avif": "AVIF",
         "video/mp4": "MP4",
         "audio/mpeg": "MP3",
-        "audio/mp4": "M4A",
-        "audio/x-m4a": "M4A (x-m4a)",
+        "audio/x-m4a": "M4A",
         "audio/wav": "WAV",
         "audio/ogg": "OGG"
       }

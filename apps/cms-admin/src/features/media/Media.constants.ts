@@ -67,7 +67,11 @@ export const MEDIA_IMAGE_MIME_TYPES: readonly string[] = MEDIA_ALLOWED_MIME_TYPE
 /** The empty filter value: every type. */
 export const MEDIA_MIME_ALL = '';
 
-/** Type-family filters, then PDF; each other allowlisted type follows (`MEDIA_MIME_FILTER_VALUES`). */
+/**
+ * Type-family filters, then PDF; then one value per file format (`MEDIA_MIME_FILTER_VALUES`): the
+ * allowlisted types an extension names, so a type no extension names (`audio/mp4`) is not offered
+ * and the API lists its files under the type that is.
+ */
 const MEDIA_MIME_FAMILY_FILTERS = ['image/*', 'video/*', 'audio/*', 'application/pdf'] as const;
 
 /** Values of the type filter in display order; labels live in the media copy. */
@@ -75,7 +79,9 @@ export const MEDIA_MIME_FILTER_VALUES: readonly string[] = [
   MEDIA_MIME_ALL,
   ...MEDIA_MIME_FAMILY_FILTERS,
   ...MEDIA_ALLOWED_MIME_TYPES.filter(
-    (type) => !(MEDIA_MIME_FAMILY_FILTERS as readonly string[]).includes(type),
+    (type) =>
+      !(MEDIA_MIME_FAMILY_FILTERS as readonly string[]).includes(type) &&
+      Object.values(MEDIA_TYPE_BY_EXTENSION).includes(type),
   ),
 ];
 
