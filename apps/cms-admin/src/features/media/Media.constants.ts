@@ -85,6 +85,29 @@ export const MEDIA_MIME_FILTER_VALUES: readonly string[] = [
   ),
 ];
 
+const PDF_MIME_TYPE = 'application/pdf';
+
+/** Kind of a filter value or file type: the family of its prefix, or `pdf`. */
+function kindOfMimeType(mimeType: string): MediaKind | undefined {
+  if (mimeType === PDF_MIME_TYPE) return 'pdf';
+  return MEDIA_KINDS.find((kind) => mimeType.startsWith(`${kind}/`));
+}
+
+/** Kinds a field allows: unknown values are dropped; none left means every kind. */
+export function allowedKindsOf(values: readonly string[]): readonly MediaKind[] {
+  const known = MEDIA_KINDS.filter((kind) => values.includes(kind));
+  return known.length === 0 ? MEDIA_KINDS : known;
+}
+
+/** The type-filter values of the allowed kinds, "All" first. */
+export function mimeFilterValuesOf(kinds: readonly MediaKind[]): readonly string[] {
+  return MEDIA_MIME_FILTER_VALUES.filter((value) => {
+    if (value === MEDIA_MIME_ALL) return true;
+    const kind = kindOfMimeType(value);
+    return kind !== undefined && kinds.includes(kind);
+  });
+}
+
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 /** Largest upload per kind (SPEC §6); mirrors `mediaUpload.maxBytesByKind`. */

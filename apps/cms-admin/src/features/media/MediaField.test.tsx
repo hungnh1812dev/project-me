@@ -26,13 +26,14 @@ const field = (path: string, type: string) => ({
   conditionKind: null,
   sensitive: false,
 });
-const PROFILE: ContentType = {
+const profileWith = (photo: ContentType['fields'][number]): ContentType => ({
   slug: SLUG,
   displayName: 'Profile',
   kind: 'collection',
   draftAndPublish: true,
-  fields: [field('name', 'string'), field('photo', 'media')],
-};
+  fields: [field('name', 'string'), photo],
+});
+const PROFILE = profileWith(field('photo', 'media'));
 
 function library(overrides: Partial<MediaFile> = {}): MediaFile {
   return {
@@ -80,6 +81,7 @@ const permission = (subject: string, action: string) => ({
 async function open(
   handlers: Record<string, FakeHandler>,
   limitedTo?: ReturnType<typeof permission>[],
+  contentType: ContentType = PROFILE,
 ) {
   const { api, services } = createTestServices({
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
@@ -105,7 +107,7 @@ async function open(
           : [],
       },
     }),
-    [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: () => ({ status: 200, data: PROFILE }),
+    [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: () => ({ status: 200, data: contentType }),
     ...handlers,
   });
   await services.session.restore();
@@ -252,5 +254,51 @@ describe('media field in the document form', () => {
       }),
     });
     expect(await screen.findByText(/640\s*[x×]\s*480/)).toBeInTheDocument();
+  });
+});
+
+describe('media field allowed kinds', () => {
+  async function openPicker(allowedKinds?: string[]) {
+    const { api } = await open(
+      {
+        [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: doc(null) }),
+        [`GET ${MEDIA.LIST}`]: () => ({ status: 200, data: page([library()]) }),
+      },
+      undefined,
+      profileWith({ ...field('photo', 'media'), ...(allowedKinds ? { allowedKinds } : {}) }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: copy.input.choose }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('button', { name: copy.picker.select('portrait.jpg') });
+    return { api, dialog };
+  }
+  const listParams = (api: Awaited<ReturnType<typeof openPicker>>['api']) =>
+    api.callsTo(`GET ${MEDIA.LIST}`).map((call) => call.params as Record<string, unknown>);
+
+  it('hides the type filter and sends kind=image for a field limited to images', async () => {
+    const { api, dialog } = await openPicker(['image']);
+    expect(listParams(api).at(-1)).toMatchObject({ kind: ['image'] });
+    expect(within(dialog).queryByLabelText(copy.filters.mimeType)).not.toBeInTheDocument();
+  });
+
+  it('offers only the images and PDF values and sends both kinds on All', async () => {
+    const { api, dialog } = await openPicker(['image', 'pdf']);
+    expect(listParams(api).at(-1)).toMatchObject({ kind: ['image', 'pdf'] });
+    const options = within(within(dialog).getByLabelText(copy.filters.mimeType)).getAllByRole(
+      'option',
+    );
+    const labels = options.map((option) => option.textContent);
+    expect(labels).toContain(copy.filters.mimeOptions['image/*']);
+    expect(labels).toContain(copy.filters.mimeOptions['application/pdf']);
+    expect(labels).not.toContain(copy.filters.mimeOptions['video/*']);
+    expect(labels).not.toContain(copy.filters.mimeOptions['audio/*']);
+  });
+
+  it('sends no kind for a field without allowedKinds and lists every type', async () => {
+    const { api, dialog } = await openPicker();
+    expect(listParams(api).at(-1)).not.toHaveProperty('kind');
+    expect(
+      within(within(dialog).getByLabelText(copy.filters.mimeType)).getAllByRole('option'),
+    ).toHaveLength(Object.keys(copy.filters.mimeOptions).length);
   });
 });

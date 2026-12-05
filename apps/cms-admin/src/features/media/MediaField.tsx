@@ -6,14 +6,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useController } from 'react-hook-form';
 
 import { useCallerAccess } from '../access';
-import { MEDIA_SUBJECT } from './Media.constants';
+import { allowedKindsOf, MEDIA_SUBJECT } from './Media.constants';
 import { MEDIA_QUERY_KEY } from './Media.queries';
 import { libraryFileToInput, mediaToForm } from './MediaFieldValue.rules';
 import { MediaPickerDialog } from './MediaPickerDialog';
 import { UploadDialog } from './UploadDialog';
 
 /** A `media` field of the dynamic form: upload, pick from the library, or detach. */
-export function MediaField({ name, label }: { name: string; label: string }) {
+export function MediaField({
+  name,
+  label,
+  allowedKinds,
+}: {
+  name: string;
+  label: string;
+  allowedKinds?: readonly string[] | undefined;
+}) {
   const copy = useScreenText('media').media;
   const { field, fieldState } = useController({ name });
   const queryClient = useQueryClient();
@@ -65,6 +73,7 @@ export function MediaField({ name, label }: { name: string; label: string }) {
         <MediaPickerDialog
           open={picking}
           onClose={() => setPicking(false)}
+          allowedKinds={allowedKinds === undefined ? undefined : allowedKindsOf(allowedKinds)}
           onSelect={(file) => {
             field.onChange(libraryFileToInput(file));
             setPicking(false);
