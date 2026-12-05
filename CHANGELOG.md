@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.9.0 (2026-12-05)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.9.0   |
+| cms-api       | 0.9.0   |
+| cms-admin     | 0.7.0   |
+| web           | 0.7.0   |
+| e2e           | 0.2.1   |
+
 ### New features
 
 - cms-api: a `media` field may limit the file kinds it takes with `allowedKinds` (`image`, `pdf`, `video`, `audio`; default all kinds; metadata only, MU-10); `GET /content-types` reports it on a field that sets it; a document write whose media field holds a file of a kind the field does not allow is refused with `DOCUMENT_INVALID` (Q-MP6); `GET /media` takes a repeatable `kind` filter; cms-admin: the schema builder's media field has an "Allowed file types" setting, the field's picker lists only the allowed kinds with its kind filters limited to them, and its upload dialog refuses a file of another kind
@@ -29,6 +39,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ### Bug fixes
 
 - cms-admin: for a non-owner, the schema builder page shows only the title and the forbidden message, with no owner intro, and no longer sends `GET /content-types/schema-save`; `useSchemaSaveStatus` takes an optional `isActive`.
+- cms-admin: the upload dialog hint shows only the size limits of the allowed kinds.
+- cms-admin: the destructive schema save dialog uses a neutral intro, and its save actions are defined once.
+- cms-admin: the richtext field's loading placeholder has a bounded height.
+- cms-api: the media type filter matches every allowlisted type of a file format.
+- web: the CV-B header name is read from the profile.
+- e2e: the media attach PDF selector is fixed; the destructive save cleanup is skipped when its test is skipped; the CV-B heading test expects the profile name.
+
+### DevOps patches
+
+- None in this release.
 
 ## 0.8.0 (2026-11-30)
 
