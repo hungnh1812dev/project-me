@@ -70,6 +70,8 @@ export interface PutObjectInput {
   readonly kind: MediaKind;
   /** Detected from the magic bytes, never the client-declared type. */
   readonly mimeType: string;
+  /** The stored file name (`<stem>_<hash8>.<ext>`, MU-3); a provider may show it as the display name. */
+  readonly fileName: string;
   readonly body: Readable;
 }
 

@@ -18,7 +18,7 @@ Owns uploaded files: streaming upload with type and size checks, image re-encodi
 
 ## Techniques
 
-Clean layers: `domain/` rules, `application/` use cases behind ports (`MediaStorage`, `UploadProcessor`, `Repository`), `adapters/`, `http/`. Uploads stream through busboy with per-type limits, `file-type` sniffing and sharp re-encoding. Storage chosen by a factory per provider (`MEDIA_STORAGE_FACTORIES`); each row records its provider. Row locks serialise replace and delete; delete leaves a tombstone, `MediaPurgeJob` removes bytes later and skips rows of another provider. Delete and replace are written to the security audit log. `DocumentMediaService` checks and rewrites media fields and richtext images of a document. The stored `fileName` is `<stem>_<hash8>.<ext>` (`storedFileNameOf`); rows made before that rule are renamed by the SQL migration `prisma/migrations/20261103090000_media_stored_file_name`, which must give the same name as `storedFileNameOf` (checked by `MediaStoredFileName.integration.spec.ts`).
+Clean layers: `domain/` rules, `application/` use cases behind ports (`MediaStorage`, `UploadProcessor`, `Repository`), `adapters/`, `http/`. Uploads stream through busboy with per-type limits, `file-type` sniffing and sharp re-encoding. Storage chosen by a factory per provider (`MEDIA_STORAGE_FACTORIES`); each row records its provider. Row locks serialise replace and delete; delete leaves a tombstone, `MediaPurgeJob` removes bytes later and skips rows of another provider. Delete and replace are written to the security audit log. `DocumentMediaService` checks and rewrites media fields and richtext images of a document. The stored `fileName` is `<stem>_<hash8>.<ext>` (`storedFileNameOf`); rows made before that rule are renamed by the SQL migration `prisma/migrations/20261103090000_media_stored_file_name`, which must give the same name as `storedFileNameOf` (checked by `MediaStoredFileName.integration.spec.ts`). On Cloudinary the public id is the storage key alone (`<key>.pdf` for a PDF), the display name is the stored `fileName` and `CLOUDINARY_FOLDER` is sent as `asset_folder` only when set (never `folder`); assets from before this rule keep their folder id and are removed by hand in the console.
 
 ## Technologies
 
@@ -52,7 +52,7 @@ Tests: 12 files (not listed).
 |---|---|
 | `Media.module.ts` | `MediaModule`, `createMediaStorage`, `MEDIA_STORAGE_FACTORIES`: wiring and storage choice per provider (fake refused in production) |
 | `index.ts` | Public exports: `MediaModule`, `DocumentMediaService`, `ALLOWED_MEDIA_TYPES`, `MEDIA_MAX_BYTES` |
-| `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`: Cloudinary storage |
+| `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`, `cloudinaryUploadOptions`: Cloudinary storage; key-only public id, stored file name as display name, `asset_folder` when configured |
 | `adapters/Fake.adapter.ts` | `FakeMediaStorage`: in-memory storage for tests |
 | `adapters/Local.adapter.ts` | `LocalMediaStorage`: local-disk storage (smoke/dev), uuidv7 names, no symlink following |
 | `adapters/MediaReference.adapter.ts` | `MediaReferenceAdapter`: finds documents that reference a file (in-use check) |

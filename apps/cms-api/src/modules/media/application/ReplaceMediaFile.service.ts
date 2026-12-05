@@ -64,6 +64,7 @@ export class ReplaceMediaFileService {
         key: storageKey,
         kind: prepared.kind,
         mimeType: prepared.mimeType,
+        fileName: prepared.fileName,
         body: prepared.open(),
       });
       try {
