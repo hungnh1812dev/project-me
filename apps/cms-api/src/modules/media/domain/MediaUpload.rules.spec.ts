@@ -73,6 +73,10 @@ describe('sha256Hex', () => {
 describe('media list filters', () => {
   it('maps an exact type and each family to allowlisted types', () => {
     expect(mimeTypesOfFilter('application/pdf')).toEqual(['application/pdf']);
+    expect(mimeTypesOfFilter('audio/mpeg')).toEqual(['audio/mpeg']);
+    expect(mimeTypesOfFilter('image/jpeg')).toEqual(['image/jpeg']);
+    expect(mimeTypesOfFilter('audio/mp4')).toEqual(['audio/mp4', 'audio/x-m4a']);
+    expect(mimeTypesOfFilter('audio/x-m4a')).toEqual(['audio/mp4', 'audio/x-m4a']);
     expect(mimeTypesOfFilter('video/*')).toEqual(['video/mp4']);
     expect(mimeTypesOfFilter('audio/*')).toEqual([
       'audio/mpeg',

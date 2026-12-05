@@ -68,7 +68,7 @@ Tests: 12 files (not listed).
 | `domain/Media.constants.ts` | Media kinds, alt and file-name limits, error codes and messages, purge timing, preset provider |
 | `domain/Media.entity.ts` | `MediaRecord`, `MediaView`, list query/page types, media domain errors |
 | `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneTree`: media field slots in a document tree |
-| `domain/MediaUpload.rules.ts` | Allowed MIME types (with their extensions), MIME filters, size limits per type and request, `storedFileNameOf` (`<stem>_<hash8>.<ext>`) |
+| `domain/MediaUpload.rules.ts` | Allowed MIME types (with their extensions), MIME filters (an exact type filter matches every allowlisted type of its file format), size limits per type and request, `storedFileNameOf` (`<stem>_<hash8>.<ext>`) |
 | `domain/RichtextImages.rules.ts` | `mediaIdsInRichtext`, `rewriteRichtextImages`: media ids of richtext images |
 | `domain/Uuidv7.rules.ts` | `uuidv7`, `isUuidv7`: ids and local file names |
 | `http/Media.controller.ts` | `MediaController`, `MEDIA_RATE_LIMIT_POLICIES`: the `/media` routes |

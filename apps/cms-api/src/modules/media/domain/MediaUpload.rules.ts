@@ -64,10 +64,13 @@ export const MEDIA_MIME_FILTERS = [
 
 export type MediaMimeFilter = (typeof MEDIA_MIME_FILTERS)[number];
 
-/** The allowlisted MIME types a `?mimeType=` filter matches: one type, or every type of a family. */
+/** The allowlisted MIME types a `?mimeType=` filter matches: every type of the exact type's file format (same canonical extension), or every type of a family. */
 export function mimeTypesOfFilter(filter: MediaMimeFilter): readonly AllowedMime[] {
   const allowed = Object.keys(ALLOWED_MEDIA_TYPES) as AllowedMime[];
-  if (!filter.endsWith('/*')) return allowed.filter((mime) => mime === filter);
+  if (!filter.endsWith('/*')) {
+    const canonicalExtension = ALLOWED_MEDIA_TYPES[filter as AllowedMime].extensions[0];
+    return allowed.filter((mime) => ALLOWED_MEDIA_TYPES[mime].extensions[0] === canonicalExtension);
+  }
   const familyPrefix = filter.slice(0, -1);
   return allowed.filter((mime) => mime.startsWith(familyPrefix));
 }
