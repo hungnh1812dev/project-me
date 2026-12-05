@@ -105,6 +105,8 @@ export const MEDIA_COPY = {
     confirmStop: 'Stop and close',
   },
   videoBadge: 'Video',
+  audioBadge: 'Audio',
+  pdfBadge: 'PDF',
   grid: {
     label: 'Media files',
     viewOriginal: (name: string) => `View original of ${name}`,

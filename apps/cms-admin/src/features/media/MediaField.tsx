@@ -38,6 +38,9 @@ export function MediaField({ name, label }: { name: string; label: string }) {
         labels={{
           ...copy.input,
           previewFallback: copy.previewFallback,
+          videoBadge: copy.videoBadge,
+          audioBadge: copy.audioBadge,
+          pdfBadge: copy.pdfBadge,
         }}
         value={mediaToForm(field.value)}
         error={fieldState.error?.message}

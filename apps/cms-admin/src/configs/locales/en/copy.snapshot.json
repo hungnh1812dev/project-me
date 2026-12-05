@@ -728,6 +728,8 @@
       "confirmStop": "Stop and close"
     },
     "videoBadge": "Video",
+    "audioBadge": "Audio",
+    "pdfBadge": "PDF",
     "grid": {
       "label": "Media files",
       "viewOriginal": "View original of SAMPLE",

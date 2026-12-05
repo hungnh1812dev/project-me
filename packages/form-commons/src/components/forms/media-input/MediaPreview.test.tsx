@@ -80,4 +80,55 @@ describe('MediaPreview', () => {
     );
     expect(screen.getByRole('button', { name: 'Replace file' })).toBeInTheDocument();
   });
+
+  it('draws the audio icon and badge for audio', () => {
+    const { container } = render(
+      <MediaPreview
+        file={{ ...base, mimeType: 'audio/mpeg' }}
+        height="card"
+        labels={{ ...labels, audioBadge: 'Audio', pdfBadge: 'PDF' }}
+      />,
+    );
+    expect(container.querySelectorAll('svg.lucide-music')).toHaveLength(2);
+    expect(screen.getByText('Audio')).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="media-audio-badge"]')).not.toBeNull();
+  });
+
+  it('draws the PDF icon and badge for a PDF', () => {
+    const { container } = render(
+      <MediaPreview
+        file={{ ...base, mimeType: 'application/pdf' }}
+        height="card"
+        labels={{ ...labels, audioBadge: 'Audio', pdfBadge: 'PDF' }}
+      />,
+    );
+    expect(container.querySelectorAll('svg.lucide-file-text')).toHaveLength(2);
+    expect(container.querySelector('[data-slot="media-pdf-badge"]')).toHaveTextContent('PDF');
+  });
+
+  it('draws the file icon and no badge for an unknown type or an image', () => {
+    const all = { ...labels, audioBadge: 'Audio', pdfBadge: 'PDF' };
+    const { container, rerender } = render(
+      <MediaPreview file={{ ...base, mimeType: 'application/zip' }} height="card" labels={all} />,
+    );
+    expect(container.querySelector('svg.lucide-file')).not.toBeNull();
+    expect(container.querySelector('[data-slot$="-badge"]')).toBeNull();
+    rerender(<MediaPreview file={base} height="card" labels={all} />);
+    expect(container.querySelector('[data-slot$="-badge"]')).toBeNull();
+  });
+
+  it('draws no audio or PDF badge without its label and keeps the video badge', () => {
+    const { container, rerender } = render(
+      <MediaPreview file={{ ...base, mimeType: 'audio/mpeg' }} height="card" labels={labels} />,
+    );
+    expect(container.querySelector('[data-slot$="-badge"]')).toBeNull();
+    rerender(
+      <MediaPreview
+        file={{ ...base, mimeType: 'video/mp4', thumbnailUrl: 'https://cdn.test/v.jpg' }}
+        height="card"
+        labels={labels}
+      />,
+    );
+    expect(container.querySelector('[data-slot="media-video-badge"]')).toHaveTextContent('Video');
+  });
 });
