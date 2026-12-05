@@ -17,6 +17,8 @@ export interface ContentTypeField {
   displayName?: string;
   /** Form row share; absent on components. */
   width?: FieldWidth;
+  /** File kinds a `media` field accepts, as reported; absent when every kind is allowed. */
+  allowedKinds?: string[];
   /** Allowed values of an `enumeration` field; absent on every other type. */
   options?: string[];
   /** Starting value of a new field input, in API value form; absent when none. */

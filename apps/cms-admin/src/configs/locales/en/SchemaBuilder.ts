@@ -114,6 +114,11 @@ export const SCHEMA_BUILDER_COPY = {
     width: 'Width',
     widthUnset: 'Not set',
     widthOptions: { '1/3': 'One third', '1/2': 'Half', full: 'Full width' },
+    allowedKinds: {
+      legend: 'Allowed file types',
+      atLeastOne: 'At least one file type.',
+      kinds: { image: 'Images', video: 'Videos', audio: 'Audio', pdf: 'PDF' },
+    },
     component: 'Component',
     componentHint: 'The name of the component this field holds.',
     repeatable: 'Repeatable',

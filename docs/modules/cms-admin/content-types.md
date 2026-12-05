@@ -45,7 +45,7 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `ContentTypes.api.ts` | Content type and field types (a field carries `options` for `enumeration`, and `titleField` / `subtitleField` on a repeatable component), the catalog call, the validate call, the save status, save and schema file list and read calls with the save request, result and failure reader (exports `ContentTypeField`, `ContentType`, `getContentTypes`, `createContentTypesApi`, `DefinitionError`) |
+| `ContentTypes.api.ts` | Content type and field types (a field carries `options` for `enumeration`, `allowedKinds` for a `media` field when set, and `titleField` / `subtitleField` on a repeatable component), the catalog call, the validate call, the save status, save and schema file list and read calls with the save request, result and failure reader (exports `ContentTypeField`, `ContentType`, `getContentTypes`, `createContentTypesApi`, `DefinitionError`) |
 | `ContentTypes.constants.ts` | Debounce time of the definition check and the destructive save actions (exports `SCHEMA_VALIDATE_DEBOUNCE_MS`, `DESTRUCTIVE_SAVE_ACTIONS`) |
 | `ContentTypes.feature.ts` | Feature registration (exports `contentTypesFeature`) |
 | `ContentTypesApi.context.tsx` | React context and hook of the content-types API service |
