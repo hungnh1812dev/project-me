@@ -6,6 +6,7 @@ import {
   isSameMediaFamily,
   MEDIA_MIME_FILTERS,
   mimeTypesOfFilter,
+  mimeTypesOfKinds,
   normalizeAlt,
   sanitizeFileName,
   sha256Hex,
@@ -147,5 +148,22 @@ describe('storedFileNameOf', () => {
 
   it('uses the fallback name when the original is unusable', () => {
     expect(storedFileNameOf('', sha, 'image/png')).toBe(`${FALLBACK_FILE_NAME}_a1b2c3d4.png`);
+  });
+});
+
+describe('mimeTypesOfKinds', () => {
+  it('maps each kind to its allowlisted types, audio included', () => {
+    expect(mimeTypesOfKinds(['pdf'])).toEqual(['application/pdf']);
+    expect(mimeTypesOfKinds(['video'])).toEqual(['video/mp4']);
+    expect(mimeTypesOfKinds(['audio'])).toEqual([
+      'audio/mpeg',
+      'audio/mp4',
+      'audio/x-m4a',
+      'audio/wav',
+      'audio/ogg',
+    ]);
+    expect(mimeTypesOfKinds(['image', 'pdf'])).toContain('image/avif');
+    expect(mimeTypesOfKinds(['image', 'pdf'])).toContain('application/pdf');
+    expect(mimeTypesOfKinds([])).toEqual([]);
   });
 });

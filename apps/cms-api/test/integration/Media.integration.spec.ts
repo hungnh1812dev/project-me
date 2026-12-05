@@ -36,6 +36,7 @@ import {
   buildMediaFixtures,
   EXIF_MARKER,
   HTML_DOCUMENT,
+  MINIMAL_AUDIO,
   MINIMAL_MP4,
   MINIMAL_PDF,
   SVG_DOCUMENT,
@@ -361,6 +362,9 @@ describe('media upload and list (T27; Postgres 17 via Testcontainers)', () => {
         'mimeType=image/svg%2Bxml',
         'mimeType=font/*',
         'mimeType=image/',
+        'kind=sound',
+        'kind=',
+        'kind=image&kind=pdf&kind=video&kind=audio&kind=image',
       ]) {
         const res = await http().get(`${MEDIA}?${query}`).set(bearer(editor));
         expect(res.status).toBe(400);
@@ -420,6 +424,18 @@ describe('media upload and list (T27; Postgres 17 via Testcontainers)', () => {
         expect(originalNamesOf(only)).toEqual(['doc.pdf']);
         const paged = await namesOf('mimeType=image/*&pageSize=1&page=2');
         expect(paged.meta).toEqual({ page: 2, pageSize: 1, total: 2 });
+      });
+
+      it('filters by kind, repeatable, and intersects with mimeType', async () => {
+        await seed(['pic.png']);
+        expect((await upload(editor, MINIMAL_PDF, 'doc.pdf')).status).toBe(201);
+        expect((await upload(editor, MINIMAL_AUDIO['audio/wav'], 'song.wav')).status).toBe(201);
+        expect((await namesOf('')).meta.total).toBe(3);
+        expect((await namesOf('kind=image&kind=audio')).meta.total).toBe(2);
+        expect(originalNamesOf(await namesOf('kind=pdf'))).toEqual(['doc.pdf']);
+        const none = await namesOf('kind=image&mimeType=application/pdf');
+        expect(none.data).toEqual([]);
+        expect(none.meta.total).toBe(0);
       });
 
       it('keeps the policy row filter when searching', async () => {

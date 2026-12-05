@@ -75,6 +75,12 @@ export function mimeTypesOfFilter(filter: MediaMimeFilter): readonly AllowedMime
   return allowed.filter((mime) => mime.startsWith(familyPrefix));
 }
 
+/** The allowlisted MIME types of the given kinds. */
+export function mimeTypesOfKinds(kinds: readonly MediaKind[]): readonly AllowedMime[] {
+  const allowed = Object.keys(ALLOWED_MEDIA_TYPES) as AllowedMime[];
+  return allowed.filter((mime) => kinds.includes(ALLOWED_MEDIA_TYPES[mime].kind));
+}
+
 /** Escapes `\`, `%` and `_` so a search term is matched literally by `ilike`. */
 export function escapeLikePattern(term: string): string {
   return term.replace(/[\\%_]/g, (char) => `\\${char}`);

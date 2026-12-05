@@ -26,7 +26,7 @@ NestJS 11, Prisma 7 + Kysely, busboy, file-type, sharp, Cloudinary SDK, Node.js 
 
 ## Entry points
 
-REST `POST/GET /api/v1/media`, `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module.
+REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeatable `kind` of `image`, `pdf`, `video` or `audio`; `kind` and `mimeType` together list the intersection, MU-10), `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module.
 
 ## Where to change what
 

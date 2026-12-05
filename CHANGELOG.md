@@ -8,8 +8,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### New features
 
-- cms-api: a `media` field may limit the file kinds it takes with `allowedKinds` (`image`, `pdf`, `video`, `audio`; default all kinds; metadata only, MU-10); `GET /content-types` reports it on a field that sets it; a document write whose media field holds a file of a kind the field does not allow is refused with `DOCUMENT_INVALID` (Q-MP6)
+- cms-api: a `media` field may limit the file kinds it takes with `allowedKinds` (`image`, `pdf`, `video`, `audio`; default all kinds; metadata only, MU-10); `GET /content-types` reports it on a field that sets it; a document write whose media field holds a file of a kind the field does not allow is refused with `DOCUMENT_INVALID` (Q-MP6); `GET /media` takes a repeatable `kind` filter; the cms-admin parts (the schema builder's "Allowed file types", the media field's picker and upload) are built by MP-9 to MP-11
 - cms-api, cms-admin: audio files (`mp3`, `m4a`, `wav`, `ogg`, up to 50 MB) are accepted in the media library (the API allowlist and the cms-admin allowlist mirror; the cms-admin upload and filter screens accept audio, with kind icons and badges for audio and PDF files and one M4A option in the type filter).
+- cms-admin: kind icons and badges for audio and PDF files in the media grid (MU-11).
 - cms-api: the schema builder save can delete fields after the owner confirms: `POST /content-types/schema-save` takes the optional `destructive` confirmation, "Delete now" (`apply`) or "Delete from schema only" (`schema-only`), and the 409 lists each change with its `kind` and `schemaOnlyAllowed` (SB-22, CM-16).
 
 ### Changes

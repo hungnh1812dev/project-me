@@ -46,10 +46,11 @@ export interface MediaView {
   readonly updatedAt: string;
 }
 
-/** `GET /media` query: the page, an optional file-name search and an optional MIME type or family. */
+/** `GET /media` query: the page, an optional file-name search and an optional MIME type or family, and optional kinds. */
 export interface MediaListQuery extends PageQuery {
   readonly search?: string | undefined;
   readonly mimeType?: MediaMimeFilter | undefined;
+  readonly kind?: readonly MediaKind[] | undefined;
 }
 
 export interface MediaPage<T = MediaRecord> {
