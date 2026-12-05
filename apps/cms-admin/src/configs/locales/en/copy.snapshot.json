@@ -634,7 +634,7 @@
   },
   "media": {
     "title": "File Library",
-    "description": "Images, PDFs and videos you can attach to documents. Uploaded images are re-encoded and lose their location data.",
+    "description": "Images, PDFs, videos and audio files you can attach to documents. Uploaded images are re-encoded and lose their location data.",
     "upload": "Upload files",
     "uploaded": "SAMPLE files uploaded.",
     "uploadedSomeFailed": "SAMPLE of undefined files uploaded. The rest failed.",
@@ -673,8 +673,8 @@
     "errors": {
       "inUse": "This file is still attached to a document. Remove it from the document first, then delete it.",
       "gone": "This file no longer exists. The list was refreshed.",
-      "unsupportedType": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF or MP4.",
-      "tooLarge": "This file is too large. Images may be up to 10 MB, PDFs 20 MB and videos 100 MB.",
+      "unsupportedType": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV or OGG.",
+      "tooLarge": "This file is too large. Images may be up to 10 MB, PDFs 20 MB, audio 50 MB and videos 100 MB.",
       "timeout": "The upload took too long. Try again, or try a smaller file.",
       "invalidUpload": "The server could not read this file. Try another one.",
       "forbidden": "Your role is not allowed to do this.",
@@ -697,7 +697,7 @@
       "choose": "Choose files",
       "chooseOne": "Choose a file",
       "addMore": "Add more files",
-      "limits": "Images up to 10 MB, PDFs up to 20 MB, videos (MP4) up to 100 MB. Up to 20 files at once.",
+      "limits": "Images up to 10 MB, PDFs up to 20 MB, audio (MP3, M4A, WAV, OGG) up to 50 MB, videos (MP4) up to 100 MB. Up to 20 files at once.",
       "listLabel": "Files to upload",
       "removeLabel": "Remove SAMPLE from the list",
       "retryLabel": "Retry SAMPLE",
@@ -711,8 +711,8 @@
         "failed": "Failed"
       },
       "rejected": {
-        "type-not-allowed": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF or MP4.",
-        "too-large": "Too large. Images may be up to 10 MB, PDFs 20 MB and videos 100 MB.",
+        "type-not-allowed": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV or OGG.",
+        "too-large": "Too large. Images may be up to 10 MB, PDFs 20 MB, audio 50 MB and videos 100 MB.",
         "batch-full": "Left out: a single upload takes at most 20 files."
       },
       "totalLabel": "All files",
@@ -746,13 +746,19 @@
         "": "All types",
         "image/*": "Images",
         "video/*": "Videos",
+        "audio/*": "Audio",
         "application/pdf": "PDF",
         "image/jpeg": "JPEG",
         "image/png": "PNG",
         "image/webp": "WebP",
         "image/gif": "GIF",
         "image/avif": "AVIF",
-        "video/mp4": "MP4"
+        "video/mp4": "MP4",
+        "audio/mpeg": "MP3",
+        "audio/mp4": "M4A",
+        "audio/x-m4a": "M4A (x-m4a)",
+        "audio/wav": "WAV",
+        "audio/ogg": "OGG"
       }
     },
     "picker": {

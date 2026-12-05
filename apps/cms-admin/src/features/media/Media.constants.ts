@@ -9,7 +9,10 @@ export const MEDIA_SEARCH_DEBOUNCE_MS = 300;
 /** Longest alt text the API accepts (characters); mirrors cms-api ALT_MAX_LENGTH. */
 export const MEDIA_ALT_MAX_LENGTH = 500;
 
-export type MediaKind = 'image' | 'pdf' | 'video' | 'audio';
+/** Kinds in display order; `MediaKind` is derived from it. */
+export const MEDIA_KINDS = ['image', 'video', 'audio', 'pdf'] as const;
+
+export type MediaKind = (typeof MEDIA_KINDS)[number];
 
 /** Types the API accepts (SPEC D12); mirrors `mediaUpload.allowedMimeTypes` of the public constants. */
 export const MEDIA_ALLOWED_MIME_TYPES: readonly string[] = [
@@ -27,6 +30,35 @@ export const MEDIA_ALLOWED_MIME_TYPES: readonly string[] = [
   'audio/ogg',
 ];
 
+/**
+ * Types some browsers report instead of the allowlisted one. A client-side convenience only: the
+ * table is not part of the shared contract and the API decides by the file's bytes.
+ */
+export const MEDIA_MIME_ALIASES: Readonly<Record<string, string>> = {
+  'audio/mp3': 'audio/mpeg',
+  'audio/x-mpeg': 'audio/mpeg',
+  'audio/x-wav': 'audio/wav',
+  'audio/wave': 'audio/wav',
+  'audio/vnd.wave': 'audio/wav',
+  'audio/m4a': 'audio/x-m4a',
+};
+
+/** Allowlisted type of a file whose browser reports no type, by lower-cased extension. */
+export const MEDIA_TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  pdf: 'application/pdf',
+  mp4: 'video/mp4',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/x-m4a',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+};
+
 /** The allowlisted types an editor may place inline: images only. */
 export const MEDIA_IMAGE_MIME_TYPES: readonly string[] = MEDIA_ALLOWED_MIME_TYPES.filter((type) =>
   type.startsWith('image/'),
@@ -36,7 +68,7 @@ export const MEDIA_IMAGE_MIME_TYPES: readonly string[] = MEDIA_ALLOWED_MIME_TYPE
 export const MEDIA_MIME_ALL = '';
 
 /** Type-family filters, then PDF; each other allowlisted type follows (`MEDIA_MIME_FILTER_VALUES`). */
-const MEDIA_MIME_FAMILY_FILTERS = ['image/*', 'video/*', 'application/pdf'] as const;
+const MEDIA_MIME_FAMILY_FILTERS = ['image/*', 'video/*', 'audio/*', 'application/pdf'] as const;
 
 /** Values of the type filter in display order; labels live in the media copy. */
 export const MEDIA_MIME_FILTER_VALUES: readonly string[] = [
@@ -57,8 +89,11 @@ export const MEDIA_MAX_BYTES_BY_KIND: Readonly<Record<MediaKind, number>> = {
   audio: 50 * BYTES_PER_MEGABYTE,
 };
 
+/** Extensions added to `accept` so a picker lists files whose type the system does not know. */
+const MEDIA_ACCEPT_EXTENSIONS = ['.mp3', '.m4a', '.wav', '.ogg'];
+
 /** `accept` of the upload picker, derived from the allowlist. */
-export const MEDIA_ACCEPT = MEDIA_ALLOWED_MIME_TYPES.join(',');
+export const MEDIA_ACCEPT = [...MEDIA_ALLOWED_MIME_TYPES, ...MEDIA_ACCEPT_EXTENSIONS].join(',');
 
 /** Files sent at the same time by one upload. */
 export const MAX_PARALLEL_UPLOADS = 2;

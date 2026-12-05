@@ -4,6 +4,8 @@ import {
   MAX_PARALLEL_UPLOADS,
   MEDIA_ALLOWED_MIME_TYPES,
   MEDIA_MAX_BYTES_BY_KIND,
+  MEDIA_MIME_ALIASES,
+  MEDIA_TYPE_BY_EXTENSION,
   type MediaKind,
 } from './Media.constants';
 
@@ -39,16 +41,28 @@ export function mediaKindOf(mimeType: string): MediaKind | undefined {
   return undefined;
 }
 
+/**
+ * The allowlisted type of a file: the browser's type, its alias, or, only when the browser reports
+ * no type, the file's extension. A non-empty unknown type never falls back to the extension.
+ */
+export function allowedTypeOf(file: File): string | undefined {
+  const type = MEDIA_MIME_ALIASES[file.type] ?? file.type;
+  if (type !== '') return MEDIA_ALLOWED_MIME_TYPES.includes(type) ? type : undefined;
+  const extension = file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase();
+  return file.name.includes('.') ? MEDIA_TYPE_BY_EXTENSION[extension] : undefined;
+}
+
 /** `acceptedCount` is how many files the batch already holds; `acceptedTypes` narrows the allowlist. */
 export function checkFile(
   file: File,
   acceptedCount: number,
   acceptedTypes: readonly string[] = MEDIA_ALLOWED_MIME_TYPES,
 ): FileCheck {
-  if (!MEDIA_ALLOWED_MIME_TYPES.includes(file.type) || !acceptedTypes.includes(file.type)) {
+  const type = allowedTypeOf(file);
+  if (type === undefined || !acceptedTypes.includes(type)) {
     return { ok: false, reason: 'type-not-allowed' };
   }
-  const kind = mediaKindOf(file.type);
+  const kind = mediaKindOf(type);
   if (kind === undefined || file.size > MEDIA_MAX_BYTES_BY_KIND[kind]) {
     return { ok: false, reason: 'too-large' };
   }

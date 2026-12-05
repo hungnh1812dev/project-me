@@ -16,7 +16,7 @@ import { useScreenText, type ScreenText } from '@configs/locales';
 import { FileText, X } from 'lucide-react';
 
 import type { MediaFile } from './Media.api';
-import { MEDIA_ALLOWED_MIME_TYPES } from './Media.constants';
+import { MEDIA_ACCEPT, MEDIA_ALLOWED_MIME_TYPES } from './Media.constants';
 import { useMediaApi } from './MediaApi.context';
 import { hasDeterminateProgress, sentPercentOf, type UploadItem } from './UploadQueue.rules';
 import { useUploadQueue, type SendFile } from './useUploadQueue';
@@ -328,7 +328,7 @@ export function UploadDialog({
                   hidden
                   tabIndex={-1}
                   multiple={!isOne}
-                  accept={accept.join(',')}
+                  accept={accept === MEDIA_ALLOWED_MIME_TYPES ? MEDIA_ACCEPT : accept.join(',')}
                   aria-label={isOne ? copy.chooseOne : copy.choose}
                   data-testid="upload-dialog-input"
                   onChange={(event) => {
