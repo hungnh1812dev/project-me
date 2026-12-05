@@ -20,7 +20,7 @@ async function browserStorage(page: Page) {
   }));
 }
 
-test.describe('admin auth', { tag: ['@cms-admin', '@cms-api', '@sign-in'] }, () => {
+test.describe('admin auth', { tag: ['@cms-admin', '@cms-api', '@sign-in', '@smoke'] }, () => {
   test('the owner signs in, stays signed in across a reload, and signs out', async ({
     page,
     context,
