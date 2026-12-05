@@ -47,6 +47,8 @@ const PROFILE = {
     { name: 'email', type: 'string' },
     { name: 'level', type: 'enumeration', options: ['low', 'high'] },
     { name: 'opensAt', type: 'time', default: '08:30' },
+    { name: 'cover', type: 'media', allowedKinds: ['image'] },
+    { name: 'banner', type: 'media' },
     { name: 'phone', type: 'string', width: '1/2', displayName: 'Phone number' },
     {
       name: 'experience',
@@ -76,6 +78,14 @@ describe('GET /content-types contract', () => {
     const level = view.fields.find((f) => f.path === 'level')!;
     expect(Object.keys(level).sort()).toEqual([...FIELD_KEYS, 'options', 'width'].sort());
     expect(level).toMatchObject({ options: ['low', 'high'] });
+  });
+
+  it('adds allowedKinds on a media field that sets it and on nothing else (MU-10)', () => {
+    const cover = view.fields.find((f) => f.path === 'cover')!;
+    expect(Object.keys(cover).sort()).toEqual([...FIELD_KEYS, 'allowedKinds', 'width'].sort());
+    expect(cover).toMatchObject({ allowedKinds: ['image'] });
+    const banner = view.fields.find((f) => f.path === 'banner')!;
+    expect(banner).not.toHaveProperty('allowedKinds');
   });
 
   it('adds default in the API value form only on a field that sets one', () => {

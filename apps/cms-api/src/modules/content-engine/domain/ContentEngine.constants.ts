@@ -68,6 +68,10 @@ export const COMPONENT_FIELD_TYPE = 'component';
 /** Stored as an int referencing `public.file_library(id)`. */
 export const MEDIA_FIELD_TYPE = 'media' satisfies (typeof SCALAR_FIELD_TYPES)[number];
 
+/** File kinds a `media` field may accept; the media module's kinds come from this list. */
+export const MEDIA_FIELD_KINDS = ['image', 'pdf', 'video', 'audio'] as const;
+export type MediaFieldKind = (typeof MEDIA_FIELD_KINDS)[number];
+
 /** Holds sanitized HTML whose `img[data-media-id]` elements reference media files. */
 export const RICHTEXT_FIELD_TYPE = 'richtext' satisfies (typeof SCALAR_FIELD_TYPES)[number];
 

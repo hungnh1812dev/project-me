@@ -1,9 +1,10 @@
 import { MS_PER_HOUR } from '../../../common/constants/Time.constants';
+import { MEDIA_FIELD_KINDS, type MediaFieldKind } from '../../content-engine';
 import type { AllowedMime } from './MediaUpload.rules';
 
 /** Kinds of file the library accepts (SPEC D12); decides storage resource type and size limit. */
-export const MEDIA_KINDS = ['image', 'pdf', 'video', 'audio'] as const;
-export type MediaKind = (typeof MEDIA_KINDS)[number];
+export const MEDIA_KINDS = MEDIA_FIELD_KINDS;
+export type MediaKind = MediaFieldKind;
 
 export const ALT_MAX_LENGTH = 500;
 /** UTF-8 bytes allowed for the alt field (4 per character at most). */

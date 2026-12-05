@@ -1,4 +1,8 @@
-import { RICHTEXT_FIELD_TYPE } from '../ContentEngine.constants';
+import {
+  MEDIA_FIELD_TYPE,
+  RICHTEXT_FIELD_TYPE,
+  type MediaFieldKind,
+} from '../ContentEngine.constants';
 import type { ContentTypeRegistry } from '../ContentTypeRegistry.entity';
 import { fieldTypeOf } from './FieldTypeRegistry.rules';
 
@@ -12,6 +16,10 @@ export interface MediaColumnRef {
 type ColumnPicker = (fieldType: string) => boolean;
 
 const mediaCache = new WeakMap<ContentTypeRegistry, readonly MediaColumnRef[]>();
+const allowedKindsCache = new WeakMap<
+  ContentTypeRegistry,
+  ReadonlyMap<string, ReadonlyMap<string, readonly MediaFieldKind[]>>
+>();
 const richtextCache = new WeakMap<ContentTypeRegistry, readonly MediaColumnRef[]>();
 
 const isMediaType: ColumnPicker = (type) => fieldTypeOf(type)?.referencesMedia === true;
@@ -80,4 +88,25 @@ export function richtextFieldNamesByTable(
   registry: ContentTypeRegistry,
 ): ReadonlyMap<string, readonly string[]> {
   return fieldNamesByTable(richtextColumnsOf(registry));
+}
+
+/** `allowedKinds` per media field name per table name; only fields that set the key (absent means every kind). */
+export function allowedMediaKindsByTable(
+  registry: ContentTypeRegistry,
+): ReadonlyMap<string, ReadonlyMap<string, readonly MediaFieldKind[]>> {
+  const cached = allowedKindsCache.get(registry);
+  if (cached !== undefined) return cached;
+  const byTable = new Map<string, Map<string, readonly MediaFieldKind[]>>();
+  for (const slug of registry.slugs()) {
+    for (const table of registry.resolve(slug).tables) {
+      for (const { field } of table.columns) {
+        if (field.type !== MEDIA_FIELD_TYPE || field.allowedKinds === undefined) continue;
+        const fields = byTable.get(table.name) ?? new Map<string, readonly MediaFieldKind[]>();
+        fields.set(field.name, field.allowedKinds);
+        byTable.set(table.name, fields);
+      }
+    }
+  }
+  allowedKindsCache.set(registry, byTable);
+  return byTable;
 }

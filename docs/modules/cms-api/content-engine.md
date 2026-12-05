@@ -30,6 +30,8 @@ NestJS 11, Kysely 0.28, PostgreSQL 17, zod, sanitize-html, Node.js `crypto`.
 
 ## Where to change what
 
+A new media kind: one value in `MEDIA_FIELD_KINDS` (`ContentEngine.constants.ts`; media's `MEDIA_KINDS` takes the list from it) plus the media tables that name the kind; `allowedMediaKindsByTable` (`MediaColumns.rules.ts`) gives the per-field `allowedKinds` of the definition, for the write check.
+
 A new field type: one spec in `domain/field-types/FieldTypeRegistry.rules.ts` (and its constant in `ContentEngine.constants.ts`); a type an editor gives a value sets `acceptsDefault: true`, and a field's `default` is then checked with the type's `coerceValue` (`DefinitionSchema.rules.ts`); a type with a one-line text form sets `canTitleItem: true` so a repeatable component may use a field of it as its item title; the documents and graphql modules pick it up. A link-only type (documents reached only by `documentId`, CM-13): set `"linkOnly": true` in its definition file and run `content:generate` (a comment-only migration, no SQL); the lists are refused by the documents and graphql modules, not here. A new reserved slug (one that names a route): one entry in `RESERVED_CONTENT_TYPE_SLUGS` (`ContentEngine.constants.ts`; the validator refuses it as `schema.invalid`). A new file generated from the definitions (such as the GraphQL SDL): one `DerivedContentFile` handed to `saveDefinition` by the caller; content-engine knows nothing of its format. A new read of the schema folder: one method on `ContentFolder` (its adapter checks slug, inside-folder and links) and one on `ContentTypeFilesService`. A new refusal of the save: one `SaveDefinitionOutcome` kind. Rules about kept targets (columns and tables left in the database, `kept` in `snapshot.json`, CM-16): `domain/KeptTargets.rules.ts` (`planKeptTargets` called from `planMigration`, `isSchemaOnlyAllowed`, `keepDroppedTargets`); a new destructive change kind is one `DESTRUCTIVE_CHANGE_KINDS` entry (`ContentEngine.constants.ts`) where `planMigration` finds it. The architecture test lists `documents` next to `graphql` for `content-types` because it follows the graphql facade's re-exports (the module imports only `../graphql`). A new content type: a folder `content/schemas/<slug>/schema.json` plus `content:generate`. The migration CLIs are a tier 3 area.
 
 ## Files
@@ -81,7 +83,7 @@ Tests: 16 files (not listed).
 | `domain/TreeInput.rules.ts` | `assertTreeInput`: checks a submitted document tree |
 | `domain/field-types/FieldType.entity.ts` | `FieldTypeSpec` (incl. `acceptsDefault`), `FieldValueKind`, `CoerceContext` |
 | `domain/field-types/FieldTypeRegistry.rules.ts` | `FIELD_TYPE_SPECS`, `fieldTypeOf`: one spec per field type |
-| `domain/field-types/MediaColumns.rules.ts` | `mediaColumnsOf`, `richtextColumnsOf`: media and richtext columns per table |
+| `domain/field-types/MediaColumns.rules.ts` | `mediaColumnsOf`, `richtextColumnsOf`: media and richtext columns per table; `allowedMediaKindsByTable`: `allowedKinds` per media field per table |
 | `domain/field-types/RichtextSanitizer.rules.ts` | `sanitizeRichtext`: allowed tags, styles and image sources (D13) |
 | `domain/field-types/ValueParsers.rules.ts` | `parseBigInteger`, `parseDate`, `parseDatetime`, `parseTime`, `parseUuid`, value patterns |
 | `domain/field-types/index.ts` | Re-exports of the field-type rules |

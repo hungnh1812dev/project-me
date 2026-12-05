@@ -266,6 +266,31 @@ describe('validateDefinition', () => {
     });
   });
 
+  describe('allowedKinds key (MU-10)', () => {
+    const media = (allowedKinds: unknown): Field => ({ name: 'a', type: 'media', allowedKinds });
+
+    it('accepts known kinds on a media field at the root and in a component', () => {
+      expect(isValid(definition([media(['image', 'audio'])]))).toBe(true);
+      expect(isValid(definition([component('block', [media(['pdf'])])]))).toBe(true);
+    });
+
+    it.each([
+      ['allowedKinds on a string', { name: 'a', type: 'string', allowedKinds: ['image'] }],
+      ['an empty list', media([])],
+      ['duplicate kinds', media(['image', 'image'])],
+      ['an unknown kind', media(['sound'])],
+    ])('rejects %s on fields[0].allowedKinds', (_label, field) => {
+      const errors = errorsOf(definition([field]));
+      expect(errors.every((e) => e.rule === DEFINITION_RULES.SCHEMA_INVALID)).toBe(true);
+      expect(errors[0]?.path.slice(0, 3)).toEqual(['fields', 0, 'allowedKinds']);
+    });
+
+    it('names the key at fields[i].allowedKinds inside a component', () => {
+      const [error] = errorsOf(definition([component('block', [media([])])]));
+      expect(error?.path).toEqual(['fields', 0, 'fields', 0, 'allowedKinds']);
+    });
+  });
+
   describe('default key', () => {
     it.each([
       ['text', 'hello'],

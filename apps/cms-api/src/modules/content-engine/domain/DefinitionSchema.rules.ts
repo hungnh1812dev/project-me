@@ -6,8 +6,11 @@ import {
   FIELD_WIDTHS,
   MAX_ENUM_OPTION_LENGTH,
   MAX_ENUM_OPTIONS,
+  MEDIA_FIELD_KINDS,
+  MEDIA_FIELD_TYPE,
   RICHTEXT_FIELD_TYPE,
   SCALAR_FIELD_TYPES,
+  type MediaFieldKind,
 } from './ContentEngine.constants';
 import { fieldTypeOf } from './field-types';
 
@@ -40,6 +43,8 @@ export interface ScalarFieldDefinition extends BaseFieldDefinition {
   unsigned?: boolean | undefined;
   /** `enumeration` only (required there): the allowed values, in display order. */
   options?: string[] | undefined;
+  /** `media` only: the file kinds the field takes; absent means every kind. Metadata only, no column. */
+  allowedKinds?: MediaFieldKind[] | undefined;
   /** Fixed value cms-admin puts in a new document; checked as an API write of this field (CM-11). */
   default?: unknown;
 }
@@ -96,6 +101,13 @@ const optionsSchema = z
     message: 'Options must be unique.',
   });
 
+const allowedKindsSchema = z
+  .array(z.enum(MEDIA_FIELD_KINDS))
+  .min(1)
+  .refine((kinds) => new Set(kinds).size === kinds.length, {
+    message: 'Allowed kinds must be unique.',
+  });
+
 /** The `default` of a scalar field in the API's value form; `undefined` when unset or not a valid value. */
 export function normalizedDefaultOf(field: FieldDefinition): unknown {
   if (isComponentField(field) || field.default === undefined || field.default === null) {
@@ -131,6 +143,7 @@ const scalarFieldSchema = z
     width: z.enum(FIELD_WIDTHS).optional(),
     unsigned: z.boolean().optional(),
     options: optionsSchema.optional(),
+    allowedKinds: allowedKindsSchema.optional(),
     default: z.unknown().optional(),
   })
   .superRefine((field, context) => {
@@ -153,6 +166,13 @@ const scalarFieldSchema = z
         code: 'custom',
         path: ['options'],
         message: `An ${ENUMERATION_TYPE} field needs "options".`,
+      });
+    }
+    if (field.allowedKinds !== undefined && field.type !== MEDIA_FIELD_TYPE) {
+      context.addIssue({
+        code: 'custom',
+        path: ['allowedKinds'],
+        message: `"allowedKinds" is allowed only on ${MEDIA_FIELD_TYPE} fields.`,
       });
     }
     const defaultIssue = defaultIssueOf(field);

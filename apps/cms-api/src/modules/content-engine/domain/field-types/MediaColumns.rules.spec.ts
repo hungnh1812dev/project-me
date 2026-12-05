@@ -1,5 +1,6 @@
 import { ContentTypeRegistry } from '../ContentTypeRegistry.entity';
 import {
+  allowedMediaKindsByTable,
   mediaColumnsOf,
   mediaFieldNamesByTable,
   richtextColumnsOf,
@@ -89,5 +90,37 @@ describe('richtextColumnsOf', () => {
         ['gallery__block', ['caption']],
       ]),
     );
+  });
+});
+
+describe('allowedMediaKindsByTable', () => {
+  const LIMITED = {
+    ...GALLERY,
+    fields: [
+      { name: 'cover', type: 'media', allowedKinds: ['image'] },
+      { name: 'free', type: 'media' },
+      {
+        name: 'block',
+        type: 'component',
+        component: 'block',
+        fields: [{ name: 'track', type: 'media', allowedKinds: ['audio', 'video'] }],
+      },
+    ],
+  };
+  const registry = ContentTypeRegistry.fromDefinitions([LIMITED, NOTE]);
+
+  it('maps table to field to kinds, at the root and in a component, only for fields that set the key', () => {
+    expect(allowedMediaKindsByTable(registry)).toEqual(
+      new Map([
+        ['gallery', new Map([['cover', ['image']]])],
+        ['gallery__block', new Map([['track', ['audio', 'video']]])],
+      ]),
+    );
+  });
+
+  it('is empty when no field sets the key and is cached per registry', () => {
+    const plain = ContentTypeRegistry.fromDefinitions([GALLERY, NOTE]);
+    expect(allowedMediaKindsByTable(plain).size).toBe(0);
+    expect(allowedMediaKindsByTable(registry)).toBe(allowedMediaKindsByTable(registry));
   });
 });

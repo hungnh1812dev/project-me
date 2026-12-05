@@ -315,6 +315,31 @@ describe('sql-generator', () => {
     });
   });
 
+  describe('allowedKinds key', () => {
+    const withKinds = (kinds: readonly ('image' | 'audio')[] | undefined) =>
+      post([
+        TITLE,
+        {
+          name: 'cover',
+          type: 'media',
+          ...(kinds === undefined ? {} : { allowedKinds: [...kinds] }),
+        },
+      ]);
+
+    it.each([
+      ['adding', undefined, ['image']],
+      ['changing', ['image'], ['image', 'audio']],
+      ['removing', ['image'], undefined],
+    ] as const)(
+      'plans no SQL and nothing destructive when only allowedKinds is %s',
+      (_l, before, after) => {
+        const plan = diff([withKinds(before)], [withKinds(after)]);
+        expect(plan.statements).toEqual([]);
+        expect(plan.destructiveChanges).toEqual([]);
+      },
+    );
+  });
+
   describe('linkOnly key', () => {
     it('plans a comment-only migration when only linkOnly changes', () => {
       const plan = diff([post([TITLE])], [{ ...post([TITLE]), linkOnly: true }]);
