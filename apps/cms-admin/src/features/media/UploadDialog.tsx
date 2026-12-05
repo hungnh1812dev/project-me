@@ -71,13 +71,20 @@ function Preview({ file }: { file: File }) {
   );
 }
 
+function acceptedKindsOf(accept: readonly string[]): readonly MediaKind[] {
+  return MEDIA_KINDS.filter((kind) => accept.some((type) => mediaKindOf(type) === kind));
+}
+
 /** Names of the kinds the accepted types belong to, "a, b and c". */
-function acceptedKindNamesOf(accept: readonly string[], copy: UploadCopy): string {
-  const kinds: readonly MediaKind[] = MEDIA_KINDS.filter((kind) =>
-    accept.some((type) => mediaKindOf(type) === kind),
-  );
+function acceptedKindNamesOf(kinds: readonly MediaKind[], copy: UploadCopy): string {
   const names = kinds.map((kind) => copy.kindNames[kind]);
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/** Size limits of the accepted kinds only, so the hint never invites a refused kind. */
+function limitsTextOf(kinds: readonly MediaKind[], copy: UploadCopy): string {
+  const text = copy.limits(kinds.map((kind) => copy.kindLimits[kind]).join(', '));
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function statusText(item: UploadItem, copy: UploadCopy, kindNames: string): string {
@@ -242,7 +249,8 @@ export function UploadDialog({
   }, [onUploaded]);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const kindNames = acceptedKindNamesOf(accept, copy);
+  const acceptedKinds = acceptedKindsOf(accept);
+  const kindNames = acceptedKindNamesOf(acceptedKinds, copy);
   const isOne = mode === 'one';
   const accepted = items.filter((item) => item.status !== 'rejected');
   const hasFailed = items.some((item) => item.status === 'failed');
@@ -347,7 +355,9 @@ export function UploadDialog({
                 <p className="m-0 text-sm font-medium">
                   {isOne ? copy.dropzoneOne : copy.dropzone}
                 </p>
-                <p className="m-0 text-xs text-muted-foreground">{copy.limits}</p>
+                <p className="m-0 text-xs text-muted-foreground">
+                  {limitsTextOf(acceptedKinds, copy)}
+                </p>
                 <Button type="button" onClick={() => fileInput.current?.click()}>
                   {hasList ? copy.addMore : isOne ? copy.chooseOne : copy.choose}
                 </Button>

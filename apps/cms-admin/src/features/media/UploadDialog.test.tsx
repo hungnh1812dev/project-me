@@ -272,6 +272,14 @@ describe('UploadDialog', () => {
     expect(pending).toHaveLength(0);
   });
 
+  it('lists the size limits of the accepted kinds only', () => {
+    setup({ accept: ['image/jpeg', 'image/png'] });
+    expect(
+      screen.getByText(copy.limits(copy.kindLimits.image).replace(/^i/, 'I')),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/PDFs up to/)).not.toBeInTheDocument();
+  });
+
   it('names the allowed kinds for a file of another kind when the accepted types are a field limit', async () => {
     const { pending } = setup({
       mode: 'one',

@@ -70,8 +70,13 @@ export const MEDIA_COPY = {
     choose: 'Choose files',
     chooseOne: 'Choose a file',
     addMore: 'Add more files',
-    limits:
-      'Images up to 10 MB, PDFs up to 20 MB, audio (MP3, M4A, WAV, OGG) up to 50 MB, videos (MP4) up to 100 MB. Up to 20 files at once.',
+    kindLimits: {
+      image: 'images up to 10 MB',
+      pdf: 'PDFs up to 20 MB',
+      audio: 'audio (MP3, M4A, WAV, OGG) up to 50 MB',
+      video: 'videos (MP4) up to 100 MB',
+    },
+    limits: (kindLimits: string) => `${kindLimits}. Up to 20 files at once.`,
     listLabel: 'Files to upload',
     removeLabel: (name: string) => `Remove ${name} from the list`,
     retryLabel: (name: string) => `Retry ${name}`,
