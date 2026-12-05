@@ -212,9 +212,7 @@ test.describe.serial(
       await page.goto('/media');
       await page.getByRole('searchbox', { name: media.filters.search }).fill(STEM);
       await page.getByRole('button', { name: media.deleteLabel(storedName) }).click();
-      await dialog()
-        .getByRole('button', { name: media.deleteDialog.submit(storedName) })
-        .click();
+      await dialog().getByRole('button', { name: media.deleteDialog.submit, exact: true }).click();
       await expect(dialog()).toContainText(media.errors.inUse);
       await dialog().getByRole('button', { name: media.deleteDialog.cancel }).click();
       await expect(dialog()).toBeHidden();
@@ -232,9 +230,7 @@ test.describe.serial(
       await publish();
 
       await page.getByRole('button', { name: media.deleteLabel(storedName) }).click();
-      await dialog()
-        .getByRole('button', { name: media.deleteDialog.submit(storedName) })
-        .click();
+      await dialog().getByRole('button', { name: media.deleteDialog.submit, exact: true }).click();
       await expect(dialog()).toBeHidden();
       await expect(page.getByRole('listitem').filter({ hasText: STEM })).toHaveCount(0);
 

@@ -177,9 +177,7 @@ test.describe.serial(
     test('deleting a file used in the document answers the in-use message', async () => {
       await page.goto('/media');
       await page.getByRole('button', { name: media.deleteLabel(picked.fileName) }).click();
-      await dialog()
-        .getByRole('button', { name: media.deleteDialog.submit(picked.fileName) })
-        .click();
+      await dialog().getByRole('button', { name: media.deleteDialog.submit, exact: true }).click();
       await expect(dialog()).toContainText(media.errors.inUse);
       await dialog().getByRole('button', { name: media.deleteDialog.cancel }).click();
       await expect(dialog()).toBeHidden();

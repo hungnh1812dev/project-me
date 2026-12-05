@@ -22,7 +22,13 @@ const bullets = (seed: string): string =>
       `<li>${seed} point ${index + 1}: <strong>owned</strong> the delivery of a feature end to end, reviewed the work of the team and tuned the rendering strategy until the pages stayed fast under real traffic.</li>`,
   ).join('')}</ul>`;
 
-export const commonTextValues = (): Record<string, string> => ({
+/** The cv-common-text document values: every label in the one `text` record, the empty-state text beside it. */
+export const commonTextValues = (): { text: Record<string, string>; noCvText: string } => ({
+  text: commonTextLabels(),
+  noCvText: '<p>No CV is live yet.</p>',
+});
+
+const commonTextLabels = (): Record<string, string> => ({
   summary: 'About me',
   skills: 'Skills',
   experiences: 'Work experiences',
@@ -38,12 +44,12 @@ export const commonTextValues = (): Record<string, string> => ({
   projectLink: 'Repository',
   print: CV_PRINT_LABEL,
   featuredProject: CV_B_FEATURED_LABEL,
-  photo: 'Photo',
-  darkHeader: 'Dark header',
-  blackAndWhite: 'Black and white',
+  showAvatar: 'Photo',
+  headerStyle: 'Dark header',
+  printColor: 'Black and white',
+  years: 'years',
   spotlight: 'Spotlight',
   project: 'Project',
-  noCvText: '<p>No CV is live yet.</p>',
 });
 
 export const cvPayload = (
@@ -120,22 +126,21 @@ export const CV_B_ROLE_LIVE_LINK = 'https://example.com/cv-b-role-live-project';
 
 /** The skill groups of the CV-B payload: the `h3` of each group and its pill texts (`name (experience)` or `name`). */
 export const CV_B_SKILL_GROUPS = [
-  { group: 'Core skills', pills: ['React (4 years)', 'TypeScript (3 years)'] },
-  { group: 'Soft skills', pills: ['Ownership', 'Code review'] },
+  { group: 'Core Skills', pills: ['React (4 years)', 'TypeScript (3 years)'] },
+  { group: 'Soft Skills', pills: ['Ownership', 'Code review'] },
 ];
 
 export const CV_B_TOOLBAR_LABELS = ['Dark header', 'Black and white'];
 
-/** A CV-B with one featured project, two skill groups, one role with two projects, one education and one language. */
+/** A CV-B with one featured project, two skill groups with nested skills, one role with two projects, one education and one language. */
 export const cvBPayload = (
   name: string,
-  headline: string,
+  position: string,
   secretCompany: string,
 ): { values: Record<string, unknown>; components: Record<string, unknown> } => ({
   values: {
     name,
-    headline,
-    showAvatar: false,
+    position,
     summary: '<p>Frontend developer with <strong>7 years</strong> of experience.</p>',
   },
   components: {
@@ -155,10 +160,21 @@ export const cvBPayload = (
       },
     ],
     skills: [
-      { values: { name: 'React', skillGroup: 'Core skills', experience: '4 years' } },
-      { values: { name: 'TypeScript', skillGroup: 'Core skills', experience: '3 years' } },
-      { values: { name: 'Ownership', skillGroup: 'Soft skills' } },
-      { values: { name: 'Code review', skillGroup: 'Soft skills' } },
+      {
+        values: { name: 'Core Skills' },
+        components: {
+          items: [
+            { values: { name: 'React', experience: 4 } },
+            { values: { name: 'TypeScript', experience: 3 } },
+          ],
+        },
+      },
+      {
+        values: { name: 'Soft Skills' },
+        components: {
+          items: [{ values: { name: 'Ownership' } }, { values: { name: 'Code review' } }],
+        },
+      },
     ],
     experiences: [
       {

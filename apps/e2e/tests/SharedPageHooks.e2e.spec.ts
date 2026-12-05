@@ -101,7 +101,7 @@ test.describe('shared page hooks', { tag: ['@cms-admin', '@cms-api', '@media'] }
       await page.getByRole('button', { name: copy.deleteLabel(lastName) }).click();
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: copy.deleteDialog.submit(lastName) })
+        .getByRole('button', { name: copy.deleteDialog.submit, exact: true })
         .click();
       await expect(page.getByRole('dialog')).toBeHidden();
 

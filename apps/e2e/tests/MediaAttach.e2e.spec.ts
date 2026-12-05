@@ -288,9 +288,7 @@ test.describe.serial(
       await page.goto('/media');
       await page.getByRole('button', { name: copy.deleteLabel(SECOND_FILE_NAME) }).click();
       const dialog = page.getByRole('dialog');
-      await dialog
-        .getByRole('button', { name: copy.deleteDialog.submit(SECOND_FILE_NAME) })
-        .click();
+      await dialog.getByRole('button', { name: copy.deleteDialog.submit, exact: true }).click();
       await expect(dialog).toContainText(copy.errors.inUse);
       await dialog.getByRole('button', { name: copy.deleteDialog.cancel }).click();
       await expect(dialog).toBeHidden();
@@ -319,7 +317,7 @@ test.describe.serial(
       await page.getByRole('button', { name: copy.deleteLabel(SECOND_FILE_NAME) }).click();
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: copy.deleteDialog.submit(SECOND_FILE_NAME) })
+        .getByRole('button', { name: copy.deleteDialog.submit, exact: true })
         .click();
       await expect(libraryCard(page, SECOND_FILE_NAME)).toHaveCount(0);
     });
