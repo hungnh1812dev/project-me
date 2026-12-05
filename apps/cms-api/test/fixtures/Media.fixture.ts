@@ -50,6 +50,42 @@ export const MINIMAL_MP4 = Buffer.concat([
   Buffer.from('mp42isom'),
 ]);
 
+function mp4Box(brand: string): Buffer {
+  return Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x18]),
+    Buffer.from(`ftyp${brand}`),
+    Buffer.from([0x00, 0x00, 0x00, 0x00]),
+    Buffer.from(`${brand}isom`),
+  ]);
+}
+
+function oggPage(codecMarker: string): Buffer {
+  return Buffer.concat([
+    Buffer.from('OggS'),
+    Buffer.from([0x00, 0x02]),
+    Buffer.alloc(22),
+    Buffer.from(codecMarker, 'latin1'),
+    Buffer.alloc(64),
+  ]);
+}
+
+/** Smallest buffers `file-type` reads as each allowed audio type (an MP3 frame header, an `M4A `/`M4B ` ftyp box, a RIFF WAVE header, an Ogg Vorbis page). */
+export const MINIMAL_AUDIO = {
+  'audio/mpeg': Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0x64]), Buffer.alloc(64)]),
+  'audio/x-m4a': mp4Box('M4A '),
+  'audio/mp4': mp4Box('M4B '),
+  'audio/wav': Buffer.concat([
+    Buffer.from('RIFF'),
+    Buffer.from([0x24, 0x00, 0x00, 0x00]),
+    Buffer.from('WAVEfmt '),
+    Buffer.alloc(64),
+  ]),
+  'audio/ogg': oggPage('\x01vorbis'),
+} as const satisfies Partial<Record<AllowedMime, Buffer>>;
+
+/** Detected by `file-type` as `audio/ogg; codecs=opus`, which is not allowed. */
+export const OGG_OPUS = oggPage('OpusHead');
+
 export const HTML_DOCUMENT = Buffer.from(
   '<!doctype html><html><body><script>alert(1)</script></body></html>',
 );

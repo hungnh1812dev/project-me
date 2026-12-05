@@ -14,6 +14,7 @@ const CLOUDINARY_RESOURCE_TYPES = {
   image: 'image',
   pdf: 'raw',
   video: 'video',
+  audio: 'video',
 } as const satisfies Record<MediaKind, string>;
 
 /** Raw resources keep their extension in the public id. */

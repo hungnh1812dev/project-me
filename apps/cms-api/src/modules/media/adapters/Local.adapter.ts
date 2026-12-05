@@ -18,11 +18,11 @@ import { isUuidv7 } from '../domain/Uuidv7.rules';
 const EXTENSION_SEPARATOR = '.';
 const TEMP_SUFFIX = '.tmp';
 
+/** Two types may share an extension (`audio/mp4` and `audio/x-m4a`: `.m4a`); the first listed is served. */
 const MIME_BY_EXTENSION: ReadonlyMap<string, AllowedMime> = new Map(
-  (Object.keys(MEDIA_FILE_EXTENSIONS) as AllowedMime[]).map((mime) => [
-    MEDIA_FILE_EXTENSIONS[mime],
-    mime,
-  ]),
+  (Object.keys(MEDIA_FILE_EXTENSIONS) as AllowedMime[])
+    .reverse()
+    .map((mime) => [MEDIA_FILE_EXTENSIONS[mime], mime]),
 );
 
 function extensionsOfKind(kind: MediaKind): string[] {

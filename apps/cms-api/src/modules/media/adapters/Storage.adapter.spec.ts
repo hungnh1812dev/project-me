@@ -118,6 +118,22 @@ describe('CloudinaryMediaStorage', () => {
     ]);
   });
 
+  it('stores audio as Cloudinary video resource type with no thumbnail', async () => {
+    const { client, calls } = stubClient();
+    const storage = new CloudinaryMediaStorage(client, undefined);
+    const audio = await storage.put({
+      key: KEY,
+      kind: 'audio',
+      mimeType: 'audio/mpeg',
+      fileName: 'song_abcd1234.mp3',
+      body: body(),
+    });
+    expect(audio.thumbnailUrl).toBeNull();
+    expect(calls).toEqual([
+      ['upload', KEY, 'video', { displayName: 'song_abcd1234.mp3', assetFolder: undefined }],
+    ]);
+  });
+
   it('deletes an image and a pdf with the key-only public id', async () => {
     const { client, calls } = stubClient();
     const storage = new CloudinaryMediaStorage(client, 'abyss');
@@ -209,6 +225,23 @@ describe('LocalMediaStorage', () => {
       body: body(),
     });
     expect(pdf).toEqual({ url: `${PUBLIC_URL}/${KEY}.pdf`, thumbnailUrl: null });
+  });
+
+  it('round-trips each audio extension as its type, .m4a as audio/mp4', async () => {
+    const cases = [
+      ['audio/mpeg', 'mp3'],
+      ['audio/mp4', 'm4a'],
+      ['audio/x-m4a', 'm4a'],
+      ['audio/wav', 'wav'],
+      ['audio/ogg', 'ogg'],
+    ] as const;
+    for (const [mimeType, extension] of cases) {
+      await storage.put({ key: KEY, kind: 'audio', mimeType, fileName: 'a.bin', body: body('au') });
+      const file = await storage.openPublicFile(`${KEY}.${extension}`);
+      expect(file?.mimeType).toBe(mimeType === 'audio/x-m4a' ? 'audio/mp4' : mimeType);
+      expect(await readAll(file)).toBe('au');
+      await storage.delete(KEY, 'audio');
+    }
   });
 
   it('leaves no file when the write fails', async () => {

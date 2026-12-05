@@ -35,6 +35,7 @@ export function mediaKindOf(mimeType: string): MediaKind | undefined {
   if (mimeType.startsWith('image/')) return 'image';
   if (mimeType === 'application/pdf') return 'pdf';
   if (mimeType.startsWith('video/')) return 'video';
+  if (mimeType.startsWith('audio/')) return 'audio';
   return undefined;
 }
 

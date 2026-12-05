@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### New features
 
+- cms-api, cms-admin: audio files (`mp3`, `m4a`, `wav`, `ogg`, up to 50 MB) are accepted in the media library (the API allowlist and the cms-admin allowlist mirror; the cms-admin upload and filter screens follow in MP-3).
 - cms-api: the schema builder save can delete fields after the owner confirms: `POST /content-types/schema-save` takes the optional `destructive` confirmation, "Delete now" (`apply`) or "Delete from schema only" (`schema-only`), and the 409 lists each change with its `kind` and `schemaOnlyAllowed` (SB-22, CM-16).
 
 ### Changes

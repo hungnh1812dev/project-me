@@ -9,7 +9,7 @@ export const MEDIA_SEARCH_DEBOUNCE_MS = 300;
 /** Longest alt text the API accepts (characters); mirrors cms-api ALT_MAX_LENGTH. */
 export const MEDIA_ALT_MAX_LENGTH = 500;
 
-export type MediaKind = 'image' | 'pdf' | 'video';
+export type MediaKind = 'image' | 'pdf' | 'video' | 'audio';
 
 /** Types the API accepts (SPEC D12); mirrors `mediaUpload.allowedMimeTypes` of the public constants. */
 export const MEDIA_ALLOWED_MIME_TYPES: readonly string[] = [
@@ -20,6 +20,11 @@ export const MEDIA_ALLOWED_MIME_TYPES: readonly string[] = [
   'image/avif',
   'application/pdf',
   'video/mp4',
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/wav',
+  'audio/ogg',
 ];
 
 /** The allowlisted types an editor may place inline: images only. */
@@ -49,6 +54,7 @@ export const MEDIA_MAX_BYTES_BY_KIND: Readonly<Record<MediaKind, number>> = {
   image: 10 * BYTES_PER_MEGABYTE,
   pdf: 20 * BYTES_PER_MEGABYTE,
   video: 100 * BYTES_PER_MEGABYTE,
+  audio: 50 * BYTES_PER_MEGABYTE,
 };
 
 /** `accept` of the upload picker, derived from the allowlist. */

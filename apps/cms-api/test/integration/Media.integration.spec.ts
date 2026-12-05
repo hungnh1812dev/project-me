@@ -359,7 +359,7 @@ describe('media upload and list (T27; Postgres 17 via Testcontainers)', () => {
         'search=a&search=b',
         'mimeType=text/html',
         'mimeType=image/svg%2Bxml',
-        'mimeType=audio/*',
+        'mimeType=font/*',
         'mimeType=image/',
       ]) {
         const res = await http().get(`${MEDIA}?${query}`).set(bearer(editor));
