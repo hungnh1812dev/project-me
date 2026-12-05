@@ -54,6 +54,14 @@ export function mediaRefInvalidMessage(inputPath: string): string {
   return `${inputPath} refers to a file that does not exist`;
 }
 
+/** Names only the kinds the field allows, never the kind of the file sent. */
+export function mediaKindNotAllowedMessage(
+  inputPath: string,
+  allowedKinds: readonly MediaKind[],
+): string {
+  return `${inputPath} accepts only ${allowedKinds.join(', ')}`;
+}
+
 /** `provider` of rows whose bytes ship with the app, not in `MediaStorage`; the purge job never deletes their object. */
 export const PRESET_MEDIA_PROVIDER = 'preset';
 

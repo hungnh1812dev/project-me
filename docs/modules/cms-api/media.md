@@ -59,7 +59,7 @@ Tests: 12 files (not listed).
 | `adapters/PrismaMedia.repository.ts` | `PrismaMediaRepository`: media rows, list with filters, row locks, tombstones |
 | `adapters/SharpImageReencoder.adapter.ts` | `reencodeImage`: re-encodes uploaded images with sharp |
 | `adapters/UploadProcessing.adapter.ts` | `UploadProcessingAdapter`: streams a multipart upload to a temp file with limits and type sniffing; `prepare()` re-encodes images and names the stored file |
-| `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document |
+| `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named) |
 | `application/Media.port.ts` | Ports and tokens: `MediaStorage`, `UploadProcessor`, repository, upload and stored-object types |
 | `application/MediaLibrary.service.ts` | `MediaLibraryService`: list, alt text, delete (audited), local file read |
 | `application/PurgeDeletedMedia.service.ts` | `PurgeDeletedMediaService`: deletes bytes of tombstoned files, skips other providers |
@@ -67,7 +67,7 @@ Tests: 12 files (not listed).
 | `application/UploadMedia.service.ts` | `UploadMediaService`: stores a prepared upload and creates its row |
 | `domain/Media.constants.ts` | Media kinds, alt and file-name limits, error codes and messages, purge timing, preset provider |
 | `domain/Media.entity.ts` | `MediaRecord`, `MediaView`, list query/page types, media domain errors |
-| `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneTree`: media field slots in a document tree |
+| `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneTree`: media field slots (with their table name) in a document tree |
 | `domain/MediaUpload.rules.ts` | Allowed MIME types (with their extensions), MIME filters (an exact type filter matches every allowlisted type of its file format), size limits per type and request, `storedFileNameOf` (`<stem>_<hash8>.<ext>`) |
 | `domain/RichtextImages.rules.ts` | `mediaIdsInRichtext`, `rewriteRichtextImages`: media ids of richtext images |
 | `domain/Uuidv7.rules.ts` | `uuidv7`, `isUuidv7`: ids and local file names |

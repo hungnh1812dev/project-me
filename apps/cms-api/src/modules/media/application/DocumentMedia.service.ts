@@ -7,25 +7,28 @@ import {
   type ActorContext,
 } from '../../access';
 import {
+  allowedMediaKindsByTable,
   ContentRegistry,
   mediaFieldNamesByTable,
   richtextFieldNamesByTable,
   type TableNode,
   type TreeInput,
 } from '../../content-engine';
-import { mediaRefInvalid, type EmbeddedMedia } from '../domain/Media.entity';
+import { mediaKindNotAllowed, mediaRefInvalid, type EmbeddedMedia } from '../domain/Media.entity';
 import {
   cloneTree,
   mediaSlots,
   type MediaSlot,
   type TreeNodeLike,
 } from '../domain/MediaSlots.rules';
+import { allowedMediaTypeOf } from '../domain/MediaUpload.rules';
 import { mediaIdsInRichtext, rewriteRichtextImages } from '../domain/RichtextImages.rules';
 import {
   MEDIA_REPOSITORY,
   MEDIA_STORAGE,
   type MediaRepository,
   type MediaStorage,
+  type ReadableFile,
 } from './Media.port';
 
 /**
@@ -74,16 +77,25 @@ export class DocumentMediaService {
         ...richtextImages.flatMap(({ ids }) => ids),
       ]),
     ];
-    const ids = filter.allowed
-      ? await this.repository.findReadableIds(documentIds, filter.where)
-      : new Map<string, number>();
-    for (const { values, name, path } of slots) {
-      const id = ids.get(values[name] as string);
-      if (id === undefined) throw mediaRefInvalid(path);
-      values[name] = id;
-    }
+    const files = filter.allowed
+      ? await this.repository.findReadableFiles(documentIds, filter.where)
+      : new Map<string, ReadableFile>();
+    const allowedKinds = allowedMediaKindsByTable(registry);
+    const checked = slots.map((slot) => {
+      const file = files.get(slot.values[slot.name] as string);
+      if (file === undefined) throw mediaRefInvalid(slot.path);
+      return { slot, file };
+    });
     for (const { path, ids: imageIds } of richtextImages) {
-      if (imageIds.some((imageId) => !ids.has(imageId))) throw mediaRefInvalid(path);
+      if (imageIds.some((imageId) => !files.has(imageId))) throw mediaRefInvalid(path);
+    }
+    for (const { slot, file } of checked) {
+      const kinds = allowedKinds.get(slot.tableName)?.get(slot.name);
+      const kind = allowedMediaTypeOf(file.mimeType)?.kind;
+      if (kinds !== undefined && (kind === undefined || !kinds.includes(kind))) {
+        throw mediaKindNotAllowed(slot.path, kinds);
+      }
+      slot.values[slot.name] = file.id;
     }
     return copy;
   }

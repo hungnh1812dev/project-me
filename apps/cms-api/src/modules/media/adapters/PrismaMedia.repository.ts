@@ -11,6 +11,7 @@ import type {
   MediaRepository,
   NewMediaFile,
   PurgeCandidate,
+  ReadableFile,
   ReplacementFile,
 } from '../application/Media.port';
 import type { MediaPage, MediaRecord } from '../domain/Media.entity';
@@ -251,20 +252,25 @@ export class PrismaMediaRepository implements MediaRepository {
     });
   }
 
-  async findReadableIds(
+  async findReadableFiles(
     documentIds: readonly string[],
     rowCondition: RowCondition | null,
-  ): Promise<ReadonlyMap<string, number>> {
+  ): Promise<ReadonlyMap<string, ReadableFile>> {
     const rows = await this.content.db
       .selectFrom(MEDIA_TABLE)
-      .select(['id', 'document_id'])
+      .select(['id', 'document_id', 'mime_type'])
       .where('document_id', '=', sql<string>`any(${[...documentIds]}::uuid[])`)
       .where(DELETED_AT_COLUMN, 'is', null)
       .$if(rowCondition !== null, (qb) =>
         qb.where(rowCondition as NonNullable<typeof rowCondition>),
       )
       .execute();
-    return new Map(rows.map((row) => [row.document_id as string, row.id as number]));
+    return new Map(
+      rows.map((row) => [
+        row.document_id as string,
+        { id: row.id as number, mimeType: row.mime_type as string },
+      ]),
+    );
   }
 
   async findEmbeddable(ids: {

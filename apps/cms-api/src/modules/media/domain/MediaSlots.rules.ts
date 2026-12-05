@@ -6,7 +6,7 @@ export interface TreeNodeLike {
   components?: Record<string, readonly TreeNodeLike[] | null | undefined> | undefined;
 }
 
-export type MediaSlot = { values: FieldValues; name: string; path: string };
+export type MediaSlot = { values: FieldValues; name: string; path: string; tableName: string };
 
 /** Every `media` field value in the tree, with its input path. */
 export function mediaSlots(
@@ -23,6 +23,7 @@ export function mediaSlots(
           values: node.values,
           name,
           path: `${path}values.${name}`,
+          tableName: table.plan.name,
         });
       }
     }
