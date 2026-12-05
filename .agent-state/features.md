@@ -60,6 +60,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 59 | cv-b-redesign | done | features/cv-b-redesign/ | apps/cms-api (content schemas, migration 0023), apps/web (views/cv-b, features/cv, mocks, styles), apps/e2e (qc), docs, CHANGELOG.md | Base: 2af33b8ed6f3c6b3cd5c3301bbe1c2e17d71ed1c | features/cv-b-redesign/SUMMARY.md |
 | 61 | schema-save-destructive | done | features/schema-save-destructive/ | apps/cms-api (content-engine, content-types, test/integration), apps/cms-admin (features/content-types, views/schema-builder, configs/locales/en), docs (modules, api-contract), CHANGELOG.md, apps/e2e (qc) | Base: 53ea683db9a8a424db220d0f6bcb6046c9ffe6ae | features/schema-save-destructive/SUMMARY.md |
 | 62 | schema-save-followups | done | features/schema-save-followups/ | apps/cms-admin (read only), dev stack, findings (qc) | Base: 2ff742186be84125cc3d1550e57d772496e511c2 | features/schema-save-followups/SUMMARY.md |
+| 63 | cv-b-content-update | done | features/cv-b-content-update/ | apps/cms-api (content schemas, migrations 0027-0031), apps/cms-admin (locale), apps/web (views/cv-type-b, features/cv, mocks), docs (public-site SPEC, content-schema, cv-type-b), CHANGELOG.md, apps/e2e (qc) | Base: 6b14bb4975d64cccdae15867d3c91c1713829046 | features/cv-b-content-update/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
@@ -68,6 +69,7 @@ Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (
 - cv-b: `liveLink` and `repositoryLink` in `page-cv-b.json` are plain text with no URL validation (the CV-B page shows http(s) only, CVB-12) -> planner or user decision, unscheduled.
 - cv-b: stale AdminContentCards list after bulk delete (cvb-a-qc#5): unproven whether pre-existing on base -> unscheduled.
 - cv-b: tier 3 re-confirmation of the full-reload behaviour (CVB-B fix 9af63dbe) suggested by qc, not required by a row -> qc, unscheduled.
+- Prettier is not stable against the schema-save writer: the next schema save re-expands short `options` arrays in schema.json and snapshot.json, so `format:check` fails -> format on save (user decision 2026-12-05), unscheduled.
 - cv-b: CCVBC-16 accepted on e2e PDF coverage; grayscale and visual print review not done (user decision).
 - schema-save-followups (qc tier 2, low): a reload of a second tab makes two `POST /auth/refresh` calls (both 200), cross-tab refresh (D9) -> unscheduled.
 - cv-b: uncommitted docs from before the feature (docs/apps/web/RULES.md, docs/flows/public-site/FLOW.md, docs/flows/sign-in/FLOW.md, docs/adr/0018-web-bff.md, SPEC.md, .agent-state/features.md) stay as they are (user choice).
