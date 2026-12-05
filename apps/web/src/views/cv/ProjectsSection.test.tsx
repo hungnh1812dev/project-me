@@ -5,7 +5,7 @@ import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import type { PageCvA } from './PageCv.graphql';
 import { ProjectsSection } from './ProjectsSection';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 
 function cvOf(overrides: Partial<PageCvA> = {}): PageCvA {
   return {

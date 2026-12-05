@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
+import { Clock } from '../../src/common/time/Clock.service';
 import {
   openPrisma,
   type PrismaHandle,
@@ -427,9 +428,16 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       });
       expect(res.status).toBe(409);
       expect(res.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_DESTRUCTIVE' });
-      const { changes } = (res.body as { details: { changes: string[] } }).details;
+      const { changes } = (res.body as { details: { changes: Record<string, unknown>[] } }).details;
       expect(changes.length).toBeGreaterThan(0);
-      expect(changes.every((change) => typeof change === 'string')).toBe(true);
+      expect(
+        changes.every(
+          (change) =>
+            typeof change.target === 'string' &&
+            typeof change.description === 'string' &&
+            typeof change.kind === 'string',
+        ),
+      ).toBe(true);
       expect(await listing(contentDir)).toEqual(before);
     });
 
@@ -469,6 +477,146 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       expect(errors.length).toBeGreaterThan(0);
       expect(errors.every(({ path }) => path[0] === 'fields')).toBe(true);
       expect(JSON.stringify(res.body)).not.toContain('"header"');
+    });
+  });
+
+  describe('destructive confirmation (SBD-3, SB-18, SB-22)', () => {
+    beforeEach(useFreshSaveApp);
+    afterEach(() => saveApp.close());
+
+    const scratch = (fields: { name: string; type: string }[]) =>
+      newDefinition('scratch', { fields });
+    const TITLE = { name: 'title', type: 'string' };
+    const NOTE = { name: 'note', type: 'string' };
+    const migrationsOf = async () =>
+      Object.entries(await listing(join(contentDir, 'migrations'))).filter(([name]) =>
+        name.endsWith('.sql'),
+      );
+    const lastMigration = async () => (await migrationsOf()).sort().at(-1)?.[1] ?? '';
+
+    async function createScratch(): Promise<void> {
+      const res = await ownerSave({ definition: scratch([TITLE, NOTE]), mode: 'create' });
+      expect(res.status).toBe(200);
+    }
+    const dropNote = (destructive?: unknown) =>
+      ownerSave({
+        definition: scratch([TITLE]),
+        mode: 'update',
+        ...(destructive === undefined ? {} : { destructive }),
+      });
+
+    async function expectGeneratorsPass(): Promise<void> {
+      await expect(
+        checkContentMigrations({
+          schemasDir: join(contentDir, 'schemas'),
+          migrationsDir: join(contentDir, 'migrations'),
+          label: 'check',
+          allowDestructive: false,
+          dryRun: true,
+        }),
+      ).resolves.toMatchObject({ status: 'no-changes' });
+      await expect(
+        printSchemaFile({
+          schemasDir: join(contentDir, 'schemas'),
+          sdlFile: join(contentDir, 'schema.graphql'),
+          shouldCheckOnly: true,
+        }),
+      ).resolves.toEqual({ status: 'up-to-date' });
+    }
+
+    const BODY_400 = [
+      ['an unknown key', { action: 'apply', targets: ['scratch.note'], extra: 1 }],
+      ['an unknown action', { action: 'drop', targets: ['scratch.note'] }],
+      ['empty targets', { action: 'apply', targets: [] }],
+      ['a repeated target', { action: 'apply', targets: ['scratch.note', 'scratch.note'] }],
+      ['a target failing the pattern', { action: 'apply', targets: ['Scratch.note;'] }],
+      ['no action', { targets: ['scratch.note'] }],
+    ] as const;
+
+    it.each(BODY_400)('answers 400 and writes nothing for %s', async (_label, destructive) => {
+      const before = await listing(contentDir);
+      const res = await dropNote(destructive);
+      expect(res.status).toBe(400);
+      expect(await listing(contentDir)).toEqual(before);
+    });
+
+    it('answers 401 to anonymous, 403 to a non-owner and 404 while off, whatever the body', async () => {
+      const body = {
+        definition: scratch([TITLE]),
+        mode: 'update',
+        destructive: { action: 'apply', targets: ['scratch.note'] },
+      };
+      expect((await save(saveApp, undefined, body)).status).toBe(401);
+      for (const role of ['admin', 'editor', 'guest']) {
+        expect((await save(saveApp, tokens[role], { destructive: 1 })).status).toBe(403);
+      }
+      const off = await save(appOff, ownerToken, { destructive: 1 });
+      expect(off.status).toBe(404);
+      expect(off.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_OFF' });
+    });
+
+    it('answers 409 with kind and schemaOnlyAllowed, and a stale or partial confirmation the same', async () => {
+      await createScratch();
+      const before = await listing(contentDir);
+      const asked = await dropNote();
+      expect(asked.status).toBe(409);
+      expect(asked.body).toMatchObject({
+        errorCode: 'SCHEMA_SAVE_DESTRUCTIVE',
+        message: "The save deletes data and needs the owner's confirmation.",
+        details: {
+          changes: [{ target: 'scratch.note', kind: 'drop-column' }],
+          schemaOnlyAllowed: true,
+        },
+      });
+      for (const targets of [['scratch.other'], ['scratch.note', 'scratch.other'], []]) {
+        const stale = targets.length === 0 ? undefined : { action: 'apply', targets };
+        const res = await dropNote(stale);
+        expect(res.status).toBe(409);
+        expect(res.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_DESTRUCTIVE' });
+      }
+      expect(await listing(contentDir)).toEqual(before);
+    });
+
+    it('writes the discard line and the DROP for apply, and both generators pass', async () => {
+      await createScratch();
+      Reflect.set(saveApp.get(Clock), 'now', () => Date.UTC(2026, 11, 1, 23, 30));
+      const res = await dropNote({ action: 'apply', targets: ['scratch.note'] });
+      expect(res.status).toBe(200);
+      const sql = await lastMigration();
+      expect(sql).toMatch(/-- Discards scratch\.note: owner \d+, 2026-12-01, schema save/);
+      expect(sql).toMatch(/DROP COLUMN/i);
+      await expectGeneratorsPass();
+    });
+
+    it('takes the UTC date of the server clock just after midnight', async () => {
+      await createScratch();
+      Reflect.set(saveApp.get(Clock), 'now', () => Date.UTC(2026, 11, 2, 0, 30));
+      expect((await dropNote({ action: 'apply', targets: ['scratch.note'] })).status).toBe(200);
+      expect(await lastMigration()).toContain(', 2026-12-02, schema save');
+    });
+
+    it('writes the kept line and no DROP for schema-only, and both generators pass', async () => {
+      await createScratch();
+      const res = await dropNote({ action: 'schema-only', targets: ['scratch.note'] });
+      expect(res.status).toBe(200);
+      const sql = await lastMigration();
+      expect(sql).toMatch(/-- Kept scratch\.note: owner \d+, \d{4}-\d{2}-\d{2}, schema save/);
+      expect(sql).not.toMatch(/DROP COLUMN/i);
+      const snapshot = await readFile(join(contentDir, 'migrations', 'snapshot.json'), 'utf8');
+      expect(snapshot).toContain('"kept"');
+      await expectGeneratorsPass();
+    });
+
+    it('ignores a confirmation when the plan deletes nothing, and leaks no path or definition', async () => {
+      const res = await ownerSave({
+        definition: scratch([TITLE]),
+        mode: 'create',
+        destructive: { action: 'apply', targets: ['scratch.note'] },
+      });
+      expect(res.status).toBe(200);
+      expect(await lastMigration()).not.toMatch(/Discards|Kept/);
+      const refused = await ownerSave({ definition: scratch([TITLE, NOTE]), mode: 'create' });
+      expect(JSON.stringify(refused.body)).not.toContain(tempRoot);
     });
   });
 

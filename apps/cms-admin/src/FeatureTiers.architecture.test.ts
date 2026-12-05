@@ -68,8 +68,10 @@ const FACADE_EXPORTS: Record<string, string[]> = {
   ],
   media: [
     'ImageInsertDialog',
+    'MEDIA_KINDS',
     'MEDIA_SUBJECT',
     'MediaField',
+    'MediaKind',
     'mediaToApi',
     'mediaToForm',
     'UploadDialog',

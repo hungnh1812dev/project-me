@@ -6,12 +6,14 @@ import { z } from 'zod';
 
 import { ContentEngineError } from '../domain/ContentDocument.entity';
 import {
+  CHANGE_TARGET_PATTERN,
   COMPONENT_FIELD_TYPE,
   HASH_ALGORITHM,
   SNAPSHOT_FORMAT_VERSION,
 } from '../domain/ContentEngine.constants';
 import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
 import { formatDefinitionPath, validateDefinitions } from '../domain/DefinitionValidator.rules';
+import type { KeptTarget } from '../domain/KeptTargets.rules';
 import {
   emptySnapshot,
   hashDefinition,
@@ -198,10 +200,35 @@ function upgradeFields(fields: unknown): unknown {
   });
 }
 
+const targetSchema = z.string().regex(CHANGE_TARGET_PATTERN);
+const tableTargetSchema = targetSchema.refine((target) => !target.includes('.'));
+
+const keptEntrySchema = z.strictObject({
+  target: targetSchema,
+  parent: tableTargetSchema.optional(),
+});
+
 const snapshotSchema = z.strictObject({
   formatVersion: z.literal(SNAPSHOT_FORMAT_VERSION),
   contentTypes: z.record(z.string(), z.strictObject({ hash: z.string(), definition: z.unknown() })),
+  kept: z.array(keptEntrySchema).optional(),
 });
+
+/**
+ * `parent` only on a table entry (the table its `parent_id` points to), no
+ * repeats, and no column of a kept table (CM-16).
+ */
+function isValidKept(kept: readonly KeptTarget[]): boolean {
+  const targets = kept.map(({ target }) => target);
+  const keptTables = new Set(targets.filter((target) => !target.includes('.')));
+  return (
+    new Set(targets).size === targets.length &&
+    kept.every(
+      ({ target, parent }) => parent === undefined || (!target.includes('.') && parent !== target),
+    ) &&
+    targets.every((target) => !target.includes('.') || !keptTables.has(target.split('.')[0] ?? ''))
+  );
+}
 
 /**
  * Reads `snapshot.json` and re-validates every definition in it, so a
@@ -234,7 +261,15 @@ export async function readSnapshot(migrationsDir: string): Promise<DefinitionSna
     throw new ContentEngineError(`${MIGRATION_SNAPSHOT_FILE}: contains an invalid definition`);
   }
 
+  const kept = (parsed.data.kept ?? []).map(({ target, parent }) =>
+    parent === undefined ? { target } : { target, parent },
+  );
+  if (!isValidKept(kept)) {
+    throw new ContentEngineError(`${MIGRATION_SNAPSHOT_FILE}: invalid format`);
+  }
+
   const snapshot = emptySnapshot();
+  if (kept.length > 0) snapshot.kept = [...kept].sort(byKeptTarget);
   validation.definitions.forEach(({ definition }, index) => {
     const key = slugs[index];
     const stored = key === undefined ? undefined : parsed.data.contentTypes[key];
@@ -250,6 +285,18 @@ export async function readSnapshot(migrationsDir: string): Promise<DefinitionSna
   return snapshot;
 }
 
+function byKeptTarget(a: KeptTarget, b: KeptTarget): number {
+  return a.target < b.target ? -1 : a.target > b.target ? 1 : 0;
+}
+
+/** `kept` is written only when not empty, sorted by target, so a snapshot that keeps nothing is unchanged. */
+function snapshotToWrite(snapshot: DefinitionSnapshot): DefinitionSnapshot {
+  const { kept, ...rest } = snapshot;
+  return kept === undefined || kept.length === 0
+    ? rest
+    : { ...rest, kept: [...kept].sort(byKeptTarget) };
+}
+
 export async function writeMigration(
   migrationsDir: string,
   name: string,
@@ -263,7 +310,7 @@ export async function writeMigration(
   });
   await writeFile(
     join(migrationsDir, MIGRATION_SNAPSHOT_FILE),
-    `${JSON.stringify(snapshot, null, 2)}\n`,
+    `${JSON.stringify(snapshotToWrite(snapshot), null, 2)}\n`,
     UTF8,
   );
 }

@@ -76,6 +76,25 @@ describe('useSaveSchema', () => {
   });
 });
 
+describe('saveSchema request', () => {
+  const definition = { slug: 'cv_page' };
+  const post = vi
+    .fn<AxiosInstance['post']>()
+    .mockResolvedValue({ data: { files: [], migration: null } });
+  const api = createContentTypesApi({ post } as unknown as AxiosInstance);
+
+  it('posts the definition and mode without a confirmation', async () => {
+    await api.saveSchema({ definition, mode: 'update' });
+    expect(post.mock.calls.at(-1)?.[1]).toEqual({ definition, mode: 'update' });
+  });
+
+  it('posts the destructive confirmation with the action and targets', async () => {
+    const destructive = { action: 'schema-only' as const, targets: ['cv_page.title'] };
+    await api.saveSchema({ definition, mode: 'update', destructive });
+    expect(post.mock.calls.at(-1)?.[1]).toEqual({ definition, mode: 'update', destructive });
+  });
+});
+
 describe('schemaSaveFailureOf', () => {
   it('reads the code and the errors of a 422', () => {
     const errors = [{ path: ['slug'], rule: 'slug', message: 'Bad' }];
@@ -85,13 +104,33 @@ describe('schemaSaveFailureOf', () => {
       code: 'SCHEMA_INVALID',
       errors,
       changes: [],
+      schemaOnlyAllowed: false,
     });
   });
 
-  it('reads the changes of a destructive refusal', () => {
-    const changes = [{ kind: 'drop-column' }];
-    const error = failedWith(409, { errorCode: 'SCHEMA_SAVE_DESTRUCTIVE', details: { changes } });
-    expect(schemaSaveFailureOf(error)).toMatchObject({ code: 'SCHEMA_SAVE_DESTRUCTIVE', changes });
+  it('reads the changes and the schema-only flag of a destructive refusal', () => {
+    const changes = [{ target: 'cv_page.title', description: 'Drop title', kind: 'drop-column' }];
+    const details = { changes, schemaOnlyAllowed: true };
+    const error = failedWith(409, { errorCode: 'SCHEMA_SAVE_DESTRUCTIVE', details });
+    expect(schemaSaveFailureOf(error)).toMatchObject({
+      code: 'SCHEMA_SAVE_DESTRUCTIVE',
+      changes,
+      schemaOnlyAllowed: true,
+    });
+  });
+
+  it('drops malformed changes and treats a non-true flag as false', () => {
+    const good = { target: 'a.b', description: 'Drop b', kind: 'drop-column' };
+    const details = { changes: [good, { target: 'x' }, 'text', null], schemaOnlyAllowed: 'yes' };
+    const error = failedWith(409, { errorCode: 'SCHEMA_SAVE_DESTRUCTIVE', details });
+    const failure = schemaSaveFailureOf(error);
+    expect(failure.changes).toEqual([good]);
+    expect(failure.schemaOnlyAllowed).toBe(false);
+  });
+
+  it('gives no changes when details are missing', () => {
+    const failure = schemaSaveFailureOf(failedWith(409, { errorCode: 'SCHEMA_SAVE_DESTRUCTIVE' }));
+    expect(failure).toMatchObject({ changes: [], schemaOnlyAllowed: false });
   });
 
   it('gives no code for a network failure or an unknown code', () => {

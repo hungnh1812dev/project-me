@@ -16,7 +16,7 @@ const CREDENTIALS = {
   password: 'definitely-wrong-password',
 };
 
-test.describe('edge routing', { tag: ['@cms-api', '@sign-in'] }, () => {
+test.describe('edge routing', { tag: ['@cms-api', '@sign-in', '@smoke'] }, () => {
   test('login with a trailing slash is answered by the API, never redirected (§12-17)', async ({
     request,
   }) => {

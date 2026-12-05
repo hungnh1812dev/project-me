@@ -291,22 +291,146 @@ describe('ExportPanel', () => {
       expect(onSaveInvalid).not.toHaveBeenCalled();
     });
 
-    it('lists the changes of a destructive refusal', async () => {
-      show(
-        {},
-        {
-          ...saveOn(),
-          [`POST ${SAVE}`]: refuse(409, 'SCHEMA_SAVE_DESTRUCTIVE', {
-            changes: ['drop column cv_page.title'],
-          }),
-        },
-      );
-      await confirm();
-      expect(
-        await screen.findByText(saveCopy.refusal.message.SCHEMA_SAVE_DESTRUCTIVE),
-      ).toBeVisible();
-      expect(screen.getByText('drop column cv_page.title')).toBeVisible();
-      expect(screen.getByRole('alert').tagName).toBe('DIV');
+    describe('a destructive refusal', () => {
+      const dropTitle = {
+        target: 'cv_page.title',
+        description: 'drop column cv_page.title',
+        kind: 'drop-column',
+      };
+      const dropSummary = {
+        target: 'cv_page.summary',
+        description: 'drop column cv_page.summary',
+        kind: 'drop-column',
+      };
+      const destructiveCopy = saveCopy.destructive;
+      const SAVED = {
+        status: 200,
+        data: { files: ['content/schemas/cv-page/schema.json'], migration: '0005_cv.sql' },
+      };
+      const bodyOfCall = (api: ReturnType<typeof show>['api'], index: number) =>
+        JSON.parse(String(api.callsTo(`POST ${SAVE}`)[index]?.data)) as Record<string, unknown>;
+      /** First call refused as destructive, the next ones answered by `after`. */
+      const refuseOnce = (
+        after: FakeHandler,
+        details: unknown = { changes: [dropTitle], schemaOnlyAllowed: true },
+      ) =>
+        (() => {
+          let calls = 0;
+          return (request: Parameters<FakeHandler>[0]) =>
+            (calls++ === 0 ? refuse(409, 'SCHEMA_SAVE_DESTRUCTIVE', details) : after)(request);
+        })();
+      const openDialog = async () => {
+        await confirm();
+        return screen.findByRole('dialog', { name: destructiveCopy.title });
+      };
+
+      it('opens the dialog with the changes instead of the refusal panel', async () => {
+        show({}, { ...saveOn(), [`POST ${SAVE}`]: refuseOnce(() => SAVED) });
+        const dialog = await openDialog();
+        expect(dialog).toHaveTextContent('drop column cv_page.title');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('dialog', { name: saveCopy.dialog.title }),
+        ).not.toBeInTheDocument();
+      });
+
+      it.each([
+        ['apply', destructiveCopy.apply],
+        ['schema-only', destructiveCopy.schemaOnly],
+      ] as const)('sends the same request again with the %s action', async (action, label) => {
+        const { api, onSaved, onExported } = show(
+          { mode: 'update', tree: SAVED_TREE },
+          {
+            ...saveOn(),
+            [`POST ${SAVE}`]: refuseOnce(() => SAVED, {
+              changes: [dropTitle, dropSummary],
+              schemaOnlyAllowed: true,
+            }),
+          },
+        );
+        await openDialog();
+        await userEvent.click(screen.getByRole('button', { name: label }));
+        expect(await screen.findByText(saveCopy.result.heading)).toBeVisible();
+        const first = bodyOfCall(api, 0);
+        const second = bodyOfCall(api, 1);
+        expect(first).not.toHaveProperty('destructive');
+        expect(second).toEqual({
+          ...first,
+          destructive: { action, targets: ['cv_page.title', 'cv_page.summary'] },
+        });
+        expect(second.mode).toBe('update');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(onSaved).toHaveBeenCalledOnce();
+        expect(onExported).toHaveBeenCalledOnce();
+      });
+
+      it('replaces the list when the confirmation is answered as destructive again', async () => {
+        const { api } = show(
+          {},
+          {
+            ...saveOn(),
+            [`POST ${SAVE}`]: refuseOnce(
+              refuse(409, 'SCHEMA_SAVE_DESTRUCTIVE', {
+                changes: [dropSummary],
+                schemaOnlyAllowed: false,
+              }),
+            ),
+          },
+        );
+        await openDialog();
+        await userEvent.click(screen.getByRole('button', { name: destructiveCopy.apply }));
+        const dialog = await screen.findByText('drop column cv_page.summary');
+        expect(dialog).toBeVisible();
+        expect(screen.queryByText('drop column cv_page.title')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: destructiveCopy.schemaOnly })).toBeDisabled();
+        expect(api.callsTo(`POST ${SAVE}`)).toHaveLength(2);
+      });
+
+      it('closes the dialog and shows another refusal as the panel', async () => {
+        show(
+          {},
+          {
+            ...saveOn(),
+            [`POST ${SAVE}`]: refuseOnce(refuse(409, 'SCHEMA_FOLDER_PENDING')),
+          },
+        );
+        await openDialog();
+        await userEvent.click(screen.getByRole('button', { name: destructiveCopy.apply }));
+        expect(
+          await screen.findByText(saveCopy.refusal.message.SCHEMA_FOLDER_PENDING),
+        ).toBeVisible();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+
+      it('sends nothing on Cancel and gives focus back to the save action', async () => {
+        const { api, onSaved } = show(
+          {},
+          { ...saveOn(), [`POST ${SAVE}`]: refuseOnce(() => SAVED) },
+        );
+        await openDialog();
+        await userEvent.click(screen.getByRole('button', { name: destructiveCopy.cancel }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        await waitFor(() =>
+          expect(screen.getByRole('button', { name: saveCopy.action })).toHaveFocus(),
+        );
+        expect(api.callsTo(`POST ${SAVE}`)).toHaveLength(1);
+        expect(onSaved).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['no change', { changes: [], schemaOnlyAllowed: true }],
+        ['a malformed change', { changes: [{ description: 'x' }], schemaOnlyAllowed: true }],
+      ])('shows the refusal message for %s', async (_n, details) => {
+        show(
+          {},
+          { ...saveOn(), [`POST ${SAVE}`]: refuse(409, 'SCHEMA_SAVE_DESTRUCTIVE', details) },
+        );
+        await confirm();
+        expect(
+          await screen.findByText(saveCopy.refusal.message.SCHEMA_SAVE_DESTRUCTIVE),
+        ).toBeVisible();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
     });
 
     it('hands the errors of a 422 to the page', async () => {

@@ -17,7 +17,7 @@
       }
     },
     "cv-common-text": {
-      "hash": "1078f32e26fee33b22016fb56102a1dc3dbb5e7dd529eaa8c7efd2603938c021",
+      "hash": "6535ea509cc871b9af71278d73bfd6f2aa6d1947772df42b23a5b9311c10f5e9",
       "definition": {
         "slug": "cv-common-text",
         "displayName": "CV Common Text",
@@ -25,130 +25,20 @@
         "draftAndPublish": true,
         "fields": [
           {
-            "name": "summary",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "experiences",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "achievements",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "featuredProject",
-            "displayName": "Featured Project",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "photo",
-            "displayName": "Photo",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "darkHeader",
-            "displayName": "Dark Header",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "blackAndWhite",
-            "displayName": "Black And White",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "spotlight",
-            "displayName": "Spotlight",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "project",
-            "displayName": "Project",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "skills",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "educations",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "languages",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "reference",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "phone",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "technologies",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "teamSize",
-            "displayName": "Team Size",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "projects",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "projectLink",
-            "displayName": "Project Link",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "webLink",
-            "displayName": "Web Link",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "adminLink",
-            "displayName": "Admin Link",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "print",
-            "type": "text",
-            "width": "1/2"
+            "name": "text",
+            "displayName": "Common Text",
+            "type": "json"
           },
           {
             "name": "noCvText",
-            "displayName": "No CV Text",
+            "displayName": "Not Found CV",
             "type": "richtext"
           }
         ]
       }
     },
     "header": {
-      "hash": "a6cd2e63bcd9b0f04570b0fad0239952a8f62318adc69c8dfe011c6d76c5acd6",
+      "hash": "d01745d16c1b4608d54dacc0c7f9e41774471e06460446739ae7ea6b6ceefec4",
       "definition": {
         "slug": "header",
         "displayName": "Header",
@@ -172,6 +62,7 @@
             "type": "component",
             "component": "nav",
             "repeatable": true,
+            "titleField": "title",
             "fields": [
               {
                 "name": "title",
@@ -783,7 +674,7 @@
       }
     },
     "page-cv-b": {
-      "hash": "400053078f3077dc284812e6f4330197d2a3ab92684e532798f6966998fe8f9f",
+      "hash": "dda48463487c0d5fa52cdbda8dfb7e72d6fd6f8a249af805bb9095b072518f81",
       "definition": {
         "slug": "page-cv-b",
         "displayName": "Page CV (Type B)",
@@ -797,16 +688,9 @@
             "width": "1/3"
           },
           {
-            "name": "headline",
+            "name": "position",
             "type": "text",
             "width": "1/3"
-          },
-          {
-            "name": "showAvatar",
-            "displayName": "Show Avatar",
-            "type": "boolean",
-            "width": "1/3",
-            "default": true
           },
           {
             "name": "summary",
@@ -876,25 +760,35 @@
           {
             "name": "skills",
             "type": "component",
-            "component": "skill",
+            "component": "skillGroup",
             "repeatable": true,
             "titleField": "name",
-            "subtitleField": "skillGroup",
             "fields": [
               {
                 "name": "name",
-                "type": "text",
-                "width": "1/3"
+                "type": "enumeration",
+                "options": ["Core Skills", "Soft Skills", "Main Skills", "Others"]
               },
               {
-                "name": "skillGroup",
-                "type": "text",
-                "width": "1/3"
-              },
-              {
-                "name": "experience",
-                "type": "text",
-                "width": "1/3"
+                "name": "items",
+                "type": "component",
+                "component": "skill",
+                "repeatable": true,
+                "titleField": "name",
+                "subtitleField": "experience",
+                "fields": [
+                  {
+                    "name": "name",
+                    "type": "text",
+                    "width": "1/2"
+                  },
+                  {
+                    "name": "experience",
+                    "type": "integer",
+                    "width": "1/2",
+                    "unsigned": true
+                  }
+                ]
               }
             ]
           },

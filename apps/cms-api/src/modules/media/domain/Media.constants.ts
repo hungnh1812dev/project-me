@@ -1,9 +1,10 @@
 import { MS_PER_HOUR } from '../../../common/constants/Time.constants';
+import { MEDIA_FIELD_KINDS, type MediaFieldKind } from '../../content-engine';
 import type { AllowedMime } from './MediaUpload.rules';
 
 /** Kinds of file the library accepts (SPEC D12); decides storage resource type and size limit. */
-export const MEDIA_KINDS = ['image', 'pdf', 'video'] as const;
-export type MediaKind = (typeof MEDIA_KINDS)[number];
+export const MEDIA_KINDS = MEDIA_FIELD_KINDS;
+export type MediaKind = MediaFieldKind;
 
 export const ALT_MAX_LENGTH = 500;
 /** UTF-8 bytes allowed for the alt field (4 per character at most). */
@@ -29,10 +30,10 @@ export const MEDIA_ERROR_MESSAGES = {
   UNEXPECTED_PART: 'Send one "file" part and an optional "alt" field only.',
   UNEXPECTED_REPLACE_PART: 'Send one "file" part only.',
   FAMILY_MISMATCH:
-    'The new file must be the same kind as the file it replaces (image, PDF or video).',
+    'The new file must be the same kind as the file it replaces (image, PDF, video or audio).',
   ALT_TOO_LONG: 'The alt text is too long.',
   UNSUPPORTED_TYPE:
-    'This file type is not allowed. Allowed: JPEG, PNG, WebP, GIF, AVIF, PDF and MP4.',
+    'This file type is not allowed. Allowed: JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV and OGG.',
   UNREADABLE_IMAGE: 'The image could not be read.',
   FILE_TOO_LARGE: 'The file is larger than the limit for its type.',
   NOT_FOUND: 'File not found.',
@@ -53,6 +54,14 @@ export function mediaRefInvalidMessage(inputPath: string): string {
   return `${inputPath} refers to a file that does not exist`;
 }
 
+/** Names only the kinds the field allows, never the kind of the file sent. */
+export function mediaKindNotAllowedMessage(
+  inputPath: string,
+  allowedKinds: readonly MediaKind[],
+): string {
+  return `${inputPath} accepts only ${allowedKinds.join(', ')}`;
+}
+
 /** `provider` of rows whose bytes ship with the app, not in `MediaStorage`; the purge job never deletes their object. */
 export const PRESET_MEDIA_PROVIDER = 'preset';
 
@@ -70,6 +79,11 @@ export const MEDIA_FILE_EXTENSIONS = {
   'image/avif': 'avif',
   'application/pdf': 'pdf',
   'video/mp4': 'mp4',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg',
 } as const satisfies Record<AllowedMime, string>;
 
 /** A stored key is never reused (replace writes a new key), so a public file can be cached for good. */

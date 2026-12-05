@@ -1,6 +1,6 @@
 ---
 flow: public-site
-modules: apps/cms-api/src/modules/graphql, apps/web/src/apis/server, apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/health, apps/web/src/views/cv, apps/web/src/views/cv-b, apps/web/src/features/cv, apps/web/src/features/status, apps/web/src/views/status, apps/web/src/features/session, apps/web/src/features/crawler-files, apps/web/src/features/site-header, apps/cms-api/src/modules/content-engine
+modules: apps/cms-api/src/modules/graphql, apps/web/src/apis/server, apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/health, apps/web/src/views/cv, apps/web/src/views/cv-type-b, apps/web/src/features/cv, apps/web/src/features/status, apps/web/src/views/status, apps/web/src/features/session, apps/web/src/features/crawler-files, apps/web/src/features/site-header, apps/cms-api/src/modules/content-engine
 ---
 
 # Public site: flow
@@ -58,7 +58,7 @@ sequenceDiagram
 | `apps/cms-api/src/modules/access` | Document auth guard, public field profile, masking | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-api/src/modules/health` | Health endpoints behind the status card | [health.md](../../modules/cms-api/health.md) |
 | `apps/web/src/views/cv` | CV page | [views-cv.md](../../modules/web/views-cv.md) |
-| `apps/web/src/views/cv-b` | CV-B page: owner toolbar, sheet and sections (PS-9, PS-13) | [cv-b.md](../../modules/web/cv-b.md) |
+| `apps/web/src/views/cv-type-b` | CV-B page: owner toolbar, sheet and sections (PS-9, PS-13) | [cv-type-b.md](../../modules/web/cv-type-b.md) |
 | `apps/web/src/features/cv` | What both CV pages share: labels, profile, id check, owner render and read | [cv.md](../../modules/web/cv.md) |
 | `apps/web/src/features/status` | Service status card (`GET /api/v1/health`) | [status.md](../../modules/web/status.md) |
 | `apps/web/src/views/status` | Status view | [views-status.md](../../modules/web/views-status.md) |

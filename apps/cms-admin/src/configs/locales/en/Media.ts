@@ -1,7 +1,7 @@
 export const MEDIA_COPY = {
   title: 'File Library',
   description:
-    'Images, PDFs and videos you can attach to documents. Uploaded images are re-encoded and lose their location data.',
+    'Images, PDFs, videos and audio files you can attach to documents. Uploaded images are re-encoded and lose their location data.',
   upload: 'Upload files',
   uploaded: (count: number) => (count === 1 ? '1 file uploaded.' : `${count} files uploaded.`),
   uploadedSomeFailed: (done: number, total: number) =>
@@ -36,7 +36,7 @@ export const MEDIA_COPY = {
     title: (name: string) => `Delete ${name}?`,
     description:
       'The file leaves the library and can no longer be attached. This cannot be undone.',
-    submit: (name: string) => `Delete ${name}`,
+    submit: 'Delete',
     cancel: 'Cancel',
     deleted: (name: string) => `${name} deleted.`,
   },
@@ -44,8 +44,10 @@ export const MEDIA_COPY = {
     inUse:
       'This file is still attached to a document. Remove it from the document first, then delete it.',
     gone: 'This file no longer exists. The list was refreshed.',
-    unsupportedType: 'This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF or MP4.',
-    tooLarge: 'This file is too large. Images may be up to 10 MB, PDFs 20 MB and videos 100 MB.',
+    unsupportedType:
+      'This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV or OGG.',
+    tooLarge:
+      'This file is too large. Images may be up to 10 MB, PDFs 20 MB, audio 50 MB and videos 100 MB.',
     timeout: 'The upload took too long. Try again, or try a smaller file.',
     invalidUpload: 'The server could not read this file. Try another one.',
     forbidden: 'Your role is not allowed to do this.',
@@ -68,8 +70,13 @@ export const MEDIA_COPY = {
     choose: 'Choose files',
     chooseOne: 'Choose a file',
     addMore: 'Add more files',
-    limits:
-      'Images up to 10 MB, PDFs up to 20 MB, videos (MP4) up to 100 MB. Up to 20 files at once.',
+    kindLimits: {
+      image: 'images up to 10 MB',
+      pdf: 'PDFs up to 20 MB',
+      audio: 'audio (MP3, M4A, WAV, OGG) up to 50 MB',
+      video: 'videos (MP4) up to 100 MB',
+    },
+    limits: (kindLimits: string) => `${kindLimits}. Up to 20 files at once.`,
     listLabel: 'Files to upload',
     removeLabel: (name: string) => `Remove ${name} from the list`,
     retryLabel: (name: string) => `Retry ${name}`,
@@ -84,10 +91,13 @@ export const MEDIA_COPY = {
     },
     rejected: {
       'type-not-allowed':
-        'This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF or MP4.',
-      'too-large': 'Too large. Images may be up to 10 MB, PDFs 20 MB and videos 100 MB.',
+        'This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV or OGG.',
+      'too-large':
+        'Too large. Images may be up to 10 MB, PDFs 20 MB, audio 50 MB and videos 100 MB.',
       'batch-full': 'Left out: a single upload takes at most 20 files.',
     },
+    kindNames: { image: 'images', video: 'videos', audio: 'audio files', pdf: 'PDFs' },
+    kindNotAllowed: (names: string) => `This field accepts only ${names}.`,
     totalLabel: 'All files',
     summary: (count: number) => (count === 1 ? '1 file to upload' : `${count} files to upload`),
     someFailed: 'Some files were not uploaded. Retry them or close the dialog.',
@@ -102,6 +112,8 @@ export const MEDIA_COPY = {
     confirmStop: 'Stop and close',
   },
   videoBadge: 'Video',
+  audioBadge: 'Audio',
+  pdfBadge: 'PDF',
   grid: {
     label: 'Media files',
     viewOriginal: (name: string) => `View original of ${name}`,
@@ -120,6 +132,7 @@ export const MEDIA_COPY = {
       '': 'All types',
       'image/*': 'Images',
       'video/*': 'Videos',
+      'audio/*': 'Audio',
       'application/pdf': 'PDF',
       'image/jpeg': 'JPEG',
       'image/png': 'PNG',
@@ -127,6 +140,10 @@ export const MEDIA_COPY = {
       'image/gif': 'GIF',
       'image/avif': 'AVIF',
       'video/mp4': 'MP4',
+      'audio/mpeg': 'MP3',
+      'audio/x-m4a': 'M4A',
+      'audio/wav': 'WAV',
+      'audio/ogg': 'OGG',
     },
   },
   picker: {

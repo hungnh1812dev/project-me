@@ -123,7 +123,7 @@ test.describe.serial('owner: media library', { tag: ['@cms-admin', '@cms-api', '
     await page.getByRole('button', { name: copy.deleteLabel(FILE_NAME) }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText(copy.deleteDialog.title(FILE_NAME));
-    await dialog.getByRole('button', { name: copy.deleteDialog.submit(FILE_NAME) }).click();
+    await dialog.getByRole('button', { name: copy.deleteDialog.submit, exact: true }).click();
     await expect(dialog).toContainText(copy.errors.inUse);
     await expect(dialog).toBeVisible();
     inUse.delete(FILE_NAME);
@@ -136,7 +136,13 @@ test.describe.serial('owner: media library', { tag: ['@cms-admin', '@cms-api', '
   test('deleting an unused file removes its card', async () => {
     await page.getByRole('button', { name: copy.deleteLabel(FILE_NAME) }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('button', { name: copy.deleteDialog.submit(FILE_NAME) }).click();
+    await expect(
+      dialog.getByRole('heading', { name: copy.deleteDialog.title(FILE_NAME) }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: copy.deleteDialog.submit, exact: true }),
+    ).toHaveCount(1);
+    await dialog.getByRole('button', { name: copy.deleteDialog.submit, exact: true }).click();
     await expect(toast(page, copy.deleteDialog.deleted(FILE_NAME))).toBeVisible();
     await expect(card(page)).toHaveCount(0);
   });

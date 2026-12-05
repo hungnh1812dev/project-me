@@ -8,6 +8,8 @@ const TESTS_DIR = new URL('../tests/', import.meta.url);
 const FLOWS_DIR = new URL('../../../docs/flows/', import.meta.url);
 const APPS_DIR = new URL('../../../docs/apps/', import.meta.url);
 const SPEC_FILE_SUFFIX = '.e2e.spec.ts';
+/** Tags that name a run set, not a docs folder. */
+const SUITE_TAGS = ['smoke'];
 function folderNames(dir: URL): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -16,7 +18,7 @@ function folderNames(dir: URL): string[] {
 
 await describe('e2e spec tags', () => {
   const appNames = folderNames(APPS_DIR);
-  const knownNames = new Set([...appNames, ...folderNames(FLOWS_DIR)]);
+  const knownNames = new Set([...appNames, ...folderNames(FLOWS_DIR), ...SUITE_TAGS]);
   const specFiles = readdirSync(TESTS_DIR).filter((name) => name.endsWith(SPEC_FILE_SUFFIX));
 
   void it('finds the specs and the docs folders', () => {

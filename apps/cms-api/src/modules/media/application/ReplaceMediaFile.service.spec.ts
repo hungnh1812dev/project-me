@@ -95,6 +95,7 @@ describe('ReplaceMediaFileService.replace', () => {
     expect(result.documentId).toBe('doc');
     expect(receive).toHaveBeenCalledWith(upload, { acceptsAlt: false });
     expect(storage.keys()).toHaveLength(1);
+    expect(storage.get(storage.keys()[0]!)?.fileName).toBe('new_bbbbbbbb.png');
     const [call] = replaceFile.mock.calls as unknown as [[unknown, Record<string, unknown>]];
     expect(call[1]).toMatchObject({
       mediaId: 9,

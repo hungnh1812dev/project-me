@@ -173,7 +173,8 @@ test.describe.serial(
         .click();
       const preview = avatarField(page).locator('[data-slot="media-preview"]');
       await expect(avatarField(page)).toContainText(PDF_FILE_NAME);
-      await expect(preview.locator('svg.lucide-file-text')).toBeVisible();
+      await expect(preview.locator('svg.lucide-file-text').first()).toBeVisible();
+      await expect(preview.locator('[data-slot="media-pdf-badge"]')).toBeVisible();
       await expect(preview.getByRole('img')).toHaveCount(0);
       await expect(avatarField(page).locator('[data-slot="media-dimensions"]')).toHaveCount(0);
       // Not saved: put the image back so later steps see the saved value.
@@ -288,9 +289,7 @@ test.describe.serial(
       await page.goto('/media');
       await page.getByRole('button', { name: copy.deleteLabel(SECOND_FILE_NAME) }).click();
       const dialog = page.getByRole('dialog');
-      await dialog
-        .getByRole('button', { name: copy.deleteDialog.submit(SECOND_FILE_NAME) })
-        .click();
+      await dialog.getByRole('button', { name: copy.deleteDialog.submit, exact: true }).click();
       await expect(dialog).toContainText(copy.errors.inUse);
       await dialog.getByRole('button', { name: copy.deleteDialog.cancel }).click();
       await expect(dialog).toBeHidden();
@@ -319,7 +318,7 @@ test.describe.serial(
       await page.getByRole('button', { name: copy.deleteLabel(SECOND_FILE_NAME) }).click();
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: copy.deleteDialog.submit(SECOND_FILE_NAME) })
+        .getByRole('button', { name: copy.deleteDialog.submit, exact: true })
         .click();
       await expect(libraryCard(page, SECOND_FILE_NAME)).toHaveCount(0);
     });

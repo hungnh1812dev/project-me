@@ -18,7 +18,7 @@ import { openWebAsOwner, webSignOutButton, withHumanCheck } from '../src/Session
  * rendered on the server. The spec publishes its own main page-cv-a and profile (newest wins) and
  * removes both afterwards; signed-out, reader and other-account cases are in `CvOwnerOnly`.
  */
-test.describe('cv page', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
+test.describe('cv page', { tag: ['@web', '@cms-api', '@public-site', '@smoke'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
   const CV_NAME = `E2E CV ${Date.now()}`;

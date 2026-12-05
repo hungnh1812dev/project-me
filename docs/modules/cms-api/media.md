@@ -18,7 +18,7 @@ Owns uploaded files: streaming upload with type and size checks, image re-encodi
 
 ## Techniques
 
-Clean layers: `domain/` rules, `application/` use cases behind ports (`MediaStorage`, `UploadProcessor`, `Repository`), `adapters/`, `http/`. Uploads stream through busboy with per-type limits, `file-type` sniffing and sharp re-encoding. Storage chosen by a factory per provider (`MEDIA_STORAGE_FACTORIES`); each row records its provider. Row locks serialise replace and delete; delete leaves a tombstone, `MediaPurgeJob` removes bytes later and skips rows of another provider. Delete and replace are written to the security audit log. `DocumentMediaService` checks and rewrites media fields and richtext images of a document. The stored `fileName` is `<stem>_<hash8>.<ext>` (`storedFileNameOf`); rows made before that rule are renamed by the SQL migration `prisma/migrations/20261103090000_media_stored_file_name`, which must give the same name as `storedFileNameOf` (checked by `MediaStoredFileName.integration.spec.ts`).
+Clean layers: `domain/` rules, `application/` use cases behind ports (`MediaStorage`, `UploadProcessor`, `Repository`), `adapters/`, `http/`. Uploads stream through busboy with per-type limits, `file-type` sniffing and sharp re-encoding. Storage chosen by a factory per provider (`MEDIA_STORAGE_FACTORIES`); each row records its provider. Row locks serialise replace and delete; delete leaves a tombstone, `MediaPurgeJob` removes bytes later and skips rows of another provider. Delete and replace are written to the security audit log. `DocumentMediaService` checks and rewrites media fields and richtext images of a document. The stored `fileName` is `<stem>_<hash8>.<ext>` (`storedFileNameOf`); rows made before that rule are renamed by the SQL migration `prisma/migrations/20261103090000_media_stored_file_name`, which must give the same name as `storedFileNameOf` (checked by `MediaStoredFileName.integration.spec.ts`). On Cloudinary the public id is the storage key alone (`<key>.pdf` for a PDF), the display name is the stored `fileName` and `CLOUDINARY_FOLDER` is sent as `asset_folder` only when set (never `folder`); assets from before this rule keep their folder id and are removed by hand in the console. The D12 allowlist has four kinds: `image`, `pdf`, `video` and `audio` (`mp3`, `m4a`, `wav`, `ogg`, 50 MB, stored as uploaded, Cloudinary resource type `video`, no thumbnail); `audio/x-m4a` and `audio/mp4` both use `.m4a`, and the local storage serves `.m4a` as `audio/mp4`; Ogg Opus is detected as `audio/ogg; codecs=opus` and refused.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ NestJS 11, Prisma 7 + Kysely, busboy, file-type, sharp, Cloudinary SDK, Node.js 
 
 ## Entry points
 
-REST `POST/GET /api/v1/media`, `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module.
+REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeatable `kind` of `image`, `pdf`, `video` or `audio`; `kind` and `mimeType` together list the intersection, MU-10), `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module.
 
 ## Where to change what
 
@@ -52,14 +52,14 @@ Tests: 12 files (not listed).
 |---|---|
 | `Media.module.ts` | `MediaModule`, `createMediaStorage`, `MEDIA_STORAGE_FACTORIES`: wiring and storage choice per provider (fake refused in production) |
 | `index.ts` | Public exports: `MediaModule`, `DocumentMediaService`, `ALLOWED_MEDIA_TYPES`, `MEDIA_MAX_BYTES` |
-| `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`: Cloudinary storage |
+| `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`, `cloudinaryUploadOptions`: Cloudinary storage; key-only public id, stored file name as display name, `asset_folder` when configured |
 | `adapters/Fake.adapter.ts` | `FakeMediaStorage`: in-memory storage for tests |
 | `adapters/Local.adapter.ts` | `LocalMediaStorage`: local-disk storage (smoke/dev), uuidv7 names, no symlink following |
 | `adapters/MediaReference.adapter.ts` | `MediaReferenceAdapter`: finds documents that reference a file (in-use check) |
 | `adapters/PrismaMedia.repository.ts` | `PrismaMediaRepository`: media rows, list with filters, row locks, tombstones |
 | `adapters/SharpImageReencoder.adapter.ts` | `reencodeImage`: re-encodes uploaded images with sharp |
 | `adapters/UploadProcessing.adapter.ts` | `UploadProcessingAdapter`: streams a multipart upload to a temp file with limits and type sniffing; `prepare()` re-encodes images and names the stored file |
-| `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document |
+| `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named) |
 | `application/Media.port.ts` | Ports and tokens: `MediaStorage`, `UploadProcessor`, repository, upload and stored-object types |
 | `application/MediaLibrary.service.ts` | `MediaLibraryService`: list, alt text, delete (audited), local file read |
 | `application/PurgeDeletedMedia.service.ts` | `PurgeDeletedMediaService`: deletes bytes of tombstoned files, skips other providers |
@@ -67,8 +67,8 @@ Tests: 12 files (not listed).
 | `application/UploadMedia.service.ts` | `UploadMediaService`: stores a prepared upload and creates its row |
 | `domain/Media.constants.ts` | Media kinds, alt and file-name limits, error codes and messages, purge timing, preset provider |
 | `domain/Media.entity.ts` | `MediaRecord`, `MediaView`, list query/page types, media domain errors |
-| `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneTree`: media field slots in a document tree |
-| `domain/MediaUpload.rules.ts` | Allowed MIME types (with their extensions), MIME filters, size limits per type and request, `storedFileNameOf` (`<stem>_<hash8>.<ext>`) |
+| `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneTree`: media field slots (with their table name) in a document tree |
+| `domain/MediaUpload.rules.ts` | Allowed MIME types (with their extensions), MIME filters (an exact type filter matches every allowlisted type of its file format), size limits per type and request, `storedFileNameOf` (`<stem>_<hash8>.<ext>`) |
 | `domain/RichtextImages.rules.ts` | `mediaIdsInRichtext`, `rewriteRichtextImages`: media ids of richtext images |
 | `domain/Uuidv7.rules.ts` | `uuidv7`, `isUuidv7`: ids and local file names |
 | `http/Media.controller.ts` | `MediaController`, `MEDIA_RATE_LIMIT_POLICIES`: the `/media` routes |

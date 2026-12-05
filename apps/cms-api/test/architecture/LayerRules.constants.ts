@@ -60,6 +60,7 @@ export const DOMAIN_CROSS_MODULE_HELPERS: readonly string[] = [
   'parseDatetime',
   'parseUuid',
   'VALUE_PATTERNS',
+  'MEDIA_FIELD_KINDS',
   'ContentTreeError',
   'DocumentNotFoundError',
   // access: field-path helpers

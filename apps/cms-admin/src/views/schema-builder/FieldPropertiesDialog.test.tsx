@@ -1,6 +1,6 @@
 import { EN_TEXT } from '@configs/locales/en';
 import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { FieldPropertiesDialog } from './FieldPropertiesDialog';
@@ -17,6 +17,7 @@ const withFields = [
   ['integer', null],
   ['datetime', null],
   ['enumeration', null],
+  ['media', null],
 ].reduce(
   (tree, [fieldType, parentId]) =>
     schemaTreeReducer(tree, {
@@ -270,6 +271,61 @@ describe('FieldPropertiesDialog', () => {
     it('shows the error next to the document input', () => {
       show('f4', [{ fieldId: 'f4', key: 'default', message: 'Too large' }]);
       expect(screen.getByText('Too large')).toBeVisible();
+    });
+  });
+
+  describe('allowed file types', () => {
+    const legend = copy.property.allowedKinds.legend;
+    const kinds = copy.property.allowedKinds.kinds;
+    const mediaId = 'f7';
+    const mediaTree = (allowedKinds?: string[]) =>
+      allowedKinds === undefined
+        ? withFields
+        : schemaTreeReducer(withFields, {
+            type: 'setFieldKey',
+            fieldId: mediaId,
+            key: 'allowedKinds',
+            value: allowedKinds,
+          });
+
+    it('shows the group on a media field only, all checked while the key is absent', () => {
+      show('f1');
+      expect(screen.queryByRole('group', { name: legend })).toBeNull();
+      show(mediaId);
+      const group = screen.getByRole('group', { name: legend });
+      for (const label of Object.values(kinds)) {
+        expect(within(group).getByRole('checkbox', { name: label })).toBeChecked();
+      }
+    });
+
+    it('writes the other kinds in order when one is cleared', async () => {
+      const { onSetKey } = show(mediaId);
+      await userEvent.click(screen.getByRole('checkbox', { name: kinds.video }));
+      expect(onSetKey).toHaveBeenLastCalledWith(mediaId, 'allowedKinds', ['image', 'audio', 'pdf']);
+    });
+
+    it('removes the key when the last cleared kind is checked again', async () => {
+      const { onSetKey } = show(mediaId, [], mediaTree(['image', 'video', 'pdf']));
+      await userEvent.click(screen.getByRole('checkbox', { name: kinds.audio }));
+      expect(onSetKey).toHaveBeenLastCalledWith(mediaId, 'allowedKinds', undefined);
+    });
+
+    it('disables the last checked box and ties the hint to it', () => {
+      show(mediaId, [], mediaTree(['pdf']));
+      const last = screen.getByRole('checkbox', { name: kinds.pdf });
+      expect(last).toBeDisabled();
+      expect(last).toHaveAccessibleDescription(copy.property.allowedKinds.atLeastOne);
+      expect(screen.getByRole('checkbox', { name: kinds.image })).toBeEnabled();
+    });
+
+    it('shows the errors of the key, for an imported empty list too', () => {
+      show(
+        mediaId,
+        [{ fieldId: mediaId, key: 'allowedKinds', message: 'Pick a kind' }],
+        mediaTree([]),
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent('Pick a kind');
+      expect(screen.getByRole('checkbox', { name: kinds.image })).not.toBeChecked();
     });
   });
 });

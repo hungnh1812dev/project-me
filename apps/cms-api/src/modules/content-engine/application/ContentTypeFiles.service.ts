@@ -1,15 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { DESTRUCTIVE_SAVE_ACTIONS } from '../domain/ContentEngine.constants';
 import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
 import {
   validateCandidateDefinition,
   validateDefinition,
   type DefinitionValidationError,
 } from '../domain/DefinitionValidator.rules';
+import { isSchemaOnlyAllowed, keepDroppedTargets } from '../domain/KeptTargets.rules';
 import {
+  confirmsPlan,
   planContentMigration,
   renderMigrationSql,
   type DestructiveChange,
+  type DestructiveDecision,
 } from '../domain/SqlGenerator.rules';
 import {
   CONTENT_FOLDER,
@@ -25,6 +29,8 @@ export interface SaveDefinitionInput {
   definition: unknown;
   mode: SaveMode;
   derivedFiles: readonly DerivedContentFile[];
+  /** The owner's answer to a save that deletes data; ignored when the plan deletes nothing. */
+  destructive?: DestructiveDecision;
 }
 
 export type SaveDefinitionOutcome =
@@ -33,7 +39,7 @@ export type SaveDefinitionOutcome =
   | { status: 'folder-pending' }
   | { status: 'file-exists' }
   | { status: 'file-not-found' }
-  | { status: 'destructive'; changes: DestructiveChange[] };
+  | { status: 'destructive'; changes: DestructiveChange[]; schemaOnlyAllowed: boolean };
 
 /** One row of the schema folder list; `displayName` is null when the file holds none. */
 export interface SchemaFileEntry {
@@ -139,7 +145,20 @@ export class ContentTypeFilesService {
       label: migrationLabelOf(definition.slug, input.mode),
     });
     if (planned.status === 'planned' && planned.plan.destructiveChanges.length > 0) {
-      return { status: 'destructive', changes: planned.plan.destructiveChanges };
+      const { plan } = planned;
+      const { destructive } = input;
+      if (destructive === undefined || !confirmsPlan(plan, destructive)) {
+        return {
+          status: 'destructive',
+          changes: plan.destructiveChanges,
+          schemaOnlyAllowed: isSchemaOnlyAllowed(plan),
+        };
+      }
+      const written =
+        destructive.action === DESTRUCTIVE_SAVE_ACTIONS.SCHEMA_ONLY
+          ? keepDroppedTargets(plan)
+          : plan;
+      return this.write(input, definition, next, { ...planned, plan: written }, destructive);
     }
 
     return this.write(input, definition, next, planned);
@@ -150,6 +169,7 @@ export class ContentTypeFilesService {
     definition: ContentTypeDefinition,
     next: readonly ContentTypeDefinition[],
     planned: ReturnType<typeof planContentMigration>,
+    decision?: DestructiveDecision,
   ): Promise<SaveDefinitionOutcome> {
     try {
       const files = await this.folder.write({
@@ -160,7 +180,7 @@ export class ContentTypeFilesService {
           planned.status === 'planned'
             ? {
                 fileName: planned.fileName,
-                sql: renderMigrationSql(planned.plan),
+                sql: renderMigrationSql(planned.plan, undefined, decision),
                 snapshot: planned.plan.nextSnapshot,
               }
             : null,

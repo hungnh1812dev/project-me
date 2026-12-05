@@ -15,6 +15,7 @@ export const MEDIA_MAX_BYTES = {
   image: 10 * BYTES_PER_MB,
   pdf: 20 * BYTES_PER_MB,
   video: 100 * BYTES_PER_MB,
+  audio: 50 * BYTES_PER_MB,
 } as const satisfies Record<MediaKind, number>;
 
 /** Largest allowed file, and the cap on the whole request (file + multipart framing). */
@@ -39,6 +40,11 @@ export const ALLOWED_MEDIA_TYPES = {
   'image/avif': { kind: 'image', extensions: ['avif'] },
   'application/pdf': { kind: 'pdf', extensions: ['pdf'] },
   'video/mp4': { kind: 'video', extensions: ['mp4'] },
+  'audio/mpeg': { kind: 'audio', extensions: ['mp3'] },
+  'audio/mp4': { kind: 'audio', extensions: ['m4a'] },
+  'audio/x-m4a': { kind: 'audio', extensions: ['m4a'] },
+  'audio/wav': { kind: 'audio', extensions: ['wav'] },
+  'audio/ogg': { kind: 'audio', extensions: ['ogg'] },
 } as const satisfies Record<string, AllowedMediaType>;
 
 export type AllowedMime = keyof typeof ALLOWED_MEDIA_TYPES;
@@ -49,7 +55,7 @@ export type ImageMime = {
 }[AllowedMime];
 
 /** `?mimeType=` also accepts these family wildcards. */
-export const MEDIA_MIME_FAMILY_FILTERS = ['image/*', 'video/*'] as const;
+export const MEDIA_MIME_FAMILY_FILTERS = ['image/*', 'video/*', 'audio/*'] as const;
 
 export const MEDIA_MIME_FILTERS = [
   ...(Object.keys(ALLOWED_MEDIA_TYPES) as AllowedMime[]),
@@ -58,12 +64,21 @@ export const MEDIA_MIME_FILTERS = [
 
 export type MediaMimeFilter = (typeof MEDIA_MIME_FILTERS)[number];
 
-/** The allowlisted MIME types a `?mimeType=` filter matches: one type, or every type of a family. */
+/** The allowlisted MIME types a `?mimeType=` filter matches: every type of the exact type's file format (same canonical extension), or every type of a family. */
 export function mimeTypesOfFilter(filter: MediaMimeFilter): readonly AllowedMime[] {
   const allowed = Object.keys(ALLOWED_MEDIA_TYPES) as AllowedMime[];
-  if (!filter.endsWith('/*')) return allowed.filter((mime) => mime === filter);
+  if (!filter.endsWith('/*')) {
+    const canonicalExtension = ALLOWED_MEDIA_TYPES[filter as AllowedMime].extensions[0];
+    return allowed.filter((mime) => ALLOWED_MEDIA_TYPES[mime].extensions[0] === canonicalExtension);
+  }
   const familyPrefix = filter.slice(0, -1);
   return allowed.filter((mime) => mime.startsWith(familyPrefix));
+}
+
+/** The allowlisted MIME types of the given kinds. */
+export function mimeTypesOfKinds(kinds: readonly MediaKind[]): readonly AllowedMime[] {
+  const allowed = Object.keys(ALLOWED_MEDIA_TYPES) as AllowedMime[];
+  return allowed.filter((mime) => kinds.includes(ALLOWED_MEDIA_TYPES[mime].kind));
 }
 
 /** Escapes `\`, `%` and `_` so a search term is matched literally by `ilike`. */
@@ -77,7 +92,7 @@ export function allowedMediaTypeOf(mime: string): AllowedMediaType | undefined {
     : undefined;
 }
 
-/** True when both types are allowlisted and of the same kind (image, pdf or video). */
+/** True when both types are allowlisted and of the same kind (image, pdf, video or audio). */
 export function isSameMediaFamily(currentMime: string, replacementMime: string): boolean {
   const current = allowedMediaTypeOf(currentMime);
   const replacement = allowedMediaTypeOf(replacementMime);

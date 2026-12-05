@@ -76,7 +76,7 @@ Tests: 18 files (not listed).
 | `media-input/FileName.tsx` | `FileName`: file name with a shrinking head and a fixed `_<hash8>.<ext>` tail |
 | `media-input/MediaDetails.tsx` | `MediaDetails`, `formatFileSize`: stored file name (via `FileName`), size and dimensions |
 | `media-input/MediaInput.tsx` | `MediaInput`: media value with preview and pick/upload/replace/clear actions |
-| `media-input/MediaPreview.tsx` | `MediaPreview`: image, video or file preview at a set height |
+| `media-input/MediaPreview.tsx` | `MediaPreview`: image, video, audio, PDF or file preview at a set height; one kind table (`KIND_PRESENTATION`) gives the icon and the badge (video, audio, PDF; a badge only when its label is given) |
 | `media-input/index.ts` | Re-exports the folder's component and types |
 | `number-input/NumberInput.tsx` | `NumberInput`: integer or decimal input |
 | `number-input/index.ts` | Re-exports the folder's component and types |

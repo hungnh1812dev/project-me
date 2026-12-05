@@ -54,6 +54,23 @@ const GALLERY = {
   ],
 } as const;
 
+const IMAGE_ONLY = {
+  slug: 'imageonly',
+  displayName: 'Image only',
+  kind: 'collection',
+  draftAndPublish: true,
+  fields: [
+    { name: 'cover', type: 'media', allowedKinds: ['image'] },
+    {
+      name: 'slide',
+      type: 'component',
+      component: 'slide',
+      repeatable: true,
+      fields: [{ name: 'image', type: 'media', allowedKinds: ['image'] }],
+    },
+  ],
+} as const;
+
 let ipCounter = 0;
 function nextIp(): string {
   ipCounter += 1;
@@ -86,11 +103,12 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
 
     const client = new Client({ connectionString: databaseUrl });
     await client.connect();
-    const registry = ContentTypeRegistry.fromDefinitions([GALLERY]);
+    const registry = ContentTypeRegistry.fromDefinitions([GALLERY, IMAGE_ONLY]);
     await client.query(
-      planMigration(emptySnapshot(), [registry.resolve('gallery').definition]).statements.join(
-        '\n',
-      ),
+      planMigration(emptySnapshot(), [
+        registry.resolve('gallery').definition,
+        registry.resolve('imageonly').definition,
+      ]).statements.join('\n'),
     );
     await client.end();
     app = await createTestApp(
@@ -539,6 +557,114 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
         await http().get(`${DOCS}/${doc.documentId}?status=draft`).set(bearer(editor))
       ).body as Doc;
       expect(detail.values.body).toBe(imgOf(image));
+    });
+  });
+
+  describe('allowed kinds of a media field (MU-10)', () => {
+    const IMAGE_ONLY_DOCS = '/api/v1/documents/imageonly';
+    const KIND_REFUSAL = /accepts only image/;
+    const uploadedPdf = () =>
+      uploaded({ fileName: 'a.pdf', data: MINIMAL_PDF, contentType: 'application/pdf' });
+    const imageOnlyCount = async () => {
+      const rows = await db.prisma.$queryRawUnsafe<{ n: bigint }[]>(
+        'select count(*)::bigint as n from content.imageonly',
+      );
+      return Number(rows[0]?.n);
+    };
+
+    it('400 DOCUMENT_INVALID with the path for a PDF at the root and in a component item, never naming the kind', async () => {
+      const pdf = await uploadedPdf();
+      const root = await http()
+        .post(IMAGE_ONLY_DOCS)
+        .set(bearer(editor))
+        .send({ values: { cover: pdf.id } });
+      expect(root.status).toBe(400);
+      expect(root.body).toMatchObject({
+        errorCode: 'DOCUMENT_INVALID',
+        details: { path: 'values.cover' },
+      });
+      expect((root.body as { message: string }).message).toMatch(KIND_REFUSAL);
+      expect(JSON.stringify(root.body).toLowerCase()).not.toContain('pdf');
+      const image = await uploaded();
+      const item = await http()
+        .post(IMAGE_ONLY_DOCS)
+        .set(bearer(editor))
+        .send({
+          values: {},
+          components: { slide: [{ values: { image: image.id } }, { values: { image: pdf.id } }] },
+        });
+      expect(item.status).toBe(400);
+      expect(item.body).toMatchObject({
+        errorCode: 'DOCUMENT_INVALID',
+        details: { path: 'components.slide[1].values.image' },
+      });
+      expect(JSON.stringify(item.body).toLowerCase()).not.toContain('pdf');
+    });
+
+    it('accepts an image; a field without the key still takes a PDF', async () => {
+      const image = await uploaded();
+      const imageDoc = await http()
+        .post(IMAGE_ONLY_DOCS)
+        .set(bearer(editor))
+        .send({
+          values: { cover: image.id },
+          components: { slide: [{ values: { image: image.id } }] },
+        });
+      expect(imageDoc.status).toBe(201);
+      const pdf = await uploadedPdf();
+      const pdfDoc = await http()
+        .post(DOCS)
+        .set(bearer(editor))
+        .send({ values: { cover: pdf.id } });
+      expect(pdfDoc.status).toBe(201);
+    });
+
+    it('a bulk write with one bad record is refused and stores nothing', async () => {
+      const pdf = await uploadedPdf();
+      const image = await uploaded();
+      const before = await imageOnlyCount();
+      const res = await http()
+        .post(`${IMAGE_ONLY_DOCS}/bulk/create`)
+        .set(bearer(editor))
+        .send({
+          atomic: true,
+          items: [{ values: { cover: image.id } }, { values: { cover: pdf.id } }],
+        });
+      expect(res.status).toBe(400);
+      expect(await imageOnlyCount()).toBe(before);
+    });
+
+    it('a missing file still answers the missing-file message, not the kind one', async () => {
+      const res = await http()
+        .post(IMAGE_ONLY_DOCS)
+        .set(bearer(editor))
+        .send({ values: { cover: MISSING_ID } });
+      expect(res.status).toBe(400);
+      expect((res.body as { message: string }).message).toMatch(/does not exist/);
+    });
+
+    it('a stored file of a refused kind blocks the next save until the file is replaced or cleared', async () => {
+      const image = await uploaded();
+      const pdf = await uploadedPdf();
+      const created = (
+        await http()
+          .post(IMAGE_ONLY_DOCS)
+          .set(bearer(editor))
+          .send({ values: { cover: image.id } })
+          .expect(201)
+      ).body as { documentId: string };
+      await db.prisma.$executeRawUnsafe(
+        'update content.imageonly set cover = $1 where document_id = $2::uuid',
+        pdf.internalId,
+        created.documentId,
+      );
+      const save = (cover: string | null) =>
+        http()
+          .put(`${IMAGE_ONLY_DOCS}/${created.documentId}`)
+          .set(bearer(editor))
+          .send({ values: { cover }, version: 1 });
+      expect((await save(pdf.id)).status).toBe(400);
+      expect((await save(image.id)).status).toBe(200);
     });
   });
 

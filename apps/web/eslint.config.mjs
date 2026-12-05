@@ -47,6 +47,11 @@ const OTHER_VIEW_BAN = {
   message:
     'A view folder imports no other view; move a part two pages share to features/ or components/.',
 };
+const PART_OTHER_VIEW_BAN = {
+  regex: '^\\.\\./\\.\\./[^./]',
+  message:
+    'A view part folder imports no other view; move a part two pages share to features/ or components/.',
+};
 const siblingFeatureBan = (feature) => ({
   regex: `^\\.\\./${feature}$`,
   message: `features/${feature} and this feature may not depend on each other.`,
@@ -126,7 +131,10 @@ export default [
     [TEST_UTILS_BAN, VIEWS_BAN, FEATURES_BAN],
     TEST_FILES,
   ),
-  restrictImports(['src/views/*/**'], [TEST_UTILS_BAN, OTHER_VIEW_BAN], TEST_FILES),
+  // A view root file may not import a sibling view (`../<view>`); a file in a
+  // part folder may import its own view (`../X`) but no other (`../../<view>`).
+  restrictImports(['src/views/*/*'], [TEST_UTILS_BAN, OTHER_VIEW_BAN], TEST_FILES),
+  restrictImports(['src/views/*/*/**'], [TEST_UTILS_BAN, PART_OTHER_VIEW_BAN], TEST_FILES),
   // auth and reviewer both build on session and never on each other.
   restrictImports(
     ['src/features/auth/**'],

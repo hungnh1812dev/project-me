@@ -8,21 +8,33 @@ describeContentQueryContract({
   query: CV_COMMON_TEXT_QUERY,
   mockKey: 'cv-common-text',
   mockView: MOCK_VIEW,
+  // `text` is one JSON field: its label keys are not selected one by one.
+  ignoredMockPaths: ['cvCommonText.text.'],
 });
 
-describe('the shared CV operations', () => {
-  it('asks the print label and the mock holds one', () => {
-    expect(CV_COMMON_TEXT_QUERY).toContain('print');
-    expect(PAGE_CV_MOCK.cvCommonText.print).toBeTruthy();
+describe('the CV labels in the mock', () => {
+  const text: Record<string, string | null | undefined> = PAGE_CV_MOCK.cvCommonText.text;
+
+  it('is one key-to-text record that selects `text` once', () => {
+    expect(CV_COMMON_TEXT_QUERY).toContain('text');
+    expect(Object.values(text).every((label) => typeof label === 'string')).toBe(true);
   });
-});
 
-describe('the CV-B labels', () => {
-  it('are asked and the mock holds each', () => {
-    for (const label of ['photo', 'darkHeader', 'blackAndWhite', 'spotlight', 'project'] as const) {
-      expect(CV_COMMON_TEXT_QUERY).toContain(label);
-      expect(PAGE_CV_MOCK.cvCommonText[label]).toBeTruthy();
+  it('holds every label the CV-A and CV-B pages read', () => {
+    for (const key of ['print', 'summary', 'skills', 'spotlight', 'project', 'years']) {
+      expect(text[key]).toBeTruthy();
     }
+  });
+
+  it('holds the CV-B toolbar keys and none of the old ones', () => {
+    for (const key of ['showAvatar', 'headerStyle', 'printColor']) expect(text[key]).toBeTruthy();
+    for (const key of ['photo', 'darkHeader', 'blackAndWhite'])
+      expect(text).not.toHaveProperty(key);
+  });
+
+  it('keeps the no-CV text beside the record, not in it', () => {
+    expect(PAGE_CV_MOCK.cvCommonText.noCvText).toBeTruthy();
+    expect(text).not.toHaveProperty('noCvText');
   });
 });
 

@@ -11,10 +11,11 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 3. Name stored files only through `storedFileNameOf`, applied once where the hash is known; the rename SQL and the rule give the same name for the same row (MU-3).
 4. Block delete with `409 MEDIA_IN_USE` while any document references the file; audit media delete (D12, D15).
 5. Show no progress bar at 100 % before the server has answered for every file it covers (MU-1).
+6. Check a `media` field's `allowedKinds` in cms-api on every document write; the cms-admin picker and upload limits are only a convenience (MU-10).
 
 ## Must never
 
-1. Change storage keys (UUIDv7), object names or URLs (D12).
+1. Change storage keys (UUIDv7), or put anything but the key (and a PDF's `.pdf`) in a Cloudinary public id: the folder goes only in `asset_folder`, the file name only in `display_name` (D12, MU-6 to MU-8).
 2. Change rate limits, size limits or the D12 checks as part of a timeout change (MU-2).
 
 ## Also follows

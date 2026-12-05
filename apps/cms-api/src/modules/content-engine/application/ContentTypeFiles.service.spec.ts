@@ -1,5 +1,5 @@
 import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
-import { buildSnapshot } from '../domain/SqlGenerator.rules';
+import { buildSnapshot, type DestructiveDecision } from '../domain/SqlGenerator.rules';
 import {
   ContentFolderExistsError,
   type ContentFolder,
@@ -59,12 +59,22 @@ function folderWith(definitions: ContentTypeDefinition[], lastSequence = 1): Fak
   });
 }
 
-function save(folder: ContentFolder, definition: unknown, mode: 'create' | 'update') {
+function save(
+  folder: ContentFolder,
+  definition: unknown,
+  mode: 'create' | 'update',
+  destructive?: DestructiveDecision,
+) {
   return new ContentTypeFilesService(folder).saveDefinition({
     definition,
     mode,
     derivedFiles: [SDL_FILE],
+    ...(destructive === undefined ? {} : { destructive }),
   });
+}
+
+function decisionOf(action: DestructiveDecision['action'], targets: string[]): DestructiveDecision {
+  return { action, targets, decidedBy: 7, decidedOn: '2026-12-01' };
 }
 
 describe('ContentTypeFilesService.saveDefinition', () => {
@@ -185,6 +195,92 @@ describe('ContentTypeFilesService.saveDefinition', () => {
       changes: [{ description: expect.stringContaining('body') as string }],
     });
     expect(folder.written).toHaveLength(0);
+  });
+
+  describe('with the owner confirmation', () => {
+    const withBody = () => folderWith([definitionOf('alpha', ['title', 'body'])]);
+    const dropBody = definitionOf('alpha', ['title']);
+
+    it('lists the changes and whether schema-only is allowed when no decision came', async () => {
+      const folder = withBody();
+      expect(await save(folder, dropBody, 'update')).toEqual({
+        status: 'destructive',
+        changes: [
+          { target: 'alpha.body', description: 'Drop column alpha.body', kind: 'drop-column' },
+        ],
+        schemaOnlyAllowed: true,
+      });
+      expect(folder.written).toHaveLength(0);
+    });
+
+    it.each([
+      ['a missing target', []],
+      ['an extra target', ['alpha.body', 'alpha.title']],
+      ['a repeated target', ['alpha.body', 'alpha.body']],
+      ['a foreign target', ['beta.body']],
+    ])('refuses a decision with %s and writes nothing', async (_name, targets) => {
+      const folder = withBody();
+      const outcome = await save(folder, dropBody, 'update', decisionOf('apply', targets));
+      expect(outcome).toMatchObject({ status: 'destructive', schemaOnlyAllowed: true });
+      expect(folder.written).toHaveLength(0);
+    });
+
+    it('writes the drop with a Discards line on apply', async () => {
+      const folder = withBody();
+      const outcome = await save(folder, dropBody, 'update', decisionOf('apply', ['alpha.body']));
+      expect(outcome).toMatchObject({ status: 'saved' });
+      const migration = folder.written[0]?.migration;
+      expect(migration?.sql).toContain('-- Discards alpha.body: owner 7, 2026-12-01, schema save');
+      expect(migration?.sql).toContain('DROP COLUMN "body"');
+      expect(migration?.snapshot.kept).toBeUndefined();
+    });
+
+    it('writes no drop, a Kept line and the kept snapshot on schema-only', async () => {
+      const folder = withBody();
+      const outcome = await save(
+        folder,
+        dropBody,
+        'update',
+        decisionOf('schema-only', ['alpha.body']),
+      );
+      expect(outcome).toMatchObject({ status: 'saved' });
+      const migration = folder.written[0]?.migration;
+      expect(migration?.sql).toContain('-- Kept alpha.body: owner 7, 2026-12-01, schema save');
+      expect(migration?.sql).not.toContain('DROP COLUMN');
+      expect(migration?.snapshot.kept).toEqual([{ target: 'alpha.body' }]);
+    });
+
+    it('refuses schema-only for a type change and answers schemaOnlyAllowed false', async () => {
+      const folder = folderWith([definitionOf('alpha', ['title'])]);
+      const changed = {
+        ...definitionOf('alpha'),
+        fields: [{ name: 'title', type: 'integer' }],
+      };
+      const outcome = await save(
+        folder,
+        changed,
+        'update',
+        decisionOf('schema-only', ['alpha.title']),
+      );
+      expect(outcome).toMatchObject({
+        status: 'destructive',
+        changes: [{ target: 'alpha.title', kind: 'change-type' }],
+        schemaOnlyAllowed: false,
+      });
+      expect(folder.written).toHaveLength(0);
+    });
+
+    it('ignores a decision when the plan deletes nothing', async () => {
+      const folder = folderWith([definitionOf('alpha')]);
+      const outcome = await save(
+        folder,
+        definitionOf('alpha', ['title', 'note']),
+        'update',
+        decisionOf('apply', ['alpha.body']),
+      );
+      expect(outcome).toMatchObject({ status: 'saved' });
+      expect(folder.written[0]?.migration?.sql).not.toContain('Discards');
+    });
   });
 
   it('lets an unexpected write failure through for the caller to map', async () => {

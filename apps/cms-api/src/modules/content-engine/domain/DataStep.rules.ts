@@ -1,4 +1,5 @@
 import { ContentEngineError } from './ContentDocument.entity';
+import { CHANGE_TARGET_PATTERN } from './ContentEngine.constants';
 import type { DestructiveChange, MigrationPlan } from './SqlGenerator.rules';
 
 /**
@@ -30,7 +31,6 @@ export class DataStepError extends ContentEngineError {
 
 const ALLOWED_FIRST_WORDS = new Set(['INSERT', 'UPDATE', 'DELETE', 'SELECT', 'WITH', 'DO']);
 const DECLARATION_PATTERN = /^--\s*(carries|discards)\s+(\S+?)(?:\s*:\s*(.*))?$/i;
-const TARGET_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$/;
 const DOLLAR_QUOTE_PATTERN = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/;
 
 export function parseDataStep(sql: string): DataStep {
@@ -83,7 +83,7 @@ function parseDeclarations(body: string): DataStepDeclaration[] {
     const [, keyword = '', target = '', rawReason] = match;
     const kind = keyword.toLowerCase() as DataStepDeclaration['kind'];
     const reason = rawReason?.trim();
-    if (!TARGET_PATTERN.test(target)) {
+    if (!CHANGE_TARGET_PATTERN.test(target)) {
       throw new DataStepError(`"${target}" is not a <table>.<column> or <table> target`);
     }
     if (kind === 'carries') {

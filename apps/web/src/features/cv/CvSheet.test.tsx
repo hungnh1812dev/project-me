@@ -142,7 +142,7 @@ describe('CvPrintButton', () => {
   it('renders nothing without text or with a blank label', () => {
     const { container, rerender } = render(<CvPrintButton text={null} />);
     expect(container).toBeEmptyDOMElement();
-    rerender(<CvPrintButton text={{ print: '  ' } as NonNullable<typeof text>} />);
+    rerender(<CvPrintButton text={{ print: '  ' }} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

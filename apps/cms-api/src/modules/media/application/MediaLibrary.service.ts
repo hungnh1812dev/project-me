@@ -23,7 +23,11 @@ import {
   type MediaPage,
   type MediaRecord,
 } from '../domain/Media.entity';
-import { escapeLikePattern, mimeTypesOfFilter } from '../domain/MediaUpload.rules';
+import {
+  escapeLikePattern,
+  mimeTypesOfFilter,
+  mimeTypesOfKinds,
+} from '../domain/MediaUpload.rules';
 import {
   MEDIA_REFERENCE_CHECKER,
   MEDIA_REPOSITORY,
@@ -33,6 +37,17 @@ import {
   type MediaStorage,
   type PublicMediaFile,
 } from './Media.port';
+
+/** The MIME types both the `mimeType` filter and the `kind` filter allow; `undefined` when neither is set. */
+function narrowedMimeTypes(
+  mimeType: MediaListQuery['mimeType'],
+  kind: MediaListQuery['kind'],
+): readonly string[] | undefined {
+  const byMimeType = mimeType === undefined ? undefined : mimeTypesOfFilter(mimeType);
+  const byKind = kind === undefined ? undefined : mimeTypesOfKinds(kind);
+  if (byMimeType === undefined || byKind === undefined) return byMimeType ?? byKind;
+  return byMimeType.filter((mime) => byKind.includes(mime));
+}
 
 /**
  * The library use cases of one aggregate: list, edit the alt text, delete.
@@ -54,18 +69,23 @@ export class MediaLibraryService {
 
   /**
    * Newest first. Read-only actors (reviewer) only get preset rows, whatever
-   * their role is called. Soft-deleted rows are never listed. `search` and
-   * `mimeType` narrow the set the row condition already allows.
+   * their role is called. Soft-deleted rows are never listed. `search`,
+   * `mimeType` and `kind` narrow the set the row condition already allows; a
+   * `mimeType` and `kind` that share no type give an empty page.
    */
   async list(actor: ActorContext, query: MediaListQuery): Promise<MediaPage> {
     const rowCondition = await this.rowConditionOf(actor, PermissionAction.read);
-    const { page, pageSize, search, mimeType } = query;
+    const { page, pageSize, search, mimeType, kind } = query;
+    const mimeTypes = narrowedMimeTypes(mimeType, kind);
+    if (mimeTypes?.length === 0) {
+      return { data: [], meta: { page, pageSize, total: 0 } };
+    }
     return this.repository.list({
       rowCondition,
       page,
       pageSize,
       escapedSearch: search === undefined ? undefined : escapeLikePattern(search),
-      mimeTypes: mimeType === undefined ? undefined : mimeTypesOfFilter(mimeType),
+      mimeTypes,
     });
   }
 

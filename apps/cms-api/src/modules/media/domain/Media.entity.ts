@@ -4,7 +4,9 @@ import {
   MEDIA_ERROR_CODES,
   MEDIA_ERROR_MESSAGES,
   MEDIA_REF_ERROR_CODES,
+  mediaKindNotAllowedMessage,
   mediaRefInvalidMessage,
+  type MediaKind,
 } from './Media.constants';
 import type { MediaMimeFilter } from './MediaUpload.rules';
 
@@ -44,10 +46,11 @@ export interface MediaView {
   readonly updatedAt: string;
 }
 
-/** `GET /media` query: the page, an optional file-name search and an optional MIME type or family. */
+/** `GET /media` query: the page, an optional file-name search and an optional MIME type or family, and optional kinds. */
 export interface MediaListQuery extends PageQuery {
   readonly search?: string | undefined;
   readonly mimeType?: MediaMimeFilter | undefined;
+  readonly kind?: readonly MediaKind[] | undefined;
 }
 
 export interface MediaPage<T = MediaRecord> {
@@ -104,4 +107,13 @@ export const mediaRefInvalid = (inputPath: string) =>
     kind: DOMAIN_ERROR_KINDS.INVALID_INPUT,
     errorCode: MEDIA_REF_ERROR_CODES.INVALID,
     message: mediaRefInvalidMessage(inputPath),
+  });
+
+/** A document write puts a file of a kind the media field does not allow. */
+export const mediaKindNotAllowed = (inputPath: string, allowedKinds: readonly MediaKind[]) =>
+  new DomainError({
+    kind: DOMAIN_ERROR_KINDS.INVALID_INPUT,
+    errorCode: MEDIA_REF_ERROR_CODES.INVALID,
+    message: mediaKindNotAllowedMessage(inputPath, allowedKinds),
+    details: { path: inputPath },
   });

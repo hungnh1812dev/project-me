@@ -18,7 +18,7 @@ The media pieces shared by the File Library page and the document editor: the me
 
 ## Techniques
 
-Upload queue as pure rules (`UploadQueue.rules.ts`: file checks by kind and size, state transitions, honest progress: sent bytes fill `UPLOAD_SENT_SHARE` of a file, the server answer the rest) driven by `useUploadQueue` with a parallel limit; the library refreshes when a batch settles. Allowed MIME types and size limits per kind in `Media.constants.ts`. API errors mapped by `toMediaError`. Actions shown by caller permissions (`MEDIA_SUBJECT`).
+Upload queue as pure rules (`UploadQueue.rules.ts`: file checks by kind and size, state transitions, honest progress: sent bytes fill `UPLOAD_SENT_SHARE` of a file, the server answer the rest) driven by `useUploadQueue` with a parallel limit; the library refreshes when a batch settles. Allowed MIME types and size limits per kind in `Media.constants.ts`, with the browser-type aliases and the extension table `checkFile` uses through `allowedTypeOf` (an empty browser type falls back to the extension; cms-api still decides by the bytes). A media field's picker: `MediaField` turns the field's `allowedKinds` into kinds with `allowedKindsOf` (unknown values dropped, none left means every kind) and hands them to `MediaPickerDialog`; on "All" the picker sends `kind` once per allowed kind (`MediaListFilters.kinds`, repeated parameters without brackets), offers only the type values of those kinds (`mimeFilterValuesOf`, the `values` prop of `MediaFilters`) and hides the type filter with one kind; a field without `allowedKinds` sends no `kind`. The same field's upload: `MediaField` gives `UploadDialog` `accept` = `mimeTypesOfKinds(kinds)` and `isKindLimited`, so the file input lists only those types and `checkFile` refuses an allowlisted file of another kind with `kind-not-allowed` (message `kindNotAllowed` naming the kinds; a type outside the allowlist stays `type-not-allowed`); the File Library, replace and image insert dialogs keep `type-not-allowed`. API errors mapped by `toMediaError`. Actions shown by caller permissions (`MEDIA_SUBJECT`).
 
 ## Technologies
 
@@ -26,7 +26,7 @@ React 19, TanStack Query, react-hook-form (`useController`), axios, `@abyss/form
 
 ## Entry points
 
-`index.ts` exports `MediaField`, `UploadDialog`, `ImageInsertDialog`, `mediaToForm`/`mediaToApi`, `MEDIA_SUBJECT`; `Media.feature.ts` registers the feature; `views/media-library` uses the grid and filters.
+`index.ts` exports `MEDIA_KINDS`, `MediaKind`, `MediaField`, `UploadDialog`, `ImageInsertDialog`, `mediaToForm`/`mediaToApi`, `MEDIA_SUBJECT`; `Media.feature.ts` registers the feature; `views/media-library` uses the grid and filters.
 
 ## Where to change what
 
@@ -46,19 +46,19 @@ Tests: 9 files (not listed).
 | File | Description |
 |---|---|
 | `ImageInsertDialog.tsx` | `ImageInsertDialog`: pick or upload an image for the richtext editor |
-| `Media.api.ts` | `createMediaApi`: list, upload and replace with the 4 min upload timeout and a fresh access token before sending, progress, alt text, delete; `MediaFile` and filter types |
-| `Media.constants.ts` | Page sizes, search debounce, upload timeout, alt max length, allowed MIME types per kind, size limits |
+| `Media.api.ts` | `createMediaApi`: list, upload and replace with the 4 min upload timeout and a fresh access token before sending, progress, alt text, delete; list sends `kind` once per entry of `kinds`; `MediaFile` and filter types |
+| `Media.constants.ts` | Page sizes, search debounce, upload timeout, alt max length, `MEDIA_KINDS`, allowed MIME types per kind, size limits, `allowedKindsOf`, `mimeTypesOfKinds`, `mimeFilterValuesOf`, browser-type aliases, extension table, picker `accept` |
 | `Media.errors.ts` | `toMediaError`: API failures to media error kinds and messages (timeout copy, silent `canceled`) |
 | `Media.feature.ts` | `mediaFeature`: feature registration (API service) |
 | `Media.queries.ts` | `MEDIA_QUERY_KEY`, `useMediaQuery`: the paged media list query |
 | `MediaApi.context.tsx` | React context that provides the media API |
-| `MediaField.tsx` | `MediaField`: form field for a media reference (pick, upload, replace, clear) |
+| `MediaField.tsx` | `MediaField`: form field for a media reference (pick, upload, replace, clear); `allowedKinds` limits the picker and the upload |
 | `MediaFieldValue.rules.ts` | `mediaToForm`, `mediaToApi`, `libraryFileToInput`: value conversions |
-| `MediaFilters.tsx` | `MediaFilters`: debounced search and MIME filter |
+| `MediaFilters.tsx` | `MediaFilters`: debounced search and MIME filter (`values` limits the options; one option per file format: the families, PDF, then each type an extension names, so one "M4A" option) |
 | `MediaGrid.tsx` | `MediaGrid`: card grid with per-file actions |
-| `MediaPickerDialog.tsx` | `MediaPickerDialog`: choose a file from the library, with paging |
+| `MediaPickerDialog.tsx` | `MediaPickerDialog`: choose a file from the library, with paging; `allowedKinds` limits the listing and the type filter |
 | `UploadDialog.tsx` | `UploadDialog`: select files, confirm, upload with a determinate or indeterminate per-file bar, retry and errors; row names through `FileName` (local name, then the stored name once done) |
-| `UploadQueue.rules.ts` | Upload queue state: `MAX_PARALLEL_UPLOADS`, `MAX_FILES_PER_BATCH`, `checkFile`, `addFiles`, `nextToStart`, `markProgress`/`markDone`/`markFailed`, `batchPercentOf`, `UPLOAD_SENT_SHARE`, `hasDeterminateProgress` |
+| `UploadQueue.rules.ts` | Upload queue state: `MAX_PARALLEL_UPLOADS`, `MAX_FILES_PER_BATCH`, `allowedTypeOf`, `mediaKindOf`, `checkFile` (`kind-not-allowed` for a field's kind limit), `addFiles`, `nextToStart`, `markProgress`/`markDone`/`markFailed`, `batchPercentOf`, `UPLOAD_SENT_SHARE`, `hasDeterminateProgress` |
 | `index.ts` | Public exports of the feature |
 | `useUploadQueue.ts` | `useUploadQueue`: runs the queue (starts the next items the rules allow, reports progress) |
 

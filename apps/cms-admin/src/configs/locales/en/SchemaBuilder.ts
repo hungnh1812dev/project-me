@@ -114,6 +114,11 @@ export const SCHEMA_BUILDER_COPY = {
     width: 'Width',
     widthUnset: 'Not set',
     widthOptions: { '1/3': 'One third', '1/2': 'Half', full: 'Full width' },
+    allowedKinds: {
+      legend: 'Allowed file types',
+      atLeastOne: 'At least one file type.',
+      kinds: { image: 'Images', video: 'Videos', audio: 'Audio', pdf: 'PDF' },
+    },
     component: 'Component',
     componentHint: 'The name of the component this field holds.',
     repeatable: 'Repeatable',
@@ -242,6 +247,19 @@ export const SCHEMA_BUILDER_COPY = {
         cancel: 'Cancel',
         confirm: 'Save files',
       },
+      destructive: {
+        title: 'This save deletes data',
+        intro: 'Saving makes these changes:',
+        warning:
+          'The data in these columns and tables cannot be restored from this save, and no backup is taken.',
+        hintApply: 'Delete now: the migration drops them when it is applied.',
+        hintSchemaOnly:
+          'Delete from schema only: they leave the schema, the API and this app, and stay in the database with their data.',
+        schemaOnlyBlocked: 'A changed field type cannot be kept in the database.',
+        cancel: 'Cancel',
+        schemaOnly: 'Delete from schema only',
+        apply: 'Delete now',
+      },
       result: {
         heading: 'Saved to the schema folder',
         files: 'Files written',
@@ -254,7 +272,6 @@ export const SCHEMA_BUILDER_COPY = {
       },
       refusal: {
         heading: 'Not saved',
-        changesHeading: 'Changes that would remove data',
         message: {
           SCHEMA_SAVE_OFF: 'Saving to the schema folder is switched off on this server.',
           SCHEMA_INVALID: 'The definition is not valid. Fix the errors in the list, then save.',
@@ -265,7 +282,7 @@ export const SCHEMA_BUILDER_COPY = {
           SCHEMA_FILE_NOT_FOUND:
             'No content type with this slug exists in the schema folder. Start a new type to create it.',
           SCHEMA_SAVE_DESTRUCTIVE:
-            'This change would remove data and cannot be saved here. Use content:generate --data-step by hand.',
+            'This save deletes data and needs your confirmation. Save again to see the changes.',
           SCHEMA_SAVE_BUSY: 'Another save is running. Try again in a moment.',
           SCHEMA_SAVE_FAILED: 'The save failed and no file was changed.',
           SCHEMA_READ_FAILED:

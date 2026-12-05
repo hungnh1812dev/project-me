@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { Clock } from '../../../common/time/Clock.service';
 import { type IAppConfig } from '../../../config/AppConfig.setup';
 import { APP_CONFIG } from '../../../config/Config.constants';
 import { APP_LOGGER, type AppLogger } from '../../../infrastructure/logging/AppLogger.port';
@@ -7,6 +8,7 @@ import type { AccountActor } from '../../access';
 import {
   ContentTypeFilesService,
   type DerivedContentFile,
+  type DestructiveSaveAction,
   type SaveMode,
   type SchemaFileEntry,
   type SchemaFileText,
@@ -32,7 +34,20 @@ export interface SchemaSaveResult {
   migration: string | null;
 }
 
+/** The owner's answer to a save that deletes data (SB-22), as the route parsed it. */
+export interface DestructiveConfirmation {
+  action: DestructiveSaveAction;
+  targets: string[];
+}
+
+export interface SchemaSaveInput {
+  definition: Record<string, unknown>;
+  mode: SaveMode;
+  destructive?: DestructiveConfirmation | undefined;
+}
+
 const LOG_CONTEXT = 'SchemaSave';
+const ISO_DATE_LENGTH = 10;
 
 /**
  * Schema builder save (SB-15, SB-16, SB-18): the switch, one save at a time per
@@ -48,6 +63,7 @@ export class SchemaSaveService {
     @Inject(APP_CONFIG) private readonly config: IAppConfig,
     @Inject(APP_LOGGER) private readonly logger: AppLogger,
     @Inject(SCHEMA_SAVE_DERIVED_FILES) private readonly derivedFiles: readonly DerivedContentFile[],
+    private readonly clock: Clock,
   ) {}
 
   status(): SchemaSaveStatus {
@@ -73,18 +89,18 @@ export class SchemaSaveService {
     return file;
   }
 
-  async save(
-    actor: AccountActor,
-    input: { definition: Record<string, unknown>; mode: SaveMode },
-  ): Promise<SchemaSaveResult> {
+  async save(actor: AccountActor, input: SchemaSaveInput): Promise<SchemaSaveResult> {
     this.requireEnabled();
     if (this.isSaving) throw schemaSaveBusy();
     this.isSaving = true;
     try {
-      const outcome = await this.run(input);
+      const outcome = await this.run(actor, input);
       if (outcome.status !== 'saved') throw schemaSaveRefusalOf(outcome);
+      const confirmed = input.destructive
+        ? ` destructive=${input.destructive.action} targets=${input.destructive.targets.join(',')}`
+        : '';
       this.logger.info(
-        `schema saved actor=${actor.accountId} slug=${String(input.definition.slug)} mode=${input.mode} migration=${outcome.migration ?? 'none'}`,
+        `schema saved actor=${actor.accountId} slug=${String(input.definition.slug)} mode=${input.mode} migration=${outcome.migration ?? 'none'}${confirmed}`,
         LOG_CONTEXT,
       );
       return { files: outcome.files, migration: outcome.migration };
@@ -93,9 +109,21 @@ export class SchemaSaveService {
     }
   }
 
-  private async run(input: { definition: Record<string, unknown>; mode: SaveMode }) {
+  /** The decider and the date come from the session and the server clock, never from the body. */
+  private async run(actor: AccountActor, input: SchemaSaveInput) {
+    const { destructive, ...rest } = input;
     try {
-      return await this.files.saveDefinition({ ...input, derivedFiles: this.derivedFiles });
+      return await this.files.saveDefinition({
+        ...rest,
+        derivedFiles: this.derivedFiles,
+        ...(destructive && {
+          destructive: {
+            ...destructive,
+            decidedBy: actor.accountId,
+            decidedOn: new Date(this.clock.now()).toISOString().slice(0, ISO_DATE_LENGTH),
+          },
+        }),
+      });
     } catch (error) {
       this.logger.error(
         `schema save failed: ${error instanceof Error ? error.name : 'unknown'}`,

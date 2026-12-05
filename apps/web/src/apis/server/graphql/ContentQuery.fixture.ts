@@ -57,6 +57,8 @@ export interface ContentQueryContractInput {
   mockView: Readonly<Record<string, unknown>>;
   /** Selection paths left out of the two-way mock check because the mock holds an empty list there. */
   emptyMockPathPrefixes?: readonly string[];
+  /** Mock paths left out of the two-way check: the keys of a JSON record the query selects as one field. */
+  ignoredMockPaths?: readonly string[];
 }
 
 /** The spec every content query has: valid against the cms-api schema, mock and selection match both ways, D18 limits. */
@@ -65,6 +67,7 @@ export function describeContentQueryContract({
   mockKey,
   mockView,
   emptyMockPathPrefixes = [],
+  ignoredMockPaths = [],
 }: ContentQueryContractInput): void {
   const operation = parse(query).definitions[0];
   if (operation?.kind !== 'OperationDefinition') throw new Error('Expected one operation');
@@ -93,7 +96,10 @@ export function describeContentQueryContract({
       const querySelected = selectionPaths(rootSelection).filter(
         (path) => !emptyMockPathPrefixes.some((prefix) => path.startsWith(prefix)),
       );
-      expect(mockPaths(mock).sort()).toEqual(querySelected.sort());
+      const mockSelected = mockPaths(mock).filter(
+        (path) => !ignoredMockPaths.some((ignored) => path.startsWith(ignored)),
+      );
+      expect(mockSelected.sort()).toEqual(querySelected.sort());
     });
   });
 

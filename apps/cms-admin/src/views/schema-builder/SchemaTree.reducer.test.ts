@@ -745,4 +745,28 @@ describe('item title and subtitle fields', () => {
     });
     expect(refused).toBe(tree);
   });
+
+  it('keeps allowedKinds on media only and drops it when the type changes', () => {
+    const tree = add(createNewSchemaTree(), 'media');
+    const id = tree.lastAddedId as string;
+    const set = (target: SchemaTree, fieldId: string) =>
+      schemaTreeReducer(target, {
+        type: 'setFieldKey',
+        fieldId,
+        key: 'allowedKinds',
+        value: ['image', 'pdf'],
+      });
+    const withKinds = set(tree, id);
+    expect(withKinds.fields[0]!.allowedKinds).toEqual(['image', 'pdf']);
+    expect(withKinds.fields[0]!.heldKeys).toContain('allowedKinds');
+    const asString = schemaTreeReducer(withKinds, {
+      type: 'changeFieldType',
+      fieldId: id,
+      fieldType: 'string',
+    });
+    expect(asString.fields[0]!.allowedKinds).toBeUndefined();
+    expect(asString.fields[0]!.heldKeys).not.toContain('allowedKinds');
+    const text = add(createNewSchemaTree(), 'string');
+    expect(set(text, text.lastAddedId as string)).toBe(text);
+  });
 });

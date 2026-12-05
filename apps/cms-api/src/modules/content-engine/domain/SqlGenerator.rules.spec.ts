@@ -10,6 +10,7 @@ import type {
 import { planTables } from './Naming.rules';
 import {
   buildSnapshot,
+  confirmsPlan,
   emptySnapshot,
   hashDefinition,
   pairRenamedTables,
@@ -114,6 +115,17 @@ describe('sql-generator', () => {
     });
   });
 
+  describe('a snapshot that keeps nothing', () => {
+    it('plans no kept drop and leaves no kept key', () => {
+      const plan = diff([post([TITLE])], [post([TITLE, TAGS])]);
+      expect(plan.keptDropStatements).toEqual([]);
+      expect(plan.nextSnapshot).not.toHaveProperty('kept');
+      expect(renderMigrationSql(plan)).toBe(
+        renderMigrationSql({ ...plan, keptDropStatements: [] }),
+      );
+    });
+  });
+
   describe('renderMigrationSql with a data step', () => {
     const plan = diff(
       [post([TITLE, { name: 'body', type: 'string' }])],
@@ -177,7 +189,7 @@ describe('sql-generator', () => {
       'ALTER TABLE "content"."post" DROP COLUMN "body";',
     ]);
     expect(plan.destructiveChanges).toEqual([
-      { target: 'post.body', description: 'Drop column post.body' },
+      { target: 'post.body', description: 'Drop column post.body', kind: 'drop-column' },
     ]);
   });
 
@@ -193,6 +205,7 @@ describe('sql-generator', () => {
       {
         target: 'post.rank',
         description: 'Change type of post.rank from text to integer',
+        kind: 'change-type',
       },
     ]);
   });
@@ -235,6 +248,7 @@ describe('sql-generator', () => {
       'post__tags__links',
       'post__tags',
     ]);
+    expect(plan.destructiveChanges.map(({ kind }) => kind)).toEqual(['drop-table', 'drop-table']);
   });
 
   it('drops every table of a removed content type', () => {
@@ -299,6 +313,31 @@ describe('sql-generator', () => {
       expect(plan.statements).toEqual([]);
       expect(plan.changedSlugs).toEqual(['post']);
     });
+  });
+
+  describe('allowedKinds key', () => {
+    const withKinds = (kinds: readonly ('image' | 'audio')[] | undefined) =>
+      post([
+        TITLE,
+        {
+          name: 'cover',
+          type: 'media',
+          ...(kinds === undefined ? {} : { allowedKinds: [...kinds] }),
+        },
+      ]);
+
+    it.each([
+      ['adding', undefined, ['image']],
+      ['changing', ['image'], ['image', 'audio']],
+      ['removing', ['image'], undefined],
+    ] as const)(
+      'plans no SQL and nothing destructive when only allowedKinds is %s',
+      (_l, before, after) => {
+        const plan = diff([withKinds(before)], [withKinds(after)]);
+        expect(plan.statements).toEqual([]);
+        expect(plan.destructiveChanges).toEqual([]);
+      },
+    );
   });
 
   describe('linkOnly key', () => {
@@ -443,6 +482,7 @@ describe('sql-generator', () => {
       expect(plan.destructiveChanges).toContainEqual({
         target: 'post__tags',
         description: 'Drop table post__tags',
+        kind: 'drop-table',
       });
     });
 
@@ -469,5 +509,39 @@ describe('sql-generator', () => {
   it('quotes identifiers and escapes embedded quotes', () => {
     expect(quoteIdentifier('page_cv_a')).toBe('"page_cv_a"');
     expect(quoteIdentifier('a"b')).toBe('"a""b"');
+  });
+});
+
+describe('confirmsPlan', () => {
+  const plan = {
+    destructiveChanges: [
+      { target: 'a.x', description: '', kind: 'drop-column' as const },
+      { target: 'b', description: '', kind: 'drop-table' as const },
+    ],
+  };
+  const decide = (action: 'apply' | 'schema-only', targets: string[]) => ({
+    action,
+    targets,
+    decidedBy: 1,
+    decidedOn: '2026-12-01',
+  });
+
+  it('accepts the exact target set in any order', () => {
+    expect(confirmsPlan(plan, decide('apply', ['b', 'a.x']))).toBe(true);
+    expect(confirmsPlan(plan, decide('schema-only', ['a.x', 'b']))).toBe(true);
+  });
+
+  it('refuses a missing, extra, repeated or foreign target', () => {
+    for (const targets of [['a.x'], ['a.x', 'b', 'c'], ['a.x', 'a.x'], ['a.x', 'c']]) {
+      expect(confirmsPlan(plan, decide('apply', targets))).toBe(false);
+    }
+  });
+
+  it('refuses schema-only when a change is a type change', () => {
+    const typed = {
+      destructiveChanges: [{ ...plan.destructiveChanges[0]!, kind: 'change-type' as const }],
+    };
+    expect(confirmsPlan(typed, decide('schema-only', ['a.x']))).toBe(false);
+    expect(confirmsPlan(typed, decide('apply', ['a.x']))).toBe(true);
   });
 });

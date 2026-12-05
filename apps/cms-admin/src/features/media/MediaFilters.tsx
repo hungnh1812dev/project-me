@@ -17,12 +17,19 @@ export interface MediaFiltersValue {
 interface MediaFiltersProps {
   value: MediaFiltersValue;
   onChange: (value: MediaFiltersValue) => void;
+  /** Type values offered; defaults to every value (the File Library). */
+  values?: readonly string[];
   /** Hide the type select when the caller fixes the type (an image-only picker). */
   hideMimeType?: boolean;
 }
 
 /** Search (debounced), type and page-size controls; the parent owns the value. */
-export function MediaFilters({ value, onChange, hideMimeType = false }: MediaFiltersProps) {
+export function MediaFilters({
+  value,
+  onChange,
+  values = MEDIA_MIME_FILTER_VALUES,
+  hideMimeType = false,
+}: MediaFiltersProps) {
   const copy = useScreenText('media').media.filters;
   const mimeLabels: Readonly<Record<string, string>> = copy.mimeOptions;
   const [searchText, setSearchText] = useState(value.search);
@@ -69,7 +76,7 @@ export function MediaFilters({ value, onChange, hideMimeType = false }: MediaFil
             value={value.mimeType}
             onChange={(event) => onChange({ ...value, mimeType: event.target.value })}
           >
-            {MEDIA_MIME_FILTER_VALUES.map((mimeType) => (
+            {values.map((mimeType) => (
               <option key={mimeType} value={mimeType}>
                 {mimeLabels[mimeType] ?? mimeType}
               </option>

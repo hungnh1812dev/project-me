@@ -37,6 +37,8 @@ export interface FieldRenderProps {
   label: string;
   /** Allowed values of an `enumeration` field. */
   options?: readonly string[] | undefined;
+  /** Kinds a `media` field allows; other types ignore it. */
+  allowedKinds?: readonly string[] | undefined;
   copy: ContentCopy;
 }
 
@@ -222,7 +224,9 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
     editable: true,
     toForm: mediaToForm,
     toApi: mediaToApi,
-    render: ({ name, label }) => <MediaField name={name} label={label} />,
+    render: ({ name, label, allowedKinds }) => (
+      <MediaField name={name} label={label} allowedKinds={allowedKinds} />
+    ),
   },
 };
 

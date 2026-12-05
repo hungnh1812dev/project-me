@@ -21,6 +21,7 @@
       "type": "component",
       "component": "nav",
       "repeatable": true,
+      "titleField": "title",
       "fields": [
         {
           "name": "title",

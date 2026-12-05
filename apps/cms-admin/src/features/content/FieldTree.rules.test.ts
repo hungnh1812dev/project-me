@@ -67,7 +67,10 @@ describe('buildFieldTree (page-cv-a)', () => {
 
 describe('buildFieldTree defaults', () => {
   const base = { system: false, component: false, repeatable: false, rootScalar: true };
-  const field = (path: string, extra: { type: string; default?: unknown }) => ({
+  const field = (
+    path: string,
+    extra: { type: string; default?: unknown; allowedKinds?: string[] },
+  ) => ({
     ...base,
     path,
     conditionKind: null,
@@ -84,6 +87,15 @@ describe('buildFieldTree defaults', () => {
     expect(tree[0]?.defaultValue).toBe(0);
     expect(tree[1]?.defaultValue).toBe(false);
     expect(tree[2]).not.toHaveProperty('defaultValue');
+  });
+
+  it('carries allowedKinds of a media field, and omits them when unset', () => {
+    const tree = buildFieldTree([
+      field('photo', { type: 'media', allowedKinds: ['image'] }),
+      field('cover', { type: 'media' }),
+    ]);
+    expect(tree[0]?.allowedKinds).toEqual(['image']);
+    expect(tree[1]).not.toHaveProperty('allowedKinds');
   });
 
   it('carries titleField and subtitleField of a component, and omits them when unset', () => {

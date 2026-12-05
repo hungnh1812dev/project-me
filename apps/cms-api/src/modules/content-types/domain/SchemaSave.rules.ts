@@ -20,7 +20,7 @@ export const SCHEMA_SAVE_MESSAGES = {
   FOLDER_PENDING: 'The schema folder has changes that no migration holds yet.',
   FILE_EXISTS: 'A content type with this slug already exists in the schema folder.',
   FILE_NOT_FOUND: 'No content type with this slug exists in the schema folder.',
-  DESTRUCTIVE: 'The change would remove data and is not saved here.',
+  DESTRUCTIVE: "The save deletes data and needs the owner's confirmation.",
   BUSY: 'Another save is running.',
   FAILED: 'The save failed and no file was changed.',
   READ_FAILED: 'The schema folder could not be read.',
@@ -68,7 +68,12 @@ export function schemaSaveRefusalOf(outcome: SchemaSaveRefusal): DomainError {
       return refusal(DOMAIN_ERROR_KINDS.NOT_FOUND, 'FILE_NOT_FOUND');
     case 'destructive':
       return refusal(DOMAIN_ERROR_KINDS.CONFLICT, 'DESTRUCTIVE', {
-        changes: outcome.changes.map((change) => change.description),
+        changes: outcome.changes.map(({ target, description, kind }) => ({
+          target,
+          description,
+          kind,
+        })),
+        schemaOnlyAllowed: outcome.schemaOnlyAllowed,
       });
   }
 }

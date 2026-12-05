@@ -95,7 +95,7 @@ test.describe.serial(
         .click();
       await page
         .getByRole('dialog')
-        .getByRole('button', { name: copy.deleteDialog.submit(name) })
+        .getByRole('button', { name: copy.deleteDialog.submit, exact: true })
         .click();
       await expect(toast(page, copy.deleteDialog.deleted(name))).toBeVisible();
       await expect(cards(page)).toHaveCount(MEDIA_DEFAULT_PAGE_SIZE);

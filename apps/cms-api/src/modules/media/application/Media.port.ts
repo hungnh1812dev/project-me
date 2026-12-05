@@ -7,6 +7,12 @@ import type { MediaKind } from '../domain/Media.constants';
 import type { EmbeddedMedia, MediaPage, MediaRecord } from '../domain/Media.entity';
 import type { AllowedMime } from '../domain/MediaUpload.rules';
 
+/** A file a writer may attach to a document. */
+export interface ReadableFile {
+  readonly id: number;
+  readonly mimeType: string;
+}
+
 /** DI token of the `UploadProcessor` adapter. */
 export const UPLOAD_PROCESSOR = Symbol('UPLOAD_PROCESSOR');
 
@@ -70,6 +76,8 @@ export interface PutObjectInput {
   readonly kind: MediaKind;
   /** Detected from the magic bytes, never the client-declared type. */
   readonly mimeType: string;
+  /** The stored file name (`<stem>_<hash8>.<ext>`, MU-3); a provider may show it as the display name. */
+  readonly fileName: string;
   readonly body: Readable;
 }
 
@@ -200,11 +208,11 @@ export interface MediaRepository {
     unit: UnitOfWork,
     change: { mediaId: number; deletedAt: Date; updatedById: number },
   ): Promise<{ documentId: string; mimeType: string }>;
-  /** Internal ids by public id, for the files the condition reaches. */
-  findReadableIds(
+  /** Internal id and MIME type by public id, for the files the condition reaches. */
+  findReadableFiles(
     documentIds: readonly string[],
     rowCondition: RowCondition | null,
-  ): Promise<ReadonlyMap<string, number>>;
+  ): Promise<ReadonlyMap<string, ReadableFile>>;
   findEmbeddable(ids: {
     internalIds: readonly number[];
     documentIds: readonly string[];

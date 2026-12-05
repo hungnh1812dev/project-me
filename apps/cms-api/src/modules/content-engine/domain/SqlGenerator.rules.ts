@@ -3,15 +3,25 @@ import { createHash } from 'node:crypto';
 import {
   COMPONENT_SYSTEM_COLUMNS,
   CONTENT_DB_SCHEMA,
+  DESTRUCTIVE_CHANGE_KINDS,
+  DESTRUCTIVE_SAVE_ACTIONS,
   HASH_ALGORITHM,
   MEDIA_FIELD_TYPE,
   MIGRATION_SEQUENCE_DIGITS,
   ROOT_SYSTEM_COLUMNS,
   SNAPSHOT_FORMAT_VERSION,
+  type DestructiveChangeKind,
+  type DestructiveSaveAction,
 } from './ContentEngine.constants';
 import type { DataStep } from './DataStep.rules';
 import { isComponentField, type ContentTypeDefinition } from './DefinitionSchema.rules';
 import { FIELD_TYPE_SPECS } from './field-types';
+import {
+  isSchemaOnlyAllowed,
+  planKeptTargets,
+  type KeptDrop,
+  type KeptTarget,
+} from './KeptTargets.rules';
 import { planTables, relationNames, type ColumnPlan, type TablePlan } from './Naming.rules';
 
 /**
@@ -30,12 +40,15 @@ export interface SnapshotEntry {
 export interface DefinitionSnapshot {
   formatVersion: typeof SNAPSHOT_FORMAT_VERSION;
   contentTypes: Record<string, SnapshotEntry>;
+  /** Columns and tables a schema save left in the database (CM-16); absent when none. */
+  kept?: KeptTarget[];
 }
 
 /** A change that can lose data. `target` is `<table>.<column>` or `<table>` (a dropped table). */
 export interface DestructiveChange {
   target: string;
   description: string;
+  kind: DestructiveChangeKind;
 }
 
 export interface MigrationPlan {
@@ -44,6 +57,10 @@ export interface MigrationPlan {
   /** Type changes, dropped columns and dropped tables (children first): run after the data step. */
   destructiveStatements: string[];
   destructiveChanges: DestructiveChange[];
+  /** Drops of kept columns and tables (name reuse, dropped parent): run before the additive statements. */
+  keptDropStatements: string[];
+  /** Entries `snapshot.kept` gains when the dropped columns and tables are kept instead of dropped. */
+  keepableTargets: KeptTarget[];
   /** `<old> -> <new>` per table renamed with its data (not destructive). */
   renamedTables: string[];
   /** Slugs whose definition hash changed, appeared or disappeared. */
@@ -160,6 +177,19 @@ function createTableSql(table: TablePlan): string[] {
     );
   }
   return statements;
+}
+
+function dropColumnSql(table: string, column: string): string {
+  return `ALTER TABLE ${qualified(table)} DROP COLUMN ${quoteIdentifier(column)};`;
+}
+
+function keptDropSql({ ddl }: KeptDrop): string[] {
+  if (ddl === null) return [];
+  return [
+    ddl.column === undefined
+      ? `DROP TABLE ${qualified(ddl.table)};`
+      : dropColumnSql(ddl.table, ddl.column),
+  ];
 }
 
 function tablesOf(snapshot: DefinitionSnapshot): TablePlan[] {
@@ -294,10 +324,13 @@ export function planMigration(
   const renames = pairRenamedTables([...previousTables.values()], nextTables);
   const oldNameOf = new Map(renames.map(({ from, to }) => [to.name, from.name]));
   const renamedFromNames = new Set(renames.map(({ from }) => from.name));
+  const newNameOf = new Map(renames.map(({ from, to }) => [from.name, to.name]));
 
   const statements: string[] = [];
   const destructiveStatements: string[] = [];
   const destructiveChanges: DestructiveChange[] = [];
+  const keepableTargets: KeptTarget[] = [];
+  const addedColumns: string[] = [];
   const renamedComments = renames.map(({ from, to }) => `${from.name} -> ${to.name}`);
 
   if (Object.keys(previous.contentTypes).length === 0 && nextTables.length) {
@@ -320,6 +353,7 @@ export function planMigration(
       const old = oldColumns.get(column.name);
       const type = columnType(column);
       if (old === undefined) {
+        addedColumns.push(`${table.name}.${column.name}`);
         statements.push(
           `ALTER TABLE ${target} ADD COLUMN ${quoteIdentifier(column.name)} ${type};`,
         );
@@ -331,18 +365,19 @@ export function planMigration(
         destructiveChanges.push({
           target: `${table.name}.${column.name}`,
           description: `Change type of ${table.name}.${column.name} from ${columnType(old)} to ${type}`,
+          kind: DESTRUCTIVE_CHANGE_KINDS.CHANGE_TYPE,
         });
       }
     }
     for (const old of before.columns) {
       if (!newColumnNames.has(old.name)) {
-        destructiveStatements.push(
-          `ALTER TABLE ${target} DROP COLUMN ${quoteIdentifier(old.name)};`,
-        );
+        destructiveStatements.push(dropColumnSql(table.name, old.name));
         destructiveChanges.push({
           target: `${table.name}.${old.name}`,
           description: `Drop column ${table.name}.${old.name}`,
+          kind: DESTRUCTIVE_CHANGE_KINDS.DROP_COLUMN,
         });
+        keepableTargets.push({ target: `${table.name}.${old.name}` });
       }
     }
   }
@@ -352,8 +387,37 @@ export function planMigration(
     .reverse();
   for (const table of dropped) {
     destructiveStatements.push(`DROP TABLE ${qualified(table.name)};`);
-    destructiveChanges.push({ target: table.name, description: `Drop table ${table.name}` });
+    destructiveChanges.push({
+      target: table.name,
+      description: `Drop table ${table.name}`,
+      kind: DESTRUCTIVE_CHANGE_KINDS.DROP_TABLE,
+    });
+    const parent = table.parentTable;
+    keepableTargets.push({
+      target: table.name,
+      ...(parent === null ? {} : { parent: newNameOf.get(parent) ?? parent }),
+    });
   }
+
+  const kept = planKeptTargets({
+    previousKept: previous.kept ?? [],
+    renamedTables: renames.map(({ from, to }) => ({ from: from.name, to: to.name })),
+    droppedTables: dropped.map((table) => table.name),
+    createdTables: [
+      ...nextTables.filter((table) => !previousTables.has(oldNameOf.get(table.name) ?? table.name)),
+      ...renames.map(({ to }) => to),
+    ].map((table) => table.name),
+    addedColumns,
+  });
+  const keptDropStatements = kept.drops.flatMap(keptDropSql);
+  destructiveChanges.push(
+    ...kept.drops.map(({ target, description }) => ({
+      target,
+      description,
+      kind: DESTRUCTIVE_CHANGE_KINDS.DROP_KEPT,
+    })),
+  );
+  if (kept.nextKept.length > 0) nextSnapshot.kept = kept.nextKept;
 
   const slugs = new Set([
     ...Object.keys(previous.contentTypes),
@@ -367,31 +431,77 @@ export function planMigration(
     statements,
     destructiveStatements,
     destructiveChanges,
+    keptDropStatements,
+    keepableTargets,
     renamedTables: renamedComments,
     changedSlugs,
     nextSnapshot,
   };
 }
 
+/** The owner's answer to a plan that deletes data (SB-22); `decidedOn` is `YYYY-MM-DD`. */
+export interface DestructiveDecision {
+  action: DestructiveSaveAction;
+  targets: string[];
+  decidedBy: number;
+  decidedOn: string;
+}
+
+/** True when the decision names exactly the plan's change targets and its action is allowed for the plan. */
+export function confirmsPlan(
+  plan: Pick<MigrationPlan, 'destructiveChanges'>,
+  decision: DestructiveDecision,
+): boolean {
+  const planned = new Set(plan.destructiveChanges.map(({ target }) => target));
+  const named = new Set(decision.targets);
+  const namesExactTargets =
+    named.size === decision.targets.length &&
+    named.size === planned.size &&
+    [...named].every((target) => planned.has(target));
+  if (!namesExactTargets) return false;
+  return (
+    decision.action === DESTRUCTIVE_SAVE_ACTIONS.APPLY ||
+    (decision.action === DESTRUCTIVE_SAVE_ACTIONS.SCHEMA_ONLY && isSchemaOnlyAllowed(plan))
+  );
+}
+
+function decisionLines(plan: MigrationPlan, decision: DestructiveDecision): string[] {
+  const verb = decision.action === DESTRUCTIVE_SAVE_ACTIONS.APPLY ? 'Discards' : 'Kept';
+  return plan.destructiveChanges.map(
+    ({ target }) =>
+      `-- ${verb} ${target}: owner ${decision.decidedBy}, ${decision.decidedOn}, schema save`,
+  );
+}
+
 /**
- * File body of a migration: additive statements, the data step (when given),
- * then the destructive statements. Metadata-only changes produce a comment-only file.
+ * File body of a migration: drops of kept targets, additive statements, the
+ * data step (when given), then the destructive statements. Metadata-only changes produce a comment-only file.
  */
-export function renderMigrationSql(plan: MigrationPlan, dataStep?: DataStep): string {
+export function renderMigrationSql(
+  plan: MigrationPlan,
+  dataStep?: DataStep,
+  decision?: DestructiveDecision,
+): string {
   const header = [
     '-- Generated by content:generate. Never edit a migration once applied.',
     `-- Content types: ${plan.changedSlugs.join(', ')}`,
   ];
-  if (plan.statements.length === 0 && plan.destructiveStatements.length === 0) {
+  const hasDdl =
+    plan.statements.length + plan.destructiveStatements.length + plan.keptDropStatements.length > 0;
+  if (!hasDdl) {
     header.push('-- Definition metadata only: no DDL needed.');
   }
   const renamed = plan.renamedTables.map((rename) => `-- Renamed ${rename}`);
-  const declared = (dataStep?.declarations ?? []).map(({ target, kind, reason }) =>
-    kind === 'carries' ? `-- Carries ${target}` : `-- Discards ${target}: ${reason}`,
-  );
+  const declared = [
+    ...(dataStep?.declarations ?? []).map(({ target, kind, reason }) =>
+      kind === 'carries' ? `-- Carries ${target}` : `-- Discards ${target}: ${reason}`,
+    ),
+    ...(decision === undefined ? [] : decisionLines(plan, decision)),
+  ];
   const dataStepLines =
     dataStep === undefined ? [] : ['', '-- Data step (begin)', dataStep.body, '-- Data step (end)'];
   const destructive =
     plan.destructiveStatements.length === 0 ? [] : ['', ...plan.destructiveStatements];
-  return `${[...header, ...renamed, ...declared, '', ...plan.statements, ...dataStepLines, ...destructive].join('\n')}\n`;
+  const keptDrops = plan.keptDropStatements.length === 0 ? [] : ['', ...plan.keptDropStatements];
+  return `${[...header, ...renamed, ...declared, ...keptDrops, '', ...plan.statements, ...dataStepLines, ...destructive].join('\n')}\n`;
 }

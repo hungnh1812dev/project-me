@@ -30,6 +30,8 @@ export interface ContentFieldView {
   readonly width?: FieldWidth;
   /** Allowed values of an `enumeration` field; absent on every other type. */
   readonly options?: readonly string[];
+  /** File kinds a `media` field takes; absent when the schema sets none (every kind). */
+  readonly allowedKinds?: readonly string[];
   /** Fixed value of the field for a new document, in the API's value form; absent when the schema sets none. */
   readonly default?: unknown;
   /** Only components can be repeatable. */
@@ -126,6 +128,9 @@ export function contentTypeView(
         ...(isComponentField(field) || field.options === undefined
           ? {}
           : { options: field.options }),
+        ...(isComponentField(field) || field.allowedKinds === undefined
+          ? {}
+          : { allowedKinds: field.allowedKinds }),
         ...(defaultValue === undefined ? {} : { default: defaultValue }),
         repeatable: component && field.repeatable === true,
         ...(component && field.titleField !== undefined ? { titleField: field.titleField } : {}),

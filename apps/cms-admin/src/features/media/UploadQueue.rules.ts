@@ -4,12 +4,14 @@ import {
   MAX_PARALLEL_UPLOADS,
   MEDIA_ALLOWED_MIME_TYPES,
   MEDIA_MAX_BYTES_BY_KIND,
+  MEDIA_MIME_ALIASES,
+  MEDIA_TYPE_BY_EXTENSION,
   type MediaKind,
 } from './Media.constants';
 
 export type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'failed' | 'rejected';
 
-export type RejectionReason = 'type-not-allowed' | 'too-large' | 'batch-full';
+export type RejectionReason = 'type-not-allowed' | 'kind-not-allowed' | 'too-large' | 'batch-full';
 
 export interface UploadItem {
   id: string;
@@ -35,19 +37,38 @@ export function mediaKindOf(mimeType: string): MediaKind | undefined {
   if (mimeType.startsWith('image/')) return 'image';
   if (mimeType === 'application/pdf') return 'pdf';
   if (mimeType.startsWith('video/')) return 'video';
+  if (mimeType.startsWith('audio/')) return 'audio';
   return undefined;
 }
 
-/** `acceptedCount` is how many files the batch already holds; `acceptedTypes` narrows the allowlist. */
+/**
+ * The allowlisted type of a file: the browser's type, its alias, or, only when the browser reports
+ * no type, the file's extension. A non-empty unknown type never falls back to the extension.
+ */
+export function allowedTypeOf(file: File): string | undefined {
+  const type = MEDIA_MIME_ALIASES[file.type] ?? file.type;
+  if (type !== '') return MEDIA_ALLOWED_MIME_TYPES.includes(type) ? type : undefined;
+  const extension = file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase();
+  return file.name.includes('.') ? MEDIA_TYPE_BY_EXTENSION[extension] : undefined;
+}
+
+/** Why an allowlisted file outside `acceptedTypes` is refused: its kind is limited, or just its type. */
+export type NarrowedReason = 'type-not-allowed' | 'kind-not-allowed';
+
+/**
+ * `acceptedCount` is how many files the batch already holds; `acceptedTypes` narrows the allowlist
+ * and `narrowedReason` names the refusal of an allowlisted file outside it.
+ */
 export function checkFile(
   file: File,
   acceptedCount: number,
   acceptedTypes: readonly string[] = MEDIA_ALLOWED_MIME_TYPES,
+  narrowedReason: NarrowedReason = 'type-not-allowed',
 ): FileCheck {
-  if (!MEDIA_ALLOWED_MIME_TYPES.includes(file.type) || !acceptedTypes.includes(file.type)) {
-    return { ok: false, reason: 'type-not-allowed' };
-  }
-  const kind = mediaKindOf(file.type);
+  const type = allowedTypeOf(file);
+  if (type === undefined) return { ok: false, reason: 'type-not-allowed' };
+  if (!acceptedTypes.includes(type)) return { ok: false, reason: narrowedReason };
+  const kind = mediaKindOf(type);
   if (kind === undefined || file.size > MEDIA_MAX_BYTES_BY_KIND[kind]) {
     return { ok: false, reason: 'too-large' };
   }
@@ -65,11 +86,12 @@ export function addFiles(
   files: readonly File[],
   nextId: () => string,
   acceptedTypes?: readonly string[],
+  narrowedReason?: NarrowedReason,
 ): UploadItem[] {
   const result = [...items];
   let acceptedCount = result.filter(isAccepted).length;
   for (const file of files) {
-    const check = checkFile(file, acceptedCount, acceptedTypes);
+    const check = checkFile(file, acceptedCount, acceptedTypes, narrowedReason);
     if (check.ok) acceptedCount += 1;
     result.push({
       id: nextId(),

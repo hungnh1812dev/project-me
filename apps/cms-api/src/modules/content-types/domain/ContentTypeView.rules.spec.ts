@@ -109,6 +109,30 @@ describe('contentTypeView (T17b)', () => {
     expect(byPath('email')).not.toHaveProperty('titleField');
   });
 
+  it('reports allowedKinds on a media field only when the schema sets it (MU-10)', () => {
+    const gallery = ContentTypeRegistry.fromDefinitions([
+      {
+        slug: 'gallery',
+        displayName: 'Gallery',
+        kind: 'single',
+        draftAndPublish: false,
+        fields: [
+          { name: 'cover', type: 'media', allowedKinds: ['image', 'pdf'] },
+          { name: 'free', type: 'media' },
+        ],
+      },
+    ]);
+    const view = contentTypeView(
+      gallery.resolve('gallery'),
+      new SubjectCatalog(gallery),
+      recordReadAccess(reviewerActor(1, 1, systemRole('reviewer')), FieldSelection.ALL),
+      VOCABULARY,
+    );
+    const byPath = (path: string) => view.fields.find((f) => f.path === path)!;
+    expect(byPath('cover')).toMatchObject({ allowedKinds: ['image', 'pdf'] });
+    expect(byPath('free')).not.toHaveProperty('allowedKinds');
+  });
+
   it('keeps a component that is only partly visible, without its other fields', () => {
     const view = contentTypeView(
       type,

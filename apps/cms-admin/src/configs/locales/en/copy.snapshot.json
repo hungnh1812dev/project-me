@@ -634,7 +634,7 @@
   },
   "media": {
     "title": "File Library",
-    "description": "Images, PDFs and videos you can attach to documents. Uploaded images are re-encoded and lose their location data.",
+    "description": "Images, PDFs, videos and audio files you can attach to documents. Uploaded images are re-encoded and lose their location data.",
     "upload": "Upload files",
     "uploaded": "SAMPLE files uploaded.",
     "uploadedSomeFailed": "SAMPLE of undefined files uploaded. The rest failed.",
@@ -666,15 +666,15 @@
     "deleteDialog": {
       "title": "Delete SAMPLE?",
       "description": "The file leaves the library and can no longer be attached. This cannot be undone.",
-      "submit": "Delete SAMPLE",
+      "submit": "Delete",
       "cancel": "Cancel",
       "deleted": "SAMPLE deleted."
     },
     "errors": {
       "inUse": "This file is still attached to a document. Remove it from the document first, then delete it.",
       "gone": "This file no longer exists. The list was refreshed.",
-      "unsupportedType": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF or MP4.",
-      "tooLarge": "This file is too large. Images may be up to 10 MB, PDFs 20 MB and videos 100 MB.",
+      "unsupportedType": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV or OGG.",
+      "tooLarge": "This file is too large. Images may be up to 10 MB, PDFs 20 MB, audio 50 MB and videos 100 MB.",
       "timeout": "The upload took too long. Try again, or try a smaller file.",
       "invalidUpload": "The server could not read this file. Try another one.",
       "forbidden": "Your role is not allowed to do this.",
@@ -697,7 +697,13 @@
       "choose": "Choose files",
       "chooseOne": "Choose a file",
       "addMore": "Add more files",
-      "limits": "Images up to 10 MB, PDFs up to 20 MB, videos (MP4) up to 100 MB. Up to 20 files at once.",
+      "kindLimits": {
+        "audio": "audio (MP3, M4A, WAV, OGG) up to 50 MB",
+        "image": "images up to 10 MB",
+        "pdf": "PDFs up to 20 MB",
+        "video": "videos (MP4) up to 100 MB"
+      },
+      "limits": "SAMPLE. Up to 20 files at once.",
       "listLabel": "Files to upload",
       "removeLabel": "Remove SAMPLE from the list",
       "retryLabel": "Retry SAMPLE",
@@ -711,10 +717,17 @@
         "failed": "Failed"
       },
       "rejected": {
-        "type-not-allowed": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF or MP4.",
-        "too-large": "Too large. Images may be up to 10 MB, PDFs 20 MB and videos 100 MB.",
+        "type-not-allowed": "This file type is not allowed. Use JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV or OGG.",
+        "too-large": "Too large. Images may be up to 10 MB, PDFs 20 MB, audio 50 MB and videos 100 MB.",
         "batch-full": "Left out: a single upload takes at most 20 files."
       },
+      "kindNames": {
+        "image": "images",
+        "video": "videos",
+        "audio": "audio files",
+        "pdf": "PDFs"
+      },
+      "kindNotAllowed": "This field accepts only SAMPLE.",
       "totalLabel": "All files",
       "summary": "SAMPLE files to upload",
       "someFailed": "Some files were not uploaded. Retry them or close the dialog.",
@@ -728,6 +741,8 @@
       "confirmStop": "Stop and close"
     },
     "videoBadge": "Video",
+    "audioBadge": "Audio",
+    "pdfBadge": "PDF",
     "grid": {
       "label": "Media files",
       "viewOriginal": "View original of SAMPLE",
@@ -746,13 +761,18 @@
         "": "All types",
         "image/*": "Images",
         "video/*": "Videos",
+        "audio/*": "Audio",
         "application/pdf": "PDF",
         "image/jpeg": "JPEG",
         "image/png": "PNG",
         "image/webp": "WebP",
         "image/gif": "GIF",
         "image/avif": "AVIF",
-        "video/mp4": "MP4"
+        "video/mp4": "MP4",
+        "audio/mpeg": "MP3",
+        "audio/x-m4a": "M4A",
+        "audio/wav": "WAV",
+        "audio/ogg": "OGG"
       }
     },
     "picker": {
@@ -1180,6 +1200,16 @@
         "1/2": "Half",
         "full": "Full width"
       },
+      "allowedKinds": {
+        "legend": "Allowed file types",
+        "atLeastOne": "At least one file type.",
+        "kinds": {
+          "image": "Images",
+          "video": "Videos",
+          "audio": "Audio",
+          "pdf": "PDF"
+        }
+      },
       "component": "Component",
       "componentHint": "The name of the component this field holds.",
       "repeatable": "Repeatable",
@@ -1301,6 +1331,17 @@
           "cancel": "Cancel",
           "confirm": "Save files"
         },
+        "destructive": {
+          "title": "This save deletes data",
+          "intro": "Saving makes these changes:",
+          "warning": "The data in these columns and tables cannot be restored from this save, and no backup is taken.",
+          "hintApply": "Delete now: the migration drops them when it is applied.",
+          "hintSchemaOnly": "Delete from schema only: they leave the schema, the API and this app, and stay in the database with their data.",
+          "schemaOnlyBlocked": "A changed field type cannot be kept in the database.",
+          "cancel": "Cancel",
+          "schemaOnly": "Delete from schema only",
+          "apply": "Delete now"
+        },
         "result": {
           "heading": "Saved to the schema folder",
           "files": "Files written",
@@ -1313,14 +1354,13 @@
         },
         "refusal": {
           "heading": "Not saved",
-          "changesHeading": "Changes that would remove data",
           "message": {
             "SCHEMA_SAVE_OFF": "Saving to the schema folder is switched off on this server.",
             "SCHEMA_INVALID": "The definition is not valid. Fix the errors in the list, then save.",
             "SCHEMA_FOLDER_PENDING": "The schema folder has changes that no migration holds yet. Run content:generate, commit, then save again.",
             "SCHEMA_FILE_EXISTS": "A content type with this slug already exists in the schema folder. Change the slug or import that type.",
             "SCHEMA_FILE_NOT_FOUND": "No content type with this slug exists in the schema folder. Start a new type to create it.",
-            "SCHEMA_SAVE_DESTRUCTIVE": "This change would remove data and cannot be saved here. Use content:generate --data-step by hand.",
+            "SCHEMA_SAVE_DESTRUCTIVE": "This save deletes data and needs your confirmation. Save again to see the changes.",
             "SCHEMA_SAVE_BUSY": "Another save is running. Try again in a moment.",
             "SCHEMA_SAVE_FAILED": "The save failed and no file was changed.",
             "SCHEMA_READ_FAILED": "The schema folder could not be read. Check the schema files and try again."

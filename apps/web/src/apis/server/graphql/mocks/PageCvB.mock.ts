@@ -6,8 +6,7 @@ export const PAGE_CV_B_MOCK = {
   pageCvB: {
     documentId: '00000000-0000-4000-8000-0000000000b1',
     name: 'Tran Minh Anh',
-    headline: 'Senior Frontend Developer',
-    showAvatar: true,
+    position: 'Senior Frontend Developer',
     summary:
       '<p>Frontend developer with <strong>7 years</strong> of experience, <strong>5 years</strong> of them in <strong>React</strong>, <strong>Next.js</strong> and <strong>TypeScript</strong>. Cut the largest contentful paint of a 2M-user site by 37% and ships on <strong>GitLab CI/CD</strong> and <strong>Kubernetes</strong>. Mentors junior developers through code review.</p>',
     featuredProject: {
@@ -24,25 +23,36 @@ export const PAGE_CV_B_MOCK = {
       repositoryLink: null,
     },
     skills: [
-      { name: 'CSS', skillGroup: 'Core skills', experience: '4 years' },
-      { name: 'Git', skillGroup: 'Core skills', experience: '4 years' },
-      { name: 'JavaScript', skillGroup: 'Core skills', experience: '4 years' },
-      { name: 'Jira', skillGroup: 'Core skills', experience: '4 years' },
-      { name: 'Next.js', skillGroup: 'Core skills', experience: '4 years' },
-      { name: 'React', skillGroup: 'Core skills', experience: '4 years' },
-      { name: 'TypeScript', skillGroup: 'Core skills', experience: '4 years' },
-      { name: 'Docker', skillGroup: 'Core skills', experience: '3 years' },
-      { name: 'Kubernetes', skillGroup: 'Core skills', experience: '3 years' },
-      { name: 'Tailwind CSS', skillGroup: 'Core skills', experience: '3 years' },
-      { name: 'Redux', skillGroup: 'Core skills', experience: '2 years' },
-      { name: 'Nest.js', skillGroup: 'Core skills', experience: '1 year' },
-      { name: 'Node.js', skillGroup: 'Core skills', experience: '1 year' },
-      { name: 'Ownership', skillGroup: 'Soft skills', experience: null },
-      { name: 'Continuous learning', skillGroup: 'Soft skills', experience: null },
-      { name: 'Code review', skillGroup: 'Soft skills', experience: null },
-      { name: 'Collaboration', skillGroup: 'Soft skills', experience: null },
-      { name: 'Communication', skillGroup: 'Soft skills', experience: null },
+      {
+        name: 'Core Skills',
+        items: [
+          { name: 'CSS', experience: 4 },
+          { name: 'Git', experience: 4 },
+          { name: 'JavaScript', experience: 4 },
+          { name: 'Jira', experience: 4 },
+          { name: 'Next.js', experience: 4 },
+          { name: 'React', experience: 4 },
+          { name: 'TypeScript', experience: 4 },
+          { name: 'Docker', experience: 3 },
+          { name: 'Kubernetes', experience: 3 },
+          { name: 'Tailwind CSS', experience: 3 },
+          { name: 'Redux', experience: 2 },
+          { name: 'Nest.js', experience: 1 },
+          { name: 'Node.js', experience: 1 },
+        ],
+      },
+      {
+        name: 'Soft Skills',
+        items: [
+          { name: 'Ownership', experience: null },
+          { name: 'Continuous learning', experience: null },
+          { name: 'Code review', experience: null },
+          { name: 'Collaboration', experience: null },
+          { name: 'Communication', experience: null },
+        ],
+      },
     ],
+
     experiences: [
       {
         company: 'Northwind Studio',

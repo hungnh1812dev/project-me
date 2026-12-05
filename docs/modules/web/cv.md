@@ -14,7 +14,7 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-What `views/cv` (CV-A) and `views/cv-b` share, so neither imports the other (ADR 0028 decision 4, web RULES "Page layout" 6): the `CvCommonText` query and label type, the `profile` selection and type, the `documentId` check, the `/cv` robots metadata, and the sheet parts (sanitized richtext block, safe external link, profile photo, contact link targets, print button, text helpers). Used by the CV views and `app/cv/layout.tsx`.
+What `views/cv` (CV-A) and `views/cv-type-b` share, so neither imports the other (ADR 0028 decision 4, web RULES "Page layout" 6): the `CvCommonText` query and label record, the `profile` selection and type, the `documentId` check, the `/cv` robots metadata, and the sheet parts (sanitized richtext block, safe external link, profile photo, contact link targets, print button, text helpers). Used by the CV views and `app/cv/layout.tsx`.
 
 ## Techniques
 
@@ -30,7 +30,7 @@ React, `@abyss/form-commons` (`Button`).
 
 ## Where to change what
 
-A new shared CV label: one field in `cv-common-text.json` and one line in `CV_COMMON_TEXT_FIELD` and `CvCommonText`. A new shared sheet part: `CvSheet.tsx` plus one export in `index.ts`. A part only one CV layout uses stays in that view's folder. The owner checks, `useOwnerCvRead`, `CvReadFallback` and `CvSessionReload` are here: the owner's BFF read with its states and document title (`useOwnerCvRead.ts`), the busy, not-found and no-CV-live states (`CvReadFallback` in `CvSheet.tsx`), and the reload when the session differs from the render (`CvSessionReload.tsx`, rendered by `app/cv/layout.tsx`).
+A new shared CV label: one key in the `text` object of the `cv-common-text` document; `CvCommonText` is a key-to-text record read from `cvCommonText.text`, with `noCvText` (richtext) added to it by `loadCvCommonText`, so no query or type line changes. A new shared sheet part: `CvSheet.tsx` plus one export in `index.ts`. A part only one CV layout uses stays in that view's folder. The owner checks, `useOwnerCvRead`, `CvReadFallback` and `CvSessionReload` are here: the owner's BFF read with its states and document title (`useOwnerCvRead.ts`), the busy, not-found and no-CV-live states (`CvReadFallback` in `CvSheet.tsx`), and the reload when the session differs from the render (`CvSessionReload.tsx`, rendered by `app/cv/layout.tsx`).
 
 ## Files
 

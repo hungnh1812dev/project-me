@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { createElement } from 'react';
 import { cn } from 'cn';
-import { File, FileText, Image, Video, type LucideIcon } from 'lucide-react';
+import { File, FileText, Image, Music, Video, type LucideIcon } from 'lucide-react';
 
 import type { MediaInputFile } from './MediaInput';
 
@@ -12,6 +12,10 @@ interface MediaPreviewLabels {
   previewFallback: (fileName: string) => string;
   /** Text of the badge on a video preview. */
   videoBadge: string;
+  /** Text of the badge on an audio preview; no badge when absent. */
+  audioBadge?: string | undefined;
+  /** Text of the badge on a PDF preview; no badge when absent. */
+  pdfBadge?: string | undefined;
 }
 
 interface MediaPreviewProps {
@@ -30,18 +34,24 @@ const HEIGHT_CLASS: Record<MediaPreviewHeight, string> = {
 };
 
 const IMAGE_PREFIX = 'image/';
-const VIDEO_PREFIX = 'video/';
 
-/** One entry per MIME family; the first prefix that matches wins. */
-const KIND_ICONS: ReadonlyArray<readonly [prefix: string, icon: LucideIcon]> = [
-  [IMAGE_PREFIX, Image],
-  [VIDEO_PREFIX, Video],
-  ['application/pdf', FileText],
+interface KindPresentation {
+  prefix: string;
+  icon: LucideIcon;
+  /** Kinds with a badge name the label it reads from; its `data-slot` is `media-<kind>-badge`. */
+  badge?: { kind: string; label: 'videoBadge' | 'audioBadge' | 'pdfBadge' };
+}
+
+/** One row per MIME family; the first prefix that matches wins. Adding a kind is one row. */
+const KIND_PRESENTATION: readonly KindPresentation[] = [
+  { prefix: IMAGE_PREFIX, icon: Image },
+  { prefix: 'video/', icon: Video, badge: { kind: 'video', label: 'videoBadge' } },
+  { prefix: 'audio/', icon: Music, badge: { kind: 'audio', label: 'audioBadge' } },
+  { prefix: 'application/pdf', icon: FileText, badge: { kind: 'pdf', label: 'pdfBadge' } },
 ];
 
-function iconForKind(mimeType: string | undefined): LucideIcon {
-  const match = KIND_ICONS.find(([prefix]) => mimeType?.startsWith(prefix) === true);
-  return match === undefined ? File : match[1];
+function presentationOf(mimeType: string | undefined): KindPresentation | undefined {
+  return KIND_PRESENTATION.find(({ prefix }) => mimeType?.startsWith(prefix) === true);
 }
 
 /** Image: its own url when no thumbnail; video and others: the thumbnail only. */
@@ -53,7 +63,9 @@ function previewSource(file: MediaPreviewProps['file']): string | null {
 /** The file's picture (or a kind icon) at a fixed height, with overlay actions. */
 function MediaPreview({ file, height, labels, actions, className }: MediaPreviewProps) {
   const source = previewSource(file);
-  const isVideo = file.mimeType?.startsWith(VIDEO_PREFIX) === true;
+  const presentation = presentationOf(file.mimeType);
+  const badge = presentation?.badge;
+  const badgeText = badge === undefined ? undefined : labels[badge.label];
 
   return (
     <div
@@ -65,7 +77,7 @@ function MediaPreview({ file, height, labels, actions, className }: MediaPreview
       )}
     >
       {source === null ? (
-        createElement(iconForKind(file.mimeType), {
+        createElement(presentation?.icon ?? File, {
           'aria-hidden': true,
           className: 'text-muted-foreground size-12',
         })
@@ -76,13 +88,16 @@ function MediaPreview({ file, height, labels, actions, className }: MediaPreview
           className="size-full object-contain"
         />
       )}
-      {isVideo ? (
+      {badge !== undefined && badgeText !== undefined ? (
         <span
-          data-slot="media-video-badge"
+          data-slot={`media-${badge.kind}-badge`}
           className="bg-card text-card-foreground border-border absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium"
         >
-          <Video aria-hidden="true" className="size-3" />
-          {labels.videoBadge}
+          {createElement(presentation?.icon ?? File, {
+            'aria-hidden': true,
+            className: 'size-3',
+          })}
+          {badgeText}
         </span>
       ) : null}
       {actions === undefined ? null : (
