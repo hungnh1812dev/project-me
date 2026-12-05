@@ -294,6 +294,25 @@ describe('media field allowed kinds', () => {
     expect(labels).not.toContain(copy.filters.mimeOptions['audio/*']);
   });
 
+  it('opens the upload dialog with only the images of the field and refuses a PDF', async () => {
+    await open(
+      { [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: doc(null) }) },
+      undefined,
+      profileWith({ ...field('photo', 'media'), allowedKinds: ['image'] }),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: copy.input.upload }));
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getByTestId('upload-dialog-input');
+    expect(input.getAttribute('accept')).not.toContain('application/pdf');
+    expect(input.getAttribute('accept')).toContain('image/png');
+    await userEvent
+      .setup({ applyAccept: false })
+      .upload(input, new File(['x'], 'cv.pdf', { type: 'application/pdf' }));
+    expect(
+      await within(dialog).findByText(copy.uploadDialog.kindNotAllowed('images')),
+    ).toBeInTheDocument();
+  });
+
   it('sends no kind for a field without allowedKinds and lists every type', async () => {
     const { api, dialog } = await openPicker();
     expect(listParams(api).at(-1)).not.toHaveProperty('kind');

@@ -41,6 +41,23 @@ describe('checkFile', () => {
       expect(checkFile(fileOf(type), 0)).toEqual({ ok: true });
   });
 
+  it('refuses an allowlisted file outside the accepted types with the narrowed reason', () => {
+    const images = MEDIA_ALLOWED_MIME_TYPES.filter((type) => type.startsWith('image/'));
+    expect(checkFile(fileOf('application/pdf'), 0, images)).toEqual({
+      ok: false,
+      reason: 'type-not-allowed',
+    });
+    expect(checkFile(fileOf('application/pdf'), 0, images, 'kind-not-allowed')).toEqual({
+      ok: false,
+      reason: 'kind-not-allowed',
+    });
+    expect(checkFile(fileOf('image/svg+xml'), 0, images, 'kind-not-allowed')).toEqual({
+      ok: false,
+      reason: 'type-not-allowed',
+    });
+    expect(checkFile(fileOf('image/png'), 0, images, 'kind-not-allowed')).toEqual({ ok: true });
+  });
+
   it('rejects a type outside the allowlist', () => {
     expect(checkFile(fileOf('image/svg+xml'), 0)).toEqual({
       ok: false,

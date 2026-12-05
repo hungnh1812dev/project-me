@@ -16,9 +16,19 @@ import { useScreenText, type ScreenText } from '@configs/locales';
 import { FileText, X } from 'lucide-react';
 
 import type { MediaFile } from './Media.api';
-import { MEDIA_ACCEPT, MEDIA_ALLOWED_MIME_TYPES } from './Media.constants';
+import {
+  MEDIA_ACCEPT,
+  MEDIA_ALLOWED_MIME_TYPES,
+  MEDIA_KINDS,
+  type MediaKind,
+} from './Media.constants';
 import { useMediaApi } from './MediaApi.context';
-import { hasDeterminateProgress, sentPercentOf, type UploadItem } from './UploadQueue.rules';
+import {
+  hasDeterminateProgress,
+  mediaKindOf,
+  sentPercentOf,
+  type UploadItem,
+} from './UploadQueue.rules';
 import { useUploadQueue, type SendFile } from './useUploadQueue';
 
 type UploadCopy = ScreenText<'media'>['media']['uploadDialog'];
@@ -61,7 +71,16 @@ function Preview({ file }: { file: File }) {
   );
 }
 
-function statusText(item: UploadItem, copy: UploadCopy): string {
+/** Names of the kinds the accepted types belong to, "a, b and c". */
+function acceptedKindNamesOf(accept: readonly string[], copy: UploadCopy): string {
+  const kinds: readonly MediaKind[] = MEDIA_KINDS.filter((kind) =>
+    accept.some((type) => mediaKindOf(type) === kind),
+  );
+  const names = kinds.map((kind) => copy.kindNames[kind]);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+function statusText(item: UploadItem, copy: UploadCopy, kindNames: string): string {
   switch (item.status) {
     case 'uploading':
       return hasDeterminateProgress(item)
@@ -74,7 +93,10 @@ function statusText(item: UploadItem, copy: UploadCopy): string {
     case 'failed':
       return item.error ?? copy.status.failed;
     case 'rejected':
-      return item.rejection === undefined ? '' : copy.rejected[item.rejection];
+      if (item.rejection === undefined) return '';
+      return item.rejection === 'kind-not-allowed'
+        ? copy.kindNotAllowed(kindNames)
+        : copy.rejected[item.rejection];
     default:
       return copy.status.waiting;
   }
@@ -96,11 +118,13 @@ function rowPercentOf(item: UploadItem): number | undefined {
 function UploadRow({
   item,
   canEdit,
+  kindNames,
   onRemove,
   onRetry,
 }: {
   item: UploadItem;
   canEdit: boolean;
+  kindNames: string;
   onRemove: () => void;
   onRetry: () => void;
 }) {
@@ -123,7 +147,7 @@ function UploadRow({
           className={`text-xs ${isProblem ? 'text-destructive' : 'text-muted-foreground'}`}
           role={isProblem ? 'alert' : undefined}
         >
-          {statusText(item, copy)}
+          {statusText(item, copy, kindNames)}
         </span>
       </div>
       {item.status === 'failed' ? (
@@ -182,6 +206,7 @@ function reportNewlyUploaded(
 export function UploadDialog({
   mode,
   accept = MEDIA_ALLOWED_MIME_TYPES,
+  isKindLimited = false,
   send,
   initialFiles,
   onUploaded,
@@ -191,6 +216,8 @@ export function UploadDialog({
 }: {
   mode: 'many' | 'one';
   accept?: readonly string[];
+  /** The accepted types are the allowed kinds of a field: a file of another kind names them. */
+  isKindLimited?: boolean;
   send?: SendFile;
   /** Files dropped outside the dialog; each new array is added once when the dialog is open. */
   initialFiles?: readonly File[] | undefined;
@@ -215,6 +242,7 @@ export function UploadDialog({
   }, [onUploaded]);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const kindNames = acceptedKindNamesOf(accept, copy);
   const isOne = mode === 'one';
   const accepted = items.filter((item) => item.status !== 'rejected');
   const hasFailed = items.some((item) => item.status === 'failed');
@@ -241,13 +269,14 @@ export function UploadDialog({
     if (isFinished) reportNewlyUploaded(items, reportedIds.current, onUploadedRef.current);
   }, [isFinished, items]);
 
+  const narrowedReason = isKindLimited ? 'kind-not-allowed' : 'type-not-allowed';
   const addFiles = (files: File[]) => {
     if (files.length === 0) return;
     if (isOne) {
       queue.reset();
-      queue.add(files.slice(0, 1), accept);
+      queue.add(files.slice(0, 1), accept, narrowedReason);
     } else {
-      queue.add(files, accept);
+      queue.add(files, accept, narrowedReason);
     }
   };
 
@@ -351,6 +380,7 @@ export function UploadDialog({
                         key={item.id}
                         item={item}
                         canEdit={!isStarted || item.status === 'failed'}
+                        kindNames={kindNames}
                         onRemove={() => queue.remove(item.id)}
                         onRetry={() => queue.retry(item.id)}
                       />

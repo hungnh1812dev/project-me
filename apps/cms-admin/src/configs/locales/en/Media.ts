@@ -91,6 +91,8 @@ export const MEDIA_COPY = {
         'Too large. Images may be up to 10 MB, PDFs 20 MB, audio 50 MB and videos 100 MB.',
       'batch-full': 'Left out: a single upload takes at most 20 files.',
     },
+    kindNames: { image: 'images', video: 'videos', audio: 'audio files', pdf: 'PDFs' },
+    kindNotAllowed: (names: string) => `This field accepts only ${names}.`,
     totalLabel: 'All files',
     summary: (count: number) => (count === 1 ? '1 file to upload' : `${count} files to upload`),
     someFailed: 'Some files were not uploaded. Retry them or close the dialog.',

@@ -14,6 +14,7 @@ import {
   nextToStart,
   removeItem,
   retryItem,
+  type NarrowedReason,
   type UploadItem,
 } from './UploadQueue.rules';
 
@@ -90,12 +91,22 @@ export function useUploadQueue(send: SendFile) {
   );
 
   const add = useCallback(
-    (files: readonly File[], acceptedTypes?: readonly string[]) => {
+    (
+      files: readonly File[],
+      acceptedTypes?: readonly string[],
+      narrowedReason?: NarrowedReason,
+    ) => {
       idCounterRef.current += 1;
       const batch = idCounterRef.current;
       let index = 0;
       commit(
-        addFiles(itemsRef.current, files, () => `upload-${batch}-${(index += 1)}`, acceptedTypes),
+        addFiles(
+          itemsRef.current,
+          files,
+          () => `upload-${batch}-${(index += 1)}`,
+          acceptedTypes,
+          narrowedReason,
+        ),
       );
       pump();
     },

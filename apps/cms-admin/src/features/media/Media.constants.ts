@@ -99,6 +99,15 @@ export function allowedKindsOf(values: readonly string[]): readonly MediaKind[] 
   return known.length === 0 ? MEDIA_KINDS : known;
 }
 
+/** The allowlisted MIME types of the given kinds; every kind gives the allowlist itself. */
+export function mimeTypesOfKinds(kinds: readonly MediaKind[]): readonly string[] {
+  if (MEDIA_KINDS.every((kind) => kinds.includes(kind))) return MEDIA_ALLOWED_MIME_TYPES;
+  return MEDIA_ALLOWED_MIME_TYPES.filter((type) => {
+    const kind = kindOfMimeType(type);
+    return kind !== undefined && kinds.includes(kind);
+  });
+}
+
 /** The type-filter values of the allowed kinds, "All" first. */
 export function mimeFilterValuesOf(kinds: readonly MediaKind[]): readonly string[] {
   return MEDIA_MIME_FILTER_VALUES.filter((value) => {

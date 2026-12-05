@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useController } from 'react-hook-form';
 
 import { useCallerAccess } from '../access';
-import { allowedKindsOf, MEDIA_SUBJECT } from './Media.constants';
+import { allowedKindsOf, MEDIA_SUBJECT, mimeTypesOfKinds } from './Media.constants';
 import { MEDIA_QUERY_KEY } from './Media.queries';
 import { libraryFileToInput, mediaToForm } from './MediaFieldValue.rules';
 import { MediaPickerDialog } from './MediaPickerDialog';
@@ -61,6 +61,9 @@ export function MediaField({
         <UploadDialog
           mode="one"
           open={uploading}
+          {...(allowedKinds === undefined
+            ? {}
+            : { accept: mimeTypesOfKinds(allowedKindsOf(allowedKinds)), isKindLimited: true })}
           onClose={() => setUploading(false)}
           onCloseAutoFocus={restoreFocus}
           onUploaded={([created]) => {

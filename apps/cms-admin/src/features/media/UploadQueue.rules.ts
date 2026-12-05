@@ -11,7 +11,7 @@ import {
 
 export type UploadStatus = 'waiting' | 'uploading' | 'processing' | 'done' | 'failed' | 'rejected';
 
-export type RejectionReason = 'type-not-allowed' | 'too-large' | 'batch-full';
+export type RejectionReason = 'type-not-allowed' | 'kind-not-allowed' | 'too-large' | 'batch-full';
 
 export interface UploadItem {
   id: string;
@@ -52,16 +52,22 @@ export function allowedTypeOf(file: File): string | undefined {
   return file.name.includes('.') ? MEDIA_TYPE_BY_EXTENSION[extension] : undefined;
 }
 
-/** `acceptedCount` is how many files the batch already holds; `acceptedTypes` narrows the allowlist. */
+/** Why an allowlisted file outside `acceptedTypes` is refused: its kind is limited, or just its type. */
+export type NarrowedReason = 'type-not-allowed' | 'kind-not-allowed';
+
+/**
+ * `acceptedCount` is how many files the batch already holds; `acceptedTypes` narrows the allowlist
+ * and `narrowedReason` names the refusal of an allowlisted file outside it.
+ */
 export function checkFile(
   file: File,
   acceptedCount: number,
   acceptedTypes: readonly string[] = MEDIA_ALLOWED_MIME_TYPES,
+  narrowedReason: NarrowedReason = 'type-not-allowed',
 ): FileCheck {
   const type = allowedTypeOf(file);
-  if (type === undefined || !acceptedTypes.includes(type)) {
-    return { ok: false, reason: 'type-not-allowed' };
-  }
+  if (type === undefined) return { ok: false, reason: 'type-not-allowed' };
+  if (!acceptedTypes.includes(type)) return { ok: false, reason: narrowedReason };
   const kind = mediaKindOf(type);
   if (kind === undefined || file.size > MEDIA_MAX_BYTES_BY_KIND[kind]) {
     return { ok: false, reason: 'too-large' };
@@ -80,11 +86,12 @@ export function addFiles(
   files: readonly File[],
   nextId: () => string,
   acceptedTypes?: readonly string[],
+  narrowedReason?: NarrowedReason,
 ): UploadItem[] {
   const result = [...items];
   let acceptedCount = result.filter(isAccepted).length;
   for (const file of files) {
-    const check = checkFile(file, acceptedCount, acceptedTypes);
+    const check = checkFile(file, acceptedCount, acceptedTypes, narrowedReason);
     if (check.ok) acceptedCount += 1;
     result.push({
       id: nextId(),
