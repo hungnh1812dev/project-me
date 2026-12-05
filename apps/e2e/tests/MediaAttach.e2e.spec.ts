@@ -173,7 +173,8 @@ test.describe.serial(
         .click();
       const preview = avatarField(page).locator('[data-slot="media-preview"]');
       await expect(avatarField(page)).toContainText(PDF_FILE_NAME);
-      await expect(preview.locator('svg.lucide-file-text')).toBeVisible();
+      await expect(preview.locator('svg.lucide-file-text').first()).toBeVisible();
+      await expect(preview.locator('[data-slot="media-pdf-badge"]')).toBeVisible();
       await expect(preview.getByRole('img')).toHaveCount(0);
       await expect(avatarField(page).locator('[data-slot="media-dimensions"]')).toHaveCount(0);
       // Not saved: put the image back so later steps see the saved value.
