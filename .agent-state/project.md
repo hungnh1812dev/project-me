@@ -27,7 +27,7 @@ Commands:
 - e2e smoke set: `grep -l "'@smoke'" apps/e2e/tests/*.e2e.spec.ts` lists the smoke specs; pass them (without the `apps/e2e/` prefix) with the changed and focus specs to one `pnpm e2e:spec` run
 - e2e full suite: `pnpm e2e:spec` with no spec on a kept full stack (final run)
 - run app: dev `pnpm --filter @abyss/cms-admin dev` (5173), `pnpm --filter @abyss/web dev` (5174)
-- dependency audit: `pnpm audit`
+- dependency audit (before a release only, not a tier 1 check): `pnpm audit --prod --audit-level high`
 - module docs: `.claude/bin/module-index` (regenerate file tables and `docs/modules/MODULES.md`), `--check`, `--new <module folder>`; module roots in `docs/modules/module-roots.txt`
 Tier 3 also when: `docker-compose.smoke.yml`, `scripts/stack/`, `scripts/smoke*`, any `apps/*/Dockerfile`, the cms-api env schema (`apps/cms-api/src/config/`), Traefik routing, the `deploy:migrate` / `content:migrate` CLIs
 E2E tests: `apps/e2e` (Playwright, Chromium)

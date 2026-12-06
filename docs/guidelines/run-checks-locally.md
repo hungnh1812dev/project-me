@@ -13,7 +13,6 @@ pnpm --filter @abyss/cms-api graphql:print-schema -- --check
 pnpm --filter @abyss/cms-api contract:print -- --check
 pnpm turbo run build --filter=@abyss/<app>
 pnpm format:check
-pnpm audit --prod --audit-level high
 bash .github/scripts/affected.test.sh
 bash .github/scripts/pins-check.sh
 bash .github/scripts/pins-check.test.sh
@@ -21,6 +20,14 @@ bash .github/scripts/build-args.test.sh
 ```
 
 `content:generate --check` exits non-zero when the content type schemas changed without a committed migration: run `pnpm --filter @abyss/cms-api content:generate` and commit the result.
+
+## Before a release
+
+The `release-tag` skill (sitting 1) and the tag run both run the dependency audit; it is not part of the per-push checks.
+
+```sh
+pnpm audit --prod --audit-level high
+```
 
 ## e2e (local only)
 

@@ -1,12 +1,13 @@
 # Docs: docs/deployments/ci-cd.md
 # Entrypoint: changes -> one flow per affected app (cms-api.yml; app-checks.yml for cms-admin and web)
 #   Depth per branch (.github/scripts/pipeline-target.sh): develop = checks; staging = checks + build;
-#   main = checks + build + an image built and guarded but not pushed. A repo-wide job (format, audit) always runs.
+#   main = checks + build + an image built and guarded but not pushed. A repo-wide job runs pins and format always,
+#   and the dependency audit only on a tag.
 #   e2e does not run in CI (local only: `pnpm smoke`, `pnpm e2e:spec`).
 #   A repo tag v<x.y.z> (.github/scripts/release-apps.sh): checks + build + image for the apps whose version changed
 #   since the previous release, pushed as <image_prefix>/<app>:<app version>, then the deploy repo main is bumped.
 #   publish-<app> (_publish.yml): runs when the event builds images, the app has an image to build and the app
-#   flow succeeded; it pushes nothing until should_push_image is true. CI never starts the local smoke stack.
+#   flow succeeded (on a tag also the repo job); it pushes nothing until should_push_image is true. CI never starts the local smoke stack.
 # The app flows never depend on each other, so one app failing never skips another.
 name: CI
 
@@ -111,6 +112,7 @@ jobs:
       - name: Format
         run: pnpm format:check
       - name: Dependency audit
+        if: github.ref_type == 'tag'
         run: pnpm audit --prod --audit-level high
 
   # Status checks show as "<app> / Checks" and "<app> / Build"
@@ -145,11 +147,12 @@ jobs:
 
   publish-cms-api:
     name: publish cms-api
-    needs: [changes, cms-api]
+    needs: [changes, cms-api, repo]
     # always(): run even though a sibling app flow failed or was skipped; only this app must be green
+    # On a tag run the repo checks (audit, format, pins) must pass too
     if: >-
       always() && needs.changes.outputs.should_build_image == 'true' && needs.changes.outputs.cms_api_image == 'true'
-      && needs.cms-api.result == 'success'
+      && needs.cms-api.result == 'success' && (github.ref_type != 'tag' || needs.repo.result == 'success')
     uses: ./.github/workflows/_publish.yml
     # Called workflow's jobs get at most these; only its image and manifest jobs use packages: write
     permissions:
@@ -168,11 +171,12 @@ jobs:
 
   publish-cms-admin:
     name: publish cms-admin
-    needs: [changes, cms-admin]
+    needs: [changes, cms-admin, repo]
     # always(): run even though a sibling app flow failed or was skipped; only this app must be green
+    # On a tag run the repo checks (audit, format, pins) must pass too
     if: >-
       always() && needs.changes.outputs.should_build_image == 'true' && needs.changes.outputs.cms_admin_image == 'true'
-      && needs.cms-admin.result == 'success'
+      && needs.cms-admin.result == 'success' && (github.ref_type != 'tag' || needs.repo.result == 'success')
     uses: ./.github/workflows/_publish.yml
     # Called workflow's jobs get at most these; only its image and manifest jobs use packages: write
     permissions:
@@ -191,11 +195,12 @@ jobs:
 
   publish-web:
     name: publish web
-    needs: [changes, web]
+    needs: [changes, web, repo]
     # always(): run even though a sibling app flow failed or was skipped; only this app must be green
+    # On a tag run the repo checks (audit, format, pins) must pass too
     if: >-
       always() && needs.changes.outputs.should_build_image == 'true' && needs.changes.outputs.web_image == 'true'
-      && needs.web.result == 'success'
+      && needs.web.result == 'success' && (github.ref_type != 'tag' || needs.repo.result == 'success')
     uses: ./.github/workflows/_publish.yml
     # Called workflow's jobs get at most these; only its image and manifest jobs use packages: write
     permissions:
