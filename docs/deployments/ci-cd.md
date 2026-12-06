@@ -9,11 +9,11 @@ Status: **ready** in code (the routing tests `affected.test.sh` and `pins-check.
 ```
 push to develop / staging / main, or a repo tag v<x.y.z>
   -> changes (turbo query affected, .github/scripts/affected.sh; release set on a tag, release-apps.sh)
-  -> repo          version pins check + format:check + dependency audit (always runs)
+  -> repo          version pins check + format:check always; dependency audit on a tag only
   -> cms-api       Checks -> Build   (when cms-api is affected); Integration tests too on a tag
   -> cms-admin     Checks -> Build   (when cms-admin is affected; app-checks.yml)
   -> web           Checks -> Build   (when web is affected; app-checks.yml)
-  -> publish-<app> image -> (tag run only) manifest -> deploy bump
+  -> publish-<app> (a tag run waits for repo) image -> (tag run only) manifest -> deploy bump
 ```
 
 How deep a run goes depends on the event (one table in `.github/scripts/pipeline-target.sh`):
@@ -37,7 +37,7 @@ Release images come only from a `v<x.y.z>` tag made by the `release-tag` skill i
 | Job                         | What it runs                                                                                                                                                                                                               |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `changes`                   | lists affected apps (`apps`, `<app>_affected`, `<app>_image`; on a tag the release set from `release-apps.sh`) and resolves the depth (`pipeline-target.sh`); routing is tested by `bash .github/scripts/affected.test.sh` |
-| `repo`                      | `.github/scripts/pins-check.sh` (Turbo and Node pins agree), `pnpm format:check`, `pnpm audit --prod --audit-level high`                                                                                                   |
+| `repo`                      | `.github/scripts/pins-check.sh` (Turbo and Node pins agree), `pnpm format:check`; on a tag only `pnpm audit --prod --audit-level high`                                                                                     |
 | `cms-api` Checks            | `turbo run typecheck lint`, `test:unit`, `content:generate -- --check`, `graphql:print-schema -- --check`, `contract:print -- --check`                                                                                     |
 | `cms-api` Integration tests | `test:integration` (Testcontainers on the runner's Docker); release tags `v<x.y.z>` only; gates `publish cms-api`; not a required check on `main`                                                                          |
 | `cms-admin` Checks          | `turbo run typecheck lint`, `pnpm --filter @abyss/cms-admin test`                                                                                                                                                          |
@@ -71,7 +71,7 @@ Release images come only from a `v<x.y.z>` tag made by the `release-tag` skill i
 
 ## 4. Publish and the deploy repo contract
 
-`publish-cms-api`, `publish-cms-admin` and `publish-web` in `ci.yml` call `.github/workflows/_publish.yml`. Each runs on a push to `main` (image built and guarded, nothing pushed) or on a repo tag (full run), when the app is in the image set (`<app>_image`; on a tag, the release set) and its app flow (`Checks` and `Build`) succeeded. It does not wait for the `repo` job, and e2e is not a gate. Only a tag run pushes, tags and bumps.
+`publish-cms-api`, `publish-cms-admin` and `publish-web` in `ci.yml` call `.github/workflows/_publish.yml`. Each runs on a push to `main` (image built and guarded, nothing pushed) or on a repo tag (full run), when the app is in the image set (`<app>_image`; on a tag, the release set) and its app flow (`Checks` and `Build`) succeeded. A tag run also waits for the `repo` job (audit, format, pins); a `main` push does not. e2e is not a gate. Only a tag run pushes, tags and bumps.
 
 Per platform: build and load, the non-root guard (`.github/scripts/image-user.sh`: numeric non-zero `USER`), for cms-api the backup tools guard (`.github/scripts/backup-tools.sh`: `pg_dump`, `pg_restore`, `psql` of the Dockerfile's `POSTGRES_MAJOR`, `age`, `rclone`, `pipefail`, and the root-owned script), for cms-admin `.github/scripts/bundle-check.sh` (the bundle contains `VITE_API_BASE_URL`), then (tag run) push by digest; the manifest job merges the digests and applies the one tag `<app version>`. If `<image>:<app version>` already exists, the job skips tagging when its `org.opencontainers.image.revision` label equals this commit (a re-run) and fails otherwise: a release tag is never overwritten. Before any app job, `release-apps.sh` fails the run when the tag is not `v` + the root version, or the commit is not on `origin/main`.
 
@@ -161,7 +161,7 @@ These are baked into public bundles, so they are variables, never secrets. A mis
 
 ## 7. What stays in this pipeline
 
-Never removed by a CI change: SHA-pinned actions; the tag guards of `release-apps.sh` and the never-overwrite check of `_publish.yml`; the `repo` job (pins check, `format:check`, audit); unit tests in every app flow; cms-api integration tests on every release tag and the three `--check` generators; publish gated on the app flow, not on e2e; `persist-credentials: false` with the header-only token on the deploy push; `packages: write` only on the image and manifest jobs; the `pull_request` trigger commented out.
+Never removed by a CI change: SHA-pinned actions; the tag guards of `release-apps.sh` and the never-overwrite check of `_publish.yml`; the `repo` job (pins check, `format:check`, and the audit on a tag run, which gates publish); unit tests in every app flow; cms-api integration tests on every release tag and the three `--check` generators; publish gated on the app flow, not on e2e; `persist-credentials: false` with the header-only token on the deploy push; `packages: write` only on the image and manifest jobs; the `pull_request` trigger commented out.
 
 ## 8. Carried over from the earlier deployment
 
