@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - root: cross-spawn refreshed to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
 - cms-admin: react-router 8.5.3 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj).
+- web: dompurify 3.5.1 (GHSA-hrxw-jjj6-2g2j).
 
 ## 0.9.0 (2026-12-05)
 
