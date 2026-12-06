@@ -14,7 +14,12 @@ import { useScreenText } from '@configs/locales';
 
 import { isForbidden } from '../access';
 import type { MediaFile } from './Media.api';
-import { MEDIA_DEFAULT_PAGE_SIZE, MEDIA_MIME_ALL } from './Media.constants';
+import {
+  MEDIA_DEFAULT_PAGE_SIZE,
+  MEDIA_MIME_ALL,
+  mimeFilterValuesOf,
+  type MediaKind,
+} from './Media.constants';
 import { useMediaQuery } from './Media.queries';
 import { MediaFilters, type MediaFiltersValue } from './MediaFilters';
 import { MediaGrid } from './MediaGrid';
@@ -27,11 +32,14 @@ export function MediaPickerDialog({
   onClose,
   onSelect,
   onlyImages = false,
+  allowedKinds,
 }: {
   open: boolean;
   onClose: () => void;
   onSelect: (file: MediaFile) => void;
   onlyImages?: boolean;
+  /** Kinds a limited field allows; absent: every file is listed and no `kind` is sent. */
+  allowedKinds?: readonly MediaKind[] | undefined;
 }) {
   const mediaCopy = useScreenText('media').media;
   const copy = mediaCopy.picker;
@@ -41,7 +49,13 @@ export function MediaPickerDialog({
     mimeType: onlyImages ? IMAGES_ONLY_MIME_TYPE : MEDIA_MIME_ALL,
     pageSize: MEDIA_DEFAULT_PAGE_SIZE,
   });
-  const media = useMediaQuery({ page, ...filters });
+  const isAllTypes = filters.mimeType === MEDIA_MIME_ALL;
+  const media = useMediaQuery({
+    page,
+    ...filters,
+    ...(allowedKinds !== undefined && isAllTypes ? { kinds: allowedKinds } : {}),
+  });
+  const isSingleKind = allowedKinds?.length === 1;
   const rows = media.data?.data ?? [];
   const isFiltered = filters.search !== '' || (!onlyImages && filters.mimeType !== MEDIA_MIME_ALL);
 
@@ -66,7 +80,8 @@ export function MediaPickerDialog({
         </DialogHeader>
         <MediaFilters
           value={filters}
-          hideMimeType={onlyImages}
+          hideMimeType={onlyImages || isSingleKind}
+          {...(allowedKinds === undefined ? {} : { values: mimeFilterValuesOf(allowedKinds) })}
           onChange={(next) => {
             setFilters(next);
             setPage(1);

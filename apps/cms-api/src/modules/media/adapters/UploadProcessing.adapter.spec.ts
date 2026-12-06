@@ -7,8 +7,10 @@ import {
   buildMediaFixtures,
   EXIF_MARKER,
   HTML_DOCUMENT,
+  MINIMAL_AUDIO,
   MINIMAL_MP4,
   MINIMAL_PDF,
+  OGG_OPUS,
   SVG_DOCUMENT,
   type MediaFixtures,
 } from '../../../../test/fixtures/Media.fixture';
@@ -16,7 +18,7 @@ import { multipart } from '../../../../test/fixtures/Multipart.fixture';
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import type { PreparedUpload, UploadStream } from '../application/Media.port';
 import { MEDIA_ERROR_CODES } from '../domain/Media.constants';
-import { MEDIA_MAX_BYTES } from '../domain/MediaUpload.rules';
+import { MEDIA_MAX_BYTES, storedFileNameOf } from '../domain/MediaUpload.rules';
 import { UploadProcessingAdapter } from './UploadProcessing.adapter';
 
 type Part = Parameters<typeof multipart>[0][number];
@@ -151,6 +153,20 @@ describe('UploadProcessingAdapter (SPEC D12, §12-13)', () => {
     });
   });
 
+  it.each([
+    ['audio/mpeg', 'mp3'],
+    ['audio/x-m4a', 'm4a'],
+    ['audio/mp4', 'm4a'],
+    ['audio/wav', 'wav'],
+    ['audio/ogg', 'ogg'],
+  ] as const)('stores %s as received, kind audio, canonical extension .%s', async (mime, ext) => {
+    const bytes = MINIMAL_AUDIO[mime];
+    const { prepared } = await receiveAndPrepare([fileOf(bytes, 'song.bin')]);
+    expect(prepared).toMatchObject({ mimeType: mime, kind: 'audio', size: bytes.length });
+    expect(prepared.fileName).toBe(storedFileNameOf('song.bin', prepared.sha256, mime));
+    expect(prepared.fileName).toBe(`song_${prepared.sha256.slice(0, 8)}.${ext}`);
+  });
+
   it('serves the stored bytes of a pdf from the temp file during the call', async () => {
     const received = await pipeline.receive(requestOf([fileOf(MINIMAL_PDF, 'cv.pdf')]));
     try {
@@ -165,6 +181,7 @@ describe('UploadProcessingAdapter (SPEC D12, §12-13)', () => {
   it.each([
     ['html renamed to .jpg', HTML_DOCUMENT, 'a.jpg'],
     ['svg', SVG_DOCUMENT, 'a.svg'],
+    ['ogg opus (not allowlisted)', OGG_OPUS, 'a.ogg'],
     ['svg renamed to .png', SVG_DOCUMENT, 'a.png'],
     ['plain text', Buffer.from('hello'), 'a.txt'],
     ['an empty file', Buffer.alloc(0), 'a.jpg'],
@@ -190,6 +207,17 @@ describe('UploadProcessingAdapter (SPEC D12, §12-13)', () => {
   it('refuses a file over the limit of its type with 413 while streaming', async () => {
     const oversizedPdf = Buffer.concat([MINIMAL_PDF, Buffer.alloc(MEDIA_MAX_BYTES.pdf, 0x20)]);
     expect(await statusOf(pipeline.receive(requestOf([fileOf(oversizedPdf, 'big.pdf')])))).toEqual({
+      status: 413,
+      code: MEDIA_ERROR_CODES.FILE_TOO_LARGE,
+    });
+  });
+
+  it('refuses an audio file over 50 MB with 413 while streaming', async () => {
+    const oversized = Buffer.concat([
+      MINIMAL_AUDIO['audio/mpeg'],
+      Buffer.alloc(MEDIA_MAX_BYTES.audio, 0x00),
+    ]);
+    expect(await statusOf(pipeline.receive(requestOf([fileOf(oversized, 'big.mp3')])))).toEqual({
       status: 413,
       code: MEDIA_ERROR_CODES.FILE_TOO_LARGE,
     });

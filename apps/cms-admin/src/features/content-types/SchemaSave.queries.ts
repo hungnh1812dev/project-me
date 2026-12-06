@@ -6,19 +6,24 @@ export const SCHEMA_SAVE_STATUS_QUERY_KEY = ['content-types', 'schema-save-statu
 
 /**
  * Reads the save switch once when the page opens: no refetch on focus
- * or interval, no retry. Any failure counts as off.
+ * or interval, no retry. Any failure counts as off. `isActive: false` sends
+ * no request (the caller may not use the save).
  */
-export function useSchemaSaveStatus() {
+export function useSchemaSaveStatus({ isActive = true }: { isActive?: boolean } = {}) {
   const { getSchemaSaveStatus } = useContentTypesApi();
   const query = useQuery({
     queryKey: SCHEMA_SAVE_STATUS_QUERY_KEY,
     queryFn: getSchemaSaveStatus,
+    enabled: isActive,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     staleTime: Infinity,
   });
-  return { isEnabled: query.isSuccess && query.data.enabled, isLoading: query.isPending };
+  return {
+    isEnabled: query.isSuccess && query.data.enabled,
+    isLoading: isActive && query.isPending,
+  };
 }
 
 /** Saves a definition into the schema folder; never retried, `isPending` while it runs. */

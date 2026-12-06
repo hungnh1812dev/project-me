@@ -15,6 +15,7 @@ const FAKE_THUMBNAIL_PATH = 'thumb';
 export interface FakeStoredObject {
   readonly kind: MediaKind;
   readonly mimeType: string;
+  readonly fileName: string;
   readonly bytes: Buffer;
 }
 
@@ -39,6 +40,7 @@ export class FakeMediaStorage implements MediaStorage {
     this.objects.set(input.key, {
       kind: input.kind,
       mimeType: input.mimeType,
+      fileName: input.fileName,
       bytes,
     });
     const url = `${FAKE_STORAGE_ORIGIN}/${input.key}`;

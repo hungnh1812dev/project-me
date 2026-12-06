@@ -9,6 +9,7 @@ import {
 } from './Media.constants';
 import {
   addFiles,
+  allowedTypeOf,
   batchPercentOf,
   checkFile,
   dropUnsent,
@@ -23,8 +24,8 @@ import {
   UPLOAD_SENT_SHARE,
 } from './UploadQueue.rules';
 
-function fileOf(type: string, size = 10): File {
-  const file = new File(['x'], 'f', { type });
+function fileOf(type: string, size = 10, name = 'f'): File {
+  const file = new File(['x'], name, { type });
   Object.defineProperty(file, 'size', { value: size });
   return file;
 }
@@ -38,6 +39,23 @@ describe('checkFile', () => {
   it('accepts every allowed type within its limit', () => {
     for (const type of MEDIA_ALLOWED_MIME_TYPES)
       expect(checkFile(fileOf(type), 0)).toEqual({ ok: true });
+  });
+
+  it('refuses an allowlisted file outside the accepted types with the narrowed reason', () => {
+    const images = MEDIA_ALLOWED_MIME_TYPES.filter((type) => type.startsWith('image/'));
+    expect(checkFile(fileOf('application/pdf'), 0, images)).toEqual({
+      ok: false,
+      reason: 'type-not-allowed',
+    });
+    expect(checkFile(fileOf('application/pdf'), 0, images, 'kind-not-allowed')).toEqual({
+      ok: false,
+      reason: 'kind-not-allowed',
+    });
+    expect(checkFile(fileOf('image/svg+xml'), 0, images, 'kind-not-allowed')).toEqual({
+      ok: false,
+      reason: 'type-not-allowed',
+    });
+    expect(checkFile(fileOf('image/png'), 0, images, 'kind-not-allowed')).toEqual({ ok: true });
   });
 
   it('rejects a type outside the allowlist', () => {
@@ -55,6 +73,53 @@ describe('checkFile', () => {
     });
     expect(checkFile(fileOf('application/pdf', MEDIA_MAX_BYTES_BY_KIND.pdf + 1), 0).ok).toBe(false);
     expect(checkFile(fileOf('video/mp4', MEDIA_MAX_BYTES_BY_KIND.video), 0).ok).toBe(true);
+  });
+
+  it('accepts audio up to 50 MB and refuses it above', () => {
+    expect(checkFile(fileOf('audio/mpeg', MEDIA_MAX_BYTES_BY_KIND.audio), 0)).toEqual({ ok: true });
+    expect(checkFile(fileOf('audio/mpeg', MEDIA_MAX_BYTES_BY_KIND.audio + 1), 0)).toEqual({
+      ok: false,
+      reason: 'too-large',
+    });
+  });
+
+  it.each(['audio/x-wav', 'audio/vnd.wave', 'audio/wave', 'audio/mp3', 'audio/m4a'])(
+    'accepts the browser-reported alias %s',
+    (type) => {
+      expect(checkFile(fileOf(type), 0)).toEqual({ ok: true });
+    },
+  );
+
+  it('resolves an alias to its allowlisted type', () => {
+    expect(allowedTypeOf(fileOf('audio/x-wav'))).toBe('audio/wav');
+    expect(allowedTypeOf(fileOf('audio/mp3'))).toBe('audio/mpeg');
+  });
+
+  it.each(['a.m4a', 'a.WAV', 'a.mp3', 'a.ogg'])(
+    'uses the extension of %s when the type is empty',
+    (name) => {
+      expect(checkFile(fileOf('', 10, name), 0)).toEqual({ ok: true });
+    },
+  );
+
+  it('refuses an empty type with an unknown or missing extension', () => {
+    expect(checkFile(fileOf('', 10, 'a.txt'), 0)).toEqual({
+      ok: false,
+      reason: 'type-not-allowed',
+    });
+    expect(checkFile(fileOf('', 10, 'mp3'), 0).ok).toBe(false);
+  });
+
+  it('never falls back to the extension for a non-empty unknown type', () => {
+    expect(checkFile(fileOf('text/plain', 10, 'x.mp3'), 0)).toEqual({
+      ok: false,
+      reason: 'type-not-allowed',
+    });
+  });
+
+  it('applies the narrowed types to the resolved type', () => {
+    expect(checkFile(fileOf('', 10, 'a.mp3'), 0, ['image/png']).ok).toBe(false);
+    expect(checkFile(fileOf('audio/x-wav'), 0, ['audio/wav']).ok).toBe(true);
   });
 
   it('rejects when the batch is full', () => {

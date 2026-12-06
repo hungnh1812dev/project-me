@@ -77,6 +77,7 @@ describe('UploadMediaService.upload', () => {
     const view = await service.upload(actor, upload);
     expect(view.documentId).toBe('doc');
     expect(storage.keys()).toHaveLength(1);
+    expect(storage.get(storage.keys()[0]!)?.fileName).toBe('a_ffffffff.png');
     const [call] = create.mock.calls as unknown as [[Record<string, unknown>]];
     expect(call[0]).toMatchObject({
       storageKey: storage.keys()[0],

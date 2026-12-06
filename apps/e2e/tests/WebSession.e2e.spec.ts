@@ -16,7 +16,7 @@ import { countActiveRefreshTokens } from '../src/SmokeDatabase.client';
  * limits, so spec order spends no shared login budget). The steps change
  * nothing but sessions, so no retries.
  */
-test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in'] }, () => {
+test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }, () => {
   test.describe.configure({ retries: 0 });
 
   const login = WEB_COPY.login;

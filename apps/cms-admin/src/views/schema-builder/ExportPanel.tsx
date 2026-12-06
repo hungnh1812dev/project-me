@@ -10,16 +10,26 @@ import {
   type DefinitionError,
   type DefinitionValidation,
   type DefinitionValidationMode,
+  type DestructiveSaveAction,
+  type SchemaSaveChange,
   type SchemaSaveFailure,
   type SchemaSaveResult,
 } from '@features/content-types';
 
+import { DestructiveSaveDialog } from './DestructiveSaveDialog';
 import { SaveSchemaDialog } from './SaveSchemaDialog';
 import { serializeSchemaTree } from './SchemaJson.rules';
 import type { SchemaTree } from './SchemaTree.reducer';
 
 const JSON_MIME_TYPE = 'application/json';
 const COPY_TOAST_KEY = 'schema-builder-copy';
+
+/** The refused request and the changes the owner is asked to confirm (SB-22). */
+interface PendingDestructiveSave {
+  tree: SchemaTree;
+  changes: SchemaSaveChange[];
+  schemaOnlyAllowed: boolean;
+}
 
 interface ExportPanelProps {
   tree: SchemaTree;
@@ -66,6 +76,7 @@ export function ExportPanel({
   const [refusal, setRefusal] = useState<{ tree: SchemaTree; failure: SchemaSaveFailure } | null>(
     null,
   );
+  const [destructive, setDestructive] = useState<PendingDestructiveSave | null>(null);
   const [hasExported, setHasExported] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const canExport = isResultCurrent && validation?.valid === true;
@@ -85,25 +96,47 @@ export function ExportPanel({
     rememberOpener(document.activeElement);
     setIsConfirmOpen(true);
   };
-  const confirmSave = async () => {
+  const sendSave = async (
+    treeToSave: SchemaTree,
+    confirmation?: { action: DestructiveSaveAction; targets: string[] },
+  ) => {
     if (saveSchema.isPending) return;
     try {
       const result = await saveSchema.mutateAsync({
-        definition: serializeSchemaTree(tree).definition,
+        definition: serializeSchemaTree(treeToSave).definition,
         mode,
+        ...(confirmation === undefined ? {} : { destructive: confirmation }),
       });
       setSaved(result);
       setRefusal(null);
       setCopyFailed(false);
+      setDestructive(null);
       markExported();
       onSaved?.();
     } catch (error) {
       const failure = schemaSaveFailureOf(error);
       setSaved(null);
-      setRefusal({ tree, failure });
-      if (failure.code === 'SCHEMA_INVALID') onSaveInvalid(tree, failure.errors);
+      if (failure.code === 'SCHEMA_SAVE_DESTRUCTIVE' && failure.changes.length > 0) {
+        setRefusal(null);
+        setDestructive({
+          tree: treeToSave,
+          changes: failure.changes,
+          schemaOnlyAllowed: failure.schemaOnlyAllowed,
+        });
+      } else {
+        setRefusal({ tree: treeToSave, failure });
+        setDestructive(null);
+        if (failure.code === 'SCHEMA_INVALID') onSaveInvalid(treeToSave, failure.errors);
+      }
     }
     setIsConfirmOpen(false);
+  };
+  const chooseDestructiveAction = (action: DestructiveSaveAction) => {
+    if (destructive === null) return;
+    void sendSave(destructive.tree, {
+      action,
+      targets: destructive.changes.map((change) => change.target),
+    });
   };
 
   const copyJson = async () => {
@@ -149,16 +182,6 @@ export function ExportPanel({
           {refusal.failure.code === undefined
             ? copy.save.refusal.unknown
             : copy.save.refusal.message[refusal.failure.code]}
-          {refusal.failure.changes.length === 0 ? null : (
-            <>
-              <span className="mt-2 block font-medium">{copy.save.refusal.changesHeading}</span>
-              <ul className="m-0 pl-5">
-                {refusal.failure.changes.map((change) => (
-                  <li key={String(change)}>{String(change)}</li>
-                ))}
-              </ul>
-            </>
-          )}
         </FormAlert>
       ) : null}
       {hasExported && !tree.changedSinceSnapshot && saved !== null ? (
@@ -200,11 +223,21 @@ export function ExportPanel({
           slug={tree.slug}
           mode={mode}
           isSaving={saveSchema.isPending}
-          onConfirm={() => void confirmSave()}
+          onConfirm={() => void sendSave(tree)}
           onCancel={() => setIsConfirmOpen(false)}
           onCloseAutoFocus={restoreFocus}
         />
       ) : null}
+      {destructive === null ? null : (
+        <DestructiveSaveDialog
+          changes={destructive.changes}
+          schemaOnlyAllowed={destructive.schemaOnlyAllowed}
+          isSaving={saveSchema.isPending}
+          onChoose={chooseDestructiveAction}
+          onCancel={() => setDestructive(null)}
+          onCloseAutoFocus={restoreFocus}
+        />
+      )}
     </Card>
   );
 }

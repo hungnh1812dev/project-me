@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import PageCvB from '@/views/cv-b/PageCvB';
+import PageCvB from '@/views/cv-type-b/PageCvB';
 
 import CvBRoute from './[documentId]/page';
 import CvBIndexPage from './page';
@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/views/cv-b/PageCvB', () => ({
+vi.mock('@/views/cv-type-b/PageCvB', () => ({
   default: function PageCvBStub() {
     return null;
   },

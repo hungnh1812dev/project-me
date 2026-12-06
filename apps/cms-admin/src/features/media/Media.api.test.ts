@@ -1,4 +1,4 @@
-import type { AxiosInstance, AxiosRequestConfig } from 'axios';
+import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import { describe, expect, it } from 'vitest';
 
 import { createMediaApi } from './Media.api';
@@ -60,5 +60,25 @@ describe('createMediaApi timeouts', () => {
     await api.remove('id-1');
     expect(configs.get).not.toHaveProperty('timeout');
     expect(configs.delete?.timeout).toBeUndefined();
+  });
+});
+
+describe('createMediaApi list kinds', () => {
+  const base = { page: 1, pageSize: 10, search: '', mimeType: '' };
+  const queryOf = (config: AxiosRequestConfig | undefined) =>
+    axios.getUri({ url: '/media', ...config }).split('?')[1];
+
+  it('sends one repeated kind parameter per kind, without brackets', async () => {
+    const { api, configs } = recordingClient();
+    await api.list({ ...base, kinds: ['image', 'audio'] });
+    expect(queryOf(configs.get)).toBe('page=1&pageSize=10&kind=image&kind=audio');
+  });
+
+  it('sends no kind when kinds is absent or empty', async () => {
+    const { api, configs } = recordingClient();
+    await api.list(base);
+    expect(queryOf(configs.get)).not.toContain('kind');
+    await api.list({ ...base, kinds: [] });
+    expect(queryOf(configs.get)).not.toContain('kind');
   });
 });

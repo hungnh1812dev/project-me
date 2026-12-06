@@ -18,6 +18,7 @@ export {
   YEAR_ZERO_PREFIX,
 } from './ValueParsers.rules';
 export {
+  allowedMediaKindsByTable,
   mediaColumnsOf,
   mediaFieldNamesByTable,
   richtextColumnsOf,

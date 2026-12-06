@@ -271,4 +271,38 @@ describe('UploadDialog', () => {
     expect(screen.getByText(copy.rejected['type-not-allowed'])).toBeInTheDocument();
     expect(pending).toHaveLength(0);
   });
+
+  it('lists the size limits of the accepted kinds only', () => {
+    setup({ accept: ['image/jpeg', 'image/png'] });
+    expect(
+      screen.getByText(copy.limits(copy.kindLimits.image).replace(/^i/, 'I')),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/PDFs up to/)).not.toBeInTheDocument();
+  });
+
+  it('names the allowed kinds for a file of another kind when the accepted types are a field limit', async () => {
+    const { pending } = setup({
+      mode: 'one',
+      accept: ['image/jpeg', 'image/png'],
+      isKindLimited: true,
+    });
+    expect(screen.getByTestId('upload-dialog-input')).toHaveAttribute(
+      'accept',
+      'image/jpeg,image/png',
+    );
+    await choose([new File(['x'], 'cv.pdf', { type: 'application/pdf' })]);
+    expect(screen.getByText(copy.kindNotAllowed('images'))).toBeInTheDocument();
+    expect(pending).toHaveLength(0);
+  });
+
+  it('joins several allowed kinds as "a, b and c"', async () => {
+    setup({
+      accept: ['image/png', 'application/pdf', 'audio/mpeg'],
+      isKindLimited: true,
+    });
+    await choose([new File(['x'], 'v.mp4', { type: 'video/mp4' })]);
+    expect(
+      screen.getByText(copy.kindNotAllowed('images, audio files and PDFs')),
+    ).toBeInTheDocument();
+  });
 });

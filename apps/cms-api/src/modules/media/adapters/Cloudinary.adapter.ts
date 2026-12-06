@@ -14,6 +14,7 @@ const CLOUDINARY_RESOURCE_TYPES = {
   image: 'image',
   pdf: 'raw',
   video: 'video',
+  audio: 'video',
 } as const satisfies Record<MediaKind, string>;
 
 /** Raw resources keep their extension in the public id. */
@@ -21,21 +22,38 @@ const CLOUDINARY_RAW_EXTENSION = '.pdf';
 
 type ResourceType = (typeof CLOUDINARY_RESOURCE_TYPES)[MediaKind];
 
+/** What the Cloudinary console shows: the stored file name and, when set, the asset folder. */
+export interface CloudinaryNaming {
+  readonly displayName: string;
+  readonly assetFolder: string | undefined;
+}
+
 /** The slice of the Cloudinary SDK the adapter uses; tests stub it. */
 export interface CloudinaryClient {
   uploadStream(
     publicId: string,
     resourceType: ResourceType,
     body: Readable,
+    naming: CloudinaryNaming,
   ): Promise<{ secureUrl: string }>;
   destroy(publicId: string, resourceType: ResourceType): Promise<void>;
   thumbnailUrl(publicId: string): string;
 }
 
-/** Options of every upload: fixed id, never overwrite, no name guessing. */
-export function cloudinaryUploadOptions(publicId: string, resourceType: ResourceType) {
+/**
+ * Options of every upload: fixed key-only id, never overwrite, no name
+ * guessing. The folder is an asset folder (dynamic folder mode), never part
+ * of the public id; it is left out when not configured.
+ */
+export function cloudinaryUploadOptions(
+  publicId: string,
+  resourceType: ResourceType,
+  naming: CloudinaryNaming,
+) {
   return {
     public_id: publicId,
+    display_name: naming.displayName,
+    ...(naming.assetFolder === undefined ? {} : { asset_folder: naming.assetFolder }),
     resource_type: resourceType,
     type: 'upload',
     overwrite: false,
@@ -53,10 +71,10 @@ export function createCloudinaryClient(config: CloudinaryConfig): CloudinaryClie
     secure: true,
   });
   return {
-    uploadStream: (publicId, resourceType, body) =>
+    uploadStream: (publicId, resourceType, body, naming) =>
       new Promise((resolve, reject) => {
         const sink = cloudinary.uploader.upload_stream(
-          cloudinaryUploadOptions(publicId, resourceType),
+          cloudinaryUploadOptions(publicId, resourceType, naming),
           (error, result) => {
             if (error !== undefined || result === undefined) {
               reject(error instanceof Error ? error : new Error('Cloudinary upload failed'));
@@ -109,6 +127,7 @@ export class CloudinaryMediaStorage implements MediaStorage {
       publicId,
       CLOUDINARY_RESOURCE_TYPES[input.kind],
       input.body,
+      { displayName: input.fileName, assetFolder: this.folder },
     );
     return {
       url: secureUrl,
@@ -121,7 +140,6 @@ export class CloudinaryMediaStorage implements MediaStorage {
   }
 
   private publicIdOf(key: string, kind: MediaKind): string {
-    const name = kind === 'pdf' ? `${key}${CLOUDINARY_RAW_EXTENSION}` : key;
-    return this.folder === undefined ? name : `${this.folder}/${name}`;
+    return kind === 'pdf' ? `${key}${CLOUDINARY_RAW_EXTENSION}` : key;
   }
 }

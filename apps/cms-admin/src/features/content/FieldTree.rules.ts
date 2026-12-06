@@ -11,6 +11,8 @@ export interface FieldNode {
   width: FieldWidth;
   /** Allowed values of an `enumeration` field. */
   options?: readonly string[];
+  /** Kinds a `media` field allows; absent: every kind. */
+  allowedKinds?: readonly string[];
   /** Starting value of a new document or entry, in API value form. */
   defaultValue?: unknown;
   repeatable: boolean;
@@ -52,6 +54,7 @@ export function buildFieldTree(fields: readonly ContentTypeField[]): FieldNode[]
       label: field.displayName ?? labelOf(name),
       width: field.width ?? DEFAULT_FIELD_WIDTH,
       ...(field.options === undefined ? {} : { options: field.options }),
+      ...(field.allowedKinds === undefined ? {} : { allowedKinds: field.allowedKinds }),
       ...(field.default === undefined ? {} : { defaultValue: field.default }),
       repeatable: field.repeatable,
       ...(field.titleField === undefined ? {} : { titleField: field.titleField }),

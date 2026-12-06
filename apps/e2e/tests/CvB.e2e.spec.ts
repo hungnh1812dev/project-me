@@ -50,20 +50,20 @@ const A4_TOLERANCE_PT = 2;
 const VIEWPORT_WIDTHS = [375, 768, 1280];
 const VIEWPORT_HEIGHT = 900;
 const DEV_CSP_STYLE_NOISE = 'Applying inline style violates';
-const WORK_EXPERIENCE_INDEX = 3;
 const GOOGLE_FONT_HOSTS = ['googleapis.com', 'gstatic.com'];
 const FONT_PATH = '/_next/static/media/';
 const FONT_FAMILIES = ['Archivo', 'Space Grotesk', 'JetBrains Mono'];
 const A4_PRINT_WIDTH_PX = 1280;
 const MAIN_SCREEN_MAX_WIDTH_PX = 1024;
-const SECTION_LABELS = [
-  'About me',
-  CV_B_FEATURED_LABEL,
-  'Skills',
-  'Work experiences',
-  'Educations',
-  'Languages',
-];
+const SECTION = {
+  summary: 'About me',
+  educations: 'Educations',
+  skills: 'Skills',
+  work: 'Work experiences',
+  featured: CV_B_FEATURED_LABEL,
+  languages: 'Languages',
+};
+const SECTION_LABELS = Object.values(SECTION);
 const PROFILE_PHONE = '+1 555 0188';
 const PROFILE_EMAIL = 'cv-b-secret@example.com';
 const PROFILE_LINKEDIN = 'https://www.linkedin.com/in/e2e-cv-b';
@@ -80,7 +80,8 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
   const CV_NAME = `E2E CV B ${Date.now()}`;
-  const CV_HEADLINE = 'E2E Senior Frontend Developer';
+  const PROFILE_NAME = 'E2E CV B Profile';
+  const CV_POSITION = 'E2E Senior Frontend Developer';
   const SECRET_COMPANY = `E2E CV B Secret Co ${Date.now()}`;
 
   let ownerToken = '';
@@ -126,7 +127,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       PROFILE_SLUG,
       await create(request, PROFILE_SLUG, {
         values: {
-          name: 'E2E CV B Profile',
+          name: PROFILE_NAME,
           phone: PROFILE_PHONE,
           email: PROFILE_EMAIL,
           linkedin: PROFILE_LINKEDIN,
@@ -136,7 +137,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     cvId = await publish(
       request,
       PAGE_CV_B_SLUG,
-      await create(request, PAGE_CV_B_SLUG, cvBPayload(CV_NAME, CV_HEADLINE, SECRET_COMPANY)),
+      await create(request, PAGE_CV_B_SLUG, cvBPayload(CV_NAME, CV_POSITION, SECRET_COMPANY)),
     );
   });
 
@@ -151,7 +152,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
 
   const notFoundHeading = (page: Page) =>
     page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING });
-  const cvHeading = (page: Page) => page.getByRole('heading', { level: 1, name: CV_NAME });
+  const cvHeading = (page: Page) => page.getByRole('heading', { level: 1, name: PROFILE_NAME });
 
   const expectNotFoundPage = async (page: Page, path: string): Promise<string> => {
     const response = await page.context().request.get(webUrl(path));
@@ -178,18 +179,22 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     test('the sections follow the PS-9 order, with the title and the skill line format', async ({
       page,
     }) => {
-      await expect(page).toHaveTitle(`${CV_NAME} - ${CV_HEADLINE}`);
-      await expect(page.getByText(CV_HEADLINE).first()).toBeVisible();
+      await expect(page).toHaveTitle(`${CV_NAME} - ${CV_POSITION}`);
+      await expect(page.getByText(CV_POSITION).first()).toBeVisible();
       // The section titles are upper-cased by the page styles, so compare in lower case.
       const body = (await page.locator('main').innerText()).toLowerCase();
       const markers = [
-        CV_NAME,
+        PROFILE_NAME,
         PROFILE_EMAIL,
-        ...SECTION_LABELS.slice(0, WORK_EXPERIENCE_INDEX + 1),
-        SECRET_COMPANY,
-        ...SECTION_LABELS.slice(WORK_EXPERIENCE_INDEX + 1, WORK_EXPERIENCE_INDEX + 2),
+        SECTION.summary,
+        SECTION.educations,
         'Example Tech University',
-        ...SECTION_LABELS.slice(WORK_EXPERIENCE_INDEX + 2),
+        SECTION.skills,
+        SECTION.work,
+        SECRET_COMPANY,
+        SECTION.featured,
+        'Featured Harbor Site',
+        SECTION.languages,
         'English',
       ];
       const positions = markers.map((marker) => body.indexOf(marker.toLowerCase()));
@@ -217,17 +222,27 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       );
     });
 
+    test('starts with the dark header on and the black and white switch off', async ({ page }) => {
+      await expect(page.getByRole('button', { name: 'Dark header', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await expect(
+        page.getByRole('button', { name: 'Black and white', exact: true }),
+      ).toHaveAttribute('aria-pressed', 'false');
+    });
+
     test('the page is one ATS column: one h1, h2 per section, h3 per item, h4 per role project, real elements', async ({
       page,
     }) => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(SECTION_LABELS);
-      // The featured project, the skill groups, the job title and the institution; the company is a bar.
+      // The institution, the skill groups, the job title and the featured project; the company is a bar.
       await expect(page.getByRole('heading', { level: 3 })).toHaveText([
-        'Featured Harbor Site',
+        'Example Tech University',
         ...CV_B_SKILL_GROUPS.map(({ group }) => group),
         'Senior Developer',
-        'Example Tech University',
+        'Featured Harbor Site',
       ]);
       await expect(page.getByRole('heading', { level: 4 })).toHaveText([
         'Role Project One',
@@ -366,7 +381,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     }
     for (const body of bodies) {
       expect(body).not.toContain(CV_NAME);
-      expect(body).not.toContain(CV_HEADLINE);
+      expect(body).not.toContain(CV_POSITION);
     }
     await expect(webSignInButton(page)).toBeVisible();
   });
@@ -410,7 +425,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     await expect(notFoundHeading(page)).toBeVisible();
     await signInOnWebAsOwner(page);
     await expect(cvHeading(page)).toBeVisible();
-    await expect(page).toHaveTitle(`${CV_NAME} - ${CV_HEADLINE}`);
+    await expect(page).toHaveTitle(`${CV_NAME} - ${CV_POSITION}`);
     expect(page.url()).toBe(webUrl(cvBPath(cvId)));
     expect((await page.context().request.get(webUrl(bffPath(cvId)))).status()).toBe(HTTP.OK);
 
@@ -426,7 +441,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
   test.describe('the A4 PDF', () => {
     test.skip(!hasPdfTools, 'poppler (pdftotext, pdfinfo) is not installed');
 
-    test('portrait A4, the title is name and headline, links print in full, no site header text', async ({
+    test('portrait A4, the title is name and position, links print in full, no site header text', async ({
       page,
     }, testInfo) => {
       await openWebAsOwner(page);
@@ -447,7 +462,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       const [widthPt, heightPt] = (meta['Page size'] ?? '').split(' x ').map(parseFloat);
       expect(Math.abs((widthPt ?? 0) - A4_WIDTH_PT)).toBeLessThan(A4_TOLERANCE_PT);
       expect(Math.abs((heightPt ?? 0) - A4_HEIGHT_PT)).toBeLessThan(A4_TOLERANCE_PT);
-      expect(meta['Title']).toBe(`${CV_NAME} - ${CV_HEADLINE}`);
+      expect(meta['Title']).toBe(`${CV_NAME} - ${CV_POSITION}`);
 
       const content = pdfText(path).replace(/\s+/g, ' ');
       expect(content).toContain(CV_B_LIVE_LINK);

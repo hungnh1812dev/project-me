@@ -46,6 +46,10 @@ export interface MediaInputLabels {
   removeFromField?: string | undefined;
   /** Badge on a video preview. */
   videoBadge?: string | undefined;
+  /** Badge on an audio preview. */
+  audioBadge?: string | undefined;
+  /** Badge on a PDF preview. */
+  pdfBadge?: string | undefined;
   /** Alt text of the preview image when the file has none. */
   previewFallback: (fileName: string) => string;
 }
@@ -164,6 +168,8 @@ function MediaInput({
                 labels={{
                   previewFallback: labels.previewFallback,
                   videoBadge: labels.videoBadge ?? DEFAULT_VIDEO_BADGE,
+                  audioBadge: labels.audioBadge,
+                  pdfBadge: labels.pdfBadge,
                 }}
                 actions={
                   <>

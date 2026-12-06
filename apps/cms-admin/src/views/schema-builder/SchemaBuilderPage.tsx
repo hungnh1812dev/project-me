@@ -41,7 +41,7 @@ type WorkOrigin = 'new' | 'imported' | 'opened';
 export function SchemaBuilderPage() {
   const copy = useScreenText('schemaBuilder').schemaBuilder;
   const caller = useCallerAccess();
-  const { isEnabled: isSaveEnabled } = useSchemaSaveStatus();
+  const { isEnabled: isSaveEnabled } = useSchemaSaveStatus({ isActive: caller.isOwner });
   const [tree, dispatch] = useReducer(schemaTreeReducer, undefined, createNewSchemaTree);
   const [isStarted, setIsStarted] = useState(false);
   const [workOrigin, setWorkOrigin] = useState<WorkOrigin>('new');
@@ -180,7 +180,9 @@ export function SchemaBuilderPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader
         title={copy.title}
-        description={isSaveEnabled ? copy.descriptionWithSave : copy.description}
+        description={
+          caller.isOwner ? (isSaveEnabled ? copy.descriptionWithSave : copy.description) : undefined
+        }
         action={caller.isOwner && isStarted ? startActions : undefined}
       />
       {!caller.isOwner ? (

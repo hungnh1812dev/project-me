@@ -5,123 +5,13 @@
   "draftAndPublish": true,
   "fields": [
     {
-      "name": "summary",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "experiences",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "achievements",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "featuredProject",
-      "displayName": "Featured Project",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "photo",
-      "displayName": "Photo",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "darkHeader",
-      "displayName": "Dark Header",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "blackAndWhite",
-      "displayName": "Black And White",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "spotlight",
-      "displayName": "Spotlight",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "project",
-      "displayName": "Project",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "skills",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "educations",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "languages",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "reference",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "phone",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "technologies",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "teamSize",
-      "displayName": "Team Size",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "projects",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "projectLink",
-      "displayName": "Project Link",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "webLink",
-      "displayName": "Web Link",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "adminLink",
-      "displayName": "Admin Link",
-      "type": "text",
-      "width": "1/2"
-    },
-    {
-      "name": "print",
-      "type": "text",
-      "width": "1/2"
+      "name": "text",
+      "displayName": "Common Text",
+      "type": "json"
     },
     {
       "name": "noCvText",
-      "displayName": "No CV Text",
+      "displayName": "Not Found CV",
       "type": "richtext"
     }
   ]

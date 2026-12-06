@@ -25,7 +25,7 @@ Part of the [project spec](../../../SPEC.md). Flow `schema-builder`: [SPEC.md](S
 With the save switch on (SB-15), steps 5 and 6 become:
 
 5. With no errors, the owner chooses "Save to schema folder" and confirms (SB-17).
-6. cms-api checks the definition and the folder, plans the migration and writes the schema file, the migration with its snapshot and the SDL, all or nothing (SB-18); the page lists them and the next steps (SB-14) and keeps the type open in `update` mode, so further edits are saved over the same file (SB-17).
+6. cms-api checks the definition and the folder, plans the migration and writes the schema file, the migration with its snapshot and the SDL, all or nothing (SB-18). When the plan deletes fields or changes a type, nothing is written until the owner confirms in the destructive confirmation, choosing "Delete now" or "Delete from schema only", and the page saves again with that choice (SB-22). The page lists them and the next steps (SB-14) and keeps the type open in `update` mode, so further edits are saved over the same file (SB-17).
 7. On the dev stack, `pnpm dev:stack` applies the migration and restarts cms-api (SB-19); for a deploy the developer reviews, commits and continues with [content-modeling](../content-modeling/FLOW.md) step 4.
 
 ```mermaid
@@ -56,6 +56,12 @@ sequenceDiagram
     O->>UI: Save to schema folder, confirm
     UI->>API: POST /content-types/schema-save (definition, mode)
     API->>CE: validate with the schema folder, plan the migration
+    opt plan has destructive changes
+      API-->>UI: 409 SCHEMA_SAVE_DESTRUCTIVE (changes, schemaOnlyAllowed)
+      O->>UI: Delete now / Delete from schema only
+      UI->>API: POST /content-types/schema-save (definition, mode, destructive)
+      API->>CE: plan again, check the confirmed targets
+    end
     API->>API: write <slug>/schema.json, migration + snapshot, schema.graphql (all or nothing)
     API-->>UI: 200 files, migration
     UI-->>O: files written, next steps

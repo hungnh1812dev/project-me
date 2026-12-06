@@ -57,7 +57,13 @@ export function DynamicFormRenderer({
         }
         return (
           <div key={node.path} className={spanOf(node)}>
-            {adapter.render({ name, label: node.label, options: node.options, copy })}
+            {adapter.render({
+              name,
+              label: node.label,
+              options: node.options,
+              allowedKinds: node.allowedKinds,
+              copy,
+            })}
           </div>
         );
       })}

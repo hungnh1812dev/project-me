@@ -115,7 +115,12 @@ export function MediaGrid({
   emptyHint,
 }: MediaGridProps) {
   const copy = useScreenText('media').media;
-  const cardLabels = { previewFallback: copy.previewFallback, videoBadge: copy.videoBadge };
+  const cardLabels = {
+    previewFallback: copy.previewFallback,
+    videoBadge: copy.videoBadge,
+    audioBadge: copy.audioBadge,
+    pdfBadge: copy.pdfBadge,
+  };
   if (error !== undefined && error !== null) return <>{error}</>;
   if (isLoading) return <GridSkeleton />;
   if (files.length === 0)

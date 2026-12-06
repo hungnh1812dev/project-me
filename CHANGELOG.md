@@ -6,6 +6,60 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### Changes
+
+- root: the dependency audit runs only on release tag runs and in `release-tag`; a release tag run publishes no image while the repo checks fail.
+
+### Bug fixes
+
+- root: cross-spawn refreshed to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+- cms-admin: react-router 8.5.3 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj).
+- web: dompurify 3.5.1 (GHSA-hrxw-jjj6-2g2j).
+
+## 0.9.0 (2026-12-05)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.9.0   |
+| cms-api       | 0.9.0   |
+| cms-admin     | 0.7.0   |
+| web           | 0.7.0   |
+| e2e           | 0.2.1   |
+
+### New features
+
+- cms-api: a `media` field may limit the file kinds it takes with `allowedKinds` (`image`, `pdf`, `video`, `audio`; default all kinds; metadata only, MU-10); `GET /content-types` reports it on a field that sets it; a document write whose media field holds a file of a kind the field does not allow is refused with `DOCUMENT_INVALID` (Q-MP6); `GET /media` takes a repeatable `kind` filter; cms-admin: the schema builder's media field has an "Allowed file types" setting, the field's picker lists only the allowed kinds with its kind filters limited to them, and its upload dialog refuses a file of another kind
+- cms-api, cms-admin: audio files (`mp3`, `m4a`, `wav`, `ogg`, up to 50 MB) are accepted in the media library (the API allowlist and the cms-admin allowlist mirror; the cms-admin upload and filter screens accept audio, with kind icons and badges for audio and PDF files and one M4A option in the type filter).
+- cms-admin: kind icons and badges for audio and PDF files in the media grid (MU-11).
+- cms-api: the schema builder save can delete fields after the owner confirms: `POST /content-types/schema-save` takes the optional `destructive` confirmation, "Delete now" (`apply`) or "Delete from schema only" (`schema-only`), and the 409 lists each change with its `kind` and `schemaOnlyAllowed` (SB-22, CM-16).
+
+### Changes
+
+- cms-api: Cloudinary uploads carry the stored file name as display name and `CLOUDINARY_FOLDER` as asset folder (never part of the public id); the public id is the storage key alone (`<key>.pdf` for a PDF). Release note: assets uploaded before this release keep their folder public id, are not deleted or purged by the app and are removed by hand in the Cloudinary console.
+- docs: media storage provider and file kinds become the spec (request 2026-12-05, media MU-6 to MU-11): Cloudinary uploads carry the stored file name as display name and `CLOUDINARY_FOLDER` as asset folder, the public id is the storage key alone, audio files (`mp3`, `m4a`, `wav`, `ogg`, 50 MB) are allowed, a `media` field may limit its file kinds (`allowedKinds`, default all), and files without a thumbnail show a kind icon and badge; D12 amended; questions Q-MP1 to Q-MP6 answered by the user; the media flow also names cms-admin `features/content`, which hands the field's `allowedKinds` to the media field.
+- web: the CV B views move from `views/cv-b` to `views/cv-type-b` (part folders `header`, `section`, `toolbar`, `featured-project`, `work-experiences`); the `/cv/b` route and the `api/v1/cv/b` route import it from there; `features/cv` reads the shared labels as one key-to-text record (`cvCommonText.text`) instead of one field per label.
+- cms-api: `page-cv-b` has `position` instead of `headline` and `showAvatar`, and its skills are groups (`skillGroup` with a `name` option and a repeatable `skill` of `name` and `experience` in years); migrations `0027`, `0028`, `0029` and `0031` (`0031` renames `page_cv_b__skill` to `page_cv_b__skill_group` and adds `page_cv_b__skill_group__skill`); `header` nav items show their `title` (`0030_header_update`, no DDL). Release note (Q-CBU1): this release drops every stored CV-B headline, show-avatar value, skill group and experience; afterwards the owner re-enters `position` and the skills in cms-admin and deletes the old group rows (named after single skills). Release note (PS-3): migrations `0025` and `0026` (the `cv-common-text` labels moved into the one `text` field, no data step) drop every stored CV label; the owner re-enters them in cms-admin.
+- web: the CV B page shows the `position`, groups skills by group name with the experience in years (the new label key `years`), keeps the order Summary, Education, Skills, Work experience, Featured project, Languages and starts with the photo on and the dark header; the import guards of the CV B views are restored.
+- cms-admin: the media delete confirm text is plain `Delete`.
+- cms-api: the `cv-common-text` schema keeps its labels in one `text` field (schema, `schema.graphql`, `snapshot.json`, migrations `0025_cv_common_text_update` and `0026_cv_common_text_update`).
+- dev stack: `pnpm dev:stack` starts cms-api with an empty `TURNSTILE_EXPECTED_HOSTNAME`, so the owner sign-in with the test Turnstile secret no longer fails on a hostname set in the shell or `apps/cms-api/.env.local` (DevOps).
+- docs: the schema builder save accepts destructive changes after the owner confirms them (request 2026-12-01): a `409 SCHEMA_SAVE_DESTRUCTIVE` opens the "This save deletes data" dialog, where the owner chooses "Delete now" (the migration drops the columns and tables when applied, as `--allow-destructive`) or "Delete from schema only" (columns and tables stay in the database, recorded as kept in `snapshot.json`); the save body gains the optional `destructive` confirmation, the 409 gains `kind` per change and `schemaOnlyAllowed`; no backup step at save or migrate time (new SB-22, CM-16; SB-17, SB-18, D24, D10 amended; Q-SBD1..Q-SBD4 answered, Q-SBS4 superseded; Q-SBD5, Q-SBD6 answered).
+- docs: the CV-B content changes made by the owner's schema save of 2026-12-02 become the spec (request 2026-12-04): `page-cv-b` has `position` instead of `headline`, no `showAvatar`, and skills in groups (`skillGroup` with an enumeration `name` and repeatable `items` of `name` and `experience` in years); the page starts with the photo on and the dark header and shows Summary, Education, Skills, Work experience, Featured project, Languages; the `cv-common-text` labels are keys of its `text` record, the toolbar keys are `showAvatar`, `headerStyle` and `printColor`, and the new key `years` follows a skill's experience; the skill dot rule is kept; the stored headline, show-avatar value and skills are lost without a data step (PS-3, PS-9, PS-10, PS-13 amended; Q-CBU1..Q-CBU4 answered as recommended).
+
+### Bug fixes
+
+- cms-admin: for a non-owner, the schema builder page shows only the title and the forbidden message, with no owner intro, and no longer sends `GET /content-types/schema-save`; `useSchemaSaveStatus` takes an optional `isActive`.
+- cms-admin: the upload dialog hint shows only the size limits of the allowed kinds.
+- cms-admin: the destructive schema save dialog uses a neutral intro, and its save actions are defined once.
+- cms-admin: the richtext field's loading placeholder has a bounded height.
+- cms-api: the media type filter matches every allowlisted type of a file format.
+- web: the CV-B header name is read from the profile.
+- e2e: the media attach PDF selector is fixed; the destructive save cleanup is skipped when its test is skipped; the CV-B heading test expects the profile name.
+
+### DevOps patches
+
+- None in this release.
+
 ## 0.8.0 (2026-11-30)
 
 | App / package | Version |

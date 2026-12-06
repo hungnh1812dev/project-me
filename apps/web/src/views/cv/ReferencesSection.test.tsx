@@ -6,7 +6,7 @@ import { MaskedTextContext } from './CvSection';
 import type { PageCvA } from './PageCv.graphql';
 import { ReferencesSection } from './ReferencesSection';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText;
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const MASKED_TEXT = 'Sign in to view';
 
 function cvOf(overrides: Partial<PageCvA> = {}): PageCvA {

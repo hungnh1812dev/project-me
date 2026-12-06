@@ -201,7 +201,7 @@ describe('MediaLibraryPage', () => {
     );
     await userEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
-        name: copy.deleteDialog.submit('portrait.jpg'),
+        name: copy.deleteDialog.submit,
       }),
     );
     expect(await findToast(copy.deleteDialog.deleted('portrait.jpg'))).toBeInTheDocument();
@@ -224,7 +224,7 @@ describe('MediaLibraryPage', () => {
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(
       within(dialog).getByRole('button', {
-        name: copy.deleteDialog.submit('portrait.jpg'),
+        name: copy.deleteDialog.submit,
       }),
     );
     expect(await within(dialog).findByText(copy.errors.inUse)).toBeInTheDocument();

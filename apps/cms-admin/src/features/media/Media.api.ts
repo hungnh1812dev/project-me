@@ -31,6 +31,8 @@ export interface MediaListFilters {
   search: string;
   /** Exact type, or a family such as `image/*`. */
   mimeType: string;
+  /** Allowed kinds of a limited field; sent as repeated `kind` parameters. Absent: no `kind`. */
+  kinds?: readonly string[] | undefined;
 }
 
 export interface MediaPage {
@@ -52,14 +54,16 @@ export function createMediaApi(client: AxiosInstance) {
   const { MEDIA } = API_ENDPOINTS;
   return {
     list: async (filters: MediaListFilters): Promise<MediaPage> => {
-      const { page, pageSize, search, mimeType } = filters;
+      const { page, pageSize, search, mimeType, kinds } = filters;
       const { data } = await client.get<MediaPage>(MEDIA.LIST, {
         params: {
           page,
           pageSize,
           ...(search === '' ? {} : { search }),
           ...(mimeType === '' ? {} : { mimeType }),
+          ...(kinds === undefined || kinds.length === 0 ? {} : { kind: kinds }),
         },
+        paramsSerializer: { indexes: null },
       });
       return data;
     },

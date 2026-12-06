@@ -68,6 +68,10 @@ export const COMPONENT_FIELD_TYPE = 'component';
 /** Stored as an int referencing `public.file_library(id)`. */
 export const MEDIA_FIELD_TYPE = 'media' satisfies (typeof SCALAR_FIELD_TYPES)[number];
 
+/** File kinds a `media` field may accept; the media module's kinds come from this list. */
+export const MEDIA_FIELD_KINDS = ['image', 'pdf', 'video', 'audio'] as const;
+export type MediaFieldKind = (typeof MEDIA_FIELD_KINDS)[number];
+
 /** Holds sanitized HTML whose `img[data-media-id]` elements reference media files. */
 export const RICHTEXT_FIELD_TYPE = 'richtext' satisfies (typeof SCALAR_FIELD_TYPES)[number];
 
@@ -144,6 +148,27 @@ export const META_TABLES = {
 /** Definition hashing is domain logic (`SqlGenerator.rules`), so these two stay out of the adapters constants. */
 export const SNAPSHOT_FORMAT_VERSION = 1;
 export const HASH_ALGORITHM = 'sha256';
+
+/** What a destructive change does to data (SB-18 step 4); `drop-kept` removes a column or table CM-16 kept. */
+export const DESTRUCTIVE_CHANGE_KINDS = {
+  DROP_COLUMN: 'drop-column',
+  DROP_TABLE: 'drop-table',
+  CHANGE_TYPE: 'change-type',
+  DROP_KEPT: 'drop-kept',
+} as const;
+export type DestructiveChangeKind =
+  (typeof DESTRUCTIVE_CHANGE_KINDS)[keyof typeof DESTRUCTIVE_CHANGE_KINDS];
+
+/** How the owner resolves a destructive save: drop the data (`apply`) or keep it in the database (`schema-only`). */
+export const DESTRUCTIVE_SAVE_ACTIONS = {
+  APPLY: 'apply',
+  SCHEMA_ONLY: 'schema-only',
+} as const;
+export type DestructiveSaveAction =
+  (typeof DESTRUCTIVE_SAVE_ACTIONS)[keyof typeof DESTRUCTIVE_SAVE_ACTIONS];
+
+/** `<table>.<column>` or `<table>`: the target of a destructive change, a data step declaration and a kept entry. */
+export const CHANGE_TARGET_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$/;
 
 /**
  * Which row of a document an operation targets (SPEC D11). The root tables

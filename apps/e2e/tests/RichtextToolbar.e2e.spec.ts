@@ -342,6 +342,11 @@ test.describe.serial(
           )
           .toBe(`Aligned ${css}`);
         await button(toolbar, label).click();
+        // Settle each click before the next line is selected, or the next selection races it.
+        await expect(button(toolbar, label)).toHaveAttribute('aria-pressed', 'true');
+        if (css !== 'left') {
+          await expect(editor.locator(`[style*="text-align: ${css}"]`)).toHaveCount(1);
+        }
       }
       // Every alignment must be in the editor before it is saved.
       for (const { css } of alignments.slice(1)) {

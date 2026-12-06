@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { answerCvBRead } from '@/views/cv-b/PageCvB.data';
+import { answerCvBRead } from '@/views/cv-type-b/PageCvB.data';
 
 const defineBffRoute = vi.hoisted(() =>
   vi.fn<() => Record<string, unknown>>(() => ({ GET: vi.fn<() => void>() })),

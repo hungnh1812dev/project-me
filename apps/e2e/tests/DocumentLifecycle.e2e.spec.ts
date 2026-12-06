@@ -91,7 +91,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 test.describe.serial(
   'document lifecycle: badge, actions and Status column',
-  { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
+  { tag: ['@cms-admin', '@cms-api', '@content-editing', '@smoke'] },
   () => {
     let page: Page;
     let token: string;

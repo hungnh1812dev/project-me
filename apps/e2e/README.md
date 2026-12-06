@@ -44,6 +44,15 @@ pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts -g "starts" # one test
 docker compose -p abyss-smoke down -v           # when done
 ```
 
+### Smoke set
+
+Specs tagged `@smoke` run at every phase checkpoint, with the specs the phase adds or
+changes and the planner's focus specs. The full suite runs once at the end of a feature.
+
+```sh
+pnpm e2e:spec --grep @smoke
+```
+
 ### Only the specs a change can affect
 
 `pnpm e2e:affected [--base <git ref>] [--list]` picks the specs from the files changed since

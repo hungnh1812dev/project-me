@@ -43,6 +43,7 @@ import type { UploadStream } from '../application/Media.port';
 import { MediaLibraryService } from '../application/MediaLibrary.service';
 import { ReplaceMediaFileService } from '../application/ReplaceMediaFile.service';
 import { UploadMediaService } from '../application/UploadMedia.service';
+import { MEDIA_KINDS } from '../domain/Media.constants';
 import type { MediaRecord, MediaView } from '../domain/Media.entity';
 import { isAltWithinLimit, MEDIA_MIME_FILTERS, normalizeAlt } from '../domain/MediaUpload.rules';
 
@@ -83,10 +84,17 @@ const updateMediaSchema = z.strictObject({
 
 const SEARCH_MAX_LENGTH = 100;
 
-/** `GET /media`: the page query plus `search` (file name, 1-100 chars) and `mimeType`; nothing else. */
+/** `?kind=a&kind=b`: one value arrives as a string, repeats as an array; at most one per kind. */
+const kindQuerySchema = z.preprocess(
+  (value) => (typeof value === 'string' ? [value] : value),
+  z.array(z.enum(MEDIA_KINDS)).min(1).max(MEDIA_KINDS.length),
+);
+
+/** `GET /media`: the page query plus `search` (file name, 1-100 chars), `mimeType` and `kind`; nothing else. */
 const mediaListQuerySchema = pageQuerySchema.extend({
   search: z.string().trim().min(1).max(SEARCH_MAX_LENGTH).optional(),
   mimeType: z.enum(MEDIA_MIME_FILTERS).optional(),
+  kind: kindQuerySchema.optional(),
 });
 
 /** The API view of a library file: never the storage key or the internal id. */

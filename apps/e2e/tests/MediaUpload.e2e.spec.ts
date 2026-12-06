@@ -94,140 +94,146 @@ async function watchUploads(page: Page): Promise<UploadTraffic> {
   return traffic;
 }
 
-test.describe.serial('owner: upload dialog', { tag: ['@cms-admin', '@cms-api', '@media'] }, () => {
-  let context: BrowserContext;
-  let page: Page;
-  let traffic: UploadTraffic;
+test.describe.serial(
+  'owner: upload dialog',
+  { tag: ['@cms-admin', '@cms-api', '@media', '@smoke'] },
+  () => {
+    let context: BrowserContext;
+    let page: Page;
+    let traffic: UploadTraffic;
 
-  const dialog = () => page.getByRole('dialog');
-  const input = () => dialog().getByTestId('upload-dialog-input');
-  const uploadButton = () => dialog().getByRole('button', { name: /^Upload( \d+ files?)?$/ });
-  const rowOf = (fileName: string): Locator =>
-    dialog().getByRole('listitem').filter({ hasText: fileName });
+    const dialog = () => page.getByRole('dialog');
+    const input = () => dialog().getByTestId('upload-dialog-input');
+    const uploadButton = () => dialog().getByRole('button', { name: /^Upload( \d+ files?)?$/ });
+    const rowOf = (fileName: string): Locator =>
+      dialog().getByRole('listitem').filter({ hasText: fileName });
 
-  const openDialog = async () => {
-    await page.getByRole('button', { name: copy.upload, exact: true }).click();
-    await expect(dialog().getByRole('heading', { name: dialogCopy.title })).toBeVisible();
-  };
-
-  test.beforeAll(async ({ browser }) => {
-    context = await browser.newContext();
-    await fakeMediaApi(context, new Set());
-    page = await context.newPage();
-    await signInAs(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
-  });
-
-  test.afterAll(async () => {
-    await context.close();
-  });
-
-  test.beforeEach(async () => {
-    await page.goto('/media');
-    await expect(page.getByRole('heading', { name: copy.title })).toBeVisible();
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    traffic = await watchUploads(page);
-  });
-
-  test('an SVG and an over-limit image are flagged with reasons and never sent', async () => {
-    const bigImage = {
-      name: name('big'),
-      mimeType: 'image/png',
-      buffer: Buffer.alloc(MEDIA_MAX_BYTES_BY_KIND.image + 1),
-    };
-    await openDialog();
-    await input().setInputFiles([
-      png(name('ok')),
-      { name: name('logo', 'svg'), mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') },
-      bigImage,
-    ]);
-    await expect(rowOf(name('logo', 'svg'))).toContainText(dialogCopy.rejected['type-not-allowed']);
-    await expect(rowOf(name('big'))).toContainText(dialogCopy.rejected['too-large']);
-    await expect(dialog()).toContainText(dialogCopy.summary(1));
-    expect(traffic.started).toHaveLength(0);
-
-    await uploadButton().click();
-    await expect(rowOf(name('ok'))).toContainText(dialogCopy.status.done);
-    expect(traffic.started).toEqual([name('ok')]);
-    await dialog().getByRole('button', { name: dialogCopy.close, exact: true }).click();
-    await expect(dialog()).toBeHidden();
-  });
-
-  test('files beyond the batch cap are left out with a reason', async () => {
-    await openDialog();
-    const files = Array.from({ length: MAX_FILES_PER_BATCH + 2 }, (_, index) =>
-      png(name(`cap${index}`)),
-    );
-    await input().setInputFiles(files);
-    await expect(dialog()).toContainText(dialogCopy.summary(MAX_FILES_PER_BATCH));
-    await expect(dialog().getByText(dialogCopy.rejected['batch-full'])).toHaveCount(2);
-    expect(traffic.started).toHaveLength(0);
-    await dialog().getByRole('button', { name: dialogCopy.cancel, exact: true }).click();
-    await expect(dialog()).toBeHidden();
-  });
-
-  test('at most two files are in flight, one failure is retried alone, results reach the library', async () => {
-    traffic.setDelayMs(SLOW_UPLOAD_MS);
-    const failing = name(`${FAILING_PREFIX}-one`);
-    const names = [name('a'), name('b'), failing, name('c'), name('d')];
-    await openDialog();
-    await input().setInputFiles(names.map(png));
-    await uploadButton().click();
-
-    await expect(
-      dialog().getByRole('button', { name: dialogCopy.retryLabel(failing) }),
-    ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
-    await expect(dialog()).toContainText(dialogCopy.someFailed);
-    expect(traffic.maxInFlight).toBe(MAX_PARALLEL_UPLOADS);
-    expect(traffic.started).toHaveLength(names.length);
-
-    await dialog()
-      .getByRole('button', { name: dialogCopy.retryLabel(failing) })
-      .click();
-    await expect(rowOf(failing)).toContainText(dialogCopy.status.done, {
-      timeout: SETTLE_TIMEOUT_MS,
-    });
-    expect(traffic.started.filter((sent) => sent === failing)).toHaveLength(2);
-    expect(traffic.started).toHaveLength(names.length + 1);
-
-    await dialog().getByRole('button', { name: dialogCopy.close, exact: true }).click();
-    await expect(dialog()).toBeHidden();
-    for (const fileName of names) {
-      await expect(page.getByRole('listitem').filter({ hasText: fileName })).toBeVisible();
-    }
-  });
-
-  test('closing mid-upload always asks; Keep continues; Stop cancels and sends nothing more', async () => {
-    traffic.holdAll();
-    const names = [name('h1'), name('h2'), name('h3'), name('h4')];
-    await openDialog();
-    await input().setInputFiles(names.map(png));
-    expect(traffic.started).toHaveLength(0);
-    await uploadButton().click();
-    await expect.poll(() => traffic.started.length).toBe(MAX_PARALLEL_UPLOADS);
-
-    const asksToStop = dialog().getByRole('heading', { name: dialogCopy.confirmTitle });
-    const keepUploading = async () => {
-      await expect(asksToStop).toBeVisible();
-      await dialog().getByRole('button', { name: dialogCopy.confirmKeep }).click();
+    const openDialog = async () => {
+      await page.getByRole('button', { name: copy.upload, exact: true }).click();
       await expect(dialog().getByRole('heading', { name: dialogCopy.title })).toBeVisible();
     };
 
-    await page.keyboard.press('Escape');
-    await keepUploading();
-    await page.mouse.click(OVERLAY_CLICK_POSITION.x, OVERLAY_CLICK_POSITION.y);
-    await keepUploading();
-    await dialog().getByRole('button', { name: dialogCopy.cancel, exact: true }).click();
-    await keepUploading();
-    expect(traffic.started).toHaveLength(MAX_PARALLEL_UPLOADS);
-    expect(traffic.aborted).toBe(0);
+    test.beforeAll(async ({ browser }) => {
+      context = await browser.newContext();
+      await fakeMediaApi(context, new Set());
+      page = await context.newPage();
+      await signInAs(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
+    });
 
-    await page.keyboard.press('Escape');
-    await expect(asksToStop).toBeVisible();
-    await dialog().getByRole('button', { name: dialogCopy.confirmStop }).click();
-    await expect(dialog()).toBeHidden();
-    await expect.poll(() => traffic.aborted).toBe(MAX_PARALLEL_UPLOADS);
-    traffic.releaseAll();
-    await page.waitForTimeout(NO_NEW_REQUEST_WAIT_MS);
-    expect(traffic.started).toHaveLength(MAX_PARALLEL_UPLOADS);
-  });
-});
+    test.afterAll(async () => {
+      await context.close();
+    });
+
+    test.beforeEach(async () => {
+      await page.goto('/media');
+      await expect(page.getByRole('heading', { name: copy.title })).toBeVisible();
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      traffic = await watchUploads(page);
+    });
+
+    test('an SVG and an over-limit image are flagged with reasons and never sent', async () => {
+      const bigImage = {
+        name: name('big'),
+        mimeType: 'image/png',
+        buffer: Buffer.alloc(MEDIA_MAX_BYTES_BY_KIND.image + 1),
+      };
+      await openDialog();
+      await input().setInputFiles([
+        png(name('ok')),
+        { name: name('logo', 'svg'), mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') },
+        bigImage,
+      ]);
+      await expect(rowOf(name('logo', 'svg'))).toContainText(
+        dialogCopy.rejected['type-not-allowed'],
+      );
+      await expect(rowOf(name('big'))).toContainText(dialogCopy.rejected['too-large']);
+      await expect(dialog()).toContainText(dialogCopy.summary(1));
+      expect(traffic.started).toHaveLength(0);
+
+      await uploadButton().click();
+      await expect(rowOf(name('ok'))).toContainText(dialogCopy.status.done);
+      expect(traffic.started).toEqual([name('ok')]);
+      await dialog().getByRole('button', { name: dialogCopy.close, exact: true }).click();
+      await expect(dialog()).toBeHidden();
+    });
+
+    test('files beyond the batch cap are left out with a reason', async () => {
+      await openDialog();
+      const files = Array.from({ length: MAX_FILES_PER_BATCH + 2 }, (_, index) =>
+        png(name(`cap${index}`)),
+      );
+      await input().setInputFiles(files);
+      await expect(dialog()).toContainText(dialogCopy.summary(MAX_FILES_PER_BATCH));
+      await expect(dialog().getByText(dialogCopy.rejected['batch-full'])).toHaveCount(2);
+      expect(traffic.started).toHaveLength(0);
+      await dialog().getByRole('button', { name: dialogCopy.cancel, exact: true }).click();
+      await expect(dialog()).toBeHidden();
+    });
+
+    test('at most two files are in flight, one failure is retried alone, results reach the library', async () => {
+      traffic.setDelayMs(SLOW_UPLOAD_MS);
+      const failing = name(`${FAILING_PREFIX}-one`);
+      const names = [name('a'), name('b'), failing, name('c'), name('d')];
+      await openDialog();
+      await input().setInputFiles(names.map(png));
+      await uploadButton().click();
+
+      await expect(
+        dialog().getByRole('button', { name: dialogCopy.retryLabel(failing) }),
+      ).toBeVisible({ timeout: SETTLE_TIMEOUT_MS });
+      await expect(dialog()).toContainText(dialogCopy.someFailed);
+      expect(traffic.maxInFlight).toBe(MAX_PARALLEL_UPLOADS);
+      expect(traffic.started).toHaveLength(names.length);
+
+      await dialog()
+        .getByRole('button', { name: dialogCopy.retryLabel(failing) })
+        .click();
+      await expect(rowOf(failing)).toContainText(dialogCopy.status.done, {
+        timeout: SETTLE_TIMEOUT_MS,
+      });
+      expect(traffic.started.filter((sent) => sent === failing)).toHaveLength(2);
+      expect(traffic.started).toHaveLength(names.length + 1);
+
+      await dialog().getByRole('button', { name: dialogCopy.close, exact: true }).click();
+      await expect(dialog()).toBeHidden();
+      for (const fileName of names) {
+        await expect(page.getByRole('listitem').filter({ hasText: fileName })).toBeVisible();
+      }
+    });
+
+    test('closing mid-upload always asks; Keep continues; Stop cancels and sends nothing more', async () => {
+      traffic.holdAll();
+      const names = [name('h1'), name('h2'), name('h3'), name('h4')];
+      await openDialog();
+      await input().setInputFiles(names.map(png));
+      expect(traffic.started).toHaveLength(0);
+      await uploadButton().click();
+      await expect.poll(() => traffic.started.length).toBe(MAX_PARALLEL_UPLOADS);
+
+      const asksToStop = dialog().getByRole('heading', { name: dialogCopy.confirmTitle });
+      const keepUploading = async () => {
+        await expect(asksToStop).toBeVisible();
+        await dialog().getByRole('button', { name: dialogCopy.confirmKeep }).click();
+        await expect(dialog().getByRole('heading', { name: dialogCopy.title })).toBeVisible();
+      };
+
+      await page.keyboard.press('Escape');
+      await keepUploading();
+      await page.mouse.click(OVERLAY_CLICK_POSITION.x, OVERLAY_CLICK_POSITION.y);
+      await keepUploading();
+      await dialog().getByRole('button', { name: dialogCopy.cancel, exact: true }).click();
+      await keepUploading();
+      expect(traffic.started).toHaveLength(MAX_PARALLEL_UPLOADS);
+      expect(traffic.aborted).toBe(0);
+
+      await page.keyboard.press('Escape');
+      await expect(asksToStop).toBeVisible();
+      await dialog().getByRole('button', { name: dialogCopy.confirmStop }).click();
+      await expect(dialog()).toBeHidden();
+      await expect.poll(() => traffic.aborted).toBe(MAX_PARALLEL_UPLOADS);
+      traffic.releaseAll();
+      await page.waitForTimeout(NO_NEW_REQUEST_WAIT_MS);
+      expect(traffic.started).toHaveLength(MAX_PARALLEL_UPLOADS);
+    });
+  },
+);

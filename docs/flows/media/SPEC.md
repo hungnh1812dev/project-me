@@ -1,7 +1,7 @@
 ---
 flow: media
 replaces: §15, §15.1, §15.2, §15.3, §15.4, MU-1..MU-5, §14 Q-MU1..Q-MU6, D12
-summary: Media library: upload with progress, replace in place, alt text, delete while unreferenced, purge; stored file names
+summary: Media library: upload with progress, replace in place, alt text, delete while unreferenced, purge; stored file names; Cloudinary names and folder, audio files, allowed kinds per media field, kind icons
 ---
 
 # Media: spec
@@ -27,6 +27,21 @@ Scope: the cms-admin upload dialog, the File Card (`MediaGrid` card) and `MediaI
 | F3 | File name format | The stored `fileName` is the sanitized original name; `MediaDetails` shows `<fileName> · <hash8>`. |
 | F4 | Extension hidden on long names | The name is one `truncate` line, so its end (the extension) is cut first. |
 | F5 | `MediaInput` footer has no frame | Preview and details sit loose in the field; the File Card has a bordered frame, `MediaInput` does not. |
+
+### Storage provider and file kinds (2026-12-05, user request)
+
+Scope: the Cloudinary storage provider of cms-api media (`MediaStorage`, `Cloudinary.adapter.ts`), the allowlist and limits (audio added), a new `allowedKinds` key on `media` fields (schema format, schema builder popup, document writes, the media field's picker and upload), and the kind icons of the File Card (`MediaGrid` card) and `MediaInput` (`MediaPreview`, form-commons). Storage keys stay UUIDv7 (D12). The local and fake providers keep their behaviour. The public site does not render audio (Out of scope).
+
+### Findings (from the code, 2026-12-05)
+
+| # | Report | Cause |
+|---|---|---|
+| P1 | Cloudinary does not show the file name the File Card shows | `cloudinaryUploadOptions` sends only `public_id` (the UUIDv7 key), no `display_name`, so the Cloudinary console names the asset by its key. |
+| P2 | Uploads land in the Cloudinary root folder | The account uses Cloudinary dynamic folders: an asset is placed only by the `asset_folder` upload parameter; a `/` in `public_id` is part of the id, not a folder. The adapter sends no `asset_folder`. |
+| P3 | The public id carries the folder path | `publicIdOf` prefixes the key with `CLOUDINARY_FOLDER` (`<folder>/<key>`), the fixed-folder way of placing an asset. |
+| P4 | Audio files are refused | The D12 allowlist and `MediaKind` (`image`, `pdf`, `video`) have no audio type; `415 MEDIA_UNSUPPORTED_TYPE`. |
+| P5 | No way to limit which files a media field takes | A `media` field has no key for it; its picker lists and its upload accepts every allowlisted type. |
+| P6 | Files without a thumbnail are hard to tell apart | `MediaPreview` draws a kind icon for image, video and PDF and a generic file icon otherwise; only video gets a kind badge; there is no audio icon. |
 
 ## Requirements
 
@@ -64,6 +79,33 @@ Scope: the cms-admin upload dialog, the File Card (`MediaGrid` card) and `MediaI
 **MU-5 `MediaInput` frame (F5).** Owner: form-commons `media-input/MediaInput.tsx`.
 - With a file attached, the preview and the details footer (with the Delete button) sit inside one frame with the File Card's look: `rounded-md border border-border bg-card p-3`, theme tokens only. The empty drop area keeps its dashed border. When the field has an error, the frame border uses the field's error token, like other inputs.
 
+**MU-6 Cloudinary shows the stored name (P1, Q-MP4).** Owner: cms-api `modules/media` (high-risk path, security gate). Every Cloudinary upload, `POST /media` and `PUT /media/:id/file`, sends `display_name` = the stored `fileName` (MU-3), the name the File Card shows. The use case hands the stored name to the storage port with the bytes (an additive field of the put input); the local and fake providers ignore it (their stored names stay UUIDv7). An alt text edit does not change it. The public id is not named after the file (MU-8).
+
+**MU-7 Cloudinary folder (P2).** Owner: cms-api `modules/media`. When `CLOUDINARY_FOLDER` is set, every Cloudinary upload sends `asset_folder` = its value, so the asset shows in that folder; unset, the asset stays in the root folder. The legacy `folder` parameter is not sent (it would put the path back into the public id). No new env key; `CLOUDINARY_FOLDER` keeps its name and gains this meaning ([env-vars.md](../../global/reference/env-vars.md)).
+
+**MU-8 Public id is the storage key (P3).** Owner: cms-api `modules/media`. The Cloudinary public id is the UUIDv7 storage key alone (a PDF, uploaded as a raw resource, keeps `<key>.pdf`), with no folder path, for upload, delete and the purge job. The `url` and `thumbnailUrl` of new uploads therefore have no folder segment; stored rows keep their `url`. Files uploaded before this change (public id `<folder>/<key>`, in the root folder) are not moved, renamed or re-uploaded, and delete and purge have no fallback for them: their old test assets are removed by hand in the Cloudinary console (Q-MP3).
+
+**MU-9 Audio files (P4, Q-MP2).** Owners: cms-api `modules/media` (`domain/Media.constants.ts`, `domain/MediaUpload.rules.ts`, the Cloudinary adapter; high-risk path, security gate), cms-admin `features/media` (`Media.constants.ts`, copy), the shared constants contract.
+- `MediaKind` gains `audio`. The allowlist (D12) gains, by detected MIME type: `audio/mpeg` (`mp3`), `audio/mp4` and `audio/x-m4a` (`m4a`), `audio/wav` (`wav`), `audio/ogg` (`ogg`). The first extension is the canonical one of MU-3. Detection stays magic bytes only; a detected type outside the list, an Opus-only result included, stays `415 MEDIA_UNSUPPORTED_TYPE`.
+- Audio is stored as uploaded (no re-encoding, like video and PDF); its size limit is in [canonical-values.md](../../global/reference/canonical-values.md) "Upload limits". The request cap stays the largest kind limit plus framing (unchanged while audio is not the largest).
+- Cloudinary stores audio as resource type `video` (Cloudinary's type for audio); no thumbnail (`thumbnailUrl` null).
+- Replace in place keeps the kind: audio replaces only audio (the family message names audio too).
+- The library filter offers "Audio" (`audio/*`); the unsupported-type and family-mismatch messages list the audio types.
+- cms-admin mirrors the new types and limit in `Media.constants.ts`; the shared constants contract (`mediaUpload.allowedMimeTypes`, `maxBytesByKind`) fails when the two sides differ.
+- The MU-3 rename migration is not changed (no audio row existed before it).
+
+**MU-10 Allowed file kinds per media field (P5, Q-MP1, Q-MP6).** Owners: cms-api `modules/content-engine` (schema format), `modules/content-types` (`GET /content-types` reports the key), `modules/media` (`DocumentMediaService`, the write check; high-risk path, security gate), `GET /media` (list filter); cms-admin `features/content-types` and `views/schema-builder` (the popup control), `features/media` (picker and upload of the field).
+- A `media` field takes an optional key `allowedKinds`: a non-empty list of distinct media kinds (`image`, `video`, `audio`, `pdf`). Absent means every kind (the default). On any other type it is `schema.invalid` (error path `fields[i].allowedKinds`); an empty list, a repeat or an unknown kind is `schema.invalid` too. Metadata only: no column, no migration; a schema save that only changes it is not destructive. `GET /content-types` reports it only when set. The key is documented in [content-schema.md](../../modules/content-schema.md) "Fields".
+- Schema builder (SB-8 popup): on a `media` field, an "Allowed file types" group of checkboxes, one per kind (Images, Videos, Audio, PDF), all checked by default; all checked writes no key; unchecking the last one is not possible (the live check reports it, SB-9). A change of type away from `media` drops `allowedKinds`.
+- cms-api: a document write (create, update, bulk) that points a `media` field, at any depth of components, at a file whose kind the field does not allow is refused with the existing `DOCUMENT_INVALID` answer and a message naming the field path and the allowed kinds; it never says which kind the file has. The check runs on every write of the field, so after the owner narrows the list a document that still holds a file of a removed kind cannot be saved until the editor replaces or clears that file (Q-MP6). Richtext images are unchanged (images only).
+- `GET /media` gains an optional, repeatable `kind` query parameter (one of the media kinds; an unknown value is `400`); with several values it lists files of any of them; with `mimeType` both must match. An additive change: callers without `kind` are unchanged.
+- cms-admin media field: the picker lists only the allowed kinds (its type filter offers only them); its upload dialog accepts only the allowed kinds (the file input's `accept` and the queue's file check, with a message naming the allowed kinds). The File Library page (`/media`) keeps every kind.
+
+**MU-11 Kind icons for files without a thumbnail (P6, Q-MP5).** Owner: form-commons `media-input/MediaPreview.tsx` (used by the File Card and `MediaInput`).
+- A file with no picture to show draws the icon of its kind from one kind table: image `Image`, video `Video`, audio `Music`, PDF `FileText`, anything else `File` (`lucide-react`, already a dependency). Adding a kind is one row of that table.
+- The kind badge shown today on video is drawn for audio and PDF too, from the same table (labels from the caller's copy: "Video", "Audio", "PDF"); images and unknown kinds get no badge. The badge's look is unchanged (theme tokens only).
+- The `MediaPreview` props stay compatible: the labels gain optional entries; a caller that passes none keeps today's output for image and video.
+
 ## Acceptance
 
 1. Unit (cms-admin): progress events `0 -> total` move the item `uploading -> processing`; the batch percent stays at or below 90 % of the file until `markDone`, then reaches 100 %; with an unknown total the row renders `<progress>` without `value`; the batch percent never decreases across a sequence of events.
@@ -78,12 +120,19 @@ Scope: the cms-admin upload dialog, the File Card (`MediaGrid` card) and `MediaI
 6a. Tier 3: on the smoke stack, `deploy:migrate` applies the new migration on a database that already holds media rows with old names (seeded before the migration), the API then lists them in the new format, and a second `deploy:migrate` run reports nothing to apply.
 7. Tier 2 browser (Chromium): the upload dialog shows the indeterminate bar after sending and no 100 % before the row is done; dialog rows, File Card and `MediaInput` show long names with the extension visible; the `MediaInput` frame is visible.
 8. Manual (user, Safari on macOS; no WebKit e2e project, Q-MU4): the bar no longer sits at 100 % while waiting; a 50 MB video upload completes.
+9. Unit (cms-api, stubbed Cloudinary client): an upload sends `public_id` = the key (`<key>.pdf` for a PDF), `display_name` = the stored `fileName`, `asset_folder` = `CLOUDINARY_FOLDER` when set and no `asset_folder` when unset, never `folder`; delete and purge destroy the same public id; audio uses resource type `video` and gets no thumbnail.
+10. Unit (cms-api): each audio type of MU-9, from real sample bytes, is detected as its MIME type, kind `audio`, and named with its canonical extension; an audio file over its limit is refused with `MEDIA_FILE_TOO_LARGE`; audio replaced by an image is the family mismatch; SVG and HTML are still refused.
+11. Unit (cms-api): the schema check accepts `allowedKinds` on `media` only, refuses an empty list, a repeat, an unknown kind and the key on another type; `GET /content-types` reports it only when set.
+12. Integration (cms-api): a document write pointing a `media` field (root and inside a repeatable component) with `allowedKinds: ["image"]` at a PDF is `DOCUMENT_INVALID` with the field path and no file kind in the message; the same write with an image passes; a field without the key takes any kind; `GET /media?kind=image&kind=audio` lists only those kinds, an unknown `kind` is `400`.
+13. Unit (cms-admin and form-commons): the shared constants contract holds the audio types and limit; `MediaPreview` draws `Music` and the "Audio" badge for an audio file, `FileText` and the "PDF" badge for a PDF, `File` and no badge for an unknown type; the schema builder popup shows the "Allowed file types" group only on `media`, writes no key when all are checked, and drops the key on a change of type; the media field's picker sends `kind` for its allowed kinds and its upload refuses another kind with the message.
+14. Tier 2 browser (Chromium, dev stack, local provider): an MP3 uploads in the File Library and its card shows the audio icon and badge; a PDF card shows its icon and badge; a media field limited to images shows only images in its picker and refuses a PDF in its upload dialog; saving a document whose field holds a now-disallowed file shows the field error.
+15. Manual (user, real Cloudinary account, dynamic folders): after an upload and a replace, the console shows the asset in `CLOUDINARY_FOLDER` with display name `<stem>_<hash8>.<ext>` and a public id without a folder path; a delete followed by the purge removes it.
 
 Global success criterion of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 13.
 
 ## Decisions
 
-**D12 Media.** Type detected from magic bytes against an allowlist (`jpeg png webp gif avif pdf mp4`); SVG and HTML always rejected. Images re-encoded with sharp (strips EXIF/GPS). Storage keys UUIDv7; full SHA-256 stored for dedupe. Soft delete, blocked (`409 MEDIA_IN_USE`) while any document references the file; a job purges cloud objects afterwards. The stored `fileName` is `<stem>_<hash8>.<ext>` (§15 MU-3); existing rows are renamed by one SQL migration; storage keys stay UUIDv7.
+**D12 Media.** Type detected from magic bytes against an allowlist (`jpeg png webp gif avif pdf mp4`, and since 2026-12-05 `mp3 m4a wav ogg`, MU-9); SVG and HTML always rejected. Images re-encoded with sharp (strips EXIF/GPS); other kinds stored as uploaded. Storage keys UUIDv7; full SHA-256 stored for dedupe. Soft delete, blocked (`409 MEDIA_IN_USE`) while any document references the file; a job purges cloud objects afterwards. The stored `fileName` is `<stem>_<hash8>.<ext>` (§15 MU-3); existing rows are renamed by one SQL migration; storage keys stay UUIDv7. Amended 2026-12-05 (user request): on Cloudinary the public id is the storage key alone, the folder is set only by `asset_folder` and the display name is the stored `fileName` (MU-6 to MU-8); a `media` field may limit the kinds it takes (MU-10).
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -93,12 +142,20 @@ Global success criterion of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.m
 | Q-MU4 | Safari check | Manual by the user; no WebKit e2e project |
 | Q-MU5 | Batch bar weight of sent bytes | 90 %; processing fills the last 10 % |
 | Q-MU6 | Rename existing files to the new rule? | Yes: one Prisma SQL migration, idempotent, `file_name` only; checked at tier 3 through `deploy:migrate` |
+| Q-MP1 | "Allow filtering the files that can be uploaded, default allow all": per `media` field, or one setting for the whole library? | Per `media` field: `allowedKinds`, absent = all kinds (MU-10). User 2026-12-05, as recommended |
+| Q-MP2 | Which audio formats, and what size limit? | `mp3`, `m4a`, `wav`, `ogg` at 50 MB (MU-9). User 2026-12-05, as recommended |
+| Q-MP3 | Cloudinary assets uploaded before MU-8 (public id `<folder>/<key>`): delete and purge them under the old id? | No fallback: delete and purge use the key alone; old test assets are removed by hand in the Cloudinary console (MU-8). User 2026-12-05, as recommended |
+| Q-MP4 | "Show the right file name on Cloudinary": the display name only, or the public id too? | Display name only (MU-6); the public id and URL stay the UUIDv7 key (D12). User 2026-12-05, as recommended |
+| Q-MP5 | Kind badge for audio and PDF on the card, like video? | Yes: audio and PDF get a kind badge on the card, from the same kind table as the icons (MU-11). User 2026-12-05, as recommended |
+| Q-MP6 | After the owner narrows `allowedKinds`, may a document keep a file of a removed kind? | No: every save checks the field; the editor must replace or clear a file of a removed kind at the next save (MU-10). User 2026-12-05, as recommended |
 
 ## Out of scope
 
-Resumable or chunked uploads, direct browser-to-Cloudinary uploads, changing storage keys, object names or URLs (D12), a WebKit e2e project.
+Resumable or chunked uploads, direct browser-to-Cloudinary uploads, changing storage keys (D12), a WebKit e2e project.
 
 S3 adapter for media ([out of scope](../../../SPEC.md)).
+
+From MU-6 to MU-11: moving, renaming or re-uploading Cloudinary assets uploaded before MU-8; re-encoding or stripping tags of audio files; audio playback in cms-admin (the card shows the icon and opens the file link); audio on the public site (no web view renders it, and the web CSP is unchanged); limits per MIME type inside a kind; Cloudinary fixed-folder accounts.
 
 ## Open questions
 

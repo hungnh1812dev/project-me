@@ -18,6 +18,7 @@ export type OptionalFieldKey =
   | 'required'
   | 'sensitive'
   | 'width'
+  | 'allowedKinds'
   | 'component'
   | 'repeatable'
   | 'titleField'
@@ -27,6 +28,7 @@ export type OptionalFieldKey =
   | 'default';
 
 const ENUMERATION_FIELD_TYPE = 'enumeration' satisfies FieldTypeName;
+const MEDIA_FIELD_TYPE = 'media' satisfies FieldTypeName;
 
 /** Types with no inputable fixed value (CM-11). */
 const TYPES_WITHOUT_DEFAULT: readonly string[] = ['media', COMPONENT_FIELD_TYPE];
@@ -41,6 +43,7 @@ const KEY_TYPE_RULES: Partial<Record<OptionalFieldKey, (type: string) => boolean
   titleField: (type) => type === COMPONENT_FIELD_TYPE,
   subtitleField: (type) => type === COMPONENT_FIELD_TYPE,
   width: (type) => type !== COMPONENT_FIELD_TYPE,
+  allowedKinds: (type) => type === MEDIA_FIELD_TYPE,
   unsigned: (type) => type === 'integer',
   options: (type) => type === ENUMERATION_FIELD_TYPE,
   default: (type) => !TYPES_WITHOUT_DEFAULT.includes(type),
@@ -57,6 +60,8 @@ export interface SchemaField {
   required?: boolean;
   sensitive?: boolean;
   width?: string;
+  /** File kinds a media field accepts, as given; absent means every kind. */
+  allowedKinds?: readonly string[];
   component?: string;
   repeatable?: boolean;
   /** `name` of the direct child that titles each item of a repeatable component (CM-14). */

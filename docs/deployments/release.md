@@ -35,9 +35,9 @@ When a manifest change and an image change need each other (for example a new po
 
 ## 3. A normal release
 
-1. Run the `release-tag` skill on `develop` (first sitting): it shows the changes since the previous `v*` tag, asks the repo and per-app bumps, writes the versions and the `CHANGELOG.md` entry, and makes the release commit.
+1. Run the `release-tag` skill on `develop` (first sitting): it runs the dependency audit first (`pnpm audit --prod --audit-level high`) and stops on a high or critical advisory until its fix is committed, then shows the changes since the previous `v*` tag, asks the repo and per-app bumps, writes the versions and the `CHANGELOG.md` entry, and makes the release commit.
 2. Merge `develop` into `staging`, then `staging` into `main` (pull requests). Branch pushes build and check but push no image.
-3. With the release commit on `main`, run the skill again on `main` (second sitting): it creates the annotated repo tag `v<x.y.z>` and one `<app>@<x.y.z>` per bumped app, and asks before pushing. Push the repo tag alone first, then the app tags. The tag run publishes the released apps as `<app version>` images and bumps `APP_IMAGE_TAG` in the deploy repo `main` ([ci-cd.md](ci-cd.md) section 4).
+3. With the release commit on `main`, run the skill again on `main` (second sitting): it creates the annotated repo tag `v<x.y.z>` and one `<app>@<x.y.z>` per bumped app, and asks before pushing. Push the repo tag alone first, then the app tags. The tag run publishes the released apps as `<app version>` images and bumps `APP_IMAGE_TAG` in the deploy repo `main` only when the repo checks pass ([ci-cd.md](ci-cd.md) section 4).
 4. The GitOps tool applies the commit on its next interval (or reconcile it at once).
 5. cms-api: the new pod's init container runs `deploy:migrate`. The old pod keeps serving (`maxUnavailable: 0`); the new main container starts only after the init container exits 0, and the old pod stops when the new one is ready.
 6. web and cms-admin roll the same way, after cms-api is ready when the deploy repo applies the recommended order.

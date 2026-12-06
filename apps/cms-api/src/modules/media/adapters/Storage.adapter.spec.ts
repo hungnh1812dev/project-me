@@ -33,6 +33,7 @@ describe('FakeMediaStorage', () => {
       key: KEY,
       kind: 'image',
       mimeType: 'image/png',
+      fileName: 'file_abcd1234.bin',
       body: Readable.from([Buffer.from('ab'), Buffer.from('cd')]),
     });
     expect(storage.get(KEY)?.bytes.toString()).toBe('abcd');
@@ -46,6 +47,7 @@ describe('FakeMediaStorage', () => {
       key: KEY,
       kind: 'pdf',
       mimeType: 'application/pdf',
+      fileName: 'file_abcd1234.bin',
       body: Readable.from([Buffer.from('x')]),
     });
     expect(stored.thumbnailUrl).toBeNull();
@@ -60,8 +62,8 @@ describe('CloudinaryMediaStorage', () => {
   function stubClient() {
     const calls: unknown[][] = [];
     const client: CloudinaryClient = {
-      uploadStream: (publicId, resourceType) => {
-        calls.push(['upload', publicId, resourceType]);
+      uploadStream: (publicId, resourceType, _body, naming) => {
+        calls.push(['upload', publicId, resourceType, naming]);
         return Promise.resolve({ secureUrl: `https://cdn.test/${publicId}` });
       },
       destroy: (publicId, resourceType) => {
@@ -74,60 +76,104 @@ describe('CloudinaryMediaStorage', () => {
   }
   const body = () => Readable.from([Buffer.from('x')]);
 
-  it('stores images under folder/key with a thumbnail', async () => {
+  it('stores images under the key with the file name and asset folder, and a thumbnail', async () => {
     const { client, calls } = stubClient();
     const stored = await new CloudinaryMediaStorage(client, 'abyss').put({
       key: KEY,
       kind: 'image',
       mimeType: 'image/png',
+      fileName: 'photo_abcd1234.png',
       body: body(),
     });
-    expect(calls).toEqual([['upload', `abyss/${KEY}`, 'image']]);
+    expect(calls).toEqual([
+      ['upload', KEY, 'image', { displayName: 'photo_abcd1234.png', assetFolder: 'abyss' }],
+    ]);
     expect(stored).toEqual({
-      url: `https://cdn.test/abyss/${KEY}`,
-      thumbnailUrl: `https://cdn.test/t/abyss/${KEY}`,
+      url: `https://cdn.test/${KEY}`,
+      thumbnailUrl: `https://cdn.test/t/${KEY}`,
     });
   });
 
-  it('stores pdf as raw with the extension and video as video, no thumbnail', async () => {
+  it('stores pdf as raw with the extension and video as video, no thumbnail, no folder', async () => {
     const { client, calls } = stubClient();
     const storage = new CloudinaryMediaStorage(client, undefined);
     const pdf = await storage.put({
       key: KEY,
       kind: 'pdf',
       mimeType: 'application/pdf',
+      fileName: 'doc_abcd1234.pdf',
       body: body(),
     });
     await storage.put({
       key: KEY,
       kind: 'video',
       mimeType: 'video/mp4',
+      fileName: 'clip_abcd1234.mp4',
       body: body(),
     });
     expect(pdf.thumbnailUrl).toBeNull();
     expect(calls).toEqual([
-      ['upload', `${KEY}.pdf`, 'raw'],
-      ['upload', KEY, 'video'],
+      ['upload', `${KEY}.pdf`, 'raw', { displayName: 'doc_abcd1234.pdf', assetFolder: undefined }],
+      ['upload', KEY, 'video', { displayName: 'clip_abcd1234.mp4', assetFolder: undefined }],
     ]);
   });
 
-  it('deletes with the same public id', async () => {
+  it('stores audio as Cloudinary video resource type with no thumbnail', async () => {
     const { client, calls } = stubClient();
-    await new CloudinaryMediaStorage(client, 'abyss').delete(KEY, 'pdf');
-    expect(calls).toEqual([['destroy', `abyss/${KEY}.pdf`, 'raw']]);
+    const storage = new CloudinaryMediaStorage(client, undefined);
+    const audio = await storage.put({
+      key: KEY,
+      kind: 'audio',
+      mimeType: 'audio/mpeg',
+      fileName: 'song_abcd1234.mp3',
+      body: body(),
+    });
+    expect(audio.thumbnailUrl).toBeNull();
+    expect(calls).toEqual([
+      ['upload', KEY, 'video', { displayName: 'song_abcd1234.mp3', assetFolder: undefined }],
+    ]);
+  });
+
+  it('deletes an image and a pdf with the key-only public id', async () => {
+    const { client, calls } = stubClient();
+    const storage = new CloudinaryMediaStorage(client, 'abyss');
+    await storage.delete(KEY, 'image');
+    await storage.delete(KEY, 'pdf');
+    expect(calls).toEqual([
+      ['destroy', KEY, 'image'],
+      ['destroy', `${KEY}.pdf`, 'raw'],
+    ]);
   });
 });
 
 describe('cloudinaryUploadOptions', () => {
-  it('pins the id and forbids overwrite and name guessing', () => {
-    expect(cloudinaryUploadOptions('folder/abc', 'raw')).toEqual({
-      public_id: 'folder/abc',
-      resource_type: 'raw',
-      type: 'upload',
-      overwrite: false,
-      use_filename: false,
-      unique_filename: false,
+  const base = {
+    public_id: 'abc',
+    display_name: 'photo_abcd1234.png',
+    resource_type: 'image',
+    type: 'upload',
+    overwrite: false,
+    use_filename: false,
+    unique_filename: false,
+  };
+
+  it('pins the id, names the asset, sets the asset folder and forbids overwrite', () => {
+    expect(
+      cloudinaryUploadOptions('abc', 'image', {
+        displayName: 'photo_abcd1234.png',
+        assetFolder: 'abyss',
+      }),
+    ).toEqual({ ...base, asset_folder: 'abyss' });
+  });
+
+  it('sends no asset_folder and never a folder key when no folder is set', () => {
+    const options = cloudinaryUploadOptions('abc', 'image', {
+      displayName: 'photo_abcd1234.png',
+      assetFolder: undefined,
     });
+    expect(options).toEqual(base);
+    expect(options).not.toHaveProperty('asset_folder');
+    expect(options).not.toHaveProperty('folder');
   });
 });
 
@@ -159,6 +205,7 @@ describe('LocalMediaStorage', () => {
       key: KEY,
       kind: 'image',
       mimeType: 'image/png',
+      fileName: 'file_abcd1234.bin',
       body: body('png-bytes'),
     });
     expect(stored).toEqual({
@@ -174,9 +221,27 @@ describe('LocalMediaStorage', () => {
       key: KEY,
       kind: 'pdf',
       mimeType: 'application/pdf',
+      fileName: 'file_abcd1234.bin',
       body: body(),
     });
     expect(pdf).toEqual({ url: `${PUBLIC_URL}/${KEY}.pdf`, thumbnailUrl: null });
+  });
+
+  it('round-trips each audio extension as its type, .m4a as audio/mp4', async () => {
+    const cases = [
+      ['audio/mpeg', 'mp3'],
+      ['audio/mp4', 'm4a'],
+      ['audio/x-m4a', 'm4a'],
+      ['audio/wav', 'wav'],
+      ['audio/ogg', 'ogg'],
+    ] as const;
+    for (const [mimeType, extension] of cases) {
+      await storage.put({ key: KEY, kind: 'audio', mimeType, fileName: 'a.bin', body: body('au') });
+      const file = await storage.openPublicFile(`${KEY}.${extension}`);
+      expect(file?.mimeType).toBe(mimeType === 'audio/x-m4a' ? 'audio/mp4' : mimeType);
+      expect(await readAll(file)).toBe('au');
+      await storage.delete(KEY, 'audio');
+    }
   });
 
   it('leaves no file when the write fails', async () => {
@@ -186,7 +251,13 @@ describe('LocalMediaStorage', () => {
       },
     });
     await expect(
-      storage.put({ key: KEY, kind: 'image', mimeType: 'image/png', body: failing }),
+      storage.put({
+        key: KEY,
+        kind: 'image',
+        mimeType: 'image/png',
+        fileName: 'file_abcd1234.bin',
+        body: failing,
+      }),
     ).rejects.toThrow('broken upload');
     expect(await readdir(directory)).toEqual([]);
   });
@@ -195,22 +266,40 @@ describe('LocalMediaStorage', () => {
     ['a key that is not a uuidv7', '../x', 'image/png'],
     ['a type outside the allowlist', KEY, 'image/svg+xml'],
   ])('refuses %s', async (_label, key, mimeType) => {
-    await expect(storage.put({ key, kind: 'image', mimeType, body: body() })).rejects.toThrow(
-      /unusable/,
-    );
+    await expect(
+      storage.put({ key, kind: 'image', mimeType, fileName: 'file_abcd1234.bin', body: body() }),
+    ).rejects.toThrow(/unusable/);
     expect(await readdir(directory)).toEqual([]);
   });
 
   it('reads a stored file back with its type and size', async () => {
-    await storage.put({ key: KEY, kind: 'image', mimeType: 'image/webp', body: body('webp') });
+    await storage.put({
+      key: KEY,
+      kind: 'image',
+      mimeType: 'image/webp',
+      fileName: 'file_abcd1234.bin',
+      body: body('webp'),
+    });
     const file = await storage.openPublicFile(`${KEY}.webp`);
     expect(file).toMatchObject({ mimeType: 'image/webp', size: 4 });
     expect(await readAll(file)).toBe('webp');
   });
 
   it('deletes the file of each extension of the kind, and a missing one is fine', async () => {
-    await storage.put({ key: KEY, kind: 'image', mimeType: 'image/png', body: body() });
-    await storage.put({ key: KEY_2, kind: 'pdf', mimeType: 'application/pdf', body: body() });
+    await storage.put({
+      key: KEY,
+      kind: 'image',
+      mimeType: 'image/png',
+      fileName: 'file_abcd1234.bin',
+      body: body(),
+    });
+    await storage.put({
+      key: KEY_2,
+      kind: 'pdf',
+      mimeType: 'application/pdf',
+      fileName: 'file_abcd1234.bin',
+      body: body(),
+    });
     await storage.delete(KEY, 'image');
     await storage.delete(KEY, 'image');
     expect(await readdir(directory)).toEqual([`${KEY_2}.pdf`]);

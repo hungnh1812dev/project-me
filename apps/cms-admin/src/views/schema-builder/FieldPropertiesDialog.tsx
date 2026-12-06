@@ -13,6 +13,7 @@ import { useScreenText } from '@configs/locales';
 import { FieldValueInput } from '@features/content';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 
+import { AllowedKindsCheckboxes } from './AllowedKindsCheckboxes';
 import {
   paletteItemLabel,
   paletteItems,
@@ -359,6 +360,15 @@ export function FieldPropertiesDialog({
             )}
           </Field>
         )}
+        {field.type === 'media' ? (
+          <AllowedKindsCheckboxes
+            allowedKinds={field.allowedKinds}
+            errors={errors
+              .filter((error) => error.fieldId === field.id && error.key === 'allowedKinds')
+              .map((error) => error.message)}
+            onChange={(kinds) => onSetKey(field.id, 'allowedKinds', kinds)}
+          />
+        ) : null}
         {field.type === 'enumeration' ? (
           <EnumOptionsEditor
             options={field.options ?? []}

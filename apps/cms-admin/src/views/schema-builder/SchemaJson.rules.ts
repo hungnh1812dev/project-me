@@ -39,6 +39,7 @@ const FIELD_KEY_ORDER = [
   'required',
   'sensitive',
   'width',
+  'allowedKinds',
   'fields',
 ] as const;
 
@@ -60,6 +61,7 @@ const FIELD_OPTIONAL_KEYS: readonly OptionalFieldKey[] = [
   'required',
   'sensitive',
   'width',
+  'allowedKinds',
 ];
 
 /** Values an absent key stands for; an optional key equal to its default is written only when held. */
@@ -84,7 +86,7 @@ const FIELD_STRING_KEYS = [
   'width',
 ];
 const FIELD_BOOLEAN_KEYS = ['repeatable', 'required', 'sensitive', 'unsigned'];
-const FIELD_STRING_LIST_KEYS = ['options'];
+const FIELD_STRING_LIST_KEYS = ['options', 'allowedKinds'];
 /** Keys that take any JSON value; a wrong one is the validator's to report. */
 const FIELD_ANY_VALUE_KEYS = ['default'];
 const TYPE_STRING_KEYS = ['slug', 'displayName', 'kind'];

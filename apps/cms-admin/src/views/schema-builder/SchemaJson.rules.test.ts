@@ -432,4 +432,21 @@ describe('item title and subtitle keys', () => {
     expect(tree.fields[0]!.titleField).toBeUndefined();
     expect(tree.fields[0]!.unknownKeys).toEqual({ titleField: 3 });
   });
+
+  it('round-trips allowedKinds after width, and writes none when the field has none', () => {
+    const field = { name: 'cover', type: 'media', allowedKinds: ['image', 'audio'], width: 'full' };
+    const tree = load(JSON.stringify({ slug: 's', fields: [field, { name: 'b', type: 'media' }] }));
+    const [first, second] = exportedOf(tree).fields;
+    expect(first).toEqual(field);
+    expect(Object.keys(first!)).toEqual(['name', 'type', 'width', 'allowedKinds']);
+    expect(second).not.toHaveProperty('allowedKinds');
+  });
+
+  it('keeps an imported empty allowedKinds as given', () => {
+    const tree = load(
+      JSON.stringify({ slug: 's', fields: [{ name: 'a', type: 'media', allowedKinds: [] }] }),
+    );
+    expect(tree.fields[0]!.allowedKinds).toEqual([]);
+    expect(exportedOf(tree).fields[0]!.allowedKinds).toEqual([]);
+  });
 });

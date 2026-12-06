@@ -115,7 +115,7 @@ const bodyOf = (request: Request) =>
 
 test.describe.serial(
   'owner: dynamic document form (page-cv-a)',
-  { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
+  { tag: ['@cms-admin', '@cms-api', '@content-editing', '@smoke'] },
   () => {
     let context: BrowserContext;
     let page: Page;

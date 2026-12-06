@@ -23,6 +23,8 @@ import { Throttle } from '../../../common/guards/Throttle.guard';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import { requireOwnerActor } from '../../access';
 import {
+  CHANGE_TARGET_PATTERN,
+  DESTRUCTIVE_SAVE_ACTIONS,
   SLUG_MAX_LENGTH,
   SLUG_PATTERN,
   type SchemaFileEntry,
@@ -82,12 +84,30 @@ export const CONTENT_TYPES_RATE_LIMIT_POLICIES = {
   ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
 
+/** Two identifiers of at most 63 characters (PostgreSQL) and the dot; a save plans far fewer changes than the cap. */
+const DESTRUCTIVE_TARGET_MAX_LENGTH = 127;
+const DESTRUCTIVE_TARGETS_MAX = 500;
+
 const schemaFileSlugSchema = z.string().max(SLUG_MAX_LENGTH).regex(SLUG_PATTERN);
 
 /** `POST /content-types/validate`. Strict: unknown keys are rejected. */
 const validateDefinitionSchema = z.strictObject({
   definition: z.record(z.string(), z.unknown()),
   mode: z.enum([DEFINITION_VALIDATION_MODES.CREATE, DEFINITION_VALIDATION_MODES.UPDATE]),
+});
+
+/** `POST /content-types/schema-save` (SB-18, SB-22): the definition body plus the owner's optional confirmation. */
+const saveSchemaBodySchema = validateDefinitionSchema.extend({
+  destructive: z
+    .strictObject({
+      action: z.enum([DESTRUCTIVE_SAVE_ACTIONS.APPLY, DESTRUCTIVE_SAVE_ACTIONS.SCHEMA_ONLY]),
+      targets: z
+        .array(z.string().max(DESTRUCTIVE_TARGET_MAX_LENGTH).regex(CHANGE_TARGET_PATTERN))
+        .min(1)
+        .max(DESTRUCTIVE_TARGETS_MAX)
+        .refine((targets) => new Set(targets).size === targets.length),
+    })
+    .optional(),
 });
 
 /**
@@ -167,6 +187,6 @@ export class ContentTypesController {
   saveSchema(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<SchemaSaveResult> {
     const owner = requireOwnerActor(req.user.actor);
     this.schemaSave.requireEnabled();
-    return this.schemaSave.save(owner, parseRequest(validateDefinitionSchema, body));
+    return this.schemaSave.save(owner, parseRequest(saveSchemaBodySchema, body));
   }
 }

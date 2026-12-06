@@ -58,7 +58,7 @@ const slugInput = (page: Page) => page.getByLabel(copy.typeKeys.slug);
 
 test.describe(
   'schema builder (owner only)',
-  { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
+  { tag: ['@cms-admin', '@cms-api', '@schema-builder', '@smoke'] },
   () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize(DESKTOP);
@@ -389,7 +389,7 @@ const dragWithPointer = async (page: Page, from: Locator, to: Locator, where = 0
 
 test.describe(
   'schema builder canvas (owner only)',
-  { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
+  { tag: ['@cms-admin', '@cms-api', '@schema-builder', '@smoke'] },
   () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize(DESKTOP);
@@ -827,7 +827,7 @@ const EVERY_KIND_ROWS: [string, string][] = [
 
 test.describe(
   'schema builder number, datetime picker and enum fields (owner only)',
-  { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
+  { tag: ['@cms-admin', '@cms-api', '@schema-builder', '@smoke'] },
   () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: DESKTOP.width, height: TALL_HEIGHT });
@@ -1205,7 +1205,7 @@ const definitionText = (fields: unknown[]) =>
 
 test.describe(
   'schema builder end to end and limits (owner only)',
-  { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
+  { tag: ['@cms-admin', '@cms-api', '@schema-builder', '@smoke'] },
   () => {
     test.beforeEach(async ({ page }) => {
       await page.setViewportSize({ width: DESKTOP.width, height: TALL_HEIGHT });
@@ -1375,7 +1375,7 @@ const ITEM_TITLE_TYPE = {
 
 test.describe(
   'schema builder item title and subtitle selects (owner only)',
-  { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
+  { tag: ['@cms-admin', '@cms-api', '@schema-builder', '@smoke'] },
   () => {
     test('selects offer only text-like children, follow the title, and repeatable off drops both keys from the export', async ({
       page,

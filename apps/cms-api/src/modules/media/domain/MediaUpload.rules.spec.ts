@@ -6,6 +6,7 @@ import {
   isSameMediaFamily,
   MEDIA_MIME_FILTERS,
   mimeTypesOfFilter,
+  mimeTypesOfKinds,
   normalizeAlt,
   sanitizeFileName,
   sha256Hex,
@@ -47,9 +48,17 @@ describe('allowedMediaTypeOf', () => {
   it('knows the allowlisted types and their kind', () => {
     expect(allowedMediaTypeOf('image/png')).toMatchObject({ kind: 'image' });
     expect(allowedMediaTypeOf('video/mp4')).toMatchObject({ kind: 'video' });
+    expect(allowedMediaTypeOf('audio/mpeg')).toMatchObject({ kind: 'audio' });
   });
 
-  it.each(['image/svg+xml', 'text/html', '__proto__', 'constructor'])('refuses %s', (mime) => {
+  it.each([
+    'image/svg+xml',
+    'text/html',
+    'audio/ogg; codecs=opus',
+    'audio/aac',
+    '__proto__',
+    'constructor',
+  ])('refuses %s', (mime) => {
     expect(allowedMediaTypeOf(mime)).toBeUndefined();
   });
 });
@@ -65,7 +74,18 @@ describe('sha256Hex', () => {
 describe('media list filters', () => {
   it('maps an exact type and each family to allowlisted types', () => {
     expect(mimeTypesOfFilter('application/pdf')).toEqual(['application/pdf']);
+    expect(mimeTypesOfFilter('audio/mpeg')).toEqual(['audio/mpeg']);
+    expect(mimeTypesOfFilter('image/jpeg')).toEqual(['image/jpeg']);
+    expect(mimeTypesOfFilter('audio/mp4')).toEqual(['audio/mp4', 'audio/x-m4a']);
+    expect(mimeTypesOfFilter('audio/x-m4a')).toEqual(['audio/mp4', 'audio/x-m4a']);
     expect(mimeTypesOfFilter('video/*')).toEqual(['video/mp4']);
+    expect(mimeTypesOfFilter('audio/*')).toEqual([
+      'audio/mpeg',
+      'audio/mp4',
+      'audio/x-m4a',
+      'audio/wav',
+      'audio/ogg',
+    ]);
     expect(mimeTypesOfFilter('image/*')).toEqual([
       'image/jpeg',
       'image/png',
@@ -92,6 +112,11 @@ describe('isSameMediaFamily', () => {
     expect(isSameMediaFamily('application/pdf', 'application/pdf')).toBe(true);
     expect(isSameMediaFamily('image/png', 'application/pdf')).toBe(false);
     expect(isSameMediaFamily('video/mp4', 'image/png')).toBe(false);
+    expect(isSameMediaFamily('audio/mpeg', 'audio/wav')).toBe(true);
+    expect(isSameMediaFamily('audio/mp4', 'audio/x-m4a')).toBe(true);
+    expect(isSameMediaFamily('audio/mpeg', 'image/png')).toBe(false);
+    expect(isSameMediaFamily('image/png', 'audio/mpeg')).toBe(false);
+    expect(isSameMediaFamily('audio/mpeg', 'video/mp4')).toBe(false);
     expect(isSameMediaFamily('image/svg+xml', 'image/svg+xml')).toBe(false);
   });
 });
@@ -123,5 +148,22 @@ describe('storedFileNameOf', () => {
 
   it('uses the fallback name when the original is unusable', () => {
     expect(storedFileNameOf('', sha, 'image/png')).toBe(`${FALLBACK_FILE_NAME}_a1b2c3d4.png`);
+  });
+});
+
+describe('mimeTypesOfKinds', () => {
+  it('maps each kind to its allowlisted types, audio included', () => {
+    expect(mimeTypesOfKinds(['pdf'])).toEqual(['application/pdf']);
+    expect(mimeTypesOfKinds(['video'])).toEqual(['video/mp4']);
+    expect(mimeTypesOfKinds(['audio'])).toEqual([
+      'audio/mpeg',
+      'audio/mp4',
+      'audio/x-m4a',
+      'audio/wav',
+      'audio/ogg',
+    ]);
+    expect(mimeTypesOfKinds(['image', 'pdf'])).toContain('image/avif');
+    expect(mimeTypesOfKinds(['image', 'pdf'])).toContain('application/pdf');
+    expect(mimeTypesOfKinds([])).toEqual([]);
   });
 });
