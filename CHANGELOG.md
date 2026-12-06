@@ -10,6 +10,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - root: the dependency audit runs only on release tag runs and in `release-tag`; a release tag run publishes no image while the repo checks fail.
 
+### Bug fixes
+
+- root: cross-spawn refreshed to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+
 ## 0.9.0 (2026-12-05)
 
 | App / package | Version |
