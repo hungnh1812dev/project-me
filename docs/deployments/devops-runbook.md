@@ -2,17 +2,18 @@
 
 The entry point for deploying Abyss: who owns what, what still blocks the first production deploy, the order of the first install, the routine procedures, and what is not proven yet. Each step links to the topic page that holds the details; this page does not repeat them.
 
-| Topic                                           | Page                           |
-| ----------------------------------------------- | ------------------------------ |
-| CI workflows, images, the deploy repo contract  | [ci-cd.md](ci-cd.md)           |
-| Workloads, probes, init container, replicas     | [kubernetes.md](kubernetes.md) |
-| Hosts, routes, upload timeouts, client IP, CORS | [traefik.md](traefik.md)       |
-| ConfigMaps, env contract, build args            | [configmaps.md](configmaps.md) |
-| Secrets, encryption, rotation                   | [secrets.md](secrets.md)       |
-| PostgreSQL, roles, TLS                          | [database.md](database.md)     |
-| Off-site bucket, nightly job, restore drill     | [backups.md](backups.md)       |
-| Versions, deploy order, checks, rollback        | [release.md](release.md)       |
-| Web service (FE): build, env, routing, checks   | [web.md](web.md)               |
+| Topic                                           | Page                                 |
+| ----------------------------------------------- | ------------------------------------ |
+| CI workflows, images, the deploy repo contract  | [ci-cd.md](ci-cd.md)                 |
+| Workloads, probes, init container, replicas     | [kubernetes.md](kubernetes.md)       |
+| Hosts, routes, upload timeouts, client IP, CORS | [traefik.md](traefik.md)             |
+| ConfigMaps, env contract, build args            | [configmaps.md](configmaps.md)       |
+| Secrets, encryption, rotation                   | [secrets.md](secrets.md)             |
+| PostgreSQL, roles, TLS                          | [database.md](database.md)           |
+| Off-site bucket, nightly job, restore drill     | [backups.md](backups.md)             |
+| Versions, deploy order, checks, rollback        | [release.md](release.md)             |
+| Web service (FE): build, env, routing, checks   | [web.md](web.md)                     |
+| Media storage: Cloudinary or S3 / R2 bucket     | [media-storage.md](media-storage.md) |
 
 Decisions behind them: D7, D14, D17 ([global decisions](../global/DECISIONS.md)), D19 ([cms-api](../apps/cms-api/SPEC.md)), D20 ([backups flow](../flows/backups/SPEC.md)), ADR 0012, 0013, 0014; the launch gate: [global flows](../global/FLOW.md) "Launch gate".
 
