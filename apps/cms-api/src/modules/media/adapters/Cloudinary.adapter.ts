@@ -4,7 +4,7 @@ import { v2 as cloudinary } from 'cloudinary';
 
 import type { CloudinaryConfig } from '../../../config/AppConfig.setup';
 import type { MediaStorage, PutObjectInput, StoredObject } from '../application/Media.port';
-import type { MediaKind } from '../domain/Media.constants';
+import { CLOUDINARY_DELIVERY_ORIGIN, type MediaKind } from '../domain/Media.constants';
 
 /** Longest side of the generated image thumbnail, in pixels. */
 const THUMBNAIL_MAX_SIZE_PX = 320;
@@ -107,9 +107,6 @@ export function createCloudinaryClient(config: CloudinaryConfig): CloudinaryClie
       }),
   };
 }
-
-/** Delivery origin of every Cloudinary URL. */
-const CLOUDINARY_DELIVERY_ORIGIN = 'https://res.cloudinary.com';
 
 /** Cloudinary storage (MEDIA_PROVIDER=cloudinary). */
 export class CloudinaryMediaStorage implements MediaStorage {

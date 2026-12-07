@@ -222,6 +222,8 @@ export interface MediaRepository {
   /** Soft-deleted rows older than `cutoff` with an id above `afterId`, in id order. */
   findPurgeBatch(cutoff: Date, afterId: number, limit: number): Promise<PurgeCandidate[]>;
   deleteRow(mediaId: number): Promise<void>;
+  /** True when a file of the provider without a tombstone (`deleted_at`) exists. */
+  hasLiveFiles(provider: StoredMediaProvider): Promise<boolean>;
 }
 
 /** DI token of the `MediaReferenceChecker` adapter. */
