@@ -137,7 +137,7 @@ export function FloatingButtons({ links }: FloatingButtonsProps) {
         aria-label={SITE_CONTROL_TEXT.backToTop}
         inert={!isScrolledPast}
         onClick={() => void backToTop()}
-        className={`${BACK_TO_TOP_CLASS} ${isScrolledPast ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        className={`${BACK_TO_TOP_CLASS} ${isScrolledPast ? 'opacity-100' : 'pointer-events-none absolute right-0 bottom-0 opacity-0'}`}
       >
         <SiteIcon name="arrowUp" className="size-5" />
       </Button>

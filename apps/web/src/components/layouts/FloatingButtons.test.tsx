@@ -125,6 +125,13 @@ describe('FloatingButtons', () => {
   });
 
   describe('back to top', () => {
+    it('leaves the flex column while hidden so the quick links sit 24px from the bottom, and returns once shown', async () => {
+      render(<FloatingButtons links={[]} />);
+      expect(backToTop()).toHaveClass('absolute');
+      await scrollTo(window.innerHeight + 1);
+      expect(backToTop()).not.toHaveClass('absolute');
+    });
+
     it('is inert (out of the tab order and the accessibility tree) until scrolled past one viewport', async () => {
       render(<FloatingButtons links={[]} />);
       expect(backToTop()).toHaveAttribute('inert');
