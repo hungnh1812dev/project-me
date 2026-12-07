@@ -20,6 +20,7 @@ import { getServerEnv } from '@/configs/Server.env';
 import { ConsentGate } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
+import { SITE_FONT_VARIABLES } from '@/libs/SiteFonts';
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteHeader = await loadSiteHeader();
@@ -52,7 +53,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     requestHeaders.get(TAG_MANAGER_ID_HEADER) === tagManagerId;
   const consentText = isTagPossible ? await loadModuleConsent() : null;
   return (
-    <html lang="en">
+    <html lang="en" className={SITE_FONT_VARIABLES}>
       <body>
         <CspNonce nonce={nonce} />
         {isTagPossible && consentText !== null ? (

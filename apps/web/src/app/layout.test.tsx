@@ -11,6 +11,10 @@ import RootLayout, { generateMetadata } from './layout';
 
 const requestHeaders = vi.hoisted(() => ({ current: new Headers() }));
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(requestHeaders.current) }));
+vi.mock('next/font/google', () => {
+  const face = (name: string) => () => ({ variable: `face-${name}` });
+  return { Archivo: face('display'), Space_Grotesk: face('body'), JetBrains_Mono: face('mono') };
+});
 vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
@@ -121,6 +125,11 @@ describe('RootLayout', () => {
     expect(screen.getByText('header')).toBeVisible();
     expect(screen.getByRole('main')).toHaveTextContent('page');
     expect(providersRendered).toHaveBeenCalled();
+  });
+
+  it('puts the three font variable classes on the html element', async () => {
+    render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+    expect(document.documentElement).toHaveClass('face-display', 'face-body', 'face-mono');
   });
 
   it('widens main only for a page marked wide, and never in print', async () => {
