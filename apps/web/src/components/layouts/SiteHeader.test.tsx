@@ -107,6 +107,15 @@ describe('SiteHeader', () => {
     expect(screen.getByText('menu')).toBeVisible();
   });
 
+  it('centres the nav between two equal side groups from md', async () => {
+    await renderHeader();
+    const nav = screen.getByRole('navigation');
+    const brandGroup = nav.previousElementSibling;
+    expect(nav).toHaveClass('hidden', 'md:flex');
+    expect(brandGroup).toHaveClass('flex-1');
+    expect(nav.nextElementSibling).toHaveClass('md:flex-1');
+  });
+
   it('holds only the last-resort brand when the header did not load', async () => {
     vi.mocked(loadSiteHeader).mockResolvedValue(null);
     await renderHeader();
