@@ -176,6 +176,30 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       await expect(cvHeading(page)).toBeVisible();
     });
 
+    test('the CV sheet keeps its light look in the dark site theme', async ({ page }) => {
+      const sheetLook = () =>
+        page.evaluate(() => {
+          const heading = document.querySelector('h1') as HTMLElement;
+          let sheet: HTMLElement | null = heading;
+          while (sheet && getComputedStyle(sheet).backgroundColor === 'rgba(0, 0, 0, 0)')
+            sheet = sheet.parentElement;
+          return {
+            heading: getComputedStyle(heading).color,
+            sheet: sheet ? getComputedStyle(sheet).backgroundColor : '',
+          };
+        });
+      await page.evaluate(() => window.localStorage.setItem('abyss_theme', 'light'));
+      await page.reload();
+      await expect(cvHeading(page)).toBeVisible();
+      const light = await sheetLook();
+
+      await page.evaluate(() => window.localStorage.setItem('abyss_theme', 'dark'));
+      await page.reload();
+      await expect(cvHeading(page)).toBeVisible();
+      expect(await page.locator('html').getAttribute('data-theme')).toBe('site-dark');
+      expect(await sheetLook()).toEqual(light);
+    });
+
     test('the sections follow the PS-9 order, with the title and the skill line format', async ({
       page,
     }) => {
