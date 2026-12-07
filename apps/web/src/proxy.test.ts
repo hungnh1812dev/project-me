@@ -82,6 +82,22 @@ describe('proxy', () => {
     expect(() => getMiddlewareMatchers(config.matcher, {})).not.toThrow();
   });
 
+  describe('CV page marker (Q-WDS9)', () => {
+    const marker = (path: string, headers: Record<string, string> = {}) =>
+      proxy(new NextRequest(`http://localhost${path}`, { headers })).headers.get(
+        'x-middleware-request-x-cv-page',
+      );
+
+    it.each(['/cv', '/cv/b/x'])('sets the marker on %s', (path) => {
+      expect(marker(path)).toBe('1');
+    });
+
+    it('leaves it off other paths and removes a visitor-sent one', () => {
+      expect(marker('/status', { 'x-cv-page': '1' })).toBeNull();
+      expect(marker('/cvx')).toBeNull();
+    });
+  });
+
   describe('tag manager (PS-14)', () => {
     it('leaves the CSP free of Google sources while the key is unset', () => {
       for (const path of ['/', '/cv/b/x']) expect(cspFor(path)).not.toContain('google');

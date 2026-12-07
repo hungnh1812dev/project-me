@@ -28,9 +28,9 @@ const FULL_TEXT: ModuleFooterText = {
   ],
 };
 
-async function renderFooter(text: ModuleFooterText | null = FULL_TEXT) {
+async function renderFooter(text: ModuleFooterText | null = FULL_TEXT, isCvPage = false) {
   vi.mocked(loadModuleFooter).mockResolvedValue(text);
-  return render(await SiteFooter());
+  return render(await SiteFooter({ isCvPage }));
 }
 
 beforeEach(() => {
@@ -57,6 +57,13 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('heading', { name: 'Get in touch' })).toBeVisible();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByText(`© ${new Date().getFullYear()} Sample`)).toBeVisible();
+  });
+
+  it('shows the links title as a plain label, not a heading, on a CV page (Q-WDS9)', async () => {
+    await renderFooter(FULL_TEXT, true);
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByText('Get in touch').tagName).toBe('P');
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
   it('gives the brand link no id', async () => {

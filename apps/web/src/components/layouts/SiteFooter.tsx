@@ -12,8 +12,15 @@ const LINK_CLASS =
 
 const readCurrentYear = () => new Date().getFullYear();
 
+const LINKS_TITLE_CLASS = 'font-display text-foreground mb-2 text-sm font-semibold';
+
+export interface SiteFooterProps {
+  /** On a CV page the links title is a plain label, so the CV keeps its own heading outline (ATS reading order). */
+  isCvPage?: boolean;
+}
+
 /** Brand, description, shown links and copyright; each part the footer text lacks is left out. */
-export async function SiteFooter() {
+export async function SiteFooter({ isCvPage = false }: SiteFooterProps = {}) {
   const [footerText, siteHeader] = await Promise.all([loadModuleFooter(), loadSiteHeader()]);
   const appName = siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName;
   const iconSrc = chooseHeaderIconSrc(siteHeader);
@@ -34,9 +41,11 @@ export async function SiteFooter() {
           {links.length > 0 ? (
             <div className="md:col-span-4">
               {linksTitle ? (
-                <h2 className="font-display text-foreground mb-2 text-sm font-semibold">
-                  {linksTitle}
-                </h2>
+                isCvPage ? (
+                  <p className={LINKS_TITLE_CLASS}>{linksTitle}</p>
+                ) : (
+                  <h2 className={LINKS_TITLE_CLASS}>{linksTitle}</h2>
+                )
               ) : null}
               <ul>
                 {links.map((link) => (

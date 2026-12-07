@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isCvPagePath } from './configs/Api.endpoints';
 import {
   CSP_HEADER,
+  CV_PAGE_HEADER,
   NONCE_HEADER,
   TAG_MANAGER_CSP_SOURCES,
   TAG_MANAGER_ID_HEADER,
@@ -31,6 +32,8 @@ export function proxy(request: NextRequest): NextResponse {
   });
 
   const requestHeaders = new Headers(request.headers);
+  if (isCvPagePath(request.nextUrl.pathname)) requestHeaders.set(CV_PAGE_HEADER, '1');
+  else requestHeaders.delete(CV_PAGE_HEADER);
   requestHeaders.set(NONCE_HEADER, nonce);
   requestHeaders.set(CSP_HEADER, csp);
   if (tagManagerId === undefined) requestHeaders.delete(TAG_MANAGER_ID_HEADER);

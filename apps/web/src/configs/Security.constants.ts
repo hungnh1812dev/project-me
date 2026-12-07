@@ -27,6 +27,9 @@ export const RICHTEXT_TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] a
 /** Request header the proxy sets so the root layout knows the tag manager is on for this request. */
 export const TAG_MANAGER_ID_HEADER = 'x-tag-manager-id';
 
+/** Request header the proxy sets on `/cv` paths so the root layout can drop the footer heading from the CV reading order. */
+export const CV_PAGE_HEADER = 'x-cv-page';
+
 /** Request headers that mark a prefetch; the layout also skips the consent gate on them (the proxy runs on them too). */
 export const PREFETCH_HEADERS = { ROUTER: 'next-router-prefetch', PURPOSE: 'purpose' } as const;
 export const PREFETCH_PURPOSE_VALUE = 'prefetch';

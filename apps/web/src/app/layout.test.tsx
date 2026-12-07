@@ -30,7 +30,13 @@ vi.mock('../components/layouts/FloatingButtons', () => ({
 vi.mock('../features/site-footer/ModuleFooter.server', () => ({
   loadModuleFooter: vi.fn<typeof loadModuleFooter>(),
 }));
-vi.mock('../components/layouts/SiteFooter', () => ({ SiteFooter: () => <footer>footer</footer> }));
+const footerProps = vi.hoisted(() => ({ current: null as { isCvPage?: boolean } | null }));
+vi.mock('../components/layouts/SiteFooter', () => ({
+  SiteFooter: (props: { isCvPage?: boolean }) => {
+    footerProps.current = props;
+    return <footer>footer</footer>;
+  },
+}));
 const serverEnv = vi.hoisted(() => ({ id: undefined as string | undefined }));
 const providersRendered = vi.fn<() => void>();
 vi.mock('../components/layouts/AppProviders', () => ({
@@ -55,6 +61,18 @@ describe('RootLayout', () => {
     requestHeaders.current = new Headers();
     serverEnv.id = undefined;
     vi.mocked(loadModuleConsent).mockReset();
+  });
+
+  describe('CV page marker (Q-WDS9)', () => {
+    it.each([
+      ['set', true],
+      ['absent', false],
+    ])('passes isCvPage to the footer when the header is %s', async (_n, isSet) => {
+      footerProps.current = null;
+      requestHeaders.current = isSet ? new Headers({ 'x-cv-page': '1' }) : new Headers();
+      render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+      expect(footerProps.current).toEqual({ isCvPage: isSet });
+    });
   });
 
   describe('consent gate', () => {

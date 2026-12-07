@@ -13,6 +13,7 @@ import { SiteHeader } from '@/components/layouts/SiteHeader';
 import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import {
+  CV_PAGE_HEADER,
   NONCE_HEADER,
   PREFETCH_HEADERS,
   PREFETCH_PURPOSE_VALUE,
@@ -80,7 +81,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
               {children}
             </main>
-            <SiteFooter />
+            <SiteFooter isCvPage={requestHeaders.has(CV_PAGE_HEADER)} />
           </div>
           <FloatingButtons links={shownFooterLinks(await loadModuleFooter())} />
         </Providers>
