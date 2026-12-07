@@ -14,7 +14,7 @@ Flows: [`schema-builder`](../../flows/schema-builder/FLOW.md).
 
 ## Purpose
 
-Loads and validates every environment key once at boot and hands the typed `IAppConfig` to the app through `APP_CONFIG`. Boot fails closed on a missing or invalid key; production-only guards (for example the local media provider opt-in and the Turnstile secret rules, D25, and the refusal of `SCHEMA_SAVE_ENABLED=true`, SB-15) live here. `SCHEMA_SAVE_ENABLED` (default false) is the schema-save switch, read as `config.schemaSave.isEnabled`.
+Loads and validates every environment key once at boot and hands the typed `IAppConfig` to the app through `APP_CONFIG`. Boot fails closed on a missing or invalid key; production-only guards (for example the local media provider opt-in, the `MEDIA_PROVIDER=s3` keys (required keys, https: public URL in production, a real region without an endpoint) and the Turnstile secret rules, D25, and the refusal of `SCHEMA_SAVE_ENABLED=true`, SB-15) live here. `SCHEMA_SAVE_ENABLED` (default false) is the schema-save switch, read as `config.schemaSave.isEnabled`.
 
 ## Techniques
 
@@ -45,7 +45,7 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `AppConfig.setup.ts` | `loadAppConfig`, `loadDatabaseConfig`, `IAppConfig` and its parts (SMTP, Cloudinary, local media, backup storage); `ConfigValidationError` |
+| `AppConfig.setup.ts` | `loadAppConfig`, `loadDatabaseConfig`, `IAppConfig` and its parts (SMTP, Cloudinary, local media, S3 media, backup storage); `ConfigValidationError` |
 | `Config.constants.ts` | `APP_CONFIG` token, enums (node envs, mail/media providers, DB SSL modes), defaults, secret key lists, backup storage keys |
 | `Config.module.ts` | `ConfigModule`: provides `APP_CONFIG` to the app |
 | `ConfigSummary.rules.ts` | `summarizeConfig`: boot log of the config with secrets as set/unset only |

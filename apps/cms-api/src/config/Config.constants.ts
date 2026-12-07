@@ -3,7 +3,7 @@ export const APP_CONFIG = Symbol('APP_CONFIG');
 
 export const NODE_ENVS = ['development', 'staging', 'production'] as const;
 export const MAIL_PROVIDERS = ['console', 'smtp'] as const;
-export const MEDIA_PROVIDERS = ['fake', 'cloudinary', 'local'] as const;
+export const MEDIA_PROVIDERS = ['fake', 'cloudinary', 'local', 's3'] as const;
 /** DB_SSL_MODE values (libpq names). `verify-full` checks the CA and the host name. */
 export const DB_SSL_MODES = ['disable', 'require', 'verify-full'] as const;
 
@@ -43,6 +43,8 @@ export const CONFIG_DEFAULTS = {
   SCHEMA_SAVE_ENABLED: false,
   /** R2 accepts `auto`; other S3 providers need their own region. */
   BACKUP_STORAGE_REGION: 'auto',
+  /** R2's region; an AWS bucket needs its real region, so Env.rules.ts refuses it without an endpoint. */
+  MEDIA_S3_REGION: 'auto',
   /** Key prefix of the nightly dumps in the bucket (ADR 0013 section 2). */
   BACKUP_STORAGE_PREFIX: 'postgres/',
 } as const;
@@ -60,6 +62,9 @@ export const BACKUP_STORAGE_REQUIRED_KEYS = [
 
 /** Ends with a slash (so `postgres/` never matches `postgres-old/`) and does not start with one. */
 export const BACKUP_STORAGE_PREFIX_PATTERN = /^[^/].*\/$/;
+
+/** MEDIA_S3_PREFIX: one or more `[a-z0-9-]+` segments joined by `/`, no leading or trailing `/`. */
+export const MEDIA_S3_PREFIX_PATTERN = /^[a-z0-9-]+(\/[a-z0-9-]+)*$/;
 
 /** JWT `kid` values: short, header- and log-safe. */
 export const JWT_KID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;

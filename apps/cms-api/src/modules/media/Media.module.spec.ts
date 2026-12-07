@@ -7,6 +7,7 @@ import { loadAppConfig } from '../../config/AppConfig.setup';
 import { MEDIA_PROVIDERS } from '../../config/Config.constants';
 import { FakeMediaStorage } from './adapters/Fake.adapter';
 import { LocalMediaStorage } from './adapters/Local.adapter';
+import { S3MediaStorage } from './adapters/S3.adapter';
 import { createMediaStorage, MEDIA_STORAGE_FACTORIES } from './Media.module';
 
 describe('createMediaStorage', () => {
@@ -25,10 +26,34 @@ describe('createMediaStorage', () => {
 
   it('throws for a provider with no factory, including inherited names', () => {
     const config = loadAppConfig(devEnv());
-    for (const provider of ['s3', 'constructor']) {
+    for (const provider of ['constructor', 'toString']) {
       const unknown = { ...config, media: { ...config.media, provider } };
       expect(() => createMediaStorage(unknown as never)).toThrow(/No media storage/);
     }
+  });
+
+  describe('s3 provider', () => {
+    const s3Env = () =>
+      devEnv({
+        MEDIA_PROVIDER: 's3',
+        MEDIA_S3_BUCKET: 'media-bucket',
+        MEDIA_S3_ACCESS_KEY_ID: 'access-key-id',
+        MEDIA_S3_SECRET_ACCESS_KEY: 'secret-access-key',
+        MEDIA_S3_PUBLIC_URL: 'https://media.example.com',
+        MEDIA_S3_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+      });
+
+    it('uses the S3 storage for MEDIA_PROVIDER=s3', () => {
+      const storage = createMediaStorage(loadAppConfig(s3Env()));
+      expect(storage).toBeInstanceOf(S3MediaStorage);
+      expect(storage.deliveryOrigin).toBe('https://media.example.com');
+    });
+
+    it('throws when the s3 settings are missing from the config', () => {
+      const config = loadAppConfig(s3Env());
+      const missing = { ...config, media: { ...config.media, s3: undefined } };
+      expect(() => createMediaStorage(missing)).toThrow('S3 media storage is not configured');
+    });
   });
 
   describe('local provider', () => {

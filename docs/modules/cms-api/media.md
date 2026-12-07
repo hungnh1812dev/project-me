@@ -30,7 +30,7 @@ REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeata
 
 ## Where to change what
 
-A new storage provider: one adapter implementing `MediaStorage` plus an entry in `MEDIA_STORAGE_FACTORIES` and the config enum. A new allowed type or limit: `domain/MediaUpload.rules.ts` (shared with cms-admin via the constants contract). High-risk path: any change gets a security review before commit.
+A new storage provider: one adapter implementing `MediaStorage` plus an entry in `MEDIA_STORAGE_FACTORIES`, the config enum (`MEDIA_PROVIDERS`) and the `StoredMediaProvider` type; a provider stored on rows also needs the additive Prisma enum migration (`ALTER TYPE "media_provider" ADD VALUE`), as `s3` did. A new allowed type or limit: `domain/MediaUpload.rules.ts` (shared with cms-admin via the constants contract). High-risk path: any change gets a security review before commit.
 
 ## Files
 
@@ -50,14 +50,14 @@ Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
-| `Media.module.ts` | `MediaModule`, `createMediaStorage`, `MEDIA_STORAGE_FACTORIES`: wiring and storage choice per provider (fake refused in production) |
+| `Media.module.ts` | `MediaModule`, `createMediaStorage`, `MEDIA_STORAGE_FACTORIES`: wiring and storage choice per provider (fake refused in production; `s3` built from `config.media.s3`) |
 | `index.ts` | Public exports: `MediaModule`, `DocumentMediaService`, `ALLOWED_MEDIA_TYPES`, `MEDIA_MAX_BYTES` |
 | `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`, `cloudinaryUploadOptions`: Cloudinary storage; key-only public id, stored file name as display name, `asset_folder` when configured |
 | `adapters/Fake.adapter.ts` | `FakeMediaStorage`: in-memory storage for tests |
 | `adapters/Local.adapter.ts` | `LocalMediaStorage`: local-disk storage (smoke/dev), uuidv7 names, no symlink following |
 | `adapters/MediaReference.adapter.ts` | `MediaReferenceAdapter`: finds documents that reference a file (in-use check) |
 | `adapters/PrismaMedia.repository.ts` | `PrismaMediaRepository`: media rows, list with filters, row locks, tombstones |
-| `adapters/S3.adapter.ts` | `S3MediaStorage`, `createS3MediaClient`, `s3ObjectKeyOf`, `contentDispositionOf`: S3 API storage (AWS S3, R2); one `PutObject` with known length, public URL, path-style when an endpoint is set; not wired until S3P-2 |
+| `adapters/S3.adapter.ts` | `S3MediaStorage`, `createS3MediaClient`, `s3ObjectKeyOf`, `contentDispositionOf`: S3 API storage (AWS S3, R2); one `PutObject` with known length, public URL, path-style when an endpoint is set; wired by `Media.module.ts` for `MEDIA_PROVIDER=s3` |
 | `adapters/SharpImageReencoder.adapter.ts` | `reencodeImage`: re-encodes uploaded images with sharp |
 | `adapters/UploadProcessing.adapter.ts` | `UploadProcessingAdapter`: streams a multipart upload to a temp file with limits and type sniffing; `prepare()` re-encodes images and names the stored file |
 | `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named) |

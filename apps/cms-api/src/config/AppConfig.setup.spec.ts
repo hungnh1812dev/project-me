@@ -599,7 +599,12 @@ describe('loadAppConfig', () => {
 describe('media provider (T27)', () => {
   it('defaults to the fake provider outside production', () => {
     const config = loadAppConfig(devEnv());
-    expect(config.media).toEqual({ provider: 'fake', cloudinary: undefined, local: undefined });
+    expect(config.media).toEqual({
+      provider: 'fake',
+      cloudinary: undefined,
+      local: undefined,
+      s3: undefined,
+    });
   });
 
   it('reads the Cloudinary settings', () => {
@@ -640,6 +645,101 @@ describe('media provider (T27)', () => {
     }
   });
 
+  describe('s3 provider', () => {
+    const s3Env = {
+      MEDIA_PROVIDER: 's3',
+      MEDIA_S3_BUCKET: 'media-bucket',
+      MEDIA_S3_ACCESS_KEY_ID: 'access-key-id',
+      MEDIA_S3_SECRET_ACCESS_KEY: 'secret-access-key',
+      MEDIA_S3_PUBLIC_URL: 'https://media.example.com',
+      MEDIA_S3_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+    };
+
+    it('reads the settings, with the region defaulting to auto', () => {
+      expect(loadAppConfig(devEnv({ ...s3Env, MEDIA_S3_PREFIX: 'media/prod' })).media.s3).toEqual({
+        bucket: 'media-bucket',
+        region: 'auto',
+        endpoint: 'https://account.r2.cloudflarestorage.com',
+        accessKeyId: 'access-key-id',
+        secretAccessKey: 'secret-access-key',
+        publicUrl: 'https://media.example.com',
+        prefix: 'media/prod',
+      });
+    });
+
+    it('accepts AWS S3: no endpoint and a real region', () => {
+      const config = loadAppConfig(
+        devEnv({ ...s3Env, MEDIA_S3_ENDPOINT: undefined, MEDIA_S3_REGION: 'eu-west-1' }),
+      );
+      expect(config.media.s3).toMatchObject({ endpoint: undefined, region: 'eu-west-1' });
+    });
+
+    it('ignores the S3 keys for other providers', () => {
+      expect(loadAppConfig(devEnv({ ...s3Env, MEDIA_PROVIDER: 'fake' })).media.s3).toBeUndefined();
+    });
+
+    it.each([
+      'MEDIA_S3_BUCKET',
+      'MEDIA_S3_ACCESS_KEY_ID',
+      'MEDIA_S3_SECRET_ACCESS_KEY',
+      'MEDIA_S3_PUBLIC_URL',
+    ])('requires %s', (key) => {
+      const error = configErrorOf(devEnv({ ...s3Env, [key]: undefined }));
+      expect(error.issues).toEqual([`${key}: ${key} is required when MEDIA_PROVIDER=s3`]);
+    });
+
+    it.each([
+      ['MEDIA_S3_PUBLIC_URL', 'https://media.example.com/'],
+      ['MEDIA_S3_PUBLIC_URL', 'https://media.example.com?x=1'],
+      ['MEDIA_S3_PUBLIC_URL', 'https://media.example.com#top'],
+      ['MEDIA_S3_PUBLIC_URL', 'https://user:secret@media.example.com'],
+      ['MEDIA_S3_PUBLIC_URL', '/relative'],
+      ['MEDIA_S3_PUBLIC_URL', 'ftp://media.example.com'],
+      ['MEDIA_S3_ENDPOINT', 'https://account.r2.cloudflarestorage.com/bucket'],
+      ['MEDIA_S3_ENDPOINT', 'https://account.r2.cloudflarestorage.com/'],
+      ['MEDIA_S3_ENDPOINT', 'account.r2.cloudflarestorage.com'],
+      ['MEDIA_S3_PREFIX', '/media'],
+      ['MEDIA_S3_PREFIX', 'media/'],
+      ['MEDIA_S3_PREFIX', 'Media'],
+      ['MEDIA_S3_PREFIX', 'media//prod'],
+      ['MEDIA_S3_PREFIX', 'media/../x'],
+    ])('rejects %s=%s', (key, value) => {
+      const error = configErrorOf(devEnv({ ...s3Env, [key]: value }));
+      expect(error.issues[0]).toMatch(new RegExp(`^${key}:`));
+    });
+
+    it.each([undefined, 'auto'])('refuses region %j without an endpoint', (region) => {
+      const error = configErrorOf(
+        devEnv({ ...s3Env, MEDIA_S3_ENDPOINT: undefined, MEDIA_S3_REGION: region }),
+      );
+      expect(error.issues).toEqual([
+        'MEDIA_S3_REGION: MEDIA_S3_REGION must be the bucket region (not auto) when MEDIA_S3_ENDPOINT is unset',
+      ]);
+    });
+
+    it('allows an http: public URL outside production only', () => {
+      const httpEnv = { ...s3Env, MEDIA_S3_PUBLIC_URL: 'http://localhost:9000/media' };
+      expect(loadAppConfig(devEnv(httpEnv)).media.s3?.publicUrl).toBe(
+        'http://localhost:9000/media',
+      );
+      expect(configErrorOf(productionEnv(httpEnv)).issues).toContain(
+        'MEDIA_S3_PUBLIC_URL: MEDIA_S3_PUBLIC_URL must be an https: URL in production',
+      );
+    });
+
+    it('allows an http: endpoint outside production only', () => {
+      const httpEnv = { ...s3Env, MEDIA_S3_ENDPOINT: 'http://localhost:9000' };
+      expect(loadAppConfig(devEnv(httpEnv)).media.s3?.endpoint).toBe('http://localhost:9000');
+      expect(configErrorOf(productionEnv(httpEnv)).issues).toContain(
+        'MEDIA_S3_ENDPOINT: MEDIA_S3_ENDPOINT must be an https: origin in production',
+      );
+    });
+
+    it('accepts the https: settings in production', () => {
+      expect(loadAppConfig(productionEnv(s3Env)).media.provider).toBe('s3');
+    });
+  });
+
   describe('local provider (ADR 0021)', () => {
     const localEnv = {
       MEDIA_PROVIDER: 'local',
@@ -653,6 +753,7 @@ describe('media provider (T27)', () => {
       expect(loadAppConfig(devEnv(localEnv)).media).toEqual({
         provider: 'local',
         cloudinary: undefined,
+        s3: undefined,
         local: {
           directory: '/var/media',
           publicUrl: 'http://localhost:8080/api/v1/media-files',
@@ -719,7 +820,7 @@ describe('media provider (T27)', () => {
   });
 
   it('rejects an unknown provider', () => {
-    expect(configErrorOf(devEnv({ MEDIA_PROVIDER: 's3' })).issues[0]).toMatch(/^MEDIA_PROVIDER:/);
+    expect(configErrorOf(devEnv({ MEDIA_PROVIDER: 'gcs' })).issues[0]).toMatch(/^MEDIA_PROVIDER:/);
   });
 
   it('redacts the API key and secret in the summary', () => {

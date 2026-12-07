@@ -63,6 +63,8 @@ export interface IAppConfig {
     readonly cloudinary: CloudinaryConfig | undefined;
     /** Set only when MEDIA_PROVIDER=local. */
     readonly local: LocalMediaConfig | undefined;
+    /** Set only when MEDIA_PROVIDER=s3. */
+    readonly s3: S3MediaConfig | undefined;
   };
   /** Set only when the backup bucket keys are set (ADR 0013); undefined = feature off. */
   readonly backups: BackupStorageConfig | undefined;
@@ -129,6 +131,19 @@ export interface LocalMediaConfig {
   readonly publicUrl: string;
   /** True only with ALLOW_LOCAL_MEDIA_PROVIDER=smoke; the storage factory checks it again in production. */
   readonly allowedInProduction: boolean;
+}
+
+export interface S3MediaConfig {
+  readonly bucket: string;
+  readonly region: string;
+  /** S3 API origin of a non-AWS store; undefined = AWS S3. */
+  readonly endpoint: string | undefined;
+  readonly accessKeyId: string;
+  readonly secretAccessKey: string;
+  /** Base URL the files are served from, without a trailing slash. */
+  readonly publicUrl: string;
+  /** Object key prefix without a leading or trailing slash. */
+  readonly prefix: string | undefined;
 }
 
 export interface BackupStorageConfig {
@@ -261,6 +276,7 @@ export function loadAppConfig(rawEnv: RawEnv): IAppConfig {
       provider: env.MEDIA_PROVIDER,
       cloudinary: cloudinaryConfigOf(env),
       local: localMediaConfigOf(env),
+      s3: s3MediaConfigOf(env),
     },
     backups: backupStorageConfigOf(env),
     schemaSave: {
@@ -324,6 +340,28 @@ function localMediaConfigOf(env: Env): LocalMediaConfig | undefined {
     directory: env.MEDIA_LOCAL_DIR,
     publicUrl: env.MEDIA_LOCAL_PUBLIC_URL,
     allowedInProduction: env.ALLOW_LOCAL_MEDIA_PROVIDER === LOCAL_MEDIA_PROVIDER_OPT_IN,
+  };
+}
+
+function s3MediaConfigOf(env: Env): S3MediaConfig | undefined {
+  // Env.rules.ts guarantees the four keys when the provider is s3.
+  if (
+    env.MEDIA_PROVIDER !== 's3' ||
+    env.MEDIA_S3_BUCKET === undefined ||
+    env.MEDIA_S3_ACCESS_KEY_ID === undefined ||
+    env.MEDIA_S3_SECRET_ACCESS_KEY === undefined ||
+    env.MEDIA_S3_PUBLIC_URL === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    bucket: env.MEDIA_S3_BUCKET,
+    region: env.MEDIA_S3_REGION,
+    endpoint: env.MEDIA_S3_ENDPOINT,
+    accessKeyId: env.MEDIA_S3_ACCESS_KEY_ID,
+    secretAccessKey: env.MEDIA_S3_SECRET_ACCESS_KEY,
+    publicUrl: env.MEDIA_S3_PUBLIC_URL,
+    prefix: env.MEDIA_S3_PREFIX,
   };
 }
 

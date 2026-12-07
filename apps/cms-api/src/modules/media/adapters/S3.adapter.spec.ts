@@ -33,8 +33,7 @@ function putInput(overrides: Partial<PutObjectInput> = {}): PutObjectInput {
 }
 
 function firstSentCommand<T>(send: jest.Mock): T {
-  const [calls] = send.mock.calls as [T][];
-  return calls[0];
+  return (send.mock.calls[0] as [T])[0];
 }
 
 function notFound(name: string, status: number) {
