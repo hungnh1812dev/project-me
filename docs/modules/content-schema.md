@@ -406,6 +406,17 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   files on a database at 0026 and checks the columns, the renamed table, the
   constraints and the cascade.
 
+### `0032_content.sql` (`module-consent`, consent banner text, PS-15)
+
+- Additive: the single type `module-consent` (`draftAndPublish`) with `text`
+  fields `message` (`full` width), `accept`, `reject`, `settings` (`1/2`). Only
+  the new table `content.module_consent` and its indexes; no data step, no
+  other table changes. Web reads it as `moduleConsent` (alias `consentText`).
+  The web API token reads it like any registered type (token scopes name
+  content types; no permission row is added).
+  `ContentMigrations.integration.spec.ts` applies it on a database at 0031 and
+  checks the other rows stay as they were.
+
 ## Migrations
 
 Content tables are never created at runtime. Changes go through two

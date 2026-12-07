@@ -355,6 +355,37 @@
         ]
       }
     },
+    "module-consent": {
+      "hash": "18b7b21eba991371172476e591024abcf40ce87ce10b109ab6887ba01bd68830",
+      "definition": {
+        "slug": "module-consent",
+        "displayName": "Consent Banner",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "message",
+            "type": "text",
+            "width": "full"
+          },
+          {
+            "name": "accept",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "reject",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "settings",
+            "type": "text",
+            "width": "1/2"
+          }
+        ]
+      }
+    },
     "module-not-found": {
       "hash": "3dbd67402aee1e207f75c140c640539ed75d6f28247279aa91dbc89ae98e3376",
       "definition": {
