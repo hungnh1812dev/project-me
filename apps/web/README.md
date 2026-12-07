@@ -86,7 +86,7 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
   browser), `WEB_REVALIDATE_SECONDS` (optional override of every call's cache lifetime),
   `WEB_STATUS_PAGE_ENABLED` and the BFF keys (`WEB_ORIGIN`,
   `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`,
-  `CLIENT_IP_HEADER`, `WEB_MEDIA_ORIGIN` (optional, one `https://host[:port]` media origin
+  `CLIENT_IP_HEADER`, `WEB_GTM_ID` (optional Google Tag Manager container ID; unset = no tag and no banner; never on `/cv`; needs the published `module-consent` text; the root layout renders `ConsentGate` only when the request carries the matching `x-tag-manager-id` and a nonce; `@next/third-parties` is pinned to the same version as `next`), `WEB_MEDIA_ORIGIN` (optional, one `https://host[:port]` media origin
   added to the CSP `img-src`, the richtext image check and the header icon check), and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP` and
   `ALLOW_BFF_RATE_LIMIT_OVERRIDE`) at runtime. An invalid value stops the server at
   start (`src/instrumentation.ts`). It is not run during `next build`.
@@ -212,6 +212,10 @@ The `abyss/file-names` ESLint rule (ADR 0008, run by `pnpm lint`) fails on a fil
   `ws:` in dev), `img-src` with Cloudinary,
   `frame-src` Turnstile, `frame-ancestors 'none'`. Dev adds `'unsafe-eval'` and
   `ws:`. Origins and header values are constants in `src/configs/security*.ts`.
+- Where `WEB_GTM_ID` is set and the path is outside `/cv`, the proxy adds the tag manager
+  sources (`TAG_MANAGER_CSP_SOURCES`: `googletagmanager.com` to `script-src`, `img-src` and
+  `connect-src`, Google Analytics hosts to `img-src` and `connect-src`) after each directive's
+  own sources; every other request keeps the policy unchanged.
 - Radix dialogs inject a scroll-lock `<style>` through react-remove-scroll-bar;
   `components/layouts/CspNonce.tsx` passes it the request nonce (`get-nonce` `setNonce`) so
   `style-src` stays nonce-only.

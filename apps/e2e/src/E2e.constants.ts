@@ -82,6 +82,7 @@ export const CONTENT_TYPE_NAMES = {
   'cv-common-text': 'CV Common Text',
   header: 'Header',
   'module-auth': 'Module Auth',
+  'module-consent': 'Consent Banner',
   'module-not-found': 'Not Found Page',
   'module-status': 'Module Status',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,

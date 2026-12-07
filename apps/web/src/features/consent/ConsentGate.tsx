@@ -1,0 +1,61 @@
+'use client';
+
+import { useId } from 'react';
+import { usePathname } from 'next/navigation';
+import { Button } from '@abyss/form-commons';
+import { GoogleTagManager } from '@next/third-parties/google';
+
+import { isCvPagePath } from '@/configs/Api.endpoints';
+
+import type { ModuleConsentText } from './ModuleConsent.graphql';
+import { useConsentChoice } from './useConsentChoice';
+
+interface ConsentGateProps {
+  tagManagerId: string;
+  nonce: string | null;
+  text: ModuleConsentText;
+}
+
+/**
+ * The analytics consent banner, the settings button and the tag manager. Google loads only
+ * after Accept; before a choice and after Reject nothing of Google renders (PS-15).
+ */
+export function ConsentGate({ tagManagerId, nonce, text }: ConsentGateProps) {
+  const { choice, isBannerOpen, accept, reject, reopen } = useConsentChoice();
+  const messageId = useId();
+  // A client-side move into /cv keeps the root layout; /cv shows no consent UI (PS rule).
+  const isCvPage = isCvPagePath(usePathname());
+
+  return (
+    <>
+      {choice === 'granted' ? (
+        <GoogleTagManager gtmId={tagManagerId} {...(nonce === null ? {} : { nonce })} />
+      ) : null}
+      {choice === null || isCvPage ? null : (
+        <div className="mx-auto max-w-3xl px-4 pb-6 sm:px-6 print:hidden">
+          <Button variant="link" size="sm" onClick={reopen}>
+            {text.settings}
+          </Button>
+        </div>
+      )}
+      {isBannerOpen ? (
+        <section
+          aria-labelledby={messageId}
+          className="border-border bg-card shadow-overlay sm:rounded-surface fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 border-t p-4 sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 sm:border print:hidden"
+        >
+          <p id={messageId} className="text-foreground text-sm">
+            {text.message}
+          </p>
+          <div className="flex gap-3">
+            <Button variant="secondary" className="flex-1" onClick={reject}>
+              {text.reject}
+            </Button>
+            <Button variant="primary" className="flex-1" onClick={accept}>
+              {text.accept}
+            </Button>
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}

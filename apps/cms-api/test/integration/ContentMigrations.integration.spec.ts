@@ -811,4 +811,62 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
       await query(ws.databaseUrl, 'SELECT id FROM content.page_cv_b__skill_group__skill'),
     ).toEqual([]);
   });
+
+  it('0032 (module-consent) applies on a database at 0031 and adds only its own table', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'abyss-content-'));
+    cleanup.push(root);
+    const migrationsDir = join(root, 'migrations');
+    await mkdir(migrationsDir);
+    const files = (await readdir(DEFAULT_CONTENT_PATHS.migrationsDir)).filter((file) =>
+      file.endsWith('.sql'),
+    );
+    const file0032 = files.find((name) => name.startsWith('0032'));
+    expect(file0032).toBeDefined();
+    for (const file of files.filter((name) => name < '0032')) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+
+    const database = `t_${randomUUID().replace(/-/g, '')}`;
+    await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
+    const url = new URL(postgres.getConnectionUri());
+    url.pathname = `/${database}`;
+    const ws: Workspace = {
+      schemasDir: DEFAULT_CONTENT_PATHS.schemasDir,
+      migrationsDir,
+      databaseUrl: url.toString(),
+    };
+
+    await migrate(ws);
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.page_cv_b (document_id, name) VALUES ($1, 'Ada')`,
+      [randomUUID()],
+    );
+    const tablesBefore = await contentTables(ws);
+    const rowsBefore = await query(
+      ws.databaseUrl,
+      'SELECT document_id, name FROM content.page_cv_b ORDER BY id',
+    );
+
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, file0032 ?? ''),
+      join(migrationsDir, file0032 ?? ''),
+    );
+    expect((await migrate(ws)).applied).toEqual([file0032]);
+
+    expect((await contentTables(ws)).filter((t) => !tablesBefore.includes(t))).toEqual([
+      'module_consent',
+    ]);
+    expect(
+      await query(ws.databaseUrl, 'SELECT document_id, name FROM content.page_cv_b ORDER BY id'),
+    ).toEqual(rowsBefore);
+    expect((await columns(ws, 'module_consent')).map((c) => c.column_name)).toEqual(
+      expect.arrayContaining(['message', 'accept', 'reject', 'settings']),
+    );
+    expect(await query(ws.databaseUrl, 'SELECT id FROM content.module_consent')).toEqual([]);
+  });
 });

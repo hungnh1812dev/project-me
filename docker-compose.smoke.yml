@@ -175,6 +175,8 @@ services:
       # Must equal the build arg above; staging keeps the mock fallback on.
       APP_ENV: ${SMOKE_WEB_APP_ENV:-staging}
       WEB_PORT: ${WEB_PORT:-8080}
+      # Optional tag manager container ID (PS-14); unset keeps every Google source out of the CSP.
+      WEB_GTM_ID: ${WEB_GTM_ID:-}
       # The e2e suite signs in through the BFF far more often than the production limit
       # allows. Smoke only, never in deploy config: production web refuses the override
       # without the opt-in (ADR 0018 section 2.7).

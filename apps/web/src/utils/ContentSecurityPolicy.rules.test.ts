@@ -70,4 +70,30 @@ describe('generateNonce', () => {
     expect(a).toMatch(/^[A-Za-z0-9+/]+=*$/);
     expect(generateNonce()).not.toBe(a);
   });
+
+  describe('extraSources', () => {
+    const extraSources = {
+      'script-src': ['https://a.test', 'https://challenges.cloudflare.com'],
+      'x-none': ['https://b.test'],
+    };
+
+    it('appends after the directive own sources without repeats', () => {
+      const csp = buildContentSecurityPolicy({ nonce: NONCE, isDev: false, extraSources });
+      expect(directive(csp, 'script-src')).toBe(
+        "script-src 'self' 'nonce-abc123' 'strict-dynamic' https://challenges.cloudflare.com https://a.test",
+      );
+    });
+
+    it('does not add a directive the policy lacks', () => {
+      expect(
+        buildContentSecurityPolicy({ nonce: NONCE, isDev: false, extraSources }),
+      ).not.toContain('x-none');
+    });
+
+    it('is byte for byte the same without the option', () => {
+      expect(buildContentSecurityPolicy({ nonce: NONCE, isDev: false, extraSources: {} })).toBe(
+        build(),
+      );
+    });
+  });
 });

@@ -11,11 +11,14 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - cms-api: S3 and R2 media storage, provider `s3` serving files by public URL ([media flow](docs/flows/media/SPEC.md) MU-12 to MU-14).
 - web: optional `WEB_MEDIA_ORIGIN` accepts the S3 media origin for images ([media flow](docs/flows/media/SPEC.md) MU-15).
 - cms-admin: optional `CSP_MEDIA_IMG_SRC` accepts the S3 media origin in the CSP ([media flow](docs/flows/media/SPEC.md) MU-15).
+- web: optional `WEB_GTM_ID` loads Google Tag Manager only after the visitor accepts the consent banner (PS-14, PS-15).
+- cms-api: single type `module-consent` holds the consent banner text, added by migration.
 
 ### Changes
 
 - root: the dependency audit runs only on release tag runs and in `release-tag`; a release tag run publishes no image while the repo checks fail.
 - docs: S3-compatible media storage becomes the spec (request 2026-12-06, media MU-12 to MU-15): a provider `s3` for AWS S3 and Cloudflare R2 serving files from a public URL; D12 amended; questions Q-S3-1 to Q-S3-10 answered by the user 2026-12-06 as recommended and moved into the D12 decision table.
+- docs: Google Tag Manager with analytics consent becomes the spec (user 2026-12-07, public-site PS-14, PS-15): optional `WEB_GTM_ID`, no tag on `/cv`, Google sources in the web CSP only where the tag is on, a consent banner from the new `module-consent` type with nothing sent to Google before Accept; D17 amended; criterion 25 amended, criterion 33 added; Q-GTM2 to Q-GTM13 answered by the user 2026-12-07.
 
 ### Bug fixes
 

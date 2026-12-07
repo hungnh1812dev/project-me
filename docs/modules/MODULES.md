@@ -69,6 +69,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
 | auth | `apps/web/src/features/auth` | `docs/modules/web/auth.md` | complete | [`sign-in`](../flows/sign-in/FLOW.md) | Web sign-in dialog with the two-factor step and its Turnstile human check (form-commons kit) |
+| consent | `apps/web/src/features/consent` | `docs/modules/web/consent.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The analytics consent banner of the web app: CMS text, stored choice, settings button and the tag manager rendered only after Accept. |
 | crawler-files | `apps/web/src/features/crawler-files` | `docs/modules/web/crawler-files.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | Per-request robots.txt and sitemap.xml of the public site |
 | cv | `apps/web/src/features/cv` | `docs/modules/web/cv.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | What both CV pages share: the label and profile queries, the id check, robots metadata and the sheet parts |
 | not-found | `apps/web/src/features/not-found` | `docs/modules/web/not-found.md` | complete | - | The NotFoundPage content query, its loader and the shared not-found message |

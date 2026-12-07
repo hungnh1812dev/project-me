@@ -37,7 +37,34 @@ describe('parseServerEnv', () => {
       clientIpHeader: undefined,
       bffRateLimitOverrides: {},
       mediaImageOrigin: undefined,
+      tagManagerId: undefined,
     });
+  });
+
+  describe('WEB_GTM_ID', () => {
+    it.each([undefined, '', ' '])('is unset when the key is %j', (value) => {
+      expect(parseServerEnv({ ...VALID, WEB_GTM_ID: value }).tagManagerId).toBeUndefined();
+    });
+
+    it('accepts a container ID, trimmed', () => {
+      expect(parseServerEnv({ ...VALID, WEB_GTM_ID: ' GTM-WQG2FLQK ' }).tagManagerId).toBe(
+        'GTM-WQG2FLQK',
+      );
+    });
+
+    it.each(['gtm-abc123', 'GTM-', 'GTM-AB"C', 'GTM-ABC<1', 'UA-12345-1', 'GTM-ABCD12 GTM-EFGH34'])(
+      'stops the start on %s, names the key and not the value',
+      (value) => {
+        expect(() => parseServerEnv({ ...VALID, WEB_GTM_ID: value })).toThrow(/WEB_GTM_ID/);
+        let message = '';
+        try {
+          parseServerEnv({ ...VALID, WEB_GTM_ID: value });
+        } catch (error) {
+          message = (error as Error).message;
+        }
+        expect(message).not.toContain(value);
+      },
+    );
   });
 
   describe('WEB_MEDIA_ORIGIN', () => {
