@@ -101,7 +101,7 @@ Every app keeps these rules: cms-api (API-3), cms-admin (ADM-12), web (public-si
 ## Design tokens and themes (D23)
 
 - Every colour, radius, shadow and duration value lives once, in form-commons `src/styles/tokens.css`: primitives (raw scales, never used by components), then semantic tokens per theme (`:root` default, `[data-theme='<name>']` blocks); `theme.css` maps semantic tokens to Tailwind names. Apps and form-commons components read semantic tokens only.
-- An app picks its theme with `data-theme` on `<html>` (cms-admin: `premium`; web: the default). A new semantic token gets a value in every theme block, the default equal to the look the default apps have today.
+- An app picks its theme with `data-theme` on `<html>` (cms-admin: `premium`; web: its light or dark site theme, the visitor's choice, web WEB-14). A new semantic token gets a value in every theme block, the default equal to the look the default apps have today.
 
 ## Versions, change log, DevOps patches
 
