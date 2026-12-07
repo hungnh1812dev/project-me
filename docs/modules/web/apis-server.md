@@ -55,7 +55,7 @@ Zod 4 (body schemas), Next Route Handlers (Web `Request` / `Response`), `node:ne
 server/ (0 files)
   bff/ (4 files)
   graphql/ (3 files)
-    mocks/ (7 files)
+    mocks/ (8 files)
   restful/ (2 files)
 ```
 
@@ -71,6 +71,7 @@ Tests: 9 files (not listed).
 | `graphql/Graphql.server.ts` | Server GraphQL: `executeGraphql` posts one query string, resolves its `data`, logs a failed read once and asks `readMock` for a query with a `mock` key; `requireRootField` (exports `ExecuteGraphqlOptions`, `executeGraphql`, `requireRootField`) |
 | `graphql/MockFallback.server.ts` | `readMock`: the mock of a failed query by mock key, loading the mock module by dynamic import behind the build constant and `isMockFallbackOn`; a used mock logs one warn line and opts the render out of caching |
 | `graphql/mocks/MockView.ts` | Map of mock key to the GraphQL `data` of its query, and the `MockKey` type (exports `MOCK_VIEW`, `MockKey`) |
+| `graphql/mocks/ModuleConsent.mock.ts` | Mock sample text of the consent banner (`consentText`) (exports `MODULE_CONSENT_MOCK`) |
 | `graphql/mocks/ModuleStatus.mock.ts` | Mock data of the module status text (`statusText`) (exports `MODULE_STATUS_MOCK`) |
 | `graphql/mocks/NotFoundPage.mock.ts` | Mock data of the not-found page text (`notFoundText`) (exports `NOT_FOUND_PAGE_MOCK`) |
 | `graphql/mocks/PageCv.mock.ts` | Mock data of the `PageCv` operation: a sample main CV, the profile and the page text (exports `PAGE_CV_MOCK`) |
