@@ -10,7 +10,12 @@ import { CspNonce } from '@/components/layouts/CspNonce';
 import { SiteHeader } from '@/components/layouts/SiteHeader';
 import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
-import { NONCE_HEADER, TAG_MANAGER_ID_HEADER } from '@/configs/Security.constants';
+import {
+  NONCE_HEADER,
+  PREFETCH_HEADERS,
+  PREFETCH_PURPOSE_VALUE,
+  TAG_MANAGER_ID_HEADER,
+} from '@/configs/Security.constants';
 import { getServerEnv } from '@/configs/Server.env';
 import { ConsentGate } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
@@ -36,7 +41,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const requestHeaders = await headers();
   const nonce = requestHeaders.get(NONCE_HEADER);
   const { tagManagerId } = getServerEnv();
+  // The proxy skips prefetches, so a visitor could forge its headers there.
+  const isPrefetch =
+    requestHeaders.has(PREFETCH_HEADERS.ROUTER) ||
+    requestHeaders.get(PREFETCH_HEADERS.PURPOSE) === PREFETCH_PURPOSE_VALUE;
   const isTagPossible =
+    !isPrefetch &&
     nonce !== null &&
     tagManagerId !== undefined &&
     requestHeaders.get(TAG_MANAGER_ID_HEADER) === tagManagerId;

@@ -86,6 +86,22 @@ describe('RootLayout', () => {
       expect(loadModuleConsent).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['next-router-prefetch', '1'],
+      ['purpose', 'prefetch'],
+    ])(
+      'renders no gate on a request flagged by %s, even with matching headers',
+      async (key, value) => {
+        serverEnv.id = 'GTM-TEST1234';
+        withTag('GTM-TEST1234', 'n0nce');
+        requestHeaders.current.set(key, value);
+        vi.mocked(loadModuleConsent).mockResolvedValue(TEXT);
+        await renderLayout();
+        expect(screen.queryByTestId('consent-gate')).toBeNull();
+        expect(loadModuleConsent).not.toHaveBeenCalled();
+      },
+    );
+
     it('renders no gate when the nonce is absent', async () => {
       serverEnv.id = 'GTM-TEST1234';
       withTag('GTM-TEST1234', null);

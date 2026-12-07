@@ -27,6 +27,10 @@ export const RICHTEXT_TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] a
 /** Request header the proxy sets so the root layout knows the tag manager is on for this request. */
 export const TAG_MANAGER_ID_HEADER = 'x-tag-manager-id';
 
+/** Request headers that mark a prefetch; the proxy matcher skips these, so a visitor can forge the proxy's headers on them. */
+export const PREFETCH_HEADERS = { ROUTER: 'next-router-prefetch', PURPOSE: 'purpose' } as const;
+export const PREFETCH_PURPOSE_VALUE = 'prefetch';
+
 /** Tag manager and GA4 (no Ads) sources the CSP adds where the tag is on; no `frame-src`: no noscript iframe. */
 export const TAG_MANAGER_CSP_SOURCES = {
   'script-src': ['https://www.googletagmanager.com'],
