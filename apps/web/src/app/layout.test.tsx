@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { render, screen } from '@testing-library/react';
 
 import { SITE_HEADER_MOCK } from '../apis/server/graphql/mocks/SiteHeader.mock';
@@ -5,7 +8,8 @@ import { LAST_RESORT_TEXT } from '../configs/LastResort.constants';
 import { loadSiteHeader } from '../features/site-header/SiteHeader.server';
 import RootLayout, { generateMetadata } from './layout';
 
-vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }));
+const requestHeaders = vi.hoisted(() => ({ current: new Headers() }));
+vi.mock('next/headers', () => ({ headers: () => Promise.resolve(requestHeaders.current) }));
 vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
@@ -21,6 +25,25 @@ vi.mock('../components/layouts/AppProviders', () => ({
 vi.mock('../components/layouts/CspNonce', () => ({ CspNonce: () => null }));
 
 describe('RootLayout', () => {
+  beforeEach(() => {
+    requestHeaders.current = new Headers();
+  });
+
+  it.each([
+    ['no tag manager header', new Headers()],
+    ['a tag manager header', new Headers({ 'x-tag-manager-id': 'GTM-WQG2FLQK' })],
+  ])('renders no tag manager script with %s', async (_name, headers) => {
+    requestHeaders.current = headers;
+    render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+    expect(document.documentElement.innerHTML).not.toMatch(/googletagmanager|GTM-/);
+  });
+
+  it('holds no container ID literal in its source', () => {
+    expect(readFileSync(path.join(import.meta.dirname, 'layout.tsx'), 'utf8')).not.toMatch(
+      /GTM-|googletagmanager|third-parties/i,
+    );
+  });
+
   it('renders the header and the page inside the providers', async () => {
     render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
     expect(screen.getByText('header')).toBeVisible();

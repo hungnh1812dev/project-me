@@ -24,6 +24,20 @@ export const RICHTEXT_TEXT_COLOR_HEXES = [
 /** `text-align` values kept on richtext paragraphs and headings; mirrors cms-api `richtextTextAlignments`. */
 export const RICHTEXT_TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const;
 
+/** Request header the proxy sets so the root layout knows the tag manager is on for this request. */
+export const TAG_MANAGER_ID_HEADER = 'x-tag-manager-id';
+
+/** Tag manager and GA4 (no Ads) sources the CSP adds where the tag is on; no `frame-src`: no noscript iframe. */
+export const TAG_MANAGER_CSP_SOURCES = {
+  'script-src': ['https://www.googletagmanager.com'],
+  'img-src': ['https://www.googletagmanager.com', 'https://*.google-analytics.com'],
+  'connect-src': [
+    'https://www.googletagmanager.com',
+    'https://*.google-analytics.com',
+    'https://*.analytics.google.com',
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
 const SELF = "'self'";
 const NONE = "'none'";
 

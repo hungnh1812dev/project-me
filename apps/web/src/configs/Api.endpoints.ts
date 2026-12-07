@@ -64,5 +64,10 @@ export const APP_ICON_PATHS = {
 /** The CV pages (private link, PS-5): never in the sitemap, disallowed in robots.txt, sent with no-index and private cache headers. */
 export const CV_PAGE_PATH = '/cv';
 
+/** `/cv` and every path under it; a path that only starts with the letters `cv` is not one. */
+export function isCvPagePath(pathname: string): boolean {
+  return pathname === CV_PAGE_PATH || pathname.startsWith(`${CV_PAGE_PATH}/`);
+}
+
 /** Public pages the sitemap lists (PS-4); a new public page is one entry. */
 export const SITEMAP_PAGE_PATHS = ['/', '/status'] as const;

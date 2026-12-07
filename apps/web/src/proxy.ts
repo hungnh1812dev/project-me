@@ -1,8 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { CSP_HEADER, NONCE_HEADER } from './configs/Security.constants';
-import { allowedImageOrigins } from './configs/Server.env';
+import { isCvPagePath } from './configs/Api.endpoints';
+import {
+  CSP_HEADER,
+  NONCE_HEADER,
+  TAG_MANAGER_CSP_SOURCES,
+  TAG_MANAGER_ID_HEADER,
+} from './configs/Security.constants';
+import { allowedImageOrigins, getServerEnv } from './configs/Server.env';
 import { buildContentSecurityPolicy, generateNonce } from './utils/ContentSecurityPolicy.rules';
+
+/** The container ID when the tag manager may run on this path: `WEB_GTM_ID` set and the path outside `/cv`. */
+function tagManagerIdFor(pathname: string): string | undefined {
+  return isCvPagePath(pathname) ? undefined : getServerEnv().tagManagerId;
+}
 
 /**
  * Per-request CSP nonce (SPEC D17). Next.js reads the nonce from the request's
@@ -11,15 +22,19 @@ import { buildContentSecurityPolicy, generateNonce } from './utils/ContentSecuri
  */
 export function proxy(request: NextRequest): NextResponse {
   const nonce = generateNonce();
+  const tagManagerId = tagManagerIdFor(request.nextUrl.pathname);
   const csp = buildContentSecurityPolicy({
     nonce,
     isDev: process.env.NODE_ENV === 'development',
     imageOrigins: allowedImageOrigins(),
+    extraSources: tagManagerId === undefined ? {} : TAG_MANAGER_CSP_SOURCES,
   });
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(NONCE_HEADER, nonce);
   requestHeaders.set(CSP_HEADER, csp);
+  if (tagManagerId === undefined) requestHeaders.delete(TAG_MANAGER_ID_HEADER);
+  else requestHeaders.set(TAG_MANAGER_ID_HEADER, tagManagerId);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set(CSP_HEADER, csp);

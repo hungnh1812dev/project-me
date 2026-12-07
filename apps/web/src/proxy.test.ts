@@ -1,11 +1,30 @@
 import { createRequire } from 'node:module';
 
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { config, proxy } from './proxy';
 
+const env = vi.hoisted(() => ({ tagManagerId: undefined as string | undefined }));
+
+vi.mock('./configs/Server.env', () => ({
+  allowedImageOrigins: () => ['https://res.cloudinary.com'],
+  getServerEnv: () => ({ tagManagerId: env.tagManagerId }),
+}));
+
+const TAG_ID = 'GTM-WQG2FLQK';
+const GTM = 'https://www.googletagmanager.com';
+
+function cspFor(path: string): string {
+  const response = proxy(new NextRequest(`http://localhost${path}`));
+  return response.headers.get('content-security-policy') ?? '';
+}
+
 describe('proxy', () => {
+  beforeEach(() => {
+    env.tagManagerId = undefined;
+  });
+
   it('sets a CSP carrying a fresh nonce on the response and the forwarded request', () => {
     const first = proxy(new NextRequest('http://localhost/'));
     const second = proxy(new NextRequest('http://localhost/'));
@@ -57,5 +76,44 @@ describe('proxy', () => {
       getMiddlewareMatchers: (matcher: unknown, nextConfig: object) => { regexp: string }[];
     };
     expect(() => getMiddlewareMatchers(config.matcher, {})).not.toThrow();
+  });
+
+  describe('tag manager (PS-14)', () => {
+    it('leaves the CSP free of Google sources while the key is unset', () => {
+      for (const path of ['/', '/cv/b/x']) expect(cspFor(path)).not.toContain('google');
+    });
+
+    it.each(['/', '/status', '/no-such-page', '/cvx'])('adds the sources on %s', (path) => {
+      env.tagManagerId = TAG_ID;
+      const csp = cspFor(path);
+      expect(csp).toContain(`script-src 'self'`);
+      expect(csp).toContain(`${GTM}`);
+      expect(csp).toContain('https://*.analytics.google.com');
+      expect(csp).toContain('https://challenges.cloudflare.com');
+      expect(csp).not.toContain('unsafe-eval');
+      expect(csp).not.toMatch(/frame-src[^;]*google/);
+    });
+
+    it.each(['/cv', '/cv/x', '/cv/b/x'])('adds nothing on %s', (path) => {
+      env.tagManagerId = TAG_ID;
+      expect(cspFor(path)).not.toContain('google');
+    });
+
+    it('forwards the env id and replaces a visitor-sent one', () => {
+      env.tagManagerId = TAG_ID;
+      const response = proxy(
+        new NextRequest('http://localhost/', { headers: { 'x-tag-manager-id': 'GTM-EVIL1234' } }),
+      );
+      expect(response.headers.get('x-middleware-request-x-tag-manager-id')).toBe(TAG_ID);
+    });
+
+    it('removes a visitor-sent id when the tag is off', () => {
+      const headers = { 'x-tag-manager-id': 'GTM-EVIL1234' };
+      const off = proxy(new NextRequest('http://localhost/', { headers }));
+      expect(off.headers.get('x-middleware-request-x-tag-manager-id')).toBeNull();
+      env.tagManagerId = TAG_ID;
+      const onCv = proxy(new NextRequest('http://localhost/cv/b/x', { headers }));
+      expect(onCv.headers.get('x-middleware-request-x-tag-manager-id')).toBeNull();
+    });
   });
 });

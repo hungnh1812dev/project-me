@@ -3,7 +3,12 @@ import 'server-only';
 import type { MetadataRoute } from 'next';
 import { connection } from 'next/server';
 
-import { CRAWLER_FILE_PATHS, CV_PAGE_PATH, SITEMAP_PAGE_PATHS } from '@/configs/Api.endpoints';
+import {
+  CRAWLER_FILE_PATHS,
+  CV_PAGE_PATH,
+  isCvPagePath,
+  SITEMAP_PAGE_PATHS,
+} from '@/configs/Api.endpoints';
 import type { AppEnv } from '@/configs/AppEnv.rules';
 import { getServerEnv } from '@/configs/Server.env';
 
@@ -31,10 +36,6 @@ export function buildRobots({
         }
       : { userAgent: ROBOTS_USER_AGENT_ALL, disallow: DISALLOW_ALL_PATH };
   return { rules, sitemap: `${webOrigin}${CRAWLER_FILE_PATHS.SITEMAP}` };
-}
-
-function isCvPagePath(pagePath: string): boolean {
-  return pagePath === CV_PAGE_PATH || pagePath.startsWith(`${CV_PAGE_PATH}/`);
 }
 
 export function buildSitemap({

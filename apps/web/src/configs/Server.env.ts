@@ -23,6 +23,9 @@ export const BFF_RATE_LIMIT_OVERRIDE_ENV_KEYS = {
 /** cms-api API token (D5): `ak_live_` + base64url. */
 const API_TOKEN_PATTERN = /^ak_live_[A-Za-z0-9_-]+$/;
 
+/** One Google Tag Manager container ID. */
+export const TAG_MANAGER_ID_PATTERN = /^GTM-[A-Z0-9]{4,12}$/;
+
 export interface ServerEnv {
   /** cms-api base URL reachable from the Next server (never sent to the browser). */
   appApiUrl: string;
@@ -48,6 +51,8 @@ export interface ServerEnv {
   bffRateLimitOverrides: Partial<Record<keyof typeof BFF_RATE_LIMITS, number>>;
   /** Origin of the media bucket or CDN (`WEB_MEDIA_ORIGIN`) whose images the CSP and the richtext sanitizer accept besides Cloudinary; unset when the key is. */
   mediaImageOrigin: string | undefined;
+  /** Google Tag Manager container ID (`WEB_GTM_ID`); unset = no tag and no consent banner. */
+  tagManagerId: string | undefined;
 }
 
 type EnvSource = Record<string, string | undefined>;
@@ -137,6 +142,17 @@ function parseMediaImageOrigin(raw: string | undefined): string | undefined {
   return value;
 }
 
+function parseTagManagerId(raw: string | undefined): string | undefined {
+  const value = optionalText(raw);
+  if (value === undefined) return undefined;
+  if (!TAG_MANAGER_ID_PATTERN.test(value)) {
+    throw new Error(
+      'WEB_GTM_ID must be one Google Tag Manager container ID (GTM, a dash, then 4 to 12 capitals or digits).',
+    );
+  }
+  return value;
+}
+
 /** The message names the key and never the value. */
 function parseAppApiToken(raw: string | undefined, source: EnvSource): string | undefined {
   const token = optionalText(raw);
@@ -185,6 +201,7 @@ export function parseServerEnv(source: EnvSource, buildAppEnv: string | undefine
     clientIpHeader: optionalText(source.CLIENT_IP_HEADER),
     bffRateLimitOverrides: parseBffRateLimitOverrides(source),
     mediaImageOrigin: parseMediaImageOrigin(source.WEB_MEDIA_ORIGIN),
+    tagManagerId: parseTagManagerId(source.WEB_GTM_ID),
   };
 }
 
