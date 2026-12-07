@@ -16,6 +16,7 @@ const { SITE_HEADER_MOCK } = await import(path.join(MOCKS_DIR, 'SiteHeader.mock.
 const { NOT_FOUND_PAGE_MOCK } = await import(path.join(MOCKS_DIR, 'NotFoundPage.mock.ts'));
 const { SIGN_IN_MOCK } = await import(path.join(MOCKS_DIR, 'SignIn.mock.ts'));
 const { MODULE_STATUS_MOCK } = await import(path.join(MOCKS_DIR, 'ModuleStatus.mock.ts'));
+const { MODULE_CONSENT_MOCK } = await import(path.join(MOCKS_DIR, 'ModuleConsent.mock.ts'));
 const { PAGE_CV_MOCK } = await import(path.join(MOCKS_DIR, 'PageCv.mock.ts'));
 const { PAGE_CV_B_MOCK } = await import(path.join(MOCKS_DIR, 'PageCvB.mock.ts'));
 
@@ -25,6 +26,7 @@ const SEEDS = [
   { slug: 'module-not-found', data: NOT_FOUND_PAGE_MOCK.notFoundText },
   { slug: 'module-auth', data: SIGN_IN_MOCK.signInText },
   { slug: 'module-status', data: MODULE_STATUS_MOCK.statusText },
+  { slug: 'module-consent', data: MODULE_CONSENT_MOCK.consentText },
   { slug: 'cv-common-text', data: PAGE_CV_MOCK.cvCommonText },
   { slug: 'profile', data: PAGE_CV_MOCK.profile },
   { slug: 'page-cv-a', data: { ...PAGE_CV_MOCK.pageCvA, isMain: true } },

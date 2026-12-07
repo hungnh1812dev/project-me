@@ -52,6 +52,16 @@ check_web_security_headers() {
   request GET "$WEB_ORIGIN/"
   web_nonce_2="$(nonce_of)"
   if [[ -n "$web_nonce_2" && "$web_nonce_2" != "$web_nonce_1" ]]; then pass "web nonce is fresh per response"; else fail "web nonce repeated: '$web_nonce_1' '$web_nonce_2'"; fi
+  local gtm_origin="https://www.googletagmanager.com" web_script_src web_connect_src
+  web_script_src="$(printf '%s' "$web_csp" | tr ';' '\n' | grep -E '^ *script-src ' || true)"
+  web_connect_src="$(printf '%s' "$web_csp" | tr ';' '\n' | grep -E '^ *connect-src ' || true)"
+  if [[ -z "${WEB_GTM_ID:-}" ]]; then
+    if [[ "$web_csp" != *googletagmanager* ]]; then pass "web CSP holds no googletagmanager source"; else fail "web CSP holds a googletagmanager source with no WEB_GTM_ID: '$web_csp'"; fi
+  elif [[ "$web_script_src" == *"$gtm_origin"* && "$web_connect_src" == *"$gtm_origin"* ]]; then
+    pass "web CSP holds $gtm_origin in script-src and connect-src"
+  else
+    fail "web CSP lacks $gtm_origin in script-src or connect-src: '$web_csp'"
+  fi
   request GET "$WEB_ORIGIN$WEB_UNKNOWN_PATH"
   expect_common_security_headers "web 404"
 }
