@@ -10,7 +10,10 @@ import { CspNonce } from '@/components/layouts/CspNonce';
 import { SiteHeader } from '@/components/layouts/SiteHeader';
 import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
-import { NONCE_HEADER } from '@/configs/Security.constants';
+import { NONCE_HEADER, TAG_MANAGER_ID_HEADER } from '@/configs/Security.constants';
+import { getServerEnv } from '@/configs/Server.env';
+import { ConsentGate } from '@/features/consent/ConsentGate';
+import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,15 +33,25 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // The CSP nonce is made per request, so every page renders per request.
   await connection();
-  const nonce = (await headers()).get(NONCE_HEADER);
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get(NONCE_HEADER);
+  const { tagManagerId } = getServerEnv();
+  const isTagPossible =
+    nonce !== null &&
+    tagManagerId !== undefined &&
+    requestHeaders.get(TAG_MANAGER_ID_HEADER) === tagManagerId;
+  const consentText = isTagPossible ? await loadModuleConsent() : null;
   return (
     <html lang="en">
       <body>
         <CspNonce nonce={nonce} />
+        {isTagPossible && consentText !== null ? (
+          <ConsentGate tagManagerId={tagManagerId} nonce={nonce} text={consentText} />
+        ) : null}
         <Providers>
           <div className="min-h-dvh">
             <SiteHeader />
-            <main className="mx-auto max-w-3xl px-4 py-8 not-print:has-[[data-wide-page]]:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
+            <main className="mx-auto max-w-3xl px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
               {children}
             </main>
           </div>

@@ -5,6 +5,7 @@ import { render, screen } from '@testing-library/react';
 
 import { SITE_HEADER_MOCK } from '../apis/server/graphql/mocks/SiteHeader.mock';
 import { LAST_RESORT_TEXT } from '../configs/LastResort.constants';
+import { loadModuleConsent } from '../features/consent/ModuleConsent.server';
 import { loadSiteHeader } from '../features/site-header/SiteHeader.server';
 import RootLayout, { generateMetadata } from './layout';
 
@@ -15,6 +16,7 @@ vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
 }));
 vi.mock('../components/layouts/SiteHeader', () => ({ SiteHeader: () => <header>header</header> }));
+const serverEnv = vi.hoisted(() => ({ id: undefined as string | undefined }));
 const providersRendered = vi.fn<() => void>();
 vi.mock('../components/layouts/AppProviders', () => ({
   Providers: ({ children }: { children: React.ReactNode }) => {
@@ -22,20 +24,74 @@ vi.mock('../components/layouts/AppProviders', () => ({
     return <>{children}</>;
   },
 }));
+vi.mock('../features/consent/ModuleConsent.server', () => ({
+  loadModuleConsent: vi.fn<typeof loadModuleConsent>(),
+}));
+vi.mock('../features/consent/ConsentGate', () => ({
+  ConsentGate: (props: { tagManagerId: string; nonce: string | null }) => (
+    <aside data-testid="consent-gate" data-id={props.tagManagerId} data-nonce={props.nonce} />
+  ),
+}));
+vi.mock('../configs/Server.env', () => ({ getServerEnv: () => ({ tagManagerId: serverEnv.id }) }));
 vi.mock('../components/layouts/CspNonce', () => ({ CspNonce: () => null }));
 
 describe('RootLayout', () => {
   beforeEach(() => {
     requestHeaders.current = new Headers();
+    serverEnv.id = undefined;
+    vi.mocked(loadModuleConsent).mockReset();
   });
 
-  it.each([
-    ['no tag manager header', new Headers()],
-    ['a tag manager header', new Headers({ 'x-tag-manager-id': 'GTM-WQG2FLQK' })],
-  ])('renders no tag manager script with %s', async (_name, headers) => {
-    requestHeaders.current = headers;
-    render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
-    expect(document.documentElement.innerHTML).not.toMatch(/googletagmanager|GTM-/);
+  describe('consent gate', () => {
+    const TEXT = { message: 'm', accept: 'a', reject: 'r', settings: 's' } as Awaited<
+      ReturnType<typeof loadModuleConsent>
+    >;
+    const withTag = (header: string | null, nonce: string | null) => {
+      const headers = new Headers();
+      if (header !== null) headers.set('x-tag-manager-id', header);
+      if (nonce !== null) headers.set('x-nonce', nonce);
+      requestHeaders.current = headers;
+    };
+    const renderLayout = async () =>
+      render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+
+    it('renders the gate inside body with the env ID and the nonce', async () => {
+      serverEnv.id = 'GTM-TEST1234';
+      withTag('GTM-TEST1234', 'n0nce');
+      vi.mocked(loadModuleConsent).mockResolvedValue(TEXT);
+      await renderLayout();
+      const gate = screen.getByTestId('consent-gate');
+      expect(gate.parentElement).toBe(document.body);
+      expect(gate).toHaveAttribute('data-id', 'GTM-TEST1234');
+      expect(gate).toHaveAttribute('data-nonce', 'n0nce');
+    });
+
+    it('renders no gate when the consent text did not load', async () => {
+      serverEnv.id = 'GTM-TEST1234';
+      withTag('GTM-TEST1234', 'n0nce');
+      vi.mocked(loadModuleConsent).mockResolvedValue(null);
+      await renderLayout();
+      expect(screen.queryByTestId('consent-gate')).toBeNull();
+    });
+
+    it.each([
+      ['the header is absent', 'GTM-TEST1234', null, 'n0nce'],
+      ['the header names another ID', 'GTM-TEST1234', 'GTM-OTHER999', 'n0nce'],
+      ['the key is unset', undefined, 'GTM-TEST1234', 'n0nce'],
+    ])('renders no gate and runs no consent query when %s', async (_name, envId, header, nonce) => {
+      serverEnv.id = envId;
+      withTag(header, nonce);
+      await renderLayout();
+      expect(screen.queryByTestId('consent-gate')).toBeNull();
+      expect(loadModuleConsent).not.toHaveBeenCalled();
+    });
+
+    it('renders no gate when the nonce is absent', async () => {
+      serverEnv.id = 'GTM-TEST1234';
+      withTag('GTM-TEST1234', null);
+      await renderLayout();
+      expect(screen.queryByTestId('consent-gate')).toBeNull();
+    });
   });
 
   it('holds no container ID literal in its source', () => {
@@ -54,7 +110,7 @@ describe('RootLayout', () => {
   it('widens main only for a page marked wide, and never in print', async () => {
     render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
     const main = screen.getByRole('main');
-    expect(main).toHaveClass('max-w-3xl', 'not-print:has-[[data-wide-page]]:max-w-5xl');
+    expect(main).toHaveClass('max-w-3xl', 'not-print:has-data-wide-page:max-w-5xl');
     expect(main).toHaveClass('print:max-w-none');
   });
 
