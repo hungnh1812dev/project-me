@@ -1,0 +1,66 @@
+import { SiteIcon } from '@/components/SiteIcon';
+import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import { shownFooterLinks } from '@/features/site-footer/ModuleFooter.graphql';
+import { loadModuleFooter } from '@/features/site-footer/ModuleFooter.server';
+import { chooseHeaderIconSrc, loadSiteHeader } from '@/features/site-header/SiteHeader.server';
+import { formatText } from '@/utils/TextTemplate.rules';
+
+import { SiteBrand } from './SiteBrand';
+
+const LINK_CLASS =
+  'focus-visible:ring-ring rounded-item text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none';
+
+const readCurrentYear = () => new Date().getFullYear();
+
+/** Brand, description, shown links and copyright; each part the footer text lacks is left out. */
+export async function SiteFooter() {
+  const [footerText, siteHeader] = await Promise.all([loadModuleFooter(), loadSiteHeader()]);
+  const appName = siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName;
+  const iconSrc = chooseHeaderIconSrc(siteHeader);
+  const links = shownFooterLinks(footerText);
+  const description = footerText?.description?.trim();
+  const linksTitle = footerText?.linksTitle?.trim();
+  const copyright = footerText?.copyright?.trim();
+  return (
+    <footer className="border-border bg-card border-t print:hidden">
+      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+        <div className="grid gap-8 md:grid-cols-12">
+          <div className="flex flex-col items-start gap-3 md:col-span-8">
+            <SiteBrand appName={appName} iconSrc={iconSrc} />
+            {description ? (
+              <p className="text-muted-foreground max-w-prose text-sm">{description}</p>
+            ) : null}
+          </div>
+          {links.length > 0 ? (
+            <div className="md:col-span-4">
+              {linksTitle ? (
+                <h2 className="font-display text-foreground mb-2 text-sm font-semibold">
+                  {linksTitle}
+                </h2>
+              ) : null}
+              <ul>
+                {links.map((link) => (
+                  <li key={`${link.label}|${link.url}`}>
+                    <a
+                      href={link.url}
+                      className={LINK_CLASS}
+                      {...(link.isExternal ? { rel: 'noopener noreferrer' } : {})}
+                    >
+                      <SiteIcon name={link.isMail ? 'envelope' : 'link'} className="size-4" />
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+        {copyright ? (
+          <p className="border-border text-muted-foreground mt-8 border-t pt-4 text-xs">
+            {formatText(copyright, { year: readCurrentYear() })}
+          </p>
+        ) : null}
+      </div>
+    </footer>
+  );
+}

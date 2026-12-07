@@ -16,6 +16,10 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 Reads the `module-footer` single type (`footerText`: description, links title, copyright, links) and decides which links the footer and the floating quick links show. Both views take the same `shownFooterLinks()` result, so they never differ. A failed read or an unpublished type gives `null`: no text block and no quick links, the footer keeps only the brand (PS-17). No `index.ts`: `ModuleFooter.graphql.ts` is client-safe and `ModuleFooter.server.ts` is `server-only`, so no file mixes the two.
 
+## SiteFooter
+
+`components/layouts/SiteFooter.tsx` (server) renders the footer on every page from `loadModuleFooter()` and the cached `loadSiteHeader()`: brand (`SiteBrand`, no id), description, links column (`linksTitle`, `shownFooterLinks()`, envelope or link icon, `rel="noopener noreferrer"` on external links, 44 px rows), and the copyright with `{year}` filled by `formatText`. Each empty part is left out; no footer text gives the brand only; no header text gives the last-resort name and static icon. `app/layout.tsx` puts it after `main` in a `flex min-h-dvh flex-col` wrapper, so it sits at the viewport bottom on a short page.
+
 ## Techniques
 
 Server GraphQL layer with mock key `module-footer` (WEB-5); React `cache` per render. Link rules (ADR 0030 decision 7, D28 point 4): a shown link has a non-empty label and a target that is a `mailto:` address, or passes `isSafeLinkTarget` (http, https, same-origin path); `javascript:`, `data:`, `vbscript:`, protocol-relative and malformed targets are dropped. Stored order, at most `FOOTER_LINKS_MAX` (8) shown links (the engine holds no item limit). `isMail` picks the envelope icon, `isExternal` an http(s) target.

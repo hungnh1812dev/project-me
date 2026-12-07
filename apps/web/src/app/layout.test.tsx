@@ -21,6 +21,7 @@ vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
 }));
 vi.mock('../components/layouts/SiteHeader', () => ({ SiteHeader: () => <header>header</header> }));
+vi.mock('../components/layouts/SiteFooter', () => ({ SiteFooter: () => <footer>footer</footer> }));
 const serverEnv = vi.hoisted(() => ({ id: undefined as string | undefined }));
 const providersRendered = vi.fn<() => void>();
 vi.mock('../components/layouts/AppProviders', () => ({
@@ -126,6 +127,14 @@ describe('RootLayout', () => {
     expect(screen.getByText('header')).toBeVisible();
     expect(screen.getByRole('main')).toHaveTextContent('page');
     expect(providersRendered).toHaveBeenCalled();
+  });
+
+  it('puts the footer after main inside the column wrapper that fills the viewport', async () => {
+    render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+    const main = screen.getByRole('main');
+    expect(main.nextElementSibling).toBe(screen.getByText('footer'));
+    expect(main.parentElement).toHaveClass('flex', 'min-h-dvh', 'flex-col');
+    expect(main).toHaveClass('w-full', 'flex-1');
   });
 
   it('puts the three font variable classes on the html element', async () => {

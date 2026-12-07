@@ -1,0 +1,123 @@
+import { render, screen } from '@testing-library/react';
+
+import { MODULE_FOOTER_MOCK } from '../../apis/server/graphql/mocks/ModuleFooter.mock';
+import { SITE_HEADER_MOCK } from '../../apis/server/graphql/mocks/SiteHeader.mock';
+import { APP_ICON_PATHS } from '../../configs/Api.endpoints';
+import { LAST_RESORT_TEXT } from '../../configs/LastResort.constants';
+import type { ModuleFooterText } from '../../features/site-footer/ModuleFooter.graphql';
+import { loadModuleFooter } from '../../features/site-footer/ModuleFooter.server';
+import { loadSiteHeader } from '../../features/site-header/SiteHeader.server';
+import { SiteFooter } from './SiteFooter';
+
+vi.mock('../../features/site-footer/ModuleFooter.server', () => ({
+  loadModuleFooter: vi.fn<typeof loadModuleFooter>(),
+}));
+vi.mock('../../features/site-header/SiteHeader.server', async (importActual) => ({
+  ...(await importActual<typeof import('../../features/site-header/SiteHeader.server')>()),
+  loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
+}));
+
+const FULL_TEXT: ModuleFooterText = {
+  description: 'About the site',
+  linksTitle: 'Get in touch',
+  copyright: '© {year} Sample',
+  links: [
+    { label: 'Email', url: 'mailto:hello@example.com' },
+    { label: 'Project', url: 'https://example.com' },
+    { label: 'Notes', url: '/notes' },
+  ],
+};
+
+async function renderFooter(text: ModuleFooterText | null = FULL_TEXT) {
+  vi.mocked(loadModuleFooter).mockResolvedValue(text);
+  return render(await SiteFooter());
+}
+
+beforeEach(() => {
+  vi.mocked(loadSiteHeader).mockResolvedValue({
+    header: { ...SITE_HEADER_MOCK.header, appIcon: null, navs: [] },
+  });
+});
+
+describe('SiteFooter', () => {
+  it('is the contentinfo landmark, hidden in print, with the card fill and top border', async () => {
+    await renderFooter();
+    const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveClass('bg-card', 'border-t', 'border-border', 'print:hidden');
+    expect(footer.firstElementChild).toHaveClass('max-w-5xl');
+  });
+
+  it('shows the brand, description, links title, links and the copyright with the year', async () => {
+    await renderFooter();
+    expect(screen.getByRole('link', { name: SITE_HEADER_MOCK.header.appName })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(screen.getByText('About the site')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Get in touch' })).toBeVisible();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByText(`© ${new Date().getFullYear()} Sample`)).toBeVisible();
+  });
+
+  it('gives the brand link no id', async () => {
+    await renderFooter();
+    expect(screen.getByRole('link', { name: SITE_HEADER_MOCK.header.appName })).not.toHaveAttribute(
+      'id',
+    );
+  });
+
+  it('sets rel on external links only, in the same tab', async () => {
+    await renderFooter();
+    const external = screen.getByRole('link', { name: 'Project' });
+    expect(external).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(external).not.toHaveAttribute('target');
+    expect(screen.getByRole('link', { name: 'Email' })).not.toHaveAttribute('rel');
+    expect(screen.getByRole('link', { name: 'Notes' })).not.toHaveAttribute('rel');
+  });
+
+  it.each([
+    ['description', { description: null }, 'About the site'],
+    ['copyright', { copyright: '' }, /Sample/],
+  ])('leaves out the %s when it is empty', async (_name, patch, text) => {
+    await renderFooter({ ...FULL_TEXT, ...patch });
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it('leaves out the links column when no link is shown', async () => {
+    await renderFooter({
+      ...FULL_TEXT,
+      links: [{ label: 'Bad', url: 'javascript:alert(1)' }],
+    });
+    expect(screen.queryByRole('heading', { name: 'Get in touch' })).toBeNull();
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('leaves out the links title when it is empty but keeps the links', async () => {
+    await renderFooter({ ...FULL_TEXT, linksTitle: null });
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('keeps only the brand when the footer text did not load', async () => {
+    await renderFooter(null);
+    const footer = screen.getByRole('contentinfo');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(footer.querySelector('p')).toBeNull();
+    expect(footer.querySelector('h2')).toBeNull();
+  });
+
+  it('falls back to the last-resort name and the static icon when the header did not load', async () => {
+    vi.mocked(loadSiteHeader).mockResolvedValue(null);
+    await renderFooter(null);
+    expect(screen.getByRole('link', { name: LAST_RESORT_TEXT.appName })).toBeVisible();
+    expect(screen.getByRole('contentinfo').querySelector('img')).toHaveAttribute(
+      'src',
+      APP_ICON_PATHS.ICON,
+    );
+  });
+
+  it('renders the mock footer text', async () => {
+    await renderFooter(MODULE_FOOTER_MOCK.footerText as unknown as ModuleFooterText);
+    expect(screen.getByText(MODULE_FOOTER_MOCK.footerText.description)).toBeVisible();
+  });
+});
