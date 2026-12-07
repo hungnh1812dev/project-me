@@ -25,7 +25,7 @@ Where new work goes: [docs/global/FLOW.md](docs/global/FLOW.md) "Where a change 
 2. One Kubernetes cluster per environment with Traefik, **one replica per app in v1**. In-memory caches only where marked, each saying what changes at more than one replica.
 3. PostgreSQL 17 on a managed PostgreSQL service, via a session-mode connection with TLS (amended 2026-10-27, user decision, ADR 0012 §9, D19); the in-cluster StatefulSet with a PVC stays the documented self-managed alternative. The separate deploy repo owns backups; this repo documents what they must cover.
 4. Public self-registration is **off**; accounts are created by invitation.
-5. v1 scope is cut down (§2). To v2: GraphQL mutations/subscriptions (a read-only GraphQL query API is in v1, D18), Group 2 runtime DDL, reviewer write sandbox, S3, Yup.
+5. v1 scope is cut down (§2). To v2: GraphQL mutations/subscriptions (a read-only GraphQL query API is in v1, D18), Group 2 runtime DDL, reviewer write sandbox, Yup.
 6. Domains: `domain.com` (web + API under `/api/v1`) and `admin.domain.com` (cms-admin).
 
 ---
@@ -62,7 +62,7 @@ Everything in the map above. Collections get bulk create/publish/unpublish/delet
 
 ### Out of scope (v2 backlog — do not build in v1)
 
-GraphQL mutations, subscriptions and non-document reads · Group 2 owner-private runtime DDL · reviewer write sandbox · S3 adapter for media (the read-only backup bucket client of D20 is in scope, user request 2026-10-27) · Yup support · SSO across unrelated domains · multi-replica deployment.
+GraphQL mutations, subscriptions and non-document reads · Group 2 owner-private runtime DDL · reviewer write sandbox · Yup support · SSO across unrelated domains · multi-replica deployment.
 
 ---
 
@@ -105,7 +105,7 @@ Every global doc, app and flow, with what it holds and the parts of the old sing
 | `backups` | [SPEC.md](docs/flows/backups/SPEC.md) · [FLOW.md](docs/flows/backups/FLOW.md) · [RULES.md](docs/flows/backups/RULES.md) | Owner-only list of nightly database dumps and 60-second download links after re-authentication | D20 |
 | `content-editing` | [SPEC.md](docs/flows/content-editing/SPEC.md) · [FLOW.md](docs/flows/content-editing/FLOW.md) · [RULES.md](docs/flows/content-editing/RULES.md) | List, create and edit documents with version conflicts and merge, publish and unpublish, bulk actions, presence | D11, D16 |
 | `content-modeling` | [SPEC.md](docs/flows/content-modeling/SPEC.md) · [FLOW.md](docs/flows/content-modeling/FLOW.md) · [RULES.md](docs/flows/content-modeling/RULES.md) | Content type JSON schemas to generated SQL migrations in the content schema, the registry and the GraphQL SDL | D10 |
-| `media` | [SPEC.md](docs/flows/media/SPEC.md) · [FLOW.md](docs/flows/media/FLOW.md) · [RULES.md](docs/flows/media/RULES.md) | Media library: upload with progress, replace in place, alt text, delete while unreferenced, purge; stored file names; Cloudinary names and folder, audio files, allowed kinds per media field, kind icons | §15, §15.1, §15.2, §15.3, §15.4, MU-1..MU-5, §14 Q-MU1..Q-MU6, D12 |
+| `media` | [SPEC.md](docs/flows/media/SPEC.md) · [FLOW.md](docs/flows/media/FLOW.md) · [RULES.md](docs/flows/media/RULES.md) | Media library: upload with progress, replace in place, alt text, delete while unreferenced, purge; stored file names; Cloudinary names and folder, audio files, allowed kinds per media field, kind icons; S3-compatible storage (AWS S3, Cloudflare R2) | §15, §15.1, §15.2, §15.3, §15.4, MU-1..MU-5, §14 Q-MU1..Q-MU6, D12 |
 | `owner-setup` | [SPEC.md](docs/flows/owner-setup/SPEC.md) · [FLOW.md](docs/flows/owner-setup/FLOW.md) · [RULES.md](docs/flows/owner-setup/RULES.md) | One-time creation of the single owner: setup page with the setup token, or the owner:bootstrap CLI; smoke seed CLI | D1, §14 Q-OS1..Q-OS4 |
 | `password` | [SPEC.md](docs/flows/password/SPEC.md) · [FLOW.md](docs/flows/password/FLOW.md) · [RULES.md](docs/flows/password/RULES.md) | Invitation acceptance (set password), forgot and reset password, signed-in password change | - |
 | `public-site` | [SPEC.md](docs/flows/public-site/SPEC.md) · [FLOW.md](docs/flows/public-site/FLOW.md) · [RULES.md](docs/flows/public-site/RULES.md) | The public site: the module status on `/` and `/status`, each published CV on its own link-only page `/cv/<documentId>`, page text from cms-api over GraphQL, the web BFF reads, the crawler files `robots.txt`, `sitemap.xml` and `favicon.ico`, printing a CV to PDF, a second link-only CV layout `page-cv-b` on `/cv/b/<documentId>` written for HR review and ATS parsing, with an owner toolbar (photo, dark header, black-and-white preview, print), every CV shown only to the signed-in owner | D18, §14 Q5, §14 Q-G1..Q-G7 |
