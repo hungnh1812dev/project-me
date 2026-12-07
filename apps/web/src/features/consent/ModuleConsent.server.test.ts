@@ -16,7 +16,7 @@ beforeEach(() => {
 
 describe('loadModuleConsent', () => {
   it('asks its query with its mock key', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue(MODULE_CONSENT_MOCK.consentText);
+    vi.mocked(executeGraphql).mockResolvedValue(MODULE_CONSENT_MOCK);
     await loadModuleConsent();
     expect(executeGraphql).toHaveBeenCalledWith(
       MODULE_CONSENT_QUERY,
@@ -25,7 +25,7 @@ describe('loadModuleConsent', () => {
   });
 
   it('returns the text', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue(MODULE_CONSENT_MOCK.consentText);
+    vi.mocked(executeGraphql).mockResolvedValue(MODULE_CONSENT_MOCK);
     await expect(loadModuleConsent()).resolves.toEqual(MODULE_CONSENT_MOCK.consentText);
   });
 
@@ -40,7 +40,9 @@ describe('loadModuleConsent', () => {
   });
 
   it('returns null when a field is empty', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue({ ...MODULE_CONSENT_MOCK.consentText, reject: '' });
+    vi.mocked(executeGraphql).mockResolvedValue({
+      consentText: { ...MODULE_CONSENT_MOCK.consentText, reject: '' },
+    });
     await expect(loadModuleConsent()).resolves.toBeNull();
   });
 

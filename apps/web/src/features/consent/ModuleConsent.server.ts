@@ -17,11 +17,11 @@ import {
  */
 export const loadModuleConsent = cache(async (): Promise<ModuleConsentText | null> => {
   try {
-    const text = await executeGraphql<unknown>(MODULE_CONSENT_QUERY, {
+    const { consentText } = await executeGraphql<{ consentText: unknown }>(MODULE_CONSENT_QUERY, {
       mock: 'module-consent',
       resolveData: requireRootField('consentText'),
     });
-    return isCompleteConsentText(text) ? text : null;
+    return isCompleteConsentText(consentText) ? consentText : null;
   } catch (error) {
     if (error instanceof WebApiError) return null;
     throw error;
