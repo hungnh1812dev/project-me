@@ -29,11 +29,10 @@ export interface NavEntry {
 const TOUCH_POINTER = 'touch';
 
 const NAV_LINK_CLASS =
-  'rounded-item focus-visible:ring-ring pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none';
+  'rounded-full px-3 py-1.5 focus-visible:ring-ring pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none';
 const NAV_LINK_IDLE_CLASS = 'text-muted-foreground hover:text-foreground';
-/** The current page (PS-12): an underline as well as the colour, so it never rests on colour alone. */
-const NAV_LINK_ACTIVE_CLASS =
-  'text-foreground decoration-primary underline decoration-2 underline-offset-8';
+/** The current page (PS-12): the filled pill with the bolder weight and the card shadow, so it never rests on colour alone. */
+const NAV_LINK_ACTIVE_CLASS = 'bg-nav-active text-nav-active-foreground font-semibold shadow-card';
 
 interface TriggerProps {
   title: string;
@@ -214,7 +213,7 @@ function SubNav({
   const sideClass = isAlignedToEnd ? 'right-0' : 'left-0';
   return (
     <ul
-      className={`border-border bg-card absolute top-full ${sideClass} z-10 hidden max-w-[calc(100vw-2rem)] min-w-40 flex-col gap-2 rounded-md border p-3 shadow-sm group-data-subnav-open:flex`}
+      className={`border-border bg-card absolute top-full ${sideClass} rounded-surface shadow-raised z-10 mt-2 hidden max-w-[calc(100vw-2rem)] min-w-40 flex-col gap-1 border p-2 group-data-subnav-open:flex`}
     >
       {entries.map((entry, index) => (
         <NavItem key={`${entry.link}-${index}`} entry={entry} activeLink={activeLink} />
@@ -227,7 +226,7 @@ function SubNav({
 export function SiteNav({ navs }: { navs: HeaderNav[] | null }) {
   const activeLink = findActiveNavLink(navs ?? [], usePathname());
   return (
-    <ul className="flex items-center gap-4">
+    <ul className="bg-muted border-border flex items-center gap-1 rounded-full border p-1">
       {(navs ?? []).map((entry, index) => (
         <NavItem key={`${entry.link}-${index}`} entry={entry} activeLink={activeLink}>
           {entry.subNavs && entry.subNavs.some(isNavEntryShown) ? (

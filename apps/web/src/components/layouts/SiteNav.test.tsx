@@ -157,7 +157,7 @@ describe('SiteNav', () => {
     expect(current).toHaveLength(1);
     expect(current[0]).toHaveTextContent('Blog');
     expect(current[0]).toHaveAttribute('aria-current', 'page');
-    expect(current[0]).toHaveClass('underline');
+    expect(current[0]).toHaveClass('bg-nav-active', 'text-nav-active-foreground', 'font-semibold');
   });
 
   it('marks nothing when no entry matches the path', () => {
