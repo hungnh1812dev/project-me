@@ -3,10 +3,11 @@ import { render, screen } from '@testing-library/react';
 import { SIGN_IN_MOCK } from '../../apis/server/graphql/mocks/SignIn.mock';
 import { SITE_HEADER_MOCK } from '../../apis/server/graphql/mocks/SiteHeader.mock';
 import { APP_ICON_PATHS } from '../../configs/Api.endpoints';
-import { LAST_RESORT_TEXT } from '../../configs/LastResort.constants';
+import { LAST_RESORT_TEXT, SITE_CONTROL_TEXT } from '../../configs/LastResort.constants';
 import { CLOUDINARY_IMAGE_ORIGIN } from '../../configs/Security.constants';
 import { loadSignInText } from '../../features/auth/SignIn.server';
 import { loadSiteHeader } from '../../features/site-header/SiteHeader.server';
+import { SITE_HOME_LINK_ID } from './SiteBrand';
 import { SiteHeader } from './SiteHeader';
 
 vi.mock('../../features/site-header/SiteHeader.server', async (importActual) => ({
@@ -61,15 +62,16 @@ describe('SiteHeader', () => {
     await renderHeader();
     expect(brandImage()).toHaveAttribute('src', src);
     expect(brandImage()).toHaveAttribute('alt', '');
-    expect(brandImage()).toHaveAttribute('width', '28');
-    expect(brandImage()).toHaveAttribute('height', '28');
+    expect(brandImage()).toHaveAttribute('width', '36');
+    expect(brandImage()).toHaveAttribute('height', '36');
   });
 
   it('is a sticky bar with a wide container that stays out of print', async () => {
     const { container } = await renderHeader();
     const header = container.querySelector('header');
     expect(header).toHaveClass('sticky', 'top-0', 'z-40', 'print:hidden');
-    expect(header?.firstElementChild).toHaveClass('max-w-5xl');
+    expect(header).toHaveClass('border-b', 'border-border');
+    expect(header?.firstElementChild).toHaveClass('h-16', 'max-w-5xl');
   });
 
   it('lists the main sections in the mock header (PS-12)', () => {
@@ -137,9 +139,38 @@ describe('SiteHeader', () => {
     expect(screen.getByText('CV').parentElement).toHaveClass('hidden', 'md:flex');
   });
 
-  it('has no menu button when the header did not load', async () => {
+  it('has only the theme button when the header did not load', async () => {
     vi.mocked(loadSiteHeader).mockResolvedValue(null);
     await renderHeader();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(
+      screen.getAllByRole('button').map((button) => button.getAttribute('aria-label')),
+    ).toEqual([SITE_CONTROL_TEXT.darkTheme]);
+  });
+
+  it('puts the brand link first and gives it the home link id', async () => {
+    await renderHeader();
+    const brand = screen.getByRole('link', { name: SITE_HEADER_MOCK.header.appName });
+    expect(brand).toHaveAttribute('id', SITE_HOME_LINK_ID);
+    expect(brand.compareDocumentPosition(screen.getByText('CV'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('orders the actions: theme button, account menu, then the drawer', async () => {
+    await renderHeader();
+    const order = [
+      screen.getByRole('button', { name: SITE_CONTROL_TEXT.darkTheme }),
+      screen.getByText('menu'),
+      screen.getByRole('button', { name: /^drawer/ }),
+    ];
+    order.slice(1).forEach((node, index) => {
+      expect(order[index]?.compareDocumentPosition(node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+  });
+
+  it('keeps the theme button outside the width-switched wrappers', async () => {
+    await renderHeader();
+    const button = screen.getByRole('button', { name: SITE_CONTROL_TEXT.darkTheme });
+    expect(button.closest('.hidden, .md\\:hidden')).toBeNull();
   });
 });

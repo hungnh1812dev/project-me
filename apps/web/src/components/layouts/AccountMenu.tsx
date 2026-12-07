@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { Button } from '@abyss/form-commons';
 
+import { SiteIcon } from '@/components/SiteIcon';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import { WebLoginDialog, type SignInText } from '@/features/auth';
 import { useWebSession } from '@/features/session';
@@ -38,6 +39,7 @@ export function AccountMenu({ author, signInText }: AccountMenuProps) {
           variant="secondary"
           onClick={() => setLoginOpen(true)}
         >
+          <SiteIcon name="user" />
           {author?.btnLoginText ?? LAST_RESORT_TEXT.signIn}
         </Button>
         <WebLoginDialog

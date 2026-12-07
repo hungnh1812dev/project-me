@@ -1,5 +1,8 @@
 /* web component and utility styles; imported by global.css. */
 
+/* The header drops its blur and translucency for visitors who ask for less transparency. */
+@custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
+
 /*
  * CV sheet tokens (/cv): the navy-on-slate look of the CV print layout. Every text tone stays
  * dark enough to read when printed in black and white; tints only fill, borders carry the structure.
