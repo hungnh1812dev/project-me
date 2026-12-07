@@ -40,7 +40,7 @@ function applyTheme(theme: SiteThemeChoice): void {
 
 /**
  * The page's site theme. The theme is read from `<html>` after mount (the boot script set it before the
- * first paint). `toggleTheme` sets it and stores the choice; a storage that throws keeps it for this page
+ * first paint, and the hook applies the same choice on mount for a render the script skipped). `toggleTheme` sets it and stores the choice; a storage that throws keeps it for this page
  * view only. While no choice is stored, a device setting change is followed live.
  */
 export function useSiteTheme(): { theme: SiteThemeChoice; toggleTheme: () => void } {
@@ -48,6 +48,8 @@ export function useSiteTheme(): { theme: SiteThemeChoice; toggleTheme: () => voi
 
   useEffect(() => {
     const query = window.matchMedia?.(DARK_SCHEME_QUERY);
+    // The boot script does not run on every render (a not-found page is rendered again on the client).
+    applyTheme(resolveSiteTheme(readStoredTheme(), query?.matches ?? false));
     if (!query) return undefined;
     const followDevice = (event: MediaQueryListEvent) => {
       if (readStoredTheme() === null) applyTheme(resolveSiteTheme(null, event.matches));
