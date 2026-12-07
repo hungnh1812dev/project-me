@@ -7,6 +7,7 @@ import { connection } from 'next/server';
 
 import { Providers } from '@/components/layouts/AppProviders';
 import { CspNonce } from '@/components/layouts/CspNonce';
+import { FloatingButtons } from '@/components/layouts/FloatingButtons';
 import { SiteFooter } from '@/components/layouts/SiteFooter';
 import { SiteHeader } from '@/components/layouts/SiteHeader';
 import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
@@ -20,6 +21,8 @@ import {
 import { getServerEnv } from '@/configs/Server.env';
 import { ConsentGate } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
+import { shownFooterLinks } from '@/features/site-footer/ModuleFooter.graphql';
+import { loadModuleFooter } from '@/features/site-footer/ModuleFooter.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { DEFAULT_THEME_ATTRIBUTE, THEME_BOOT_SCRIPT } from '@/features/site-theme/SiteTheme.rules';
 import { SITE_FONT_VARIABLES } from '@/libs/SiteFonts';
@@ -79,6 +82,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </main>
             <SiteFooter />
           </div>
+          <FloatingButtons links={shownFooterLinks(await loadModuleFooter())} />
         </Providers>
       </body>
     </html>

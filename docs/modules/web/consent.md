@@ -32,7 +32,7 @@ React `cache`, `server-only`, `@next/third-parties/google` (`GoogleTagManager`),
 
 ## Where to change what
 
-To add a text field, change the query, the type, the field list in `isCompleteConsentText` and the mock. The storage key, the age and the cookie prefix are constants at the top of `useConsentChoice.ts` (values: canonical-values "Analytics consent"). Banner look: `ConsentGate.tsx`.
+To add a text field, change the query, the type, the field list in `isCompleteConsentText` and the mock. The storage key, the age and the cookie prefix are constants at the top of `useConsentChoice.ts` (values: canonical-values "Analytics consent"). Banner look: `ConsentGate.tsx`. The banner region carries `CONSENT_BANNER_ATTRIBUTE` (`data-consent-banner`, exported by `ConsentGate.tsx`); `components/layouts/FloatingButtons.tsx` finds the banner by it (a `MutationObserver` on `body`, a `ResizeObserver` on the banner) and lifts the floating stack above it (PS-18). Rename the attribute only in `ConsentGate.tsx`.
 
 ## Files
 
@@ -47,7 +47,7 @@ Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `ConsentGate.tsx` | Client banner, settings button and Google Tag Manager after Accept only (exports `ConsentGate`) |
+| `ConsentGate.tsx` | Client banner, settings button and Google Tag Manager after Accept only (exports `ConsentGate`, `CONSENT_BANNER_ATTRIBUTE`) |
 | `ModuleConsent.graphql.ts` | Consent text query, its type and the non-empty check (exports `ModuleConsentText`, `MODULE_CONSENT_QUERY`, `isCompleteConsentText`) |
 | `ModuleConsent.server.ts` | Loader of the consent text, `null` on a failed read or an empty field (exports `loadModuleConsent`) |
 | `useConsentChoice.ts` | Stored choice in `localStorage`, its validity rules and the withdrawal that deletes `_ga` cookies (exports `ConsentChoice`, `CONSENT_STORAGE_KEY`, `CONSENT_MAX_AGE_DAYS`, `ANALYTICS_COOKIE_PREFIX` +2) |

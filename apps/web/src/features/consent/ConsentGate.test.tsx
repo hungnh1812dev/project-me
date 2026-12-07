@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ConsentGate } from './ConsentGate';
+import { CONSENT_BANNER_ATTRIBUTE, ConsentGate } from './ConsentGate';
 import { CONSENT_STORAGE_KEY } from './useConsentChoice';
 
 vi.mock('@next/third-parties/google', () => ({
@@ -38,6 +38,18 @@ function store(choice: string, ageDays = 1) {
 
 describe('ConsentGate', () => {
   beforeEach(() => window.localStorage.clear());
+
+  it('marks the banner region, and only while the banner is open', () => {
+    const { container, unmount } = renderGate();
+    expect(CONSENT_BANNER_ATTRIBUTE).toBe('data-consent-banner');
+    expect(container.querySelector(`[${CONSENT_BANNER_ATTRIBUTE}]`)).toBe(
+      screen.getByRole('region'),
+    );
+    unmount();
+    store('denied');
+    const closed = renderGate();
+    expect(closed.container.querySelector(`[${CONSENT_BANNER_ATTRIBUTE}]`)).toBeNull();
+  });
 
   it('shows no settings button on a /cv path, and one on /cvx', () => {
     store('denied');

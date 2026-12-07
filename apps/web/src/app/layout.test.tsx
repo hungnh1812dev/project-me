@@ -6,6 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { SITE_HEADER_MOCK } from '../apis/server/graphql/mocks/SiteHeader.mock';
 import { LAST_RESORT_TEXT } from '../configs/LastResort.constants';
 import { loadModuleConsent } from '../features/consent/ModuleConsent.server';
+import { loadModuleFooter } from '../features/site-footer/ModuleFooter.server';
 import { loadSiteHeader } from '../features/site-header/SiteHeader.server';
 import { THEME_BOOT_SCRIPT } from '../features/site-theme/SiteTheme.rules';
 import RootLayout, { generateMetadata } from './layout';
@@ -21,6 +22,14 @@ vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
 }));
 vi.mock('../components/layouts/SiteHeader', () => ({ SiteHeader: () => <header>header</header> }));
+vi.mock('../components/layouts/FloatingButtons', () => ({
+  FloatingButtons: ({ links }: { links: { label: string }[] }) => (
+    <aside data-testid="floating">{links.map((link) => link.label).join(',')}</aside>
+  ),
+}));
+vi.mock('../features/site-footer/ModuleFooter.server', () => ({
+  loadModuleFooter: vi.fn<typeof loadModuleFooter>(),
+}));
 vi.mock('../components/layouts/SiteFooter', () => ({ SiteFooter: () => <footer>footer</footer> }));
 const serverEnv = vi.hoisted(() => ({ id: undefined as string | undefined }));
 const providersRendered = vi.fn<() => void>();
@@ -135,6 +144,23 @@ describe('RootLayout', () => {
     expect(main.nextElementSibling).toBe(screen.getByText('footer'));
     expect(main.parentElement).toHaveClass('flex', 'min-h-dvh', 'flex-col');
     expect(main).toHaveClass('w-full', 'flex-1');
+  });
+
+  it('gives the floating buttons the shown footer links, after the wrapper inside the providers', async () => {
+    vi.mocked(loadModuleFooter).mockResolvedValue({
+      description: null,
+      linksTitle: null,
+      copyright: null,
+      links: [
+        { label: 'Email', url: 'mailto:a@b.co' },
+        { label: 'Bad', url: 'javascript:alert(1)' },
+      ],
+    });
+    render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+    const floating = screen.getByTestId('floating');
+    expect(floating).toHaveTextContent('Email');
+    expect(floating).not.toHaveTextContent('Bad');
+    expect(floating.previousElementSibling).toBe(screen.getByRole('main').parentElement);
   });
 
   it('puts the three font variable classes on the html element', async () => {

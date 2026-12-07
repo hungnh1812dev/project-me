@@ -10,6 +10,9 @@ import { isCvPagePath } from '@/configs/Api.endpoints';
 import type { ModuleConsentText } from './ModuleConsent.graphql';
 import { useConsentChoice } from './useConsentChoice';
 
+/** Marks the banner region so other fixed UI (the floating buttons) can stay above it. */
+export const CONSENT_BANNER_ATTRIBUTE = 'data-consent-banner';
+
 interface ConsentGateProps {
   tagManagerId: string;
   nonce: string | null;
@@ -40,6 +43,7 @@ export function ConsentGate({ tagManagerId, nonce, text }: ConsentGateProps) {
       )}
       {isBannerOpen ? (
         <section
+          {...{ [CONSENT_BANNER_ATTRIBUTE]: '' }}
           aria-labelledby={messageId}
           className="border-border bg-card shadow-overlay sm:rounded-surface fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 border-t p-4 sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 sm:border print:hidden"
         >
