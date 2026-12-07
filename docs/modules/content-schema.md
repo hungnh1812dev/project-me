@@ -417,6 +417,17 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   `ContentMigrations.integration.spec.ts` applies it on a database at 0031 and
   checks the other rows stay as they were.
 
+### `0033_content.sql` (`module-footer`, site footer text, PS-17)
+
+- Additive: the single type `module-footer` (`draftAndPublish`) with `text`
+  fields `description` (`full` width), `linksTitle`, `copyright` (`1/2`) and the
+  repeatable component `links` (`label`, `url`). Only the new tables
+  `content.module_footer` and `content.module_footer__link`; no data step, no
+  other table changes. Web reads it as `moduleFooter` (alias `footerText`).
+  The web API token reads it like any registered type (no permission row is
+  added). `ContentMigrations.integration.spec.ts` applies it on a database at
+  0032 and checks the other rows stay as they were.
+
 ## Migrations
 
 Content tables are never created at runtime. Changes go through two

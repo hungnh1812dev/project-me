@@ -869,4 +869,63 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     );
     expect(await query(ws.databaseUrl, 'SELECT id FROM content.module_consent')).toEqual([]);
   });
+
+  it('0033 (module-footer) applies on a database at 0032 and adds only its own tables', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'abyss-content-'));
+    cleanup.push(root);
+    const migrationsDir = join(root, 'migrations');
+    await mkdir(migrationsDir);
+    const files = (await readdir(DEFAULT_CONTENT_PATHS.migrationsDir)).filter((file) =>
+      file.endsWith('.sql'),
+    );
+    const file0033 = files.find((name) => name.startsWith('0033'));
+    expect(file0033).toBeDefined();
+    for (const file of files.filter((name) => name < '0033')) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+
+    const database = `t_${randomUUID().replace(/-/g, '')}`;
+    await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
+    const url = new URL(postgres.getConnectionUri());
+    url.pathname = `/${database}`;
+    const ws: Workspace = {
+      schemasDir: DEFAULT_CONTENT_PATHS.schemasDir,
+      migrationsDir,
+      databaseUrl: url.toString(),
+    };
+
+    await migrate(ws);
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.page_cv_b (document_id, name) VALUES ($1, 'Ada')`,
+      [randomUUID()],
+    );
+    const tablesBefore = await contentTables(ws);
+    const rowsBefore = await query(
+      ws.databaseUrl,
+      'SELECT document_id, name FROM content.page_cv_b ORDER BY id',
+    );
+
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, file0033 ?? ''),
+      join(migrationsDir, file0033 ?? ''),
+    );
+    expect((await migrate(ws)).applied).toEqual([file0033]);
+
+    expect((await contentTables(ws)).filter((t) => !tablesBefore.includes(t))).toEqual([
+      'module_footer',
+      'module_footer__link',
+    ]);
+    expect(
+      await query(ws.databaseUrl, 'SELECT document_id, name FROM content.page_cv_b ORDER BY id'),
+    ).toEqual(rowsBefore);
+    expect((await columns(ws, 'module_footer')).map((c) => c.column_name)).toEqual(
+      expect.arrayContaining(['description', 'links_title', 'copyright']),
+    );
+    expect(await query(ws.databaseUrl, 'SELECT id FROM content.module_footer')).toEqual([]);
+  });
 });
