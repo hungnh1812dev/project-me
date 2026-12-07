@@ -83,6 +83,7 @@ export const CONTENT_TYPE_NAMES = {
   header: 'Header',
   'module-auth': 'Module Auth',
   'module-consent': 'Consent Banner',
+  'module-footer': 'Site Footer',
   'module-not-found': 'Not Found Page',
   'module-status': 'Module Status',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,

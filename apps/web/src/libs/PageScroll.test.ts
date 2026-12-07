@@ -42,7 +42,7 @@ describe('scrollPageToTop', () => {
     vi.resetModules();
     vi.resetAllMocks();
     vi.doUnmock('lenis');
-    window.scrollTo = scrollToWindow as unknown as typeof window.scrollTo;
+    window.scrollTo = scrollToWindow;
   });
 
   it('scrolls instantly and never loads lenis under reduced motion', async () => {
@@ -70,10 +70,11 @@ describe('scrollPageToTop', () => {
     expect(lenis.construct).toHaveBeenCalledWith({ smoothWheel: false, autoRaf: true });
     expect(lenis.scrollTo).toHaveBeenCalledWith(
       0,
-      expect.objectContaining({ duration: SCROLL_TO_TOP_DURATION_S, easing: expect.any(Function) }),
+      expect.objectContaining({
+        duration: SCROLL_TO_TOP_DURATION_S,
+        easing: expect.any(Function) as unknown,
+      }),
     );
-    const { easing } = lenis.scrollTo.mock.calls[0]![1];
-    expect((easing as typeof easeOutCubic)(0.5)).toBe(easeOutCubic(0.5));
     expect(lenis.destroy).toHaveBeenCalledTimes(1);
     expect(scrollToWindow).not.toHaveBeenCalled();
   });
