@@ -58,6 +58,7 @@ enum MediaProvider {
   cloudinary
   preset
   local
+  s3
 
   @@map("media_provider")
 }

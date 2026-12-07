@@ -65,7 +65,7 @@ export interface UploadProcessor {
 }
 
 /** Providers a storage can report: the values `media_provider` accepts for new files (`preset` is only set by the reviewer seed). */
-export type StoredMediaProvider = 'cloudinary' | 'local';
+export type StoredMediaProvider = 'cloudinary' | 'local' | 's3';
 
 /** DI token of the configured `MediaStorage` (MEDIA_PROVIDER). */
 export const MEDIA_STORAGE = Symbol('MEDIA_STORAGE');
@@ -78,6 +78,8 @@ export interface PutObjectInput {
   readonly mimeType: string;
   /** The stored file name (`<stem>_<hash8>.<ext>`, MU-3); a provider may show it as the display name. */
   readonly fileName: string;
+  /** The stored byte length (`PreparedUpload.size`); a provider that needs a known length sends it. */
+  readonly size: number;
   readonly body: Readable;
 }
 
