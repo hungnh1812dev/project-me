@@ -30,6 +30,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Runs the change inside act and lets the store update settle before the assertions. */
+async function actAndSettle(change: () => void): Promise<void> {
+  await act(async () => {
+    change();
+    await Promise.resolve();
+  });
+}
+
 describe('useSiteTheme', () => {
   it('reads the theme from the html attribute after mount', () => {
     document.documentElement.setAttribute('data-theme', 'site-dark');
@@ -39,11 +47,15 @@ describe('useSiteTheme', () => {
 
   it('toggles, sets the attribute and stores the choice', async () => {
     const { result } = renderHook(() => useSiteTheme());
-    await act(async () => result.current.toggleTheme());
+    await actAndSettle(() => {
+      result.current.toggleTheme();
+    });
     expect(result.current.theme).toBe('dark');
     expect(attribute()).toBe('site-dark');
     expect(window.localStorage.getItem(SITE_THEME_STORAGE_KEY)).toBe('dark');
-    await act(async () => result.current.toggleTheme());
+    await actAndSettle(() => {
+      result.current.toggleTheme();
+    });
     expect(attribute()).toBe('site-light');
     expect(window.localStorage.getItem(SITE_THEME_STORAGE_KEY)).toBe('light');
   });
@@ -53,19 +65,25 @@ describe('useSiteTheme', () => {
       throw new Error('blocked');
     });
     const { result } = renderHook(() => useSiteTheme());
-    await act(async () => result.current.toggleTheme());
+    await actAndSettle(() => {
+      result.current.toggleTheme();
+    });
     expect(result.current.theme).toBe('dark');
     expect(attribute()).toBe('site-dark');
   });
 
   it('follows a device change only while no choice is stored', async () => {
     const { result } = renderHook(() => useSiteTheme());
-    await act(async () => listeners.forEach((listener) => listener({ matches: true })));
+    await actAndSettle(() => {
+      listeners.forEach((listener) => listener({ matches: true }));
+    });
     expect(result.current.theme).toBe('dark');
     expect(attribute()).toBe('site-dark');
 
     window.localStorage.setItem(SITE_THEME_STORAGE_KEY, 'dark');
-    await act(async () => listeners.forEach((listener) => listener({ matches: false })));
+    await actAndSettle(() => {
+      listeners.forEach((listener) => listener({ matches: false }));
+    });
     expect(result.current.theme).toBe('dark');
     expect(attribute()).toBe('site-dark');
   });

@@ -10,7 +10,8 @@ import {
 const scriptWindow = (globalThis as unknown as { jsdom: { window: Window } }).jsdom.window;
 
 type Device = 'light' | 'dark';
-type Stored = string | 'throws' | null;
+/** A stored value; the string 'throws' makes the storage read throw. */
+type Stored = string | null;
 
 function runBootScript(stored: Stored, device: Device): string | null {
   document.documentElement.removeAttribute('data-theme');
