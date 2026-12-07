@@ -1,8 +1,11 @@
 'use client';
 
 import { useId } from 'react';
+import { usePathname } from 'next/navigation';
 import { Button } from '@abyss/form-commons';
 import { GoogleTagManager } from '@next/third-parties/google';
+
+import { isCvPagePath } from '@/configs/Api.endpoints';
 
 import type { ModuleConsentText } from './ModuleConsent.graphql';
 import { useConsentChoice } from './useConsentChoice';
@@ -20,13 +23,15 @@ interface ConsentGateProps {
 export function ConsentGate({ tagManagerId, nonce, text }: ConsentGateProps) {
   const { choice, isBannerOpen, accept, reject, reopen } = useConsentChoice();
   const messageId = useId();
+  // A client-side move into /cv keeps the root layout; /cv shows no consent UI (PS rule).
+  const isCvPage = isCvPagePath(usePathname());
 
   return (
     <>
       {choice === 'granted' ? (
         <GoogleTagManager gtmId={tagManagerId} {...(nonce === null ? {} : { nonce })} />
       ) : null}
-      {choice === null ? null : (
+      {choice === null || isCvPage ? null : (
         <div className="mx-auto max-w-3xl px-4 pb-6 sm:px-6 print:hidden">
           <Button variant="link" size="sm" onClick={reopen}>
             {text.settings}

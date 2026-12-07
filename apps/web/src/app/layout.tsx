@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const requestHeaders = await headers();
   const nonce = requestHeaders.get(NONCE_HEADER);
   const { tagManagerId } = getServerEnv();
-  // The proxy skips prefetches, so a visitor could forge its headers there.
+  // Defense in depth: a prefetch needs no consent gate (the proxy already overwrites the headers on it).
   const isPrefetch =
     requestHeaders.has(PREFETCH_HEADERS.ROUTER) ||
     requestHeaders.get(PREFETCH_HEADERS.PURPOSE) === PREFETCH_PURPOSE_VALUE;

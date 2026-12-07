@@ -77,9 +77,12 @@ export function useConsentChoice() {
 
   useEffect(() => {
     // The server renders no choice; the browser's storage is read once after mount.
+    const stored = readStoredChoice();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setChoice(readStoredChoice());
+    setChoice(stored);
     setIsReady(true);
+    // The container of the page before a withdrawal can write its cookies again while that page unloads.
+    if (stored === 'denied') deleteAnalyticsCookies();
   }, []);
 
   const accept = useCallback(() => {

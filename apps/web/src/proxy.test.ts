@@ -36,6 +36,10 @@ describe('proxy', () => {
     expect(second.headers.get('content-security-policy')).not.toBe(csp);
   });
 
+  it('runs on prefetches too, so a visitor never supplies the nonce or tag manager ID headers', () => {
+    expect(config.matcher[0]).not.toHaveProperty('missing');
+  });
+
   it('skips the crawler files, the app icons and the health routes and keeps pages and unknown paths', () => {
     const source = config.matcher[0]?.source ?? '';
     const matches = new RegExp(`^${source}$`);

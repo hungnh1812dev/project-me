@@ -27,7 +27,7 @@ export const RICHTEXT_TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] a
 /** Request header the proxy sets so the root layout knows the tag manager is on for this request. */
 export const TAG_MANAGER_ID_HEADER = 'x-tag-manager-id';
 
-/** Request headers that mark a prefetch; the proxy matcher skips these, so a visitor can forge the proxy's headers on them. */
+/** Request headers that mark a prefetch; the layout also skips the consent gate on them (the proxy runs on them too). */
 export const PREFETCH_HEADERS = { ROUTER: 'next-router-prefetch', PURPOSE: 'purpose' } as const;
 export const PREFETCH_PURPOSE_VALUE = 'prefetch';
 

@@ -11,6 +11,9 @@ vi.mock('@next/third-parties/google', () => ({
   ),
 }));
 
+const pathname = vi.hoisted(() => ({ current: '/' }));
+vi.mock('next/navigation', () => ({ usePathname: () => pathname.current }));
+
 const TEXT = {
   message: 'We use analytics to see which pages are read.',
   accept: 'Accept analytics',
@@ -35,6 +38,36 @@ function store(choice: string, ageDays = 1) {
 
 describe('ConsentGate', () => {
   beforeEach(() => window.localStorage.clear());
+
+  it('shows no settings button on a /cv path, and one on /cvx', () => {
+    store('denied');
+    pathname.current = '/cv/abc';
+    const { unmount } = renderGate();
+    expect(screen.queryByRole('button', { name: TEXT.settings })).toBeNull();
+    unmount();
+    pathname.current = '/cvx';
+    renderGate();
+    expect(screen.getByRole('button', { name: TEXT.settings })).toBeTruthy();
+    pathname.current = '/';
+  });
+
+  it('deletes _ga cookies again on mount with a stored denied choice, and not with granted', () => {
+    const writes: string[] = [];
+    vi.stubGlobal('location', { hostname: 'example.com', reload: vi.fn() });
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('_ga_ABC=2; theme=dark');
+    vi.spyOn(document, 'cookie', 'set').mockImplementation((value) => {
+      writes.push(value);
+    });
+    store('granted');
+    const { unmount } = renderGate();
+    expect(writes).toEqual([]);
+    unmount();
+    store('denied');
+    renderGate();
+    expect(new Set(writes.map((write) => write.split('=')[0]))).toEqual(new Set(['_ga_ABC']));
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('shows the banner and no tag with no stored choice', () => {
     renderGate();
