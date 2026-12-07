@@ -39,6 +39,23 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(csp, 'object-src')).toBe("object-src 'none'");
   });
 
+  it('adds the given image origins to img-src', () => {
+    const csp = buildContentSecurityPolicy({
+      nonce: 'abc123',
+      isDev: false,
+      imageOrigins: ['https://res.cloudinary.com', 'https://media.example.com'],
+    });
+    expect(directive(csp, 'img-src')).toBe(
+      "img-src 'self' data: blob: https://res.cloudinary.com https://media.example.com",
+    );
+  });
+
+  it('keeps Cloudinary only without image origins', () => {
+    expect(directive(build(), 'img-src')).toBe(
+      "img-src 'self' data: blob: https://res.cloudinary.com",
+    );
+  });
+
   it('allows eval and websockets in development only', () => {
     const dev = build(true);
     expect(directive(dev, 'script-src')).toContain("'unsafe-eval'");

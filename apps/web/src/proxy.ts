@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { CSP_HEADER, NONCE_HEADER } from './configs/Security.constants';
+import { allowedImageOrigins } from './configs/Server.env';
 import { buildContentSecurityPolicy, generateNonce } from './utils/ContentSecurityPolicy.rules';
 
 /**
@@ -13,6 +14,7 @@ export function proxy(request: NextRequest): NextResponse {
   const csp = buildContentSecurityPolicy({
     nonce,
     isDev: process.env.NODE_ENV === 'development',
+    imageOrigins: allowedImageOrigins(),
   });
 
   const requestHeaders = new Headers(request.headers);
