@@ -1,5 +1,4 @@
-import { CreateBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
+import { PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
 
 import type { BackupStorageConfig } from '../../src/config/AppConfig.setup';
 import { S3BackupStorage } from '../../src/modules/backups/adapters/S3BackupStorage.adapter';
@@ -7,12 +6,14 @@ import {
   BackupStorageError,
   type StoredBackupObject,
 } from '../../src/modules/backups/application/Backups.port';
+import {
+  S3_STAND_IN_ACCESS_KEY_ID as ACCESS_KEY_ID,
+  S3_STAND_IN_REGION,
+  S3_STAND_IN_SECRET_ACCESS_KEY as SECRET_ACCESS_KEY,
+  startS3StandIn,
+  type S3StandIn,
+} from '../fixtures/S3StandIn.fixture';
 
-/** S3 stand-in. MinIO no longer publishes images on Docker Hub, so SeaweedFS (Apache-2.0). */
-const S3_STAND_IN_IMAGE = 'chrislusf/seaweedfs:4.51';
-const S3_STAND_IN_PORT = 8333;
-const ACCESS_KEY_ID = 'test-access-key-id';
-const SECRET_ACCESS_KEY = 'test-secret-access-key-0123456789';
 const BUCKET = 'abyss-backups-test';
 const PREFIX = 'postgres/';
 const DAILY_PREFIX = `${PREFIX}daily/`;
@@ -34,38 +35,26 @@ const DOWNLOADED = {
 const DAILY_OBJECTS = [...OLDER_DAILY_OBJECTS, DOWNLOADED];
 
 describe('S3BackupStorage against an S3 stand-in', () => {
-  let container: StartedTestContainer;
+  let standIn: S3StandIn;
   let storage: S3BackupStorage;
   let config: BackupStorageConfig;
 
   beforeAll(async () => {
-    container = await new GenericContainer(S3_STAND_IN_IMAGE)
-      .withEnvironment({
-        AWS_ACCESS_KEY_ID: ACCESS_KEY_ID,
-        AWS_SECRET_ACCESS_KEY: SECRET_ACCESS_KEY,
-      })
-      .withCommand(['server', '-s3', '-dir=/data'])
-      .withExposedPorts(S3_STAND_IN_PORT)
-      .withWaitStrategy(
-        Wait.forHttp('/', S3_STAND_IN_PORT).forStatusCodeMatching(
-          (status) => status === HTTP_FORBIDDEN,
-        ),
-      )
-      .start();
+    standIn = await startS3StandIn(BUCKET);
     config = {
-      endpoint: `http://${container.getHost()}:${container.getMappedPort(S3_STAND_IN_PORT)}`,
-      region: 'auto',
+      endpoint: standIn.endpoint,
+      region: S3_STAND_IN_REGION,
       bucket: BUCKET,
       prefix: PREFIX,
       accessKeyId: ACCESS_KEY_ID,
       secretAccessKey: SECRET_ACCESS_KEY,
     };
-    await uploadFixtures(config);
+    await uploadFixtures(standIn.client, BUCKET);
     storage = new S3BackupStorage(config);
   });
 
   afterAll(async () => {
-    await container?.stop();
+    await standIn?.stop();
   });
 
   it('lists every object under the prefix with its size', async () => {
@@ -125,21 +114,11 @@ function sortByKey(objects: StoredBackupObject[]): StoredBackupObject[] {
 }
 
 /** Uploads like the nightly job: octet-stream plus a Content-Disposition. */
-async function uploadFixtures(config: BackupStorageConfig): Promise<void> {
-  const writer = new S3Client({
-    endpoint: config.endpoint,
-    region: config.region,
-    forcePathStyle: true,
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-    },
-  });
-  await writer.send(new CreateBucketCommand({ Bucket: config.bucket }));
+async function uploadFixtures(writer: S3Client, bucket: string): Promise<void> {
   for (const { key, body } of [...DAILY_OBJECTS, NON_MATCHING_OBJECT]) {
     await writer.send(
       new PutObjectCommand({
-        Bucket: config.bucket,
+        Bucket: bucket,
         Key: key,
         Body: body,
         ContentType: 'application/octet-stream',
@@ -147,5 +126,4 @@ async function uploadFixtures(config: BackupStorageConfig): Promise<void> {
       }),
     );
   }
-  writer.destroy();
 }
