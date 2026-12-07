@@ -1,6 +1,6 @@
 ---
 flow: public-site
-modules: apps/cms-api/src/modules/graphql, apps/web/src/apis/server, apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/health, apps/web/src/views/cv, apps/web/src/views/cv-type-b, apps/web/src/features/cv, apps/web/src/features/status, apps/web/src/views/status, apps/web/src/features/session, apps/web/src/features/crawler-files, apps/web/src/features/site-header, apps/web/src/features/consent, apps/cms-api/src/modules/content-engine
+modules: apps/cms-api/src/modules/graphql, apps/web/src/apis/server, apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/health, apps/web/src/views/cv, apps/web/src/views/cv-type-b, apps/web/src/features/cv, apps/web/src/features/status, apps/web/src/views/status, apps/web/src/features/session, apps/web/src/features/crawler-files, apps/web/src/features/site-header, apps/web/src/features/consent, apps/web/src/features/site-theme, apps/cms-api/src/modules/content-engine
 ---
 
 # Public site: flow
@@ -67,6 +67,7 @@ sequenceDiagram
 | `apps/web/src/features/crawler-files` | `robots.txt` and `sitemap.xml`, per request (PS-4) | [crawler-files.md](../../modules/web/crawler-files.md) |
 | `apps/web/src/features/site-header` | The header query: app name, navs and sub navs (PS-1) | [site-header.md](../../modules/web/site-header.md) |
 | `apps/web/src/features/consent` | Consent banner, stored choice and the tag after Accept (PS-15) | [consent.md](../../modules/web/consent.md) |
+| `apps/web/src/features/site-theme` | Site theme choice, first paint and the theme button (WEB-14) | [site-theme.md](../../modules/web/site-theme.md) |
 | `apps/cms-api/src/modules/content-engine` | The `linkOnly` type option in the registry (CM-13) | [content-engine.md](../../modules/cms-api/content-engine.md) |
 
 <!-- prettier-ignore-end -->
