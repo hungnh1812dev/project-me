@@ -7,6 +7,7 @@ import { SITE_HEADER_MOCK } from '../apis/server/graphql/mocks/SiteHeader.mock';
 import { LAST_RESORT_TEXT } from '../configs/LastResort.constants';
 import { loadModuleConsent } from '../features/consent/ModuleConsent.server';
 import { loadSiteHeader } from '../features/site-header/SiteHeader.server';
+import { THEME_BOOT_SCRIPT } from '../features/site-theme/SiteTheme.rules';
 import RootLayout, { generateMetadata } from './layout';
 
 const requestHeaders = vi.hoisted(() => ({ current: new Headers() }));
@@ -130,6 +131,31 @@ describe('RootLayout', () => {
   it('puts the three font variable classes on the html element', async () => {
     render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
     expect(document.documentElement).toHaveClass('face-display', 'face-body', 'face-mono');
+  });
+
+  describe('theme', () => {
+    const renderLayout = async () =>
+      render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
+
+    it('starts the html element on the light theme', async () => {
+      await renderLayout();
+      expect(document.documentElement).toHaveAttribute('data-theme', 'site-light');
+      expect(document.documentElement).toHaveClass('face-display');
+    });
+
+    it('puts the nonced boot script first in head', async () => {
+      requestHeaders.current = new Headers({ 'x-nonce': 'n0nce' });
+      await renderLayout();
+      const script = document.head.firstElementChild;
+      expect(script?.tagName).toBe('SCRIPT');
+      expect(script).toHaveAttribute('nonce', 'n0nce');
+      expect(script?.innerHTML).toBe(THEME_BOOT_SCRIPT);
+    });
+
+    it('renders no script without a nonce', async () => {
+      await renderLayout();
+      expect(document.head.querySelector('script')).toBeNull();
+    });
   });
 
   it('widens main only for a page marked wide, and never in print', async () => {

@@ -20,6 +20,7 @@ import { getServerEnv } from '@/configs/Server.env';
 import { ConsentGate } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
+import { DEFAULT_THEME_ATTRIBUTE, THEME_BOOT_SCRIPT } from '@/features/site-theme/SiteTheme.rules';
 import { SITE_FONT_VARIABLES } from '@/libs/SiteFonts';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,7 +54,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     requestHeaders.get(TAG_MANAGER_ID_HEADER) === tagManagerId;
   const consentText = isTagPossible ? await loadModuleConsent() : null;
   return (
-    <html lang="en" className={SITE_FONT_VARIABLES}>
+    <html
+      lang="en"
+      data-theme={DEFAULT_THEME_ATTRIBUTE}
+      className={SITE_FONT_VARIABLES}
+      suppressHydrationWarning
+    >
+      <head>
+        {nonce !== null ? (
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        ) : null}
+      </head>
       <body>
         <CspNonce nonce={nonce} />
         {isTagPossible && consentText !== null ? (

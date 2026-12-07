@@ -1,6 +1,15 @@
 @layer base {
   body {
     @apply bg-background text-foreground font-sans antialiased print:bg-transparent;
+    transition:
+      background-color var(--duration-base),
+      color var(--duration-base);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body {
+      transition: none;
+    }
   }
 
   h1,
