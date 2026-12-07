@@ -30,6 +30,8 @@ const OTHER_SECRET_ENV_KEYS = [
   'TURNSTILE_SECRET_KEY',
   'BACKUP_STORAGE_ACCESS_KEY_ID',
   'BACKUP_STORAGE_SECRET_ACCESS_KEY',
+  'MEDIA_S3_ACCESS_KEY_ID',
+  'MEDIA_S3_SECRET_ACCESS_KEY',
 ] as const;
 
 const SECRET_KEYS_IN_SUMMARY: readonly string[] = [
@@ -47,6 +49,9 @@ const FORMATTED_SENTINELS: Readonly<Record<string, string>> = {
   DB_SSL_ROOT_CERT_PATH: '/sentinel/db-ca.crt',
   MEDIA_LOCAL_DIR: '/sentinel/media-dir',
   MEDIA_LOCAL_PUBLIC_URL: 'https://sentinel-media.example.test/files',
+  MEDIA_S3_ENDPOINT: 'https://sentinel-s3-endpoint.example.test',
+  MEDIA_S3_PUBLIC_URL: 'https://sentinel-s3-media.example.test',
+  MEDIA_S3_PREFIX: 'sentinel-s3-prefix',
   TRUST_PROXY_HOPS: '3',
   SMTP_PORT: '3103',
   SMTP_SECURE: 'true',
@@ -142,7 +147,36 @@ describe('summarizeConfig', () => {
       provider: 'local',
       cloudinary: undefined,
       local: { directory: '/var/media', publicUrl: 'http://localhost:8080/api/v1/media-files' },
+      s3: undefined,
     });
+  });
+
+  it('shows the S3 media block with both keys only as set or unset', () => {
+    const config = loadAppConfig(
+      devEnv({
+        MEDIA_PROVIDER: 's3',
+        MEDIA_S3_BUCKET: 'media-bucket',
+        MEDIA_S3_ACCESS_KEY_ID: 'access-key-id-value',
+        MEDIA_S3_SECRET_ACCESS_KEY: 'secret-access-key-value',
+        MEDIA_S3_PUBLIC_URL: 'https://media.example.test',
+        MEDIA_S3_ENDPOINT: 'https://account.r2.example.test',
+        MEDIA_S3_PREFIX: 'media/prod',
+      }),
+    );
+    const { media } = summarizeConfig(config);
+    expect(media).toMatchObject({
+      provider: 's3',
+      s3: {
+        bucket: 'media-bucket',
+        region: 'auto',
+        endpoint: 'https://account.r2.example.test',
+        publicUrl: 'https://media.example.test',
+        prefix: 'media/prod',
+        accessKeyId: REDACTED,
+        secretAccessKey: REDACTED,
+      },
+    });
+    expect(JSON.stringify(media)).not.toMatch(/access-key-id-value|secret-access-key-value/);
   });
 
   it('shows the human check group and keeps the Turnstile secret out of it', () => {

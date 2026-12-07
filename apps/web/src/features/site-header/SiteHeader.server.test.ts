@@ -14,10 +14,14 @@ vi.mock('../../apis/server/graphql/Graphql.server', () => ({
   requireRootField: () => (data: unknown) => data,
 }));
 
+const imageOrigins = vi.hoisted(() => ({ current: ['https://res.cloudinary.com'] as string[] }));
+vi.mock('@/configs/Server.env', () => ({ allowedImageOrigins: () => imageOrigins.current }));
+
 vi.mock('next/headers', () => ({ headers: vi.fn<typeof headers>() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  imageOrigins.current = [CLOUDINARY_IMAGE_ORIGIN];
   vi.mocked(headers).mockImplementation(() => Promise.resolve(new Headers()));
 });
 
@@ -135,5 +139,30 @@ describe('chooseHeaderIconSrc', () => {
     ['the static icon for a failed header', null, APP_ICON_PATHS.ICON],
   ])('gives %s', (_name, siteHeader, expected) => {
     expect(chooseHeaderIconSrc(siteHeader)).toBe(expected);
+  });
+});
+
+describe('chooseHeaderIconSrc with a media origin', () => {
+  const mediaOrigin = 'https://media.example.com';
+  const withIcon = (thumbnailUrl: string) =>
+    ({
+      header: { ...SITE_HEADER_MOCK.header, appIcon: { url: null, thumbnailUrl }, navs: null },
+    }) as unknown as SiteHeader;
+
+  it('shows the icon on the media origin when it is allowed', () => {
+    imageOrigins.current = [CLOUDINARY_IMAGE_ORIGIN, mediaOrigin];
+    expect(chooseHeaderIconSrc(withIcon(`${mediaOrigin}/i.png`))).toBe(`${mediaOrigin}/i.png`);
+  });
+
+  it('shows the static icon on the media origin when the key is unset', () => {
+    expect(chooseHeaderIconSrc(withIcon(`${mediaOrigin}/i.png`))).toBe(APP_ICON_PATHS.ICON);
+  });
+
+  it('still refuses http: and another origin when the media origin is allowed', () => {
+    imageOrigins.current = [CLOUDINARY_IMAGE_ORIGIN, mediaOrigin];
+    expect(chooseHeaderIconSrc(withIcon('http://media.example.com/i.png'))).toBe(
+      APP_ICON_PATHS.ICON,
+    );
+    expect(chooseHeaderIconSrc(withIcon('https://other.example/i.png'))).toBe(APP_ICON_PATHS.ICON);
   });
 });

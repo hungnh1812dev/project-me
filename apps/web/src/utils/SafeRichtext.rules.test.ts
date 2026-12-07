@@ -1,6 +1,12 @@
+import createDOMPurify from 'dompurify';
+import { JSDOM } from 'jsdom';
+
+import { CLOUDINARY_IMAGE_ORIGIN } from '@/configs/Security.constants';
 import { sanitizeRichtextOnServer } from '@/libs/SafeRichtext.server';
 
-import { sanitizeRichtext } from './SafeRichtext.rules';
+import { sanitizeRichtext, sanitizeRichtextWith, withRichtextRules } from './SafeRichtext.rules';
+
+vi.mock('@/configs/Server.env', () => ({ allowedImageOrigins: () => [CLOUDINARY_IMAGE_ORIGIN] }));
 
 describe.each([
   ['browser', sanitizeRichtext],
@@ -149,5 +155,42 @@ describe.each([
         'abc',
       );
     });
+  });
+});
+
+describe('richtext images on the media origin', () => {
+  const id = '0197f3a0-7b1c-7c3e-8a52-0123456789ab';
+  const mediaOrigin = 'https://media.example.com';
+  const imageOn = (origin: string) => `<img src="${origin}/a.png" data-media-id="${id}">`;
+  const sanitizeWith = (imageOrigins: readonly string[] | undefined, html: string) =>
+    sanitizeRichtextWith(
+      withRichtextRules(createDOMPurify(new JSDOM('').window), imageOrigins),
+      html,
+    );
+  const both = [CLOUDINARY_IMAGE_ORIGIN, mediaOrigin];
+
+  it('keeps an image on the media origin and on Cloudinary when both are allowed', () => {
+    expect(sanitizeWith(both, imageOn(mediaOrigin))).toBe(imageOn(mediaOrigin));
+    expect(sanitizeWith(both, imageOn(CLOUDINARY_IMAGE_ORIGIN))).toBe(
+      imageOn(CLOUDINARY_IMAGE_ORIGIN),
+    );
+  });
+
+  it('drops the media image when the origin is not allowed (key unset)', () => {
+    expect(sanitizeWith(undefined, imageOn(mediaOrigin))).toBe('');
+    expect(sanitizeWith([CLOUDINARY_IMAGE_ORIGIN], imageOn(mediaOrigin))).toBe('');
+  });
+
+  it.each([
+    ['another origin', 'https://evil.dev/a.png'],
+    ['http', 'http://media.example.com/a.png'],
+    ['another port', 'https://media.example.com:8443/a.png'],
+    ['protocol relative', '//media.example.com/a.png'],
+    ['scheme without slashes', 'https:media.example.com/a.png'],
+    ['scheme with one slash', 'https:/media.example.com/a.png'],
+    ['userinfo', 'https://x@media.example.com/a.png'],
+    ['look-alike host', 'https://media.example.com.evil.dev/a.png'],
+  ])('still drops an image for %s', (_case, badSrc) => {
+    expect(sanitizeWith(both, `<img src="${badSrc}" data-media-id="${id}">`)).toBe('');
   });
 });

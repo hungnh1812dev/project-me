@@ -1,7 +1,16 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, vi } from 'vitest';
+
+import { CLOUDINARY_IMAGE_ORIGIN } from '@/configs/Security.constants';
+
+// Tests run without the server env: images come from Cloudinary only, as with WEB_MEDIA_ORIGIN unset.
+// A test of a media origin mocks `allowedImageOrigins` itself.
+vi.mock('@/configs/Server.env', async (importActual) => ({
+  ...(await importActual<typeof import('@/configs/Server.env')>()),
+  allowedImageOrigins: () => [CLOUDINARY_IMAGE_ORIGIN],
+}));
 
 // jsdom has no ResizeObserver; Radix (checkbox in a form) measures with it.
 if (typeof globalThis.ResizeObserver !== 'function') {

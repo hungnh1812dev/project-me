@@ -6,15 +6,26 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- cms-api: S3 and R2 media storage, provider `s3` serving files by public URL ([media flow](docs/flows/media/SPEC.md) MU-12 to MU-14).
+- web: optional `WEB_MEDIA_ORIGIN` accepts the S3 media origin for images ([media flow](docs/flows/media/SPEC.md) MU-15).
+- cms-admin: optional `CSP_MEDIA_IMG_SRC` accepts the S3 media origin in the CSP ([media flow](docs/flows/media/SPEC.md) MU-15).
+
 ### Changes
 
 - root: the dependency audit runs only on release tag runs and in `release-tag`; a release tag run publishes no image while the repo checks fail.
+- docs: S3-compatible media storage becomes the spec (request 2026-12-06, media MU-12 to MU-15): a provider `s3` for AWS S3 and Cloudflare R2 serving files from a public URL; D12 amended; questions Q-S3-1 to Q-S3-10 answered by the user 2026-12-06 as recommended and moved into the D12 decision table.
 
 ### Bug fixes
 
 - root: cross-spawn refreshed to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
 - cms-admin: react-router 8.5.3 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj).
 - web: dompurify 3.5.1 (GHSA-hrxw-jjj6-2g2j).
+
+### DevOps patches
+
+- cms-api: [patch-cms-api-unreleased.md](docs/apps/cms-api/patch-cms-api-unreleased.md); web: [patch-web-unreleased.md](docs/apps/web/patch-web-unreleased.md); cms-admin: [patch-cms-admin-unreleased.md](docs/apps/cms-admin/patch-cms-admin-unreleased.md); bucket setup: [media-storage.md](docs/deployments/media-storage.md).
 
 ## 0.9.0 (2026-12-05)
 

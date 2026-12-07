@@ -42,6 +42,7 @@ export class UploadMediaService {
         kind: prepared.kind,
         mimeType: prepared.mimeType,
         fileName: prepared.fileName,
+        size: prepared.size,
         body: prepared.open(),
       });
       try {

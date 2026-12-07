@@ -86,7 +86,8 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
   browser), `WEB_REVALIDATE_SECONDS` (optional override of every call's cache lifetime),
   `WEB_STATUS_PAGE_ENABLED` and the BFF keys (`WEB_ORIGIN`,
   `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`,
-  `CLIENT_IP_HEADER`, and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP` and
+  `CLIENT_IP_HEADER`, `WEB_MEDIA_ORIGIN` (optional, one `https://host[:port]` media origin
+  added to the CSP `img-src`, the richtext image check and the header icon check), and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP` and
   `ALLOW_BFF_RATE_LIMIT_OVERRIDE`) at runtime. An invalid value stops the server at
   start (`src/instrumentation.ts`). It is not run during `next build`.
 - Every key is documented in [`.env.example`](.env.example).

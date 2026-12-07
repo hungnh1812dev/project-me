@@ -3,6 +3,7 @@ import 'server-only';
 import { assertAppEnvMatchesBuild, parseAppEnv, type AppEnv } from './AppEnv.rules';
 import { BFF_RATE_LIMITS } from './Http.constants';
 import { optionalText, requireEnv } from './RequireEnv.rules';
+import { CLOUDINARY_IMAGE_ORIGIN } from './Security.constants';
 import { stripTrailingSlashes } from './StripTrailingSlashes.rules';
 
 /** Shortest WEB_SESSION_SECRET accepted in production (256 bits). */
@@ -45,6 +46,8 @@ export interface ServerEnv {
   clientIpHeader: string | undefined;
   /** Test stacks only: a bucket's limit per visitor IP in place of `BFF_RATE_LIMITS`. */
   bffRateLimitOverrides: Partial<Record<keyof typeof BFF_RATE_LIMITS, number>>;
+  /** Origin of the media bucket or CDN (`WEB_MEDIA_ORIGIN`) whose images the CSP and the richtext sanitizer accept besides Cloudinary; unset when the key is. */
+  mediaImageOrigin: string | undefined;
 }
 
 type EnvSource = Record<string, string | undefined>;
@@ -116,6 +119,24 @@ function parseAppApiUrl(raw: string | undefined): string {
   return value;
 }
 
+/** Exactly one `https://host[:port]` origin: no path, query, fragment, credentials, wildcard or second value. */
+const MEDIA_ORIGIN_PATTERN = /^https:\/\/[a-z0-9.-]+(?::\d{1,5})?$/;
+
+function parseMediaImageOrigin(raw: string | undefined): string | undefined {
+  const value = optionalText(raw);
+  if (value === undefined) return undefined;
+  if (
+    !MEDIA_ORIGIN_PATTERN.test(value) ||
+    !URL.canParse(value) ||
+    new URL(value).origin !== value
+  ) {
+    throw new Error(
+      'WEB_MEDIA_ORIGIN must be one https origin (https://host[:port]) without a path.',
+    );
+  }
+  return value;
+}
+
 /** The message names the key and never the value. */
 function parseAppApiToken(raw: string | undefined, source: EnvSource): string | undefined {
   const token = optionalText(raw);
@@ -163,6 +184,7 @@ export function parseServerEnv(source: EnvSource, buildAppEnv: string | undefine
     trustProxyHops: parseTrustProxyHops(source.TRUST_PROXY_HOPS),
     clientIpHeader: optionalText(source.CLIENT_IP_HEADER),
     bffRateLimitOverrides: parseBffRateLimitOverrides(source),
+    mediaImageOrigin: parseMediaImageOrigin(source.WEB_MEDIA_ORIGIN),
   };
 }
 
@@ -172,4 +194,12 @@ let cached: Readonly<ServerEnv> | undefined;
 export function getServerEnv(): Readonly<ServerEnv> {
   cached ??= Object.freeze(parseServerEnv(process.env, process.env.APP_ENV_BUILD));
   return cached;
+}
+
+/** Origins an image may load from (CSP `img-src`, richtext images, header icon): Cloudinary plus `WEB_MEDIA_ORIGIN` when set. */
+export function allowedImageOrigins(): string[] {
+  const { mediaImageOrigin } = getServerEnv();
+  return mediaImageOrigin === undefined
+    ? [CLOUDINARY_IMAGE_ORIGIN]
+    : [CLOUDINARY_IMAGE_ORIGIN, mediaImageOrigin];
 }

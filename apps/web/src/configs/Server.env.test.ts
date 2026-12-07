@@ -36,6 +36,41 @@ describe('parseServerEnv', () => {
       trustProxyHops: DEFAULT_TRUST_PROXY_HOPS,
       clientIpHeader: undefined,
       bffRateLimitOverrides: {},
+      mediaImageOrigin: undefined,
+    });
+  });
+
+  describe('WEB_MEDIA_ORIGIN', () => {
+    it.each([undefined, '', ' '])('is unset when the key is %j', (value) => {
+      expect(
+        parseServerEnv({ ...VALID, WEB_MEDIA_ORIGIN: value }).mediaImageOrigin,
+      ).toBeUndefined();
+    });
+
+    it.each(['https://media.example.com', 'https://bucket.s3.example.com:9000'])(
+      'accepts the origin %s',
+      (origin) => {
+        expect(parseServerEnv({ ...VALID, WEB_MEDIA_ORIGIN: origin }).mediaImageOrigin).toBe(
+          origin,
+        );
+      },
+    );
+
+    it.each([
+      'http://media.example.com',
+      'https://media.example.com/path',
+      'https://media.example.com/',
+      'https://*.example.com',
+      'https://a.example.com https://b.example.com',
+      'https://media.example.com;',
+      'https://user@media.example.com',
+      'https://media.example.com?x=1',
+      'https://media.example.com#x',
+      'media.example.com',
+    ])('stops the start on %s and names the key', (origin) => {
+      expect(() => parseServerEnv({ ...VALID, WEB_MEDIA_ORIGIN: origin })).toThrow(
+        /WEB_MEDIA_ORIGIN/,
+      );
     });
   });
 
@@ -264,5 +299,33 @@ describe('parseServerEnv', () => {
     });
     expect(env).not.toHaveProperty('turnstileSecretKey');
     expect(env).not.toHaveProperty('turnstileExpectedHostname');
+  });
+});
+
+describe('allowedImageOrigins', () => {
+  const baseEnv = { ...VALID, APP_ENV_BUILD: VALID.APP_ENV };
+
+  async function loadAllowedImageOrigins(mediaOrigin: string | undefined) {
+    vi.resetModules();
+    for (const [key, value] of Object.entries({ ...baseEnv, WEB_MEDIA_ORIGIN: mediaOrigin })) {
+      vi.stubEnv(key, value);
+    }
+    const actual = await vi.importActual<typeof import('./Server.env')>('./Server.env');
+    return actual.allowedImageOrigins;
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('lists Cloudinary alone when WEB_MEDIA_ORIGIN is unset', async () => {
+    expect((await loadAllowedImageOrigins(undefined))()).toEqual(['https://res.cloudinary.com']);
+  });
+
+  it('adds the media origin when WEB_MEDIA_ORIGIN is set', async () => {
+    expect((await loadAllowedImageOrigins('https://media.example.com'))()).toEqual([
+      'https://res.cloudinary.com',
+      'https://media.example.com',
+    ]);
   });
 });

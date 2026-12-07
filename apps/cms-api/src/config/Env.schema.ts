@@ -12,6 +12,7 @@ import {
   MAIL_PROVIDERS,
   MAX_RATE_LIMIT_OVERRIDE,
   MEDIA_PROVIDERS,
+  MEDIA_S3_PREFIX_PATTERN,
   NODE_ENVS,
   RATE_LIMIT_OVERRIDE_ENV_KEYS,
   TOTP_ISSUER_MAX_LENGTH,
@@ -194,6 +195,33 @@ export const envSchema = z
         .optional(),
     ),
     ALLOW_LOCAL_MEDIA_PROVIDER: optionalText,
+    MEDIA_S3_BUCKET: optionalText,
+    MEDIA_S3_REGION: z.preprocess(
+      emptyToUndefined,
+      z.string().min(1).default(CONFIG_DEFAULTS.MEDIA_S3_REGION),
+    ),
+    MEDIA_S3_ENDPOINT: optionalOrigin,
+    MEDIA_S3_ACCESS_KEY_ID: optionalSecret,
+    MEDIA_S3_SECRET_ACCESS_KEY: optionalSecret,
+    MEDIA_S3_PUBLIC_URL: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .refine(isHttpUrlWithoutQueryOrTrailingSlash, {
+          message:
+            'must be an absolute http(s) URL with no credentials, query, fragment or trailing slash, e.g. https://media.example.com',
+        })
+        .optional(),
+    ),
+    MEDIA_S3_PREFIX: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(MEDIA_S3_PREFIX_PATTERN, {
+          message: 'must be segments of a-z, 0-9 and - joined by /, e.g. media/prod',
+        })
+        .optional(),
+    ),
     OWNER_SETUP_TOKEN: optionalSecret,
     REVIEWER_FEATURE_ENABLED: envBoolean(CONFIG_DEFAULTS.REVIEWER_FEATURE_ENABLED),
     SCHEMA_SAVE_ENABLED: envBoolean(CONFIG_DEFAULTS.SCHEMA_SAVE_ENABLED),

@@ -13,6 +13,7 @@ import type {
   PurgeCandidate,
   ReadableFile,
   ReplacementFile,
+  StoredMediaProvider,
 } from '../application/Media.port';
 import type { MediaPage, MediaRecord } from '../domain/Media.entity';
 
@@ -325,5 +326,13 @@ export class PrismaMediaRepository implements MediaRepository {
 
   async deleteRow(mediaId: number): Promise<void> {
     await this.prisma.fileLibrary.delete({ where: { id: mediaId } });
+  }
+
+  async hasLiveFiles(provider: StoredMediaProvider): Promise<boolean> {
+    const row = await this.prisma.fileLibrary.findFirst({
+      where: { provider, deletedAt: null },
+      select: { id: true },
+    });
+    return row !== null;
   }
 }

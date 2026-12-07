@@ -14,15 +14,15 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md), [`media`](../..
 
 ## Purpose
 
-Owns uploaded files: streaming upload with type and size checks, image re-encoding, storage on Cloudinary, local disk (smoke/dev) or a fake (tests), the paged library with search and MIME filters, replace in place, alt text, soft delete with a purge job, and the media and richtext-image references inside content documents (SPEC §15, ADR 0020/0021, D13).
+Owns uploaded files: streaming upload with type and size checks, image re-encoding, storage on Cloudinary, an S3 API bucket (AWS S3, R2), local disk (smoke/dev) or a fake (tests), the paged library with search and MIME filters, replace in place, alt text, soft delete with a purge job, and the media and richtext-image references inside content documents (SPEC §15, ADR 0020/0021, D13).
 
 ## Techniques
 
-Clean layers: `domain/` rules, `application/` use cases behind ports (`MediaStorage`, `UploadProcessor`, `Repository`), `adapters/`, `http/`. Uploads stream through busboy with per-type limits, `file-type` sniffing and sharp re-encoding. Storage chosen by a factory per provider (`MEDIA_STORAGE_FACTORIES`); each row records its provider. Row locks serialise replace and delete; delete leaves a tombstone, `MediaPurgeJob` removes bytes later and skips rows of another provider. Delete and replace are written to the security audit log. `DocumentMediaService` checks and rewrites media fields and richtext images of a document. The stored `fileName` is `<stem>_<hash8>.<ext>` (`storedFileNameOf`); rows made before that rule are renamed by the SQL migration `prisma/migrations/20261103090000_media_stored_file_name`, which must give the same name as `storedFileNameOf` (checked by `MediaStoredFileName.integration.spec.ts`). On Cloudinary the public id is the storage key alone (`<key>.pdf` for a PDF), the display name is the stored `fileName` and `CLOUDINARY_FOLDER` is sent as `asset_folder` only when set (never `folder`); assets from before this rule keep their folder id and are removed by hand in the console. The D12 allowlist has four kinds: `image`, `pdf`, `video` and `audio` (`mp3`, `m4a`, `wav`, `ogg`, 50 MB, stored as uploaded, Cloudinary resource type `video`, no thumbnail); `audio/x-m4a` and `audio/mp4` both use `.m4a`, and the local storage serves `.m4a` as `audio/mp4`; Ogg Opus is detected as `audio/ogg; codecs=opus` and refused.
+Clean layers: `domain/` rules, `application/` use cases behind ports (`MediaStorage`, `UploadProcessor`, `Repository`), `adapters/`, `http/`. Uploads stream through busboy with per-type limits, `file-type` sniffing and sharp re-encoding. Storage chosen by a factory per provider (`MEDIA_STORAGE_FACTORIES`); each row records its provider. The `s3` storage (`S3.adapter.ts`) puts each file with one `PutObject` (`ContentLength` = `PutObjectInput.size`, `Cache-Control` immutable, `Content-Disposition` inline with the stored name, no ACL) under `<prefix>/<key>`, serves it by public URL, and deletes by the same object key (a missing object is no error). Row locks serialise replace and delete; delete leaves a tombstone, `MediaPurgeJob` removes bytes later and skips rows of another provider. Delete and replace are written to the security audit log. `DocumentMediaService` checks and rewrites media fields and richtext images of a document; its richtext `img` allow-list is the active storage's origin, plus the Cloudinary origin (`CLOUDINARY_DELIVERY_ORIGIN`) while a non-deleted Cloudinary row remains (`hasLiveFiles`), so older richtext keeps working after a switch. The stored `fileName` is `<stem>_<hash8>.<ext>` (`storedFileNameOf`); rows made before that rule are renamed by the SQL migration `prisma/migrations/20261103090000_media_stored_file_name`, which must give the same name as `storedFileNameOf` (checked by `MediaStoredFileName.integration.spec.ts`). On Cloudinary the public id is the storage key alone (`<key>.pdf` for a PDF), the display name is the stored `fileName` and `CLOUDINARY_FOLDER` is sent as `asset_folder` only when set (never `folder`); assets from before this rule keep their folder id and are removed by hand in the console. The D12 allowlist has four kinds: `image`, `pdf`, `video` and `audio` (`mp3`, `m4a`, `wav`, `ogg`, 50 MB, stored as uploaded, Cloudinary resource type `video`, no thumbnail); `audio/x-m4a` and `audio/mp4` both use `.m4a`, and the local storage serves `.m4a` as `audio/mp4`; Ogg Opus is detected as `audio/ogg; codecs=opus` and refused.
 
 ## Technologies
 
-NestJS 11, Prisma 7 + Kysely, busboy, file-type, sharp, Cloudinary SDK, Node.js `fs`/`stream`/`crypto`.
+NestJS 11, Prisma 7 + Kysely, busboy, file-type, sharp, Cloudinary SDK, `@aws-sdk/client-s3`, Node.js `fs`/`stream`/`crypto`.
 
 ## Entry points
 
@@ -30,7 +30,7 @@ REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeata
 
 ## Where to change what
 
-A new storage provider: one adapter implementing `MediaStorage` plus an entry in `MEDIA_STORAGE_FACTORIES` and the config enum. A new allowed type or limit: `domain/MediaUpload.rules.ts` (shared with cms-admin via the constants contract). High-risk path: any change gets a security review before commit.
+A new storage provider: one adapter implementing `MediaStorage` plus an entry in `MEDIA_STORAGE_FACTORIES`, the config enum (`MEDIA_PROVIDERS`) and the `StoredMediaProvider` type; a provider stored on rows also needs the additive Prisma enum migration (`ALTER TYPE "media_provider" ADD VALUE`), as `s3` did. A new allowed type or limit: `domain/MediaUpload.rules.ts` (shared with cms-admin via the constants contract). High-risk path: any change gets a security review before commit.
 
 ## Files
 
@@ -39,27 +39,28 @@ A new storage provider: one adapter implementing `MediaStorage` plus an entry in
 
 ```
 media/ (2 files)
-  adapters/ (7 files)
+  adapters/ (8 files)
   application/ (6 files)
   domain/ (6 files)
   http/ (2 files)
   jobs/ (1 file)
 ```
 
-Tests: 12 files (not listed).
+Tests: 14 files (not listed).
 
 | File | Description |
 |---|---|
-| `Media.module.ts` | `MediaModule`, `createMediaStorage`, `MEDIA_STORAGE_FACTORIES`: wiring and storage choice per provider (fake refused in production) |
+| `Media.module.ts` | `MediaModule`, `createMediaStorage`, `MEDIA_STORAGE_FACTORIES`: wiring and storage choice per provider (fake refused in production; `s3` built from `config.media.s3`) |
 | `index.ts` | Public exports: `MediaModule`, `DocumentMediaService`, `ALLOWED_MEDIA_TYPES`, `MEDIA_MAX_BYTES` |
 | `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`, `cloudinaryUploadOptions`: Cloudinary storage; key-only public id, stored file name as display name, `asset_folder` when configured |
 | `adapters/Fake.adapter.ts` | `FakeMediaStorage`: in-memory storage for tests |
 | `adapters/Local.adapter.ts` | `LocalMediaStorage`: local-disk storage (smoke/dev), uuidv7 names, no symlink following |
 | `adapters/MediaReference.adapter.ts` | `MediaReferenceAdapter`: finds documents that reference a file (in-use check) |
 | `adapters/PrismaMedia.repository.ts` | `PrismaMediaRepository`: media rows, list with filters, row locks, tombstones |
+| `adapters/S3.adapter.ts` | `S3MediaStorage`, `createS3MediaClient`, `s3ObjectKeyOf`, `contentDispositionOf`: S3 API storage (AWS S3, R2); one `PutObject` with known length, public URL, path-style when an endpoint is set; wired by `Media.module.ts` for `MEDIA_PROVIDER=s3` |
 | `adapters/SharpImageReencoder.adapter.ts` | `reencodeImage`: re-encodes uploaded images with sharp |
 | `adapters/UploadProcessing.adapter.ts` | `UploadProcessingAdapter`: streams a multipart upload to a temp file with limits and type sniffing; `prepare()` re-encodes images and names the stored file |
-| `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named) |
+| `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named); `richtextImageOrigins()` (async) gives the richtext image allow-list |
 | `application/Media.port.ts` | Ports and tokens: `MediaStorage`, `UploadProcessor`, repository, upload and stored-object types |
 | `application/MediaLibrary.service.ts` | `MediaLibraryService`: list, alt text, delete (audited), local file read |
 | `application/PurgeDeletedMedia.service.ts` | `PurgeDeletedMediaService`: deletes bytes of tombstoned files, skips other providers |
