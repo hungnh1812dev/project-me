@@ -1,5 +1,9 @@
-import { ContentTypeRegistry } from '../../content-engine';
-import { mediaReferenceQuery } from './MediaReference.adapter';
+import { ContentTypeRegistry, type ContentRegistry } from '../../content-engine';
+import {
+  MediaReferenceAdapter,
+  mediaReferenceQuery,
+  MediaReferenceSources,
+} from './MediaReference.adapter';
 
 const WITH_MEDIA = {
   slug: 'gallery',
@@ -56,5 +60,33 @@ describe('mediaReferenceQuery', () => {
   it('is null when no content type has a media field', () => {
     const registry = ContentTypeRegistry.fromDefinitions([WITHOUT_MEDIA]);
     expect(mediaReferenceQuery(registry)).toBeNull();
+  });
+});
+
+describe('MediaReferenceAdapter with registered sources', () => {
+  function adapterWith(heldIds: number[]) {
+    const registry = {
+      registry: () => Promise.resolve(ContentTypeRegistry.fromDefinitions([WITHOUT_MEDIA])),
+    } as unknown as ContentRegistry;
+    const sources = new MediaReferenceSources();
+    const unitsSeen: unknown[] = [];
+    sources.register({
+      isReferenced: (mediaId, unit) => {
+        unitsSeen.push(unit);
+        return Promise.resolve(heldIds.includes(mediaId));
+      },
+    });
+    return { adapter: new MediaReferenceAdapter({} as never, registry, sources), unitsSeen };
+  }
+
+  it('is true when a registered source holds the file, in the same unit', async () => {
+    const { adapter, unitsSeen } = adapterWith([7]);
+    const unit = {} as never;
+    await expect(adapter.isReferenced(7, unit)).resolves.toBe(true);
+    expect(unitsSeen).toEqual([unit]);
+  });
+
+  it('is false when no document and no source holds the file', async () => {
+    await expect(adapterWith([7]).adapter.isReferenced(8)).resolves.toBe(false);
   });
 });

@@ -26,11 +26,11 @@ NestJS 11, Prisma 7 + Kysely, busboy, file-type, sharp, Cloudinary SDK, `@aws-sd
 
 ## Entry points
 
-REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeatable `kind` of `image`, `pdf`, `video` or `audio`; `kind` and `mimeType` together list the intersection, MU-10), `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module.
+REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeatable `kind` of `image`, `pdf`, `video` or `audio`; `kind` and `mimeType` together list the intersection, MU-10), `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module; `MediaImagesService.findLiveImage(mediaId, unit?)` (a live image's `{ id, url, thumbnailUrl }` or `null`) and `MediaReferenceSources.register(source)` for modules that hold media ids (identity's avatar, AP-1, AP-2).
 
 ## Where to change what
 
-A new storage provider: one adapter implementing `MediaStorage` plus an entry in `MEDIA_STORAGE_FACTORIES`, the config enum (`MEDIA_PROVIDERS`) and the `StoredMediaProvider` type; a provider stored on rows also needs the additive Prisma enum migration (`ALTER TYPE "media_provider" ADD VALUE`), as `s3` did. A new allowed type or limit: `domain/MediaUpload.rules.ts` (shared with cms-admin via the constants contract). High-risk path: any change gets a security review before commit.
+A new storage provider: one adapter implementing `MediaStorage` plus an entry in `MEDIA_STORAGE_FACTORIES`, the config enum (`MEDIA_PROVIDERS`) and the `StoredMediaProvider` type; a provider stored on rows also needs the additive Prisma enum migration (`ALTER TYPE "media_provider" ADD VALUE`), as `s3` did. A new module that stores a media id (an avatar): register a `MediaReferenceSource` with `MediaReferenceSources` at start-up; `MediaReferenceAdapter.isReferenced` then counts it, so delete (`409 MEDIA_IN_USE`) and purge refuse or skip the file with no change in media, and media never reads that module's tables. A new allowed type or limit: `domain/MediaUpload.rules.ts` (shared with cms-admin via the constants contract). High-risk path: any change gets a security review before commit.
 
 ## Files
 
@@ -40,13 +40,13 @@ A new storage provider: one adapter implementing `MediaStorage` plus an entry in
 ```
 media/ (2 files)
   adapters/ (8 files)
-  application/ (6 files)
+  application/ (7 files)
   domain/ (6 files)
   http/ (2 files)
   jobs/ (1 file)
 ```
 
-Tests: 14 files (not listed).
+Tests: 15 files (not listed).
 
 | File | Description |
 |---|---|
@@ -55,13 +55,14 @@ Tests: 14 files (not listed).
 | `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`, `cloudinaryUploadOptions`: Cloudinary storage; key-only public id, stored file name as display name, `asset_folder` when configured |
 | `adapters/Fake.adapter.ts` | `FakeMediaStorage`: in-memory storage for tests |
 | `adapters/Local.adapter.ts` | `LocalMediaStorage`: local-disk storage (smoke/dev), uuidv7 names, no symlink following |
-| `adapters/MediaReference.adapter.ts` | `MediaReferenceAdapter`: finds documents that reference a file (in-use check) |
-| `adapters/PrismaMedia.repository.ts` | `PrismaMediaRepository`: media rows, list with filters, row locks, tombstones |
+| `adapters/MediaReference.adapter.ts` | `MediaReferenceAdapter`: in-use check over document references and registered sources; `MediaReferenceSources`: the registry other modules add a `MediaReferenceSource` to |
+| `adapters/PrismaMedia.repository.ts` | `PrismaMediaRepository`: media rows, list with filters, row locks, tombstones, live-file lookup by MIME types |
 | `adapters/S3.adapter.ts` | `S3MediaStorage`, `createS3MediaClient`, `s3ObjectKeyOf`, `contentDispositionOf`: S3 API storage (AWS S3, R2); one `PutObject` with known length, public URL, path-style when an endpoint is set; wired by `Media.module.ts` for `MEDIA_PROVIDER=s3` |
 | `adapters/SharpImageReencoder.adapter.ts` | `reencodeImage`: re-encodes uploaded images with sharp |
 | `adapters/UploadProcessing.adapter.ts` | `UploadProcessingAdapter`: streams a multipart upload to a temp file with limits and type sniffing; `prepare()` re-encodes images and names the stored file |
 | `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named); `richtextImageOrigins()` (async) gives the richtext image allow-list |
 | `application/Media.port.ts` | Ports and tokens: `MediaStorage`, `UploadProcessor`, repository, upload and stored-object types |
+| `application/MediaImages.service.ts` | `MediaImagesService.findLiveImage`: a live image's delivery values for other modules |
 | `application/MediaLibrary.service.ts` | `MediaLibraryService`: list, alt text, delete (audited), local file read |
 | `application/PurgeDeletedMedia.service.ts` | `PurgeDeletedMediaService`: deletes bytes of tombstoned files, skips other providers |
 | `application/ReplaceMediaFile.service.ts` | `ReplaceMediaFileService`: replace a file's bytes in place, keep its id |

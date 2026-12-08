@@ -8,6 +8,7 @@ import type { RowCondition } from '../../access';
 import { ContentDbProvider } from '../../content-engine';
 import type {
   EmbeddableFile,
+  LiveMediaFile,
   MediaRepository,
   NewMediaFile,
   PurgeCandidate,
@@ -334,5 +335,18 @@ export class PrismaMediaRepository implements MediaRepository {
       select: { id: true },
     });
     return row !== null;
+  }
+
+  async findLiveOfMimeTypes(
+    mediaId: number,
+    mimeTypes: readonly string[],
+    unit?: UnitOfWork,
+  ): Promise<LiveMediaFile | undefined> {
+    const runner = unit === undefined ? this.prisma : prismaTxOf(unit);
+    const row = await runner.fileLibrary.findFirst({
+      where: { id: mediaId, deletedAt: null, mimeType: { in: [...mimeTypes] } },
+      select: { id: true, url: true, thumbnailUrl: true },
+    });
+    return row ?? undefined;
   }
 }

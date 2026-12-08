@@ -11,7 +11,7 @@ import {
   richtextColumnsOf,
   type ContentTypeRegistry,
 } from '../../content-engine';
-import type { MediaReferenceChecker } from '../application/Media.port';
+import type { MediaReferenceChecker, MediaReferenceSource } from '../application/Media.port';
 
 const FILE_TABLE = 'public.file_library';
 
@@ -48,14 +48,39 @@ export function mediaReferenceQuery(registry: ContentTypeRegistry): string | nul
     : `select ${probes.join(' or ')} as used from (select $1::int, $2::text) as bound_values`;
 }
 
+/** The sources other modules register at start-up (see `MediaReferenceSource`). */
+@Injectable()
+export class MediaReferenceSources {
+  private readonly sources: MediaReferenceSource[] = [];
+
+  register(source: MediaReferenceSource): void {
+    this.sources.push(source);
+  }
+
+  async anyReferences(mediaId: number, unit?: UnitOfWork): Promise<boolean> {
+    for (const source of this.sources) {
+      if (await source.isReferenced(mediaId, unit)) return true;
+    }
+    return false;
+  }
+}
+
 @Injectable()
 export class MediaReferenceAdapter implements MediaReferenceChecker {
   constructor(
     private readonly prisma: PrismaService,
     private readonly registry: ContentRegistry,
+    private readonly sources: MediaReferenceSources,
   ) {}
 
   async isReferenced(mediaId: number, unit?: UnitOfWork): Promise<boolean> {
+    return (
+      (await this.isReferencedByDocuments(mediaId, unit)) ||
+      (await this.sources.anyReferences(mediaId, unit))
+    );
+  }
+
+  private async isReferencedByDocuments(mediaId: number, unit?: UnitOfWork): Promise<boolean> {
     const query = mediaReferenceQuery(await this.registry.registry());
     if (query === null) return false;
     const runner = unit === undefined ? this.prisma : prismaTxOf(unit);
