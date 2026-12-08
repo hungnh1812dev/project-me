@@ -3,6 +3,7 @@ export const LAST_RESORT_TEXT = {
   appName: 'Abyss',
   signIn: 'Sign in',
   signOut: 'Sign out',
+  accountMenu: 'Account menu',
   errorTitle: 'Something went wrong',
   errorDescription:
     'This page could not be loaded. Nothing was changed. Try again, or come back in a few minutes.',

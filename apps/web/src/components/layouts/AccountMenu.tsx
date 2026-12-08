@@ -1,7 +1,17 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Button } from '@abyss/form-commons';
+import {
+  Avatar,
+  Button,
+  CONTROL_FOCUS_RING_ONLY_CLASSES,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@abyss/form-commons';
 
 import { SiteIcon } from '@/components/SiteIcon';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
@@ -16,7 +26,7 @@ interface AccountMenuProps {
   signInText: SignInText | null;
 }
 
-/** Header controls: sign in, or the account name with sign out. */
+/** Header controls: sign in, or the avatar button with the account dropdown (name, email, role, sign out). */
 export function AccountMenu({ author, signInText }: AccountMenuProps) {
   const { status, user, signOut } = useWebSession();
   const signInButtonRef = useRef<HTMLButtonElement>(null);
@@ -52,27 +62,53 @@ export function AccountMenu({ author, signInText }: AccountMenuProps) {
     );
   }
 
+  const triggerName = signInText?.signedInAs
+    ? formatText(signInText.signedInAs, { name: user.displayName })
+    : LAST_RESORT_TEXT.accountMenu;
+
   return (
     <div className="flex items-center gap-2">
-      {signInText?.signedInAs ? (
-        <span className="text-muted-foreground hidden max-w-48 truncate text-sm sm:inline">
-          {formatText(signInText.signedInAs, { name: user.displayName })}
-        </span>
-      ) : null}
-      <Button
-        size="sm"
-        variant="ghost"
-        loading={signingOut}
-        onClick={() => {
-          setSigningOut(true);
-          setSignOutFailed(false);
-          signOut()
-            .catch(() => setSignOutFailed(true))
-            .finally(() => setSigningOut(false));
-        }}
-      >
-        {author?.btnLogoutText ?? LAST_RESORT_TEXT.signOut}
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={triggerName}
+          className={`duration-fast size-9 rounded-full transition-opacity hover:opacity-80 ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
+        >
+          <Avatar
+            src={user.avatar ? (user.avatar.thumbnailUrl ?? user.avatar.url) : null}
+            name={user.displayName}
+            email={user.email}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-56 p-1.5">
+          <DropdownMenuLabel className="grid gap-1 px-3 py-2">
+            <span className="text-foreground text-sm font-semibold break-words">
+              {user.displayName}
+            </span>
+            <span className="text-muted-foreground text-xs font-normal break-all">
+              {user.email}
+            </span>
+            <span className="mt-0.5">
+              <span className="rounded-control bg-muted text-muted-foreground inline-flex items-center px-2 py-0.5 text-[11px] font-medium tracking-wider uppercase">
+                {user.role}
+              </span>
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={signingOut}
+            aria-busy={signingOut}
+            onSelect={() => {
+              setSigningOut(true);
+              setSignOutFailed(false);
+              signOut()
+                .catch(() => setSignOutFailed(true))
+                .finally(() => setSigningOut(false));
+            }}
+          >
+            {author?.btnLogoutText ?? LAST_RESORT_TEXT.signOut}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {signOutFailed && signInText?.signOutFailed ? (
         <p role="alert" className="text-destructive-strong text-sm">
           {signInText.signOutFailed}
