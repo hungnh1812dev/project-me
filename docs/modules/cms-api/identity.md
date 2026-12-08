@@ -20,6 +20,8 @@ Who the caller is: email/password login, short-lived JWT access tokens, rotating
 
 Use cases behind ports with Prisma adapters. Passwords hashed with argon2id; TOTP secrets sealed with AES-256-GCM (`SecretBox`, HKDF-derived key). Refresh tokens are hashed, rotated under a row lock with a short grace window. The two-factor step uses a temp token and an in-process challenge store with attempt limits. Rate limits per IP and per email (`IDENTITY_RATE_LIMIT_POLICIES`); `AllowedOriginGuard` checks the `Origin` on cookie routes. Every security action is audited through `security-audit`. CLIs run without Nest (`IdentityCli.setup.ts`).
 
+`GET /auth/me` answers `avatar` (`{ url, thumbnailUrl }` or `null`). The column `accounts.avatar_media_id` holds the internal `file_library.id`; identity registers `AccountAvatarReference` with `MediaReferenceSources`, so deleting the avatar file answers `409 MEDIA_IN_USE`.
+
 ## Technologies
 
 NestJS 11, Passport (`passport-jwt`), Prisma 7, argon2, otplib, zod, Node.js `crypto`; mail through `infrastructure/mail`.
@@ -52,14 +54,14 @@ Tests: 25 files (not listed).
 |---|---|
 | `Identity.module.ts` | `IdentityModule`: wiring of controllers, use cases, ports and Passport |
 | `index.ts` | Public exports: auth error codes, password and OTP limits, setup constants (shared constants contract) |
-| `adapters/AccountAvatarReference.adapter.ts` | TODO (exports `AccountAvatarReference`) |
-| `adapters/PrismaAccount.repository.ts` | `PrismaAccountRepository`: account reads and writes for login, password and two-factor |
+| `adapters/AccountAvatarReference.adapter.ts` | `AccountAvatarReference`: a media reference source; a file a live account holds as `avatar_media_id` counts as in use (registered in `IdentityModule`) |
+| `adapters/PrismaAccount.repository.ts` | `PrismaAccountRepository`: account reads and writes for login, password and two-factor; `accounts.avatar_media_id` (FK to `file_library`, `ON DELETE SET NULL`) and `hasLiveAccountWithAvatar` |
 | `adapters/PrismaOtpCode.repository.ts` | `PrismaOtpCodeRepository`: one-time code rows |
 | `adapters/PrismaRefreshToken.repository.ts` | `PrismaRefreshTokenRepository`: refresh token rows, rotation under a row lock |
 | `adapters/PrismaSessionRevocation.repository.ts` | `PrismaSessionRevocationRepository`: ends every session of an account |
 | `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only) |
 | `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`) |
-| `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile; `startSession` is the only session start and takes the remember-me choice |
+| `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
 | `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases |
 | `application/Otp.service.ts` | `OtpService`: issues, mails and checks one-time codes (HMAC-stored) |
 | `application/OwnerBootstrap.service.ts` | `OwnerBootstrapService`: creates the owner from the CLI |

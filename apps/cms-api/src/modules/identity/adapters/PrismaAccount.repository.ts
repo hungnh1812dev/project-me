@@ -111,8 +111,17 @@ export class PrismaAccountRepository implements AccountRepository {
         deletedAt: true,
         is2faEnabled: true,
         twoFaMethod: true,
+        avatarMediaId: true,
       },
     });
+  }
+
+  async hasLiveAccountWithAvatar(mediaId: number, unit?: UnitOfWork): Promise<boolean> {
+    const runner = unit === undefined ? this.prisma : prismaTxOf(unit);
+    const count = await runner.account.count({
+      where: { avatarMediaId: mediaId, deletedAt: null },
+    });
+    return count > 0;
   }
 
   findPasswordAccount(documentId: string): Promise<PasswordAccountRecord | null> {
