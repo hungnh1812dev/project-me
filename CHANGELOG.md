@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### Bug fixes
+
+- cms-api: the `GET /auth/me` integration test expects `avatar: null` for an account with no avatar ([account-profile flow](docs/flows/account-profile/SPEC.md) AP-1).
+
 ## 0.10.0 (2026-12-08)
 
 | App / package | Version |
