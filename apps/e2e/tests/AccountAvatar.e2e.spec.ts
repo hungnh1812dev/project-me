@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, APP_ROUTES } from '../src/Apps.contract';
+import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
 import { HTTP, RUN_ID } from '../src/E2e.constants';
 import { pngOf } from '../src/Png.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
@@ -145,6 +146,37 @@ test.describe('account avatar screens', { tag: ['@cms-admin', '@cms-api'] }, () 
       await page.getByRole('button', { name: profile.avatar.remove }).click();
       await expect(page.getByRole('button', { name: profile.avatar.remove })).toHaveCount(0);
       await expect(menuButton(page).locator('img')).toHaveCount(0);
+    } finally {
+      await setAvatar(request, token, { avatarMediaId: null });
+      await request.delete(`${apiUrl(API_PATHS.MEDIA)}/${imageId}`, { headers: bearer(token) });
+    }
+  });
+
+  test('a set avatar loads in the menu and on the profile page with no CSP violation or console error', async ({
+    page,
+    request,
+  }) => {
+    const token = await ownerApiToken(request);
+    const imageId = await upload(request, token, {
+      name: `avatar-csp-${RUN_ID}.png`,
+      mimeType: IMAGE_MIME,
+      buffer: pngOf(SEED_BASE + 2),
+    });
+    try {
+      expect((await setAvatar(request, token, { avatarMediaId: imageId })).ok()).toBe(true);
+      const readViolations = await watchCsp(page);
+      await signInAsOwner(page);
+      const consoleErrors: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error') consoleErrors.push(message.text());
+      });
+      await page.goto(APP_ROUTES.PROFILE);
+      await expect(menuButton(page).locator('img')).toBeVisible();
+      await page.reload();
+      await expect(menuButton(page).locator('img')).toBeVisible();
+      await expect(page.getByRole('button', { name: profile.avatar.remove })).toBeVisible();
+      await expectNoViolation(readViolations, 'the profile page with an avatar');
+      expect(consoleErrors).toEqual([]);
     } finally {
       await setAvatar(request, token, { avatarMediaId: null });
       await request.delete(`${apiUrl(API_PATHS.MEDIA)}/${imageId}`, { headers: bearer(token) });
