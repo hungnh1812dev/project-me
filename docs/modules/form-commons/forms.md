@@ -18,7 +18,7 @@ Form-bound inputs and list helpers shared by the apps: every input wires itself 
 
 ## Techniques
 
-`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (CSP nonce for its styles, palette colours, HTML normalizing); toolbar built from data (`buildRichtextToolbar`). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); every input follows it (the rule: `docs/global/RULES.md` "Form inputs (form-commons)"); `JsonInput` and `TextAreaInput` pass `className` to the `CodeTextarea` frame, `RichtextInput` merges it onto its editor frame. Heights: `JsonInput` ignores `rows` and grows with its text between the JSON height tokens; `RichtextInput` grows between the richtext tokens, scrolls inside its frame past the max and keeps the toolbar sticky at the top.
+`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (its styles take the CSP nonce of `readCspNonce` in `Security.constants.ts`, palette colours, HTML normalizing); toolbar built from data (`buildRichtextToolbar`). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); every input follows it (the rule: `docs/global/RULES.md` "Form inputs (form-commons)"); `JsonInput` and `TextAreaInput` pass `className` to the `CodeTextarea` frame, `RichtextInput` merges it onto its editor frame. Heights: `JsonInput` ignores `rows` and grows with its text between the JSON height tokens; `RichtextInput` grows between the richtext tokens, scrolls inside its frame past the max and keeps the toolbar sticky at the top.
 
 ## Technologies
 
@@ -80,7 +80,7 @@ Tests: 18 files (not listed).
 | `media-input/index.ts` | Re-exports the folder's component and types |
 | `number-input/NumberInput.tsx` | `NumberInput`: integer or decimal input |
 | `number-input/index.ts` | Re-exports the folder's component and types |
-| `richtext-input/Richtext.setup.ts` | `richtextExtensions`, `normalizeRichtextHtml`, `readCspNonce`, `paletteHexOf`: Tiptap setup |
+| `richtext-input/Richtext.setup.ts` | `richtextExtensions`, `normalizeRichtextHtml`, `paletteHexOf`: Tiptap setup |
 | `richtext-input/Richtext.styles.ts` | `RICHTEXT_CONTENT_CLASS`: content styles of the editor |
 | `richtext-input/RichtextInput.tsx` | `RichtextInput`: form-bound Tiptap editor with toolbar and image hook |
 | `richtext-input/RichtextTextColor.ts` | `buildColorControl`: text colour toolbar control |

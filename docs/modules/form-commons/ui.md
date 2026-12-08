@@ -20,9 +20,11 @@ The low-level controls every app and every `forms/` component builds on, styled 
 
 Radix primitives wrapped with Tailwind classes merged by `cn`; variants with `class-variance-authority` (`buttonVariants`); every control merges a caller `className` after its own classes with `cn` (`docs/global/RULES.md` "Form inputs (form-commons)"), `CodeTextarea` onto its frame; growth limits are four tokens in `styles/tokens.css` (`:root` only): `--json-input-min-height` 6rem, `--json-input-max-height` 24rem, `--richtext-input-min-height` 8rem, `--richtext-input-max-height` 32rem; the JSON and richtext frames use them as `min-h-(--...)` / `max-h-(--...)` classes, so a caller `min-h-*` / `max-h-*` replaces them through `cn`; the frame grows with its content and scrolls inside past the max (no drag handle); shared focus and invalid styles in `Control.constants.ts` (the three focus sets are public, so apps reuse the same halo and edge).
 
+`JsonCodeEditor` (CodeMirror 6, MIT) is the only UI piece with a heavy dependency: the barrel never imports `@codemirror`; the component loads `JsonCodeEditor.setup` with a dynamic `import()` on first mount, and the editor's `<style>` carries the CSP nonce (D17). Syntax colours use the `--code-syntax-key|string|number|keyword` tokens (AA on `--code`).
+
 ## Technologies
 
-React 19, Radix UI (`radix-ui`), Tailwind v4, class-variance-authority.
+React 19, Radix UI (`radix-ui`), Tailwind v4, class-variance-authority, CodeMirror 6 (JsonCodeEditor).
 
 ## Entry points
 
@@ -38,10 +40,10 @@ A new primitive: one file here, export it from the package `index.ts`, update th
 <!-- prettier-ignore-start -->
 
 ```
-ui/ (17 files)
+ui/ (19 files)
 ```
 
-Tests: 11 files (not listed).
+Tests: 12 files (not listed).
 
 | File | Description |
 |---|---|
@@ -54,6 +56,8 @@ Tests: 11 files (not listed).
 | `DropdownMenu.tsx` | `DropdownMenu` and its parts (trigger, content, item, label, separator) |
 | `IconButton.tsx` | `IconButton`: icon-only button with an accessible label |
 | `Input.tsx` | `Input`: text input |
+| `JsonCodeEditor.setup.ts` | `createJsonEditor`: builds the CodeMirror JSON editor (language, syntax colours from the `--code-syntax-*` tokens, line numbers, folding, bracket closing, parse-error mark, history, no Tab capture, `EditorView.cspNonce` from `readCspNonce`); loaded only by a dynamic `import()` |
+| `JsonCodeEditor.tsx` | `JsonCodeEditor`: controlled JSON code editor; frame keeps the JSON min height while the setup chunk loads, grows between the JSON height tokens, destroys the view on unmount |
 | `Label.tsx` | `Label`: Radix label |
 | `NativeSelect.tsx` | `NativeSelect`: styled native select |
 | `Popover.tsx` | `Popover`, `PopoverTrigger`, `PopoverContent` |

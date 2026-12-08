@@ -27,8 +27,9 @@ import {
 import { IconButton } from '@/components/ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
+import { readCspNonce } from '@/constants/Security.constants';
 
-import { normalizeRichtextHtml, readCspNonce, richtextExtensions } from './Richtext.setup';
+import { normalizeRichtextHtml, richtextExtensions } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
 import type { RichtextToolbarColors } from './RichtextTextColor';
 import {

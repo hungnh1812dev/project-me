@@ -89,6 +89,10 @@
   --code: var(--abyss-slate-900);
   --code-foreground: var(--abyss-slate-100);
   --code-muted-foreground: var(--abyss-slate-400);
+  --code-syntax-key: var(--abyss-blue-300);
+  --code-syntax-string: var(--abyss-site-green-300);
+  --code-syntax-number: var(--abyss-site-amber-300);
+  --code-syntax-keyword: var(--abyss-site-red-300);
   --accent: var(--abyss-slate-100);
   --accent-foreground: var(--abyss-slate-900);
 
@@ -162,6 +166,10 @@
   --code: var(--abyss-slate-900);
   --code-foreground: var(--abyss-slate-100);
   --code-muted-foreground: var(--abyss-slate-400);
+  --code-syntax-key: var(--abyss-blue-300);
+  --code-syntax-string: var(--abyss-site-green-300);
+  --code-syntax-number: var(--abyss-site-amber-300);
+  --code-syntax-keyword: var(--abyss-site-red-300);
   --accent: var(--abyss-slate-100);
   --ring: var(--abyss-indigo-500);
   --focus-edge: var(--abyss-indigo-600);
