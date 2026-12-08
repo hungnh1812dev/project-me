@@ -18,7 +18,7 @@ The low-level controls every app and every `forms/` component builds on, styled 
 
 ## Techniques
 
-Radix primitives wrapped with Tailwind classes merged by `cn`; variants with `class-variance-authority` (`buttonVariants`); every control merges a caller `className` after its own classes with `cn` (`docs/global/RULES.md` "Form inputs (form-commons)"), `CodeTextarea` onto its frame; shared focus and invalid styles in `Control.constants.ts` (the three focus sets are public, so apps reuse the same halo and edge).
+Radix primitives wrapped with Tailwind classes merged by `cn`; variants with `class-variance-authority` (`buttonVariants`); every control merges a caller `className` after its own classes with `cn` (`docs/global/RULES.md` "Form inputs (form-commons)"), `CodeTextarea` onto its frame; growth limits are four tokens in `styles/tokens.css` (`:root` only): `--json-input-min-height` 6rem, `--json-input-max-height` 24rem, `--richtext-input-min-height` 8rem, `--richtext-input-max-height` 32rem; the JSON and richtext frames use them as `min-h-(--...)` / `max-h-(--...)` classes, so a caller `min-h-*` / `max-h-*` replaces them through `cn`; the frame grows with its content and scrolls inside past the max (no drag handle); shared focus and invalid styles in `Control.constants.ts` (the three focus sets are public, so apps reuse the same halo and edge).
 
 ## Technologies
 
@@ -48,7 +48,7 @@ Tests: 11 files (not listed).
 | `Button.tsx` | `Button`, `buttonVariants`: button with variants and sizes |
 | `Card.tsx` | `Card`, `cardVariants`: premium surface card (padding variants, interactive hover and focus, `asChild`) |
 | `Checkbox.tsx` | `Checkbox`: Radix checkbox |
-| `CodeTextarea.tsx` | `CodeTextarea`: `Textarea` on a dark code surface (`bg-code` tokens) with a line-number gutter, no wrap |
+| `CodeTextarea.tsx` | `CodeTextarea`: `Textarea` on a dark code surface (`bg-code` tokens) with a line-number gutter, no wrap; grows with its text between the JSON height tokens (`field-sizing: content`, else a `scrollHeight` measure) |
 | `Control.constants.ts` | Shared focus (3 px ring plus 1 px `focus-edge` edge, exported), focus-within, destructive focus and invalid class sets for controls |
 | `Dialog.tsx` | `Dialog` and its parts (content, header, footer, title, description, overlay) |
 | `DropdownMenu.tsx` | `DropdownMenu` and its parts (trigger, content, item, label, separator) |

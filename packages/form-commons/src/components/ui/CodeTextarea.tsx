@@ -29,14 +29,29 @@ function watchValueWrites(textarea: HTMLTextAreaElement, onValueSet: (text: stri
   });
 }
 
+const supportsFieldSizing = () =>
+  typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+    ? CSS.supports('field-sizing', 'content')
+    : false;
+
+/** Fallback where `field-sizing: content` is missing: sizes the textarea to its text, up to the frame's max height. */
+function fitTextareaToContent(textarea: HTMLTextAreaElement, frame: HTMLElement) {
+  textarea.style.height = 'auto';
+  const maxHeightPx = Number.parseFloat(getComputedStyle(frame).maxHeight);
+  const contentHeightPx = textarea.scrollHeight;
+  textarea.style.height = `${Number.isFinite(maxHeightPx) ? Math.min(contentHeightPx, maxHeightPx) : contentHeightPx}px`;
+}
+
 function countLines(text: string): number {
   return text.split('\n').length;
 }
 
 /**
  * A `Textarea` on a dark code surface with a line-number gutter. Lines never
- * wrap (it scrolls sideways), so one number matches one text line. `className`
- * is merged onto the frame, the part a height or width class must size.
+ * wrap (it scrolls sideways), so one number matches one text line. The frame
+ * grows with the text between the JSON height tokens and scrolls inside past
+ * the max. `className` is merged onto the frame, so a height class replaces
+ * the default min or max.
  */
 function CodeTextarea({
   className,
@@ -48,6 +63,7 @@ function CodeTextarea({
   ...props
 }: React.ComponentProps<'textarea'>) {
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const frameRef = React.useRef<HTMLDivElement | null>(null);
   const gutterRef = React.useRef<HTMLDivElement | null>(null);
   const [lineCount, setLineCount] = React.useState(1);
 
@@ -66,15 +82,23 @@ function CodeTextarea({
     setLineCount(countLines(text));
   }, [props.value]);
 
+  React.useLayoutEffect(() => {
+    if (supportsFieldSizing()) return;
+    if (textareaRef.current && frameRef.current) {
+      fitTextareaToContent(textareaRef.current, frameRef.current);
+    }
+  }, [lineCount]);
+
   const syncGutterScroll = (textarea: HTMLTextAreaElement) => {
     if (gutterRef.current) gutterRef.current.scrollTop = textarea.scrollTop;
   };
 
   return (
     <div
+      ref={frameRef}
       data-slot="code-textarea"
       className={cn(
-        'border-input bg-code text-code-foreground rounded-control duration-fast flex min-h-20 w-full min-w-0 overflow-hidden border transition-[color,box-shadow]',
+        'border-input bg-code text-code-foreground rounded-control duration-fast flex max-h-(--json-input-max-height) min-h-(--json-input-min-height) w-full min-w-0 overflow-hidden border transition-[color,box-shadow]',
         CONTROL_FOCUS_WITHIN_CLASSES,
         'has-[textarea[aria-invalid=true]]:border-destructive has-[textarea[aria-invalid=true]]:ring-destructive/20',
         'has-[textarea:disabled]:cursor-not-allowed has-[textarea:disabled]:opacity-50',
@@ -119,7 +143,7 @@ function CodeTextarea({
           onScroll?.(event);
         }}
         className={cn(
-          'text-code-foreground selection:bg-primary selection:text-primary-foreground placeholder:text-code-muted-foreground min-h-20 flex-1 resize-y rounded-none border-0 bg-transparent px-2 font-mono text-sm leading-normal whitespace-pre shadow-none focus-visible:ring-0 focus-visible:outline-none md:text-sm',
+          'text-code-foreground selection:bg-primary selection:text-primary-foreground placeholder:text-code-muted-foreground field-sizing-content min-h-0 flex-1 resize-none overflow-y-auto rounded-none border-0 bg-transparent px-2 font-mono text-sm leading-normal whitespace-pre shadow-none focus-visible:ring-0 focus-visible:outline-none md:text-sm',
         )}
       />
     </div>

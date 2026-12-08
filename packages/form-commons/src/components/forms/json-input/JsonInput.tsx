@@ -6,6 +6,8 @@ import { CodeTextarea } from '@/components/ui/CodeTextarea';
 export interface JsonInputProps<
   TFieldValues extends FieldValues = FieldValues,
 > extends TextAreaInputProps<TFieldValues> {
+  /** Ignored: the editor grows with its content between the JSON height tokens; size it with `className`. */
+  rows?: number | undefined;
   /** Error shown when the text is not valid JSON. */
   invalidMessage: string;
 }
@@ -28,6 +30,7 @@ export function isValidJsonText(text: string): boolean {
 function JsonInput<TFieldValues extends FieldValues = FieldValues>({
   invalidMessage,
   rules,
+  rows: _ignoredRows,
   ...props
 }: JsonInputProps<TFieldValues>) {
   return (

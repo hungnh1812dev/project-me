@@ -489,4 +489,28 @@ describe('RichtextInput', () => {
     expect(frame).toHaveClass('max-h-96', 'border');
     expect(frame.closest('[data-slot="field"]')).toHaveClass('col-span-2');
   });
+
+  it('grows between the richtext limits with a sticky toolbar, and a caller class replaces a limit', async () => {
+    const { rerender } = render(
+      <TestForm<{ body: string }> options={{ defaultValues: { body: '' } }}>
+        <RichtextInput name="body" label="Summary" labels={LABELS} />
+      </TestForm>,
+    );
+    await screen.findByRole('textbox', { name: 'Summary' });
+    const frame = document.querySelector<HTMLElement>('[data-slot="richtext"]')!;
+    expect(frame).toHaveClass(
+      'min-h-(--richtext-input-min-height)',
+      'max-h-(--richtext-input-max-height)',
+      'overflow-y-auto',
+    );
+    expect(frame.querySelector('[role="toolbar"]')).toHaveClass('sticky', 'top-0');
+    rerender(
+      <TestForm<{ body: string }> options={{ defaultValues: { body: '' } }}>
+        <RichtextInput name="body" label="Summary" labels={LABELS} className="max-h-96" />
+      </TestForm>,
+    );
+    expect(document.querySelector('[data-slot="richtext"]')).not.toHaveClass(
+      'max-h-(--richtext-input-max-height)',
+    );
+  });
 });

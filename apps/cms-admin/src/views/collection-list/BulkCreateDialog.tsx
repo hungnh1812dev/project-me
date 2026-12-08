@@ -191,7 +191,7 @@ export function BulkCreateDialog({
               label={copy.label}
               invalidMessage={copy.invalidJson}
               placeholder={copy.placeholder}
-              rows={12}
+              className="min-h-72"
               rules={{
                 required: copy.empty,
                 validate: (value) => {

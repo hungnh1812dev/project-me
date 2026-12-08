@@ -254,7 +254,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
           data-slot="richtext"
           aria-invalid={control['aria-invalid']}
           className={cn(
-            'border-input bg-card rounded-control border',
+            'border-input bg-card rounded-control max-h-(--richtext-input-max-height) min-h-(--richtext-input-min-height) overflow-y-auto border',
             CONTROL_FOCUS_WITHIN_CLASSES,
             CONTROL_INVALID_CLASSES,
             disabled && 'opacity-50',
@@ -264,7 +264,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
           {editor && (
             <Toolbar.Root
               aria-label={labels.toolbar}
-              className="border-input flex flex-wrap items-center gap-1 border-b p-1"
+              className="border-input bg-card sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b p-1"
             >
               {buildRichtextToolbar(editor, labels, { onRequestImage }).map((group, index) => (
                 <React.Fragment key={group.key}>

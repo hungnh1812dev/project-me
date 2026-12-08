@@ -11,6 +11,12 @@
  * The system font stack stays a placeholder until the user picks a font.
  */
 :root {
+  /* ---- input growth limits (JSON and richtext inputs grow with content between them) ---- */
+  --json-input-min-height: 6rem;
+  --json-input-max-height: 24rem;
+  --richtext-input-min-height: 8rem;
+  --richtext-input-max-height: 32rem;
+
   /* ---- primitive: neutrals (slate) ---- */
   --abyss-slate-0: oklch(1 0 0);
   --abyss-slate-50: oklch(0.984 0.003 247.858);

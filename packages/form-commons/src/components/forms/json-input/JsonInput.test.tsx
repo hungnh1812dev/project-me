@@ -58,4 +58,13 @@ describe('JsonInput', () => {
     expect(frame).toHaveClass('max-h-96');
     expect(frame?.closest('[data-slot="field"]')).toHaveClass('col-span-2');
   });
+
+  it('does not let rows set the height', () => {
+    render(
+      <TestForm<{ v: string }> options={{ defaultValues: { v: '' } }}>
+        <JsonInput name="v" label="Label" invalidMessage="Bad" rows={12} />
+      </TestForm>,
+    );
+    expect(screen.getByLabelText('Label')).not.toHaveAttribute('rows');
+  });
 });
