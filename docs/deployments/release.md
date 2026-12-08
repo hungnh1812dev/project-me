@@ -22,9 +22,9 @@ Other tools the deploy repo needs, at stable releases chosen there: a GitOps too
 
 ## 2. Deploy order
 
-Recommended order of application (a deploy repo decision): config and Secrets, then cms-api, then web and cms-admin, so a new web never waits on an API that is still migrating.
+Recommended order of application (a deploy repo decision): config and Secrets, then cms-api, then web and cms-admin, so a new web never waits on an API that is still migrating. The app tag runs of one push go in parallel, so CI does not fix their order; the deploy repo keeps the order above.
 
-1. **Images.** The publish job pushes the changed images and bumps `APP_IMAGE_TAG` in the deploy repo ([ci-cd.md](ci-cd.md), "Publish").
+1. **Images.** The publish job of each app tag run pushes that app's image and bumps `APP_IMAGE_TAG` in the deploy repo ([ci-cd.md](ci-cd.md), "Publish").
 2. **Cluster and proxy config** (once, then on change): Traefik with `externalTrafficPolicy: Local`, `readTimeout: 5m` and the HTTPS redirect; the `api-inflight` and `upload-close` middlewares and the `api-upload` route next to `/api` ([traefik.md](traefik.md)).
 3. **Config and Secrets:** `cms-api-config`, `database-ca`, `cms-api-secrets`, `cms-api-migrate-db`, `postgres-backup` ([configmaps.md](configmaps.md), [secrets.md](secrets.md)). Restart pods after any change.
 4. **Database and roles**, first install only ([database.md](database.md) DB-1 to DB-6).
@@ -35,9 +35,9 @@ When a manifest change and an image change need each other (for example a new po
 
 ## 3. A normal release
 
-1. Run the `release-tag` skill on `develop` (first sitting): it runs the dependency audit first (`pnpm audit --prod --audit-level high`) and stops on a high or critical advisory until its fix is committed, then shows the changes since the previous `v*` tag, asks the repo and per-app bumps, writes the versions and the `CHANGELOG.md` entry, and makes the release commit.
+1. Run the `release-tag` skill on `develop` (first sitting): it runs the dependency audit first (`pnpm audit --prod --audit-level high`) and stops on a high or critical advisory until its fix is committed, then shows the changes of each app since that app's previous app tag `<app>@<x.y.z>`, asks the repo and per-app bumps, writes the versions and the `CHANGELOG.md` entry, and makes the release commit.
 2. Merge `develop` into `staging`, then `staging` into `main` (pull requests). Branch pushes build and check but push no image.
-3. With the release commit on `main`, run the skill again on `main` (second sitting): it creates the annotated repo tag `v<x.y.z>` and one `<app>@<x.y.z>` per bumped app, and asks before pushing. Push the repo tag alone first, then the app tags. The tag run publishes the released apps as `<app version>` images and bumps `APP_IMAGE_TAG` in the deploy repo `main` only when the repo checks pass ([ci-cd.md](ci-cd.md) section 4).
+3. With the release commit on `main`, run the skill again on `main` (second sitting): it creates one annotated app tag `<app>@<x.y.z>` per bumped app (no repo tag) and asks before pushing. It pushes at most three tags per push (GitHub starts no run for a push of more than three tags), deployed apps first. Each app tag starts its own run, which publishes that app as an `<app version>` image and bumps its `APP_IMAGE_TAG` in the deploy repo `main` only when the repo checks pass ([ci-cd.md](ci-cd.md) section 4).
 4. The GitOps tool applies the commit on its next interval (or reconcile it at once).
 5. cms-api: the new pod's init container runs `deploy:migrate`. The old pod keeps serving (`maxUnavailable: 0`); the new main container starts only after the init container exits 0, and the old pod stops when the new one is ready.
 6. web and cms-admin roll the same way, after cms-api is ready when the deploy repo applies the recommended order.

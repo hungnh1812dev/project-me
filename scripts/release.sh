@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Local release steps for the release-tag skill (ADR 0016 decision 8). The skill asks the questions; this script does the
-# deterministic work and never pushes.
+# Local release steps for the release-tag skill (ADR 0031 decision 5). The skill asks the questions; this script does the
+# deterministic work and never pushes. A release is a set of app tags <app>@<x.y.z>; no repo tag exists (D29).
 # Usage:
 #   release.sh changes
 #   release.sh bump --repo <major|minor|patch> [--app <app>=<major|minor|patch>]...
 #   release.sh tag
-#   TURBO_BIN      optional turbo executable (tests); default `npx -y turbo@$TURBO_VERSION`
-#   TURBO_VERSION  turbo version for affected.sh; default: the version pinned in .github/workflows/ci.yml
-# changes: JSON on stdout: previous_tag, repo_version, apps.<app>.{version,is_affected,is_image_affected,commits}, repo_commits.
-# bump:    refused on main; writes only the "version" field of the root and the named apps' package.json; prints old -> new JSON.
-# tag:     only on main at origin/main with a clean tree; creates annotated v<root version> and <app>@<version> for each app
-#          whose version differs from the previous release (every app on the first release), then prints the push commands.
+# changes: JSON on stdout: repo_version, apps.<app>.{version, previous_tag, has_changes, commits}, repo_commits.
+#          An app's base is the newest <app>@* tag reachable from HEAD (none: all of HEAD); repo_commits are the commits since the
+#          newest app tag of any app that touch no app.
+# bump:    refused on main, and while an app that has an app tag has a version with no tag; writes only the "version" field of the
+#          root and the named apps' package.json; prints old -> new JSON.
+# tag:     only on main at origin/main with a clean tree and a CHANGELOG.md heading of the root version; creates an annotated
+#          <app>@<version> for each app whose tag does not exist (none: refused), each deployed one checked by release-apps.sh;
+#          prints the push commands in groups of at most release_push_limit tags, deployed apps first.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,7 +20,8 @@ cd "${repo_root}"
 
 release_branch=main
 release_remote=origin
-repo_tag_glob='v[0-9]*'
+any_app_tag_glob='*@[0-9]*'
+release_push_limit=3
 semver_pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
 levels=(major minor patch)
 deployed_apps=(cms-api cms-admin web)
@@ -48,64 +51,45 @@ version_at() { # <ref> <package.json path>: version, or empty when the file does
 
 package_file_of() { if [ "$1" = repo ]; then echo package.json; else echo "apps/$1/package.json"; fi; }
 
-previous_release_tag() { git describe --tags --abbrev=0 --match "${repo_tag_glob}" HEAD 2>/dev/null || true; }
+app_tag_glob() { echo "$1@[0-9]*"; }
 
-latest_release_tag() { git tag -l "${repo_tag_glob}" --sort=-v:refname | head -n 1; }
+previous_app_tag() { git describe --tags --abbrev=0 --match "$(app_tag_glob "$1")" HEAD 2>/dev/null || true; }
+
+app_tag_exists() { git rev-parse -q --verify "refs/tags/$1@$2" >/dev/null; }
 
 require_clean_tree() { [ -z "$(git status --porcelain)" ] || fail "the working tree is not clean"; }
+
+commits_json() { # <range> [pathspec...]: every commit of the range that touches a path (all when none), as [{sha, subject}]
+  local range="$1" sha
+  shift
+  while read -r sha; do
+    jq -cn --arg sha "${sha}" --arg subject "$(git log -1 --format=%s "${sha}")" '{sha: $sha, subject: $subject}'
+  done < <(git rev-list --no-merges --full-history "${range}" -- "$@") | jq -s .
+}
+
+range_since() { if [ -n "$1" ]; then echo "$1..HEAD"; else echo HEAD; fi; }
 
 # ---- changes -----------------------------------------------------------------------------------------------------------
 
 cmd_changes() {
-  local previous_tag range
-  previous_tag="$(previous_release_tag)"
-  range=HEAD
-  if [ -n "${previous_tag}" ]; then range="${previous_tag}..HEAD"; fi
-
-  affected_output="$(mktemp)" # global: the EXIT trap runs after this function returns
-  trap 'rm -f "${affected_output}"' EXIT
-  EVENT_NAME=push BASE_SHA="${previous_tag}" HEAD_SHA="$(git rev-parse HEAD)" \
-    TURBO_VERSION="${TURBO_VERSION:-$(sed -n 's/^ *TURBO_VERSION: *//p' .github/workflows/ci.yml | head -n 1)}" \
-    GITHUB_OUTPUT="${affected_output}" bash .github/scripts/affected.sh >&2
-
-  # One line per commit: sha, subject, then the apps it reaches (space separated, may be empty)
-  local lines='' sha subject files app path reached
-  while read -r sha; do
-    subject="$(git log -1 --format=%s "${sha}")"
-    files="$(git diff-tree --root -r -m --first-parent --name-only --no-commit-id "${sha}")"
-    reached=''
-    for app in "${apps[@]}"; do
-      for path in $(paths_of_app "${app}"); do
-        if grep -q "^${path}/" <<<"${files}"; then reached="${reached} ${app}"; break; fi
-      done
-    done
-    lines+="${sha}"$'\t'"${subject}"$'\t'"${reached# }"$'\n'
-  done < <(git rev-list "${range}")
-
-  local json
-  json="$(jq -Rn --arg previous_tag "${previous_tag}" --arg repo_version "$(version_at HEAD package.json)" \
-    --argjson apps "$(jq -cn '$ARGS.positional' --args "${apps[@]}")" '
-    [inputs | select(length > 0) | split("\t") | {sha: .[0], subject: .[1], apps: (.[2] // "" | split(" ") | map(select(. != "")))}] as $commits
-    | {previous_tag: $previous_tag, repo_version: $repo_version,
-       apps: ($apps | map(. as $app | {key: $app, value: {commits: [$commits[] | select(.apps | index($app)) | {sha, subject}]}}) | from_entries),
-       repo_commits: [$commits[] | select(.apps | length == 0) | {sha, subject}]}' <<<"${lines}")"
-
-  local key flags_json='{}' app_version is_affected is_image
+  local app previous_tag apps_json='{}'
   for app in "${apps[@]}"; do
-    key="${app//-/_}"
-    app_version="$(version_at HEAD "$(package_file_of "${app}")")"
-    if is_in "${app}" "${deployed_apps[@]}"; then
-      is_affected="$(sed -n "s/^${key}_affected=//p" "${affected_output}")"
-      is_image="$(sed -n "s/^${key}_image=//p" "${affected_output}")"
-    else
-      is_affected="$(jq -r --arg app "${app}" '.apps[$app].commits | length > 0' <<<"${json}")"
-      is_image=false
-    fi
-    flags_json="$(jq -c --arg app "${app}" --arg version "${app_version}" --argjson is_affected "${is_affected:-false}" \
-      --argjson is_image "${is_image:-false}" \
-      '.[$app] = {version: $version, is_affected: $is_affected, is_image_affected: $is_image}' <<<"${flags_json}")"
+    previous_tag="$(previous_app_tag "${app}")"
+    local commits
+    # shellcheck disable=SC2046
+    commits="$(commits_json "$(range_since "${previous_tag}")" $(paths_of_app "${app}"))"
+    apps_json="$(jq -c --arg app "${app}" --arg version "$(version_at HEAD "$(package_file_of "${app}")")" \
+      --arg previous_tag "${previous_tag}" --argjson commits "${commits}" \
+      '.[$app] = {version: $version, previous_tag: $previous_tag, has_changes: ($commits | length > 0), commits: $commits}' <<<"${apps_json}")"
   done
-  jq --argjson flags "${flags_json}" '.apps |= with_entries(.value = ($flags[.key] + .value))' <<<"${json}"
+
+  local newest_app_tag repo_commits
+  newest_app_tag="$(git describe --tags --abbrev=0 --match "${any_app_tag_glob}" HEAD 2>/dev/null || true)"
+  repo_commits="$(commits_json "$(range_since "${newest_app_tag}")")"
+  # A commit belongs to the repo when no app lists it; apps listing an older range never hide a newer repo commit
+  jq -n --arg repo_version "$(version_at HEAD package.json)" --argjson apps "${apps_json}" --argjson all_commits "${repo_commits}" \
+    '{repo_version: $repo_version, apps: $apps,
+      repo_commits: [$all_commits[] | select(.sha as $sha | [$apps[].commits[].sha] | index($sha) | not)]}'
 }
 
 # ---- bump --------------------------------------------------------------------------------------------------------------
@@ -143,12 +127,14 @@ cmd_bump() {
   [ "$(git rev-parse --abbrev-ref HEAD)" != "${release_branch}" ] || fail "bump is refused on ${release_branch}; run it on develop"
   require_clean_tree
 
-  local latest_tag root_version
-  latest_tag="$(latest_release_tag)"
+  local pending_app pending_version root_version
+  for pending_app in "${apps[@]}"; do
+    pending_version="$(version_at HEAD "$(package_file_of "${pending_app}")")"
+    if [ -n "$(git tag -l "$(app_tag_glob "${pending_app}")")" ] && ! app_tag_exists "${pending_app}" "${pending_version}"; then
+      fail "unfinished release: ${pending_app} ${pending_version} has no app tag; tag it on ${release_branch} first"
+    fi
+  done
   root_version="$(version_at HEAD package.json)"
-  if [ -n "${latest_tag}" ] && [ "${root_version}" != "${latest_tag#v}" ] && ! git rev-parse -q --verify "refs/tags/v${root_version}" >/dev/null; then
-    fail "unfinished release: root version ${root_version} is newer than ${latest_tag} and has no tag; tag it on ${release_branch} first"
-  fi
 
   local result old new i
   old="${root_version}"
@@ -176,36 +162,29 @@ cmd_tag() {
     || fail "HEAD is not ${release_remote}/${release_branch}; pull or push the merge first"
   require_clean_tree
 
-  local version tag_name previous_tag head_sha
-  version="$(version_at HEAD package.json)"
-  tag_name="v${version}"
-  git rev-parse -q --verify "refs/tags/${tag_name}" >/dev/null && fail "tag ${tag_name} already exists"
-  grep -qE "^## ${version//./\\.}( |$)" CHANGELOG.md || fail "CHANGELOG.md has no '## ${version}' heading"
+  local root_version head_sha app app_version app_tags=()
+  root_version="$(version_at HEAD package.json)"
+  grep -qE "^## ${root_version//./\\.}( |$)" CHANGELOG.md || fail "CHANGELOG.md has no '## ${root_version}' heading"
   head_sha="$(git rev-parse HEAD)"
-  previous_tag="$(previous_release_tag)"
-  TAG_NAME="${tag_name}" HEAD_SHA="${head_sha}" MAIN_REF="${release_remote}/${release_branch}" GITHUB_OUTPUT=/dev/null \
-    TURBO_VERSION="${TURBO_VERSION:-$(sed -n 's/^ *TURBO_VERSION: *//p' .github/workflows/ci.yml | head -n 1)}" \
-    bash .github/scripts/release-apps.sh >&2 || fail "release-apps.sh refused ${tag_name}"
-
-  local app app_version previous_version app_tags=() app_tag
   for app in "${apps[@]}"; do
     app_version="$(version_at HEAD "$(package_file_of "${app}")")"
-    previous_version=''
-    if [ -n "${previous_tag}" ]; then previous_version="$(version_at "${previous_tag}" "$(package_file_of "${app}")")"; fi
-    if [ -z "${previous_tag}" ] || [ "${app_version}" != "${previous_version}" ]; then
-      app_tag="${app}@${app_version}"
-      git rev-parse -q --verify "refs/tags/${app_tag}" >/dev/null && fail "tag ${app_tag} already exists"
-      app_tags+=("${app_tag}")
+    if app_tag_exists "${app}" "${app_version}"; then continue; fi
+    if is_in "${app}" "${deployed_apps[@]}"; then
+      TAG_NAME="${app}@${app_version}" HEAD_SHA="${head_sha}" MAIN_REF="${release_remote}/${release_branch}" GITHUB_OUTPUT=/dev/null \
+        bash .github/scripts/release-apps.sh >&2 || fail "release-apps.sh refused ${app}@${app_version}"
     fi
+    app_tags+=("${app}@${app_version}")
   done
+  [ "${#app_tags[@]}" -gt 0 ] || fail "nothing to tag: every app version already has its app tag"
 
-  git tag -a "${tag_name}" -m "Release ${version}" "${head_sha}"
-  if [ "${#app_tags[@]}" -gt 0 ]; then
-    for app_tag in "${app_tags[@]}"; do git tag -a "${app_tag}" -m "Release ${app_tag}" "${head_sha}"; done
-  fi
-  echo "Created: ${tag_name} ${app_tags[*]:-}"
-  echo "Push the repo tag first (it starts the release run):  git push ${release_remote} ${tag_name}"
-  if [ "${#app_tags[@]}" -gt 0 ]; then echo "Then the app tags:  git push ${release_remote} ${app_tags[*]}"; fi
+  local app_tag
+  for app_tag in "${app_tags[@]}"; do git tag -a "${app_tag}" -m "Release ${app_tag}" "${head_sha}"; done
+  echo "Created: ${app_tags[*]}"
+  echo "Push in this order, one command at a time (at most ${release_push_limit} tags per push):"
+  local i
+  for ((i = 0; i < ${#app_tags[@]}; i += release_push_limit)); do
+    echo "  git push ${release_remote} ${app_tags[*]:i:release_push_limit}"
+  done
 }
 
 case "${1:-}" in

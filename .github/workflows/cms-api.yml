@@ -1,6 +1,6 @@
 # Docs: docs/deployments/ci-cd.md
 # cms-api flow, called by ci.yml when cms-api is affected: checks -> build,
-# plus integration (no needs) on release tags v<x.y.z> only
+# plus integration (no needs) on app tags only (a cms-api@<x.y.z> release run)
 # This flow builds no image; publishing runs from ci.yml through _publish.yml (docs/deployments/ci-cd.md).
 # Status checks show as "cms-api / Checks", "cms-api / Build" and "cms-api / Integration tests".
 name: cms-api
@@ -70,7 +70,7 @@ jobs:
 
   integration:
     name: Integration tests
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
