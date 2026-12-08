@@ -135,6 +135,15 @@ describe('MobileNavDrawer', () => {
       .filter((el) => el.hasAttribute('aria-current'));
     expect(current).toHaveLength(1);
     expect(current[0]).toHaveTextContent('Notes');
-    expect(current[0]).toHaveClass('border-primary');
+    expect(current[0]).toHaveClass('bg-nav-active', 'font-semibold');
+  });
+
+  it('hides the menu and close icons and keeps the button names', () => {
+    render(<MobileNavDrawer navs={NAV} appName="Abyss" />);
+    const open = screen.getByRole('button', { name: 'Open menu' });
+    expect(open.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.click(open);
+    const close = screen.getByRole('button', { name: 'Close menu' });
+    expect(close.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 });

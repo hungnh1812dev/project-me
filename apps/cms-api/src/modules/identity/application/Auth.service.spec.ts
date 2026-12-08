@@ -23,6 +23,7 @@ describe('AuthService dummy hash', () => {
         recordStandalone: jest.fn(),
         emailHmac: () => null,
       } as never,
+      {} as never,
     );
 
     await expect(service.ready()).rejects.toThrow('out of memory');
@@ -33,5 +34,50 @@ describe('AuthService dummy hash', () => {
     expect(refusal).toBeInstanceOf(DomainError);
     expect((refusal as DomainError).errorCode).toBe(AUTH_ERROR_CODES.INVALID_CREDENTIALS);
     expect(verifyPassword).toHaveBeenCalledWith('dummy', 'x');
+  });
+});
+
+describe('AuthService.me avatar', () => {
+  const profile = (avatarMediaId: number | null) => ({
+    documentId: 'doc-1',
+    email: 'a@example.test',
+    displayName: 'A',
+    roleSlug: 'editor',
+    status: 'active',
+    deletedAt: null,
+    is2faEnabled: false,
+    twoFaMethod: null,
+    avatarMediaId,
+  });
+  const serviceWith = (avatarMediaId: number | null, findLiveImage: jest.Mock) =>
+    new AuthService(
+      { findProfile: jest.fn().mockResolvedValue(profile(avatarMediaId)) } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { findLiveImage } as never,
+    );
+
+  it('answers null without an avatar and does not look one up', async () => {
+    const findLiveImage = jest.fn();
+    const me = await serviceWith(null, findLiveImage).me('doc-1');
+    expect(me.avatar).toBeNull();
+    expect(findLiveImage).not.toHaveBeenCalled();
+  });
+
+  it('answers null for a deleted or non-image file', async () => {
+    const findLiveImage = jest.fn().mockResolvedValue(null);
+    const me = await serviceWith(7, findLiveImage).me('doc-1');
+    expect(me.avatar).toBeNull();
+    expect(findLiveImage).toHaveBeenCalledWith(7);
+  });
+
+  it('answers the url and thumbnail of a live image', async () => {
+    const findLiveImage = jest
+      .fn()
+      .mockResolvedValue({ id: 7, url: '/u/a.png', thumbnailUrl: '/u/a-t.png' });
+    const me = await serviceWith(7, findLiveImage).me('doc-1');
+    expect(me.avatar).toEqual({ url: '/u/a.png', thumbnailUrl: '/u/a-t.png' });
   });
 });

@@ -211,7 +211,7 @@ test.describe.serial(
       await dialog.locator('button[type="submit"]').click();
       await expect(dialog.getByText(dialogCopy.partial(1, 1))).toBeVisible();
       await expect(dialog.getByText(/^Item 2: /)).toBeVisible();
-      const left = JSON.parse(await payload(page).inputValue()) as unknown[];
+      const left = JSON.parse(await payload(page).innerText()) as unknown[];
       expect(left).toHaveLength(1);
       await dialog.getByRole('button', { name: dialogCopy.cancel }).click();
       await expect(dialog).toBeHidden();

@@ -73,4 +73,19 @@ describe('CheckboxInput', () => {
       'Required before you continue. Tick the box to continue.',
     );
   });
+
+  it('merges className onto the checkbox and fieldClassName onto the field', () => {
+    render(
+      <TestForm<{ notify: boolean }> options={{ defaultValues: { notify: false } }}>
+        <CheckboxInput name="notify" label="Notify" className="size-5" fieldClassName="gap-4" />
+      </TestForm>,
+    );
+    const box = screen.getByRole('checkbox', { name: 'Notify' });
+    expect(box).toHaveClass('size-5', 'mt-0.5', 'shrink-0');
+    expect(box).not.toHaveClass('size-4');
+    const field = document.querySelector('[data-slot="checkbox-field"]');
+    expect(field).toHaveClass('gap-4', 'flex', 'items-start');
+    expect(field).not.toHaveClass('gap-2');
+    expect(box).not.toHaveClass('gap-4');
+  });
 });

@@ -169,7 +169,7 @@ containers:
       capabilities: { drop: [ALL] }
 ```
 
-- **Never set `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE` or `WEB_REVALIDATE_SECONDS`** in the web env (smoke and dev stacks only, ADR 0018 sections 2.6 and 2.7). `APP_ENV` (`production` for every CI image, equal to the build variable) is set in `web-secrets`. Web has no browser-side API calls, so it needs no Traefik route to cms-api.
+- **Never set `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`, `ALLOW_HTTP_MEDIA_ORIGIN` or `WEB_REVALIDATE_SECONDS`** in the web env (smoke and dev stacks only, ADR 0018 sections 2.6 and 2.7). `APP_ENV` (`production` for every CI image, equal to the build variable) is set in `web-secrets`. Web has no browser-side API calls, so it needs no Traefik route to cms-api.
 - **NetworkPolicy on cms-api:** cms-api accepts ingress on 3000 only from the Traefik pods (the admin-host `/api` and `/health` routes), the web pods (BFF and content calls through `APP_API_URL`) and the cms-admin pods (`/health/ready` asks cms-api's `/health/live`, health rule 3); every other pod is refused. Example, adjust the namespace and pod labels to the deploy repo:
 
 ```yaml

@@ -3,6 +3,7 @@ import 'server-only';
 import { assertAppEnvMatchesBuild, parseAppEnv, type AppEnv } from './AppEnv.rules';
 import { BFF_RATE_LIMITS } from './Http.constants';
 import { optionalText, requireEnv } from './RequireEnv.rules';
+import { CLOUDINARY_IMAGE_ORIGIN } from './Security.constants';
 import { stripTrailingSlashes } from './StripTrailingSlashes.rules';
 
 /** Shortest WEB_SESSION_SECRET accepted in production (256 bits). */
@@ -11,7 +12,7 @@ export const SESSION_SECRET_MIN_BYTES = 32;
 /** Proxies in front of the web server when TRUST_PROXY_HOPS is unset (D7). */
 export const DEFAULT_TRUST_PROXY_HOPS = 1;
 
-/** The only value of ALLOW_BFF_RATE_LIMIT_OVERRIDE: the smoke stack's production build may use a test-only setting. */
+/** The only value of the test-stack opt-ins (ALLOW_BFF_RATE_LIMIT_OVERRIDE, ALLOW_HTTP_MEDIA_ORIGIN): the smoke stack's production build may use a test-only setting. */
 export const SMOKE_STACK_OPT_IN = 'smoke';
 
 /** Env key that raises a BFF bucket's limit per visitor IP; test stacks only (ADR 0018 section 2.7). */
@@ -21,6 +22,9 @@ export const BFF_RATE_LIMIT_OVERRIDE_ENV_KEYS = {
 
 /** cms-api API token (D5): `ak_live_` + base64url. */
 const API_TOKEN_PATTERN = /^ak_live_[A-Za-z0-9_-]+$/;
+
+/** One Google Tag Manager container ID. */
+export const TAG_MANAGER_ID_PATTERN = /^GTM-[A-Z0-9]{4,12}$/;
 
 export interface ServerEnv {
   /** cms-api base URL reachable from the Next server (never sent to the browser). */
@@ -45,6 +49,10 @@ export interface ServerEnv {
   clientIpHeader: string | undefined;
   /** Test stacks only: a bucket's limit per visitor IP in place of `BFF_RATE_LIMITS`. */
   bffRateLimitOverrides: Partial<Record<keyof typeof BFF_RATE_LIMITS, number>>;
+  /** Origin of the media bucket or CDN (`WEB_MEDIA_ORIGIN`) whose images the CSP and the richtext sanitizer accept besides Cloudinary; unset when the key is. */
+  mediaImageOrigin: string | undefined;
+  /** Google Tag Manager container ID (`WEB_GTM_ID`); unset = no tag and no consent banner. */
+  tagManagerId: string | undefined;
 }
 
 type EnvSource = Record<string, string | undefined>;
@@ -116,6 +124,46 @@ function parseAppApiUrl(raw: string | undefined): string {
   return value;
 }
 
+/** Exactly one `http(s)://host[:port]` origin: no path, query, fragment, credentials, wildcard or second value. */
+const MEDIA_ORIGIN_PATTERN = /^(https?):\/\/[a-z0-9.-]+(?::\d{1,5})?$/;
+
+/**
+ * ADR 0018 section 2.7. An `https:` origin always; an `http:` origin (the local
+ * media origin of the dev and smoke stacks) only when ALLOW_HTTP_MEDIA_ORIGIN is
+ * `smoke`. The opt-in is unset, blank or `smoke` everywhere.
+ */
+function parseMediaImageOrigin(source: EnvSource): string | undefined {
+  const optIn = optionalText(source.ALLOW_HTTP_MEDIA_ORIGIN);
+  if (optIn !== undefined && optIn !== SMOKE_STACK_OPT_IN) {
+    throw new Error(`ALLOW_HTTP_MEDIA_ORIGIN must be unset or ${SMOKE_STACK_OPT_IN}.`);
+  }
+  const value = optionalText(source.WEB_MEDIA_ORIGIN);
+  if (value === undefined) return undefined;
+  const protocol = MEDIA_ORIGIN_PATTERN.exec(value)?.[1];
+  if (protocol === undefined || !URL.canParse(value) || new URL(value).origin !== value) {
+    throw new Error(
+      'WEB_MEDIA_ORIGIN must be one https origin (https://host[:port]) without a path.',
+    );
+  }
+  if (protocol === 'http' && optIn !== SMOKE_STACK_OPT_IN) {
+    throw new Error(
+      `WEB_MEDIA_ORIGIN is an http origin: it needs ALLOW_HTTP_MEDIA_ORIGIN=${SMOKE_STACK_OPT_IN} (test stacks only).`,
+    );
+  }
+  return value;
+}
+
+function parseTagManagerId(raw: string | undefined): string | undefined {
+  const value = optionalText(raw);
+  if (value === undefined) return undefined;
+  if (!TAG_MANAGER_ID_PATTERN.test(value)) {
+    throw new Error(
+      'WEB_GTM_ID must be one Google Tag Manager container ID (GTM, a dash, then 4 to 12 capitals or digits).',
+    );
+  }
+  return value;
+}
+
 /** The message names the key and never the value. */
 function parseAppApiToken(raw: string | undefined, source: EnvSource): string | undefined {
   const token = optionalText(raw);
@@ -163,6 +211,8 @@ export function parseServerEnv(source: EnvSource, buildAppEnv: string | undefine
     trustProxyHops: parseTrustProxyHops(source.TRUST_PROXY_HOPS),
     clientIpHeader: optionalText(source.CLIENT_IP_HEADER),
     bffRateLimitOverrides: parseBffRateLimitOverrides(source),
+    mediaImageOrigin: parseMediaImageOrigin(source),
+    tagManagerId: parseTagManagerId(source.WEB_GTM_ID),
   };
 }
 
@@ -172,4 +222,12 @@ let cached: Readonly<ServerEnv> | undefined;
 export function getServerEnv(): Readonly<ServerEnv> {
   cached ??= Object.freeze(parseServerEnv(process.env, process.env.APP_ENV_BUILD));
   return cached;
+}
+
+/** Origins an image may load from (CSP `img-src`, richtext images, header icon): Cloudinary plus `WEB_MEDIA_ORIGIN` when set. */
+export function allowedImageOrigins(): string[] {
+  const { mediaImageOrigin } = getServerEnv();
+  return mediaImageOrigin === undefined
+    ? [CLOUDINARY_IMAGE_ORIGIN]
+    : [CLOUDINARY_IMAGE_ORIGIN, mediaImageOrigin];
 }

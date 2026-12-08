@@ -14,7 +14,7 @@ function secretState(value: string | undefined): string {
  */
 export function summarizeConfig(config: IAppConfig): Record<string, unknown> {
   const { smtp } = config.mail;
-  const { cloudinary, local } = config.media;
+  const { cloudinary, local, s3 } = config.media;
   const { backups } = config;
 
   return {
@@ -71,6 +71,18 @@ export function summarizeConfig(config: IAppConfig): Record<string, unknown> {
         local === undefined
           ? undefined
           : { directory: local.directory, publicUrl: local.publicUrl },
+      s3:
+        s3 === undefined
+          ? undefined
+          : {
+              bucket: s3.bucket,
+              region: s3.region,
+              endpoint: s3.endpoint,
+              publicUrl: s3.publicUrl,
+              prefix: s3.prefix,
+              accessKeyId: secretState(s3.accessKeyId),
+              secretAccessKey: secretState(s3.secretAccessKey),
+            },
     },
     backups:
       backups === undefined

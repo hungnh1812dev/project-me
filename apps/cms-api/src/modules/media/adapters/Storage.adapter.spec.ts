@@ -12,6 +12,7 @@ import { FAKE_STORAGE_ORIGIN, FakeMediaStorage } from './Fake.adapter';
 import { LocalMediaStorage } from './Local.adapter';
 
 const KEY = '01900000-0000-7000-8000-000000000001';
+const STORED_SIZE = 4;
 const KEY_2 = '01900000-0000-7000-8000-000000000002';
 
 describe('delivery origin', () => {
@@ -34,6 +35,7 @@ describe('FakeMediaStorage', () => {
       kind: 'image',
       mimeType: 'image/png',
       fileName: 'file_abcd1234.bin',
+      size: STORED_SIZE,
       body: Readable.from([Buffer.from('ab'), Buffer.from('cd')]),
     });
     expect(storage.get(KEY)?.bytes.toString()).toBe('abcd');
@@ -48,6 +50,7 @@ describe('FakeMediaStorage', () => {
       kind: 'pdf',
       mimeType: 'application/pdf',
       fileName: 'file_abcd1234.bin',
+      size: STORED_SIZE,
       body: Readable.from([Buffer.from('x')]),
     });
     expect(stored.thumbnailUrl).toBeNull();
@@ -83,6 +86,7 @@ describe('CloudinaryMediaStorage', () => {
       kind: 'image',
       mimeType: 'image/png',
       fileName: 'photo_abcd1234.png',
+      size: STORED_SIZE,
       body: body(),
     });
     expect(calls).toEqual([
@@ -102,6 +106,7 @@ describe('CloudinaryMediaStorage', () => {
       kind: 'pdf',
       mimeType: 'application/pdf',
       fileName: 'doc_abcd1234.pdf',
+      size: STORED_SIZE,
       body: body(),
     });
     await storage.put({
@@ -109,6 +114,7 @@ describe('CloudinaryMediaStorage', () => {
       kind: 'video',
       mimeType: 'video/mp4',
       fileName: 'clip_abcd1234.mp4',
+      size: STORED_SIZE,
       body: body(),
     });
     expect(pdf.thumbnailUrl).toBeNull();
@@ -126,6 +132,7 @@ describe('CloudinaryMediaStorage', () => {
       kind: 'audio',
       mimeType: 'audio/mpeg',
       fileName: 'song_abcd1234.mp3',
+      size: STORED_SIZE,
       body: body(),
     });
     expect(audio.thumbnailUrl).toBeNull();
@@ -206,6 +213,7 @@ describe('LocalMediaStorage', () => {
       kind: 'image',
       mimeType: 'image/png',
       fileName: 'file_abcd1234.bin',
+      size: STORED_SIZE,
       body: body('png-bytes'),
     });
     expect(stored).toEqual({
@@ -222,6 +230,7 @@ describe('LocalMediaStorage', () => {
       kind: 'pdf',
       mimeType: 'application/pdf',
       fileName: 'file_abcd1234.bin',
+      size: STORED_SIZE,
       body: body(),
     });
     expect(pdf).toEqual({ url: `${PUBLIC_URL}/${KEY}.pdf`, thumbnailUrl: null });
@@ -236,7 +245,14 @@ describe('LocalMediaStorage', () => {
       ['audio/ogg', 'ogg'],
     ] as const;
     for (const [mimeType, extension] of cases) {
-      await storage.put({ key: KEY, kind: 'audio', mimeType, fileName: 'a.bin', body: body('au') });
+      await storage.put({
+        key: KEY,
+        kind: 'audio',
+        mimeType,
+        fileName: 'a.bin',
+        body: body('au'),
+        size: STORED_SIZE,
+      });
       const file = await storage.openPublicFile(`${KEY}.${extension}`);
       expect(file?.mimeType).toBe(mimeType === 'audio/x-m4a' ? 'audio/mp4' : mimeType);
       expect(await readAll(file)).toBe('au');
@@ -256,6 +272,7 @@ describe('LocalMediaStorage', () => {
         kind: 'image',
         mimeType: 'image/png',
         fileName: 'file_abcd1234.bin',
+        size: STORED_SIZE,
         body: failing,
       }),
     ).rejects.toThrow('broken upload');
@@ -267,7 +284,14 @@ describe('LocalMediaStorage', () => {
     ['a type outside the allowlist', KEY, 'image/svg+xml'],
   ])('refuses %s', async (_label, key, mimeType) => {
     await expect(
-      storage.put({ key, kind: 'image', mimeType, fileName: 'file_abcd1234.bin', body: body() }),
+      storage.put({
+        key,
+        kind: 'image',
+        mimeType,
+        fileName: 'file_abcd1234.bin',
+        body: body(),
+        size: STORED_SIZE,
+      }),
     ).rejects.toThrow(/unusable/);
     expect(await readdir(directory)).toEqual([]);
   });
@@ -278,6 +302,7 @@ describe('LocalMediaStorage', () => {
       kind: 'image',
       mimeType: 'image/webp',
       fileName: 'file_abcd1234.bin',
+      size: STORED_SIZE,
       body: body('webp'),
     });
     const file = await storage.openPublicFile(`${KEY}.webp`);
@@ -291,6 +316,7 @@ describe('LocalMediaStorage', () => {
       kind: 'image',
       mimeType: 'image/png',
       fileName: 'file_abcd1234.bin',
+      size: STORED_SIZE,
       body: body(),
     });
     await storage.put({
@@ -298,6 +324,7 @@ describe('LocalMediaStorage', () => {
       kind: 'pdf',
       mimeType: 'application/pdf',
       fileName: 'file_abcd1234.bin',
+      size: STORED_SIZE,
       body: body(),
     });
     await storage.delete(KEY, 'image');

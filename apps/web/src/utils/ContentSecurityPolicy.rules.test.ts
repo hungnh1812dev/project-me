@@ -39,6 +39,23 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive(csp, 'object-src')).toBe("object-src 'none'");
   });
 
+  it('adds the given image origins to img-src', () => {
+    const csp = buildContentSecurityPolicy({
+      nonce: 'abc123',
+      isDev: false,
+      imageOrigins: ['https://res.cloudinary.com', 'https://media.example.com'],
+    });
+    expect(directive(csp, 'img-src')).toBe(
+      "img-src 'self' data: blob: https://res.cloudinary.com https://media.example.com",
+    );
+  });
+
+  it('keeps Cloudinary only without image origins', () => {
+    expect(directive(build(), 'img-src')).toBe(
+      "img-src 'self' data: blob: https://res.cloudinary.com",
+    );
+  });
+
   it('allows eval and websockets in development only', () => {
     const dev = build(true);
     expect(directive(dev, 'script-src')).toContain("'unsafe-eval'");
@@ -52,5 +69,31 @@ describe('generateNonce', () => {
     const a = generateNonce();
     expect(a).toMatch(/^[A-Za-z0-9+/]+=*$/);
     expect(generateNonce()).not.toBe(a);
+  });
+
+  describe('extraSources', () => {
+    const extraSources = {
+      'script-src': ['https://a.test', 'https://challenges.cloudflare.com'],
+      'x-none': ['https://b.test'],
+    };
+
+    it('appends after the directive own sources without repeats', () => {
+      const csp = buildContentSecurityPolicy({ nonce: NONCE, isDev: false, extraSources });
+      expect(directive(csp, 'script-src')).toBe(
+        "script-src 'self' 'nonce-abc123' 'strict-dynamic' https://challenges.cloudflare.com https://a.test",
+      );
+    });
+
+    it('does not add a directive the policy lacks', () => {
+      expect(
+        buildContentSecurityPolicy({ nonce: NONCE, isDev: false, extraSources }),
+      ).not.toContain('x-none');
+    });
+
+    it('is byte for byte the same without the option', () => {
+      expect(buildContentSecurityPolicy({ nonce: NONCE, isDev: false, extraSources: {} })).toBe(
+        build(),
+      );
+    });
   });
 });

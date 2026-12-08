@@ -1,5 +1,8 @@
 /* web component and utility styles; imported by global.css. */
 
+/* The header drops its blur and translucency for visitors who ask for less transparency. */
+@custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
+
 /*
  * CV sheet tokens (/cv): the navy-on-slate look of the CV print layout. Every text tone stays
  * dark enough to read when printed in black and white; tints only fill, borders carry the structure.
@@ -53,11 +56,11 @@
   --container-cv-b-sheet: 56.25rem;
 }
 
-/* inline so the face variable set on the CV-B wrapper resolves where the class is used. */
+/* inline so the face variable set on <html> resolves where the class is used. */
 @theme inline {
-  --font-cv-b-display: var(--cv-b-face-display), ui-sans-serif, sans-serif;
-  --font-cv-b-body: var(--cv-b-face-body), ui-sans-serif, sans-serif;
-  --font-cv-b-mono: var(--cv-b-face-mono), ui-monospace, monospace;
+  --font-cv-b-display: var(--font-face-display), ui-sans-serif, sans-serif;
+  --font-cv-b-body: var(--font-face-body), ui-sans-serif, sans-serif;
+  --font-cv-b-mono: var(--font-face-mono), ui-monospace, monospace;
 }
 
 /*

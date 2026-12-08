@@ -113,6 +113,8 @@ type Query {
   cvCommonText(status: DocumentStatus = PUBLISHED): CvCommonText
   header(status: DocumentStatus = PUBLISHED): Header
   moduleAuth(status: DocumentStatus = PUBLISHED): ModuleAuth
+  moduleConsent(status: DocumentStatus = PUBLISHED): ModuleConsent
+  moduleFooter(status: DocumentStatus = PUBLISHED): ModuleFooter
   moduleNotFound(status: DocumentStatus = PUBLISHED): ModuleNotFound
   moduleStatus(status: DocumentStatus = PUBLISHED): ModuleStatus
   pageCvA(documentId: ID!, status: DocumentStatus = PUBLISHED): PageCvA
@@ -277,6 +279,52 @@ type ModuleAuth_SignInTwoFactor {
   expired: String
   invalidCode: String
   unsupportedMethod: String
+}
+
+type ModuleConsent {
+  documentId: ID!
+  version: Int!
+  publishedAt: DateTime
+  locale: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdBy: Int
+  updatedBy: Int
+  message: String
+  accept: String
+  reject: String
+  settings: String
+
+  """
+  Paths of the fields the caller may not read; their values are masked or null.
+  """
+  _maskedFields: [String!]!
+}
+
+type ModuleFooter {
+  documentId: ID!
+  version: Int!
+  publishedAt: DateTime
+  locale: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdBy: Int
+  updatedBy: Int
+  description: String
+  linksTitle: String
+  copyright: String
+  links: [ModuleFooter_Link!]
+
+  """
+  Paths of the fields the caller may not read; their values are masked or null.
+  """
+  _maskedFields: [String!]!
+}
+
+type ModuleFooter_Link {
+  componentUid: ID!
+  label: String
+  url: String
 }
 
 type ModuleNotFound {

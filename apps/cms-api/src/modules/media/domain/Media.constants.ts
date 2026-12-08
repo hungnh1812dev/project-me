@@ -6,6 +6,9 @@ import type { AllowedMime } from './MediaUpload.rules';
 export const MEDIA_KINDS = MEDIA_FIELD_KINDS;
 export type MediaKind = MediaFieldKind;
 
+/** Delivery origin of every Cloudinary URL. */
+export const CLOUDINARY_DELIVERY_ORIGIN = 'https://res.cloudinary.com';
+
 export const ALT_MAX_LENGTH = 500;
 /** UTF-8 bytes allowed for the alt field (4 per character at most). */
 export const ALT_MAX_BYTES = ALT_MAX_LENGTH * 4;

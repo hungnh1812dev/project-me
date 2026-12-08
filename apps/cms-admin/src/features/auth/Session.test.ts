@@ -29,6 +29,24 @@ describe('session', () => {
     expect(api.callsTo(`GET ${ME}`)[0]?.headers.get('Authorization')).toBe('Bearer t1');
   });
 
+  it('replaces the current user with the answer to setAvatar and keeps it when the call fails', async () => {
+    const avatar = { url: '/full.png', thumbnailUrl: null };
+    let shouldFail = false;
+    const { services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`GET ${ME}`]: meOk,
+      [`PATCH ${ME}`]: () =>
+        shouldFail ? { status: 500 } : { status: 200, data: { ...TEST_USER, avatar } },
+    });
+    await services.session.restore();
+    await services.session.setAvatar('media-1');
+    expect(services.store.getState().auth.user?.avatar).toEqual(avatar);
+
+    shouldFail = true;
+    await expect(services.session.setAvatar(null)).rejects.toBeDefined();
+    expect(services.store.getState().auth.user?.avatar).toEqual(avatar);
+  });
+
   it('becomes anonymous when there is no valid refresh cookie', async () => {
     const { api, services } = createTestServices({
       [`POST ${REFRESH}`]: () => ({ status: 401 }),

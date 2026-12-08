@@ -19,7 +19,7 @@ Ids `SB-<n>`. Values (debounce, throttle) are in [canonical-values.md](../../glo
 
 - **SB-1 Route and menu.** Page `/schema-builder`, titled "Schema builder", one item in the side menu's System settings group. The item and the page are shown to the owner only; any other role does not see the item, and opening the route shows the app's forbidden state (Q-SB3).
 - **SB-2 Start.** The page starts empty with two actions: "New content type" (a definition with an empty `slug` and `displayName`, `kind` `collection`, `draftAndPublish` `true`, no fields) and "Import JSON" (SB-3); while the save switch is on (SB-16), a third, "Open schema" (SB-20). Starting again over unsaved work asks for confirmation first (SB-13).
-- **SB-3 Import.** The owner picks a `.json` file or pastes JSON text. Text that is not JSON, or JSON that is not an object with a `fields` array (at every component level), is refused with one message naming the problem, and the current work stays. Anything else loads, even with validation errors, which then show as usual (SB-8). Keys the builder has no control for are kept as they are and exported unchanged (the validator reports unknown ones as `schema.invalid`). Importing, or opening the file from the schema folder while the save switch is on (SB-20), is how an existing content type is updated (Q-SB2, Q-SBO1). The paste box is the code text area of CE-4 in [content-editing](../content-editing/SPEC.md).
+- **SB-3 Import.** The owner picks a `.json` file or pastes JSON text. Text that is not JSON, or JSON that is not an object with a `fields` array (at every component level), is refused with one message naming the problem, and the current work stays. Anything else loads, even with validation errors, which then show as usual (SB-8). Keys the builder has no control for are kept as they are and exported unchanged (the validator reports unknown ones as `schema.invalid`). Importing, or opening the file from the schema folder while the save switch is on (SB-20), is how an existing content type is updated (Q-SB2, Q-SBO1). The paste box is the JSON code editor of CE-4 in [content-editing](../content-editing/SPEC.md).
 
 ### Building
 
@@ -92,7 +92,7 @@ No global success criterion is owned by this flow; its acceptance lives in the c
 - Showing the generated SQL, table names or a destructive-change preview: `content:generate` stays the authority (SB-14).
 - Loading a schema from the deployed registry (Q-SB2, Q-SBO1); opening from the schema folder while the save switch is off (SB-20); renaming a type's slug or removing a type folder from the page (SB-20, SB-18); autosave or drafts kept across reloads (Q-SB5).
 - Reusable components shared between types (not in the schema format).
-- A code editor library or syntax colours in the code text area (CE-4); Save or Cancel in the properties popup (Q-SBF5).
+- Save or Cancel in the properties popup (Q-SBF5).
 - A Postgres enum type, a `CHECK` constraint or a GraphQL enum per `enumeration` field; `unsigned` on types other than `integer` (Q-SBF1, Q-SBF4).
 - A column `DEFAULT` in the generated SQL, a default computed when used (such as "now" for a date), and a maximum length on text inputs (CM-11).
 

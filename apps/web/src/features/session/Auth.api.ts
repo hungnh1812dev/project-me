@@ -8,6 +8,8 @@ export interface CurrentUser {
   email: string;
   displayName: string;
   role: string;
+  /** Null when the account has none. */
+  avatar: { url: string; thumbnailUrl: string } | null;
 }
 
 /** Carried by every sign-in step; the Turnstile token is supplied by the dialog. */

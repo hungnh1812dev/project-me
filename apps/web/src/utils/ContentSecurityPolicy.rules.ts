@@ -4,10 +4,17 @@ import { CLOUDINARY_IMAGE_ORIGIN, CSP_KEYWORDS, NONCE_BYTES } from '@/configs/Se
 
 const { SELF, NONE, STRICT_DYNAMIC, UNSAFE_INLINE, UNSAFE_EVAL } = CSP_KEYWORDS;
 
+/** Extra sources per directive name. */
+export type CspSourcesByDirective = Readonly<Record<string, readonly string[]>>;
+
 export interface CspOptions {
   nonce: string;
   /** React dev builds need `eval` and the HMR websocket. */
   isDev: boolean;
+  /** Origins `img-src` allows besides the page itself; defaults to Cloudinary. */
+  imageOrigins?: readonly string[];
+  /** Sources added after a directive's own, without repeats; a directive the policy lacks is not added. */
+  extraSources?: CspSourcesByDirective;
 }
 
 /** A fresh, unpredictable nonce (base64 of random bytes) per request. */
@@ -22,7 +29,12 @@ export function generateNonce(): string {
  * and `style-src-attr 'unsafe-inline'` covers React/Radix style attributes
  * (attributes cannot run script).
  */
-export function buildContentSecurityPolicy({ nonce, isDev }: CspOptions): string {
+export function buildContentSecurityPolicy({
+  nonce,
+  isDev,
+  imageOrigins = [CLOUDINARY_IMAGE_ORIGIN],
+  extraSources = {},
+}: CspOptions): string {
   const nonceSource = `'nonce-${nonce}'`;
   const directives: [string, string[]][] = [
     ['default-src', [SELF]],
@@ -32,7 +44,7 @@ export function buildContentSecurityPolicy({ nonce, isDev }: CspOptions): string
     ],
     ['style-src', [SELF, nonceSource]],
     ['style-src-attr', [UNSAFE_INLINE]],
-    ['img-src', [SELF, 'data:', 'blob:', CLOUDINARY_IMAGE_ORIGIN]],
+    ['img-src', [SELF, 'data:', 'blob:', ...imageOrigins]],
     ['font-src', [SELF]],
     ['connect-src', [SELF, ...(isDev ? ['ws:'] : [])]],
     ['frame-src', [TURNSTILE_ORIGIN]],
@@ -41,5 +53,13 @@ export function buildContentSecurityPolicy({ nonce, isDev }: CspOptions): string
     ['form-action', [SELF]],
     ['frame-ancestors', [NONE]],
   ];
-  return directives.map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
+  return directives
+    .map(([name, own]) => {
+      const sources = [...own];
+      for (const extra of extraSources[name] ?? []) {
+        if (!sources.includes(extra)) sources.push(extra);
+      }
+      return `${name} ${sources.join(' ')}`;
+    })
+    .join('; ');
 }

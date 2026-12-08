@@ -118,7 +118,7 @@ describe('GET /auth/me permissions (T33a; Postgres 17 via Testcontainers)', () =
     expect(list.some((entry) => /^(accounts|roles|api_tokens):/.test(entry))).toBe(false);
   });
 
-  it('keeps the other /auth/me fields unchanged', async () => {
+  it('keeps the other /auth/me fields unchanged and adds avatar', async () => {
     count += 1;
     const email = `fields${count}@example.test`;
     await db.prisma.account.create({
@@ -136,6 +136,7 @@ describe('GET /auth/me permissions (T33a; Postgres 17 via Testcontainers)', () =
       .get(ME)
       .set('Authorization', `Bearer ${(login.body as { accessToken: string }).accessToken}`);
     expect(Object.keys(res.body as object).sort()).toEqual([
+      'avatar',
       'displayName',
       'email',
       'id',

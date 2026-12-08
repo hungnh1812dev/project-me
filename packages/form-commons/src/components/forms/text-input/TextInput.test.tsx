@@ -142,4 +142,16 @@ describe('TextInput', () => {
     );
     expect(screen.getByLabelText(/Title/)).not.toHaveAttribute('required');
   });
+
+  it('merges className onto the input and fieldClassName onto the field', () => {
+    render(
+      <TestForm<{ v: string }> options={{ defaultValues: { v: '' } }}>
+        <TextInput name="v" label="Label" className="w-40" fieldClassName="col-span-2" />
+      </TestForm>,
+    );
+    const control = screen.getByLabelText('Label');
+    expect(control).toHaveClass('w-40');
+    expect(control).not.toHaveClass('w-full');
+    expect(control.closest('[data-slot="field"]')).toHaveClass('col-span-2');
+  });
 });

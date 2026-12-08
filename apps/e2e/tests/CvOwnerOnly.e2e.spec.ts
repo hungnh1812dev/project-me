@@ -20,8 +20,9 @@ import {
   signInOnWebAsOwner,
   signInOnWebAsReader,
   submitWebSignIn,
+  webAccountMenuTrigger,
   webSignInButton,
-  webSignOutButton,
+  webSignOut,
   withHumanCheck,
 } from '../src/Session.fixture';
 
@@ -174,7 +175,7 @@ test.describe('cv owner only', { tag: ['@web', '@cms-api', '@public-site'] }, ()
       HTTP.OK,
     );
 
-    await webSignOutButton(page).click();
+    await webSignOut(page);
     await expect(page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: CV_NAME })).toHaveCount(0);
     await expect(webSignInButton(page)).toBeVisible();
@@ -209,7 +210,7 @@ test.describe('cv owner only', { tag: ['@web', '@cms-api', '@public-site'] }, ()
     await expect(
       page.getByRole('dialog').getByText(WEB_COPY.login.errors.privileged),
     ).toBeVisible();
-    await expect(webSignOutButton(page)).toHaveCount(0);
+    await expect(webAccountMenuTrigger(page)).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING })).toBeVisible();
     expect((await page.context().request.get(webUrl(`${BFF_PATHS.CV}/${cvId}`))).status()).toBe(

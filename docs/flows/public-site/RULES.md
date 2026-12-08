@@ -15,11 +15,13 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 7. CV and profile data reach the browser only through the BFF CV routes for the signed-in owner: never in the server-rendered HTML, never read with `APP_API_TOKEN`, never cached, never mocked; a sign-out drops them from the page (PS-10).
 8. A `page-cv-b` on `/cv/b/<documentId>` keeps rules 4 and 5 and Must never 2 exactly as a `page-cv-a` does: read by the `documentId` of the URL only, link-only (CM-13), the one not-found answer, the `/cv` headers, the owner only (PS-9, PS-10).
 9. `/cv/b/<documentId>` keeps the ATS rules of PS-9: one column in document order, every word real text, standard headings and lists, no spaced-out letters, skills as text, links printed as their full address.
+10. Google Tag Manager is the one third-party tag of the site: only the consent gate renders it, only after the visitor's Accept, inside `<body>` and with the request's CSP nonce; the proxy alone decides per request whether it is on, from `WEB_GTM_ID` and the path, and the layout trusts only the header the proxy set (PS-14, PS-15).
 
 ## Must never
 
 1. Add GraphQL mutations or subscriptions (v2, [out of scope](../../../SPEC.md)).
 2. Hand out a `page-cv-a` `documentId` anywhere a visitor or crawler can read it, other than the CV's own `/cv/<documentId>` page and its refetch (a page, a built-in header entry, the sitemap, a crawler file, a BFF answer, a log line, a printed page or its PDF title), or let an actor that only reads list a link-only type (CM-13, PS-5, PS-7).
+3. Load the tag manager, a consent banner or any Google source in the CSP on a full load of `/cv` or a path under it; send any request to Google, or set a Google cookie, before Accept or after Reject; write the container ID or the banner text into web source (PS-14, PS-15).
 
 ## Also follows
 

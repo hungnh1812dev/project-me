@@ -44,6 +44,8 @@ describe('schema files round trip', () => {
       'cv-common-text',
       'header',
       'module-auth',
+      'module-consent',
+      'module-footer',
       'module-not-found',
       'module-status',
       'page-cv-a',

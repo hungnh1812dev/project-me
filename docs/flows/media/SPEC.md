@@ -1,7 +1,7 @@
 ---
 flow: media
 replaces: §15, §15.1, §15.2, §15.3, §15.4, MU-1..MU-5, §14 Q-MU1..Q-MU6, D12
-summary: Media library: upload with progress, replace in place, alt text, delete while unreferenced, purge; stored file names; Cloudinary names and folder, audio files, allowed kinds per media field, kind icons
+summary: Media library: upload with progress, replace in place, alt text, delete while unreferenced, purge; stored file names; Cloudinary names and folder, audio files, allowed kinds per media field, kind icons; S3-compatible storage (AWS S3, Cloudflare R2)
 ---
 
 # Media: spec
@@ -42,6 +42,21 @@ Scope: the Cloudinary storage provider of cms-api media (`MediaStorage`, `Cloudi
 | P4 | Audio files are refused | The D12 allowlist and `MediaKind` (`image`, `pdf`, `video`) have no audio type; `415 MEDIA_UNSUPPORTED_TYPE`. |
 | P5 | No way to limit which files a media field takes | A `media` field has no key for it; its picker lists and its upload accepts every allowlisted type. |
 | P6 | Files without a thumbnail are hard to tell apart | `MediaPreview` draws a kind icon for image, video and PDF and a generic file icon otherwise; only video gets a kind badge; there is no audio icon. |
+
+### S3-compatible storage (2026-12-06, user request)
+
+Scope: a new storage provider `s3` in cms-api media for AWS S3 and Cloudflare R2 (one adapter on the S3 API), its env keys and the `media_provider` value it records, how its files are served, and the image origin the web and cms-admin CSPs and image allow-lists accept. The upload pipeline (D12 checks, re-encoding, `storedFileNameOf`), the media API routes and response shape, and the local, fake and Cloudinary providers keep their behaviour. Storage keys stay UUIDv7 (D12).
+
+### Findings (from the code, 2026-12-06)
+
+| # | Finding | Effect |
+|---|---|---|
+| S1 | `MEDIA_PROVIDERS` is `fake`, `cloudinary`, `local`; the `media_provider` database enum is `cloudinary`, `preset`, `local` | No S3 path; a row stored on S3 has no provider value to record |
+| S2 | The `MediaStorage` port returns `url`, `thumbnailUrl` and `deliveryOrigin`; a bucket has no image transforms and no public URL of its own (R2 serves public reads only through a custom domain or its `r2.dev` host; its presigned URLs work only on the S3 API host, ADR 0013) | The serving model and thumbnails must be decided |
+| S3 | A replace stores the new bytes under a new UUIDv7 key; tombstoned objects are removed by the purge job through `delete(key, kind)`, which carries no MIME type | The object key must follow from the storage key alone |
+| S4 | The web CSP `img-src`, the web richtext image allow-list, the web site-header icon check and the cms-admin nginx CSP name only `https://res.cloudinary.com` | Images on any other origin are blocked on both sites |
+| S5 | cms-api already depends on `@aws-sdk/client-s3` (backups, read-only, path-style) and its integration tests have an S3 stand-in (SeaweedFS Testcontainer) | No new dependency is needed; the adapter can be tested against a real S3 API |
+| S6 | `DocumentMediaService.richtextImageOrigins` returns only the active storage's origin | After a switch from Cloudinary, a document whose richtext holds an older Cloudinary image can no longer be saved |
 
 ## Requirements
 
@@ -106,6 +121,32 @@ Scope: the Cloudinary storage provider of cms-api media (`MediaStorage`, `Cloudi
 - The kind badge shown today on video is drawn for audio and PDF too, from the same table (labels from the caller's copy: "Video", "Audio", "PDF"); images and unknown kinds get no badge. The badge's look is unchanged (theme tokens only).
 - The `MediaPreview` props stay compatible: the labels gain optional entries; a caller that passes none keeps today's output for image and video.
 
+**MU-12 S3-compatible provider (S1, S3, S5; Q-S3-1, Q-S3-2, Q-S3-4, Q-S3-6, Q-S3-7).** Owners: cms-api `modules/media` (high-risk path, security gate), cms-api config (env schema), one Prisma migration.
+- `MEDIA_PROVIDER` gains `s3`: one adapter for every S3 API store. AWS S3 when `MEDIA_S3_ENDPOINT` is unset (virtual-hosted addressing); Cloudflare R2, or another S3 API store, when it is set to the store's S3 API origin (R2: `https://<account-id>.r2.cloudflarestorage.com`, region `auto`; path-style addressing).
+- Env keys ([env-vars.md](../../global/reference/env-vars.md)): `MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY_ID`, `MEDIA_S3_SECRET_ACCESS_KEY` and `MEDIA_S3_PUBLIC_URL` are required with `MEDIA_PROVIDER=s3`; `MEDIA_S3_REGION`, `MEDIA_S3_ENDPOINT` and `MEDIA_S3_PREFIX` are optional. cms-api refuses to start, naming the key, when a required key is missing or a value is malformed; the secrets never appear in logs or in the config summary. No startup call to the bucket.
+- The adapter uses `@aws-sdk/client-s3` (no new dependency) and stores each file with one `PutObject` carrying its known length (every kind limit is far below the single-request maximum); no multipart upload.
+- Every row it stores records provider `s3`: the `media_provider` enum gains `s3` in one additive Prisma migration; existing rows are unchanged.
+- Object key: `<MEDIA_S3_PREFIX>/<storage key>` when the prefix is set, else the storage key alone; no extension and no file name in it (the port is unchanged). `MEDIA_S3_PREFIX` is one or more path segments of `[a-z0-9-]`, no leading or trailing `/`.
+- Object metadata: `Content-Type` = the detected MIME type (never the client's), `Cache-Control` = [canonical-values.md](../../global/reference/canonical-values.md) "Media object cache", `Content-Disposition` = `inline` with the stored `fileName` (MU-3) as `filename` (ASCII fallback) and `filename*` (UTF-8). No ACL is sent: public read is a bucket setting, documented in `docs/deployments/`.
+- Adding another provider stays one adapter, one `MEDIA_STORAGE_FACTORIES` entry and one config enum value (module doc "Where to change what").
+
+**MU-13 Serving S3 files by public URL (S2; Q-S3-3, Q-S3-8).** Owner: cms-api `modules/media`.
+- `url` = `MEDIA_S3_PUBLIC_URL` + `/` + the object key. `MEDIA_S3_PUBLIC_URL` is an absolute `https:` URL (`http:` only outside production) with no credentials, query, fragment or trailing slash: on R2 a custom domain bound to the bucket (or its `r2.dev` host outside production), on AWS a CloudFront distribution or the bucket's public host. `deliveryOrigin` is its origin.
+- `thumbnailUrl` = `url` for images (they are already re-encoded), `null` for every other kind. No signed URLs and no cms-api proxy route.
+- Objects never change after the put (a replace uses a new key, S3), so the long cache of MU-12 is safe.
+
+**MU-14 Replace, delete and purge on S3 (S3; Q-S3-5).** Owner: cms-api `modules/media` (high-risk path, security gate).
+- Same lifecycle as the other providers: a replace stores the new object under a new key and the old one is removed by the purge job after the grace period; a failed row insert deletes the new object at once; the purge deletes the object with `DeleteObject` on its object key.
+- Deleting a missing object is not an error; any other failed delete leaves the tombstone for the next purge run and is logged without credentials.
+- The purge job removes only objects of the active provider and skips rows of other providers (unchanged). Bucket versioning is not relied on: with versioning on, a purged object keeps its old versions until the bucket's lifecycle rule removes them (documented in `docs/deployments/`).
+
+**MU-15 The media origin on the sites (S4, S6; Q-S3-9, Q-S3-10).** Owners: web (CSP `img-src`, the richtext image allow-list, `features/site-header` icon check), cms-admin nginx CSP, cms-api `modules/media` (`DocumentMediaService`).
+- web: an optional runtime key `WEB_MEDIA_ORIGIN` (one `https:` origin, nothing else; a malformed value stops the server at start) is added to `img-src` and to the image origins the richtext sanitizer and the site-header icon accept, beside `https://res.cloudinary.com`. Unset: the web is unchanged.
+  - Test stacks (account-profile Q-AP4): `WEB_MEDIA_ORIGIN` may be one `http:` origin only with the opt-in `ALLOW_HTTP_MEDIA_ORIGIN=smoke` (unset, blank or `smoke`; any other value, or an `http:` origin without it, stops the server at start). The dev and smoke stacks run the local provider, whose files cms-api serves on the admin origin (`MEDIA_LOCAL_PUBLIC_URL`), so both set `WEB_MEDIA_ORIGIN` to that origin with the opt-in. Deploy config never sets the opt-in. The site-header icon keeps its `https:`-only check (public-site PS-1), so the stacks still show the static icon.
+- cms-admin: an optional runtime key `CSP_MEDIA_IMG_SRC` (one `https:` origin, checked at container start like `CSP_EXTRA_IMG_SRC`) is added to `img-src`. Unset: unchanged.
+- cms-api: a richtext image is accepted on the active storage's delivery origin and, while any live row of provider `cloudinary` exists, on the Cloudinary delivery origin, so a switch from Cloudinary to S3 keeps older documents savable.
+- A provider switch copies nothing: existing rows keep their provider and URL; their objects are purged only while their provider is the active one (unchanged), otherwise removed by hand.
+
 ## Acceptance
 
 1. Unit (cms-admin): progress events `0 -> total` move the item `uploading -> processing`; the batch percent stays at or below 90 % of the file until `markDone`, then reaches 100 %; with an unknown total the row renders `<progress>` without `value`; the batch percent never decreases across a sequence of events.
@@ -127,12 +168,19 @@ Scope: the Cloudinary storage provider of cms-api media (`MediaStorage`, `Cloudi
 13. Unit (cms-admin and form-commons): the shared constants contract holds the audio types and limit; `MediaPreview` draws `Music` and the "Audio" badge for an audio file, `FileText` and the "PDF" badge for a PDF, `File` and no badge for an unknown type; the schema builder popup shows the "Allowed file types" group only on `media`, writes no key when all are checked, and drops the key on a change of type; the media field's picker sends `kind` for its allowed kinds and its upload refuses another kind with the message.
 14. Tier 2 browser (Chromium, dev stack, local provider): an MP3 uploads in the File Library and its card shows the audio icon and badge; a PDF card shows its icon and badge; a media field limited to images shows only images in its picker and refuses a PDF in its upload dialog; saving a document whose field holds a now-disallowed file shows the field error.
 15. Manual (user, real Cloudinary account, dynamic folders): after an upload and a replace, the console shows the asset in `CLOUDINARY_FOLDER` with display name `<stem>_<hash8>.<ext>` and a public id without a folder path; a delete followed by the purge removes it.
+16. Unit (cms-api, stubbed S3 client): a put sends the bucket, the object key (with and without `MEDIA_S3_PREFIX`), the detected `Content-Type`, the length, the `Cache-Control` value and a `Content-Disposition` holding the stored name (a non-ASCII name in `filename*`), and no ACL; `url` = public URL + `/` + object key; `thumbnailUrl` = `url` for an image and `null` for video, audio and PDF; delete sends `DeleteObject` on the same key; a missing object is no error; path-style addressing exactly when `MEDIA_S3_ENDPOINT` is set.
+17. Unit (cms-api config): `MEDIA_PROVIDER=s3` without each required key fails startup naming that key; a malformed `MEDIA_S3_PUBLIC_URL`, `MEDIA_S3_ENDPOINT` or `MEDIA_S3_PREFIX` is refused; an `http:` public URL is refused in production; the two secrets are masked in the config summary; `.env.example` lists every new key (env example contract).
+18. Integration (cms-api, Testcontainers S3 stand-in): `POST /media` stores the object with its `Content-Type` and `Cache-Control` and a row of provider `s3`; `PUT /media/:id/file` stores a new object and keeps the old one until the purge; after the grace period the purge removes the old object and the deleted file's object and keeps the live one; the migration adds `s3` to `media_provider` and changes no existing row.
+19. Unit (cms-api): with provider `s3`, richtext images on the Cloudinary origin are accepted while a live `cloudinary` row exists and refused when none does; images on the S3 origin are accepted.
+20. Unit (web, cms-admin): with `WEB_MEDIA_ORIGIN` set, the CSP `img-src` holds it and the richtext sanitizer and the site-header icon accept an image on it and still refuse any other origin; unset, both are unchanged; a malformed value stops the start; an `http:` origin is accepted only with `ALLOW_HTTP_MEDIA_ORIGIN=smoke` and stops the start without it, and an opt-in value other than `smoke` stops the start; the cms-admin header script adds `CSP_MEDIA_IMG_SRC` to `img-src` and refuses a malformed value.
+21. Tier 3 (smoke stack, local provider, the S3 keys unset, `WEB_MEDIA_ORIGIN` the admin origin with the test-stack opt-in): cms-api, web and cms-admin start with the changed env schema and CSP scripts, an upload is served and shown as before (on web too, with no CSP violation), and `deploy:migrate` applies the enum migration.
+22. Manual (user, a real Cloudflare R2 bucket with a custom domain, and a real AWS S3 bucket): with `MEDIA_PROVIDER=s3`, an upload, a replace, a delete and the purge leave the bucket as MU-14 says; the image shows in cms-admin and, with `WEB_MEDIA_ORIGIN` set, on the public site; a download keeps the stored name.
 
 Global success criterion of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 13.
 
 ## Decisions
 
-**D12 Media.** Type detected from magic bytes against an allowlist (`jpeg png webp gif avif pdf mp4`, and since 2026-12-05 `mp3 m4a wav ogg`, MU-9); SVG and HTML always rejected. Images re-encoded with sharp (strips EXIF/GPS); other kinds stored as uploaded. Storage keys UUIDv7; full SHA-256 stored for dedupe. Soft delete, blocked (`409 MEDIA_IN_USE`) while any document references the file; a job purges cloud objects afterwards. The stored `fileName` is `<stem>_<hash8>.<ext>` (§15 MU-3); existing rows are renamed by one SQL migration; storage keys stay UUIDv7. Amended 2026-12-05 (user request): on Cloudinary the public id is the storage key alone, the folder is set only by `asset_folder` and the display name is the stored `fileName` (MU-6 to MU-8); a `media` field may limit the kinds it takes (MU-10).
+**D12 Media.** Type detected from magic bytes against an allowlist (`jpeg png webp gif avif pdf mp4`, and since 2026-12-05 `mp3 m4a wav ogg`, MU-9); SVG and HTML always rejected. Images re-encoded with sharp (strips EXIF/GPS); other kinds stored as uploaded. Storage keys UUIDv7; full SHA-256 stored for dedupe. Soft delete, blocked (`409 MEDIA_IN_USE`) while any document references the file; a job purges cloud objects afterwards. The stored `fileName` is `<stem>_<hash8>.<ext>` (§15 MU-3); existing rows are renamed by one SQL migration; storage keys stay UUIDv7. Amended 2026-12-05 (user request): on Cloudinary the public id is the storage key alone, the folder is set only by `asset_folder` and the display name is the stored `fileName` (MU-6 to MU-8); a `media` field may limit the kinds it takes (MU-10). Amended 2026-12-06 (user request): a provider `s3` stores files on AWS S3 or Cloudflare R2 under `<prefix>/<storage key>` and serves them from a public URL (MU-12 to MU-15).
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -148,15 +196,21 @@ Global success criterion of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.m
 | Q-MP4 | "Show the right file name on Cloudinary": the display name only, or the public id too? | Display name only (MU-6); the public id and URL stay the UUIDv7 key (D12). User 2026-12-05, as recommended |
 | Q-MP5 | Kind badge for audio and PDF on the card, like video? | Yes: audio and PDF get a kind badge on the card, from the same kind table as the icons (MU-11). User 2026-12-05, as recommended |
 | Q-MP6 | After the owner narrows `allowedKinds`, may a document keep a file of a removed kind? | No: every save checks the field; the editor must replace or clear a file of a removed kind at the next save (MU-10). User 2026-12-05, as recommended |
+| Q-S3-1 | One provider for AWS S3 and R2, or two? | One `s3` provider; R2 is chosen by `MEDIA_S3_ENDPOINT` (MU-12); rows record `s3`. User 2026-12-06, as recommended |
+| Q-S3-2 | How is the R2 endpoint configured? | `MEDIA_S3_ENDPOINT` = `https://<account-id>.r2.cloudflarestorage.com` and `MEDIA_S3_REGION` = `auto` (default `auto`; AWS sets its region); path-style exactly when the endpoint is set. User 2026-12-06, as recommended |
+| Q-S3-3 | Serving model: public URL, signed URL or cms-api proxy? | Public URL from `MEDIA_S3_PUBLIC_URL` (R2 custom domain, AWS CloudFront or public bucket; MU-13). User 2026-12-06, as recommended |
+| Q-S3-4 | Object key naming? | `<MEDIA_S3_PREFIX>/<uuidv7>`, no extension; the stored name only in `Content-Disposition` (MU-12). User 2026-12-06, as recommended |
+| Q-S3-5 | Do replace and purge delete objects? | Yes, as on Cloudinary: a replace keeps the old object until the purge job removes it after the grace period; a delete is soft and the purge removes the object (MU-14). User 2026-12-06, as recommended |
+| Q-S3-6 | SDK? | `@aws-sdk/client-s3`, already a cms-api dependency (backups), one `PutObject` per file. User 2026-12-06, as recommended |
+| Q-S3-7 | Env var names? | `MEDIA_S3_BUCKET`, `MEDIA_S3_REGION`, `MEDIA_S3_ENDPOINT`, `MEDIA_S3_ACCESS_KEY_ID`, `MEDIA_S3_SECRET_ACCESS_KEY`, `MEDIA_S3_PUBLIC_URL`, `MEDIA_S3_PREFIX` (like `MEDIA_LOCAL_*`), separate from the `BACKUP_STORAGE_*` keys, with their own bucket-scoped read-write token. User 2026-12-06, as recommended |
+| Q-S3-8 | Thumbnails on S3? | `thumbnailUrl` = `url` for images, like the local provider (MU-13). User 2026-12-06, as recommended |
+| Q-S3-9 | How do the web and cms-admin CSPs learn the S3 image origin? | Optional runtime keys `WEB_MEDIA_ORIGIN` (web) and `CSP_MEDIA_IMG_SRC` (cms-admin nginx), added beside Cloudinary (MU-15). User 2026-12-06, as recommended |
+| Q-S3-10 | After a switch from Cloudinary to S3, what happens to existing files? | Nothing is copied; old rows keep their Cloudinary URLs; cms-api keeps accepting Cloudinary richtext images while a live `cloudinary` row exists; their objects are removed by hand (MU-15). User 2026-12-06, as recommended |
 
 ## Out of scope
 
 Resumable or chunked uploads, direct browser-to-Cloudinary uploads, changing storage keys (D12), a WebKit e2e project.
 
-S3 adapter for media ([out of scope](../../../SPEC.md)).
+From MU-12 to MU-15: copying files between providers; signed or private media URLs; image thumbnails or transforms on S3; multipart or direct browser-to-bucket uploads; creating or configuring the bucket, its public domain or its CORS from cms-api; storage APIs other than S3 (Google Cloud Storage, Azure Blob).
 
 From MU-6 to MU-11: moving, renaming or re-uploading Cloudinary assets uploaded before MU-8; re-encoding or stripping tags of audio files; audio playback in cms-admin (the card shows the icon and opens the file link); audio on the public site (no web view renders it, and the web CSP is unchanged); limits per MIME type inside a kind; Cloudinary fixed-folder accounts.
-
-## Open questions
-
-None.

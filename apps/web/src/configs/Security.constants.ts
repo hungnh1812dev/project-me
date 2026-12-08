@@ -24,6 +24,27 @@ export const RICHTEXT_TEXT_COLOR_HEXES = [
 /** `text-align` values kept on richtext paragraphs and headings; mirrors cms-api `richtextTextAlignments`. */
 export const RICHTEXT_TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const;
 
+/** Request header the proxy sets so the root layout knows the tag manager is on for this request. */
+export const TAG_MANAGER_ID_HEADER = 'x-tag-manager-id';
+
+/** Request header the proxy sets on `/cv` paths so the root layout can drop the footer heading from the CV reading order. */
+export const CV_PAGE_HEADER = 'x-cv-page';
+
+/** Request headers that mark a prefetch; the layout also skips the consent gate on them (the proxy runs on them too). */
+export const PREFETCH_HEADERS = { ROUTER: 'next-router-prefetch', PURPOSE: 'purpose' } as const;
+export const PREFETCH_PURPOSE_VALUE = 'prefetch';
+
+/** Tag manager and GA4 (no Ads) sources the CSP adds where the tag is on; no `frame-src`: no noscript iframe. */
+export const TAG_MANAGER_CSP_SOURCES = {
+  'script-src': ['https://www.googletagmanager.com'],
+  'img-src': ['https://www.googletagmanager.com', 'https://*.google-analytics.com'],
+  'connect-src': [
+    'https://www.googletagmanager.com',
+    'https://*.google-analytics.com',
+    'https://*.analytics.google.com',
+  ],
+} as const satisfies Record<string, readonly string[]>;
+
 const SELF = "'self'";
 const NONE = "'none'";
 

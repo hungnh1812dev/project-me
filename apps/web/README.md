@@ -64,6 +64,7 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
 - The Next server never sends, receives or stores a user token. No Server
   Actions, Route Handlers or `cookies()` for auth: the browser calls the API
   with a Bearer token held in memory.
+- `lenis` (MIT, no dependencies, pinned) is loaded only on a back-to-top press: `src/libs/PageScroll.ts` (`scrollPageToTop`) imports it on demand, so it is a separate chunk and never loads under `prefers-reduced-motion`. Code-driven scrolls go through that file (ADR 0030 decision 5).
 - The app icon set (D27) is three files in `public/`, served as-is: `favicon.ico` (PNG images of 16, 32 and 48 px), `icon.png` (128 px, the source bytes) and `apple-touch-icon.png` (180 px). The root layout links all three (`metadata.icons`, paths in `APP_ICON_PATHS`) and `proxy.ts` skips the two PNGs, so they carry no nonce CSP.
 - A new icon is made once from a new source PNG into the same file names and sizes, here and in `apps/cms-admin/public/` (no code change, no dependency): `cp <source> icon.png`; `sips -z 180 180 <source> --out apple-touch-icon.png`; `sips -z <n> <n> <source> --out f<n>.png` for 16, 32 and 48, then pack the three PNGs into `favicon.ico` (a 6-byte ICONDIR header, one 16-byte entry per image, then the PNG bytes) with a throwaway script, not committed.
 
@@ -86,7 +87,8 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
   browser), `WEB_REVALIDATE_SECONDS` (optional override of every call's cache lifetime),
   `WEB_STATUS_PAGE_ENABLED` and the BFF keys (`WEB_ORIGIN`,
   `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`,
-  `CLIENT_IP_HEADER`, and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP` and
+  `CLIENT_IP_HEADER`, `WEB_GTM_ID` (optional Google Tag Manager container ID; unset = no tag and no banner; never on `/cv`; needs the published `module-consent` text; the root layout renders `ConsentGate` only when the request carries the matching `x-tag-manager-id` and a nonce; `@next/third-parties` is pinned to the same version as `next`), `WEB_MEDIA_ORIGIN` (optional, one `https://host[:port]` media origin
+  added to the CSP `img-src`, the richtext image check and the header icon check), and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP` and
   `ALLOW_BFF_RATE_LIMIT_OVERRIDE`) at runtime. An invalid value stops the server at
   start (`src/instrumentation.ts`). It is not run during `next build`.
 - Every key is documented in [`.env.example`](.env.example).
@@ -211,6 +213,10 @@ The `abyss/file-names` ESLint rule (ADR 0008, run by `pnpm lint`) fails on a fil
   `ws:` in dev), `img-src` with Cloudinary,
   `frame-src` Turnstile, `frame-ancestors 'none'`. Dev adds `'unsafe-eval'` and
   `ws:`. Origins and header values are constants in `src/configs/security*.ts`.
+- Where `WEB_GTM_ID` is set and the path is outside `/cv`, the proxy adds the tag manager
+  sources (`TAG_MANAGER_CSP_SOURCES`: `googletagmanager.com` to `script-src`, `img-src` and
+  `connect-src`, Google Analytics hosts to `img-src` and `connect-src`) after each directive's
+  own sources; every other request keeps the policy unchanged.
 - Radix dialogs inject a scroll-lock `<style>` through react-remove-scroll-bar;
   `components/layouts/CspNonce.tsx` passes it the request nonce (`get-nonce` `setNonce`) so
   `style-src` stays nonce-only.

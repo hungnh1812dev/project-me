@@ -2,6 +2,7 @@ import { TEST_USER } from '@test/RenderApp.fixture';
 
 import {
   accessTokenReceived,
+  currentUserReplaced,
   selectAccessToken,
   selectCurrentUser,
   selectSessionStatus,
@@ -38,6 +39,17 @@ describe('authSlice', () => {
       user: null,
       endNotice: null,
     });
+  });
+
+  it('replaces the current user with the answer of a profile change, keeping the session', () => {
+    const store = createAuthTestStore();
+    store.dispatch(accessTokenReceived('token-1'));
+    store.dispatch(signedIn(TEST_USER));
+    const avatar = { url: '/media/a.png', thumbnailUrl: '/media/a-thumb.png' };
+    store.dispatch(currentUserReplaced({ ...TEST_USER, avatar }));
+    expect(selectCurrentUser(store.getState())?.avatar).toEqual(avatar);
+    expect(selectSessionStatus(store.getState())).toBe('authenticated');
+    expect(selectAccessToken(store.getState())).toBe('token-1');
   });
 
   it('never writes the token to browser storage or cookies', () => {

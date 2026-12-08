@@ -36,6 +36,127 @@ describe('parseServerEnv', () => {
       trustProxyHops: DEFAULT_TRUST_PROXY_HOPS,
       clientIpHeader: undefined,
       bffRateLimitOverrides: {},
+      mediaImageOrigin: undefined,
+      tagManagerId: undefined,
+    });
+  });
+
+  describe('WEB_GTM_ID', () => {
+    it.each([undefined, '', ' '])('is unset when the key is %j', (value) => {
+      expect(parseServerEnv({ ...VALID, WEB_GTM_ID: value }).tagManagerId).toBeUndefined();
+    });
+
+    it('accepts a container ID, trimmed', () => {
+      expect(parseServerEnv({ ...VALID, WEB_GTM_ID: ' GTM-WQG2FLQK ' }).tagManagerId).toBe(
+        'GTM-WQG2FLQK',
+      );
+    });
+
+    it.each(['gtm-abc123', 'GTM-', 'GTM-AB"C', 'GTM-ABC<1', 'UA-12345-1', 'GTM-ABCD12 GTM-EFGH34'])(
+      'stops the start on %s, names the key and not the value',
+      (value) => {
+        expect(() => parseServerEnv({ ...VALID, WEB_GTM_ID: value })).toThrow(/WEB_GTM_ID/);
+        let message = '';
+        try {
+          parseServerEnv({ ...VALID, WEB_GTM_ID: value });
+        } catch (error) {
+          message = (error as Error).message;
+        }
+        expect(message).not.toContain(value);
+      },
+    );
+  });
+
+  describe('WEB_MEDIA_ORIGIN', () => {
+    it.each([undefined, '', ' '])('is unset when the key is %j', (value) => {
+      expect(
+        parseServerEnv({ ...VALID, WEB_MEDIA_ORIGIN: value }).mediaImageOrigin,
+      ).toBeUndefined();
+    });
+
+    it.each(['https://media.example.com', 'https://bucket.s3.example.com:9000'])(
+      'accepts the origin %s',
+      (origin) => {
+        expect(parseServerEnv({ ...VALID, WEB_MEDIA_ORIGIN: origin }).mediaImageOrigin).toBe(
+          origin,
+        );
+      },
+    );
+
+    it.each([
+      'https://media.example.com/path',
+      'https://media.example.com/',
+      'https://*.example.com',
+      'https://a.example.com https://b.example.com',
+      'https://media.example.com;',
+      'https://user@media.example.com',
+      'https://media.example.com?x=1',
+      'https://media.example.com#x',
+      'media.example.com',
+    ])('stops the start on %s and names the key', (origin) => {
+      expect(() => parseServerEnv({ ...VALID, WEB_MEDIA_ORIGIN: origin })).toThrow(
+        /WEB_MEDIA_ORIGIN/,
+      );
+    });
+
+    describe('http origin and ALLOW_HTTP_MEDIA_ORIGIN', () => {
+      const HTTP_ORIGIN = 'http://minio:9000';
+
+      it('accepts an http origin with the smoke opt-in', () => {
+        expect(
+          parseServerEnv({
+            ...VALID,
+            WEB_MEDIA_ORIGIN: HTTP_ORIGIN,
+            ALLOW_HTTP_MEDIA_ORIGIN: 'smoke',
+          }).mediaImageOrigin,
+        ).toBe(HTTP_ORIGIN);
+      });
+
+      it.each([undefined, '', ' '])(
+        'refuses an http origin when the opt-in is %j and names both keys',
+        (optIn) => {
+          expect(() =>
+            parseServerEnv({
+              ...VALID,
+              WEB_MEDIA_ORIGIN: HTTP_ORIGIN,
+              ALLOW_HTTP_MEDIA_ORIGIN: optIn,
+            }),
+          ).toThrow(/WEB_MEDIA_ORIGIN.*ALLOW_HTTP_MEDIA_ORIGIN/);
+        },
+      );
+
+      it.each(['true', '1', 'Smoke'])('refuses the opt-in value %j', (optIn) => {
+        expect(() =>
+          parseServerEnv({
+            ...VALID,
+            WEB_MEDIA_ORIGIN: 'https://media.example.com',
+            ALLOW_HTTP_MEDIA_ORIGIN: optIn,
+          }),
+        ).toThrow(/ALLOW_HTTP_MEDIA_ORIGIN/);
+      });
+
+      it.each(['http://minio:9000/path', 'http://minio:9000/', 'http://user@minio:9000'])(
+        'refuses the http origin %s even with the opt-in',
+        (origin) => {
+          expect(() =>
+            parseServerEnv({
+              ...VALID,
+              WEB_MEDIA_ORIGIN: origin,
+              ALLOW_HTTP_MEDIA_ORIGIN: 'smoke',
+            }),
+          ).toThrow(/WEB_MEDIA_ORIGIN/);
+        },
+      );
+
+      it('keeps an https origin accepted with the opt-in', () => {
+        expect(
+          parseServerEnv({
+            ...VALID,
+            WEB_MEDIA_ORIGIN: 'https://media.example.com',
+            ALLOW_HTTP_MEDIA_ORIGIN: 'smoke',
+          }).mediaImageOrigin,
+        ).toBe('https://media.example.com');
+      });
     });
   });
 
@@ -264,5 +385,44 @@ describe('parseServerEnv', () => {
     });
     expect(env).not.toHaveProperty('turnstileSecretKey');
     expect(env).not.toHaveProperty('turnstileExpectedHostname');
+  });
+});
+
+describe('allowedImageOrigins', () => {
+  const baseEnv = { ...VALID, APP_ENV_BUILD: VALID.APP_ENV };
+
+  async function loadAllowedImageOrigins(mediaOrigin: string | undefined, httpOptIn?: string) {
+    vi.resetModules();
+    for (const [key, value] of Object.entries({
+      ...baseEnv,
+      WEB_MEDIA_ORIGIN: mediaOrigin,
+      ALLOW_HTTP_MEDIA_ORIGIN: httpOptIn,
+    })) {
+      vi.stubEnv(key, value);
+    }
+    const actual = await vi.importActual<typeof import('./Server.env')>('./Server.env');
+    return actual.allowedImageOrigins;
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('lists Cloudinary alone when WEB_MEDIA_ORIGIN is unset', async () => {
+    expect((await loadAllowedImageOrigins(undefined))()).toEqual(['https://res.cloudinary.com']);
+  });
+
+  it('adds the media origin when WEB_MEDIA_ORIGIN is set', async () => {
+    expect((await loadAllowedImageOrigins('https://media.example.com'))()).toEqual([
+      'https://res.cloudinary.com',
+      'https://media.example.com',
+    ]);
+  });
+
+  it('adds an http media origin accepted by the smoke opt-in', async () => {
+    expect((await loadAllowedImageOrigins('http://minio:9000', 'smoke'))()).toEqual([
+      'https://res.cloudinary.com',
+      'http://minio:9000',
+    ]);
   });
 });

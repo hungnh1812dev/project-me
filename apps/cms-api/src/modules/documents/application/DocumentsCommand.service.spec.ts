@@ -66,7 +66,7 @@ function build(fakes: Fakes = {}) {
     {
       toStored: (_actor: unknown, _root: unknown, tree: unknown) => Promise.resolve(tree),
       embed: () => Promise.resolve(),
-      richtextImageOrigins: () => [],
+      richtextImageOrigins: () => Promise.resolve([]),
     } as never,
     { now: () => NOW_MS },
   );

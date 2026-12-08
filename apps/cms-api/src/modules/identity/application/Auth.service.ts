@@ -8,6 +8,7 @@ import {
   type TransactionRunner,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import { AccountStatus } from '../../access';
+import { MediaImagesService } from '../../media';
 import {
   AUDIT_ACTIONS,
   SecurityAuditService,
@@ -47,6 +48,11 @@ export type LoginResult =
       readonly methods: readonly TwoFaMethod[];
     };
 
+export interface AccountAvatar {
+  readonly url: string;
+  readonly thumbnailUrl: string | null;
+}
+
 /** `GET /auth/me`: the current account, no secrets. */
 export interface CurrentAccountProfile {
   readonly id: string;
@@ -56,6 +62,8 @@ export interface CurrentAccountProfile {
   readonly twoFactorEnabled: boolean;
   /** The 2FA method when 2FA is on, else null. */
   readonly twoFactorMethod: TwoFaMethod | null;
+  /** The avatar image, null when none, deleted or not an image. */
+  readonly avatar: AccountAvatar | null;
   /** Effective `subject:action` permissions of the caller, sorted. */
   readonly permissions: readonly string[];
 }
@@ -93,6 +101,7 @@ export class AuthService {
     private readonly accessTokens: AccessTokenService,
     private readonly refreshTokens: RefreshTokenService,
     private readonly audit: SecurityAuditService,
+    private readonly images: MediaImagesService,
   ) {}
 
   /** Makes the dummy hash now; the module awaits it at boot so a failure stops the start. */
@@ -241,6 +250,13 @@ export class AuthService {
       role: account.roleSlug,
       twoFactorEnabled: account.is2faEnabled,
       twoFactorMethod: account.is2faEnabled ? account.twoFaMethod : null,
+      avatar: await this.avatarOf(account.avatarMediaId),
     };
+  }
+
+  private async avatarOf(avatarMediaId: number | null): Promise<AccountAvatar | null> {
+    if (avatarMediaId === null) return null;
+    const image = await this.images.findLiveImage(avatarMediaId);
+    return image === null ? null : { url: image.url, thumbnailUrl: image.thumbnailUrl };
   }
 }

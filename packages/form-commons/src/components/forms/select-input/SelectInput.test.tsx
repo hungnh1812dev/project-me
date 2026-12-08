@@ -90,4 +90,22 @@ describe('SelectInput', () => {
     expect(screen.getByRole('option', { name: 'Admin' })).toBeDisabled();
     expect(screen.queryByRole('option', { name: '' })).not.toBeInTheDocument();
   });
+
+  it('merges className onto the control and fieldClassName onto the field', () => {
+    render(
+      <TestForm<{ v: string }> options={{ defaultValues: { v: '' } }}>
+        <SelectInput
+          name="v"
+          label="Label"
+          options={ROLES}
+          className="w-40"
+          fieldClassName="col-span-2"
+        />
+      </TestForm>,
+    );
+    const control = screen.getByLabelText('Label');
+    expect(control).toHaveClass('w-40');
+    expect(control).not.toHaveClass('w-full');
+    expect(control.closest('[data-slot="field"]')).toHaveClass('col-span-2');
+  });
 });

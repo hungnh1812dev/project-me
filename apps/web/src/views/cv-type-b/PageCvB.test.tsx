@@ -1,3 +1,4 @@
+import { Archivo, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { render, screen } from '@testing-library/react';
 
@@ -8,10 +9,11 @@ import { fakeApi, Wrapper } from '@/features/session/Session.fixture';
 import PageCvB from './PageCvB';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next/font/google', () => {
-  const face = (name: string) => () => ({ variable: `face-${name}` });
-  return { Archivo: face('display'), Space_Grotesk: face('body'), JetBrains_Mono: face('mono') };
-});
+vi.mock('next/font/google', () => ({
+  Archivo: vi.fn<() => void>(),
+  Space_Grotesk: vi.fn<() => void>(),
+  JetBrains_Mono: vi.fn<() => void>(),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn<() => void>() }),
   notFound: vi.fn<() => never>(() => {
@@ -46,12 +48,16 @@ describe('PageCvB for the owner', () => {
     expect(notFound).not.toHaveBeenCalled();
   });
 
-  it('wraps the page in the wide-page marker with the three face classes', async () => {
+  it('wraps the page in the wide-page marker and loads no font itself', async () => {
     const { container } = render(
       <Wrapper api={fakeApi()}>{await PageCvB(routeOf(DOCUMENT_ID))}</Wrapper>,
     );
     const wrapper = container.querySelector('[data-wide-page]');
-    expect(wrapper).toHaveClass('face-display', 'face-body', 'face-mono');
+    expect(wrapper).toBeInTheDocument();
+    expect(wrapper).not.toHaveAttribute('class');
+    expect(Archivo).not.toHaveBeenCalled();
+    expect(Space_Grotesk).not.toHaveBeenCalled();
+    expect(JetBrains_Mono).not.toHaveBeenCalled();
   });
 });
 

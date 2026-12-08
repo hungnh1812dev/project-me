@@ -27,8 +27,9 @@ import {
 import { IconButton } from '@/components/ui/IconButton';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
+import { readCspNonce } from '@/constants/Security.constants';
 
-import { normalizeRichtextHtml, readCspNonce, richtextExtensions } from './Richtext.setup';
+import { normalizeRichtextHtml, richtextExtensions } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
 import type { RichtextToolbarColors } from './RichtextTextColor';
 import {
@@ -50,7 +51,10 @@ export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValu
   required?: boolean;
   disabled?: boolean;
   id?: string | undefined;
+  /** Merged onto the field (label, description, error, frame). */
   fieldClassName?: string | undefined;
+  /** Merged onto the editor frame (toolbar and content). */
+  className?: string | undefined;
   /** Shows the image button; call `insert` with a File Library image to add it at the cursor. */
   onRequestImage?: RichtextToolbarOptions['onRequestImage'];
 }
@@ -194,6 +198,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   disabled = false,
   id,
   fieldClassName,
+  className,
   onRequestImage,
 }: RichtextInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
@@ -250,16 +255,17 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
           data-slot="richtext"
           aria-invalid={control['aria-invalid']}
           className={cn(
-            'border-input bg-card rounded-control border',
+            'border-input bg-card rounded-control max-h-(--richtext-input-max-height) min-h-(--richtext-input-min-height) overflow-y-auto border',
             CONTROL_FOCUS_WITHIN_CLASSES,
             CONTROL_INVALID_CLASSES,
             disabled && 'opacity-50',
+            className,
           )}
         >
           {editor && (
             <Toolbar.Root
               aria-label={labels.toolbar}
-              className="border-input flex flex-wrap items-center gap-1 border-b p-1"
+              className="border-input bg-card sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b p-1"
             >
               {buildRichtextToolbar(editor, labels, { onRequestImage }).map((group, index) => (
                 <React.Fragment key={group.key}>

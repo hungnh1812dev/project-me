@@ -23,6 +23,7 @@ import {
 
 vi.mock('../../configs/Server.env', () => ({
   getServerEnv: () => ({ sessionSecret: 'a'.repeat(32) }),
+  allowedImageOrigins: () => ['https://res.cloudinary.com'],
 }));
 const client = vi.hoisted(() => ({
   logIn: vi.fn<() => Promise<unknown>>(),
@@ -38,6 +39,7 @@ const READER = {
   id: '1',
   email: 'a@b.c',
   displayName: 'A',
+  avatar: null,
   role: 'reader',
   permissions: ['cv:read'],
   passwordHash: 'must-not-leak',
@@ -132,7 +134,7 @@ describe('logInVisitor', () => {
     const response = await logInVisitor(context(body));
     expect(await response.json()).toEqual({
       status: 'signed-in',
-      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader' },
+      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader', avatar: null },
     });
     expect(cookieNames(response)).toEqual(['__Host-abyss_web_session', '__Host-abyss_web_2fa']);
     expect(response.headers.getSetCookie()[0]).not.toContain('rt-1');
@@ -259,7 +261,7 @@ describe('two-factor routes', () => {
       IP,
     );
     expect(await response.json()).toEqual({
-      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader' },
+      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader', avatar: null },
     });
     expect(cookieNames(response)).toEqual(['__Host-abyss_web_session', '__Host-abyss_web_2fa']);
   });

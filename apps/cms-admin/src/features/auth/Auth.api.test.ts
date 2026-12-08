@@ -64,4 +64,53 @@ describe('createAuthApi', () => {
       JSON.stringify({ tempToken: 'temp', turnstileToken: 'three' }),
     );
   });
+
+  describe('current user', () => {
+    const avatar = { url: '/media/a.png', thumbnailUrl: '/media/a-thumb.png' };
+    const account = {
+      id: 'acc_owner',
+      email: 'owner@domain.localhost',
+      displayName: 'Mai Tran',
+      role: 'owner',
+      twoFactorEnabled: false,
+      twoFactorMethod: null,
+    };
+
+    function setupMe(answer: object) {
+      const api = createFakeApi({
+        [`GET ${API_ENDPOINTS.AUTH.ME}`]: () => ({ status: 200, data: answer }),
+        [`PATCH ${API_ENDPOINTS.AUTH.ME}`]: () => ({ status: 200, data: answer }),
+      });
+      const client = createApiClient(TEST_API_BASE_URL, { adapter: api.adapter });
+      return { api, authApi: createAuthApi(client) };
+    }
+
+    it('reads an answer without avatar as no avatar', async () => {
+      const { authApi } = setupMe(account);
+      await expect(authApi.me()).resolves.toEqual({ ...account, avatar: null, permissions: [] });
+    });
+
+    it('reads the avatar of the answer', async () => {
+      const { authApi } = setupMe({ ...account, avatar });
+      await expect(authApi.me()).resolves.toMatchObject({ avatar });
+    });
+
+    it('patches the media id and returns the user', async () => {
+      const { api, authApi } = setupMe({ ...account, avatar });
+      const user = await authApi.setAvatar('0b8f3c1e-6f1c-4d57-9a53-2a6f6a0c7a11');
+      expect(user.avatar).toEqual(avatar);
+      expect(api.calls).toHaveLength(1);
+      expect(api.callsTo(`PATCH ${API_ENDPOINTS.AUTH.ME}`)).toHaveLength(1);
+      expect(JSON.parse(String(api.calls[0]?.data))).toEqual({
+        avatarMediaId: '0b8f3c1e-6f1c-4d57-9a53-2a6f6a0c7a11',
+      });
+    });
+
+    it('removes the avatar by sending null', async () => {
+      const { api, authApi } = setupMe(account);
+      const user = await authApi.setAvatar(null);
+      expect(user.avatar).toBeNull();
+      expect(JSON.parse(String(api.calls[0]?.data))).toEqual({ avatarMediaId: null });
+    });
+  });
 });

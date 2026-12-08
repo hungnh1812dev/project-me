@@ -18,6 +18,8 @@ export const TEST_USER: CurrentUser = {
   role: 'owner',
   twoFactorEnabled: false,
   twoFactorMethod: null,
+  avatar: null,
+  permissions: ['media:read'],
 };
 
 /** App services on a fake API, wired exactly like `main.tsx`. */

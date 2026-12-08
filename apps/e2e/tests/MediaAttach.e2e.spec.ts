@@ -277,7 +277,7 @@ test.describe.serial(
         contentSaveButton(page).click(),
       ]);
       expect(request.method()).toBe('PUT');
-      await expect(page.getByText(content.saved)).toBeVisible();
+      await expect(page.getByText(content.saved, { exact: true })).toBeVisible();
       await page.reload();
       await expect(avatarField(page)).toContainText(SECOND_FILE_NAME);
       await page.goto('/media');
@@ -309,7 +309,7 @@ test.describe.serial(
         values: { avatar: unknown };
       };
       expect(body.values.avatar).toBeNull();
-      await expect(page.getByText(content.saved)).toBeVisible();
+      await expect(page.getByText(content.saved, { exact: true })).toBeVisible();
       await page.reload();
       await expect(avatarField(page)).toContainText(copy.input.empty);
 
@@ -384,7 +384,7 @@ test.describe.serial(
         contentSaveButton(page).click(),
       ]);
       expect(request.method()).toBe('PUT');
-      await expect(page.getByText(content.saved)).toBeVisible();
+      await expect(page.getByText(content.saved, { exact: true })).toBeVisible();
       await page.unroute(() => true);
       // Deliberate 4xx responses (unsupported type, in-use) log console errors.
       expect(consoleProblems.filter((m) => !m.includes('status of 4'))).toEqual([]);

@@ -48,7 +48,7 @@ Tests: 3 files (not listed).
 | `Bulk.rules.ts` | Bulk item errors to messages (exports `itemReason`, `BulkFailure`, `toBulkFailure`, `failedItems`) |
 | `BulkBanner.rules.ts` | Banner tone rules (exports `Banner`, `bannerTone`) |
 | `BulkBanner.tsx` | Result banner of a bulk run (exports `BulkBanner`) |
-| `BulkCreateDialog.tsx` | JSON import dialog and its parser (exports `parseImportText`, `BulkCreateDialog`) |
+| `BulkCreateDialog.tsx` | JSON import dialog (a `JsonInput editor="code"`) and its parser (exports `parseImportText`, `BulkCreateDialog`) |
 | `BulkDeleteDialog.tsx` | Confirm dialog for bulk delete (exports `BulkDeleteDialog`) |
 | `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); a non-sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState` |
 | `CollectionListPage.tsx` | The list page (exports `CollectionListPage`) |

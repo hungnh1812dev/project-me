@@ -6,7 +6,7 @@ import { headers } from 'next/headers';
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
 import { WebApiError } from '@/apis/WebApi.errors';
 import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
-import { CLOUDINARY_IMAGE_ORIGIN } from '@/configs/Security.constants';
+import { allowedImageOrigins } from '@/configs/Server.env';
 
 import { SITE_HEADER_QUERY, type SiteHeader } from './SiteHeader.graphql';
 
@@ -46,12 +46,10 @@ function cachePerRequest(read: () => Promise<SiteHeader | null>): () => Promise<
  */
 export const loadSiteHeader = cachePerRequest(readSiteHeader);
 
-const ICON_ORIGIN = new URL(CLOUDINARY_IMAGE_ORIGIN).origin;
-
 function isAllowedIconSrc(src: string): boolean {
   try {
     const url = new URL(src);
-    return url.protocol === 'https:' && url.origin === ICON_ORIGIN;
+    return url.protocol === 'https:' && allowedImageOrigins().includes(url.origin);
   } catch {
     return false;
   }
@@ -59,7 +57,7 @@ function isAllowedIconSrc(src: string): boolean {
 
 /**
  * The header bar image (PS-11): the CMS icon's `thumbnailUrl`, else its `url`, only when it is an
- * `https:` URL on the CSP image origin; the static icon otherwise. A chosen `thumbnailUrl` that
+ * `https:` URL on an allowed image origin (`allowedImageOrigins()`); the static icon otherwise. A chosen `thumbnailUrl` that
  * fails the check gives the static icon, not the `url`.
  */
 export function chooseHeaderIconSrc(siteHeader: SiteHeader | null): string {

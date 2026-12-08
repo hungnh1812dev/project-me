@@ -73,7 +73,7 @@ const ALIGN_STYLE = new RegExp(
   'i',
 );
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const IMAGE_ORIGIN = new URL(CLOUDINARY_IMAGE_ORIGIN).origin;
+const DEFAULT_IMAGE_ORIGINS: readonly string[] = [CLOUDINARY_IMAGE_ORIGIN];
 
 const CONFIG: Config = {
   ALLOWED_TAGS,
@@ -106,8 +106,8 @@ function alignmentOf(style: string | null): string | undefined {
   return ALIGN_STYLE.exec(style)?.[1]?.toLowerCase();
 }
 
-/** The src must sit on the exact image origin (scheme and port included) with no credentials. */
-function isAllowedImage(element: Element): boolean {
+/** The src must sit on one exact image origin (scheme and port included) with no credentials. */
+function isAllowedImage(element: Element, imageOrigins: readonly string[]): boolean {
   const mediaId = element.getAttribute('data-media-id');
   if (!mediaId || !UUID.test(mediaId)) return false;
   try {
@@ -118,8 +118,7 @@ function isAllowedImage(element: Element): boolean {
     return (
       !url.username &&
       !url.password &&
-      url.origin === IMAGE_ORIGIN &&
-      src.startsWith(`${IMAGE_ORIGIN}/`)
+      imageOrigins.some((origin) => url.origin === origin && src.startsWith(`${origin}/`))
     );
   } catch {
     return false;
@@ -127,12 +126,12 @@ function isAllowedImage(element: Element): boolean {
 }
 
 /** A span without a palette colour and an img without a valid source are removed (a span keeps its text). */
-function isTagKept(element: Element): boolean {
+function isTagKept(element: Element, imageOrigins: readonly string[]): boolean {
   switch (element.nodeName) {
     case 'SPAN':
       return paletteColorOf(element.getAttribute('style')) !== undefined;
     case 'IMG':
-      return isAllowedImage(element);
+      return isAllowedImage(element, imageOrigins);
     default:
       return true;
   }
@@ -175,10 +174,13 @@ function applyLinkRules(node: Element): void {
 }
 
 /** Adds the link, colour, alignment and image rules cms-api applies, then returns the same instance. */
-export function withRichtextRules<T extends Purifier>(purifier: T): T {
+export function withRichtextRules<T extends Purifier>(
+  purifier: T,
+  imageOrigins: readonly string[] = DEFAULT_IMAGE_ORIGINS,
+): T {
   purifier.addHook('uponSanitizeElement', (node, data) => {
     if (node.nodeType !== 1 || !CONDITIONAL_TAGS.includes(node.nodeName)) return;
-    data.allowedTags[data.tagName] = isTagKept(node as Element);
+    data.allowedTags[data.tagName] = isTagKept(node as Element, imageOrigins);
   });
   purifier.addHook('afterSanitizeAttributes', (node) => {
     keepOnlyAllowedAttributes(node);

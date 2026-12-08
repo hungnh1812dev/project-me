@@ -8,11 +8,13 @@ import type { RowCondition } from '../../access';
 import { ContentDbProvider } from '../../content-engine';
 import type {
   EmbeddableFile,
+  LiveMediaFile,
   MediaRepository,
   NewMediaFile,
   PurgeCandidate,
   ReadableFile,
   ReplacementFile,
+  StoredMediaProvider,
 } from '../application/Media.port';
 import type { MediaPage, MediaRecord } from '../domain/Media.entity';
 
@@ -325,5 +327,26 @@ export class PrismaMediaRepository implements MediaRepository {
 
   async deleteRow(mediaId: number): Promise<void> {
     await this.prisma.fileLibrary.delete({ where: { id: mediaId } });
+  }
+
+  async hasLiveFiles(provider: StoredMediaProvider): Promise<boolean> {
+    const row = await this.prisma.fileLibrary.findFirst({
+      where: { provider, deletedAt: null },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
+  async findLiveOfMimeTypes(
+    mediaId: number,
+    mimeTypes: readonly string[],
+    unit?: UnitOfWork,
+  ): Promise<LiveMediaFile | undefined> {
+    const runner = unit === undefined ? this.prisma : prismaTxOf(unit);
+    const row = await runner.fileLibrary.findFirst({
+      where: { id: mediaId, deletedAt: null, mimeType: { in: [...mimeTypes] } },
+      select: { id: true, url: true, thumbnailUrl: true },
+    });
+    return row ?? undefined;
   }
 }

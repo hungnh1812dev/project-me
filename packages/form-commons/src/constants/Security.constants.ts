@@ -1,6 +1,18 @@
 /** Meta tag the host page fills with its per-request CSP nonce. */
 export const CSP_NONCE_META_NAME = 'csp-nonce';
 
+const CSP_NONCE_META_SELECTOR = `meta[name="${CSP_NONCE_META_NAME}"]`;
+
+/**
+ * Editors that inject a <style> (Tiptap, CodeMirror) need the page's nonce under a
+ * nonce-based `style-src`; the host app publishes it in the meta tag.
+ */
+export function readCspNonce(): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const content = document.querySelector(CSP_NONCE_META_SELECTOR)?.getAttribute('content');
+  return content || undefined;
+}
+
 /** Forms protected by the human check; the value is the Turnstile `action` and cms-api's form id. */
 export const HUMAN_CHECK_FORMS = {
   LOGIN: 'login',

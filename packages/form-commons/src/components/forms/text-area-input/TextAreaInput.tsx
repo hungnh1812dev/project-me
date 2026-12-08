@@ -13,7 +13,7 @@ export interface TextAreaInputProps<
   description?: React.ReactNode | undefined;
   rules?: RegisterOptions<TFieldValues, FieldPath<TFieldValues>>;
   /** Marker + aria-required; implied by `rules.required`. Never native `required`. */
-  required?: boolean;
+  required?: boolean | undefined;
   id?: string | undefined;
   fieldClassName?: string | undefined;
   /** Replaces the plain `Textarea` (e.g. `CodeTextarea`); it takes the `Textarea` props. */

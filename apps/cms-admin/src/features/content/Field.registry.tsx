@@ -204,7 +204,7 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
     toForm: jsonToForm,
     toApi: jsonToApi,
     render: ({ name, label, copy }) => (
-      <JsonInput name={name} label={label} rows={4} invalidMessage={copy.invalidJson} />
+      <JsonInput name={name} label={label} invalidMessage={copy.invalidJson} />
     ),
   },
   [FIELD_TYPE.RICHTEXT]: {

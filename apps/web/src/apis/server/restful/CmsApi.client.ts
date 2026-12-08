@@ -38,11 +38,17 @@ const twoFactorRequiredAnswer = z.object({
   tempToken: z.string().min(1),
   methods: z.array(z.string()),
 });
+/** Any shape but `{ url, thumbnailUrl }` reads as no avatar (D28). */
+const avatarAnswer = z
+  .object({ url: z.string().min(1), thumbnailUrl: z.string().min(1) })
+  .nullable()
+  .catch(null);
 const currentAccountAnswer = z.object({
   id: z.string(),
   email: z.string(),
   displayName: z.string(),
   role: z.string(),
+  avatar: avatarAnswer,
   permissions: z.array(z.string()),
 });
 const healthAnswer = z.object({ status: z.string() });

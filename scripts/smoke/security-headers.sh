@@ -47,11 +47,22 @@ check_web_security_headers() {
   if [[ -n "$web_nonce_1" ]]; then pass "web CSP carries a script nonce"; else fail "web CSP has no nonce: '$web_csp'"; fi
   if [[ "$web_csp" == *"script-src 'self' 'nonce-"*"'strict-dynamic'"*"$TURNSTILE_ORIGIN"* ]]; then pass "web CSP script-src: nonce + strict-dynamic + Turnstile"; else fail "web CSP script-src: '$web_csp'"; fi
   if [[ "$web_csp" == *"frame-ancestors 'none'"* && "$web_csp" == *"style-src-attr 'unsafe-inline'"* && "$web_csp" == *"$CLOUDINARY_ORIGIN"* ]]; then pass "web CSP has frame-ancestors, style-src-attr and Cloudinary img-src"; else fail "web CSP directives: '$web_csp'"; fi
+  if [[ "$web_csp" == *"$ADMIN_ORIGIN"* ]]; then pass "web CSP img-src holds the admin origin (local media)"; else fail "web CSP img-src lacks the admin origin: '$web_csp'"; fi
   # The nonce on the page must match the header, and change on every response.
   if grep -q "nonce=\"$web_nonce_1\"" "$BODY"; then pass "web page scripts carry the header nonce"; else fail "web page has no script with the header nonce"; fi
   request GET "$WEB_ORIGIN/"
   web_nonce_2="$(nonce_of)"
   if [[ -n "$web_nonce_2" && "$web_nonce_2" != "$web_nonce_1" ]]; then pass "web nonce is fresh per response"; else fail "web nonce repeated: '$web_nonce_1' '$web_nonce_2'"; fi
+  local gtm_origin="https://www.googletagmanager.com" web_script_src web_connect_src
+  web_script_src="$(printf '%s' "$web_csp" | tr ';' '\n' | grep -E '^ *script-src ' || true)"
+  web_connect_src="$(printf '%s' "$web_csp" | tr ';' '\n' | grep -E '^ *connect-src ' || true)"
+  if [[ -z "${WEB_GTM_ID:-}" ]]; then
+    if [[ "$web_csp" != *googletagmanager* ]]; then pass "web CSP holds no googletagmanager source"; else fail "web CSP holds a googletagmanager source with no WEB_GTM_ID: '$web_csp'"; fi
+  elif [[ "$web_script_src" == *"$gtm_origin"* && "$web_connect_src" == *"$gtm_origin"* ]]; then
+    pass "web CSP holds $gtm_origin in script-src and connect-src"
+  else
+    fail "web CSP lacks $gtm_origin in script-src or connect-src: '$web_csp'"
+  fi
   request GET "$WEB_ORIGIN$WEB_UNKNOWN_PATH"
   expect_common_security_headers "web 404"
 }

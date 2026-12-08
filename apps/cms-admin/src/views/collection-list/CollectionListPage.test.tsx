@@ -456,6 +456,12 @@ describe('CollectionListPage: import', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: bulk.import })).toHaveFocus());
   });
 
+  it('pastes into the code editor', async () => {
+    const { dialog } = await openImport();
+    const box = within(dialog).getByRole('textbox');
+    expect(box.closest('[data-slot="json-code-editor"]')).not.toBeNull();
+  });
+
   it('rejects text that is not a JSON array before sending', async () => {
     const { api, user, dialog } = await openImport();
     await paste(user, dialog, '{"values":{}}');

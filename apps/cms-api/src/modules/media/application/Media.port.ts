@@ -65,7 +65,7 @@ export interface UploadProcessor {
 }
 
 /** Providers a storage can report: the values `media_provider` accepts for new files (`preset` is only set by the reviewer seed). */
-export type StoredMediaProvider = 'cloudinary' | 'local';
+export type StoredMediaProvider = 'cloudinary' | 'local' | 's3';
 
 /** DI token of the configured `MediaStorage` (MEDIA_PROVIDER). */
 export const MEDIA_STORAGE = Symbol('MEDIA_STORAGE');
@@ -78,6 +78,8 @@ export interface PutObjectInput {
   readonly mimeType: string;
   /** The stored file name (`<stem>_<hash8>.<ext>`, MU-3); a provider may show it as the display name. */
   readonly fileName: string;
+  /** The stored byte length (`PreparedUpload.size`); a provider that needs a known length sends it. */
+  readonly size: number;
   readonly body: Readable;
 }
 
@@ -155,6 +157,13 @@ export interface PurgeCandidate {
   readonly provider: string;
 }
 
+/** The delivery values of a live file. */
+export interface LiveMediaFile {
+  readonly id: number;
+  readonly url: string;
+  readonly thumbnailUrl: string | null;
+}
+
 /** A live file found for an embed, with the internal id the document stored. */
 export interface EmbeddableFile {
   readonly internalId: number;
@@ -220,6 +229,14 @@ export interface MediaRepository {
   /** Soft-deleted rows older than `cutoff` with an id above `afterId`, in id order. */
   findPurgeBatch(cutoff: Date, afterId: number, limit: number): Promise<PurgeCandidate[]>;
   deleteRow(mediaId: number): Promise<void>;
+  /** A live file (no tombstone) with one of the MIME types, by internal id; `undefined` otherwise. Reads in the unit when given. */
+  findLiveOfMimeTypes(
+    mediaId: number,
+    mimeTypes: readonly string[],
+    unit?: UnitOfWork,
+  ): Promise<LiveMediaFile | undefined>;
+  /** True when a file of the provider without a tombstone (`deleted_at`) exists. */
+  hasLiveFiles(provider: StoredMediaProvider): Promise<boolean>;
 }
 
 /** DI token of the `MediaReferenceChecker` adapter. */
@@ -230,5 +247,15 @@ export interface MediaReferenceChecker {
    * True when any draft or published document points at the file. With a
    * `unit` it reads inside that transaction.
    */
+  isReferenced(mediaId: number, unit?: UnitOfWork): Promise<boolean>;
+}
+
+/**
+ * A module that holds media ids of its own (an account's avatar) registers one
+ * so a file it holds counts as in use for delete and purge, without media
+ * reading that module's tables.
+ */
+export interface MediaReferenceSource {
+  /** True when the module still holds the file. With a `unit` it reads inside that transaction. */
   isReferenced(mediaId: number, unit?: UnitOfWork): Promise<boolean>;
 }

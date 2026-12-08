@@ -1,0 +1,12 @@
+{
+  "slug": "module-consent",
+  "displayName": "Consent Banner",
+  "kind": "single",
+  "draftAndPublish": true,
+  "fields": [
+    { "name": "message", "type": "text", "width": "full" },
+    { "name": "accept", "type": "text", "width": "1/2" },
+    { "name": "reject", "type": "text", "width": "1/2" },
+    { "name": "settings", "type": "text", "width": "1/2" }
+  ]
+}

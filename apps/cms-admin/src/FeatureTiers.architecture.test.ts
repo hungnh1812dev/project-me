@@ -72,6 +72,7 @@ const FACADE_EXPORTS: Record<string, string[]> = {
     'MEDIA_SUBJECT',
     'MediaField',
     'MediaKind',
+    'MediaPickerDialog',
     'mediaToApi',
     'mediaToForm',
     'UploadDialog',

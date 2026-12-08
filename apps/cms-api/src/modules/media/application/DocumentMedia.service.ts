@@ -14,6 +14,7 @@ import {
   type TableNode,
   type TreeInput,
 } from '../../content-engine';
+import { CLOUDINARY_DELIVERY_ORIGIN } from '../domain/Media.constants';
 import { mediaKindNotAllowed, mediaRefInvalid, type EmbeddedMedia } from '../domain/Media.entity';
 import {
   cloneTree,
@@ -46,9 +47,17 @@ export class DocumentMediaService {
     private readonly registry: ContentRegistry,
   ) {}
 
-  /** Origins a richtext `img` may point to: the active storage's delivery origin. */
-  richtextImageOrigins(): readonly string[] {
-    return [this.storage.deliveryOrigin];
+  /**
+   * Origins a richtext `img` may point to: the active storage's delivery
+   * origin, plus Cloudinary's while Cloudinary files that are not deleted
+   * remain after a provider switch (older richtext still points at them).
+   */
+  async richtextImageOrigins(): Promise<readonly string[]> {
+    const active = this.storage.deliveryOrigin;
+    if (this.storage.provider === 'cloudinary') return [active];
+    return (await this.repository.hasLiveFiles('cloudinary'))
+      ? [active, CLOUDINARY_DELIVERY_ORIGIN]
+      : [active];
   }
 
   /**

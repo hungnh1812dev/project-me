@@ -14,7 +14,10 @@ export const TEST_USER: CurrentUser = {
   email: 'owner@example.com',
   displayName: 'Mai Owner',
   role: 'viewer',
+  avatar: { url: '/media/acc-1.webp', thumbnailUrl: '/media/acc-1-thumb.webp' },
 };
+
+export const TEST_USER_WITHOUT_AVATAR: CurrentUser = { ...TEST_USER, avatar: null };
 
 /** Every AuthApi method as a mock, so tests can assert on calls. */
 export type FakeApi = { [K in keyof AuthApi]: Mock<AuthApi[K]> };

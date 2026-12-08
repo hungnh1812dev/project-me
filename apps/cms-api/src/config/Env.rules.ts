@@ -35,6 +35,14 @@ const CLOUDINARY_REQUIRED_KEYS = [
 /** Keys required whenever MEDIA_PROVIDER=local (any NODE_ENV). */
 const LOCAL_MEDIA_REQUIRED_KEYS = ['MEDIA_LOCAL_DIR', 'MEDIA_LOCAL_PUBLIC_URL'] as const;
 
+/** Keys required whenever MEDIA_PROVIDER=s3 (any NODE_ENV). */
+const S3_MEDIA_REQUIRED_KEYS = [
+  'MEDIA_S3_BUCKET',
+  'MEDIA_S3_ACCESS_KEY_ID',
+  'MEDIA_S3_SECRET_ACCESS_KEY',
+  'MEDIA_S3_PUBLIC_URL',
+] as const;
+
 /** Keys required whenever MAIL_PROVIDER=smtp (any NODE_ENV). */
 const SMTP_REQUIRED_KEYS = ['SMTP_HOST', 'MAIL_FROM'] as const;
 
@@ -87,6 +95,27 @@ const requireLocalMediaSettings: EnvRule = (env, ctx) => {
     LOCAL_MEDIA_REQUIRED_KEYS,
     (key) => `${key} is required when MEDIA_PROVIDER=local`,
   );
+};
+
+const requireS3MediaSettings: EnvRule = (env, ctx) => {
+  if (env.MEDIA_PROVIDER !== 's3') return;
+  addMissingIssues(
+    env,
+    ctx,
+    S3_MEDIA_REQUIRED_KEYS,
+    (key) => `${key} is required when MEDIA_PROVIDER=s3`,
+  );
+  // Without an endpoint the store is AWS S3, which has no `auto` region.
+  if (
+    env.MEDIA_S3_ENDPOINT === undefined &&
+    env.MEDIA_S3_REGION === CONFIG_DEFAULTS.MEDIA_S3_REGION
+  ) {
+    addIssue(
+      ctx,
+      'MEDIA_S3_REGION',
+      'MEDIA_S3_REGION must be the bucket region (not auto) when MEDIA_S3_ENDPOINT is unset',
+    );
+  }
 };
 
 const requireSmtpCredentialsTogether: EnvRule = (env, ctx) => {
@@ -179,6 +208,20 @@ const requireHttpsBackupEndpoint: EnvRule = (env, ctx) => {
   }
 };
 
+const requireHttpsMediaS3PublicUrl: EnvRule = (env, ctx) => {
+  const publicUrl = env.MEDIA_S3_PUBLIC_URL;
+  if (env.MEDIA_PROVIDER === 's3' && publicUrl !== undefined && !publicUrl.startsWith('https:')) {
+    addIssue(ctx, 'MEDIA_S3_PUBLIC_URL', 'MEDIA_S3_PUBLIC_URL must be an https: URL in production');
+  }
+};
+
+const requireHttpsMediaS3Endpoint: EnvRule = (env, ctx) => {
+  const endpoint = env.MEDIA_S3_ENDPOINT;
+  if (env.MEDIA_PROVIDER === 's3' && endpoint !== undefined && !endpoint.startsWith('https:')) {
+    addIssue(ctx, 'MEDIA_S3_ENDPOINT', 'MEDIA_S3_ENDPOINT must be an https: origin in production');
+  }
+};
+
 const requireSafeTurnstileSecret: EnvRule = (env, ctx) => {
   const secret = env.TURNSTILE_SECRET_KEY;
   if (secret === undefined) {
@@ -226,6 +269,8 @@ const PRODUCTION_RULES: readonly EnvRule[] = [
   rejectConsoleMailProvider,
   rejectSchemaSave,
   requireHttpsBackupEndpoint,
+  requireHttpsMediaS3PublicUrl,
+  requireHttpsMediaS3Endpoint,
   requireProductionKeys,
   requireSafeTurnstileSecret,
   requireStrongSecrets,
@@ -247,6 +292,7 @@ const ALWAYS_RULES: readonly EnvRule[] = [
   requireSmtpSettings,
   requireCloudinarySettings,
   requireLocalMediaSettings,
+  requireS3MediaSettings,
   requireSmtpCredentialsTogether,
   requireBackupStorageKeysTogether,
   requirePreviousTotpKeyPair,

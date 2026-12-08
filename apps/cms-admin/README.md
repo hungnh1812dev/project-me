@@ -320,6 +320,12 @@ whose media provider serves files from another origin (the smoke stack sets the
 web origin); production leaves it unset and the header is unchanged. Any other
 value (path, `;`, quote, `*`, keyword) makes the container exit non-zero.
 
+`CSP_MEDIA_IMG_SRC` (runtime env, optional) adds the S3 media origin to
+`img-src`, right after `https://res.cloudinary.com`. It takes exactly one
+`https://host[:port]` origin (the `MEDIA_S3_PUBLIC_BASE_URL` origin); unset, the
+header is unchanged. Anything else (`http:`, path, `;`, quote, `*`, keyword, two
+origins) makes the container exit non-zero, naming the key.
+
 The nonce exists because Radix dialogs inject a scroll-lock `<style>` whose
 content depends on the measured scrollbar width, so a fixed sha256 hash would
 differ per OS/browser. nginx uses `$request_id` (128 random bits) as the nonce

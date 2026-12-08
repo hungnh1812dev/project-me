@@ -15,6 +15,7 @@ vi.mock('../../configs/Server.env', () => ({
     trustProxyHops: 1,
     clientIpHeader: undefined,
   }),
+  allowedImageOrigins: () => ['https://res.cloudinary.com'],
 }));
 const client = vi.hoisted(() => ({
   refreshSession: vi.fn<() => Promise<unknown>>(),
@@ -28,6 +29,7 @@ const READER = {
   email: 'a@b.c',
   displayName: 'A',
   role: 'reader',
+  avatar: null,
   permissions: ['cv:read'],
 };
 
@@ -270,7 +272,32 @@ describe('answerSessionRead', () => {
       params: {},
     });
     expect(await signedIn.json()).toEqual({
-      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader' },
+      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader', avatar: null },
     });
+  });
+
+  it('passes the avatar only when both URLs are on an allowed image origin', async () => {
+    const onOrigin = {
+      url: 'https://res.cloudinary.com/demo/a.webp',
+      thumbnailUrl: 'https://res.cloudinary.com/demo/a-t.webp',
+    };
+    const answerFor = async (answered: unknown) => {
+      client.readCurrentAccount.mockResolvedValue({ ...READER, avatar: answered });
+      const response = await answerSessionRead({
+        request: requestFor(NOW + 600_000),
+        body: {},
+        visitorIp: undefined,
+        params: {},
+      });
+      return ((await response.json()) as { user: { avatar: unknown } }).user.avatar;
+    };
+    expect(await answerFor(onOrigin)).toEqual(onOrigin);
+    expect(await answerFor(null)).toBeNull();
+    expect(await answerFor({ ...onOrigin, url: 'https://evil.example/a.webp' })).toBeNull();
+    expect(
+      await answerFor({ ...onOrigin, thumbnailUrl: 'https://evil.example/a-t.webp' }),
+    ).toBeNull();
+    expect(await answerFor({ ...onOrigin, url: 'http://res.cloudinary.com/a.webp' })).toBeNull();
+    expect(await answerFor({ url: '/m/a.webp', thumbnailUrl: '/m/a-t.webp' })).toBeNull();
   });
 });

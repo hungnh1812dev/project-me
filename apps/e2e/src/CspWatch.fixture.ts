@@ -12,6 +12,7 @@ declare global {
 const CSP_CONSOLE_PATTERN = /content security policy|unsafe-eval/i;
 
 const DEV_SERVER_INLINE_STYLE_PATTERN = /^Applying inline style violates .*style-src/i;
+const DEV_SERVER_INLINE_STYLE_EVENT_PATTERN = /^style-src(-elem|-attr)? inline /;
 
 /**
  * The Next dev server injects styles without the nonce, so the dev stack logs
@@ -42,7 +43,10 @@ export async function watchCsp(page: Page): Promise<() => Promise<string[]>> {
   });
   return async () => {
     const events = await page.evaluate(() => window.cspViolations);
-    return [...events, ...consoleErrors];
+    const reported = events.filter(
+      (event) => !(e2eEnv.isDevStack && DEV_SERVER_INLINE_STYLE_EVENT_PATTERN.test(event)),
+    );
+    return [...reported, ...consoleErrors];
   };
 }
 

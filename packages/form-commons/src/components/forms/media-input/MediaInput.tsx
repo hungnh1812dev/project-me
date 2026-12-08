@@ -64,6 +64,9 @@ export interface MediaInputProps {
   required?: boolean | undefined;
   disabled?: boolean | undefined;
   id?: string | undefined;
+  /** Merged onto the outer field (label, description, error, frame). */
+  fieldClassName?: string | undefined;
+  /** Merged onto the media frame (the attached file or the empty drop area). */
   className?: string | undefined;
   /** A file picked from the disk; the parent uploads it and sets `value`. */
   onFilePick?: ((file: File) => void) | undefined;
@@ -96,6 +99,7 @@ function MediaInput({
   required,
   disabled = false,
   id,
+  fieldClassName,
   className,
   onFilePick,
   onChange,
@@ -117,7 +121,7 @@ function MediaInput({
       description={description}
       error={error}
       required={required}
-      className={className}
+      className={fieldClassName}
       id={id}
     >
       {(control) => (
@@ -130,7 +134,10 @@ function MediaInput({
           {value === null ? (
             <div
               data-slot="media-empty"
-              className="border-input bg-card flex h-(--size-media-preview) w-full flex-col items-center justify-center gap-4 rounded-md border border-dashed p-4"
+              className={cn(
+                'border-input bg-card flex h-(--size-media-preview) w-full flex-col items-center justify-center gap-4 rounded-md border border-dashed p-4',
+                className,
+              )}
             >
               <p className="text-muted-foreground m-0 text-sm">{labels.empty}</p>
               <div className="flex flex-wrap justify-center gap-2">
@@ -160,6 +167,7 @@ function MediaInput({
               className={cn(
                 'border-border bg-card grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-md border p-3',
                 error !== undefined && 'border-destructive',
+                className,
               )}
             >
               <MediaPreview

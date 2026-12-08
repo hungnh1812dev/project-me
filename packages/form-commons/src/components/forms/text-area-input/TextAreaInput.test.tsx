@@ -34,4 +34,15 @@ describe('TextAreaInput', () => {
     expect(box).toHaveAttribute('aria-invalid', 'true');
     expect(box).toHaveAccessibleDescription('Add some notes.');
   });
+
+  it('merges className onto the text area and fieldClassName onto the field', () => {
+    render(
+      <TestForm<{ v: string }> options={{ defaultValues: { v: '' } }}>
+        <TextAreaInput name="v" label="Label" className="max-h-40" fieldClassName="col-span-2" />
+      </TestForm>,
+    );
+    const control = screen.getByLabelText('Label');
+    expect(control).toHaveClass('max-h-40');
+    expect(control.closest('[data-slot="field"]')).toHaveClass('col-span-2');
+  });
 });

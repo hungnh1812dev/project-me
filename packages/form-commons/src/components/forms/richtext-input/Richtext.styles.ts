@@ -1,5 +1,5 @@
 export const RICHTEXT_CONTENT_CLASS = [
-  '[&_.tiptap]:min-h-32 [&_.tiptap]:px-3 [&_.tiptap]:py-2 [&_.tiptap]:text-sm [&_.tiptap]:outline-none',
+  '[&_.tiptap]:min-h-(--richtext-input-min-height) [&_.tiptap]:px-3 [&_.tiptap]:py-2 [&_.tiptap]:text-sm [&_.tiptap]:outline-none',
   '[&_.tiptap_a]:text-primary [&_.tiptap_a]:underline',
   '[&_.tiptap_blockquote]:border-l-2 [&_.tiptap_blockquote]:pl-3',
   '[&_.tiptap_h1]:text-2xl [&_.tiptap_h1]:font-semibold [&_.tiptap_h2]:text-xl [&_.tiptap_h2]:font-semibold',

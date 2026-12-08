@@ -56,6 +56,7 @@ export const HTTP = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  UNPROCESSABLE: 422,
   UNSUPPORTED_MEDIA_TYPE: 415,
   SERVER_ERROR: 500,
   BAD_GATEWAY: 502,
@@ -82,6 +83,8 @@ export const CONTENT_TYPE_NAMES = {
   'cv-common-text': 'CV Common Text',
   header: 'Header',
   'module-auth': 'Module Auth',
+  'module-consent': 'Consent Banner',
+  'module-footer': 'Site Footer',
   'module-not-found': 'Not Found Page',
   'module-status': 'Module Status',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,
@@ -130,3 +133,6 @@ export const BFF_ERROR_CODES = {
   NOT_FOUND: 'BFF_NOT_FOUND',
   SESSION_REQUIRED: 'BFF_SESSION_REQUIRED',
 } as const;
+
+/** localStorage key of the web consent choice (`CONSENT_STORAGE_KEY` of apps/web). */
+export const CONSENT_STORAGE_KEY = 'abyss_consent';

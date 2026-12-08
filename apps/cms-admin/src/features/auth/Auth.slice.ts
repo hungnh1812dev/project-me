@@ -3,6 +3,12 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import type { LoginNotice } from './LoginNotice.rules';
 
+/** The account's profile image; the thumbnail is the small one shown in menus, null when none was made. */
+export interface AccountAvatar {
+  url: string;
+  thumbnailUrl: string | null;
+}
+
 /** `GET /auth/me` (SPEC §9). */
 export interface CurrentUser {
   id: string;
@@ -12,6 +18,10 @@ export interface CurrentUser {
   twoFactorEnabled: boolean;
   /** Null while 2FA is off. */
   twoFactorMethod: TwoFactorMethod | null;
+  /** Null while the account has no image. */
+  avatar: AccountAvatar | null;
+  /** Effective `subject:action` permissions of the account, as `GET /auth/me` lists them. */
+  permissions: string[];
 }
 
 /**
@@ -49,6 +59,10 @@ export const authSlice = createSlice({
       state.user = action.payload;
       state.endNotice = null;
     },
+    /** The user as the server answered after a profile change, so every reader updates without a reload. */
+    currentUserReplaced(state, action: PayloadAction<CurrentUser>) {
+      state.user = action.payload;
+    },
     /**
      * Sign-out, a failed refresh, or no session on app start. The optional
      * notice tells the sign-in page why (it survives the route guard's redirect).
@@ -70,6 +84,6 @@ export const authSlice = createSlice({
   },
 });
 
-export const { accessTokenReceived, signedIn, signedOut } = authSlice.actions;
+export const { accessTokenReceived, currentUserReplaced, signedIn, signedOut } = authSlice.actions;
 export const { selectSessionStatus, selectAccessToken, selectCurrentUser, selectEndNotice } =
   authSlice.selectors;

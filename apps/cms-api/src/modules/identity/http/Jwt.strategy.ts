@@ -1,21 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { AuthGuard, PassportStrategy } from '@nestjs/passport';
+import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
-import type { RequestWithId } from '../../../common/middleware/RequestId.middleware';
-import {
-  AccessSessionService,
-  type AuthenticatedAccount,
-} from '../application/AccessSession.service';
+import { JWT_STRATEGY_NAME, type AuthenticatedAccount } from '../../access';
+import { AccessSessionService } from '../application/AccessSession.service';
 import { accessTokenClaimsSchema, AccessTokenService } from '../application/AccessToken.service';
 import { JWT_ALGORITHM } from '../domain/Identity.constants';
-import { JWT_STRATEGY_NAME } from './IdentityHttp.constants';
 
-export type { AuthenticatedAccount };
-
-export interface AuthenticatedRequest extends RequestWithId {
-  user: AuthenticatedAccount;
-}
+export { JwtAuthGuard, type AuthenticatedAccount, type AuthenticatedRequest } from '../../access';
 
 /**
  * Bearer access tokens (D9, D14). HS256 only: passport-jwt passes
@@ -51,7 +43,3 @@ export class JwtStrategy extends PassportStrategy(Strategy, JWT_STRATEGY_NAME) {
     return await this.sessions.authenticate(parsed.data);
   }
 }
-
-/** Requires a valid Bearer access token; 401 in the unified error shape otherwise. */
-@Injectable()
-export class JwtAuthGuard extends AuthGuard(JWT_STRATEGY_NAME) {}

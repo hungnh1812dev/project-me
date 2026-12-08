@@ -9,8 +9,9 @@ import { SecurityAuditModule } from '../security-audit';
 import { CloudinaryMediaStorage, createCloudinaryClient } from './adapters/Cloudinary.adapter';
 import { FakeMediaStorage } from './adapters/Fake.adapter';
 import { LocalMediaStorage } from './adapters/Local.adapter';
-import { MediaReferenceAdapter } from './adapters/MediaReference.adapter';
+import { MediaReferenceAdapter, MediaReferenceSources } from './adapters/MediaReference.adapter';
 import { PrismaMediaRepository } from './adapters/PrismaMedia.repository';
+import { createS3MediaClient, S3MediaStorage } from './adapters/S3.adapter';
 import { UploadProcessingAdapter } from './adapters/UploadProcessing.adapter';
 import { DocumentMediaService } from './application/DocumentMedia.service';
 import {
@@ -20,6 +21,7 @@ import {
   UPLOAD_PROCESSOR,
   type MediaStorage,
 } from './application/Media.port';
+import { MediaImagesService } from './application/MediaImages.service';
 import { MediaLibraryService } from './application/MediaLibrary.service';
 import { PurgeDeletedMediaService } from './application/PurgeDeletedMedia.service';
 import { ReplaceMediaFileService } from './application/ReplaceMediaFile.service';
@@ -61,11 +63,21 @@ function createLocalMediaStorage(config: IAppConfig): MediaStorage {
   return LocalMediaStorage.open(local);
 }
 
+function createS3MediaStorage(config: IAppConfig): MediaStorage {
+  const { s3 } = config.media;
+  // Env.rules.ts requires the keys for this provider.
+  if (s3 === undefined) {
+    throw new Error('S3 media storage is not configured');
+  }
+  return new S3MediaStorage(createS3MediaClient(s3), s3);
+}
+
 /** One factory per MEDIA_PROVIDERS entry; the type forces a new provider to add one. */
 export const MEDIA_STORAGE_FACTORIES: Record<MediaProvider, MediaStorageFactory> = {
   fake: createFakeMediaStorage,
   cloudinary: createCloudinaryMediaStorage,
   local: createLocalMediaStorage,
+  s3: createS3MediaStorage,
 };
 
 export function createMediaStorage(config: IAppConfig): MediaStorage {
@@ -82,6 +94,8 @@ export function createMediaStorage(config: IAppConfig): MediaStorage {
   controllers: [MediaController, MediaFilesController],
   providers: [
     MediaLibraryService,
+    MediaImagesService,
+    MediaReferenceSources,
     DocumentMediaService,
     PurgeDeletedMediaService,
     UploadMediaService,
@@ -96,6 +110,6 @@ export function createMediaStorage(config: IAppConfig): MediaStorage {
       useFactory: createMediaStorage,
     },
   ],
-  exports: [DocumentMediaService],
+  exports: [DocumentMediaService, MediaImagesService, MediaReferenceSources],
 })
 export class MediaModule {}
