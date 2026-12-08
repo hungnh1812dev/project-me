@@ -45,10 +45,10 @@ Tests: 12 files (not listed).
 
 | File | Description |
 |---|---|
-| `Auth.api.ts` | Login, 2FA, refresh and logout calls; login, verify and email challenge bodies carry `turnstileToken` |
+| `Auth.api.ts` | Login, 2FA, refresh, logout, current-user read and `setAvatar` (`PATCH /auth/me`, a media public id or null) calls; an answer without `avatar` reads as `null`; login, verify and email challenge bodies carry `turnstileToken` |
 | `Auth.feature.ts` | Feature registration (reducer and wiring) |
 | `Auth.interceptor.ts` | Bearer header, 401 refresh-and-retry, fresh token before flagged uploads |
-| `Auth.slice.ts` | Session state and current user |
+| `Auth.slice.ts` | Session state and current user (with `avatar`); `currentUserReplaced` swaps in the answer of a profile change |
 | `AuthStore.fixture.ts` | Test store |
 | `AuthWiring.setup.ts` | Builds the auth API, reducer and cross-tab options |
 | `BackToSignIn.tsx` | Link back to sign-in |

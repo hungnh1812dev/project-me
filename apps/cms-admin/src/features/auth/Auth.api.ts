@@ -43,6 +43,13 @@ export type LoginOutcome =
   | { kind: 'signed-in'; accessToken: string }
   | ({ kind: 'two-factor-required' } & TwoFactorChallenge);
 
+type CurrentUserAnswer = Omit<CurrentUser, 'avatar'> & Partial<Pick<CurrentUser, 'avatar'>>;
+
+/** An answer without `avatar` (an older server) reads as no avatar. */
+function withAvatar(answer: CurrentUserAnswer): CurrentUser {
+  return { ...answer, avatar: answer.avatar ?? null };
+}
+
 /**
  * Auth endpoints (SPEC §9). None of them goes through the refresh-and-retry
  * interceptor (`shouldSkipAuthRefresh`): a 401 here is the answer, not an expired
@@ -100,8 +107,16 @@ export function createAuthApi(client: AxiosInstance) {
 
     /** Uses the Bearer token; may refresh once through the interceptor. */
     async me(): Promise<CurrentUser> {
-      const { data } = await client.get<CurrentUser>(API_ENDPOINTS.AUTH.ME);
-      return data;
+      const { data } = await client.get<CurrentUserAnswer>(API_ENDPOINTS.AUTH.ME);
+      return withAvatar(data);
+    },
+
+    /** Sets the caller's avatar to a File Library image (its public id), or removes it with `null`. */
+    async setAvatar(avatarMediaId: string | null): Promise<CurrentUser> {
+      const { data } = await client.patch<CurrentUserAnswer>(API_ENDPOINTS.AUTH.ME, {
+        avatarMediaId,
+      });
+      return withAvatar(data);
     },
   };
 }

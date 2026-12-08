@@ -25,10 +25,53 @@ async function open(user: CurrentUser = TEST_USER) {
   return { ...harness, trigger };
 }
 
+const AVATAR = { url: '/media/full.png', thumbnailUrl: '/media/thumb.png' };
+
+/** jsdom never loads images; this stub settles the load the avatar waits for. */
+function stubImageLoading(outcome: 'load' | 'error') {
+  class FakeImage extends EventTarget {
+    referrerPolicy = '';
+    crossOrigin: string | null = null;
+    complete = false;
+    naturalWidth = 0;
+    set src(_value: string) {
+      queueMicrotask(() => {
+        this.complete = true;
+        this.naturalWidth = outcome === 'load' ? 1 : 0;
+        this.dispatchEvent(new Event(outcome));
+      });
+    }
+  }
+  vi.stubGlobal('Image', FakeImage);
+}
+
 describe('UserMenu', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the thumbnail as a decorative image and keeps the button name', async () => {
+    stubImageLoading('load');
+    const { trigger } = await open({ ...TEST_USER, avatar: AVATAR });
+    const image = await vi.waitFor(() => {
+      const found = trigger.querySelector('img');
+      expect(found).not.toBeNull();
+      return found as HTMLImageElement;
+    });
+    expect(image).toHaveAttribute('src', AVATAR.thumbnailUrl);
+    expect(image).toHaveAttribute('alt', '');
+    expect(trigger).toHaveAccessibleName(session.accountMenu(TEST_USER.displayName));
+  });
+
+  it('shows the initials when the image fails to load', async () => {
+    stubImageLoading('error');
+    const { trigger } = await open({ ...TEST_USER, avatar: AVATAR });
+    expect(trigger).toHaveTextContent('MT');
+    expect(trigger.querySelector('img')).toBeNull();
+  });
+
   it('shows the owner the account header and four actions', async () => {
     const { trigger } = await open();
     expect(trigger).toHaveTextContent('MT');
+    expect(trigger.querySelector('img')).toBeNull();
 
     await userEvent.click(trigger);
 

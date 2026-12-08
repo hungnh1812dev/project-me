@@ -48,7 +48,11 @@ export function UserMenu() {
         aria-label={COMMON_TEXT.session.accountMenu(user.displayName)}
         className={`duration-fast size-9 rounded-full transition-opacity hover:opacity-80 ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
       >
-        <Avatar name={user.displayName} email={user.email} />
+        <Avatar
+          src={user.avatar ? (user.avatar.thumbnailUrl ?? user.avatar.url) : null}
+          name={user.displayName}
+          email={user.email}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 p-1.5">
         <DropdownMenuLabel className="grid gap-1 px-3 py-2">
