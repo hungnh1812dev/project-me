@@ -1,3 +1,4 @@
+export { Avatar, initialsOf, type AvatarProps } from './components/ui/Avatar';
 export { Button, buttonVariants, type ButtonProps } from './components/ui/Button';
 export {
   ToastProvider,
@@ -65,6 +66,7 @@ export {
 export { CheckboxInput, type CheckboxInputProps } from './components/forms/checkbox-input';
 export { Textarea } from './components/ui/Textarea';
 export { CodeTextarea } from './components/ui/CodeTextarea';
+export { JsonCodeEditor, type JsonCodeEditorProps } from './components/ui/JsonCodeEditor';
 export { Radio } from './components/ui/Radio';
 export { Switch } from './components/ui/Switch';
 export { TextAreaInput, type TextAreaInputProps } from './components/forms/text-area-input';

@@ -14,6 +14,7 @@ import {
 } from '../../src/modules/content-engine/domain/SqlGenerator.rules';
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
 import { FakeMediaStorage } from '../../src/modules/media/adapters/Fake.adapter';
+import { MediaReferenceSources } from '../../src/modules/media/adapters/MediaReference.adapter';
 import { MEDIA_STORAGE } from '../../src/modules/media/application/Media.port';
 import {
   MEDIA_PURGE_BATCH_SIZE,
@@ -242,6 +243,19 @@ describe('media delete and purge (T28; Postgres 17 via Testcontainers)', () => {
     );
     const res = await http().delete(`${MEDIA}/${id}`).set(bearer(admin));
     expect(res.status).toBe(409);
+  });
+
+  it('409 MEDIA_IN_USE for a file a registered reference source holds', async () => {
+    const { id, internalId } = await uploaded();
+    const held = new Set([internalId]);
+    app.get(MediaReferenceSources).register({
+      isReferenced: (mediaId) => Promise.resolve(held.has(mediaId)),
+    });
+    const res = await http().delete(`${MEDIA}/${id}`).set(bearer(admin));
+    expect(res.status).toBe(409);
+    expect((res.body as { errorCode: string }).errorCode).toBe('MEDIA_IN_USE');
+    held.clear();
+    await http().delete(`${MEDIA}/${id}`).set(bearer(admin)).expect(204);
   });
 
   it('deletes once the last reference is gone', async () => {

@@ -182,3 +182,14 @@ export function anonymousActor(publicRole: RolePolicy): ActorContext {
 export function isOwnerRole(role: RolePolicy): boolean {
   return role.isSystem && role.slug === OWNER_ROLE_SLUG;
 }
+
+/** What a verified access token resolves to on every request. */
+export interface AuthenticatedAccount {
+  /** `accounts.document_id`. */
+  readonly accountId: string;
+  readonly tokenVersion: number;
+  /** The role's current `policy_version` (may be newer than the token's `pv`). */
+  readonly policyVersion: number;
+  /** Who is asking, with the role's current permissions. */
+  readonly actor: ActorContext;
+}

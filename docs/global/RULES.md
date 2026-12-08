@@ -70,6 +70,15 @@ Applies to flows: `sign-in`, and every flow used from cms-admin (each sends the 
 2. cms-admin keeps the access token in memory and sends it as a Bearer header; the web browser holds no token at all (D14, D21).
 3. cms-admin stays on its own subdomain, so XSS in public content cannot run in the admin origin (D14).
 
+## Form inputs (form-commons)
+
+Source request (user 2026-12-08): "all input component support inject tailwindcss class with class merge".
+
+1. Every input of form-commons (each form-bound input in `components/forms` and each input control in `components/ui`) takes two optional class props: `className` styles the control itself (the input, text area, select, checkbox, switch, editor frame, media frame) and `fieldClassName` the field around it (label, description, error). An input with no field around it takes `className` only.
+2. Each is merged after the component's own classes with the package's `cn` (Tailwind class merge), so a caller's class wins over a default of the same kind (`max-h-96` replaces the default `max-h-*`) and the other defaults stay. No caller needs `!important`, and no component joins classes by string concatenation.
+3. A component whose `className` today styles its outer field (checkbox, switch, media input) moves that to `fieldClassName`, so the two props mean the same on every input; the in-repo callers move in the same change.
+4. Classes are for layout and size (width, height limits, spacing, grid span). Colour, radius and shadow still come from theme tokens through the token class names (D23, "Design tokens and themes" above), never a raw value in a class.
+
 ## Richtext (D13)
 
 Applies to flows: `content-editing`, `public-site`.

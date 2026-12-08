@@ -50,4 +50,23 @@ describe('NumberInput', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onValid).toHaveBeenLastCalledWith({ n: '-12.50' }, expect.anything());
   });
+
+  it('merges className onto the control and fieldClassName onto the field', () => {
+    render(
+      <TestForm<{ v: string }> options={{ defaultValues: { v: '' } }}>
+        <NumberInput
+          name="v"
+          label="Label"
+          mode="integer"
+          invalidMessage="Bad"
+          className="w-40"
+          fieldClassName="col-span-2"
+        />
+      </TestForm>,
+    );
+    const control = screen.getByLabelText('Label');
+    expect(control).toHaveClass('w-40');
+    expect(control).not.toHaveClass('w-full');
+    expect(control.closest('[data-slot="field"]')).toHaveClass('col-span-2');
+  });
 });

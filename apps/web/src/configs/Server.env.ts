@@ -12,7 +12,7 @@ export const SESSION_SECRET_MIN_BYTES = 32;
 /** Proxies in front of the web server when TRUST_PROXY_HOPS is unset (D7). */
 export const DEFAULT_TRUST_PROXY_HOPS = 1;
 
-/** The only value of ALLOW_BFF_RATE_LIMIT_OVERRIDE: the smoke stack's production build may use a test-only setting. */
+/** The only value of the test-stack opt-ins (ALLOW_BFF_RATE_LIMIT_OVERRIDE, ALLOW_HTTP_MEDIA_ORIGIN): the smoke stack's production build may use a test-only setting. */
 export const SMOKE_STACK_OPT_IN = 'smoke';
 
 /** Env key that raises a BFF bucket's limit per visitor IP; test stacks only (ADR 0018 section 2.7). */
@@ -124,19 +124,30 @@ function parseAppApiUrl(raw: string | undefined): string {
   return value;
 }
 
-/** Exactly one `https://host[:port]` origin: no path, query, fragment, credentials, wildcard or second value. */
-const MEDIA_ORIGIN_PATTERN = /^https:\/\/[a-z0-9.-]+(?::\d{1,5})?$/;
+/** Exactly one `http(s)://host[:port]` origin: no path, query, fragment, credentials, wildcard or second value. */
+const MEDIA_ORIGIN_PATTERN = /^(https?):\/\/[a-z0-9.-]+(?::\d{1,5})?$/;
 
-function parseMediaImageOrigin(raw: string | undefined): string | undefined {
-  const value = optionalText(raw);
+/**
+ * ADR 0018 section 2.7. An `https:` origin always; an `http:` origin (the local
+ * media origin of the dev and smoke stacks) only when ALLOW_HTTP_MEDIA_ORIGIN is
+ * `smoke`. The opt-in is unset, blank or `smoke` everywhere.
+ */
+function parseMediaImageOrigin(source: EnvSource): string | undefined {
+  const optIn = optionalText(source.ALLOW_HTTP_MEDIA_ORIGIN);
+  if (optIn !== undefined && optIn !== SMOKE_STACK_OPT_IN) {
+    throw new Error(`ALLOW_HTTP_MEDIA_ORIGIN must be unset or ${SMOKE_STACK_OPT_IN}.`);
+  }
+  const value = optionalText(source.WEB_MEDIA_ORIGIN);
   if (value === undefined) return undefined;
-  if (
-    !MEDIA_ORIGIN_PATTERN.test(value) ||
-    !URL.canParse(value) ||
-    new URL(value).origin !== value
-  ) {
+  const protocol = MEDIA_ORIGIN_PATTERN.exec(value)?.[1];
+  if (protocol === undefined || !URL.canParse(value) || new URL(value).origin !== value) {
     throw new Error(
       'WEB_MEDIA_ORIGIN must be one https origin (https://host[:port]) without a path.',
+    );
+  }
+  if (protocol === 'http' && optIn !== SMOKE_STACK_OPT_IN) {
+    throw new Error(
+      `WEB_MEDIA_ORIGIN is an http origin: it needs ALLOW_HTTP_MEDIA_ORIGIN=${SMOKE_STACK_OPT_IN} (test stacks only).`,
     );
   }
   return value;
@@ -200,7 +211,7 @@ export function parseServerEnv(source: EnvSource, buildAppEnv: string | undefine
     trustProxyHops: parseTrustProxyHops(source.TRUST_PROXY_HOPS),
     clientIpHeader: optionalText(source.CLIENT_IP_HEADER),
     bffRateLimitOverrides: parseBffRateLimitOverrides(source),
-    mediaImageOrigin: parseMediaImageOrigin(source.WEB_MEDIA_ORIGIN),
+    mediaImageOrigin: parseMediaImageOrigin(source),
     tagManagerId: parseTagManagerId(source.WEB_GTM_ID),
   };
 }

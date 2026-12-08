@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Avatar,
   CONTROL_FOCUS_RING_ONLY_CLASSES,
   DropdownMenu,
   DropdownMenuContent,
@@ -30,22 +31,6 @@ const ACCOUNT_LINKS = [
   },
 ] as const;
 
-/** First code point, so an emoji is never split into a lone surrogate. */
-function firstLetterOf(text: string): string {
-  return Array.from(text)[0] ?? '';
-}
-
-/** First letters of the first and last word of the name, upper case; the email's first letter when the name is blank. */
-export function initialsOf(displayName: string, email = ''): string {
-  const words = displayName.trim().split(/\s+/).filter(Boolean);
-  const first = words[0];
-  const last = words.at(-1);
-  if (first === undefined || last === undefined) return firstLetterOf(email.trim()).toUpperCase();
-  const letters =
-    words.length === 1 ? firstLetterOf(first) : firstLetterOf(first) + firstLetterOf(last);
-  return letters.toUpperCase();
-}
-
 /** Avatar button at the top right that opens the account menu (Profile, Change password, Security settings, Sign out). */
 export function UserMenu() {
   const user = useCurrentUser();
@@ -61,9 +46,13 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={COMMON_TEXT.session.accountMenu(user.displayName)}
-        className={`duration-fast flex size-9 items-center justify-center rounded-full bg-nav-active text-sm font-semibold text-nav-active-foreground shadow-xs ring-1 ring-border transition-colors hover:bg-muted ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
+        className={`duration-fast size-9 rounded-full transition-opacity hover:opacity-80 ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
       >
-        <span aria-hidden="true">{initialsOf(user.displayName, user.email)}</span>
+        <Avatar
+          src={user.avatar ? (user.avatar.thumbnailUrl ?? user.avatar.url) : null}
+          name={user.displayName}
+          email={user.email}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56 p-1.5">
         <DropdownMenuLabel className="grid gap-1 px-3 py-2">

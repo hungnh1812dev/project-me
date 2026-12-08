@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from 'cn';
 
 export type FormAlertTone = 'error' | 'warning' | 'info' | 'success';
 
@@ -24,7 +25,7 @@ export function FormAlert({ tone, children }: FormAlertProps) {
   return (
     <div
       role={URGENT_TONES.has(tone) ? 'alert' : 'status'}
-      className={`rounded-item px-3 py-2 text-sm ${TONE_CLASS[tone]}`}
+      className={cn('rounded-item px-3 py-2 text-sm', TONE_CLASS[tone])}
     >
       {children}
     </div>

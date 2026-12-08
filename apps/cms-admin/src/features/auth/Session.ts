@@ -7,7 +7,7 @@ import type {
   LoginOutcome,
   TwoFactorVerification,
 } from './Auth.api';
-import { accessTokenReceived, signedIn, signedOut } from './Auth.slice';
+import { accessTokenReceived, currentUserReplaced, signedIn, signedOut } from './Auth.slice';
 import { createCrossTabRefresh, type CrossTabRefreshOptions } from './CrossTabRefresh';
 import type { LoginNotice } from './LoginNotice.rules';
 import { singleFlight } from './SingleFlight.rules';
@@ -93,6 +93,11 @@ export function createSession({ dispatch, authApi, onSessionEnded, crossTab }: S
 
     /** Re-reads /me after a settings change (e.g. 2FA turned on). */
     reloadUser: loadUser,
+
+    /** Sets or removes (`null`) the account's avatar; every reader of the current user updates from the answer. */
+    setAvatar: async (avatarMediaId: string | null): Promise<void> => {
+      dispatch(currentUserReplaced(await authApi.setAvatar(avatarMediaId)));
+    },
 
     /** Revokes the refresh token server-side; the local session ends either way. */
     signOut: async (): Promise<void> => {

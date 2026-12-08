@@ -87,4 +87,54 @@ describe('CodeTextarea', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(gutter(container).children).toHaveLength(3);
   });
+
+  it('merges className onto the frame and replaces its default of the same kind', () => {
+    const { container } = render(<CodeTextarea aria-label="Json" className="min-h-40 w-40" />);
+    const frame = container.querySelector<HTMLElement>('[data-slot="code-textarea"]')!;
+    expect(frame).toHaveClass('min-h-40', 'w-40', 'overflow-hidden');
+    expect(frame).not.toHaveClass('min-h-(--json-input-min-height)', 'w-full');
+    expect(screen.getByLabelText('Json')).not.toHaveClass('w-40');
+  });
+
+  describe('height', () => {
+    const frameOf = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>('[data-slot="code-textarea"]')!;
+
+    it('carries the default min and max token classes and no resize handle', () => {
+      const { container } = render(<CodeTextarea aria-label="Json" />);
+      expect(frameOf(container)).toHaveClass(
+        'min-h-(--json-input-min-height)',
+        'max-h-(--json-input-max-height)',
+      );
+      expect(screen.getByLabelText('Json')).not.toHaveClass('resize-y');
+      expect(screen.getByLabelText('Json')).toHaveClass('field-sizing-content', 'resize-none');
+    });
+
+    it('lets a caller max-height class replace the default max', () => {
+      const { container } = render(<CodeTextarea aria-label="Json" className="max-h-96" />);
+      expect(frameOf(container)).toHaveClass('max-h-96');
+      expect(frameOf(container)).not.toHaveClass('max-h-(--json-input-max-height)');
+    });
+
+    it('measures the content when field-sizing is not supported', async () => {
+      const supports = vi.spyOn(CSS, 'supports').mockReturnValue(false);
+      const scrollHeight = vi
+        .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(150);
+      render(<CodeTextarea aria-label="Json" defaultValue={'a\nb'} />);
+      expect(screen.getByLabelText('Json').style.height).toBe('150px');
+      scrollHeight.mockReturnValue(220);
+      await userEvent.type(screen.getByLabelText('Json'), '{Enter}c');
+      expect(screen.getByLabelText('Json').style.height).toBe('220px');
+      scrollHeight.mockRestore();
+      supports.mockRestore();
+    });
+
+    it('does not measure when field-sizing is supported', () => {
+      const supports = vi.spyOn(CSS, 'supports').mockReturnValue(true);
+      render(<CodeTextarea aria-label="Json" defaultValue={'a\nb'} />);
+      expect(screen.getByLabelText('Json').style.height).toBe('');
+      supports.mockRestore();
+    });
+  });
 });

@@ -14,7 +14,7 @@ Amended 2026-10-23 (audit G6): the map follows the code and is the one authority
 - A file in module A may import from module B only when B is in A's "Depends on" cell; no cycles. `apps/cms-api/test/architecture/ModuleEdges.constants.ts` (`ALLOWED_MODULE_EDGES`) mirrors the cms-api rows row for row; change both together.
 - `platform` (`src/common`, `src/config`, `src/infrastructure`, `src/generated`) never imports `src/modules/**`. The composition root (`app.module.ts`, `app.setup.ts`, `bootstrap.ts`, `main.ts`) may import any module.
 - `access` is one folder with three parts, by folder (Q-CA15c): core `access/<layer>/` with `access/Access.module.ts` and `access/index.ts`; management `access/management/<layer>/` and document auth `access/document-auth/<layer>/`, each with its own module file and `index.ts`. Core never imports `identity`; only management and document auth do. `AccessModule` (core) imports `ContentEngineModule`.
-- "types only" = `import type` (security-audit uses the `ActorContext` and `SystemSubject` types). "auth guard only" = the JWT guard and `AuthenticatedRequest`, nothing else.
+- "types only" = `import type` (security-audit uses the `ActorContext` and `SystemSubject` types). "auth guard only" = the JWT guard and `AuthenticatedRequest`, nothing else (`content-types`; `media` takes them from access core, which owns them, so `media` does not depend on `identity`).
 - Other modules use a module only through its `index.ts` (public interface), never internal files.
 - `KNOWN_VIOLATIONS` (edges the code has but the table forbids) is empty and must stay empty.
 - Adding a module: one table row and one `ALLOWED_MODULE_EDGES` entry in the same change.

@@ -12,13 +12,16 @@ import { DatabaseModule } from '../../infrastructure/database/Database.module';
 import { MailModule } from '../../infrastructure/mail/Mail.module';
 import { AccessModule } from '../access';
 import { HumanCheckModule } from '../human-check';
+import { MediaModule, MediaReferenceSources } from '../media';
 import { SecurityAuditModule, SecurityAuditService } from '../security-audit';
+import { AccountAvatarReference } from './adapters/AccountAvatarReference.adapter';
 import { PrismaAccountRepository } from './adapters/PrismaAccount.repository';
 import { PrismaOtpCodeRepository } from './adapters/PrismaOtpCode.repository';
 import { PrismaRefreshTokenRepository } from './adapters/PrismaRefreshToken.repository';
 import { PrismaSessionRevocationRepository } from './adapters/PrismaSessionRevocation.repository';
 import { AccessSessionService } from './application/AccessSession.service';
 import { AccessTokenService } from './application/AccessToken.service';
+import { AccountAvatarService } from './application/AccountAvatar.service';
 import { AuthService } from './application/Auth.service';
 import {
   ACCEPTS_REVIEWER_TOKENS,
@@ -56,6 +59,7 @@ import { TwoFactorController } from './http/TwoFactor.controller';
     DatabaseModule,
     HumanCheckModule,
     MailModule,
+    MediaModule,
     PassportModule,
     SecurityAuditModule,
   ],
@@ -77,6 +81,8 @@ import { TwoFactorController } from './http/TwoFactor.controller';
       inject: [APP_CONFIG],
       useFactory: (config: IAppConfig) => config.reviewer.isFeatureEnabled,
     },
+    AccountAvatarReference,
+    AccountAvatarService,
     AccessSessionService,
     AccessTokenService,
     AllowedOriginGuard,
@@ -112,10 +118,13 @@ export class IdentityModule implements OnModuleInit, OnApplicationBootstrap, OnA
     private readonly auth: AuthService,
     private readonly passwords: PasswordService,
     private readonly ownerSetup: OwnerSetupService,
+    private readonly avatarReference: AccountAvatarReference,
+    private readonly mediaSources: MediaReferenceSources,
   ) {}
 
-  /** Fails the start when the login dummy hash cannot be made. */
+  /** Registers the avatar as a media reference; fails the start when the login dummy hash cannot be made. */
   async onModuleInit(): Promise<void> {
+    this.mediaSources.register(this.avatarReference);
     await this.auth.ready();
   }
 

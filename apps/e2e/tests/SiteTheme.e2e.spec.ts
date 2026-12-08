@@ -95,10 +95,10 @@ test.describe('site theme and header', { tag: ['@web', '@public-site'] }, () => 
         page,
       }) => {
         await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
-        await page.addInitScript(
-          ([key, value]) => window.localStorage.setItem(key, value),
-          [THEME_STORAGE_KEY, theme],
-        );
+        await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
+          key: THEME_STORAGE_KEY,
+          value: theme,
+        });
         const consoleErrors: string[] = [];
         page.on('console', (message) => {
           if (message.type() === 'error' && !message.text().includes(DEV_INLINE_STYLE_CSP_NOISE))

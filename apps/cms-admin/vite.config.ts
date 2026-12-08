@@ -17,6 +17,8 @@ const TEST_TIMEOUT_MS = 20_000;
  * Tiptap and the packages only it pulls in. Kept in one lazy chunk so none of
  * them lands in the eager `vendor` chunk.
  */
+// CodeMirror and its helpers: kept out of the eager vendor chunk so the editor loads on demand.
+const CODE_EDITOR_PACKAGES = ['@codemirror/', '@lezer/', 'style-mod/', 'crelt/'];
 const EDITOR_PACKAGES = [
   '@tiptap/',
   'prosemirror-',
@@ -85,6 +87,9 @@ export default defineConfig(({ mode }) => {
             }
             if (EDITOR_PACKAGES.some((pkg) => id.includes(`node_modules/${pkg}`))) {
               return 'vendor-ui-editor';
+            }
+            if (CODE_EDITOR_PACKAGES.some((pkg) => id.includes(`node_modules/${pkg}`))) {
+              return 'vendor-code-editor';
             }
             if (id.includes('node_modules')) {
               return 'vendor';

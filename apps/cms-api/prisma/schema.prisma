@@ -85,6 +85,8 @@ model Account {
   tokenVersion  Int           @default(1) @map("token_version")
   is2faEnabled  Boolean       @default(false) @map("is_2fa_enabled")
   twoFaMethod   TwoFaMethod?  @map("two_fa_method")
+  /// The File Library image shown as the account's avatar; null when none or the file is gone.
+  avatarMediaId Int?          @map("avatar_media_id")
   /// AES-256-GCM ciphertext of the TOTP secret (D8); format in crypto/secret-box.ts.
   totpSecretEnc String?       @map("totp_secret_enc")
   /// Id of the TOTP_ENC_KEY that encrypted totp_secret_enc (key rotation).
@@ -97,9 +99,10 @@ model Account {
   createdById   Int?          @map("created_by")
   updatedById   Int?          @map("updated_by")
 
-  role      Role     @relation(fields: [roleId, roleSlug], references: [id, slug], onDelete: Restrict, onUpdate: Cascade)
-  createdBy Account? @relation("AccountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy Account? @relation("AccountUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  role      Role         @relation(fields: [roleId, roleSlug], references: [id, slug], onDelete: Restrict, onUpdate: Cascade)
+  createdBy Account?     @relation("AccountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy Account?     @relation("AccountUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  avatar    FileLibrary? @relation("AccountAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
 
   accountsCreated    Account[]         @relation("AccountCreatedBy")
   accountsUpdated    Account[]         @relation("AccountUpdatedBy")
@@ -118,6 +121,7 @@ model Account {
   auditLogs          AuditLog[]
 
   @@index([roleId, roleSlug])
+  @@index([avatarMediaId])
   @@map("accounts")
 }
 
@@ -283,8 +287,9 @@ model FileLibrary {
   createdById      Int?          @map("created_by")
   updatedById      Int?          @map("updated_by")
 
-  createdBy Account? @relation("FileCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy Account? @relation("FileUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdBy Account?  @relation("FileCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy Account?  @relation("FileUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  avatarOf  Account[] @relation("AccountAvatar")
 
   @@index([sha256])
   @@map("file_library")

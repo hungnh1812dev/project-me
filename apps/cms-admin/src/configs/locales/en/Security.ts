@@ -66,6 +66,14 @@ export const SECURITY_COPY = {
     name: 'Name',
     email: 'Email',
     role: 'Role',
+    avatar: {
+      change: 'Change avatar',
+      remove: 'Remove avatar',
+      changed: 'Avatar updated.',
+      removed: 'Avatar removed.',
+      notAnImage: 'Choose an image file for your avatar.',
+      failed: 'The avatar could not be saved. Try again in a moment.',
+    },
   },
   changePassword: {
     pageTitle: 'Change password',

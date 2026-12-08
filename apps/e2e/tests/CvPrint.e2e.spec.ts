@@ -20,7 +20,7 @@ import {
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { hasPdfTools, pdfInfo, pdfPageInk, pdfStrings, pdfText } from '../src/PdfTools.client';
-import { openWebAsOwner, webSignOutButton, withHumanCheck } from '../src/Session.fixture';
+import { openWebAsOwner, webAccountMenuTrigger, withHumanCheck } from '../src/Session.fixture';
 
 const CV_COMMON_TEXT_SLUG = 'cv-common-text';
 const PHONE_WIDTH = 375;
@@ -204,7 +204,7 @@ test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       await route.continue();
     });
     await page.goto(cvUrl);
-    await expect(webSignOutButton(page)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     await expect(printButton(page)).toHaveCount(0);
     await expect(printButton(page)).toBeVisible({ timeout: PENDING_DELAY_MS * 3 });
   });
@@ -219,7 +219,7 @@ test.describe('cv print', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       await page.emulateMedia({ media: 'print' });
       await expect(printButton(page)).toBeHidden();
       await expect(page.getByRole('banner')).toBeHidden();
-      await expect(webSignOutButton(page)).toBeHidden();
+      await expect(webAccountMenuTrigger(page)).toBeHidden();
       await expect(page.getByRole('heading', { level: 1, name: CV_NAME })).toBeVisible();
     });
   }

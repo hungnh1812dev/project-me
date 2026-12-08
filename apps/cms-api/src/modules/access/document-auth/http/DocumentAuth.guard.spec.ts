@@ -1,10 +1,10 @@
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 
-import type { JwtAuthGuard } from '../../../identity';
 import type { AnonymousActorService } from '../../application/AnonymousActor.service';
 import type { ActorContext } from '../../domain/ActorContext.entity';
 import { API_TOKEN } from '../../domain/ApiToken.rules';
 import type { ApiTokenAuthenticator } from '../../http/ApiToken.guard';
+import type { JwtAuthGuard } from '../../http/JwtAuth.guard';
 import { DocumentAuthGuard } from './DocumentAuth.guard';
 
 const ANONYMOUS_ACTOR = { kind: 'anonymous' } as unknown as ActorContext;

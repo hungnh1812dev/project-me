@@ -19,10 +19,10 @@ import { NO_STORE_HEADER } from '../../../../common/constants/Http.constants';
 import { ClientIpResolver, clientMetaOf } from '../../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../../common/http/RequestParsing.rules';
 import { documentIdSchema } from '../../../../common/validation/SharedSchemas.rules';
-import { JwtAuthGuard, type AuthenticatedRequest } from '../../../identity';
 import { PermissionAction } from '../../domain/Access.constants';
 import { requireAccountActor } from '../../domain/Rank.rules';
 import { ROLES_ROUTES } from '../../http/AccessHttp.constants';
+import { JwtAuthGuard, type AuthenticatedRequest } from '../../http/JwtAuth.guard';
 import { PermissionGuard, RequirePermission } from '../../http/Permission.guard';
 import { RolesService, type RoleView } from '../application/Roles.service';
 import {

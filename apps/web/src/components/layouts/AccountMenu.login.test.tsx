@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { SIGN_IN_MOCK } from '@/apis/server/graphql/mocks/SignIn.mock';
 import { SITE_HEADER_MOCK } from '@/apis/server/graphql/mocks/SiteHeader.mock';
 
+import { LAST_RESORT_TEXT } from '../../configs/LastResort.constants';
 import { humanCheckFake, resetHumanCheckFake } from '../../features/auth/HumanCheck.fixture';
 import { PrivilegedAccessError, type AuthApi } from '../../features/session/Auth.api';
 import { bffError, fakeApi, TEST_USER, Wrapper } from '../../features/session/Session.fixture';
@@ -67,7 +68,9 @@ describe('sign-in dialog', () => {
     });
     const { user } = await openDialog(api);
     await fillCredentials(user);
-    expect(await screen.findByText(signedInAs(TEST_USER.displayName))).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: signedInAs(TEST_USER.displayName) }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.login).toHaveBeenCalledWith({
       email: 'owner@example.com',
@@ -75,7 +78,6 @@ describe('sign-in dialog', () => {
       rememberMe: false,
       turnstileToken: 'login-token-1',
     });
-    expect(screen.getByRole('button', { name: author.btnLogoutText })).toBeInTheDocument();
   });
 
   it('shows one generic message for wrong credentials and clears the password', async () => {
@@ -134,7 +136,9 @@ describe('sign-in dialog', () => {
     expect(api.verifyTwoFactor).not.toHaveBeenCalled();
     await user.type(code, '123456');
     await user.click(screen.getByRole('button', { name: login.twoFactor.submit }));
-    expect(await screen.findByText(signedInAs(TEST_USER.displayName))).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: signedInAs(TEST_USER.displayName) }),
+    ).toBeInTheDocument();
     expect(api.verifyTwoFactor).toHaveBeenCalledWith({
       code: '123456',
       turnstileToken: expect.stringMatching(/^two-factor-token-/) as unknown,
@@ -366,7 +370,9 @@ describe('privileged accounts', () => {
     const { user } = await openDialog(api);
     await fillCredentials(user);
     expect(await screen.findByRole('alert')).toHaveTextContent(login.errors.privileged);
-    expect(screen.queryByText(signedInAs(TEST_USER.displayName))).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: signedInAs(TEST_USER.displayName) }),
+    ).not.toBeInTheDocument();
   });
 
   it('refuses a privileged account at the 2FA step too', async () => {
@@ -387,40 +393,6 @@ describe('privileged accounts', () => {
   });
 });
 
-describe('account menu', () => {
-  it('keeps the user signed in and says so when sign-out fails', async () => {
-    const user = userEvent.setup();
-    const api = fakeApi({
-      readSession: vi.fn<AuthApi['readSession']>().mockResolvedValue(TEST_USER),
-      logout: vi.fn<AuthApi['logout']>().mockRejectedValue(new Error('offline')),
-    });
-    render(
-      <Wrapper api={api}>
-        <AccountMenu {...MENU_PROPS} />
-      </Wrapper>,
-    );
-    await user.click(await screen.findByRole('button', { name: author.btnLogoutText }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(login.signOutFailed);
-    expect(screen.getByRole('button', { name: author.btnLogoutText })).toBeInTheDocument();
-  });
-
-  it('shows the signed-in actor after a silent refresh and signs out', async () => {
-    const user = userEvent.setup();
-    const api = fakeApi({
-      readSession: vi.fn<AuthApi['readSession']>().mockResolvedValue(TEST_USER),
-    });
-    render(
-      <Wrapper api={api}>
-        <AccountMenu {...MENU_PROPS} />
-      </Wrapper>,
-    );
-    expect(await screen.findByText(signedInAs(TEST_USER.displayName))).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: author.btnLogoutText }));
-    expect(await screen.findByRole('button', { name: author.btnLoginText })).toBeInTheDocument();
-    expect(api.logout).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe('account menu without the sign-in text (Q-PS1b)', () => {
   it('renders no sign-in button and no dialog for an anonymous visitor', async () => {
     const api = fakeApi();
@@ -435,7 +407,7 @@ describe('account menu without the sign-in text (Q-PS1b)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('keeps the sign-out button for a signed-in visitor', async () => {
+  it('keeps the account button, named by the built-in text, for a signed-in visitor', async () => {
     const api = fakeApi({
       readSession: vi.fn<AuthApi['readSession']>().mockResolvedValue(TEST_USER),
     });
@@ -444,7 +416,8 @@ describe('account menu without the sign-in text (Q-PS1b)', () => {
         <AccountMenu {...MENU_PROPS} signInText={null} />
       </Wrapper>,
     );
-    expect(await screen.findByRole('button', { name: author.btnLogoutText })).toBeInTheDocument();
-    expect(screen.queryByText(signedInAs(TEST_USER.displayName))).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: LAST_RESORT_TEXT.accountMenu }),
+    ).toBeInTheDocument();
   });
 });

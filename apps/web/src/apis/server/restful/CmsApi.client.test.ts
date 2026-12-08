@@ -356,6 +356,7 @@ describe('readCurrentAccount', () => {
       email: 'a@b.c',
       displayName: 'A',
       role: 'reader',
+      avatar: { url: '/m/a.webp', thumbnailUrl: '/m/a-t.webp', mediaId: 'dropped' },
       permissions: ['article:read'],
       totpSecret: 'dropped',
     });
@@ -364,9 +365,18 @@ describe('readCurrentAccount', () => {
       email: 'a@b.c',
       displayName: 'A',
       role: 'reader',
+      avatar: { url: '/m/a.webp', thumbnailUrl: '/m/a-t.webp' },
       permissions: ['article:read'],
     });
     expect(lastCall().headers.get('authorization')).toBe('Bearer at');
+  });
+
+  it('reads an avatar that is missing or not { url, thumbnailUrl } as null', async () => {
+    const base = { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader', permissions: [] };
+    for (const avatar of [undefined, null, { url: '/m/a.webp' }, '/m/a.webp']) {
+      answer(200, { ...base, avatar });
+      expect((await cmsApiClient.readCurrentAccount('at', IP))?.avatar).toBeNull();
+    }
   });
 
   it('returns null on 401 and fails on a malformed answer', async () => {

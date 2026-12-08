@@ -33,6 +33,9 @@ export const e2eEnv = Object.freeze({
   readerPassword: requireEnv('E2E_READER_PASSWORD'),
   reader2faEmail: requireEnv('E2E_READER_2FA_EMAIL'),
   reader2faPassword: requireEnv('E2E_READER_2FA_PASSWORD'),
+  /** Optional editor account (role `editor`, seeded by the stack scripts); specs that need it skip when unset. */
+  editorEmail: process.env['E2E_EDITOR_EMAIL']?.trim() || undefined,
+  editorPassword: process.env['E2E_EDITOR_PASSWORD']?.trim() || undefined,
   /** Mailpit (SMTP sink of the smoke stack), e.g. `http://mail.domain.localhost:8080`. */
   mailpitUrl: requireEnv('E2E_MAILPIT_URL'),
   /** Smoke database container, user and name, read from compose by scripts/smoke.sh. */

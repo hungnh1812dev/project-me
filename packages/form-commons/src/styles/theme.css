@@ -20,6 +20,10 @@
   --color-code: var(--code);
   --color-code-foreground: var(--code-foreground);
   --color-code-muted-foreground: var(--code-muted-foreground);
+  --color-code-syntax-key: var(--code-syntax-key);
+  --color-code-syntax-string: var(--code-syntax-string);
+  --color-code-syntax-number: var(--code-syntax-number);
+  --color-code-syntax-keyword: var(--code-syntax-keyword);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);

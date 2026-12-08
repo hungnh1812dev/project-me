@@ -11,7 +11,7 @@ import {
   READ_ACTION,
   REFRESH_RESULT_SHARE_MS,
 } from '@/configs/Auth.constants';
-import { getServerEnv } from '@/configs/Server.env';
+import { allowedImageOrigins, getServerEnv } from '@/configs/Server.env';
 
 import {
   clearSessionCookie,
@@ -160,10 +160,26 @@ export async function readWebSession(request: Request): Promise<WebSessionRead> 
   return { status: 'signed-in', account, accessToken: session.accessToken, setCookies };
 }
 
+function isOnAllowedImageOrigin(src: string): boolean {
+  try {
+    return allowedImageOrigins().includes(new URL(src).origin);
+  } catch {
+    return false;
+  }
+}
+
+/** The avatar leaves the server only when both its URLs sit on an allowed image origin (AP-6). */
+function avatarOf({ avatar }: CurrentAccount): CurrentAccount['avatar'] {
+  if (avatar === null) return null;
+  return isOnAllowedImageOrigin(avatar.url) && isOnAllowedImageOrigin(avatar.thumbnailUrl)
+    ? avatar
+    : null;
+}
+
 /** The only account fields that leave the server (api-contract "Web BFF"). */
 export function publicUserOf(account: CurrentAccount) {
   const { id, email, displayName, role } = account;
-  return { id, email, displayName, role };
+  return { id, email, displayName, role, avatar: avatarOf(account) };
 }
 
 /** `GET /api/v1/session`: the signed-in visitor or `null`, carrying a rotated or cleared cookie. */

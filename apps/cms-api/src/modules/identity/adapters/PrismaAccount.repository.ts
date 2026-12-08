@@ -111,8 +111,25 @@ export class PrismaAccountRepository implements AccountRepository {
         deletedAt: true,
         is2faEnabled: true,
         twoFaMethod: true,
+        avatarMediaId: true,
       },
     });
+  }
+
+  async hasLiveAccountWithAvatar(mediaId: number, unit?: UnitOfWork): Promise<boolean> {
+    const runner = unit === undefined ? this.prisma : prismaTxOf(unit);
+    const count = await runner.account.count({
+      where: { avatarMediaId: mediaId, deletedAt: null },
+    });
+    return count > 0;
+  }
+
+  async storeAvatar(accountId: number, avatarMediaId: number | null): Promise<boolean> {
+    const stored = await this.prisma.account.updateMany({
+      where: { id: accountId, deletedAt: null },
+      data: { avatarMediaId },
+    });
+    return stored.count > 0;
   }
 
   findPasswordAccount(documentId: string): Promise<PasswordAccountRecord | null> {

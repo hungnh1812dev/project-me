@@ -9,7 +9,7 @@ import {
   WEB_SESSION_COOKIE_NAME,
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { clickAfterHumanCheck } from '../src/Session.fixture';
+import { clickAfterHumanCheck, webAccountMenuTrigger, webSignOut } from '../src/Session.fixture';
 import { newestRefreshTokenMode } from '../src/SmokeDatabase.client';
 
 /**
@@ -71,7 +71,7 @@ test.describe('remember modes', { tag: ['@web', '@cms-api', '@sign-in'] }, () =>
     await form.getByLabel(login.passwordLabel).fill(e2eEnv.readerPassword);
     if (remember) await form.getByRole('checkbox', { name: login.rememberMeLabel }).check();
     await clickAfterHumanCheck(form.getByRole('button', { name: login.submit }));
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
   }
 
   const webCookie = async (context: BrowserContext) =>
@@ -101,9 +101,9 @@ test.describe('remember modes', { tag: ['@web', '@cms-api', '@sign-in'] }, () =>
     const rotated = await adminApiRefresh(adminCookie);
     expect(rotated).toContain(`Max-Age=${REMEMBERED_SECONDS}`);
     await page.reload();
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     expect(await webCookie(context)).toMatchObject({ expires: SESSION_COOKIE_EXPIRES });
-    await page.getByRole('button', { name: WEB_COPY.session.signOut }).click();
+    await webSignOut(page);
   });
 
   test('a web sign-in ticked reaches the refresh row as a 30-day remembered token', async ({
@@ -117,6 +117,6 @@ test.describe('remember modes', { tag: ['@web', '@cms-api', '@sign-in'] }, () =>
     const row = newestRefreshTokenMode(e2eEnv.readerEmail);
     expect(row.rememberMe).toBe(true);
     expect(Math.abs(row.hoursAhead - REMEMBERED_HOURS)).toBeLessThan(HOURS_SLACK);
-    await page.getByRole('button', { name: WEB_COPY.session.signOut }).click();
+    await webSignOut(page);
   });
 });

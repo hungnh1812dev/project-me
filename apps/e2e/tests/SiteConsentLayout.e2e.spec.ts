@@ -8,7 +8,7 @@ const VIEWPORT_HEIGHT_PX = 700;
 const WIDTHS_PX = [320, 375, 768, 1280] as const;
 const THEMES = ['light', 'dark'] as const;
 
-test.describe('site layout with the consent banner open @web @public-site', () => {
+test.describe('site layout with the consent banner open', { tag: ['@web', '@public-site'] }, () => {
   for (const theme of THEMES) {
     for (const width of WIDTHS_PX) {
       test(`${width}px ${theme}: banner is the first tab stop, stack above it, no overflow`, async ({

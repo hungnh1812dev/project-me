@@ -19,6 +19,9 @@ export interface SwitchInputProps<TFieldValues extends FieldValues = FieldValues
   rules?: RegisterOptions<TFieldValues, FieldPath<TFieldValues>>;
   disabled?: boolean | undefined;
   id?: string | undefined;
+  /** Merged onto the outer field (switch, label, description, error). */
+  fieldClassName?: string | undefined;
+  /** Merged onto the switch. */
   className?: string | undefined;
 }
 
@@ -30,6 +33,7 @@ function SwitchInput<TFieldValues extends FieldValues = FieldValues>({
   rules,
   disabled,
   id,
+  fieldClassName,
   className,
 }: SwitchInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
@@ -53,7 +57,7 @@ function SwitchInput<TFieldValues extends FieldValues = FieldValues>({
     <div
       data-slot="switch-field"
       data-invalid={hasError || undefined}
-      className={cn('flex items-start gap-3', className)}
+      className={cn('flex items-start gap-3', fieldClassName)}
     >
       <Switch
         id={controlId}
@@ -65,6 +69,7 @@ function SwitchInput<TFieldValues extends FieldValues = FieldValues>({
         disabled={disabled ?? field.disabled}
         aria-invalid={hasError || undefined}
         aria-describedby={describedBy}
+        className={className}
       />
       <div className="grid gap-1">
         <Label htmlFor={controlId} className="leading-5">

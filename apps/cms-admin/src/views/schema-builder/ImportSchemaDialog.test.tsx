@@ -79,6 +79,14 @@ describe('ImportSchemaDialog', () => {
     expect(onLoad.mock.calls[0]?.[0]).toMatchObject({ slug: 'cv-page' });
   });
 
+  it('pastes into the code editor, labelled by its text label', async () => {
+    show();
+    await screen.findByRole('dialog');
+    const box = await screen.findByLabelText(copy.textLabel);
+    expect(box.closest('[data-slot="json-code-editor"]')).not.toBeNull();
+    expect(box).toHaveAttribute('id', 'schema-import-text');
+  });
+
   it('closes on Cancel', async () => {
     const { onClose } = show();
     await userEvent.click(await screen.findByRole('button', { name: copy.cancel }));

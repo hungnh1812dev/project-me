@@ -5,7 +5,7 @@ import { WEB_COPY } from '../src/Apps.contract';
 import { WEB_SESSION_COOKIE_NAME, WEB_TWO_FACTOR_COOKIE_NAME } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { mailIdsFor, waitForCode } from '../src/Mailpit.client';
-import { clickAfterHumanCheck } from '../src/Session.fixture';
+import { clickAfterHumanCheck, webAccountMenuTrigger, webSignOut } from '../src/Session.fixture';
 import { countActiveRefreshTokens } from '../src/SmokeDatabase.client';
 
 /**
@@ -70,9 +70,6 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await clickAfterHumanCheck(form.getByRole('button', { name: login.submit }));
   }
 
-  const signOutButton = (page: Page) =>
-    page.getByRole('button', { name: WEB_COPY.session.signOut });
-
   test('anonymous visit shows Sign in; the dialog validates, closes with Esc and Cancel, and reopens clean', async ({
     page,
   }) => {
@@ -80,7 +77,7 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await page.goto(e2eEnv.webUrl);
     expect((await session).status()).toBe(200);
     await expect(headerSignIn(page)).toBeVisible();
-    await expect(signOutButton(page)).toHaveCount(0);
+    await expect(webAccountMenuTrigger(page)).toHaveCount(0);
     // Next's route announcer is an empty role=alert; only alerts with text count.
     await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
 
@@ -132,8 +129,8 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await fillCredentials(page, e2eEnv.readerEmail, e2eEnv.readerPassword);
     expect(await (await loginResponse).text()).not.toMatch(/token/i);
     await expect(dialog(page)).toHaveCount(0);
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
-    await expect(signOutButton(page)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     await expect(headerSignIn(page)).toHaveCount(0);
 
     // Every browser call of the web origin goes to the BFF; none reaches cms-api.
@@ -157,7 +154,7 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await expect(page.getByRole('link', { name: 'Open CMS' })).toHaveCount(0);
 
     await page.reload();
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
 
     // One changed character in the sealed cookie reads signed out and the cookie is cleared.
     const sealed = await hostCookie(context, WEB_SESSION_COOKIE_NAME);
@@ -171,22 +168,22 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     expect(await hostCookie(context, WEB_SESSION_COOKIE_NAME)).toBeUndefined();
     await context.addCookies([sealed!]);
     await page.reload();
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
 
     // A failing sign-out keeps the session and says so.
     const failLogout = `**${BFF_PATHS.AUTH.LOGOUT}`;
     await page.route(failLogout, (route) => route.fulfill({ status: 500 }));
-    await signOutButton(page).click();
+    await webSignOut(page);
     await expect(page.getByText(WEB_COPY.session.signOutFailed)).toBeVisible();
-    await expect(signOutButton(page)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     await expect(headerSignIn(page)).toHaveCount(0);
     await page.unroute(failLogout);
 
-    await signOutButton(page).click();
+    await webSignOut(page);
     await expect(headerSignIn(page)).toBeVisible();
     await page.reload();
     await expect(headerSignIn(page)).toBeVisible();
-    await expect(signOutButton(page)).toHaveCount(0);
+    await expect(webAccountMenuTrigger(page)).toHaveCount(0);
   });
 
   const REMEMBERED_SECONDS = 2_592_000;
@@ -214,33 +211,33 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await openDialog(page);
 
     await fillCredentials(page, e2eEnv.readerEmail, e2eEnv.readerPassword);
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     expect(await hostCookie(context, WEB_SESSION_COOKIE_NAME)).toMatchObject({
       expires: SESSION_COOKIE_EXPIRES,
       httpOnly: true,
       secure: true,
     });
     await page.reload();
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     expect(await hostCookie(context, WEB_SESSION_COOKIE_NAME)).toMatchObject({
       expires: SESSION_COOKIE_EXPIRES,
     });
     expect(await storageState(page)).toEqual(EMPTY_STORAGE);
-    await signOutButton(page).click();
+    await webSignOut(page);
     await expect(headerSignIn(page)).toBeVisible();
 
     await openDialog(page);
     await fillCredentials(page, e2eEnv.readerEmail, e2eEnv.readerPassword, { remember: true });
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     await page.reload();
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     const cookie = await hostCookie(context, WEB_SESSION_COOKIE_NAME);
     expect(cookie).toMatchObject({ httpOnly: true, secure: true });
     const secondsLeft = (cookie?.expires ?? 0) - Date.now() / 1000;
     expect(secondsLeft).toBeGreaterThan(REMEMBERED_SECONDS - REMEMBERED_SLACK_SECONDS);
     expect(secondsLeft).toBeLessThanOrEqual(REMEMBERED_SECONDS);
     expect(await storageState(page)).toEqual(EMPTY_STORAGE);
-    await signOutButton(page).click();
+    await webSignOut(page);
     await expect(headerSignIn(page)).toBeVisible();
   });
 
@@ -260,11 +257,11 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await step.getByLabel(new RegExp(`^${login.twoFactor.emailLabel}`)).fill(code);
     await waitForHumanCheck(page);
     await step.getByRole('button', { name: login.twoFactor.submit }).click();
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     const cookie = await hostCookie(context, WEB_SESSION_COOKIE_NAME);
     const secondsLeft = (cookie?.expires ?? 0) - Date.now() / 1000;
     expect(secondsLeft).toBeGreaterThan(REMEMBERED_SECONDS - REMEMBERED_SLACK_SECONDS);
-    await signOutButton(page).click();
+    await webSignOut(page);
     await expect(headerSignIn(page)).toBeVisible();
   });
 
@@ -277,14 +274,14 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await fillCredentials(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
     expect(await (await loginResponse).text()).not.toMatch(/token/i);
     await expect(dialog(page)).toHaveCount(0);
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     expect(await storageState(page)).toEqual(EMPTY_STORAGE);
 
     await page.reload();
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
-    await signOutButton(page).click();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
+    await webSignOut(page);
     await expect(headerSignIn(page)).toBeVisible();
-    await expect(page.getByText(/^Signed in as /)).toHaveCount(0);
+    await expect(webAccountMenuTrigger(page)).toHaveCount(0);
   });
 
   test('a reader with email codes signs in on the web through the code step', async ({
@@ -342,8 +339,8 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await waitForHumanCheck(page);
     await step.getByRole('button', { name: login.twoFactor.submit }).click();
     await expect(dialog(page)).toHaveCount(0);
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
-    await signOutButton(page).click();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
+    await webSignOut(page);
     await expect(headerSignIn(page)).toBeVisible();
   });
 
@@ -352,10 +349,10 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await openDialog(page);
     const activeBefore = countActiveRefreshTokens(e2eEnv.readerEmail);
     await fillCredentials(page, e2eEnv.readerEmail, e2eEnv.readerPassword);
-    await expect(page.getByText(/^Signed in as /)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     expect(countActiveRefreshTokens(e2eEnv.readerEmail)).toBe(activeBefore + 1);
 
-    await signOutButton(page).click();
+    await webSignOut(page);
     await expect(headerSignIn(page)).toBeVisible();
     expect(countActiveRefreshTokens(e2eEnv.readerEmail)).toBe(activeBefore);
   });
@@ -409,7 +406,7 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await waitForHumanCheck(page);
     await clickAfterHumanCheck(dialog(page).getByRole('button', { name: login.submit }));
     await expect(dialog(page).getByText(login.errors.network)).toBeVisible();
-    await expect(page.getByText(/^Signed in as /)).toHaveCount(0);
+    await expect(webAccountMenuTrigger(page)).toHaveCount(0);
   });
 
   test('the code step: a dead temp token returns to the credentials with a notice, and a rate-limited resend names the wait', async ({
@@ -446,7 +443,7 @@ test.describe('web session', { tag: ['@web', '@cms-api', '@sign-in', '@smoke'] }
     await step.getByRole('button', { name: login.twoFactor.submit }).click();
     await expect(dialog(page).getByText(login.twoFactor.expired)).toBeVisible();
     await expect(dialog(page).getByRole('textbox', { name: login.emailLabel })).toBeVisible();
-    await expect(page.getByText(/^Signed in as /)).toHaveCount(0);
+    await expect(webAccountMenuTrigger(page)).toHaveCount(0);
   });
 
   const HUGE_RETRY_AFTER_SECONDS = 3_000_000;
