@@ -23,9 +23,14 @@ D3, D4, D11, D13, D16 and the document rows of the API contract. New requirement
 The schema side is CM-1..CM-10 in [content-modeling](../content-modeling/SPEC.md).
 
 - **CE-1 Labels.** A field's label in the cms-admin form (fields and component groups) is its `displayName` when the schema sets one, else made from its `name`: split before each capital letter, capitalise each word, join with one space (`skills` -> `Skills`, `techStack` -> `Tech Stack`, `isMain` -> `Is Main`). One function makes every label. Field keys in the form values stay the API `name`.
-- **CE-2 Inputs.** A `text` field is a single-line input; a `string` field is a multi-line text area (CM-1). `integer`, `biginteger`, `decimal`, `float` and `double` fields are number inputs, an `integer` with `unsigned` takes no value below 0, and a `biginteger` value goes to the API as a digit string, never through a JS number; a `time` field is a time picker (`HH:MM`); an `enumeration` field is a select of its `options` in their order, plus an empty choice when the field is not required; a stored value no longer in `options` is shown as it is, marked as not allowed, until another is picked ([content-schema.md](../../modules/content-schema.md) "Type-specific keys"; Q-SBF4, Q-SBF9 in [schema-builder](../schema-builder/SPEC.md)). A `json` field is the code text area of CE-4.
+- **CE-2 Inputs.** A `text` field is a single-line input; a `string` field is a multi-line text area (CM-1). `integer`, `biginteger`, `decimal`, `float` and `double` fields are number inputs, an `integer` with `unsigned` takes no value below 0, and a `biginteger` value goes to the API as a digit string, never through a JS number; a `time` field is a time picker (`HH:MM`); an `enumeration` field is a select of its `options` in their order, plus an empty choice when the field is not required; a stored value no longer in `options` is shown as it is, marked as not allowed, until another is picked ([content-schema.md](../../modules/content-schema.md) "Type-specific keys"; Q-SBF4, Q-SBF9 in [schema-builder](../schema-builder/SPEC.md)). A `json` field is the JSON code editor of CE-4.
 - **CE-3 Widths.** Each field level of the form is a 6-column grid: `width` `1/3` spans 2 columns, `1/2` spans 3, `full` spans 6, and fields wrap to the next row on their own. The form uses the resolved `width` from `GET /content-types` and applies no default of its own. Below the `sm` breakpoint every field takes the full row. A component group always takes the full row.
-- **CE-4 Code text area.** JSON text is edited in one shared input of form-commons: a monospace text area on a dark code surface (theme tokens, Q-SBF6) with a gutter showing one line number per text line, kept in step when the text scrolls; lines do not wrap (the area scrolls sideways), so each number stays beside its line. The document editor's `json` fields (CE-2) and the schema builder's import paste box (SB-3) use it.
+- **CE-4 JSON code editor.** JSON text is edited in one shared input of form-commons, built on CodeMirror 6, for JSON only. The document editor's `json` fields (CE-2), bulk create and the schema builder's import paste box (SB-3) use it.
+  - **Look.** A monospace editor on a dark code surface (theme tokens, Q-SBF6) with line numbers; lines do not wrap (the area scrolls sideways). It adds JSON syntax colours, bracket matching and closing, auto-indent and code folding. Text and syntax colours meet WCAG AA contrast on the surface.
+  - **Value.** The form value stays the raw text, and blank means "no value". The editor always shows the current value, also after a reset, a refetch or a version-conflict merge, and when the form does not accept an edit. Text is never reformatted on its own.
+  - **Errors.** Text that is not JSON marks the place where parsing fails, in the editor. The field's message and the point where it is checked (blur, submit) stay as they are.
+  - **Access.** The field label names the editor and a click on it focuses the editor; the description and error are announced with it; Tab and Shift+Tab leave the editor; a disabled or read-only field cannot be edited and looks so.
+  - **Delivery.** The editor code is loaded only when an editor is shown, never in the main bundle, and it runs under the cms-admin Content Security Policy without loosening it, in Chromium, Firefox and WebKit.
 
 ### Default values in the form (feature `schema-builder-fields` phase 2, user 2026-11-18, Q-TID4)
 
@@ -50,6 +55,8 @@ Q10 (offset pagination) is global: [DECISIONS.md](../../global/DECISIONS.md).
 
 ## Out of scope
 
+In the JSON code editor (CE-4): other languages, a field type or schema key that picks a language, a Format button, completion or validation from a JSON schema (Q-JCM1).
+
 Reviewer write sandbox ([out of scope](../../../SPEC.md)).
 
 An "expand all" or "collapse all" control, collapse state kept across reloads or per user, collapsing a non-repeatable component, and an item title made from a field of a nested component or from more than two fields (CE-6, CE-7, CM-14).
@@ -57,3 +64,7 @@ An "expand all" or "collapse all" control, collapse state kept across reloads or
 ## Open questions
 
 None.
+
+## Answered questions
+
+- **Q-JCM1 Editor languages.** CodeMirror replaces the code text area, for JSON only (user 2026-12-04).

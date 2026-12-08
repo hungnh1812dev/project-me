@@ -180,6 +180,7 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
         'header',
         'module-auth',
         'module-consent',
+        'module-footer',
         'module-not-found',
         'module-status',
         SLUG,
@@ -393,6 +394,32 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
     expect(mineAfter?.components.experiences).toEqual([]);
     expect(mineAfter?.components.skills).toEqual([]);
     expect(await loadOne(other)).toEqual(otherBefore);
+  });
+
+  it('reads a published module-footer with its links in stored order', async () => {
+    const documentId = randomUUID();
+    const links = ['First', 'Second', 'Third'].map((label) => ({
+      values: { label, url: `https://example.com/${label.toLowerCase()}` },
+    }));
+    await inContentUnit(db, (unit) =>
+      repository.insertTree(unit, 'module-footer', {
+        documentId,
+        publishedAt: new Date('2026-01-01T00:00:00Z'),
+        values: { description: 'About', linksTitle: 'Links', copyright: '(c) {year}' },
+        components: { links },
+      }),
+    );
+
+    const [footer] = await loadTrees('module-footer', {
+      status: 'published',
+      documentIds: [documentId],
+    });
+    expect(footer?.values).toMatchObject({ description: 'About', linksTitle: 'Links' });
+    expect(footer?.components.links?.map((link) => link.values.label)).toEqual([
+      'First',
+      'Second',
+      'Third',
+    ]);
   });
 
   it('targets the draft row only, leaving the published row of the document', async () => {

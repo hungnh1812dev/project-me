@@ -13,6 +13,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - cms-admin: optional `CSP_MEDIA_IMG_SRC` accepts the S3 media origin in the CSP ([media flow](docs/flows/media/SPEC.md) MU-15).
 - web: optional `WEB_GTM_ID` loads Google Tag Manager only after the visitor accepts the consent banner (PS-14, PS-15).
 - cms-api: single type `module-consent` holds the consent banner text, added by migration.
+- web: site light and dark theme with a theme button, restyled header, footer, floating quick links and back to top (WEB-14, PS-16 to PS-18).
+- cms-api: single type `module-footer` holds the site footer text and links, added by migration.
 
 ### Changes
 

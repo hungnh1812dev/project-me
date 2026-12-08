@@ -10,6 +10,9 @@ import { isCvPagePath } from '@/configs/Api.endpoints';
 import type { ModuleConsentText } from './ModuleConsent.graphql';
 import { useConsentChoice } from './useConsentChoice';
 
+/** Marks the banner region so other fixed UI (the floating buttons) can stay above it. */
+export const CONSENT_BANNER_ATTRIBUTE = 'data-consent-banner';
+
 interface ConsentGateProps {
   tagManagerId: string;
   nonce: string | null;
@@ -17,29 +20,21 @@ interface ConsentGateProps {
 }
 
 /**
- * The analytics consent banner, the settings button and the tag manager. Google loads only
+ * The analytics consent banner and the tag manager. Google loads only
  * after Accept; before a choice and after Reject nothing of Google renders (PS-15).
  */
 export function ConsentGate({ tagManagerId, nonce, text }: ConsentGateProps) {
-  const { choice, isBannerOpen, accept, reject, reopen } = useConsentChoice();
+  const { choice, isBannerOpen, accept, reject } = useConsentChoice();
   const messageId = useId();
-  // A client-side move into /cv keeps the root layout; /cv shows no consent UI (PS rule).
-  const isCvPage = isCvPagePath(usePathname());
 
   return (
     <>
       {choice === 'granted' ? (
         <GoogleTagManager gtmId={tagManagerId} {...(nonce === null ? {} : { nonce })} />
       ) : null}
-      {choice === null || isCvPage ? null : (
-        <div className="mx-auto max-w-3xl px-4 pb-6 sm:px-6 print:hidden">
-          <Button variant="link" size="sm" onClick={reopen}>
-            {text.settings}
-          </Button>
-        </div>
-      )}
       {isBannerOpen ? (
         <section
+          {...{ [CONSENT_BANNER_ATTRIBUTE]: '' }}
           aria-labelledby={messageId}
           className="border-border bg-card shadow-overlay sm:rounded-surface fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 border-t p-4 sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 sm:border print:hidden"
         >
@@ -57,5 +52,22 @@ export function ConsentGate({ tagManagerId, nonce, text }: ConsentGateProps) {
         </section>
       ) : null}
     </>
+  );
+}
+
+/** Reopens the banner from the footer; absent before a choice and on a /cv path (a client move into /cv keeps the root layout). */
+export function ConsentSettingsButton({ label }: { label: string }) {
+  const { choice, reopen } = useConsentChoice();
+  const isCvPage = isCvPagePath(usePathname());
+  if (choice === null || isCvPage) return null;
+  return (
+    <Button
+      variant="link"
+      size="sm"
+      className="text-muted-foreground min-h-11 print:hidden"
+      onClick={reopen}
+    >
+      {label}
+    </Button>
   );
 }

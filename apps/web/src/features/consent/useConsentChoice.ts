@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 export type ConsentChoice = 'granted' | 'denied';
 
@@ -66,45 +66,73 @@ function deleteAnalyticsCookies(): void {
   }
 }
 
-/**
- * The visitor's analytics choice. `choice` is `null` until a valid one is read after mount.
- * `isBannerOpen` is true only after mount, with no choice or after `reopen`.
- */
-export function useConsentChoice() {
-  const [choice, setChoice] = useState<ConsentChoice | null>(null);
-  const [isReady, setIsReady] = useState(false);
-  const [isReopened, setIsReopened] = useState(false);
+interface ConsentState {
+  choice: ConsentChoice | null;
+  isReady: boolean;
+  isReopened: boolean;
+}
 
-  useEffect(() => {
-    // The server renders no choice; the browser's storage is read once after mount.
+const SERVER_STATE: ConsentState = { choice: null, isReady: false, isReopened: false };
+
+// One choice and one reopen flag per page: the banner and the footer button read the same store.
+let state: ConsentState = SERVER_STATE;
+const listeners = new Set<() => void>();
+
+function setState(next: ConsentState): void {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) {
+    // The server renders no choice; the browser's storage is read once after the first mount.
     const stored = readStoredChoice();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setChoice(stored);
-    setIsReady(true);
+    state = { choice: stored, isReady: true, isReopened: false };
     // The container of the page before a withdrawal can write its cookies again while that page unloads.
     if (stored === 'denied') deleteAnalyticsCookies();
-  }, []);
+  }
+  listeners.add(listener);
+  listener();
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) state = SERVER_STATE;
+  };
+}
 
-  const accept = useCallback(() => {
-    storeChoice('granted');
-    setChoice('granted');
-    setIsReopened(false);
-  }, []);
+const getSnapshot = () => state;
+const getServerSnapshot = () => SERVER_STATE;
 
-  const reject = useCallback(() => {
-    const wasGranted = choice === 'granted';
-    storeChoice('denied');
-    setChoice('denied');
-    setIsReopened(false);
-    if (wasGranted) {
-      // A loaded container cannot be unloaded: clear its cookies and start the page clean.
-      deleteAnalyticsCookies();
-      window.location.reload();
-    }
-  }, [choice]);
+function accept(): void {
+  storeChoice('granted');
+  setState({ choice: 'granted', isReady: true, isReopened: false });
+}
 
-  const reopen = useCallback(() => setIsReopened(true), []);
+function reject(): void {
+  const wasGranted = state.choice === 'granted';
+  storeChoice('denied');
+  setState({ choice: 'denied', isReady: true, isReopened: false });
+  if (wasGranted) {
+    // A loaded container cannot be unloaded: clear its cookies and start the page clean.
+    deleteAnalyticsCookies();
+    window.location.reload();
+  }
+}
 
+function reopen(): void {
+  setState({ ...state, isReopened: true });
+}
+
+/**
+ * The visitor's analytics choice, shared by every caller on the page. `choice` is `null` until
+ * a valid one is read after mount. `isBannerOpen` is true only after mount, with no choice or
+ * after `reopen`.
+ */
+export function useConsentChoice() {
+  const { choice, isReady, isReopened } = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
   return {
     choice,
     isBannerOpen: isReady && (choice === null || isReopened),

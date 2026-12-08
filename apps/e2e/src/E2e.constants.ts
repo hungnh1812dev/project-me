@@ -83,6 +83,7 @@ export const CONTENT_TYPE_NAMES = {
   header: 'Header',
   'module-auth': 'Module Auth',
   'module-consent': 'Consent Banner',
+  'module-footer': 'Site Footer',
   'module-not-found': 'Not Found Page',
   'module-status': 'Module Status',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,
@@ -131,3 +132,6 @@ export const BFF_ERROR_CODES = {
   NOT_FOUND: 'BFF_NOT_FOUND',
   SESSION_REQUIRED: 'BFF_SESSION_REQUIRED',
 } as const;
+
+/** localStorage key of the web consent choice (`CONSENT_STORAGE_KEY` of apps/web). */
+export const CONSENT_STORAGE_KEY = 'abyss_consent';

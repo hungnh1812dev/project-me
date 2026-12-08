@@ -21,3 +21,10 @@ export const MOBILE_NAV_TEXT = {
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
 } as const;
+
+/** Names of the floating and header controls: always used, never loaded from the CMS (WEB-3). */
+export const SITE_CONTROL_TEXT = {
+  darkTheme: 'Dark theme',
+  quickLinks: 'Quick links',
+  backToTop: 'Back to top',
+} as const;

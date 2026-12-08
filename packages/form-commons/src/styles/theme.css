@@ -52,6 +52,7 @@
   --color-nav-active-foreground: var(--nav-active-foreground);
   --color-nav-indicator: var(--nav-indicator);
   --color-focus-edge: var(--focus-edge);
+  --color-header: var(--header);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -66,11 +67,14 @@
   --shadow-overlay: var(--shadow-overlay);
   --shadow-primary: var(--shadow-primary);
   --shadow-primary-hover: var(--shadow-primary-hover);
+  --shadow-raised: var(--shadow-raised);
 
   --duration-fast: var(--duration-fast);
   --duration-base: var(--duration-base);
 
   --font-sans: var(--font-family-sans);
+  --font-display: var(--font-family-display);
+  --font-mono: var(--font-family-mono);
 
   --animate-overlay-in: overlay-in var(--duration-base) ease-out;
   --animate-overlay-out: overlay-out var(--duration-base) ease-in;

@@ -153,4 +153,16 @@ describe('useConsentChoice', () => {
     expect(readStored().choice).toBe('denied');
     expect(reload).toHaveBeenCalledOnce();
   });
+
+  it('shares one choice and one reopen flag between two callers', () => {
+    window.localStorage.clear();
+    const first = renderHook(() => useConsentChoice());
+    const second = renderHook(() => useConsentChoice());
+    expect(second.result.current.choice).toBeNull();
+    act(() => first.result.current.accept());
+    expect(second.result.current.choice).toBe('granted');
+    expect(second.result.current.isBannerOpen).toBe(false);
+    act(() => second.result.current.reopen());
+    expect(first.result.current.isBannerOpen).toBe(true);
+  });
 });
