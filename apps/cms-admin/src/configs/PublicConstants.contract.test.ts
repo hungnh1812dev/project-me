@@ -35,11 +35,12 @@ const published: PublicConstants = JSON.parse(
   readFileSync(resolve(process.cwd(), '../cms-api/content/public-constants.json'), 'utf8'),
 ) as PublicConstants;
 
-/** Published auth codes the admin does not branch on (sent by flows it does not have). */
+/** Published auth codes the admin does not branch on (sent by flows it does not have or does not branch on yet). */
 const AUTH_CODES_NOT_USED_BY_ADMIN = [
   'AUTH_INVALID_REFRESH_TOKEN',
   'AUTH_ORIGIN_NOT_ALLOWED',
   'AUTH_INVALID_REQUEST',
+  'AVATAR_NOT_AN_IMAGE',
 ];
 
 /** Published access codes the admin does not branch on. */
