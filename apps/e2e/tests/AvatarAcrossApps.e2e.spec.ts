@@ -131,8 +131,8 @@ test.describe(
         await page.goto(APP_ROUTES.PROFILE);
         await page.getByRole('button', { name: profile.avatar.remove }).click();
         await expect(page.getByRole('button', { name: profile.avatar.remove })).toHaveCount(0);
-        expect(await adminAvatar(request, token)).toBeNull();
-        expect((await webSession(web)).user.avatar).toBeNull();
+        await expect.poll(() => adminAvatar(request, token)).toBeNull();
+        await expect.poll(async () => (await webSession(web)).user.avatar).toBeNull();
         await web.reload();
         await expect(webAccountMenuTrigger(web)).toBeVisible();
         await expect(webImage(web)).toHaveCount(0);
