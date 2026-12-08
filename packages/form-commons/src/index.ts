@@ -1,3 +1,4 @@
+export { Avatar, initialsOf, type AvatarProps } from './components/ui/Avatar';
 export { Button, buttonVariants, type ButtonProps } from './components/ui/Button';
 export {
   ToastProvider,

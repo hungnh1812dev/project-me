@@ -1,6 +1,7 @@
 // Changes here are additive; a rename keeps the old name as a deprecated alias.
 export const PUBLIC_API_SNAPSHOT = {
   values: [
+    'Avatar',
     'BulkActionBar',
     'Button',
     'CONTROL_FOCUS_CLASSES',
@@ -71,6 +72,7 @@ export const PUBLIC_API_SNAPSHOT = {
     'cardVariants',
     'configureTurnstile',
     'formatFileSize',
+    'initialsOf',
     'isValidJsonText',
     'normalizeRichtextHtml',
     'resetTurnstile',
@@ -79,6 +81,7 @@ export const PUBLIC_API_SNAPSHOT = {
     'useTurnstile',
   ],
   types: [
+    'AvatarProps',
     'BulkAction',
     'BulkActionBarLabels',
     'BulkActionBarProps',

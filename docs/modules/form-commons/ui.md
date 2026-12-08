@@ -40,13 +40,14 @@ A new primitive: one file here, export it from the package `index.ts`, update th
 <!-- prettier-ignore-start -->
 
 ```
-ui/ (19 files)
+ui/ (20 files)
 ```
 
-Tests: 12 files (not listed).
+Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
+| `Avatar.tsx` | `Avatar`: round Radix avatar (decorative image, initials fallback, theme tokens, size by class); `initialsOf` initials rule |
 | `Button.tsx` | `Button`, `buttonVariants`: button with variants and sizes |
 | `Card.tsx` | `Card`, `cardVariants`: premium surface card (padding variants, interactive hover and focus, `asChild`) |
 | `Checkbox.tsx` | `Checkbox`: Radix checkbox |

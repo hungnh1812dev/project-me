@@ -6,7 +6,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { LeaveGuardProvider, useLeaveGuard } from './LeaveGuard';
-import { initialsOf, UserMenu } from './UserMenu';
+import { UserMenu } from './UserMenu';
 
 const { REFRESH, LOGOUT, ME } = API_ENDPOINTS.AUTH;
 const session = EN_TEXT.session;
@@ -24,21 +24,6 @@ async function open(user: CurrentUser = TEST_USER) {
   });
   return { ...harness, trigger };
 }
-
-describe('initialsOf', () => {
-  it.each([
-    ['Mai Tran', 'MT'],
-    ['mai', 'M'],
-    ['  mai   van   tran ', 'MT'],
-    ['', 'O'],
-    ['   ', 'O'],
-    ['😀 Mai', '😀M'],
-    ['😀', '😀'],
-    ['Mai Tran Nguyen Van Anh Thu Minh Quang Long Hai Duong', 'MD'],
-  ])('reads %j as %j', (name, expected) => {
-    expect(initialsOf(name, 'owner@domain.localhost')).toBe(expected);
-  });
-});
 
 describe('UserMenu', () => {
   it('shows the owner the account header and four actions', async () => {
