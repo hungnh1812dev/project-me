@@ -1,6 +1,6 @@
 # ADR 0030: The web takes a light and a dark site theme from shared tokens, one theme owner, one scroll owner and a footer from `module-footer`
 
-- Status: accepted (2026-12-07, user)
+- Status: implemented (2026-12-08, feature web-design-system, c6f76a50..27c0f587)
 - Date: 2026-12-07
 - Asked by: web WEB-14 ("The token map, the theme names and the font load are decided in `DESIGN web-design-system`"), web RULES "Site theme (WEB-14)" 2 and 5, public-site PS-18 "Back to top" (library, CSP fit, reduced motion, pages that load it); feature 69 `web-design-system`
 - Spec: WEB-14 in [docs/apps/web/SPEC.md](../apps/web/SPEC.md); PS-1 `ModuleFooter`, PS-3 `module-footer`, PS-16, PS-17, PS-18 in [docs/flows/public-site/SPEC.md](../flows/public-site/SPEC.md); canonical-values "Site theme"; D17, D23
