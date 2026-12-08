@@ -4,8 +4,8 @@
 #   main = checks + build + an image built and guarded but not pushed. A repo-wide job runs pins and format always,
 #   and the dependency audit only on a tag.
 #   e2e does not run in CI (local only: `pnpm smoke`, `pnpm e2e:spec`).
-#   A repo tag v<x.y.z> (.github/scripts/release-apps.sh): checks + build + image for the apps whose version changed
-#   since the previous release, pushed as <image_prefix>/<app>:<app version>, then the deploy repo main is bumped.
+#   An app tag <app>@<x.y.z> (.github/scripts/release-apps.sh): one tag, one app, no change detection (at most three tags
+#   per push): checks + build + image for that app, pushed as <image_prefix>/<app>:<app version>, then the deploy repo main is bumped.
 #   publish-<app> (_publish.yml): runs when the event builds images, the app has an image to build and the app
 #   flow succeeded (on a tag also the repo job); it pushes nothing until should_push_image is true. CI never starts the local smoke stack.
 # The app flows never depend on each other, so one app failing never skips another.
@@ -14,8 +14,11 @@ name: CI
 on:
   push:
     branches: [develop, staging, main]
-    # Only the repo tag releases; app tags (<app>@x.y.z) never match
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    # Only an app tag releases, one tag per deployed app; no v* tag and no e2e@* tag
+    tags:
+      - 'cms-api@[0-9]+.[0-9]+.[0-9]+'
+      - 'cms-admin@[0-9]+.[0-9]+.[0-9]+'
+      - 'web@[0-9]+.[0-9]+.[0-9]+'
   # pull_request:
   #   branches: [develop, staging, main]
 
@@ -79,7 +82,6 @@ jobs:
         env:
           TAG_NAME: ${{ github.ref_name }}
           HEAD_SHA: ${{ github.sha }}
-          TURBO_VERSION: ${{ env.TURBO_VERSION }}
         run: bash .github/scripts/release-apps.sh
 
       - name: Resolve pipeline target
