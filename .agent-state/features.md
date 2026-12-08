@@ -67,7 +67,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 67 | media-s3-provider | done | features/media-s3-provider/ | apps/cms-api (media, documents caller, config, prisma, test), apps/web (configs, utils, libs, proxy, site-header), apps/cms-admin (nginx CSP), docs/modules, docs/deployments, docs/apps patch notes, CHANGELOG.md, apps/e2e (qc) | Base: a39da8e8e0e7cc441265832a6f463e3430ddb5e7 | features/media-s3-provider/SUMMARY.md |
 | 68 | google-tag-manager | done | features/google-tag-manager/ | apps/cms-api (content schema, migration, module-consent), apps/web (proxy, CSP, layout, features/consent), pnpm-lock.yaml, docker-compose.smoke.yml, scripts/smoke, docs/deployments, docs/apps patch notes, CHANGELOG.md, apps/e2e (qc) | Base: 4bd0c9a697b80623b4358ba75d6aa5c218504be2 | features/google-tag-manager/SUMMARY.md |
 | 69 | web-design-system | done | features/web-design-system/ | apps/web (styles, components/layouts, features/site-header, footer, floating buttons), apps/cms-api (single type module-footer, migration), packages/form-commons, docs (web, public-site, canonical-values, ADR 0030) | Base: c6f76a5082bfe84ba2e31921afac206062fc682c | features/web-design-system/SUMMARY.md |
-| 70 | input-avatar-menu | in-progress | features/input-avatar-menu/ | packages/form-commons, apps/cms-api, apps/cms-admin, apps/web, apps/e2e (qc) | Base: e1428cc662274c51eca3862baaa93de337358a03 | - |
+| 70 | input-avatar-menu | done | features/input-avatar-menu/ | packages/form-commons, apps/cms-api, apps/cms-admin, apps/web, apps/e2e (qc) | Base: e1428cc662274c51eca3862baaa93de337358a03 | features/input-avatar-menu/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
@@ -81,6 +81,9 @@ Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (
 - cv-b: CCVBC-16 accepted on e2e PDF coverage; grayscale and visual print review not done (user decision).
 - schema-save-followups (qc tier 2, low): a reload of a second tab makes two `POST /auth/refresh` calls (both 200), cross-tab refresh (D9) -> unscheduled.
 - input-avatar-menu: the avatar picker has no upload button (spec AP-3 says upload works as in the media field; needs UploadDialog and kind helpers in the media facade) -> unscheduled (user decision 2026-12-08, deferred from IAM-11).
+- input-avatar-menu: cms-api answers invalid JSON with 400 BAD_REQUEST and repeats part of the request body in the message -> separate task, unscheduled (user decision 2026-12-08).
+- input-avatar-menu: confirm the editor web sign-in refusal (BFF_PRIVILEGED_ACCOUNT) is intended; SignIn.server.ts isRefusedOnWeb -> separate task, unscheduled (user decision 2026-12-08).
+- input-avatar-menu: CIAM-F-7 unset-origin case (avatar null without WEB_MEDIA_ORIGIN) checked in code and unit test only, not live -> accepted by user 2026-12-08.
 - cv-b: uncommitted docs from before the feature (docs/apps/web/RULES.md, docs/flows/public-site/FLOW.md, docs/flows/sign-in/FLOW.md, docs/adr/0018-web-bff.md, SPEC.md, .agent-state/features.md) stay as they are (user choice).
 - link-only-types (qc, LOT-A tier 2): CLOTA-21 showed a node TypeError trace in stack_check_masked_profile (scripts/lib/stack-seed.sh ~311, no null guard on data.data.profile); not seen on the full stack; the row stays pass. Owner decision needed.
 - link-only-types (qc, LOT-A tier 2): CLOTA-22 failure text wording differs from the row. Owner decision needed.
