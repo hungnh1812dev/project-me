@@ -8,3 +8,4 @@ FX7 Add module-consent and module-footer to expected schemas in SchemaJson.rules
 FX8 Fix failing `pnpm typecheck` in apps/e2e · 7283b2ae
 FX9 Fix cms-admin PublicConstants contract test for the new AVATAR_NOT_AN_IMAGE auth code · 6cf59ad5
 FX10 Fix the failing GET /auth/me integration test (avatar field) · b5c92346
+FX11 release.sh tag fails with an empty app tag list · 6eec6dc2
