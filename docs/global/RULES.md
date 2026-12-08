@@ -117,3 +117,4 @@ Every app keeps these rules: cms-api (API-3), cms-admin (ADM-12), web (public-si
 1. Every release has a [CHANGELOG.md](../../CHANGELOG.md) entry with the repo version, the version of each app and package, and its features, changes, fixes and DevOps patches ([FLOW.md](FLOW.md) "Versions and change log").
 2. An app's version changes only in a release that changes that app; `base-config` and `form-commons` change only when they are released themselves.
 3. A change that needs the deploy repo to change updates `docs/deployments/` to the new target state and ships a `patch-<name>-<repo version>.md` in the doc folder of its app, flow or module. Never describe a DevOps change only in a patch, or only in `docs/deployments/`.
+4. An app reaches production only through its app tag `<app>@<x.y.z>` on `main` (D29): never moved, deleted and re-pushed, or reused for another commit; a fix ships as a new version and a new tag.

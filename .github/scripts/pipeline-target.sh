@@ -3,7 +3,7 @@
 #   develop: checks only. staging: checks + build. main: checks + build + an image built but not pushed.
 # Usage: EVENT_NAME=push REF_TYPE=branch REF_NAME=<branch> CMS_API_IMAGE=<bool> CMS_ADMIN_IMAGE=<bool> \
 #        WEB_IMAGE=<bool> TURBO_VERSION=<x.y.z> IMAGE_PREFIX=<registry/path> pipeline-target.sh
-# A tag push (REF_TYPE=tag) builds and pushes the release set to production and bumps the deploy repo main.
+# A tag push (REF_TYPE=tag) is an app tag releasing one app: it builds and pushes that app to production and bumps the deploy repo main.
 # Writes branch, should_build, should_build_image, should_push_image, environment, deploy_ref,
 # <app>_matrix (cms_api_*, cms_admin_*, web_*), turbo_version and image_prefix to $GITHUB_OUTPUT,
 # or to stdout when it is unset. An app without a new image gets an empty matrix.

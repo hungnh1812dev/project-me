@@ -198,9 +198,10 @@ jobs:
     if: inputs.should_push
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
-    # One tag bump at a time per environment, across apps; never cancel a half-done bump
+    # One group per app, so parallel app-tag runs never cancel a pending deploy of another app; never cancel a half-done bump.
+    # Two apps landing together are handled by the push step's rebase and retry.
     concurrency:
-      group: deploy-${{ inputs.environment }}
+      group: deploy-${{ inputs.environment }}-${{ inputs.app }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
