@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.10.0 (2026-12-08)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.10.0  |
+| cms-api       | 0.9.1   |
+| cms-admin     | 0.7.1   |
+| web           | 0.8.0   |
+| e2e           | 0.2.2   |
+
 ### New features
 
 - cms-api: S3 and R2 media storage, provider `s3` serving files by public URL ([media flow](docs/flows/media/SPEC.md) MU-12 to MU-14).
@@ -15,6 +25,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - cms-api: single type `module-consent` holds the consent banner text, added by migration.
 - web: site light and dark theme with a theme button, restyled header, footer, floating quick links and back to top (WEB-14, PS-16 to PS-18).
 - cms-api: single type `module-footer` holds the site footer text and links, added by migration.
+- cms-api: `GET /auth/me` returns the account avatar; `PATCH /auth/me` sets or removes it.
+- cms-admin: change and remove the account avatar on the profile page; the avatar shows in the user menu, with an initials fallback.
+- web: the account avatar menu in the site header, shown only from an allowed image origin.
+- cms-admin, web: a JSON code editor (`JsonInput`) on bulk create and schema import.
 
 ### Changes
 
@@ -28,10 +42,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - root: cross-spawn refreshed to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
 - cms-admin: react-router 8.5.3 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj).
 - web: dompurify 3.5.1 (GHSA-hrxw-jjj6-2g2j).
+- cms-admin: the avatar buttons are decided from the permissions of the account.
+- cms-admin, form-commons: the code editor is focused from its label and on dialog open.
 
 ### DevOps patches
 
-- cms-api: [patch-cms-api-unreleased.md](docs/apps/cms-api/patch-cms-api-unreleased.md); web: [patch-web-unreleased.md](docs/apps/web/patch-web-unreleased.md); cms-admin: [patch-cms-admin-unreleased.md](docs/apps/cms-admin/patch-cms-admin-unreleased.md); bucket setup: [media-storage.md](docs/deployments/media-storage.md).
+- cms-api: [patch-cms-api-0.10.0.md](docs/apps/cms-api/patch-cms-api-0.10.0.md); web: [patch-web-0.10.0.md](docs/apps/web/patch-web-0.10.0.md); cms-admin: [patch-cms-admin-0.10.0.md](docs/apps/cms-admin/patch-cms-admin-0.10.0.md); bucket setup: [media-storage.md](docs/deployments/media-storage.md).
 
 ## 0.9.0 (2026-12-05)
 
