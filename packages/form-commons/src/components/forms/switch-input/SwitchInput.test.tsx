@@ -34,4 +34,18 @@ describe('SwitchInput', () => {
     );
     expect(screen.getByRole('switch', { name: 'Main CV' })).toBeDisabled();
   });
+
+  it('merges className onto the switch and fieldClassName onto the field', () => {
+    render(
+      <TestForm<{ on: boolean }> options={{ defaultValues: { on: false } }}>
+        <SwitchInput name="on" label="Main CV" className="w-12" fieldClassName="gap-6" />
+      </TestForm>,
+    );
+    const toggle = screen.getByRole('switch', { name: 'Main CV' });
+    expect(toggle).toHaveClass('w-12', 'h-5', 'rounded-full');
+    expect(toggle).not.toHaveClass('w-9');
+    const field = document.querySelector('[data-slot="switch-field"]');
+    expect(field).toHaveClass('gap-6', 'flex');
+    expect(field).not.toHaveClass('gap-3');
+  });
 });

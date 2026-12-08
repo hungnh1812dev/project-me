@@ -19,6 +19,9 @@ export interface CheckboxInputProps<TFieldValues extends FieldValues = FieldValu
   rules?: RegisterOptions<TFieldValues, FieldPath<TFieldValues>>;
   disabled?: boolean | undefined;
   id?: string | undefined;
+  /** Merged onto the outer field (box, label, description, error). */
+  fieldClassName?: string | undefined;
+  /** Merged onto the checkbox. */
   className?: string | undefined;
 }
 
@@ -33,6 +36,7 @@ function CheckboxInput<TFieldValues extends FieldValues = FieldValues>({
   rules,
   disabled,
   id,
+  fieldClassName,
   className,
 }: CheckboxInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
@@ -56,7 +60,7 @@ function CheckboxInput<TFieldValues extends FieldValues = FieldValues>({
     <div
       data-slot="checkbox-field"
       data-invalid={hasError || undefined}
-      className={cn('flex items-start gap-2', className)}
+      className={cn('flex items-start gap-2', fieldClassName)}
     >
       <Checkbox
         id={controlId}
@@ -68,7 +72,7 @@ function CheckboxInput<TFieldValues extends FieldValues = FieldValues>({
         disabled={disabled ?? field.disabled}
         aria-invalid={hasError || undefined}
         aria-describedby={describedBy}
-        className="mt-0.5"
+        className={cn('mt-0.5', className)}
       />
       <div className="grid gap-1">
         <Label htmlFor={controlId} className="leading-5">

@@ -18,7 +18,7 @@ Form-bound inputs and list helpers shared by the apps: every input wires itself 
 
 ## Techniques
 
-`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (CSP nonce for its styles, palette colours, HTML normalizing); toolbar built from data (`buildRichtextToolbar`). One folder per component with an `index.ts`.
+`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (CSP nonce for its styles, palette colours, HTML normalizing); toolbar built from data (`buildRichtextToolbar`). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); checkbox, switch and media input follow it, the other inputs in IAM-2.
 
 ## Technologies
 

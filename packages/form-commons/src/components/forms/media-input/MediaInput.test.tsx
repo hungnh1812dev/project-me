@@ -241,4 +241,29 @@ describe('formatFileSize', () => {
     expect(formatFileSize(0)).toBe('0 B');
     expect(formatFileSize(10 * 1024 * 1024)).toBe('10 MB');
   });
+
+  it('merges className onto the media frame and fieldClassName onto the field', () => {
+    render(
+      <MediaInput
+        label="Photo"
+        labels={labels}
+        value={file}
+        className="p-6"
+        fieldClassName="max-w-sm"
+      />,
+    );
+    const frame = document.querySelector('[data-slot="media-frame"]');
+    expect(frame).toHaveClass('p-6', 'rounded-md');
+    expect(frame).not.toHaveClass('p-3', 'max-w-sm');
+    const field = document.querySelector('[data-slot="field"]');
+    expect(field).toHaveClass('max-w-sm');
+    expect(field).not.toHaveClass('p-6');
+  });
+
+  it('merges className onto the empty drop area', () => {
+    render(<MediaInput label="Photo" labels={labels} value={null} className="p-8" />);
+    const empty = document.querySelector('[data-slot="media-empty"]');
+    expect(empty).toHaveClass('p-8');
+    expect(empty).not.toHaveClass('p-4');
+  });
 });
