@@ -162,8 +162,8 @@ export async function readWebSession(request: Request): Promise<WebSessionRead> 
 
 /** The only account fields that leave the server (api-contract "Web BFF"). */
 export function publicUserOf(account: CurrentAccount) {
-  const { id, email, displayName, role } = account;
-  return { id, email, displayName, role };
+  const { id, email, displayName, role, avatar } = account;
+  return { id, email, displayName, role, avatar };
 }
 
 /** `GET /api/v1/session`: the signed-in visitor or `null`, carrying a rotated or cleared cookie. */

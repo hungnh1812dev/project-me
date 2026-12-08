@@ -28,6 +28,7 @@ const READER = {
   email: 'a@b.c',
   displayName: 'A',
   role: 'reader',
+  avatar: null,
   permissions: ['cv:read'],
 };
 
@@ -270,7 +271,23 @@ describe('answerSessionRead', () => {
       params: {},
     });
     expect(await signedIn.json()).toEqual({
-      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader' },
+      user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader', avatar: null },
     });
+  });
+
+  it('passes the avatar through, or null (malformed shapes are cut in CmsApi.client)', async () => {
+    const avatar = { url: '/m/a.webp', thumbnailUrl: '/m/a-t.webp' };
+    const answerFor = async (answered: unknown) => {
+      client.readCurrentAccount.mockResolvedValue({ ...READER, avatar: answered });
+      const response = await answerSessionRead({
+        request: requestFor(NOW + 600_000),
+        body: {},
+        visitorIp: undefined,
+        params: {},
+      });
+      return ((await response.json()) as { user: { avatar: unknown } }).user.avatar;
+    };
+    expect(await answerFor(avatar)).toEqual(avatar);
+    expect(await answerFor(null)).toBeNull();
   });
 });
