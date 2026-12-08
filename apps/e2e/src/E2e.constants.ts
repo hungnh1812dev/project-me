@@ -132,3 +132,6 @@ export const BFF_ERROR_CODES = {
   NOT_FOUND: 'BFF_NOT_FOUND',
   SESSION_REQUIRED: 'BFF_SESSION_REQUIRED',
 } as const;
+
+/** localStorage key of the web consent choice (`CONSENT_STORAGE_KEY` of apps/web). */
+export const CONSENT_STORAGE_KEY = 'abyss_consent';

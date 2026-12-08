@@ -22,6 +22,7 @@ import {
 } from '../src/CvPrint.fixture';
 import {
   BFF_ERROR_CODES,
+  CONSENT_STORAGE_KEY,
   CV_CACHE_CONTROL,
   CV_NO_INDEX_HEADER,
   CV_NOT_FOUND_HEADING,
@@ -460,6 +461,30 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     expect((await page.context().request.get(webUrl(bffPath(cvId)))).status()).toBe(
       HTTP.UNAUTHORIZED,
     );
+  });
+
+  test('after a stored consent choice the consent settings button shows on the home page and is absent on the owner CV page', async ({
+    page,
+  }) => {
+    const webHome = await page.context().request.get(webUrl('/'));
+    test.skip(
+      !(webHome.headers()['content-security-policy'] ?? '').includes('googletagmanager'),
+      'the stack has no WEB_GTM_ID, so the web shows no consent banner or settings button',
+    );
+    const settingsButton = page.locator('footer').getByRole('button', { name: /cookie|consent/i });
+    await page.addInitScript(
+      ([key, value]) => window.localStorage.setItem(key, value),
+      [
+        CONSENT_STORAGE_KEY,
+        JSON.stringify({ choice: 'denied', decidedAt: new Date().toISOString() }),
+      ],
+    );
+    await page.goto(webUrl('/'));
+    await expect(settingsButton).toBeVisible();
+    await signInOnWebAsOwner(page);
+    await page.goto(webUrl(cvBPath(cvId)));
+    await expect(cvHeading(page)).toBeVisible();
+    await expect(settingsButton).toHaveCount(0);
   });
 
   test.describe('the A4 PDF', () => {
