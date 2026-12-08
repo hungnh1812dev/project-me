@@ -43,11 +43,12 @@ export type LoginOutcome =
   | { kind: 'signed-in'; accessToken: string }
   | ({ kind: 'two-factor-required' } & TwoFactorChallenge);
 
-type CurrentUserAnswer = Omit<CurrentUser, 'avatar'> & Partial<Pick<CurrentUser, 'avatar'>>;
+type CurrentUserAnswer = Omit<CurrentUser, 'avatar' | 'permissions'> &
+  Partial<Pick<CurrentUser, 'avatar' | 'permissions'>>;
 
-/** An answer without `avatar` (an older server) reads as no avatar. */
+/** An answer without `avatar` or `permissions` (an older server) reads as none. */
 function withAvatar(answer: CurrentUserAnswer): CurrentUser {
-  return { ...answer, avatar: answer.avatar ?? null };
+  return { ...answer, avatar: answer.avatar ?? null, permissions: answer.permissions ?? [] };
 }
 
 /**

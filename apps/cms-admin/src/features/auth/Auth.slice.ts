@@ -20,6 +20,8 @@ export interface CurrentUser {
   twoFactorMethod: TwoFactorMethod | null;
   /** Null while the account has no image. */
   avatar: AccountAvatar | null;
+  /** Effective `subject:action` permissions of the account, as `GET /auth/me` lists them. */
+  permissions: string[];
 }
 
 /**

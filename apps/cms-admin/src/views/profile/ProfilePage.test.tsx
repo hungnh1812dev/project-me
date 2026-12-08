@@ -1,7 +1,6 @@
 import { API_ENDPOINTS } from '@configs/Api.endpoints';
 import { APP_ROUTES } from '@configs/App.routes';
 import { EN_TEXT } from '@configs/locales/en';
-import { MEDIA_SUBJECT } from '@features/media';
 import type { MediaFile } from '@features/media/Media.api';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import {
@@ -36,25 +35,6 @@ const PICKED_FILE: MediaFile = {
   sha256: 'abcdef0123456789',
 };
 
-const READ_MEDIA_ROLE = {
-  id: 'r1',
-  slug: 'editor',
-  name: 'Editor',
-  rank: 20,
-  isSystem: true,
-  accountCount: 1,
-  manageable: false,
-  permissions: [
-    {
-      subject: MEDIA_SUBJECT,
-      action: 'read',
-      readableFields: null,
-      writableFields: null,
-      conditions: null,
-    },
-  ],
-};
-
 /** jsdom never loads images; this stub settles the load the avatar waits for. */
 function stubImageLoading() {
   class FakeImage extends EventTarget {
@@ -79,15 +59,10 @@ function sentBody(calls: { data?: unknown }[]) {
 
 const avatarImage = () => screen.getByRole('main').querySelector('img');
 
-async function open(
-  user: typeof TEST_USER,
-  handlers: Record<string, FakeHandler> = {},
-  roles: unknown[] = [],
-) {
+async function open(user: typeof TEST_USER, handlers: Record<string, FakeHandler> = {}) {
   const { api, services } = createTestServices({
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
     [`GET ${ME}`]: () => ({ status: 200, data: user }),
-    [`GET ${API_ENDPOINTS.ROLES.LIST}`]: () => ({ status: 200, data: { data: roles } }),
     [`GET ${API_ENDPOINTS.MEDIA.LIST}`]: () => ({
       status: 200,
       data: { data: [PICKED_FILE], meta: { page: 1, pageSize: 10, total: 1 } },
@@ -123,22 +98,30 @@ describe('ProfilePage', () => {
   });
 
   it('shows the avatar and no buttons to an account without media read', async () => {
-    await open({ ...TEST_USER, role: 'editor', avatar: AVATAR }, {}, [
-      { ...READ_MEDIA_ROLE, permissions: [] },
-    ]);
+    await open({ ...TEST_USER, role: 'editor', avatar: AVATAR, permissions: [] });
     await waitFor(() => expect(avatarImage()).toHaveAttribute('src', AVATAR.url));
     expect(screen.queryByRole('button', { name: copy.avatar.change })).toBeNull();
     expect(screen.queryByRole('button', { name: copy.avatar.remove })).toBeNull();
   });
 
   it('shows the buttons to a role that reads media', async () => {
-    await open({ ...TEST_USER, role: 'editor' }, {}, [READ_MEDIA_ROLE]);
-    expect(await screen.findByRole('button', { name: copy.avatar.change })).toBeInTheDocument();
+    await open({ ...TEST_USER, role: 'editor', permissions: ['media:read'] });
+    expect(screen.getByRole('button', { name: copy.avatar.change })).toBeInTheDocument();
   });
 
   it('hides the buttons from a reviewer', async () => {
     await open({ ...TEST_USER, role: 'reviewer' });
     expect(screen.queryByRole('button', { name: copy.avatar.change })).toBeNull();
+  });
+
+  it('returns focus to Change avatar when the picker closes with Escape', async () => {
+    await open(TEST_USER);
+    const change = screen.getByRole('button', { name: copy.avatar.change });
+    await userEvent.click(change);
+    await screen.findByRole('dialog');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(change).toHaveFocus());
   });
 
   it('saves a picked image at once, shows it and toasts', async () => {

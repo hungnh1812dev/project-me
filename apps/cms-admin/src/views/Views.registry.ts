@@ -155,7 +155,7 @@ export const VIEWS: readonly View[] = [
     Component: DocumentEditPage,
     textScreens: ['content', 'media', 'access'],
   },
-  { path: APP_ROUTES.PROFILE, Component: ProfilePage, textScreens: ['security'] },
+  { path: APP_ROUTES.PROFILE, Component: ProfilePage, textScreens: ['security', 'media'] },
   { path: APP_ROUTES.CHANGE_PASSWORD, Component: ChangePasswordPage, textScreens: ['security'] },
   {
     path: APP_ROUTES.SECURITY_SETTINGS,

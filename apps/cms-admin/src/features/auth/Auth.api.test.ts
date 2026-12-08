@@ -87,7 +87,7 @@ describe('createAuthApi', () => {
 
     it('reads an answer without avatar as no avatar', async () => {
       const { authApi } = setupMe(account);
-      await expect(authApi.me()).resolves.toEqual({ ...account, avatar: null });
+      await expect(authApi.me()).resolves.toEqual({ ...account, avatar: null, permissions: [] });
     });
 
     it('reads the avatar of the answer', async () => {

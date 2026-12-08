@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Avatar, Button, Card, FormAlert, useToast } from '@abyss/form-commons';
 import { REVIEWER_ROLE_SLUG } from '@configs/Auth.constants';
 import { API_ERROR_CODES } from '@configs/Http.constants';
 import { useScreenText } from '@configs/locales';
-import { useCallerAccess } from '@features/access';
 import { useCurrentUser, useSession } from '@features/auth';
 import { MEDIA_SUBJECT, MediaPickerDialog } from '@features/media';
 import { isAxiosError } from 'axios';
@@ -16,15 +15,15 @@ export function ProfilePage() {
   const copy = useScreenText('security').security.profile;
   const user = useCurrentUser();
   const session = useSession();
-  const caller = useCallerAccess();
   const { showToast } = useToast();
+  const changeButtonRef = useRef<HTMLButtonElement>(null);
   const [isPicking, setIsPicking] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   if (user === null) return null;
 
   const canChangeAvatar =
-    user.role !== REVIEWER_ROLE_SLUG && caller.isReady && caller.can(MEDIA_SUBJECT, 'read');
+    user.role !== REVIEWER_ROLE_SLUG && user.permissions.includes(`${MEDIA_SUBJECT}:read`);
 
   const saveAvatar = async (mediaId: string | null) => {
     setIsSaving(true);
@@ -80,7 +79,12 @@ export function ProfilePage() {
                   {copy.avatar.remove}
                 </Button>
               ) : null}
-              <Button variant="secondary" disabled={isSaving} onClick={() => setIsPicking(true)}>
+              <Button
+                ref={changeButtonRef}
+                variant="secondary"
+                disabled={isSaving}
+                onClick={() => setIsPicking(true)}
+              >
                 {copy.avatar.change}
               </Button>
             </div>
@@ -100,7 +104,11 @@ export function ProfilePage() {
         <MediaPickerDialog
           open={isPicking}
           allowedKinds={AVATAR_PICKER_KINDS}
-          onClose={() => setIsPicking(false)}
+          onClose={() => {
+            setIsPicking(false);
+            // The dialog hands focus back to the page after it unmounts; take it after that.
+            setTimeout(() => changeButtonRef.current?.focus());
+          }}
           onSelect={(file) => {
             setIsPicking(false);
             void saveAvatar(file.id);
