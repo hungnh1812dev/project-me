@@ -61,7 +61,7 @@ Tests: 12 files (not listed).
 | `PasswordApi.context.tsx` | Context for the password API |
 | `ProtectedRoute.tsx` | Route guard |
 | `Session.context.tsx` | Session provider and hook |
-| `Session.ts` | Session lifecycle (restore, refresh, logout) |
+| `Session.ts` | Session lifecycle (restore, refresh, logout, set or remove the avatar) |
 | `SessionLoading.tsx` | Loading state while the session restores |
 | `Setup.api.ts` | First-owner setup calls; the owner body carries `turnstileToken` |
 | `Setup.errors.ts` | Maps setup failures (human check refusals become alerts); takes the `setup` screen text as its last parameter |

@@ -1,12 +1,52 @@
-import { Card } from '@abyss/form-commons';
+import { useState } from 'react';
+import { Avatar, Button, Card, FormAlert, useToast } from '@abyss/form-commons';
+import { REVIEWER_ROLE_SLUG } from '@configs/Auth.constants';
+import { API_ERROR_CODES } from '@configs/Http.constants';
 import { useScreenText } from '@configs/locales';
-import { useCurrentUser } from '@features/auth';
+import { useCallerAccess } from '@features/access';
+import { useCurrentUser, useSession } from '@features/auth';
+import { MEDIA_SUBJECT, MediaPickerDialog } from '@features/media';
+import { isAxiosError } from 'axios';
 
-/** `/settings/profile`: read-only details of the signed-in account. */
+const AVATAR_TOAST_KEY = 'profile-avatar';
+const AVATAR_PICKER_KINDS = ['image'] as const;
+
+/** `/settings/profile`: the signed-in account's details and its avatar. */
 export function ProfilePage() {
   const copy = useScreenText('security').security.profile;
   const user = useCurrentUser();
+  const session = useSession();
+  const caller = useCallerAccess();
+  const { showToast } = useToast();
+  const [isPicking, setIsPicking] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   if (user === null) return null;
+
+  const canChangeAvatar =
+    user.role !== REVIEWER_ROLE_SLUG && caller.isReady && caller.can(MEDIA_SUBJECT, 'read');
+
+  const saveAvatar = async (mediaId: string | null) => {
+    setIsSaving(true);
+    setFailure(null);
+    try {
+      await session.setAvatar(mediaId);
+      showToast({
+        tone: 'success',
+        title: mediaId === null ? copy.avatar.removed : copy.avatar.changed,
+        key: AVATAR_TOAST_KEY,
+      });
+    } catch (error) {
+      const code = isAxiosError(error)
+        ? (error.response?.data as { errorCode?: unknown } | undefined)?.errorCode
+        : undefined;
+      setFailure(
+        code === API_ERROR_CODES.AVATAR_NOT_AN_IMAGE ? copy.avatar.notAnImage : copy.avatar.failed,
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const rows = [
     { label: copy.name, value: user.displayName },
@@ -20,8 +60,34 @@ export function ProfilePage() {
         <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
         <p className="text-sm text-muted-foreground">{copy.description}</p>
       </div>
-      <Card asChild className="grid max-w-md gap-4">
-        <dl>
+      <Card className="grid max-w-md gap-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar
+            className="size-20 text-2xl"
+            src={user.avatar?.url ?? null}
+            name={user.displayName}
+            email={user.email}
+          />
+          {canChangeAvatar ? (
+            <div className="flex flex-wrap gap-2">
+              {user.avatar ? (
+                <Button
+                  variant="secondary"
+                  className="text-destructive"
+                  loading={isSaving}
+                  onClick={() => void saveAvatar(null)}
+                >
+                  {copy.avatar.remove}
+                </Button>
+              ) : null}
+              <Button variant="secondary" disabled={isSaving} onClick={() => setIsPicking(true)}>
+                {copy.avatar.change}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        {failure === null ? null : <FormAlert tone="error">{failure}</FormAlert>}
+        <dl className="grid gap-4">
           {rows.map((row) => (
             <div key={row.label} className="grid gap-1">
               <dt className="text-sm text-muted-foreground">{row.label}</dt>
@@ -30,6 +96,17 @@ export function ProfilePage() {
           ))}
         </dl>
       </Card>
+      {canChangeAvatar ? (
+        <MediaPickerDialog
+          open={isPicking}
+          allowedKinds={AVATAR_PICKER_KINDS}
+          onClose={() => setIsPicking(false)}
+          onSelect={(file) => {
+            setIsPicking(false);
+            void saveAvatar(file.id);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

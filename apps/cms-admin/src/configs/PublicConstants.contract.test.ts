@@ -40,7 +40,6 @@ const AUTH_CODES_NOT_USED_BY_ADMIN = [
   'AUTH_INVALID_REFRESH_TOKEN',
   'AUTH_ORIGIN_NOT_ALLOWED',
   'AUTH_INVALID_REQUEST',
-  'AVATAR_NOT_AN_IMAGE',
 ];
 
 /** Published access codes the admin does not branch on. */
@@ -72,10 +71,12 @@ describe('admin constants against the cms-api public constants', () => {
     expect(TOTP_PERIOD_SECONDS).toBe(published.totp.periodSeconds);
   });
 
-  it('mirrors every published auth code except the listed ones, and no other AUTH_ code', () => {
+  it('mirrors every published auth code except the listed ones, and no other AUTH_ or AVATAR_ code', () => {
     const publishedAuth = Object.values(published.errorCodes.auth);
     const expected = publishedAuth.filter((code) => !AUTH_CODES_NOT_USED_BY_ADMIN.includes(code));
-    const mirroredAuth = adminCodes.filter((code) => code.startsWith('AUTH_'));
+    const mirroredAuth = adminCodes.filter(
+      (code) => code.startsWith('AUTH_') || code.startsWith('AVATAR_'),
+    );
     expect(mirroredAuth.sort()).toEqual(expected.sort());
     for (const code of AUTH_CODES_NOT_USED_BY_ADMIN) {
       expect(publishedAuth).toContain(code);
