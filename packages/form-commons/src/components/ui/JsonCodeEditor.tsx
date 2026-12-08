@@ -9,15 +9,15 @@ export type JsonCodeEditorProps = {
   value: string;
   onChange?: (text: string) => void;
   onBlur?: () => void;
-  id?: string;
-  disabled?: boolean;
+  id?: string | undefined;
+  disabled?: boolean | undefined;
   readOnly?: boolean;
-  placeholder?: string;
-  'aria-invalid'?: boolean | 'true' | 'false';
-  'aria-describedby'?: string;
-  'aria-labelledby'?: string;
-  'aria-label'?: string;
-  className?: string;
+  placeholder?: string | undefined;
+  'aria-invalid'?: boolean | 'true' | 'false' | undefined;
+  'aria-describedby'?: string | undefined;
+  'aria-labelledby'?: string | undefined;
+  'aria-label'?: string | undefined;
+  className?: string | undefined;
 };
 
 type EditorAttributeProps = Pick<
