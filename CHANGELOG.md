@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(scripts): `release.sh tag` no longer fails on an unbound `app_tags` when no app version is bumped; it creates only the repo tag.
+
 ## 0.10.1 (2026-12-08)
 
 | App / package | Version |

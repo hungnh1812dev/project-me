@@ -194,5 +194,22 @@ check "tag: second release tags the repo and only the bumped app" \
      && ! git rev-parse -q --verify refs/tags/cms-api@0.0.2 >/dev/null && ! git rev-parse -q --verify refs/tags/web@1.0.1 >/dev/null \
      && ! git tag -l | grep -qx 'e2e@0.0.2')"
 
+# ---- third release: no app bumped, only the repo tag (empty app tag list under set -u)
+git push -q origin v0.1.1 cms-admin@0.1.0
+git checkout -q develop && git merge -q --ff-only main
+release bump --repo patch
+printf '# Changelog\n\n## 0.1.2 - 2026-03-01\n\n## 0.1.1 - 2026-02-01\n' >CHANGELOG.md
+commit "chore(root): release 0.1.2" >/dev/null
+git checkout -q main && git merge -q --ff-only develop && git push -q origin main
+origin_refs_before="$(git --git-dir="${origin}" for-each-ref | sort)"
+tags_before="$(git tag -l | sort)"
+release tag
+check "tag: no app bumped creates only the repo tag" \
+  "$(yes_if test "${status}" -eq 0 && git rev-parse -q --verify refs/tags/v0.1.2 >/dev/null \
+     && test "$(git tag -l | sort | comm -13 <(echo "${tags_before}") -)" = v0.1.2)"
+check "tag: no app bumped prints the repo push command and no app push line" \
+  "$(yes_if grep -qF 'git push origin v0.1.2' <<<"${output}" && ! grep -qF 'Then the app tags' <<<"${output}")"
+check "tag: no app bumped pushes nothing" "$(yes_if test "$(git --git-dir="${origin}" for-each-ref | sort)" = "${origin_refs_before}")"
+
 echo "${passed} passed, ${failed} failed"
 [ "${failed}" -eq 0 ]

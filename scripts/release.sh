@@ -200,7 +200,9 @@ cmd_tag() {
   done
 
   git tag -a "${tag_name}" -m "Release ${version}" "${head_sha}"
-  for app_tag in "${app_tags[@]}"; do git tag -a "${app_tag}" -m "Release ${app_tag}" "${head_sha}"; done
+  if [ "${#app_tags[@]}" -gt 0 ]; then
+    for app_tag in "${app_tags[@]}"; do git tag -a "${app_tag}" -m "Release ${app_tag}" "${head_sha}"; done
+  fi
   echo "Created: ${tag_name} ${app_tags[*]:-}"
   echo "Push the repo tag first (it starts the release run):  git push ${release_remote} ${tag_name}"
   if [ "${#app_tags[@]}" -gt 0 ]; then echo "Then the app tags:  git push ${release_remote} ${app_tags[*]}"; fi
