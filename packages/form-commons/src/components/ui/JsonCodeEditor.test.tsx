@@ -10,6 +10,7 @@ type FakeHandle = {
   setDoc: (text: string) => void;
   setState: () => void;
   setAttributes: () => void;
+  focus: () => void;
   destroy: () => void;
 };
 
@@ -43,6 +44,7 @@ vi.mock('./JsonCodeEditor.setup', () => {
         },
         setState: vi.fn<() => void>(),
         setAttributes: vi.fn<() => void>(),
+        focus: () => content.focus(),
         destroy: vi.fn<() => void>(() => content.remove()),
       };
     },
@@ -120,6 +122,23 @@ describe('JsonCodeEditor', () => {
     await screen.findByRole('textbox');
     unmount();
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('focuses the editor when its label is clicked', async () => {
+    render(
+      <>
+        <label htmlFor="payload-editor">Documents</label>
+        <JsonCodeEditor value="" id="payload-editor" />
+      </>,
+    );
+    const editor = await screen.findByRole('textbox');
+    await userEvent.click(screen.getByText('Documents'));
+    expect(editor).toHaveFocus();
+  });
+
+  it('focuses the editor once mounted when autoFocus is set', async () => {
+    render(<JsonCodeEditor value="" autoFocus aria-label="Payload" />);
+    expect(await screen.findByRole('textbox')).toHaveFocus();
   });
 
   it('does not grab Tab while typing', async () => {

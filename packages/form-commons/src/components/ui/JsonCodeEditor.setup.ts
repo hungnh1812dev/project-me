@@ -9,7 +9,7 @@ import {
   indentOnInput,
   syntaxHighlighting,
 } from '@codemirror/language';
-import { linter, lintGutter } from '@codemirror/lint';
+import { linter, lintGutter, type LintSource } from '@codemirror/lint';
 import { Annotation, Compartment, EditorState } from '@codemirror/state';
 import {
   drawSelection,
@@ -39,6 +39,7 @@ export type JsonEditorHandle = {
   setDoc: (text: string) => void;
   setState: (state: { readOnly: boolean; disabled: boolean }) => void;
   setAttributes: (attributes: Record<string, string>) => void;
+  focus: () => void;
   destroy: () => void;
 };
 
@@ -108,6 +109,12 @@ const syntaxColours = HighlightStyle.define([
   },
 ]);
 
+const parseJsonDiagnostics = jsonParseLinter();
+
+/** Blank text is "no value", so it carries no parse-error mark. */
+const lintNonBlankJson: LintSource = (view) =>
+  view.state.doc.toString().trim() === '' ? [] : parseJsonDiagnostics(view);
+
 export function createJsonEditor(options: JsonEditorOptions): JsonEditorHandle {
   const nonce = readCspNonce();
   const stateCompartment = new Compartment();
@@ -137,7 +144,7 @@ export function createJsonEditor(options: JsonEditorOptions): JsonEditorHandle {
         autocompletion({ activateOnTyping: false }),
         highlightActiveLine(),
         json(),
-        linter(jsonParseLinter()),
+        linter(lintNonBlankJson),
         syntaxHighlighting(syntaxColours),
         // No indentWithTab: Tab and Shift+Tab must leave the editor.
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...foldKeymap]),
@@ -174,6 +181,7 @@ export function createJsonEditor(options: JsonEditorOptions): JsonEditorHandle {
         effects: attributesCompartment.reconfigure(attributeExtensions(attributes)),
       });
     },
+    focus: () => view.focus(),
     destroy: () => view.destroy(),
   };
 }

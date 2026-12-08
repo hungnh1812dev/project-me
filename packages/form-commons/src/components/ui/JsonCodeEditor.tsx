@@ -12,6 +12,8 @@ export type JsonCodeEditorProps = {
   id?: string | undefined;
   disabled?: boolean | undefined;
   readOnly?: boolean;
+  /** Focus the editor as soon as it has mounted (it loads lazily, so native autofocus cannot). */
+  autoFocus?: boolean | undefined;
   placeholder?: string | undefined;
   'aria-invalid'?: boolean | 'true' | 'false' | undefined;
   'aria-describedby'?: string | undefined;
@@ -50,6 +52,7 @@ function JsonCodeEditor({
   onBlur,
   disabled = false,
   readOnly = false,
+  autoFocus = false,
   placeholder,
   className,
   ...attributeProps
@@ -64,6 +67,7 @@ function JsonCodeEditor({
     readOnly,
     placeholder,
     attributes: contentAttributes(attributeProps),
+    autoFocus,
   };
   const latestRef = React.useRef(latest);
   React.useEffect(() => {
@@ -86,6 +90,7 @@ function JsonCodeEditor({
         onChange: (text) => latestRef.current.onChange?.(text),
         onBlur: () => latestRef.current.onBlur?.(),
       });
+      if (initial.autoFocus) handleRef.current.focus();
     });
     return () => {
       cancelled = true;
@@ -102,6 +107,18 @@ function JsonCodeEditor({
   React.useEffect(() => {
     handleRef.current?.setState({ readOnly, disabled });
   }, [readOnly, disabled]);
+
+  // The content node is a contenteditable div, which a label cannot activate natively.
+  const labelTargetId = attributeProps.id;
+  React.useEffect(() => {
+    if (!labelTargetId) return;
+    const focusOnLabelClick = (event: MouseEvent) => {
+      const label = event.target instanceof Element ? event.target.closest('label') : null;
+      if (label?.htmlFor === labelTargetId) handleRef.current?.focus();
+    };
+    document.addEventListener('click', focusOnLabelClick);
+    return () => document.removeEventListener('click', focusOnLabelClick);
+  }, [labelTargetId]);
 
   const attributesKey = JSON.stringify(latest.attributes);
   React.useEffect(() => {

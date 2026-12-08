@@ -37,6 +37,7 @@ export function fakeJsonEditorSetup() {
           area.disabled = state.disabled;
         },
         setAttributes: applyAttributes,
+        focus: () => area.focus(),
         destroy: () => area.remove(),
       };
     },

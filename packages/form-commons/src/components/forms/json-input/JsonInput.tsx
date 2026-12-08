@@ -67,6 +67,7 @@ function JsonCodeField<TFieldValues extends FieldValues>({
   fieldClassName,
   placeholder,
   disabled,
+  autoFocus,
 }: Pick<
   TextAreaInputProps<TFieldValues>,
   | 'name'
@@ -79,6 +80,7 @@ function JsonCodeField<TFieldValues extends FieldValues>({
   | 'fieldClassName'
   | 'placeholder'
   | 'disabled'
+  | 'autoFocus'
 >) {
   const { registration, error, isRequired } = useRegisteredField<TFieldValues>(
     name,
@@ -104,6 +106,7 @@ function JsonCodeField<TFieldValues extends FieldValues>({
           value={typeof value === 'string' ? value : ''}
           placeholder={typeof placeholder === 'string' ? placeholder : undefined}
           disabled={registration.disabled ?? disabled}
+          autoFocus={autoFocus}
           className={className}
           onChange={(text) =>
             void registration.onChange({
@@ -149,6 +152,7 @@ function JsonInput<TFieldValues extends FieldValues = FieldValues>({
         fieldClassName={props.fieldClassName}
         placeholder={props.placeholder}
         disabled={props.disabled}
+        autoFocus={props.autoFocus}
       />
     );
   }

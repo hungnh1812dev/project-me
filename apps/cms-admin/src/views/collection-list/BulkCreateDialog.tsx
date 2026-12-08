@@ -192,6 +192,7 @@ export function BulkCreateDialog({
               invalidMessage={copy.invalidJson}
               placeholder={copy.placeholder}
               editor="code"
+              autoFocus
               className="min-h-72"
               rules={{
                 required: copy.empty,
