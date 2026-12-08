@@ -94,6 +94,27 @@ describe('list display', () => {
   });
 });
 
+describe('adapterFor json', () => {
+  function JsonField() {
+    const form = useForm();
+    return (
+      <FormProvider {...form}>
+        {adapterFor(FIELD_TYPE.JSON).render({
+          name: 'value',
+          label: 'Value',
+          copy: EN_TEXT.content,
+        })}
+      </FormProvider>
+    );
+  }
+
+  it('keeps the text editor, not the code editor', () => {
+    const { container } = render(<JsonField />);
+    expect(screen.getByLabelText('Value').tagName).toBe('TEXTAREA');
+    expect(container.querySelector('[data-slot="json-code-editor"]')).toBeNull();
+  });
+});
+
 describe('adapterFor text and string', () => {
   function Field({ type }: { type: string }) {
     const form = useForm();

@@ -42,6 +42,14 @@ function componentEntries(): Record<string, string> {
  */
 const CONSTANT_ENTRIES = { 'security/index': 'src/constants/Security.constants.ts' };
 
+/**
+ * The CodeMirror setup loaded on demand by `JsonCodeEditor`. As an entry it keeps one stable
+ * module path, so an app's tests can mock it (`@abyss/form-commons/json-code-editor-setup`).
+ */
+const JSON_EDITOR_SETUP_ENTRIES = {
+  'json-code-editor-setup/index': `${UI_DIR}/JsonCodeEditor.setup.ts`,
+};
+
 const HUMAN_CHECK_ENTRIES = { 'human-check/index': 'src/human-check/index.ts' };
 
 export default defineConfig({
@@ -49,6 +57,7 @@ export default defineConfig({
     index: 'src/index.ts',
     ...componentEntries(),
     ...CONSTANT_ENTRIES,
+    ...JSON_EDITOR_SETUP_ENTRIES,
     ...HUMAN_CHECK_ENTRIES,
   },
   format: ['esm'],

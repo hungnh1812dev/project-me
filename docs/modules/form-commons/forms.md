@@ -18,7 +18,7 @@ Form-bound inputs and list helpers shared by the apps: every input wires itself 
 
 ## Techniques
 
-`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (its styles take the CSP nonce of `readCspNonce` in `Security.constants.ts`, palette colours, HTML normalizing); toolbar built from data (`buildRichtextToolbar`). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); every input follows it (the rule: `docs/global/RULES.md` "Form inputs (form-commons)"); `JsonInput` and `TextAreaInput` pass `className` to the `CodeTextarea` frame, `RichtextInput` merges it onto its editor frame. Heights: `JsonInput` ignores `rows` and grows with its text between the JSON height tokens; `RichtextInput` grows between the richtext tokens, scrolls inside its frame past the max and keeps the toolbar sticky at the top.
+`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (its styles take the CSP nonce of `readCspNonce` in `Security.constants.ts`, palette colours, HTML normalizing); toolbar built from data (`buildRichtextToolbar`). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); every input follows it (the rule: `docs/global/RULES.md` "Form inputs (form-commons)"); `JsonInput` takes `editor` (`'text'` default: `CodeTextarea`; `'code'`: `JsonCodeEditor`, CodeMirror loaded on demand, same validation on blur and submit); `JsonInput` and `TextAreaInput` pass `className` to the `CodeTextarea` frame, `RichtextInput` merges it onto its editor frame. Heights: `JsonInput` ignores `rows` and grows with its text between the JSON height tokens; `RichtextInput` grows between the richtext tokens, scrolls inside its frame past the max and keeps the toolbar sticky at the top.
 
 ## Technologies
 
@@ -71,7 +71,7 @@ Tests: 18 files (not listed).
 | `field/index.ts` | Re-exports the folder's component and types |
 | `form-alert/FormAlert.tsx` | `FormAlert`: form-level message by tone |
 | `form-alert/index.ts` | Re-exports the folder's component and types |
-| `json-input/JsonInput.tsx` | `JsonInput`, `isValidJsonText`: JSON text input with validation, on `CodeTextarea` |
+| `json-input/JsonInput.tsx` | `JsonInput`, `isValidJsonText`: JSON text input with validation, on `CodeTextarea` or (`editor="code"`) `JsonCodeEditor` |
 | `json-input/index.ts` | Re-exports the folder's component and types |
 | `media-input/FileName.tsx` | `FileName`: file name with a shrinking head and a fixed `_<hash8>.<ext>` tail |
 | `media-input/MediaDetails.tsx` | `MediaDetails`, `formatFileSize`: stored file name (via `FileName`), size and dimensions |

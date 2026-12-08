@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button, CodeTextarea, FormAlert, Input, Label } from '@abyss/form-commons';
+import { Button, FormAlert, Input, JsonCodeEditor, Label } from '@abyss/form-commons';
 import { Modal, ModalActions } from '@components/Modal';
 import { useScreenText } from '@configs/locales';
 
@@ -72,14 +72,14 @@ export function ImportSchemaDialog({ onLoad, onClose, onCloseAutoFocus }: Import
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="schema-import-text">{copy.textLabel}</Label>
-          <CodeTextarea
+          <JsonCodeEditor
             id="schema-import-text"
-            rows={8}
-            spellCheck={false}
+            aria-label={copy.textLabel}
+            className="min-h-48"
             placeholder={copy.textPlaceholder}
             value={text}
-            onChange={(event) => {
-              setText(event.target.value);
+            onChange={(next) => {
+              setText(next);
               setMessage(null);
             }}
           />
