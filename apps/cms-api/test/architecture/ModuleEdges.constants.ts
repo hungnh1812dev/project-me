@@ -29,7 +29,7 @@ export const ALLOWED_MODULE_EDGES: Record<ModuleNode, readonly ModuleNode[]> = {
   health: ['platform'],
   'access-core': ['platform', 'content-engine'],
   'security-audit': ['platform', 'access-core'],
-  identity: ['platform', 'access-core', 'security-audit', 'human-check'],
+  identity: ['platform', 'access-core', 'security-audit', 'human-check', 'media'],
   'access-management': ['platform', 'access-core', 'identity', 'security-audit'],
   'access-document-auth': ['platform', 'access-core', 'identity'],
   'content-types': [
@@ -40,7 +40,7 @@ export const ALLOWED_MODULE_EDGES: Record<ModuleNode, readonly ModuleNode[]> = {
     'graphql',
     'documents',
   ],
-  media: ['platform', 'content-engine', 'access-core', 'identity', 'security-audit'],
+  media: ['platform', 'content-engine', 'access-core', 'security-audit'],
   documents: ['platform', 'content-engine', 'access-core', 'access-document-auth', 'media'],
   graphql: ['platform', 'content-engine', 'access-core', 'access-document-auth', 'documents'],
   reviewer: ['platform', 'access-core', 'identity', 'security-audit', 'human-check'],
@@ -60,7 +60,7 @@ export const TYPES_ONLY_EDGES: readonly { from: ModuleNode; to: ModuleNode }[] =
  * SPEC §2 "auth guard only": these nodes import from `identity` the JWT guard
  * and the request type it fills in, and nothing else.
  */
-export const AUTH_GUARD_ONLY_NODES: readonly ModuleNode[] = ['content-types', 'media'];
+export const AUTH_GUARD_ONLY_NODES: readonly ModuleNode[] = ['content-types'];
 export const AUTH_GUARD_ONLY_NAMES: readonly string[] = ['JwtAuthGuard', 'AuthenticatedRequest'];
 
 /** Folders under `src/` that make up the `platform` node. */

@@ -255,10 +255,11 @@ Named exceptions, each kept out of the facade on purpose: `adapters/KyselyConten
 in `content-engine`, `domain/FieldProjection.rules` and `document-auth/index.ts`
 in `access`. `Modules.architecture.spec.ts` also enforces the two SPEC §2
 sub-rules: `security-audit` imports access core with `import type` only, and
-`content-types` and `media` import only `JwtAuthGuard` and
-`AuthenticatedRequest` from `identity` (their Nest modules do not import
-`IdentityModule`; the `jwt` passport strategy is registered by the
-`IdentityModule` the app loads).
+`content-types` imports only `JwtAuthGuard` and `AuthenticatedRequest` from
+`identity` (its Nest module does not import `IdentityModule`; the `jwt`
+passport strategy is registered by the `IdentityModule` the app loads).
+`media` takes both from access core, which owns them, so it does not
+depend on `identity`.
 
 **Write path.** `WriteAllowlist.apply(payload, fields)` takes the tree part
 of a body (`{ values, components }`; the write path takes `version` off first) and
@@ -439,7 +440,7 @@ access/ (2 files)
   document-auth/ (2 files)
     http/ (1 file)
   domain/ (18 files)
-  http/ (4 files)
+  http/ (5 files)
   management/ (2 files)
     adapters/ (3 files)
     application/ (5 files)
@@ -467,7 +468,7 @@ Tests: 26 files (not listed).
 | `document-auth/index.ts` | Public facade of document auth (exports `DocumentAuthGuard`, `DocumentRequest`, `DocumentAuthModule`) |
 | `document-auth/http/DocumentAuth.guard.ts` | Who reads content: JWT, API token or anonymous; an invalid credential is always 401 (exports `DocumentRequest`, `DocumentAuthGuard`) |
 | `domain/Access.constants.ts` | Subjects, actions per subject (`PermissionAction`, `AccountStatus`), `DOCUMENT_WRITE_ACTIONS`, DSL operators/variables/limits, error codes, default matrix |
-| `domain/ActorContext.entity.ts` | `ActorContext`, `RolePolicy`, token scope, `rolePolicyFromRows`, actor builders |
+| `domain/ActorContext.entity.ts` | `ActorContext`, `AuthenticatedAccount`, `RolePolicy`, token scope, `rolePolicyFromRows`, actor builders |
 | `domain/ApiToken.rules.ts` | `API_TOKEN` (token format and limits), `hashApiToken` and `isApiTokenExpired`: the one expiry rule (`expires_at <= now`) for authentication, list status and the update guard |
 | `domain/Conditions.rules.ts` | DSL validation and compilation to parameterized Kysely SQL |
 | `domain/EffectivePolicy.rules.ts` | `effectivePolicy`: one resolver per actor kind (owner, read-only clamp, token scope ∩ creator) |
@@ -487,6 +488,7 @@ Tests: 26 files (not listed).
 | `http/AccessHttp.constants.ts` | Account, role and API token routes; `ACCESS_RATE_LIMIT_POLICIES` |
 | `http/ActorThrottleSubject.resolver.ts` | Throttle subject read off the actor an earlier guard set |
 | `http/ApiToken.guard.ts` | `ApiTokenAuthenticator` (bearer header, writes `request.user`) and `ApiTokenGuard` |
+| `http/JwtAuth.guard.ts` | `JwtAuthGuard` (passport `jwt` strategy name `JWT_STRATEGY_NAME`; the strategy itself lives in identity) and `AuthenticatedRequest`; used by identity, media, content-types and access management |
 | `http/Permission.guard.ts` | `@RequirePermission()` with `PERMISSION_METADATA_KEY`, and `PermissionGuard`, which enforces it with the evaluator |
 | `management/AccessManagement.module.ts` | Nest wiring of accounts, roles and API tokens (exports `AccessManagementModule`) |
 | `management/index.ts` | Public facade of access management (exports `AccessManagementModule`) |

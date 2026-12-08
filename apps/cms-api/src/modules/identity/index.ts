@@ -16,7 +16,7 @@ export {
 export { REFRESH_COOKIE } from './http/IdentityHttp.constants';
 export { AccessTokenService } from './application/AccessToken.service';
 export { IdentityModule } from './Identity.module';
-export { JwtAuthGuard, type AuthenticatedRequest } from './http/Jwt.strategy';
+export { JwtAuthGuard, type AuthenticatedRequest } from '../access';
 export { buildOtpMail, OtpService } from './application/Otp.service';
 export { SessionRevocationService } from './application/SessionRevocation.service';
 export { ReauthenticationService } from './application/Reauthentication.service';

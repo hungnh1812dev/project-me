@@ -66,9 +66,6 @@ export const REFRESH_COOKIE_OPTIONS: CookieOptions = {
 /** Request header checked by the refresh/logout Origin allowlist (D14). */
 export const ORIGIN_HEADER = 'origin';
 
-/** Passport strategy name of the Bearer access-token strategy. */
-export const JWT_STRATEGY_NAME = 'jwt';
-
 /** Names of the rules whose limit an env key can override. */
 export const RATE_LIMIT_RULE_NAMES = {
   LOGIN_IP: 'login:ip',

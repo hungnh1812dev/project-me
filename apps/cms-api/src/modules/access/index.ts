@@ -22,6 +22,7 @@ export {
   apiTokenActor,
   reviewerActor,
   type ActorContext,
+  type AuthenticatedAccount,
   type ActorKind,
   type RolePolicy,
 } from './domain/ActorContext.entity';
@@ -33,6 +34,7 @@ export { API_TOKEN } from './domain/ApiToken.rules';
 export { ApiTokenAuthenticator } from './http/ApiToken.guard';
 export { conditionKindOf, type ConditionValueKind } from './domain/Conditions.rules';
 export { joinFieldPath } from './domain/FieldPaths.rules';
+export { JWT_STRATEGY_NAME, JwtAuthGuard, type AuthenticatedRequest } from './http/JwtAuth.guard';
 export { PermissionGuard, RequirePermission } from './http/Permission.guard';
 export { FieldSelection, type RowCondition } from './domain/PolicyEvaluator.rules';
 export { QueryGuard } from './domain/QueryFieldAccess.rules';

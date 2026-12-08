@@ -22,10 +22,10 @@ import {
   documentIdSchema,
   pageQuerySchema,
 } from '../../../../common/validation/SharedSchemas.rules';
-import { JwtAuthGuard, type AuthenticatedRequest } from '../../../identity';
 import { PermissionAction } from '../../domain/Access.constants';
 import { requireAccountActor } from '../../domain/Rank.rules';
 import { ACCESS_RATE_LIMIT_POLICIES, ACCOUNTS_ROUTES } from '../../http/AccessHttp.constants';
+import { JwtAuthGuard, type AuthenticatedRequest } from '../../http/JwtAuth.guard';
 import { PermissionGuard, RequirePermission } from '../../http/Permission.guard';
 import { AccountsService, type AccountPage } from '../application/Accounts.service';
 import { InvitationsService, type InvitedAccountView } from '../application/Invitations.service';

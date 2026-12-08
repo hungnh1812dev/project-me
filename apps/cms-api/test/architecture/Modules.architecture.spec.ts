@@ -113,7 +113,7 @@ describe('module sub-rules (SPEC §2)', () => {
 
   const importOf = (overrides: Partial<NodeImport>): NodeImport => ({
     file: 'modules/x/file.ts',
-    fromNode: 'media',
+    fromNode: 'content-types',
     toNodes: ['identity'],
     importedNames: ['JwtAuthGuard'],
     isTypeOnly: false,
@@ -128,7 +128,9 @@ describe('module sub-rules (SPEC §2)', () => {
       ),
     ).toBe(true);
     expect(
-      imports.some(({ fromNode, toNodes }) => fromNode === 'media' && toNodes.includes('identity')),
+      imports.some(
+        ({ fromNode, toNodes }) => fromNode === 'content-types' && toNodes.includes('identity'),
+      ),
     ).toBe(true);
   });
 
@@ -136,7 +138,7 @@ describe('module sub-rules (SPEC §2)', () => {
     expect(typesOnlyViolations(imports)).toEqual([]);
   });
 
-  it('content-types and media import only the JWT guard from identity', () => {
+  it('content-types imports only the JWT guard from identity', () => {
     expect(authGuardOnlyViolations(imports)).toEqual([]);
   });
 

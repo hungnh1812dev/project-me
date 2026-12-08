@@ -32,13 +32,14 @@ import {
   type PageMeta,
 } from '../../../common/validation/SharedSchemas.rules';
 import {
+  JwtAuthGuard,
   MEDIA_SUBJECT,
   PermissionAction,
   PermissionGuard,
   requireAccountActor,
   RequirePermission,
+  type AuthenticatedRequest,
 } from '../../access';
-import { JwtAuthGuard, type AuthenticatedRequest } from '../../identity';
 import type { UploadStream } from '../application/Media.port';
 import { MediaLibraryService } from '../application/MediaLibrary.service';
 import { ReplaceMediaFileService } from '../application/ReplaceMediaFile.service';

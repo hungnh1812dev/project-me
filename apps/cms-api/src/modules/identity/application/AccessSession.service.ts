@@ -5,22 +5,11 @@ import {
   REVIEWER_ROLE_SLUG,
   reviewerActor,
   VersionCache,
-  type ActorContext,
+  type AuthenticatedAccount,
 } from '../../access';
 import { notSignedIn } from '../domain/Identity.errors';
 import type { AccessTokenClaims } from './AccessToken.service';
 import { ACCEPTS_REVIEWER_TOKENS } from './Identity.port';
-
-/** What a verified access token resolves to on every request. */
-export interface AuthenticatedAccount {
-  /** `accounts.document_id`. */
-  readonly accountId: string;
-  readonly tokenVersion: number;
-  /** The role's current `policy_version` (may be newer than the token's `pv`). */
-  readonly policyVersion: number;
-  /** Who is asking, with the role's current permissions. */
-  readonly actor: ActorContext;
-}
 
 /**
  * D9: `tv` and `pv` are compared with the database through VersionCache on

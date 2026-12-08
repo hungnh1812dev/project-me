@@ -39,7 +39,7 @@ High-risk path: any change gets a security review before commit. A new auth rout
 
 ```
 identity/ (2 files)
-  adapters/ (4 files)
+  adapters/ (5 files)
   application/ (19 files)
   cli/ (6 files)
   domain/ (4 files)
@@ -52,6 +52,7 @@ Tests: 25 files (not listed).
 |---|---|
 | `Identity.module.ts` | `IdentityModule`: wiring of controllers, use cases, ports and Passport |
 | `index.ts` | Public exports: auth error codes, password and OTP limits, setup constants (shared constants contract) |
+| `adapters/AccountAvatarReference.adapter.ts` | TODO (exports `AccountAvatarReference`) |
 | `adapters/PrismaAccount.repository.ts` | `PrismaAccountRepository`: account reads and writes for login, password and two-factor |
 | `adapters/PrismaOtpCode.repository.ts` | `PrismaOtpCodeRepository`: one-time code rows |
 | `adapters/PrismaRefreshToken.repository.ts` | `PrismaRefreshTokenRepository`: refresh token rows, rotation under a row lock |
@@ -88,7 +89,7 @@ Tests: 25 files (not listed).
 | `http/AllowedOrigin.guard.ts` | `AllowedOriginGuard`: refuses cookie requests from other origins |
 | `http/Auth.controller.ts` | `AuthController` (login behind the human check): login, refresh, logout, me; sets the refresh cookie (persistent 30-day `Max-Age` when remembered, browser-session cookie otherwise) |
 | `http/IdentityHttp.constants.ts` | Routes, refresh cookie name and flags, rate-limit policies |
-| `http/Jwt.strategy.ts` | `JwtStrategy`, `JwtAuthGuard`: bearer access token authentication |
+| `http/Jwt.strategy.ts` | `JwtStrategy`: bearer access token authentication (the `jwt` strategy); re-exports `JwtAuthGuard` and `AuthenticatedRequest`, which access core owns |
 | `http/OwnerSetup.controller.ts` | `OwnerSetupController`: setup status and owner creation |
 | `http/Password.controller.ts` | `PasswordController`: request-otp, reset, set, change |
 | `http/Password.requests.ts` | zod schemas of the password requests |

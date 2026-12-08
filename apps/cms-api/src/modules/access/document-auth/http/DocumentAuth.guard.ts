@@ -2,11 +2,11 @@ import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/com
 import type { Request } from 'express';
 import { firstValueFrom, isObservable } from 'rxjs';
 
-import { JwtAuthGuard } from '../../../identity';
 import { AnonymousActorService } from '../../application/AnonymousActor.service';
 import { type ActorContext } from '../../domain/ActorContext.entity';
 import { API_TOKEN } from '../../domain/ApiToken.rules';
 import { ApiTokenAuthenticator, BEARER_PATTERN } from '../../http/ApiToken.guard';
+import { JwtAuthGuard } from '../../http/JwtAuth.guard';
 
 /** What this guard leaves on `req.user` for `PermissionGuard` and the controller. */
 export interface DocumentRequest extends Request {
