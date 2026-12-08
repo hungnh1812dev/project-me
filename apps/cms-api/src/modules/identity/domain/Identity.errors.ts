@@ -143,3 +143,11 @@ export const setupUnavailable = (): DomainError =>
     ERROR_CODES.SERVICE_UNAVAILABLE,
     OWNER_SETUP_MESSAGES.UNAVAILABLE,
   );
+
+/** `PATCH /auth/me`: unknown, deleted, unreadable or non-image file: 422, one answer. */
+export const avatarNotAnImage = (): DomainError =>
+  refusal(
+    DOMAIN_ERROR_KINDS.UNPROCESSABLE,
+    AUTH_ERROR_CODES.AVATAR_NOT_AN_IMAGE,
+    AUTH_ERROR_MESSAGES.AVATAR_NOT_AN_IMAGE,
+  );

@@ -27,6 +27,7 @@ const EXPECTED_ROUTES: string[] = [
   'POST /api/v1/auth/refresh',
   'POST /api/v1/auth/logout',
   'GET /api/v1/auth/me',
+  'PATCH /api/v1/auth/me',
   'GET /api/v1/setup/status',
   'POST /api/v1/setup/owner',
   'POST /api/v1/auth/password/request-otp',

@@ -22,6 +22,8 @@ Use cases behind ports with Prisma adapters. Passwords hashed with argon2id; TOT
 
 `GET /auth/me` answers `avatar` (`{ url, thumbnailUrl }` or `null`). The column `accounts.avatar_media_id` holds the internal `file_library.id`; identity registers `AccountAvatarReference` with `MediaReferenceSources`, so deleting the avatar file answers `409 MEDIA_IN_USE`.
 
+`PATCH /auth/me` (`AccountAvatarService`) sets or removes the caller's own avatar with `{ avatarMediaId: <public media uuid> | null }` (strict body, else `400`; the account is the session's). Guards: `JwtAuthGuard` and `PermissionGuard` (media read, else `403`); a reviewer session is refused (`requireAccountActor`, `403`). The uuid is resolved by `MediaImagesService.findReadableLiveImage`; a file that is unknown, deleted, unreadable or not an image answers `422 AVATAR_NOT_AN_IMAGE`. The answer is the `GET /auth/me` body.
+
 ## Technologies
 
 NestJS 11, Passport (`passport-jwt`), Prisma 7, argon2, otplib, zod, Node.js `crypto`; mail through `infrastructure/mail`.
@@ -42,13 +44,13 @@ High-risk path: any change gets a security review before commit. A new auth rout
 ```
 identity/ (2 files)
   adapters/ (5 files)
-  application/ (19 files)
+  application/ (20 files)
   cli/ (6 files)
   domain/ (4 files)
   http/ (9 files)
 ```
 
-Tests: 25 files (not listed).
+Tests: 26 files (not listed).
 
 | File | Description |
 |---|---|
@@ -61,6 +63,7 @@ Tests: 25 files (not listed).
 | `adapters/PrismaSessionRevocation.repository.ts` | `PrismaSessionRevocationRepository`: ends every session of an account |
 | `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only) |
 | `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`) |
+| `application/AccountAvatar.service.ts` | `AccountAvatarService`: `setAvatar` for `PATCH /auth/me`; own account only, reviewer refused, image checked through media |
 | `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
 | `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases |
 | `application/Otp.service.ts` | `OtpService`: issues, mails and checks one-time codes (HMAC-stored) |
@@ -86,10 +89,10 @@ Tests: 25 files (not listed).
 | `cli/SeedAccount.command.ts` | Seed account CLI |
 | `domain/Authentication.rules.ts` | Login failure reasons, password acceptance, refresh grace rule, refresh TTL per remember_me mode |
 | `domain/Identity.constants.ts` | Password, OTP, TOTP, two-factor, setup token, refresh TTLs (30 days remembered, 12 hours not) and cipher settings; error lists |
-| `domain/Identity.errors.ts` | Identity domain errors (invalid credentials, weak password, invalid OTP, ...) |
+| `domain/Identity.errors.ts` | Identity domain errors (invalid credentials, weak password, invalid OTP, avatar not an image, ...) |
 | `domain/SetupToken.rules.ts` | `isSetupTokenValid`: constant-time setup token check |
 | `http/AllowedOrigin.guard.ts` | `AllowedOriginGuard`: refuses cookie requests from other origins |
-| `http/Auth.controller.ts` | `AuthController` (login behind the human check): login, refresh, logout, me; sets the refresh cookie (persistent 30-day `Max-Age` when remembered, browser-session cookie otherwise) |
+| `http/Auth.controller.ts` | `AuthController` (login behind the human check): login, refresh, logout, me, update own avatar (`PATCH /auth/me`); sets the refresh cookie (persistent 30-day `Max-Age` when remembered, browser-session cookie otherwise) |
 | `http/IdentityHttp.constants.ts` | Routes, refresh cookie name and flags, rate-limit policies |
 | `http/Jwt.strategy.ts` | `JwtStrategy`: bearer access token authentication (the `jwt` strategy); re-exports `JwtAuthGuard` and `AuthenticatedRequest`, which access core owns |
 | `http/OwnerSetup.controller.ts` | `OwnerSetupController`: setup status and owner creation |

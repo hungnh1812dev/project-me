@@ -177,3 +177,165 @@ describe('GET /auth/me avatar (IAM-7; Postgres 17 via Testcontainers)', () => {
     expect(after.url).not.toBe(before.url);
   });
 });
+
+describe('PATCH /auth/me avatar (IAM-8; Postgres 17 via Testcontainers)', () => {
+  let postgres: TestPostgres;
+  let app: NestExpressApplication;
+  let db: PrismaHandle;
+  let jpeg: Buffer;
+  let accountCount = 0;
+  let admin: string;
+
+  beforeAll(async () => {
+    const fixtures = await buildMediaFixtures();
+    jpeg = fixtures.exifJpeg;
+    postgres = await startPostgres();
+    const template = await createCoreTemplate(postgres.getConnectionUri());
+    const databaseUrl = await template.fresh();
+    db = openPrisma(databaseUrl);
+    await seedSystemRoles(db.prisma);
+    await seedRolePermissions(db.prisma);
+    const registry = ContentTypeRegistry.fromDefinitions([]);
+    app = await createTestApp(
+      devEnv({
+        ...dbEnvOf(databaseUrl),
+        JWT_ACCESS_SECRET: TEST_SECRET_32_BYTES,
+        JWT_ACCESS_KID: TEST_JWT_KID,
+        OTP_PEPPER: TEST_SECRET_32_BYTES,
+        ADMIN_ORIGIN: TEST_ADMIN_ORIGIN,
+        WEB_ORIGIN: TEST_WEB_ORIGIN,
+        TRUST_PROXY_HOPS: '1',
+      }),
+      [{ token: ContentRegistry, value: { registry: () => Promise.resolve(registry) } }],
+    );
+    admin = (await signedIn('admin')).token;
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await db?.close();
+    await postgres?.stop();
+  });
+
+  const http = () => request(app.getHttpServer());
+  const bearer = (token: string) => ({
+    Authorization: `Bearer ${token}`,
+    'X-Forwarded-For': nextIp(),
+  });
+  const patchAvatar = (token: string, body: unknown) =>
+    http()
+      .patch(ME)
+      .set(bearer(token))
+      .send(body as object);
+  const storedAvatar = async (accountId: number) =>
+    (await db.prisma.account.findUniqueOrThrow({ where: { id: accountId } })).avatarMediaId;
+
+  async function signedIn(roleSlug: string): Promise<{ token: string; accountId: number }> {
+    accountCount += 1;
+    const email = `iam8-user${accountCount}@example.test`;
+    const account = await db.prisma.account.create({
+      data: {
+        email,
+        displayName: `User ${accountCount}`,
+        passwordHash: await hashPassword(PASSWORD),
+        status: 'active',
+        role: { connect: { slug: roleSlug } },
+      },
+    });
+    const res = await http()
+      .post(LOGIN)
+      .set('X-Forwarded-For', nextIp())
+      .send({ email, password: PASSWORD });
+    expect(res.status).toBe(200);
+    return { token: (res.body as { accessToken: string }).accessToken, accountId: account.id };
+  }
+
+  async function upload(fileName: string, data: Buffer, contentType: string) {
+    const part = multipart([{ field: 'file', fileName, data, contentType }]);
+    const res = await http()
+      .post(MEDIA)
+      .set(bearer(admin))
+      .set('Content-Type', part.contentType)
+      .send(part.body);
+    expect(res.status).toBe(201);
+    const id = (res.body as { id: string }).id;
+    const row = await db.prisma.fileLibrary.findUniqueOrThrow({ where: { documentId: id } });
+    return { id, internalId: row.id, url: row.url, thumbnailUrl: row.thumbnailUrl };
+  }
+
+  it.each(['owner', 'admin', 'editor'])('%s sets and removes its own avatar', async (role) => {
+    const user = await signedIn(role);
+    const file = await upload('a.jpg', jpeg, 'image/jpeg');
+    const set = await patchAvatar(user.token, { avatarMediaId: file.id });
+    expect(set.status).toBe(200);
+    expect(set.body).toMatchObject({
+      avatar: { url: file.url, thumbnailUrl: file.thumbnailUrl },
+      role,
+    });
+    expect(await storedAvatar(user.accountId)).toBe(file.internalId);
+
+    const removed = await patchAvatar(user.token, { avatarMediaId: null });
+    expect(removed.status).toBe(200);
+    expect((removed.body as { avatar: unknown }).avatar).toBeNull();
+    expect(await storedAvatar(user.accountId)).toBeNull();
+  });
+
+  it('403 for a role without media read; nothing is stored', async () => {
+    const user = await signedIn('guest');
+    const file = await upload('a.jpg', jpeg, 'image/jpeg');
+    expect((await patchAvatar(user.token, { avatarMediaId: file.id })).status).toBe(403);
+    expect(await storedAvatar(user.accountId)).toBeNull();
+  });
+
+  it('401 without a session', async () => {
+    const res = await http()
+      .patch(ME)
+      .set('X-Forwarded-For', nextIp())
+      .send({ avatarMediaId: null });
+    expect(res.status).toBe(401);
+  });
+
+  it('400 for an extra key, a URL, an integer, a missing key and a non-uuid string', async () => {
+    const user = await signedIn('editor');
+    for (const body of [
+      { avatarMediaId: null, accountId: 'x' },
+      { avatarMediaId: 'https://evil.test/a.png' },
+      { avatarMediaId: 7 },
+      { avatarMediaId: 'not-a-uuid' },
+      {},
+    ]) {
+      const res = await patchAvatar(user.token, body);
+      expect(res.status).toBe(400);
+    }
+    expect(await storedAvatar(user.accountId)).toBeNull();
+  });
+
+  it('422 AVATAR_NOT_AN_IMAGE for an unknown, deleted or non-image file', async () => {
+    const user = await signedIn('editor');
+    const pdf = await upload('a.pdf', Buffer.from('%PDF-1.4\n%EOF\n'), 'application/pdf').catch(
+      () => null,
+    );
+    const deleted = await upload('b.jpg', jpeg, 'image/jpeg');
+    await http().delete(`${MEDIA}/${deleted.id}`).set(bearer(admin)).expect(204);
+    const unknownId = '0b0e2c58-6f4e-4c53-9a35-0f4b8f4e5a11';
+    const ids = [unknownId, deleted.id, ...(pdf === null ? [] : [pdf.id])];
+    for (const id of ids) {
+      const res = await patchAvatar(user.token, { avatarMediaId: id });
+      expect(res.status).toBe(422);
+      expect((res.body as { errorCode: string }).errorCode).toBe('AVATAR_NOT_AN_IMAGE');
+    }
+    expect(await storedAvatar(user.accountId)).toBeNull();
+  });
+
+  it('changes only the caller: another account keeps its avatar', async () => {
+    const mine = await signedIn('editor');
+    const other = await signedIn('editor');
+    const first = await upload('c.jpg', jpeg, 'image/jpeg');
+    await patchAvatar(other.token, { avatarMediaId: first.id }).expect(200);
+    const second = await upload('d.jpg', jpeg, 'image/jpeg');
+    await patchAvatar(mine.token, { avatarMediaId: second.id }).expect(200);
+    await patchAvatar(mine.token, { avatarMediaId: null }).expect(200);
+    expect(await storedAvatar(other.accountId)).toBe(first.internalId);
+    expect(await storedAvatar(mine.accountId)).toBeNull();
+  });
+});

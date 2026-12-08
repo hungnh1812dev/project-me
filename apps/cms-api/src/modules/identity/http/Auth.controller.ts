@@ -6,6 +6,7 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -19,15 +20,28 @@ import { NO_STORE_HEADER } from '../../../common/constants/Http.constants';
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import { Throttle, ThrottleAccount, ThrottleIp } from '../../../common/guards/Throttle.guard';
 import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
+import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import { type ClientMeta } from '../../../common/types/ClientMeta.entity';
-import { AccessPolicyService } from '../../access';
+import { documentIdSchema } from '../../../common/validation/SharedSchemas.rules';
+import {
+  AccessPolicyService,
+  MEDIA_SUBJECT,
+  PermissionAction,
+  PermissionGuard,
+  RequirePermission,
+} from '../../access';
 import {
   HUMAN_CHECK_FORMS,
   RequireHumanCheck,
   turnstileTokenSchema,
   withoutTurnstileToken,
 } from '../../human-check';
-import { AuthService, type CurrentAccountProfile } from '../application/Auth.service';
+import { AccountAvatarService } from '../application/AccountAvatar.service';
+import {
+  AuthService,
+  type AccountProfile,
+  type CurrentAccountProfile,
+} from '../application/Auth.service';
 import {
   AUTH_ERROR_CODES,
   AUTH_ERROR_MESSAGES,
@@ -56,6 +70,9 @@ const loginRequestSchema = z.object({
   rememberMe: z.boolean().optional(),
   turnstileToken: turnstileTokenSchema.optional(),
 });
+
+/** `PATCH /auth/me` body: the public id of a File Library image, or `null` to remove. */
+const updateOwnProfileSchema = z.strictObject({ avatarMediaId: documentIdSchema.nullable() });
 
 export interface AccessTokenResponse {
   accessToken: string;
@@ -111,6 +128,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly clientIp: ClientIpResolver,
     private readonly access: AccessPolicyService,
+    private readonly avatars: AccountAvatarService,
   ) {}
 
   @Post(AUTH_ROUTES.LOGIN)
@@ -184,12 +202,28 @@ export class AuthController {
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @UseGuards(JwtAuthGuard)
   async me(@Req() req: AuthenticatedRequest): Promise<CurrentAccountProfile> {
-    const profile = await this.auth.me(req.user.accountId);
+    return this.withPermissions(await this.auth.me(req.user.accountId), req);
+  }
+
+  @Patch(AUTH_ROUTES.ME)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @RequirePermission({ action: PermissionAction.read, subject: MEDIA_SUBJECT })
+  async updateMe(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: unknown,
+  ): Promise<CurrentAccountProfile> {
+    const { avatarMediaId } = parseRequest(updateOwnProfileSchema, body);
+    const profile = await this.avatars.setAvatar(req.user, avatarMediaId);
+    return this.withPermissions(profile, req);
+  }
+
+  private async withPermissions(
+    profile: AccountProfile,
+    req: AuthenticatedRequest,
+  ): Promise<CurrentAccountProfile> {
     const { evaluator } = await this.access.policy();
-    return {
-      ...profile,
-      permissions: evaluator.effectivePermissions(req.user.actor),
-    };
+    return { ...profile, permissions: evaluator.effectivePermissions(req.user.actor) };
   }
 
   private clientMeta(req: Request): ClientMeta {

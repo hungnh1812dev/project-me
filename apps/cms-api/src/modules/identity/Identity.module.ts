@@ -21,6 +21,7 @@ import { PrismaRefreshTokenRepository } from './adapters/PrismaRefreshToken.repo
 import { PrismaSessionRevocationRepository } from './adapters/PrismaSessionRevocation.repository';
 import { AccessSessionService } from './application/AccessSession.service';
 import { AccessTokenService } from './application/AccessToken.service';
+import { AccountAvatarService } from './application/AccountAvatar.service';
 import { AuthService } from './application/Auth.service';
 import {
   ACCEPTS_REVIEWER_TOKENS,
@@ -81,6 +82,7 @@ import { TwoFactorController } from './http/TwoFactor.controller';
       useFactory: (config: IAppConfig) => config.reviewer.isFeatureEnabled,
     },
     AccountAvatarReference,
+    AccountAvatarService,
     AccessSessionService,
     AccessTokenService,
     AllowedOriginGuard,

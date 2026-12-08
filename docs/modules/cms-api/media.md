@@ -26,7 +26,7 @@ NestJS 11, Prisma 7 + Kysely, busboy, file-type, sharp, Cloudinary SDK, `@aws-sd
 
 ## Entry points
 
-REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeatable `kind` of `image`, `pdf`, `video` or `audio`; `kind` and `mimeType` together list the intersection, MU-10), `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module; `MediaImagesService.findLiveImage(mediaId, unit?)` (a live image's `{ id, url, thumbnailUrl }` or `null`) and `MediaReferenceSources.register(source)` for modules that hold media ids (identity's avatar, AP-1, AP-2).
+REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeatable `kind` of `image`, `pdf`, `video` or `audio`; `kind` and `mimeType` together list the intersection, MU-10), `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the purge job; `DocumentMediaService` for the documents module; `MediaImagesService.findLiveImage(mediaId, unit?)` and `findReadableLiveImage(actor, documentId)` (a live image's `{ id, url, thumbnailUrl }` or `null`; the second takes the public uuid and the actor's media read filter) and `MediaReferenceSources.register(source)` for modules that hold media ids (identity's avatar, AP-1, AP-2).
 
 ## Where to change what
 
@@ -62,7 +62,7 @@ Tests: 15 files (not listed).
 | `adapters/UploadProcessing.adapter.ts` | `UploadProcessingAdapter`: streams a multipart upload to a temp file with limits and type sniffing; `prepare()` re-encodes images and names the stored file |
 | `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named); `richtextImageOrigins()` (async) gives the richtext image allow-list |
 | `application/Media.port.ts` | Ports and tokens: `MediaStorage`, `UploadProcessor`, repository, upload and stored-object types |
-| `application/MediaImages.service.ts` | `MediaImagesService.findLiveImage`: a live image's delivery values for other modules |
+| `application/MediaImages.service.ts` | `MediaImagesService`: `findLiveImage` and `findReadableLiveImage` (public uuid to a live image the actor may read) for other modules |
 | `application/MediaLibrary.service.ts` | `MediaLibraryService`: list, alt text, delete (audited), local file read |
 | `application/PurgeDeletedMedia.service.ts` | `PurgeDeletedMediaService`: deletes bytes of tombstoned files, skips other providers |
 | `application/ReplaceMediaFile.service.ts` | `ReplaceMediaFileService`: replace a file's bytes in place, keep its id |

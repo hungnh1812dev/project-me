@@ -276,6 +276,11 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       const res = await http().post(path).set(bearer(token)).send(body);
       expect(res.status).toBe(403);
     }
+    const avatar = await http()
+      .patch('/api/v1/auth/me')
+      .set(bearer(token))
+      .send({ avatarMediaId: null });
+    expect(avatar.status).toBe(403);
   });
 
   it('reviewer accounts are invisible to and unmanageable through the accounts API', async () => {

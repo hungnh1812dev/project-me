@@ -124,6 +124,14 @@ export class PrismaAccountRepository implements AccountRepository {
     return count > 0;
   }
 
+  async storeAvatar(accountId: number, avatarMediaId: number | null): Promise<boolean> {
+    const stored = await this.prisma.account.updateMany({
+      where: { id: accountId, deletedAt: null },
+      data: { avatarMediaId },
+    });
+    return stored.count > 0;
+  }
+
   findPasswordAccount(documentId: string): Promise<PasswordAccountRecord | null> {
     return this.prisma.account.findUnique({
       where: { documentId },

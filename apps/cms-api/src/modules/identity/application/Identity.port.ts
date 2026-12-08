@@ -143,6 +143,8 @@ export interface AccountRepository {
   findProfile(documentId: string): Promise<AccountProfileRecord | null>;
   /** True when a live account (no `deleted_at`) holds the file as its avatar; reads inside `unit` when given. */
   hasLiveAccountWithAvatar(mediaId: number, unit?: UnitOfWork): Promise<boolean>;
+  /** Sets or clears (`null`) the avatar of the live account; true when a row changed. */
+  storeAvatar(accountId: number, avatarMediaId: number | null): Promise<boolean>;
   findPasswordAccount(documentId: string): Promise<PasswordAccountRecord | null>;
   findCodeAccount(email: string): Promise<CodeAccountRecord | null>;
   findTwoFactorAccount(documentId: string): Promise<TwoFactorAccountRecord | null>;
