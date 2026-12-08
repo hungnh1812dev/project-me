@@ -472,13 +472,10 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       'the stack has no WEB_GTM_ID, so the web shows no consent banner or settings button',
     );
     const settingsButton = page.locator('footer').getByRole('button', { name: /cookie|consent/i });
-    await page.addInitScript(
-      ([key, value]) => window.localStorage.setItem(key, value),
-      [
-        CONSENT_STORAGE_KEY,
-        JSON.stringify({ choice: 'denied', decidedAt: new Date().toISOString() }),
-      ],
-    );
+    await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
+      key: CONSENT_STORAGE_KEY,
+      value: JSON.stringify({ choice: 'denied', decidedAt: new Date().toISOString() }),
+    });
     await page.goto(webUrl('/'));
     await expect(settingsButton).toBeVisible();
     await signInOnWebAsOwner(page);
