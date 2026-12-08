@@ -85,7 +85,7 @@ describe('ConsentGate', () => {
 
   it('deletes _ga cookies again on mount with a stored denied choice, and not with granted', () => {
     const writes: string[] = [];
-    vi.stubGlobal('location', { hostname: 'example.com', reload: vi.fn() });
+    vi.stubGlobal('location', { hostname: 'example.com', reload: vi.fn<() => void>() });
     vi.spyOn(document, 'cookie', 'get').mockReturnValue('_ga_ABC=2; theme=dark');
     vi.spyOn(document, 'cookie', 'set').mockImplementation((value) => {
       writes.push(value);
