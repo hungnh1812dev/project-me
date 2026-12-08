@@ -17,4 +17,9 @@ describe('FormAlert', () => {
     render(<FormAlert tone="success">Saved</FormAlert>);
     expect(screen.getByRole('status')).toHaveClass('bg-success-soft', 'text-success-strong');
   });
+
+  it('keeps the base classes next to the tone classes', () => {
+    render(<FormAlert tone="error">Message</FormAlert>);
+    expect(screen.getByRole('alert')).toHaveClass('rounded-item', 'px-3', 'text-sm');
+  });
 });

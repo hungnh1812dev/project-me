@@ -41,4 +41,21 @@ describe('JsonInput', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onValid).toHaveBeenLastCalledWith({ j: '["a"]' }, expect.anything());
   });
+
+  it('merges className onto the editor frame and fieldClassName onto the field', () => {
+    render(
+      <TestForm<{ v: string }> options={{ defaultValues: { v: '' } }}>
+        <JsonInput
+          name="v"
+          label="Label"
+          invalidMessage="Bad"
+          className="max-h-96"
+          fieldClassName="col-span-2"
+        />
+      </TestForm>,
+    );
+    const frame = screen.getByLabelText('Label').closest('[data-slot="code-textarea"]');
+    expect(frame).toHaveClass('max-h-96');
+    expect(frame?.closest('[data-slot="field"]')).toHaveClass('col-span-2');
+  });
 });

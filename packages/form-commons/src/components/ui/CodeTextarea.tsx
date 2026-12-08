@@ -35,7 +35,8 @@ function countLines(text: string): number {
 
 /**
  * A `Textarea` on a dark code surface with a line-number gutter. Lines never
- * wrap (it scrolls sideways), so one number matches one text line.
+ * wrap (it scrolls sideways), so one number matches one text line. `className`
+ * is merged onto the frame, the part a height or width class must size.
  */
 function CodeTextarea({
   className,
@@ -77,6 +78,7 @@ function CodeTextarea({
         CONTROL_FOCUS_WITHIN_CLASSES,
         'has-[textarea[aria-invalid=true]]:border-destructive has-[textarea[aria-invalid=true]]:ring-destructive/20',
         'has-[textarea:disabled]:cursor-not-allowed has-[textarea:disabled]:opacity-50',
+        className,
       )}
     >
       <div
@@ -118,7 +120,6 @@ function CodeTextarea({
         }}
         className={cn(
           'text-code-foreground selection:bg-primary selection:text-primary-foreground placeholder:text-code-muted-foreground min-h-20 flex-1 resize-y rounded-none border-0 bg-transparent px-2 font-mono text-sm leading-normal whitespace-pre shadow-none focus-visible:ring-0 focus-visible:outline-none md:text-sm',
-          className,
         )}
       />
     </div>

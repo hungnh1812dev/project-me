@@ -471,4 +471,22 @@ describe('RichtextInput', () => {
     expect(editor.getHTML()).not.toContain('javascript:');
     editor.destroy();
   });
+
+  it('merges className onto the frame and fieldClassName onto the field', async () => {
+    render(
+      <TestForm<{ body: string }> options={{ defaultValues: { body: '' } }}>
+        <RichtextInput
+          name="body"
+          label="Summary"
+          labels={LABELS}
+          className="max-h-96"
+          fieldClassName="col-span-2"
+        />
+      </TestForm>,
+    );
+    await screen.findByRole('textbox', { name: 'Summary' });
+    const frame = document.querySelector<HTMLElement>('[data-slot="richtext"]')!;
+    expect(frame).toHaveClass('max-h-96', 'border');
+    expect(frame.closest('[data-slot="field"]')).toHaveClass('col-span-2');
+  });
 });

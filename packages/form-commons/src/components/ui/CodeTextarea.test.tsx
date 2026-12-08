@@ -87,4 +87,12 @@ describe('CodeTextarea', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(gutter(container).children).toHaveLength(3);
   });
+
+  it('merges className onto the frame and replaces its default of the same kind', () => {
+    const { container } = render(<CodeTextarea aria-label="Json" className="min-h-40 w-40" />);
+    const frame = container.querySelector<HTMLElement>('[data-slot="code-textarea"]')!;
+    expect(frame).toHaveClass('min-h-40', 'w-40', 'overflow-hidden');
+    expect(frame).not.toHaveClass('min-h-20', 'w-full');
+    expect(screen.getByLabelText('Json')).not.toHaveClass('w-40');
+  });
 });
