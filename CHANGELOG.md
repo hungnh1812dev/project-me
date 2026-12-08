@@ -6,7 +6,32 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
-- BugFixed(scripts): `release.sh tag` no longer fails on an unbound `app_tags` when no app version is bumped; it creates only the repo tag.
+## 0.10.2 (2026-12-08)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.10.2  |
+| cms-api       | 0.9.2   |
+| cms-admin     | 0.7.1   |
+| web           | 0.8.0   |
+| e2e           | 0.2.2   |
+
+### New features
+
+- None in this release.
+
+### Changes
+
+- release: releases tag apps only. `release.sh tag` creates `<app>@<version>` tags and no `v*` tag; CI releases from app tags, one app per tag.
+
+### Bug fixes
+
+- cms-api: the `GET /auth/me` integration test expects `avatar: null` for an account with no avatar ([account-profile flow](docs/flows/account-profile/SPEC.md) AP-1).
+- scripts: `release.sh tag` no longer fails on an unbound `app_tags` when the list is empty.
+
+### DevOps patches
+
+- None in this release.
 
 ## 0.10.1 (2026-12-08)
 
