@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 
 import { MODULE_FOOTER_MOCK } from '../../apis/server/graphql/mocks/ModuleFooter.mock';
@@ -28,9 +29,13 @@ const FULL_TEXT: ModuleFooterText = {
   ],
 };
 
-async function renderFooter(text: ModuleFooterText | null = FULL_TEXT, isCvPage = false) {
+async function renderFooter(
+  text: ModuleFooterText | null = FULL_TEXT,
+  isCvPage = false,
+  bottomLineEnd?: ReactNode,
+) {
   vi.mocked(loadModuleFooter).mockResolvedValue(text);
-  return render(await SiteFooter({ isCvPage }));
+  return render(await SiteFooter({ isCvPage, bottomLineEnd }));
 }
 
 beforeEach(() => {
@@ -88,6 +93,31 @@ describe('SiteFooter', () => {
   ])('leaves out the %s when it is empty', async (_name, patch, text) => {
     await renderFooter({ ...FULL_TEXT, ...patch });
     expect(screen.queryByText(text)).toBeNull();
+  });
+
+  describe('bottom line', () => {
+    const SLOT = <button type="button">Settings</button>;
+
+    it('shows the copyright and the slot in one line', async () => {
+      await renderFooter(FULL_TEXT, false, SLOT);
+      const slot = screen.getByRole('button', { name: 'Settings' });
+      const line = slot.closest('.border-t');
+      expect(line).toContainElement(screen.getByText(/Sample/));
+    });
+
+    it('shows the slot alone, and the copyright alone', async () => {
+      const alone = await renderFooter({ ...FULL_TEXT, copyright: '' }, false, SLOT);
+      expect(screen.getByRole('button', { name: 'Settings' })).toBeVisible();
+      alone.unmount();
+      await renderFooter(FULL_TEXT);
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.getByText(/Sample/)).toBeVisible();
+    });
+
+    it('shows no bottom line with neither', async () => {
+      const { container } = await renderFooter({ ...FULL_TEXT, copyright: '' });
+      expect(container.querySelector('.mt-8.border-t')).toBeNull();
+    });
   });
 
   it('leaves out the links column when no link is shown', async () => {

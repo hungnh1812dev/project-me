@@ -20,7 +20,7 @@ import {
   TAG_MANAGER_ID_HEADER,
 } from '@/configs/Security.constants';
 import { getServerEnv } from '@/configs/Server.env';
-import { ConsentGate } from '@/features/consent/ConsentGate';
+import { ConsentGate, ConsentSettingsButton } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
 import { shownFooterLinks } from '@/features/site-footer/ModuleFooter.graphql';
 import { loadModuleFooter } from '@/features/site-footer/ModuleFooter.server';
@@ -81,7 +81,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
               {children}
             </main>
-            <SiteFooter isCvPage={requestHeaders.has(CV_PAGE_HEADER)} />
+            <SiteFooter
+              isCvPage={requestHeaders.has(CV_PAGE_HEADER)}
+              {...(isTagPossible && consentText !== null
+                ? { bottomLineEnd: <ConsentSettingsButton label={consentText.settings} /> }
+                : {})}
+            />
           </div>
           <FloatingButtons links={shownFooterLinks(await loadModuleFooter())} />
         </Providers>

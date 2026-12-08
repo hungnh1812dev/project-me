@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/consent
 app: web
-summary: The analytics consent banner of the web app: CMS text, stored choice, settings button and the tag manager rendered only after Accept.
+summary: The analytics consent banner of the web app: CMS text, stored choice, footer settings button and the tag manager rendered only after Accept.
 ---
 
 # Consent (web)
@@ -16,7 +16,9 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 Reads the `module-consent` single type (`consentText`: message, accept, reject, settings) and shows the analytics consent banner (PS-15). The root layout imports `ConsentGate.tsx` (client) and `ModuleConsent.server.ts` (server-only) directly (GTM-5); there is no `index.ts`, so no file mixes the two.
 
-Choice lifecycle: no choice, the banner shows after mount; Accept stores `granted` and renders Google Tag Manager with the nonce; Reject stores `denied` and renders nothing of Google; the settings button reopens the banner; Reject after Accept deletes every `_ga*` cookie on the host and its parent domains and reloads. A stored value that is unreadable, unknown, future-dated or older than 365 days counts as no choice; storage that throws keeps the choice for the page view only.
+One choice and one reopen flag per page: `useConsentChoice` reads a module store with `useSyncExternalStore` (server snapshot is no choice; storage is read when the first caller mounts), so the banner `ConsentGate` renders and the footer button agree. `ConsentGate` renders no block in the page flow (the tag and the fixed banner only). `app/layout.tsx` passes `<ConsentSettingsButton label={consentText.settings} />` to `SiteFooter` `bottomLineEnd` under the same condition as `ConsentGate`.
+
+Choice lifecycle: no choice, the banner shows after mount; Accept stores `granted` and renders Google Tag Manager with the nonce; Reject stores `denied` and renders nothing of Google; the settings button (`ConsentSettingsButton`, in the footer bottom line; absent before a choice and on `/cv` paths) reopens the banner; Reject after Accept deletes every `_ga*` cookie on the host and its parent domains and reloads. A stored value that is unreadable, unknown, future-dated or older than 365 days counts as no choice; storage that throws keeps the choice for the page view only.
 
 ## Techniques
 
@@ -28,7 +30,7 @@ React `cache`, `server-only`, `@next/third-parties/google` (`GoogleTagManager`),
 
 ## Entry points
 
-`loadModuleConsent()` (server), `MODULE_CONSENT_QUERY`, `isCompleteConsentText()`, `ConsentGate` (client), `useConsentChoice()`.
+`loadModuleConsent()` (server), `MODULE_CONSENT_QUERY`, `isCompleteConsentText()`, `ConsentGate` (client), `ConsentSettingsButton` (client), `useConsentChoice()`.
 
 ## Where to change what
 
@@ -47,10 +49,10 @@ Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `ConsentGate.tsx` | Client banner, settings button and Google Tag Manager after Accept only (exports `ConsentGate`, `CONSENT_BANNER_ATTRIBUTE`) |
+| `ConsentGate.tsx` | Client banner, footer settings button and Google Tag Manager after Accept only (exports `ConsentGate`, `ConsentSettingsButton`, `CONSENT_BANNER_ATTRIBUTE`) |
 | `ModuleConsent.graphql.ts` | Consent text query, its type and the non-empty check (exports `ModuleConsentText`, `MODULE_CONSENT_QUERY`, `isCompleteConsentText`) |
 | `ModuleConsent.server.ts` | Loader of the consent text, `null` on a failed read or an empty field (exports `loadModuleConsent`) |
-| `useConsentChoice.ts` | Stored choice in `localStorage`, its validity rules and the withdrawal that deletes `_ga` cookies (exports `ConsentChoice`, `CONSENT_STORAGE_KEY`, `CONSENT_MAX_AGE_DAYS`, `ANALYTICS_COOKIE_PREFIX` +2) |
+| `useConsentChoice.ts` | Page-wide shared stored choice in `localStorage`, its validity rules and the withdrawal that deletes `_ga` cookies (exports `ConsentChoice`, `CONSENT_STORAGE_KEY`, `CONSENT_MAX_AGE_DAYS`, `ANALYTICS_COOKIE_PREFIX` +2) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

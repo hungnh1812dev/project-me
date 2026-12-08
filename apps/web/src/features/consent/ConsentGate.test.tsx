@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CONSENT_BANNER_ATTRIBUTE, ConsentGate } from './ConsentGate';
+import { CONSENT_BANNER_ATTRIBUTE, ConsentGate, ConsentSettingsButton } from './ConsentGate';
 import { CONSENT_STORAGE_KEY } from './useConsentChoice';
 
 vi.mock('@next/third-parties/google', () => ({
@@ -23,7 +23,14 @@ const TEXT = {
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function renderGate() {
-  return render(<ConsentGate tagManagerId="GTM-TEST1234" nonce="n0nce" text={TEXT} />);
+  return render(
+    <>
+      <ConsentGate tagManagerId="GTM-TEST1234" nonce="n0nce" text={TEXT} />
+      <footer>
+        <ConsentSettingsButton label={TEXT.settings} />
+      </footer>
+    </>,
+  );
 }
 
 function store(choice: string, ageDays = 1) {
@@ -49,6 +56,19 @@ describe('ConsentGate', () => {
     store('denied');
     const closed = renderGate();
     expect(closed.container.querySelector(`[${CONSENT_BANNER_ATTRIBUTE}]`)).toBeNull();
+  });
+
+  it('renders no settings block in the page flow, only the banner and the tag', () => {
+    store('denied');
+    const { container } = render(
+      <ConsentGate tagManagerId="GTM-TEST1234" nonce="n0nce" text={TEXT} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows no settings button before a choice', () => {
+    renderGate();
+    expect(screen.queryByRole('button', { name: TEXT.settings })).toBeNull();
   });
 
   it('shows no settings button on a /cv path, and one on /cvx', () => {

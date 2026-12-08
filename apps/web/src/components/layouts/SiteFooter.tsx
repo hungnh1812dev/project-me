@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { SiteIcon } from '@/components/SiteIcon';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import { shownFooterLinks } from '@/features/site-footer/ModuleFooter.graphql';
@@ -17,10 +19,12 @@ const LINKS_TITLE_CLASS = 'font-display text-foreground mb-2 text-sm font-semibo
 export interface SiteFooterProps {
   /** On a CV page the links title is a plain label, so the CV keeps its own heading outline (ATS reading order). */
   isCvPage?: boolean;
+  /** Shown at the right of the bottom line, opposite the copyright (for example the consent settings button). */
+  bottomLineEnd?: ReactNode;
 }
 
 /** Brand, description, shown links and copyright; each part the footer text lacks is left out. */
-export async function SiteFooter({ isCvPage = false }: SiteFooterProps = {}) {
+export async function SiteFooter({ isCvPage = false, bottomLineEnd }: SiteFooterProps = {}) {
   const [footerText, siteHeader] = await Promise.all([loadModuleFooter(), loadSiteHeader()]);
   const appName = siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName;
   const iconSrc = chooseHeaderIconSrc(siteHeader);
@@ -64,10 +68,15 @@ export async function SiteFooter({ isCvPage = false }: SiteFooterProps = {}) {
             </div>
           ) : null}
         </div>
-        {copyright ? (
-          <p className="border-border text-muted-foreground mt-8 border-t pt-4 text-xs">
-            {formatText(copyright, { year: readCurrentYear() })}
-          </p>
+        {copyright || bottomLineEnd ? (
+          <div className="border-border mt-8 flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            {copyright ? (
+              <p className="text-muted-foreground text-xs">
+                {formatText(copyright, { year: readCurrentYear() })}
+              </p>
+            ) : null}
+            {bottomLineEnd ? <div className="sm:ml-auto">{bottomLineEnd}</div> : null}
+          </div>
         ) : null}
       </div>
     </footer>

@@ -52,6 +52,11 @@ vi.mock('../features/consent/ConsentGate', () => ({
   ConsentGate: (props: { tagManagerId: string; nonce: string | null }) => (
     <aside data-testid="consent-gate" data-id={props.tagManagerId} data-nonce={props.nonce} />
   ),
+  ConsentSettingsButton: (props: { label: string }) => (
+    <button type="button" data-testid="consent-settings">
+      {props.label}
+    </button>
+  ),
 }));
 vi.mock('../configs/Server.env', () => ({ getServerEnv: () => ({ tagManagerId: serverEnv.id }) }));
 vi.mock('../components/layouts/CspNonce', () => ({ CspNonce: () => null }));
@@ -97,6 +102,31 @@ describe('RootLayout', () => {
       expect(gate.parentElement).toBe(document.body);
       expect(gate).toHaveAttribute('data-id', 'GTM-TEST1234');
       expect(gate).toHaveAttribute('data-nonce', 'n0nce');
+    });
+
+    it('gives the footer the settings button where the gate renders, and nothing as a direct body child but the allowed ones', async () => {
+      serverEnv.id = 'GTM-TEST1234';
+      withTag('GTM-TEST1234', 'n0nce');
+      vi.mocked(loadModuleConsent).mockResolvedValue(TEXT);
+      footerProps.current = null;
+      await renderLayout();
+      expect(footerProps.current).toHaveProperty('bottomLineEnd');
+      const wrapper = screen.getByRole('main').parentElement;
+      for (const child of Array.from(document.body.children)) {
+        const isAllowed =
+          child === wrapper ||
+          child === screen.getByTestId('consent-gate') ||
+          child.tagName === 'SCRIPT' ||
+          child.getAttribute('data-testid') === 'floating';
+        expect(isAllowed).toBe(true);
+      }
+    });
+
+    it('gives the footer no settings button where the gate does not render', async () => {
+      withTag(null, 'n0nce');
+      footerProps.current = null;
+      await renderLayout();
+      expect(footerProps.current).not.toHaveProperty('bottomLineEnd');
     });
 
     it('renders no gate when the consent text did not load', async () => {

@@ -18,7 +18,7 @@ Reads the `module-footer` single type (`footerText`: description, links title, c
 
 ## SiteFooter
 
-`components/layouts/SiteFooter.tsx` (server) renders the footer on every page from `loadModuleFooter()` and the cached `loadSiteHeader()`: brand (`SiteBrand`, no id), description, links column (`linksTitle`, `shownFooterLinks()`, envelope or link icon, `rel="noopener noreferrer"` on external links, 44 px rows), and the copyright with `{year}` filled by `formatText`. Each empty part is left out; no footer text gives the brand only; no header text gives the last-resort name and static icon. `app/layout.tsx` puts it after `main` in a `flex min-h-dvh flex-col` wrapper, so it sits at the viewport bottom on a short page.
+`components/layouts/SiteFooter.tsx` (server) renders the footer on every page from `loadModuleFooter()` and the cached `loadSiteHeader()`: brand (`SiteBrand`, no id), description, links column (`linksTitle`, `shownFooterLinks()`, envelope or link icon, `rel="noopener noreferrer"` on external links, 44 px rows), and the bottom line: the copyright with `{year}` filled by `formatText` at the left and the optional `bottomLineEnd` slot (a `ReactNode`, for example the consent settings button) at the right from `sm`, stacked below `sm`; `SiteFooter` imports nothing from `features/consent`, a second bottom-line item goes through the same slot. Each empty part is left out; no footer text gives the brand only; no header text gives the last-resort name and static icon. `app/layout.tsx` puts it after `main` in a `flex min-h-dvh flex-col` wrapper, so it sits at the viewport bottom on a short page; `ConsentGate` renders nothing in the page flow, so no band sits above the header.
 
 ## Floating buttons
 
