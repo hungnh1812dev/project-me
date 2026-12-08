@@ -87,6 +87,7 @@ function CodeTextarea({
     if (textareaRef.current && frameRef.current) {
       fitTextareaToContent(textareaRef.current, frameRef.current);
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- refit the frame whenever the line count changes
   }, [lineCount]);
 
   const syncGutterScroll = (textarea: HTMLTextAreaElement) => {

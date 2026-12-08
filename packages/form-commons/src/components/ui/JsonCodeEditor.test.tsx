@@ -137,7 +137,14 @@ describe('JsonCodeEditor', () => {
   });
 
   it('focuses the editor once mounted when autoFocus is set', async () => {
-    render(<JsonCodeEditor value="" autoFocus aria-label="Payload" />);
+    render(
+      <JsonCodeEditor
+        value=""
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- this test covers the opt-in prop
+        autoFocus
+        aria-label="Payload"
+      />,
+    );
     expect(await screen.findByRole('textbox')).toHaveFocus();
   });
 

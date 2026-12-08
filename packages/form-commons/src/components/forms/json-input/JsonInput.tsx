@@ -106,6 +106,7 @@ function JsonCodeField<TFieldValues extends FieldValues>({
           value={typeof value === 'string' ? value : ''}
           placeholder={typeof placeholder === 'string' ? placeholder : undefined}
           disabled={registration.disabled ?? disabled}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- opt-in prop; the editor loads lazily so focus is moved after mount
           autoFocus={autoFocus}
           className={className}
           onChange={(text) =>
@@ -152,6 +153,7 @@ function JsonInput<TFieldValues extends FieldValues = FieldValues>({
         fieldClassName={props.fieldClassName}
         placeholder={props.placeholder}
         disabled={props.disabled}
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- opt-in prop; forwarded to the field that was asked to focus
         autoFocus={props.autoFocus}
       />
     );

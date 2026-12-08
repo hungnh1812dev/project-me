@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- form-commons: `pnpm lint` passes again; the opt-in `autoFocus` prop of `JsonInput` and `JsonCodeEditor` and the line-count effect of `CodeTextarea` carry a reasoned lint exemption, no behaviour change.
 - root: the dependency audit runs only on release tag runs and in `release-tag`; a release tag run publishes no image while the repo checks fail.
 - docs: S3-compatible media storage becomes the spec (request 2026-12-06, media MU-12 to MU-15): a provider `s3` for AWS S3 and Cloudflare R2 serving files from a public URL; D12 amended; questions Q-S3-1 to Q-S3-10 answered by the user 2026-12-06 as recommended and moved into the D12 decision table.
 - docs: Google Tag Manager with analytics consent becomes the spec (user 2026-12-07, public-site PS-14, PS-15): optional `WEB_GTM_ID`, no tag on `/cv`, Google sources in the web CSP only where the tag is on, a consent banner from the new `module-consent` type with nothing sent to Google before Accept; D17 amended; criterion 25 amended, criterion 33 added; Q-GTM2 to Q-GTM13 answered by the user 2026-12-07.
