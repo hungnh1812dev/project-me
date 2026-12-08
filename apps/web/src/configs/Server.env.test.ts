@@ -84,7 +84,6 @@ describe('parseServerEnv', () => {
     );
 
     it.each([
-      'http://media.example.com',
       'https://media.example.com/path',
       'https://media.example.com/',
       'https://*.example.com',
@@ -98,6 +97,66 @@ describe('parseServerEnv', () => {
       expect(() => parseServerEnv({ ...VALID, WEB_MEDIA_ORIGIN: origin })).toThrow(
         /WEB_MEDIA_ORIGIN/,
       );
+    });
+
+    describe('http origin and ALLOW_HTTP_MEDIA_ORIGIN', () => {
+      const HTTP_ORIGIN = 'http://minio:9000';
+
+      it('accepts an http origin with the smoke opt-in', () => {
+        expect(
+          parseServerEnv({
+            ...VALID,
+            WEB_MEDIA_ORIGIN: HTTP_ORIGIN,
+            ALLOW_HTTP_MEDIA_ORIGIN: 'smoke',
+          }).mediaImageOrigin,
+        ).toBe(HTTP_ORIGIN);
+      });
+
+      it.each([undefined, '', ' '])(
+        'refuses an http origin when the opt-in is %j and names both keys',
+        (optIn) => {
+          expect(() =>
+            parseServerEnv({
+              ...VALID,
+              WEB_MEDIA_ORIGIN: HTTP_ORIGIN,
+              ALLOW_HTTP_MEDIA_ORIGIN: optIn,
+            }),
+          ).toThrow(/WEB_MEDIA_ORIGIN.*ALLOW_HTTP_MEDIA_ORIGIN/);
+        },
+      );
+
+      it.each(['true', '1', 'Smoke'])('refuses the opt-in value %j', (optIn) => {
+        expect(() =>
+          parseServerEnv({
+            ...VALID,
+            WEB_MEDIA_ORIGIN: 'https://media.example.com',
+            ALLOW_HTTP_MEDIA_ORIGIN: optIn,
+          }),
+        ).toThrow(/ALLOW_HTTP_MEDIA_ORIGIN/);
+      });
+
+      it.each(['http://minio:9000/path', 'http://minio:9000/', 'http://user@minio:9000'])(
+        'refuses the http origin %s even with the opt-in',
+        (origin) => {
+          expect(() =>
+            parseServerEnv({
+              ...VALID,
+              WEB_MEDIA_ORIGIN: origin,
+              ALLOW_HTTP_MEDIA_ORIGIN: 'smoke',
+            }),
+          ).toThrow(/WEB_MEDIA_ORIGIN/);
+        },
+      );
+
+      it('keeps an https origin accepted with the opt-in', () => {
+        expect(
+          parseServerEnv({
+            ...VALID,
+            WEB_MEDIA_ORIGIN: 'https://media.example.com',
+            ALLOW_HTTP_MEDIA_ORIGIN: 'smoke',
+          }).mediaImageOrigin,
+        ).toBe('https://media.example.com');
+      });
     });
   });
 
@@ -332,9 +391,13 @@ describe('parseServerEnv', () => {
 describe('allowedImageOrigins', () => {
   const baseEnv = { ...VALID, APP_ENV_BUILD: VALID.APP_ENV };
 
-  async function loadAllowedImageOrigins(mediaOrigin: string | undefined) {
+  async function loadAllowedImageOrigins(mediaOrigin: string | undefined, httpOptIn?: string) {
     vi.resetModules();
-    for (const [key, value] of Object.entries({ ...baseEnv, WEB_MEDIA_ORIGIN: mediaOrigin })) {
+    for (const [key, value] of Object.entries({
+      ...baseEnv,
+      WEB_MEDIA_ORIGIN: mediaOrigin,
+      ALLOW_HTTP_MEDIA_ORIGIN: httpOptIn,
+    })) {
       vi.stubEnv(key, value);
     }
     const actual = await vi.importActual<typeof import('./Server.env')>('./Server.env');
@@ -353,6 +416,13 @@ describe('allowedImageOrigins', () => {
     expect((await loadAllowedImageOrigins('https://media.example.com'))()).toEqual([
       'https://res.cloudinary.com',
       'https://media.example.com',
+    ]);
+  });
+
+  it('adds an http media origin accepted by the smoke opt-in', async () => {
+    expect((await loadAllowedImageOrigins('http://minio:9000', 'smoke'))()).toEqual([
+      'https://res.cloudinary.com',
+      'http://minio:9000',
     ]);
   });
 });
