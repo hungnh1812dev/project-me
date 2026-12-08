@@ -5,3 +5,5 @@ FX4 Schema builder page: no owner intro and no schema-save call for a non-owner 
 FX5 Commit the CV-B to CV-type-b change: module docs, CHANGELOG, two commits · 89972198, 35bc2bc0
 FX6 Type the untyped vi.fn() in ConsentGate test · e1428cc6
 FX7 Add module-consent and module-footer to expected schemas in SchemaJson.rules.test.ts · 25a1d93e
+FX8 Fix failing `pnpm typecheck` in apps/e2e · 7283b2ae
+FX9 Fix cms-admin PublicConstants contract test for the new AVATAR_NOT_AN_IMAGE auth code · 6cf59ad5

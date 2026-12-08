@@ -14,7 +14,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 ## Must never
 
 1. Link from the web account menu to cms-admin (WEB-12).
-2. Loosen a Content Security Policy for the avatar (AP-6).
+2. Add a Content Security Policy source for the avatar; it loads only from the media image origins of media MU-15, and the BFF sends `null` for any other (AP-6, Q-AP4).
 
 ## Also follows
 

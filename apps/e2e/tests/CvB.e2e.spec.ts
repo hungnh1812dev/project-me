@@ -39,7 +39,7 @@ import {
   signInOnWebAsOwner,
   signInOnWebAsReader,
   webSignInButton,
-  webSignOutButton,
+  webSignOut,
   withHumanCheck,
 } from '../src/Session.fixture';
 
@@ -454,7 +454,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     expect(page.url()).toBe(webUrl(cvBPath(cvId)));
     expect((await page.context().request.get(webUrl(bffPath(cvId)))).status()).toBe(HTTP.OK);
 
-    await webSignOutButton(page).click();
+    await webSignOut(page);
     await expect(notFoundHeading(page)).toBeVisible();
     await expect(cvHeading(page)).toHaveCount(0);
     await expect(webSignInButton(page)).toBeVisible();

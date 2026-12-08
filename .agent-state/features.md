@@ -80,6 +80,7 @@ Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (
 - Prettier is not stable against the schema-save writer: the next schema save re-expands short `options` arrays in schema.json and snapshot.json, so `format:check` fails -> format on save (user decision 2026-12-05), unscheduled.
 - cv-b: CCVBC-16 accepted on e2e PDF coverage; grayscale and visual print review not done (user decision).
 - schema-save-followups (qc tier 2, low): a reload of a second tab makes two `POST /auth/refresh` calls (both 200), cross-tab refresh (D9) -> unscheduled.
+- input-avatar-menu: the avatar picker has no upload button (spec AP-3 says upload works as in the media field; needs UploadDialog and kind helpers in the media facade) -> unscheduled (user decision 2026-12-08, deferred from IAM-11).
 - cv-b: uncommitted docs from before the feature (docs/apps/web/RULES.md, docs/flows/public-site/FLOW.md, docs/flows/sign-in/FLOW.md, docs/adr/0018-web-bff.md, SPEC.md, .agent-state/features.md) stay as they are (user choice).
 - link-only-types (qc, LOT-A tier 2): CLOTA-21 showed a node TypeError trace in stack_check_masked_profile (scripts/lib/stack-seed.sh ~311, no null guard on data.data.profile); not seen on the full stack; the row stays pass. Owner decision needed.
 - link-only-types (qc, LOT-A tier 2): CLOTA-22 failure text wording differs from the row. Owner decision needed.

@@ -14,6 +14,7 @@ export async function submitLogin(page: Page, email: string, password: string): 
 }
 
 const ACCOUNT_MENU_NAME = /^Account menu for /;
+const WEB_SIGNED_IN_NAME = /^Signed in as /;
 
 /** The avatar button in the top bar that opens the account menu. */
 export const accountMenuTrigger = (page: Page): Locator =>
@@ -103,9 +104,23 @@ export function withHumanCheck<T extends object>(body: T): T & Record<string, st
 export const webSignInButton = (page: Page): Locator =>
   page.getByRole('button', { name: WEB_COPY.session.signIn, exact: true });
 
-/** The site header's sign-out button, shown while a web session is open. */
-export const webSignOutButton = (page: Page): Locator =>
-  page.getByRole('button', { name: WEB_COPY.session.signOut });
+/** The site header's avatar button, named "Signed in as <name>", shown while a web session is open. */
+export const webAccountMenuTrigger = (page: Page): Locator =>
+  page.getByRole('button', { name: WEB_SIGNED_IN_NAME });
+
+/** Opens the header's account dropdown and returns it. */
+export async function openWebAccountMenu(page: Page): Promise<Locator> {
+  await webAccountMenuTrigger(page).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+/** Signs out through the header's account dropdown. */
+export async function webSignOut(page: Page): Promise<void> {
+  const menu = await openWebAccountMenu(page);
+  await menu.getByRole('menuitem', { name: WEB_COPY.session.signOut, exact: true }).click();
+}
 
 /** Opens the site header's sign-in dialog on the current page and submits it; does not wait for the result. */
 export async function submitWebSignIn(page: Page, email: string, password: string): Promise<void> {
@@ -119,13 +134,13 @@ export async function submitWebSignIn(page: Page, email: string, password: strin
 /** Signs in on the open page of apps/web as the reader account and waits for the signed-in header. */
 export async function signInOnWebAsReader(page: Page): Promise<void> {
   await submitWebSignIn(page, e2eEnv.readerEmail, e2eEnv.readerPassword);
-  await expect(webSignOutButton(page)).toBeVisible();
+  await expect(webAccountMenuTrigger(page)).toBeVisible();
 }
 
 /** Signs in on the open page of apps/web as the owner and waits for the signed-in header. The stack owner has no 2FA. */
 export async function signInOnWebAsOwner(page: Page): Promise<void> {
   await submitWebSignIn(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
-  await expect(webSignOutButton(page)).toBeVisible();
+  await expect(webAccountMenuTrigger(page)).toBeVisible();
 }
 
 /**

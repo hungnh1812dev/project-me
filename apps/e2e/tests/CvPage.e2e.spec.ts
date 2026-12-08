@@ -10,7 +10,7 @@ import {
 import { WEB_COPY } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { openWebAsOwner, webSignOutButton, withHumanCheck } from '../src/Session.fixture';
+import { openWebAsOwner, webAccountMenuTrigger, withHumanCheck } from '../src/Session.fixture';
 
 /**
  * apps/web `/cv/<documentId>` (CV page, PS-10) and `/` and `/status` (module status). The CV is
@@ -148,7 +148,7 @@ test.describe('cv page', { tag: ['@web', '@cms-api', '@public-site', '@smoke'] }
       route.fulfill({ status: HTTP.BAD_GATEWAY, body: '' }),
     );
     await page.goto(cvUrl);
-    await expect(webSignOutButton(page)).toBeVisible();
+    await expect(webAccountMenuTrigger(page)).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: CV_NAME })).toHaveCount(0);
     await expect(page.getByText(SECRET_COMPANY)).toHaveCount(0);
     await expect(page.getByText(CV_POSITION)).toHaveCount(0);
