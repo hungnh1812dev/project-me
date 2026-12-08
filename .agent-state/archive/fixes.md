@@ -7,3 +7,4 @@ FX6 Type the untyped vi.fn() in ConsentGate test · e1428cc6
 FX7 Add module-consent and module-footer to expected schemas in SchemaJson.rules.test.ts · 25a1d93e
 FX8 Fix failing `pnpm typecheck` in apps/e2e · 7283b2ae
 FX9 Fix cms-admin PublicConstants contract test for the new AVATAR_NOT_AN_IMAGE auth code · 6cf59ad5
+FX10 Fix the failing GET /auth/me integration test (avatar field) · b5c92346
