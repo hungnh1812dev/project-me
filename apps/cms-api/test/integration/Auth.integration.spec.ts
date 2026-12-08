@@ -415,6 +415,7 @@ describe('auth: login, JWT, refresh rotation, logout (Postgres 17 via Testcontai
         role: 'editor',
         twoFactorEnabled: false,
         twoFactorMethod: null,
+        avatar: null,
         permissions: expect.any(Array) as unknown,
       });
     });
