@@ -2,7 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
-import { editUrlPattern, HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import {
+  CONTENT_TYPE_NAMES,
+  editUrlPattern,
+  HTTP,
+  PAGE_CV_A_NAME,
+  PAGE_CV_A_SLUG,
+} from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 
@@ -115,11 +121,11 @@ test(
   },
 );
 
-// Real single type of the dev data (no document seeded): Not Found Page, a "Title" text field.
+// Real single type of the dev data (no document seeded): Page Not Found, a "Title" text field.
 const REAL_SINGLE_SLUG = 'page-not-found';
-const REAL_SINGLE_NAME = 'Not Found Page';
+const REAL_SINGLE_NAME = CONTENT_TYPE_NAMES[REAL_SINGLE_SLUG];
 const SECOND_SINGLE_SLUG = 'page-status';
-const SECOND_SINGLE_NAME = 'Module Status';
+const SECOND_SINGLE_NAME = CONTENT_TYPE_NAMES[SECOND_SINGLE_SLUG];
 const MENU_LABEL = ADMIN_COPY.access.nav.label;
 
 test.describe(

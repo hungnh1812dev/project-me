@@ -12,7 +12,7 @@ const copy = ADMIN_COPY.media;
 const content = ADMIN_COPY.content;
 const dialogCopy = copy.uploadDialog;
 
-const EDIT_URL = /\/content\/profile\/[0-9a-f-]{36}$/;
+const EDIT_URL = new RegExp(`/content/${PROFILE_SLUG}/[0-9a-f-]{36}$`);
 const UUID = /^[0-9a-f-]{36}$/;
 const FILE_NAME = `e2e-attach-${RUN_ID}.png`;
 const SECOND_FILE_NAME = `e2e-attach-2-${RUN_ID}.png`;
