@@ -6,7 +6,7 @@ import {
   isMaskedField,
   ProfilePhoto,
   type ContactField,
-  type Profile,
+  type CvProfile,
 } from '@/features/cv';
 
 import { MaskedPlaceholder, useMaskedText } from './CvSection';
@@ -65,7 +65,7 @@ function initialsOf(name: string): string {
 const AVATAR_FRAME_CLASS = 'border-cv-panel-edge size-28 shrink-0 rounded-lg border-2 object-cover';
 
 /** The profile photo, or the initials of the name when there is no safe photo. */
-export function ProfileAvatar({ profile }: { profile: Profile | null }) {
+export function ProfileAvatar({ profile }: { profile: CvProfile | null }) {
   const name = profile?.name?.trim() ?? '';
   return (
     <ProfilePhoto
@@ -119,7 +119,7 @@ function ContactValue({ field, value }: { field: ContactField; value: string }) 
  * is left out when there is no masked text. The CV labels have no field for the contact labels,
  * so the icons stand in for them.
  */
-export function ContactCard({ profile }: { profile: Profile | null }) {
+export function ContactCard({ profile }: { profile: CvProfile | null }) {
   const maskedText = useMaskedText();
   if (profile === null) return null;
 

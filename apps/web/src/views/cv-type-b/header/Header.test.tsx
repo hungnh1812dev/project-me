@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
-import type { Profile } from '@/features/cv';
+import type { CvProfile } from '@/features/cv';
 
 import type { PageCvB } from '../PageCvB.graphql';
 import { HeaderStyle } from '../toolbar/Toolbar';
@@ -13,7 +13,7 @@ const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
   position: 'Senior Frontend Developer',
   ...overrides,
 });
-const profileOf = (overrides: Partial<Profile> = {}): Profile => ({
+const profileOf = (overrides: Partial<CvProfile> = {}): CvProfile => ({
   name: 'Alex Morgan',
   address: 'Springfield',
   phone: '+1 555 0100',
@@ -28,7 +28,7 @@ const profileOf = (overrides: Partial<Profile> = {}): Profile => ({
 const renderHeader = (
   props: {
     cv?: PageCvB;
-    profile?: Profile | null;
+    profile?: CvProfile | null;
     isPhotoShown?: boolean;
     headerStyle?: HeaderStyle;
   } = {},

@@ -11,7 +11,7 @@ import {
 } from '@/features/not-found';
 import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
 
-import type { CvCommonText, Profile } from './Cv.graphql';
+import type { CvCommonText, CvProfile } from './Cv.graphql';
 import type { OwnerCvRead } from './useOwnerCvRead';
 
 const LINK_CLASS = 'text-cv-ink underline-offset-4 hover:underline print:no-underline';
@@ -83,7 +83,7 @@ export function Richtext({
 }
 
 /** True when the profile has a photo whose URL is a safe target. */
-export function hasProfilePhoto(avatar: Profile['avatar'] | undefined): boolean {
+export function hasProfilePhoto(avatar: CvProfile['avatar'] | undefined): boolean {
   const url = avatar?.url;
   return Boolean(url) && isSafeLinkTarget(url as string);
 }
@@ -94,7 +94,7 @@ export function ProfilePhoto({
   className,
   fallback = null,
 }: {
-  avatar: Profile['avatar'] | undefined;
+  avatar: CvProfile['avatar'] | undefined;
   className?: string;
   fallback?: ReactNode;
 }) {

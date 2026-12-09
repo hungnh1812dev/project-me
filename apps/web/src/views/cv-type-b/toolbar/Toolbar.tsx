@@ -5,7 +5,7 @@ import {
   hasProfilePhoto,
   hasText,
   type CvCommonText,
-  type Profile,
+  type CvProfile,
 } from '@/features/cv';
 
 import { CvBIcon, CvBIconName } from '../CvBIcon';
@@ -68,7 +68,7 @@ export function Toolbar({
   onChange,
 }: {
   text: CvCommonText | null;
-  profile: Profile | null;
+  profile: CvProfile | null;
   options: ViewOptions;
   onChange: (options: ViewOptions) => void;
 }) {

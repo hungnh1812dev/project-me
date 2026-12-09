@@ -8,7 +8,7 @@ import {
   hasText,
   useOwnerCvRead,
   type CvCommonText,
-  type Profile,
+  type CvProfile,
 } from '@/features/cv';
 import type { NotFoundText } from '@/features/not-found';
 
@@ -45,7 +45,7 @@ function CvBDocument({
   text,
 }: {
   cv: PageCvBData['pageCvB'];
-  profile: Profile | null;
+  profile: CvProfile | null;
   text: CvCommonText | null;
 }) {
   const [options, setOptions] = useState<ViewOptions>({
@@ -83,5 +83,5 @@ export function PageCvBClient({ documentId, text, notFoundText }: PageCvBClientP
   if (read.state !== 'cv') {
     return <CvReadFallback state={read.state} text={text} notFoundText={notFoundText} />;
   }
-  return <CvBDocument cv={read.data.pageCvB} profile={read.data.profile} text={text} />;
+  return <CvBDocument cv={read.data.pageCvB} profile={read.data.cvProfile} text={text} />;
 }
