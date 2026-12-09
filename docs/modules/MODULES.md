@@ -74,7 +74,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | cv | `apps/web/src/features/cv` | `docs/modules/web/cv.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | What both CV pages share: the label and profile queries, the id check, robots metadata and the sheet parts |
 | not-found | `apps/web/src/features/not-found` | `docs/modules/web/not-found.md` | complete | - | The NotFoundPage content query, its loader and the shared not-found message |
 | session | `apps/web/src/features/session` | `docs/modules/web/session.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md), [`public-site`](../flows/public-site/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md) | Who is signed in on the web: the session context and the auth API |
-| site-footer | `apps/web/src/features/site-footer` | `docs/modules/web/site-footer.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The site footer text from the `module-footer` single type and the rules for which links are shown (PS-17, PS-18). |
+| site-footer | `apps/web/src/features/site-footer` | `docs/modules/web/site-footer.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The site footer text from the `footer` single type and the rules for which links are shown (PS-17, PS-18). |
 | site-header | `apps/web/src/features/site-header` | `docs/modules/web/site-header.md` | complete | [`media`](../flows/media/FLOW.md), [`public-site`](../flows/public-site/FLOW.md) | The SiteHeader content query and its loader: the header content and the nav and account-menu text |
 | site-theme | `apps/web/src/features/site-theme` | `docs/modules/web/site-theme.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The site light and dark theme choice of the web app: stored choice rules, the first-paint boot script, the useSiteTheme hook and the theme button. |
 | status | `apps/web/src/features/status` | `docs/modules/web/status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The module status part: its text query, health call, card and live-health hook |
@@ -82,7 +82,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | cv-type-b | `apps/web/src/views/cv-type-b` | `docs/modules/web/cv-type-b.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The CV type B page (HR and ATS layout) of the signed-in owner: owner-only server render, BFF read, GraphQL operation and the client page (states, title, toolbar, header, summary, featured project, skills, work experience, education, languages). |
 | home | `apps/web/src/views/home` | `docs/modules/web/views-home.md` | complete | - | The / page, which renders the module status |
 | status | `apps/web/src/views/status` | `docs/modules/web/views-status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The /status page, which renders the module status |
-| server | `apps/web/src/apis/server` | `docs/modules/web/apis-server.md` | draft | [`public-site`](../flows/public-site/FLOW.md) | Server-only calls of the web app: the BFF request pipeline, its error list, rate limiter and visitor IP, the cms-api REST client, and the server GraphQL client |
+| server | `apps/web/src/apis/server` | `docs/modules/web/apis-server.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | Server-only calls of the web app: the BFF request pipeline, its error list, rate limiter and visitor IP, the cms-api REST client, and the server GraphQL client |
 
 ## form-commons
 

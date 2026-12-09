@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
-import type { Profile } from '@/features/cv';
+import type { CvProfile } from '@/features/cv';
 
 import { Toolbar, TOOLBAR_SWITCHES, type ViewOptions } from './Toolbar';
 
@@ -10,7 +10,7 @@ const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const START: ViewOptions = { isPhotoShown: true, headerStyle: 'light', isBlackAndWhite: false };
 const PROFILE = {
   avatar: { url: 'https://res.cloudinary.com/x/a.jpg', alt: null },
-} as Profile;
+} as CvProfile;
 
 const renderBar = (
   props: Partial<Parameters<typeof Toolbar>[0]> = {},
@@ -87,7 +87,7 @@ describe('CvBToolbar', () => {
     rerender(
       <Toolbar
         text={TEXT}
-        profile={{ avatar: { url: 'javascript:alert(1)', alt: null } } as Profile}
+        profile={{ avatar: { url: 'javascript:alert(1)', alt: null } } as CvProfile}
         options={START}
         onChange={onChange}
       />,

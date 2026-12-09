@@ -1,6 +1,6 @@
 {
-  "slug": "profile",
-  "displayName": "Profile",
+  "slug": "cv-profile",
+  "displayName": "CV Profile",
   "kind": "single",
   "draftAndPublish": true,
   "fields": [

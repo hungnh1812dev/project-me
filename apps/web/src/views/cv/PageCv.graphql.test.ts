@@ -15,7 +15,7 @@ describe('the PageCv operations', () => {
   it('gives the visitor the CV and the profile selections, without the text', () => {
     expect(PAGE_CV_VISITOR_QUERY).toContain('query PageCvVisitor($documentId: ID!)');
     expect(PAGE_CV_VISITOR_QUERY).toContain('pageCvA(documentId: $documentId)');
-    expect(PAGE_CV_VISITOR_QUERY).toContain('profile {');
+    expect(PAGE_CV_VISITOR_QUERY).toContain('cvProfile {');
     expect(PAGE_CV_VISITOR_QUERY).not.toContain('cvCommonText');
   });
 
@@ -70,7 +70,7 @@ describe('sanitizeCvRichtext', () => {
       references: null,
       _maskedFields: [],
     },
-    profile: null,
+    cvProfile: null,
   };
 
   it('sanitizes the summary, role responsibilities and project responsibilities only', () => {

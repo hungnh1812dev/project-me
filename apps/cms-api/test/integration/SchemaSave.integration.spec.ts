@@ -447,10 +447,10 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
         JSON.stringify(newDefinition('common-text', { displayName: 'Hand edited' })),
       );
       const handEdited = JSON.parse(
-        await readFile(join(REAL_CONTENT_DIR, 'schemas', 'profile', 'schema.json'), 'utf8'),
+        await readFile(join(REAL_CONTENT_DIR, 'schemas', 'cv-profile', 'schema.json'), 'utf8'),
       ) as { fields: { name: string; type: string }[] };
       await writeFile(
-        join(contentDir, 'schemas', 'profile', 'schema.json'),
+        join(contentDir, 'schemas', 'cv-profile', 'schema.json'),
         JSON.stringify({
           ...handEdited,
           fields: [...handEdited.fields, { name: 'handAdded', type: 'string' }],

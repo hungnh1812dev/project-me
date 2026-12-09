@@ -17,20 +17,20 @@ const { NOT_FOUND_PAGE_MOCK } = await import(path.join(MOCKS_DIR, 'NotFoundPage.
 const { SIGN_IN_MOCK } = await import(path.join(MOCKS_DIR, 'SignIn.mock.ts'));
 const { MODULE_STATUS_MOCK } = await import(path.join(MOCKS_DIR, 'ModuleStatus.mock.ts'));
 const { MODULE_CONSENT_MOCK } = await import(path.join(MOCKS_DIR, 'ModuleConsent.mock.ts'));
-const { MODULE_FOOTER_MOCK } = await import(path.join(MOCKS_DIR, 'ModuleFooter.mock.ts'));
+const { FOOTER_MOCK } = await import(path.join(MOCKS_DIR, 'Footer.mock.ts'));
 const { PAGE_CV_MOCK } = await import(path.join(MOCKS_DIR, 'PageCv.mock.ts'));
 const { PAGE_CV_B_MOCK } = await import(path.join(MOCKS_DIR, 'PageCvB.mock.ts'));
 
 /** One entry per content type: the schema slug, the mock data and the values the mock lacks. */
 const SEEDS = [
   { slug: 'header', data: SITE_HEADER_MOCK.header },
-  { slug: 'module-not-found', data: NOT_FOUND_PAGE_MOCK.notFoundText },
+  { slug: 'page-not-found', data: NOT_FOUND_PAGE_MOCK.notFoundText },
   { slug: 'module-auth', data: SIGN_IN_MOCK.signInText },
-  { slug: 'module-status', data: MODULE_STATUS_MOCK.statusText },
+  { slug: 'page-status', data: MODULE_STATUS_MOCK.statusText },
   { slug: 'module-consent', data: MODULE_CONSENT_MOCK.consentText },
-  { slug: 'module-footer', data: MODULE_FOOTER_MOCK.footerText },
+  { slug: 'footer', data: FOOTER_MOCK.footerText },
   { slug: 'cv-common-text', data: PAGE_CV_MOCK.cvCommonText },
-  { slug: 'profile', data: PAGE_CV_MOCK.profile },
+  { slug: 'cv-profile', data: PAGE_CV_MOCK.cvProfile },
   { slug: 'page-cv-a', data: { ...PAGE_CV_MOCK.pageCvA, isMain: true } },
   { slug: 'page-cv-b', data: PAGE_CV_B_MOCK.pageCvB },
 ];

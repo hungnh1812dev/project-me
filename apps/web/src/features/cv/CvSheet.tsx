@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@abyss/form-commons';
 
+import { Richtext as SharedRichtext } from '@/components/Richtext';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import {
   LAST_RESORT_NOT_FOUND_TEXT,
@@ -11,7 +12,7 @@ import {
 } from '@/features/not-found';
 import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
 
-import type { CvCommonText, Profile } from './Cv.graphql';
+import type { CvCommonText, CvProfile } from './Cv.graphql';
 import type { OwnerCvRead } from './useOwnerCvRead';
 
 const LINK_CLASS = 'text-cv-ink underline-offset-4 hover:underline print:no-underline';
@@ -79,11 +80,11 @@ export function Richtext({
   html: string;
   className?: string;
 }) {
-  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <SharedRichtext html={html} className={className} />;
 }
 
 /** True when the profile has a photo whose URL is a safe target. */
-export function hasProfilePhoto(avatar: Profile['avatar'] | undefined): boolean {
+export function hasProfilePhoto(avatar: CvProfile['avatar'] | undefined): boolean {
   const url = avatar?.url;
   return Boolean(url) && isSafeLinkTarget(url as string);
 }
@@ -94,7 +95,7 @@ export function ProfilePhoto({
   className,
   fallback = null,
 }: {
-  avatar: Profile['avatar'] | undefined;
+  avatar: CvProfile['avatar'] | undefined;
   className?: string;
   fallback?: ReactNode;
 }) {

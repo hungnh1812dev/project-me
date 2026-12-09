@@ -18,7 +18,7 @@ export async function loadPageCvBForOwner(
   });
   if (data.pageCvB === null || data.pageCvB === undefined) return null;
   return sanitizeCvBRichtext(
-    { pageCvB: data.pageCvB, profile: data.profile ?? null },
+    { pageCvB: data.pageCvB, cvProfile: data.cvProfile ?? null },
     sanitizeRichtextOnServer,
   );
 }

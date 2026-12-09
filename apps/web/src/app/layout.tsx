@@ -22,8 +22,8 @@ import {
 import { getServerEnv } from '@/configs/Server.env';
 import { ConsentGate, ConsentSettingsButton } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
-import { shownFooterLinks } from '@/features/site-footer/ModuleFooter.graphql';
-import { loadModuleFooter } from '@/features/site-footer/ModuleFooter.server';
+import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
+import { loadFooter } from '@/features/site-footer/Footer.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { DEFAULT_THEME_ATTRIBUTE, THEME_BOOT_SCRIPT } from '@/features/site-theme/SiteTheme.rules';
 import { SITE_FONT_VARIABLES } from '@/libs/SiteFonts';
@@ -88,7 +88,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 : {})}
             />
           </div>
-          <FloatingButtons links={shownFooterLinks(await loadModuleFooter())} />
+          <FloatingButtons links={shownFooterLinks(await loadFooter())} />
         </Providers>
       </body>
     </html>

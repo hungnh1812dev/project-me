@@ -1,24 +1,24 @@
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 
-import { MODULE_FOOTER_MOCK } from '../../apis/server/graphql/mocks/ModuleFooter.mock';
+import { FOOTER_MOCK } from '../../apis/server/graphql/mocks/Footer.mock';
 import { SITE_HEADER_MOCK } from '../../apis/server/graphql/mocks/SiteHeader.mock';
 import { APP_ICON_PATHS } from '../../configs/Api.endpoints';
 import { LAST_RESORT_TEXT } from '../../configs/LastResort.constants';
-import type { ModuleFooterText } from '../../features/site-footer/ModuleFooter.graphql';
-import { loadModuleFooter } from '../../features/site-footer/ModuleFooter.server';
+import type { Footer } from '../../features/site-footer/Footer.graphql';
+import { loadFooter } from '../../features/site-footer/Footer.server';
 import { loadSiteHeader } from '../../features/site-header/SiteHeader.server';
 import { SiteFooter } from './SiteFooter';
 
-vi.mock('../../features/site-footer/ModuleFooter.server', () => ({
-  loadModuleFooter: vi.fn<typeof loadModuleFooter>(),
+vi.mock('../../features/site-footer/Footer.server', () => ({
+  loadFooter: vi.fn<typeof loadFooter>(),
 }));
 vi.mock('../../features/site-header/SiteHeader.server', async (importActual) => ({
   ...(await importActual<typeof import('../../features/site-header/SiteHeader.server')>()),
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
 }));
 
-const FULL_TEXT: ModuleFooterText = {
+const FULL_TEXT: Footer = {
   description: 'About the site',
   linksTitle: 'Get in touch',
   copyright: '© {year} Sample',
@@ -30,11 +30,11 @@ const FULL_TEXT: ModuleFooterText = {
 };
 
 async function renderFooter(
-  text: ModuleFooterText | null = FULL_TEXT,
+  text: Footer | null = FULL_TEXT,
   isCvPage = false,
   bottomLineEnd?: ReactNode,
 ) {
-  vi.mocked(loadModuleFooter).mockResolvedValue(text);
+  vi.mocked(loadFooter).mockResolvedValue(text);
   return render(await SiteFooter({ isCvPage, bottomLineEnd }));
 }
 
@@ -85,6 +85,12 @@ describe('SiteFooter', () => {
     expect(external).not.toHaveAttribute('target');
     expect(screen.getByRole('link', { name: 'Email' })).not.toHaveAttribute('rel');
     expect(screen.getByRole('link', { name: 'Notes' })).not.toHaveAttribute('rel');
+  });
+
+  it('renders the description as html', async () => {
+    await renderFooter({ ...FULL_TEXT, description: '<p>About <strong>the</strong> site</p>' });
+    expect(screen.getByText('the', { selector: 'strong' })).toBeVisible();
+    expect(screen.queryByText(/<strong>/)).toBeNull();
   });
 
   it.each([
@@ -154,7 +160,7 @@ describe('SiteFooter', () => {
   });
 
   it('renders the mock footer text', async () => {
-    await renderFooter(MODULE_FOOTER_MOCK.footerText as unknown as ModuleFooterText);
-    expect(screen.getByText(MODULE_FOOTER_MOCK.footerText.description)).toBeVisible();
+    await renderFooter(FOOTER_MOCK.footerText as unknown as Footer);
+    expect(screen.getByText(FOOTER_MOCK.footerText.description)).toBeVisible();
   });
 });

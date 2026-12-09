@@ -30,7 +30,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('loadPageCvBForOwner', () => {
   it('reads the CV-B and the profile with the token, uncached, the id only as a variable', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: CV, profile: null });
+    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: CV, cvProfile: null });
 
     const data = await loadPageCvBForOwner('tok-1', DOCUMENT_ID);
 
@@ -39,7 +39,7 @@ describe('loadPageCvBForOwner', () => {
       { accessToken: 'tok-1', variables: { documentId: DOCUMENT_ID } },
     ]);
     expect(vi.mocked(executeGraphql).mock.lastCall?.[1]).not.toHaveProperty('mock');
-    expect(data).toMatchObject({ pageCvB: { documentId: DOCUMENT_ID }, profile: null });
+    expect(data).toMatchObject({ pageCvB: { documentId: DOCUMENT_ID }, cvProfile: null });
   });
 
   it('sanitizes every richtext value', async () => {
@@ -72,7 +72,7 @@ describe('loadPageCvBForOwner', () => {
           },
         ],
       },
-      profile: null,
+      cvProfile: null,
     });
 
     const data = await loadPageCvBForOwner('tok-1', DOCUMENT_ID);
@@ -82,7 +82,7 @@ describe('loadPageCvBForOwner', () => {
   });
 
   it('is null when no published CV-B has the id', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: null, profile: null });
+    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: null, cvProfile: null });
     expect(await loadPageCvBForOwner('tok-1', DOCUMENT_ID)).toBeNull();
   });
 });
@@ -97,7 +97,7 @@ describe('answerCvBRead', () => {
 
   it('answers the owner the CV-B and passes a rotated cookie on', async () => {
     signedIn('owner', ['web_session=new; Path=/']);
-    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: CV, profile: null });
+    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: CV, cvProfile: null });
 
     const response = await answerCvBRead(context);
 
@@ -144,7 +144,7 @@ describe('answerCvBRead', () => {
 
   it('answers the same BFF_NOT_FOUND when no published CV-B has the id', async () => {
     signedIn('owner', ['web_session=new; Path=/']);
-    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: null, profile: null });
+    vi.mocked(executeGraphql).mockResolvedValue({ pageCvB: null, cvProfile: null });
 
     await expect(answerCvBRead(context)).rejects.toMatchObject({
       errorCode: 'BFF_NOT_FOUND',

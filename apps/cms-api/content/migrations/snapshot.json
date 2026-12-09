@@ -37,6 +37,101 @@
         ]
       }
     },
+    "cv-profile": {
+      "hash": "a8ab1fc890fa4100e1aa47384e1e671861bcb84e556dba8e60fa63cb9c1825bc",
+      "definition": {
+        "slug": "cv-profile",
+        "displayName": "CV Profile",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "name",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "address",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "phone",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "email",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "linkedin",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "github",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "avatar",
+            "type": "media"
+          }
+        ]
+      }
+    },
+    "footer": {
+      "hash": "10fcc6313197b3fe2bef034803a7e5b1fb3785639163743ed7c9436729931f9b",
+      "definition": {
+        "slug": "footer",
+        "displayName": "Footer",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "linksTitle",
+            "displayName": "Links Title",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "description",
+            "type": "richtext",
+            "width": "full"
+          },
+          {
+            "name": "copyright",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "links",
+            "type": "component",
+            "component": "link",
+            "repeatable": true,
+            "titleField": "label",
+            "fields": [
+              {
+                "name": "label",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "url",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          }
+        ]
+      }
+    },
     "header": {
       "hash": "d01745d16c1b4608d54dacc0c7f9e41774471e06460446739ae7ea6b6ceefec4",
       "definition": {
@@ -356,7 +451,7 @@
       }
     },
     "module-consent": {
-      "hash": "18b7b21eba991371172476e591024abcf40ce87ce10b109ab6887ba01bd68830",
+      "hash": "fde56a9cbdfb03b294d8fef9c8d79f56f9c8fc0f33b39e4d26c48a5a4e562435",
       "definition": {
         "slug": "module-consent",
         "displayName": "Consent Banner",
@@ -365,7 +460,7 @@
         "fields": [
           {
             "name": "message",
-            "type": "text",
+            "type": "richtext",
             "width": "full"
           },
           {
@@ -380,144 +475,6 @@
           },
           {
             "name": "settings",
-            "type": "text",
-            "width": "1/2"
-          }
-        ]
-      }
-    },
-    "module-footer": {
-      "hash": "97efb7b07b4bb929032ff8f462d7c9702c7e8b49497b565b0e0fd54b33373922",
-      "definition": {
-        "slug": "module-footer",
-        "displayName": "Site Footer",
-        "kind": "single",
-        "draftAndPublish": true,
-        "fields": [
-          {
-            "name": "description",
-            "type": "text",
-            "width": "full"
-          },
-          {
-            "name": "linksTitle",
-            "displayName": "Links Title",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "copyright",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "links",
-            "type": "component",
-            "component": "link",
-            "repeatable": true,
-            "titleField": "label",
-            "fields": [
-              {
-                "name": "label",
-                "type": "text",
-                "width": "1/2"
-              },
-              {
-                "name": "url",
-                "type": "text",
-                "width": "1/2"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    "module-not-found": {
-      "hash": "3dbd67402aee1e207f75c140c640539ed75d6f28247279aa91dbc89ae98e3376",
-      "definition": {
-        "slug": "module-not-found",
-        "displayName": "Not Found Page",
-        "kind": "single",
-        "draftAndPublish": true,
-        "fields": [
-          {
-            "name": "title",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "description",
-            "type": "text",
-            "width": "full"
-          }
-        ]
-      }
-    },
-    "module-status": {
-      "hash": "ec202568123811f0a81cd4a25fd0cc088255641a670dc8262b7e05a8985369ac",
-      "definition": {
-        "slug": "module-status",
-        "displayName": "Module Status",
-        "kind": "single",
-        "draftAndPublish": true,
-        "fields": [
-          {
-            "name": "title",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "description",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "cardTitle",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "cardDescription",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "endpointLabel",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "lastCheckedLabel",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "notCheckedYet",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "stateChecking",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "stateOk",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "stateError",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "errorHint",
-            "type": "text",
-            "width": "1/2"
-          },
-          {
-            "name": "checkAgain",
             "type": "text",
             "width": "1/2"
           }
@@ -1002,51 +959,94 @@
         ]
       }
     },
-    "profile": {
-      "hash": "87e5fb72c14082d0007874245f883d2fb5d012278f7b45c2d60857ad29b29ef6",
+    "page-not-found": {
+      "hash": "20116e13524f77a648c4e33d40966c73f31c0e32c8aa1a603990bb4713b4b738",
       "definition": {
-        "slug": "profile",
-        "displayName": "Profile",
+        "slug": "page-not-found",
+        "displayName": "Page Not Found",
         "kind": "single",
         "draftAndPublish": true,
         "fields": [
           {
-            "name": "name",
+            "name": "title",
             "type": "text",
             "width": "1/2"
           },
           {
-            "name": "address",
-            "sensitive": true,
+            "name": "description",
+            "type": "richtext",
+            "width": "full"
+          }
+        ]
+      }
+    },
+    "page-status": {
+      "hash": "f41fe0de51b0a295b0cac6a34a6127bb107ea6f96ad666934bdc2281e2b3a05e",
+      "definition": {
+        "slug": "page-status",
+        "displayName": "Page Status",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "title",
             "type": "text",
             "width": "1/2"
           },
           {
-            "name": "phone",
-            "sensitive": true,
+            "name": "description",
             "type": "text",
             "width": "1/2"
           },
           {
-            "name": "email",
-            "sensitive": true,
+            "name": "cardTitle",
             "type": "text",
             "width": "1/2"
           },
           {
-            "name": "linkedin",
+            "name": "cardDescription",
             "type": "text",
             "width": "1/2"
           },
           {
-            "name": "github",
-            "sensitive": true,
+            "name": "endpointLabel",
             "type": "text",
             "width": "1/2"
           },
           {
-            "name": "avatar",
-            "type": "media"
+            "name": "lastCheckedLabel",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "notCheckedYet",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "stateChecking",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "stateOk",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "stateError",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "errorHint",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "checkAgain",
+            "type": "text",
+            "width": "1/2"
           }
         ]
       }

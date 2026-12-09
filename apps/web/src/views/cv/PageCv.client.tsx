@@ -46,7 +46,7 @@ export function PageCvClient({ documentId, text, notFoundText }: PageCvClientPro
     <article className="text-cv-text [print-color-adjust:exact]">
       <header className="bg-cv-band print:px-cv-page relative flex flex-col gap-5 rounded-lg p-6 sm:flex-row sm:items-start print:flex-row print:rounded-none">
         <CvPrintButton text={text} className="absolute top-4 right-4" />
-        <ProfileAvatar profile={data.profile} />
+        <ProfileAvatar profile={data.cvProfile} />
         <div className="min-w-0 flex-1 pr-40 sm:pr-48 print:pr-0">
           {cv.name ? (
             <h1 className="text-cv-ink text-3xl font-extrabold tracking-tight uppercase">
@@ -58,7 +58,7 @@ export function PageCvClient({ documentId, text, notFoundText }: PageCvClientPro
               {cv.position}
             </p>
           ) : null}
-          <ContactCard profile={data.profile} />
+          <ContactCard profile={data.cvProfile} />
         </div>
       </header>
       <div className="print:px-cv-page print:py-cv-page-y print:[box-decoration-break:clone]">

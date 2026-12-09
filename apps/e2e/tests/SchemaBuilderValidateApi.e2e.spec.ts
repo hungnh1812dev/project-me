@@ -93,7 +93,7 @@ test.describe(
 
 const SCHEMA_DIR = new URL('../../cms-api/content/schemas/', import.meta.url);
 const COLLISION_RULE = 'identifier.collision';
-const MODULE_SLUGS = ['module-auth', 'module-status'];
+const EXISTING_SLUGS = ['module-auth', 'page-status'];
 const RETIRED_SLUGS = ['sign-in-text', 'status-page-text'];
 
 test.describe(
@@ -116,7 +116,7 @@ test.describe(
       const files = readdirSync(SCHEMA_DIR, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => `${entry.name}.json`);
-      expect(files).toEqual(expect.arrayContaining(MODULE_SLUGS.map((slug) => `${slug}.json`)));
+      expect(files).toEqual(expect.arrayContaining(EXISTING_SLUGS.map((slug) => `${slug}.json`)));
       for (const file of files) {
         const definition = JSON.parse(
           readFileSync(new URL(`${file.replace(/\.json$/, '')}/schema.json`, SCHEMA_DIR), 'utf8'),
@@ -126,7 +126,7 @@ test.describe(
         expect(await post(definition, 'update'), file).toEqual({ valid: true, errors: [] });
       }
 
-      for (const slug of MODULE_SLUGS) {
+      for (const slug of EXISTING_SLUGS) {
         const answer = await post({ ...validDefinition, slug }, 'create');
         expect(answer.valid).toBe(false);
         const collision = answer.errors.find((error) => error.rule === COLLISION_RULE);

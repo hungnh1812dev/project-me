@@ -6,6 +6,35 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.10.3 (2026-12-09)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.10.3  |
+| cms-api       | 0.9.3   |
+| cms-admin     | 0.7.2   |
+| web           | 0.8.1   |
+| e2e           | 0.2.3   |
+
+### New features
+
+- web: footer, not-found and consent text render as sanitized richtext.
+
+### Changes
+
+- Break(cms-api, web, cms-admin): the content types are renamed (CV profile, footer, page types); callers must read the new type names, and the owner should check custom roles after deploy - branch: break/content-type-rename
+- cms-api: migration 0034 carries the rows of the renamed content types.
+- web, cms-admin: the footer, CV pages, not-found and status pages read the renamed content types.
+
+### Bug fixes
+
+- cms-api: the `GET /auth/me` integration test expects `avatar: null` for an account with no avatar ([account-profile flow](docs/flows/account-profile/SPEC.md) AP-1).
+- cms-api: cv-profile stays owner-only.
+
+### DevOps patches
+
+- None in this release.
+
 ## 0.10.2 (2026-12-08)
 
 | App / package | Version |

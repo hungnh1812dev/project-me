@@ -177,15 +177,15 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
       expect(registry.slugs()).toEqual([
         'common-text',
         'cv-common-text',
+        'cv-profile',
+        'footer',
         'header',
         'module-auth',
         'module-consent',
-        'module-footer',
-        'module-not-found',
-        'module-status',
         SLUG,
         'page-cv-b',
-        'profile',
+        'page-not-found',
+        'page-status',
       ]);
     });
 
@@ -396,13 +396,13 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
     expect(await loadOne(other)).toEqual(otherBefore);
   });
 
-  it('reads a published module-footer with its links in stored order', async () => {
+  it('reads a published footer with its links in stored order', async () => {
     const documentId = randomUUID();
     const links = ['First', 'Second', 'Third'].map((label) => ({
       values: { label, url: `https://example.com/${label.toLowerCase()}` },
     }));
     await inContentUnit(db, (unit) =>
-      repository.insertTree(unit, 'module-footer', {
+      repository.insertTree(unit, 'footer', {
         documentId,
         publishedAt: new Date('2026-01-01T00:00:00Z'),
         values: { description: 'About', linksTitle: 'Links', copyright: '(c) {year}' },
@@ -410,7 +410,7 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
       }),
     );
 
-    const [footer] = await loadTrees('module-footer', {
+    const [footer] = await loadTrees('footer', {
       status: 'published',
       documentIds: [documentId],
     });

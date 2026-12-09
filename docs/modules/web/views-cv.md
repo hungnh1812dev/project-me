@@ -14,11 +14,11 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-Renders the owner's shell of one CV at `/cv/<documentId>` (the site header and the `cvCommonText` labels, no CV data in the HTML) and answers the owner's BFF read of it; the browser loads the CV and the `profile` through `GET /api/v1/cv/{documentId}` ([public-site flow](../../flows/public-site/FLOW.md), PS-10).
+Renders the owner's shell of one CV at `/cv/<documentId>` (the site header and the `cvCommonText` labels, no CV data in the HTML) and answers the owner's BFF read of it; the browser loads the CV and the `cvProfile` through `GET /api/v1/cv/{documentId}` ([public-site flow](../../flows/public-site/FLOW.md), PS-10).
 
 ## Techniques
 
-What both CV pages share lives in [`features/cv`](cv.md) (CVB-7): the `CvCommonText` and `profile` queries, `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `Richtext`, `ExternalLink`, `ProfilePhoto`, `CvPrintButton`, the contact link targets and the text helpers; this module imports them.
+What both CV pages share lives in [`features/cv`](cv.md) (CVB-7): the `CvCommonText` and `cvProfile` queries, `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `Richtext`, `ExternalLink`, `ProfilePhoto`, `CvPrintButton`, the contact link targets and the text helpers; this module imports them.
 
 Page layout of web RULES "Page layout": `PageCv.tsx` (Server Component) renders `notFound()` (HTTP 404, the PS-5 robots tags from `app/cv/layout.tsx`) for a malformed id (`parseCvDocumentId`) or a session that is not the owner's (`isOwnerViewingCv`, the sealed role, no cms-api call), both with no read of the CV or the profile; for the owner it reads only the labels (`loadCvPageText`, cached, `APP_API_TOKEN`, mock key `cv-common-text`) and renders `PageCvClient`, which loads the CV through the BFF. `PageCv.data.ts` holds the owner's read for the BFF only: `loadPageCvForOwner` (`PageCvVisitor`, the owner's token, never cached, never mocked, the id only as the `documentId` variable) bound by `answerCvRead` to the shared `answerOwnerCvRead` (the PS-10 order; `features/cv`). The `PageCvVisitor` query string is in `PageCv.graphql.ts`. The page has no `generateMetadata`: the title stays the app default.
 
@@ -49,7 +49,7 @@ Tests: 10 files (not listed).
 
 | File | Description |
 |---|---|
-| `ContactCard.tsx` | Contact list of the `profile` with icons, link targets and masked values, and the profile avatar (initials around the shared `ProfilePhoto`) (exports `ContactCard`, `ProfileAvatar`) |
+| `ContactCard.tsx` | Contact list of the `cvProfile` with icons, link targets and masked values, and the profile avatar (initials around the shared `ProfilePhoto`) (exports `ContactCard`, `ProfileAvatar`) |
 | `CvSection.tsx` | CV-A section frame, masked placeholder and context, tech stack, summary, skills and languages sections (exports `MUTED_CLASS`, `MaskedTextContext`, `MaskedPlaceholder`, `ExternalLink` +8) |
 | `EducationsSection.tsx` | The education section (the single education component of the CV) (exports `EducationsSection`) |
 | `ExperiencesSection.tsx` | Experiences with their roles; the company masks by `experiences.company` (exports `ExperiencesSection`) |

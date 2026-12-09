@@ -20,11 +20,11 @@ const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 const DOCUMENT_ID = '3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34';
 const DATA: PageCvBData = {
   pageCvB: { ...PAGE_CV_B_MOCK.pageCvB, name: 'Mai Server', position: 'Platform engineer' },
-  profile: null,
+  cvProfile: null,
 };
 const WITH_PHOTO: PageCvBData = {
   ...DATA,
-  profile: {
+  cvProfile: {
     name: 'Mai Server',
     address: null,
     phone: null,

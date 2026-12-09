@@ -36,7 +36,7 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
-const PROFILE = `${API}/documents/profile`;
+const PROFILE = `${API}/documents/cv-profile`;
 const PAGE_CV_A = `${API}/documents/page-cv-a`;
 const GRAPHQL = `${API}/graphql`;
 const RAW = {
@@ -89,7 +89,7 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
     content = createContentDb(databaseUrl);
     const repository = new KyselyContentRepository(registry);
     await inContentUnit(content, async (unit) => {
-      await repository.insertTree(unit, 'profile', {
+      await repository.insertTree(unit, 'cv-profile', {
         documentId: randomUUID(),
         publishedAt: new Date(),
         values: {
@@ -220,7 +220,7 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
     const authed = () => (token === undefined ? from() : bearer(token));
 
     it.each([
-      ['profile', PROFILE],
+      ['cv-profile', PROFILE],
       ['page-cv-a', PAGE_CV_A],
     ])('REST: owner-only %s is 403 with no raw value', async (_slug, url) => {
       const res = await http().get(`${url}?status=published`).set(authed());
@@ -228,11 +228,11 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
       expectNoRawValue(res.body);
     });
 
-    it('GraphQL: owner-only profile sends no raw value', async () => {
+    it('GraphQL: owner-only cvProfile sends no raw value', async () => {
       const res = await http()
         .post(GRAPHQL)
         .set(authed())
-        .send({ query: '{ profile { name phone _maskedFields } }' });
+        .send({ query: '{ cvProfile { name phone _maskedFields } }' });
       expectNoRawValue(res.body);
       expect(JSON.stringify(res.body)).not.toContain(VISIBLE.name);
     });

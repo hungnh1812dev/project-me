@@ -1,5 +1,5 @@
-/** Mock answer of the `ModuleFooter` operation: sample footer text with placeholder links only. */
-export const MODULE_FOOTER_MOCK = {
+/** Mock answer of the `Footer` operation: sample footer text with placeholder links only. */
+export const FOOTER_MOCK = {
   footerText: {
     description: 'A personal site with a CV, notes and a few projects.',
     linksTitle: 'Get in touch',

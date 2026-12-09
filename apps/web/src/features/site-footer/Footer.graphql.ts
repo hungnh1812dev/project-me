@@ -5,7 +5,7 @@ export interface FooterLink {
   url: string | null;
 }
 
-export interface ModuleFooterText {
+export interface Footer {
   description: string | null;
   linksTitle: string | null;
   copyright: string | null;
@@ -20,9 +20,9 @@ export interface ShownFooterLink {
   isExternal: boolean;
 }
 
-/** The site footer text (PS-1 `ModuleFooter`). */
-export const MODULE_FOOTER_QUERY = `query ModuleFooter {
-  footerText: moduleFooter {
+/** The site footer text (PS-1 `Footer`). */
+export const FOOTER_QUERY = `query Footer {
+  footerText: footer {
     description
     linksTitle
     copyright
@@ -67,7 +67,7 @@ function toShownLink(link: FooterLink): ShownFooterLink | null {
 }
 
 /** The links to show, in stored order: a label, a safe target (D28 point 4), at most `FOOTER_LINKS_MAX`. */
-export function shownFooterLinks(text: ModuleFooterText | null): ShownFooterLink[] {
+export function shownFooterLinks(text: Footer | null): ShownFooterLink[] {
   const shown = (text?.links ?? []).flatMap((link) => toShownLink(link) ?? []);
   return shown.slice(0, FOOTER_LINKS_MAX);
 }

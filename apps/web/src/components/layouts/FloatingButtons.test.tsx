@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
 import { SITE_CONTROL_TEXT } from '../../configs/LastResort.constants';
-import type { ShownFooterLink } from '../../features/site-footer/ModuleFooter.graphql';
+import type { ShownFooterLink } from '../../features/site-footer/Footer.graphql';
 import { scrollPageToTop } from '../../libs/PageScroll';
 import { FloatingButtons } from './FloatingButtons';
 

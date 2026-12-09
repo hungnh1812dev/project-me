@@ -24,6 +24,8 @@ Choice lifecycle: no choice, the banner shows after mount; Accept stores `grante
 
 Server GraphQL layer with mock key `module-consent` (WEB-5); React `cache` per render; no built-in fallback text: a failed read or an empty field gives `null` and no banner.
 
+Richtext (D13, Q-CTR4): `loadModuleConsent` sanitizes `message` with `sanitizeRichtextOnServer` (`sanitizeRichtextOrNull`) before it leaves the server; a message empty after sanitizing counts as an empty field (no banner). `ConsentGate` renders it through the shared `Richtext` of `components/Richtext.tsx`, the only `dangerouslySetInnerHTML` for CMS text, inside the element that `aria-labelledby` names.
+
 ## Technologies
 
 React `cache`, `server-only`, `@next/third-parties/google` (`GoogleTagManager`), browser `localStorage`.

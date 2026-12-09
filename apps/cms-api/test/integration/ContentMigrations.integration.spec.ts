@@ -928,4 +928,162 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     );
     expect(await query(ws.databaseUrl, 'SELECT id FROM content.module_footer')).toEqual([]);
   });
+
+  it('0034 (content type rename) carries the rows of the renamed types and keeps their tables insertable', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'abyss-content-'));
+    cleanup.push(root);
+    const migrationsDir = join(root, 'migrations');
+    await mkdir(migrationsDir);
+    const files = (await readdir(DEFAULT_CONTENT_PATHS.migrationsDir)).filter((file) =>
+      file.endsWith('.sql'),
+    );
+    const file0034 = files.find((name) => name.startsWith('0034'));
+    expect(file0034).toBeDefined();
+    for (const file of files.filter((name) => name < '0034')) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+
+    const database = `t_${randomUUID().replace(/-/g, '')}`;
+    await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
+    const url = new URL(postgres.getConnectionUri());
+    url.pathname = `/${database}`;
+    const ws: Workspace = {
+      schemasDir: DEFAULT_CONTENT_PATHS.schemasDir,
+      migrationsDir,
+      databaseUrl: url.toString(),
+    };
+    await migrate(ws);
+
+    const publishedAt = '2026-01-02T03:04:05.000Z';
+    const documents = {
+      profile: randomUUID(),
+      status: randomUUID(),
+      notFound: randomUUID(),
+      footer: randomUUID(),
+    };
+    const seed = async (table: string, document: string, column: string, value: string) => {
+      await query(
+        ws.databaseUrl,
+        `INSERT INTO content.${table} (document_id, ${column}, locale, created_by, version)
+         VALUES ($1, $2, 'en', 7, 1)`,
+        [document, `${value} draft`],
+      );
+      await query(
+        ws.databaseUrl,
+        `INSERT INTO content.${table} (document_id, ${column}, locale, created_by, version, published_at)
+         VALUES ($1, $2, 'en', 7, 3, $3)`,
+        [document, `${value} published`, publishedAt],
+      );
+    };
+    await seed('profile', documents.profile, 'name', 'Ada');
+    await seed('module_status', documents.status, 'title', 'Status');
+    await seed('module_not_found', documents.notFound, 'title', 'Lost');
+    await seed('module_footer', documents.footer, 'copyright', 'Footer');
+    const footerRows = await query<{ id: number; published_at: Date | null }>(
+      ws.databaseUrl,
+      'SELECT id, published_at FROM content.module_footer ORDER BY id',
+    );
+    const links = [
+      [0, 1, 'Second', '/b'],
+      [0, 0, 'First', '/a'],
+      [1, 1, 'Pub second', '/d'],
+      [1, 0, 'Pub first', '/c'],
+    ] as const;
+    for (const [rowIndex, order, label, linkUrl] of links) {
+      await query(
+        ws.databaseUrl,
+        `INSERT INTO content.module_footer__link (component_uid, parent_id, order_index, label, url)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [randomUUID(), footerRows[rowIndex]?.id, order, label, linkUrl],
+      );
+    }
+    const readSystemColumns = (table: string) =>
+      query(
+        ws.databaseUrl,
+        `SELECT id, document_id, version, published_at, locale, created_at, updated_at, created_by, updated_by
+         FROM content.${table} ORDER BY id`,
+      );
+    const before = {
+      cv_profile: await readSystemColumns('profile'),
+      page_status: await readSystemColumns('module_status'),
+      page_not_found: await readSystemColumns('module_not_found'),
+      footer: await readSystemColumns('module_footer'),
+    };
+    const linksBefore = await query(
+      ws.databaseUrl,
+      `SELECT id, component_uid, parent_id, order_index, label, url
+       FROM content.module_footer__link ORDER BY id`,
+    );
+
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, file0034 ?? ''),
+      join(migrationsDir, file0034 ?? ''),
+    );
+    expect((await migrate(ws)).applied).toEqual([file0034]);
+
+    for (const [table, rows] of Object.entries(before)) {
+      expect(await readSystemColumns(table)).toEqual(rows);
+      expect(rows).toHaveLength(2);
+    }
+    expect(await query(ws.databaseUrl, 'SELECT name FROM content.cv_profile ORDER BY id')).toEqual([
+      { name: 'Ada draft' },
+      { name: 'Ada published' },
+    ]);
+    expect(
+      await query(ws.databaseUrl, 'SELECT title FROM content.page_status ORDER BY id'),
+    ).toEqual([{ title: 'Status draft' }, { title: 'Status published' }]);
+    expect(
+      await query(ws.databaseUrl, 'SELECT title FROM content.page_not_found ORDER BY id'),
+    ).toEqual([{ title: 'Lost draft' }, { title: 'Lost published' }]);
+    expect(await query(ws.databaseUrl, 'SELECT copyright FROM content.footer ORDER BY id')).toEqual(
+      [{ copyright: 'Footer draft' }, { copyright: 'Footer published' }],
+    );
+    expect(
+      await query(
+        ws.databaseUrl,
+        `SELECT id, component_uid, parent_id, order_index, label, url
+         FROM content.footer__link ORDER BY id`,
+      ),
+    ).toEqual(linksBefore);
+    expect(
+      (
+        await query<{ label: string }>(
+          ws.databaseUrl,
+          `SELECT l.label FROM content.footer__link l
+           JOIN content.footer f ON f.id = l.parent_id
+           WHERE f.published_at IS NULL ORDER BY l.order_index`,
+        )
+      ).map((row) => row.label),
+    ).toEqual(['First', 'Second']);
+
+    expect(await contentTables(ws)).not.toEqual(expect.arrayContaining(['module_footer__link']));
+    expect(await contentTables(ws)).toEqual(
+      expect.arrayContaining([
+        'cv_profile',
+        'footer',
+        'footer__link',
+        'page_not_found',
+        'page_status',
+      ]),
+    );
+
+    for (const table of ['cv_profile', 'page_status', 'page_not_found', 'footer']) {
+      const [inserted] = await query<{ id: number }>(
+        ws.databaseUrl,
+        `INSERT INTO content.${table} (document_id) VALUES ($1) RETURNING id`,
+        [randomUUID()],
+      );
+      expect(inserted?.id).toBeGreaterThan(2);
+    }
+    const [footerParent] = await query<{ id: number }>(
+      ws.databaseUrl,
+      'SELECT id FROM content.footer ORDER BY id DESC LIMIT 1',
+    );
+    const [insertedLink] = await query<{ id: number }>(
+      ws.databaseUrl,
+      `INSERT INTO content.footer__link (component_uid, parent_id) VALUES ($1, $2) RETURNING id`,
+      [randomUUID(), footerParent?.id],
+    );
+    expect(insertedLink?.id).toBeGreaterThan(4);
+  });
 });

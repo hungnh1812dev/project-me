@@ -171,7 +171,7 @@ STACK_API_TIMEOUT_SECONDS=30
 STACK_HTTP_STATUS_FORMAT='%{http_code}'
 STACK_AUTH_PROBE_QUERY='{"query":"{ cvCommonText { documentId } }"}'
 # Owner-only types the content token must not read (PS-10): each field fails validation as unknown.
-STACK_OWNER_ONLY_FIELDS=(profile pageCvA pageCvB pageCvAList pageCvBList)
+STACK_OWNER_ONLY_FIELDS=(cvProfile pageCvA pageCvB pageCvAList pageCvBList)
 STACK_OWNER_ONLY_QUERY_FORMAT='{"query":"{ %s { __typename } }"}'
 STACK_UNKNOWN_FIELD_TEXT_PREFIX='Cannot query field \"'
 STACK_UNKNOWN_FIELD_TEXT_SUFFIX='\" on type \"Query\"'

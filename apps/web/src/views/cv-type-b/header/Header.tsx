@@ -4,7 +4,7 @@ import {
   hasText,
   ProfilePhoto,
   type ContactField,
-  type Profile,
+  type CvProfile,
 } from '@/features/cv';
 
 import { CvBIcon } from '../CvBIcon';
@@ -66,7 +66,7 @@ function ContactList({
   profile,
   style,
 }: {
-  profile: Profile | null;
+  profile: CvProfile | null;
   style: (typeof HEADER_STYLES)[HeaderStyle];
 }) {
   const items = CONTACT_FIELDS.flatMap((field) => {
@@ -101,7 +101,7 @@ export function Header({
   headerStyle,
 }: {
   cv: PageCvB;
-  profile: Profile | null;
+  profile: CvProfile | null;
   isPhotoShown: boolean;
   headerStyle: HeaderStyle;
 }) {
