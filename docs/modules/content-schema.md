@@ -261,7 +261,7 @@ page_cv_a__reference           name, role, phone
 
 `header` uses the same table naming (`header__nav__sub_navigation`).
 
-Sensitive fields: `profile` `address`, `phone`, `email`, `github`, and
+Sensitive fields: `cv-profile` `address`, `phone`, `email`, `github`, and
 `page-cv-a` `experiences.company` and `references.phone`. Integration specs that need a type deeper
 than depth 2 use a fixture definition inside the spec, never a repo schema.
 
@@ -427,6 +427,26 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   The web API token reads it like any registered type (no permission row is
   added). `ContentMigrations.integration.spec.ts` applies it on a database at
   0032 and checks the other rows stay as they were.
+
+### `0034_content.sql` (content types renamed, ADR 0026, Q-CTR2)
+
+- Renamed: `profile` to `cv-profile`, `module-status` to `page-status`,
+  `module-not-found` to `page-not-found`, `module-footer` to `footer`
+  (component `links` and its table `footer__link` follow). The old tables are
+  dropped; written with a data step (`--data-step`, no `--allow-destructive`).
+- Carried: every row of the old tables, draft and published, into the new
+  ones with the same `id`, `document_id`, `version`, `published_at`, `locale`,
+  timestamps, `created_by`, `updated_by` and field values; footer links keep
+  `component_uid`, `order_index` and their parent row. The five identity
+  sequences are moved past the highest copied id (`setval`), so the next insert
+  succeeds.
+- Richtext fields after the rename: `footer.description`,
+  `page-not-found.description`, `module-consent.message`. Other new types
+  (`cv-profile`, `page-status`) have no richtext field.
+- Access rows are not touched; the owner checks custom roles after deploy
+  (Q-CTR3). `ContentMigrations.integration.spec.ts` seeds draft and published
+  rows (a footer with links) at 0033, applies 0034 and checks them, then an
+  insert into each new table.
 
 ## Migrations
 
