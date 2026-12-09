@@ -69,10 +69,12 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 69 | web-design-system | done | features/web-design-system/ | apps/web (styles, components/layouts, features/site-header, footer, floating buttons), apps/cms-api (single type module-footer, migration), packages/form-commons, docs (web, public-site, canonical-values, ADR 0030) | Base: c6f76a5082bfe84ba2e31921afac206062fc682c | features/web-design-system/SUMMARY.md |
 | 70 | input-avatar-menu | done | features/input-avatar-menu/ | packages/form-commons, apps/cms-api, apps/cms-admin, apps/web, apps/e2e (qc) | Base: e1428cc662274c51eca3862baaa93de337358a03 | features/input-avatar-menu/SUMMARY.md |
 | 71 | app-tag-release | done | features/app-tag-release/ | .github/workflows (ci.yml, cms-api.yml, _publish.yml), .github/scripts (release-apps.sh, pipeline-target.sh), scripts/release.sh, .claude/skills/release-tag, docs/deployments, docs/adr/0031, CHANGELOG.md | Base: 16e902957897fb3e30db2d82bcda4b52bcf0fc67 | features/app-tag-release/SUMMARY.md |
+| 72 | content-type-rename | done | features/content-type-rename/ | apps/cms-api (content schemas, migration 0034, access owner-only list, graphql, tests), apps/web (site-footer, status, not-found, cv pages, richtext), apps/cms-admin (SchemaJson test), scripts/smoke, scripts/lib, docs/modules, docs/apps/web, apps/e2e (qc), CHANGELOG.md | Base: c360e37bab633c249e25465b7dc63f69c10b389a | features/content-type-rename/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
 ## Follow-ups
+- content-type-rename: at tier 2 the dev stack did not seed the renamed types although `scripts/lib/stack-seed.sh` and `SeedContent.mjs` should; the tier 3 full stack run passed -> planner or user decision, unscheduled.
 - app-tag-release: a real GitHub tag run is blocker B4 in `devops-runbook.md`; the first app-tag run is the user's, after the GitHub settings of ADR 0031 decision 7 (tag ruleset `*@*`, Environment tag patterns) -> user action, unscheduled.
 - google-tag-manager: EU-only banner and Consent Mode v2 not planned -> unscheduled (user scope, 2026-12-07).
 - cv-b: other cms-admin forms with `mode: 'onTouched'` may lose a submit click the same way when a blur error shifts the button -> unscheduled.
