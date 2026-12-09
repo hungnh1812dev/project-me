@@ -12,7 +12,7 @@ import {
 import { SiteIcon } from '@/components/SiteIcon';
 import { SITE_CONTROL_TEXT } from '@/configs/LastResort.constants';
 import { CONSENT_BANNER_ATTRIBUTE } from '@/features/consent/ConsentGate';
-import type { ShownFooterLink } from '@/features/site-footer/ModuleFooter.graphql';
+import type { ShownFooterLink } from '@/features/site-footer/Footer.graphql';
 import { scrollPageToTop } from '@/libs/PageScroll';
 
 import { SITE_HOME_LINK_ID } from './SiteBrand';

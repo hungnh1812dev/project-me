@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 
 import { SiteIcon } from '@/components/SiteIcon';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
-import { shownFooterLinks } from '@/features/site-footer/ModuleFooter.graphql';
-import { loadModuleFooter } from '@/features/site-footer/ModuleFooter.server';
+import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
+import { loadFooter } from '@/features/site-footer/Footer.server';
 import { chooseHeaderIconSrc, loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { formatText } from '@/utils/TextTemplate.rules';
 
@@ -25,7 +25,7 @@ export interface SiteFooterProps {
 
 /** Brand, description, shown links and copyright; each part the footer text lacks is left out. */
 export async function SiteFooter({ isCvPage = false, bottomLineEnd }: SiteFooterProps = {}) {
-  const [footerText, siteHeader] = await Promise.all([loadModuleFooter(), loadSiteHeader()]);
+  const [footerText, siteHeader] = await Promise.all([loadFooter(), loadSiteHeader()]);
   const appName = siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName;
   const iconSrc = chooseHeaderIconSrc(siteHeader);
   const links = shownFooterLinks(footerText);

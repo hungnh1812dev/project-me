@@ -1,9 +1,9 @@
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
-import { MODULE_FOOTER_MOCK } from '@/apis/server/graphql/mocks/ModuleFooter.mock';
+import { FOOTER_MOCK } from '@/apis/server/graphql/mocks/Footer.mock';
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
 
-import { MODULE_FOOTER_QUERY } from './ModuleFooter.graphql';
-import { loadModuleFooter } from './ModuleFooter.server';
+import { FOOTER_QUERY } from './Footer.graphql';
+import { loadFooter } from './Footer.server';
 
 vi.mock('../../apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
@@ -14,19 +14,19 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('loadModuleFooter', () => {
+describe('loadFooter', () => {
   it('asks its query with its mock key', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue(MODULE_FOOTER_MOCK);
-    await loadModuleFooter();
+    vi.mocked(executeGraphql).mockResolvedValue(FOOTER_MOCK);
+    await loadFooter();
     expect(executeGraphql).toHaveBeenCalledWith(
-      MODULE_FOOTER_QUERY,
-      expect.objectContaining({ mock: 'module-footer' }),
+      FOOTER_QUERY,
+      expect.objectContaining({ mock: 'footer' }),
     );
   });
 
   it('returns the text', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue(MODULE_FOOTER_MOCK);
-    await expect(loadModuleFooter()).resolves.toEqual(MODULE_FOOTER_MOCK.footerText);
+    vi.mocked(executeGraphql).mockResolvedValue(FOOTER_MOCK);
+    await expect(loadFooter()).resolves.toEqual(FOOTER_MOCK.footerText);
   });
 
   it('returns null when the read failed', async () => {
@@ -36,11 +36,11 @@ describe('loadModuleFooter', () => {
         errorCode: API_ERROR_CODES.GRAPHQL.NO_DATA,
       }),
     );
-    await expect(loadModuleFooter()).resolves.toBeNull();
+    await expect(loadFooter()).resolves.toBeNull();
   });
 
   it('does not hide an unexpected error', async () => {
     vi.mocked(executeGraphql).mockRejectedValue(new TypeError('bug'));
-    await expect(loadModuleFooter()).rejects.toThrow(TypeError);
+    await expect(loadFooter()).rejects.toThrow(TypeError);
   });
 });

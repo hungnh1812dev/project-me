@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/site-footer
 app: web
-summary: The site footer text from the `module-footer` single type and the rules for which links are shown (PS-17, PS-18).
+summary: The site footer text from the `footer` single type and the rules for which links are shown (PS-17, PS-18).
 ---
 
 # Site footer (web)
@@ -14,19 +14,19 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-Reads the `module-footer` single type (`footerText`: description, links title, copyright, links) and decides which links the footer and the floating quick links show. Both views take the same `shownFooterLinks()` result, so they never differ. A failed read or an unpublished type gives `null`: no text block and no quick links, the footer keeps only the brand (PS-17). No `index.ts`: `ModuleFooter.graphql.ts` is client-safe and `ModuleFooter.server.ts` is `server-only`, so no file mixes the two.
+Reads the `footer` single type (`footerText`: description, links title, copyright, links) and decides which links the footer and the floating quick links show. Both views take the same `shownFooterLinks()` result, so they never differ. A failed read or an unpublished type gives `null`: no text block and no quick links, the footer keeps only the brand (PS-17). No `index.ts`: `Footer.graphql.ts` is client-safe and `Footer.server.ts` is `server-only`, so no file mixes the two.
 
 ## SiteFooter
 
-`components/layouts/SiteFooter.tsx` (server) renders the footer on every page from `loadModuleFooter()` and the cached `loadSiteHeader()`: brand (`SiteBrand`, no id), description, links column (`linksTitle`, `shownFooterLinks()`, envelope or link icon, `rel="noopener noreferrer"` on external links, 44 px rows), and the bottom line: the copyright with `{year}` filled by `formatText` at the left and the optional `bottomLineEnd` slot (a `ReactNode`, for example the consent settings button) at the right from `sm`, stacked below `sm`; `SiteFooter` imports nothing from `features/consent`, a second bottom-line item goes through the same slot. Each empty part is left out; no footer text gives the brand only; no header text gives the last-resort name and static icon. `app/layout.tsx` puts it after `main` in a `flex min-h-dvh flex-col` wrapper, so it sits at the viewport bottom on a short page; `ConsentGate` renders nothing in the page flow, so no band sits above the header.
+`components/layouts/SiteFooter.tsx` (server) renders the footer on every page from `loadFooter()` and the cached `loadSiteHeader()`: brand (`SiteBrand`, no id), description, links column (`linksTitle`, `shownFooterLinks()`, envelope or link icon, `rel="noopener noreferrer"` on external links, 44 px rows), and the bottom line: the copyright with `{year}` filled by `formatText` at the left and the optional `bottomLineEnd` slot (a `ReactNode`, for example the consent settings button) at the right from `sm`, stacked below `sm`; `SiteFooter` imports nothing from `features/consent`, a second bottom-line item goes through the same slot. Each empty part is left out; no footer text gives the brand only; no header text gives the last-resort name and static icon. `app/layout.tsx` puts it after `main` in a `flex min-h-dvh flex-col` wrapper, so it sits at the viewport bottom on a short page; `ConsentGate` renders nothing in the page flow, so no band sits above the header.
 
 ## Floating buttons
 
-`components/layouts/FloatingButtons.tsx` (client, PS-18, ADR 0030 decision 8) takes `links={shownFooterLinks(await loadModuleFooter())}` from `app/layout.tsx` (after the wrapper, inside `Providers`; the same cached read as the footer). Stack `fixed right-6 bottom-6 z-30 print:hidden`, 44 px round buttons with `shadow-raised`. Quick links: form-commons `DropdownMenu` (`modal={false}`), `primary` trigger named `SITE_CONTROL_TEXT.quickLinks`, `plus` icon turned 45 degrees while open (no turn under reduced motion), items the shown links with the footer's icons and rel rule, no links no trigger. Back to top: outlined `secondary` button, `inert` plus `opacity-0 pointer-events-none` until `scrollY` passes one viewport (passive `requestAnimationFrame`-throttled listener); a press awaits `scrollPageToTop()` from `libs/PageScroll.ts` (the one scroll owner, Lenis loaded on demand, instant under reduced motion) and then focuses `#site-home-link` (`SITE_HOME_LINK_ID`). The stack lifts above the consent banner (see the consent module doc); both observers disconnect on unmount.
+`components/layouts/FloatingButtons.tsx` (client, PS-18, ADR 0030 decision 8) takes `links={shownFooterLinks(await loadFooter())}` from `app/layout.tsx` (after the wrapper, inside `Providers`; the same cached read as the footer). Stack `fixed right-6 bottom-6 z-30 print:hidden`, 44 px round buttons with `shadow-raised`. Quick links: form-commons `DropdownMenu` (`modal={false}`), `primary` trigger named `SITE_CONTROL_TEXT.quickLinks`, `plus` icon turned 45 degrees while open (no turn under reduced motion), items the shown links with the footer's icons and rel rule, no links no trigger. Back to top: outlined `secondary` button, `inert` plus `opacity-0 pointer-events-none` until `scrollY` passes one viewport (passive `requestAnimationFrame`-throttled listener); a press awaits `scrollPageToTop()` from `libs/PageScroll.ts` (the one scroll owner, Lenis loaded on demand, instant under reduced motion) and then focuses `#site-home-link` (`SITE_HOME_LINK_ID`). The stack lifts above the consent banner (see the consent module doc); both observers disconnect on unmount.
 
 ## Techniques
 
-Server GraphQL layer with mock key `module-footer` (WEB-5); React `cache` per render. Link rules (ADR 0030 decision 7, D28 point 4): a shown link has a non-empty label and a target that is a `mailto:` address, or passes `isSafeLinkTarget` (http, https, same-origin path); `javascript:`, `data:`, `vbscript:`, protocol-relative and malformed targets are dropped. Stored order, at most `FOOTER_LINKS_MAX` (8) shown links (the engine holds no item limit). `isMail` picks the envelope icon, `isExternal` an http(s) target.
+Server GraphQL layer with mock key `footer` (WEB-5); React `cache` per render. Link rules (ADR 0030 decision 7, D28 point 4): a shown link has a non-empty label and a target that is a `mailto:` address, or passes `isSafeLinkTarget` (http, https, same-origin path); `javascript:`, `data:`, `vbscript:`, protocol-relative and malformed targets are dropped. Stored order, at most `FOOTER_LINKS_MAX` (8) shown links (the engine holds no item limit). `isMail` picks the envelope icon, `isExternal` an http(s) target.
 
 ## Technologies
 
@@ -34,11 +34,11 @@ React `cache`, `server-only`.
 
 ## Entry points
 
-`loadModuleFooter()` (server), `MODULE_FOOTER_QUERY`, `shownFooterLinks()`, `FOOTER_LINKS_MAX`, types `ModuleFooterText`, `FooterLink`, `ShownFooterLink`.
+`loadFooter()` (server), `FOOTER_QUERY`, `shownFooterLinks()`, `FOOTER_LINKS_MAX`, types `Footer`, `FooterLink`, `ShownFooterLink`.
 
 ## Where to change what
 
-To add a text field, change the query, `ModuleFooterText` and the mock `apis/server/graphql/mocks/ModuleFooter.mock.ts`. To allow another link scheme (for example `tel:`), change `toShownLink` and its test; never render a stored URL without `shownFooterLinks()`. The link cap is the constant `FOOTER_LINKS_MAX`.
+To add a text field, change the query, `Footer` and the mock `apis/server/graphql/mocks/Footer.mock.ts`. To allow another link scheme (for example `tel:`), change `toShownLink` and its test; never render a stored URL without `shownFooterLinks()`. The link cap is the constant `FOOTER_LINKS_MAX`.
 
 ## Files
 
@@ -53,8 +53,8 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `ModuleFooter.graphql.ts` | The footer query, its types and the shown-link rules (client-safe) |
-| `ModuleFooter.server.ts` | Cached server read of the footer text, `null` on a failed read |
+| `Footer.graphql.ts` | The footer query, its types and the shown-link rules (client-safe) |
+| `Footer.server.ts` | Cached server read of the footer text, `null` on a failed read |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
