@@ -28,6 +28,8 @@ Reads the `footer` single type (`footerText`: description, links title, copyrigh
 
 Server GraphQL layer with mock key `footer` (WEB-5); React `cache` per render. Link rules (ADR 0030 decision 7, D28 point 4): a shown link has a non-empty label and a target that is a `mailto:` address, or passes `isSafeLinkTarget` (http, https, same-origin path); `javascript:`, `data:`, `vbscript:`, protocol-relative and malformed targets are dropped. Stored order, at most `FOOTER_LINKS_MAX` (8) shown links (the engine holds no item limit). `isMail` picks the envelope icon, `isExternal` an http(s) target.
 
+Richtext (D13, Q-CTR4): `loadFooter` sanitizes `description` on the server (`sanitizeRichtextOrNull`); empty after sanitizing is `null` (no description). `SiteFooter` renders it through the shared `Richtext` of `components/Richtext.tsx`.
+
 ## Technologies
 
 React `cache`, `server-only`.

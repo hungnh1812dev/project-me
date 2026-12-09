@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@abyss/form-commons';
 
+import { Richtext as SharedRichtext } from '@/components/Richtext';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import {
   LAST_RESORT_NOT_FOUND_TEXT,
@@ -79,7 +80,7 @@ export function Richtext({
   html: string;
   className?: string;
 }) {
-  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <SharedRichtext html={html} className={className} />;
 }
 
 /** True when the profile has a photo whose URL is a safe target. */

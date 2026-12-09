@@ -107,6 +107,18 @@ describe('ConsentGate', () => {
     expect(screen.queryByTestId('gtm')).toBeNull();
   });
 
+  it('renders the message as html and names the region by its text', () => {
+    render(
+      <ConsentGate
+        tagManagerId="GTM-TEST1234"
+        nonce={null}
+        text={{ ...TEXT, message: '<p>We use <strong>analytics</strong>.</p>' }}
+      />,
+    );
+    expect(screen.getByRole('region', { name: 'We use analytics.' })).toBeInTheDocument();
+    expect(screen.getByText('analytics', { selector: 'strong' })).toBeVisible();
+  });
+
   it('Accept stores granted and renders the tag with the nonce', async () => {
     renderGate();
     await userEvent.click(screen.getByRole('button', { name: TEXT.accept }));

@@ -26,7 +26,7 @@ React, `@abyss/form-commons` (`Button`).
 
 ## Entry points
 
-`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `sanitizedOrNull`, `ExternalLink` and `Richtext` (optional `className` replaces the CV-A class), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `hasText`, `teamSizeText`, `techNamesOf`; `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
+`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `sanitizedOrNull`, `ExternalLink` and `Richtext` (optional `className` replaces the CV-A class; renders the shared sink `components/Richtext.tsx`, the only `dangerouslySetInnerHTML` for CMS text), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `hasText`, `teamSizeText`, `techNamesOf`; `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
 
 ## Where to change what
 

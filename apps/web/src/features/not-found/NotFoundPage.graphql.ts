@@ -1,6 +1,8 @@
 export interface NotFoundText {
   title: string;
+  /** Sanitized HTML from the server, or plain text when `isPlainText` is set (the last-resort text). */
   description: string;
+  isPlainText?: boolean;
 }
 
 export interface NotFoundPage {

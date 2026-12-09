@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { Richtext } from '@/components/Richtext';
 import { SiteIcon } from '@/components/SiteIcon';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
@@ -11,6 +12,9 @@ import { SiteBrand } from './SiteBrand';
 
 const LINK_CLASS =
   'focus-visible:ring-ring rounded-item text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none';
+
+const DESCRIPTION_CLASS =
+  'text-muted-foreground max-w-prose text-sm [&_a]:underline [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5';
 
 const readCurrentYear = () => new Date().getFullYear();
 
@@ -38,9 +42,7 @@ export async function SiteFooter({ isCvPage = false, bottomLineEnd }: SiteFooter
         <div className="grid gap-8 md:grid-cols-12">
           <div className="flex flex-col items-start gap-3 md:col-span-8">
             <SiteBrand appName={appName} iconSrc={iconSrc} />
-            {description ? (
-              <p className="text-muted-foreground max-w-prose text-sm">{description}</p>
-            ) : null}
+            {description ? <Richtext html={description} className={DESCRIPTION_CLASS} /> : null}
           </div>
           {links.length > 0 ? (
             <div className="md:col-span-4">

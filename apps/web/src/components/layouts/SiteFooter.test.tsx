@@ -87,6 +87,12 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('link', { name: 'Notes' })).not.toHaveAttribute('rel');
   });
 
+  it('renders the description as html', async () => {
+    await renderFooter({ ...FULL_TEXT, description: '<p>About <strong>the</strong> site</p>' });
+    expect(screen.getByText('the', { selector: 'strong' })).toBeVisible();
+    expect(screen.queryByText(/<strong>/)).toBeNull();
+  });
+
   it.each([
     ['description', { description: null }, 'About the site'],
     ['copyright', { copyright: '' }, /Sample/],
