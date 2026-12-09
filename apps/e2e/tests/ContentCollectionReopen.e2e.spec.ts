@@ -9,7 +9,7 @@ import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 const copy = ADMIN_COPY.content;
 const MENU_LABEL = ADMIN_COPY.access.nav.label;
 const OTHER_NAME = 'Module Status';
-const OTHER_SLUG = 'module-status';
+const OTHER_SLUG = 'page-status';
 
 // Text field "Name" and richtext field "Summary" of page-cv-a.
 const NAME_V1 = 'qc reopen name v1';
@@ -50,7 +50,7 @@ async function removeQcDocuments(request: APIRequestContext, token: string): Pro
       });
     }
   }
-  // The dev data holds no module-status document, so every one is the spec's own.
+  // The dev data holds no page-status document, so every one is the spec's own.
   const others = await request.get(apiUrl(API_PATHS.documents(OTHER_SLUG)), {
     headers: bearer(token),
     params: { status: 'draft' },

@@ -116,9 +116,9 @@ test(
 );
 
 // Real single type of the dev data (no document seeded): Not Found Page, a "Title" text field.
-const REAL_SINGLE_SLUG = 'module-not-found';
+const REAL_SINGLE_SLUG = 'page-not-found';
 const REAL_SINGLE_NAME = 'Not Found Page';
-const SECOND_SINGLE_SLUG = 'module-status';
+const SECOND_SINGLE_SLUG = 'page-status';
 const SECOND_SINGLE_NAME = 'Module Status';
 const MENU_LABEL = ADMIN_COPY.access.nav.label;
 
@@ -205,12 +205,12 @@ test.describe(
     test("case a2: a create form never keeps another type's typed value", async ({ page }) => {
       await signInAsOwner(page);
       await menuLink(page, SECOND_SINGLE_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentNewPath('module-status')}$`));
+      await expect(page).toHaveURL(new RegExp(`${contentNewPath('page-status')}$`));
       await menuLink(page, REAL_SINGLE_NAME).click();
       await expect(page).toHaveURL(new RegExp(`${contentNewPath(REAL_SINGLE_SLUG)}$`));
       await fieldByLabel(page, 'Title').fill('typed in the first form');
       await menuLink(page, SECOND_SINGLE_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentNewPath('module-status')}$`));
+      await expect(page).toHaveURL(new RegExp(`${contentNewPath('page-status')}$`));
       await expect(fieldByLabel(page, 'Title')).toHaveValue('');
       await expect(fieldByLabel(page, 'Title')).not.toHaveValue('typed in the first form');
     });

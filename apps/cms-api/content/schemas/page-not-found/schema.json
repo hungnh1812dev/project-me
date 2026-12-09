@@ -1,6 +1,6 @@
 {
-  "slug": "module-not-found",
-  "displayName": "Not Found Page",
+  "slug": "page-not-found",
+  "displayName": "Page Not Found",
   "kind": "single",
   "draftAndPublish": true,
   "fields": [
@@ -11,7 +11,7 @@
     },
     {
       "name": "description",
-      "type": "text",
+      "type": "richtext",
       "width": "full"
     }
   ]

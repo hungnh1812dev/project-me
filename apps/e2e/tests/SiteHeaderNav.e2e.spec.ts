@@ -6,7 +6,7 @@ import { e2eEnv } from '../src/E2e.env';
 import { withHumanCheck } from '../src/Session.fixture';
 
 const HEADER_SLUG = 'header';
-const MODULE_NOT_FOUND_SLUG = 'module-not-found';
+const PAGE_NOT_FOUND_SLUG = 'page-not-found';
 /** Next dev mode applies inline styles the web CSP refuses, on every page (not from the header); the production build does not. */
 const RSC_PREFETCH_PARAM = '_rsc=';
 const DEV_INLINE_STYLE_CSP_NOISE =
@@ -16,8 +16,8 @@ const DEV_INLINE_STYLE_CSP_NOISE =
  * apps/web header and not-found page on the content the cms-api serves: the brand is `appName`, entries
  * come from `navs` with their `subNavs`, an entry stored with a role still shows to a signed-out visitor
  * (the header has no role filter), sub entries open by keyboard, an entry with sub entries and no link is a
- * label, touch needs a first tap to open a list, and an unknown URL shows `moduleNotFound`.
- * The spec publishes its own header and module-not-found (newest wins) and removes both afterwards.
+ * label, touch needs a first tap to open a list, and an unknown URL shows `pageNotFound`.
+ * The spec publishes its own header and page-not-found (newest wins) and removes both afterwards.
  */
 test.describe(
   'site header and not-found page',
@@ -91,7 +91,7 @@ test.describe(
           author: [{ values: { btnLoginText: 'Sign in', btnLogoutText: 'Sign out' } }],
         },
       });
-      await publish(request, MODULE_NOT_FOUND_SLUG, {
+      await publish(request, PAGE_NOT_FOUND_SLUG, {
         values: { title: NOT_FOUND_TITLE, description: NOT_FOUND_DESCRIPTION },
       });
     });
@@ -214,7 +214,7 @@ test.describe(
       });
     });
 
-    test('an unknown URL answers 404 with the moduleNotFound title and description', async ({
+    test('an unknown URL answers 404 with the pageNotFound title and description', async ({
       page,
     }) => {
       const response = await page.goto(`${e2eEnv.webUrl}/e2e-no-such-page-${stamp}`);

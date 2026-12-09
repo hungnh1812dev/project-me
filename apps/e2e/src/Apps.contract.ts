@@ -1,4 +1,4 @@
-import { MODULE_FOOTER_MOCK } from '../../web/src/apis/server/graphql/mocks/ModuleFooter.mock';
+import { FOOTER_MOCK } from '../../web/src/apis/server/graphql/mocks/Footer.mock';
 import { MODULE_STATUS_MOCK as STATUS_MOCK } from '../../web/src/apis/server/graphql/mocks/ModuleStatus.mock';
 import { SIGN_IN_MOCK } from '../../web/src/apis/server/graphql/mocks/SignIn.mock';
 import { SITE_HEADER_MOCK } from '../../web/src/apis/server/graphql/mocks/SiteHeader.mock';
@@ -48,7 +48,7 @@ export const WEB_COPY = {
       errors: { invalidCode: twoFactor.invalidCode },
     },
   },
-  footer: MODULE_FOOTER_MOCK.footerText,
+  footer: FOOTER_MOCK.footerText,
   status: {
     checkAgain: STATUS_MOCK.statusText.checkAgain,
     state: { ok: STATUS_MOCK.statusText.stateOk },
