@@ -18,7 +18,7 @@ Owns the `NotFoundPage` content query (`notFoundText`) and its loader, used only
 
 ## Techniques
 
-`NotFoundPage.graphql.ts` is client-safe; `NotFoundPage.server.ts` is `server-only`. `notFoundText` is a GraphQL alias of the cms-api root field `moduleNotFound` (`title`, `description`). `loadNotFoundText` is in React `cache` and returns `null` when the read failed or the root field answered null (`executeGraphql` logged it; mock key `not-found-page`); the page then shows `LAST_RESORT_TEXT`.
+`NotFoundPage.graphql.ts` is client-safe; `NotFoundPage.server.ts` is `server-only`. `notFoundText` is a GraphQL alias of the cms-api root field `pageNotFound` (`title`, `description`). `loadNotFoundText` is in React `cache` and returns `null` when the read failed or the root field answered null (`executeGraphql` logged it; mock key `not-found-page`); the page then shows `LAST_RESORT_TEXT`.
 
 ## Technologies
 

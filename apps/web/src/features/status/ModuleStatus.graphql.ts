@@ -18,9 +18,9 @@ export interface ModuleStatus {
   statusText: ModuleStatusText;
 }
 
-/** The module status text; `statusText` is a GraphQL alias of the cms-api root field `moduleStatus`. */
+/** The module status text; `statusText` is a GraphQL alias of the cms-api root field `pageStatus`. */
 export const MODULE_STATUS_QUERY = `query ModuleStatus {
-statusText: moduleStatus {
+statusText: pageStatus {
     title
     description
     cardTitle

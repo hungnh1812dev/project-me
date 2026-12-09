@@ -7,9 +7,9 @@ export interface NotFoundPage {
   notFoundText: NotFoundText;
 }
 
-/** The not-found page text; `notFoundText` is a GraphQL alias of the cms-api root field `moduleNotFound`. */
+/** The not-found page text; `notFoundText` is a GraphQL alias of the cms-api root field `pageNotFound`. */
 export const NOT_FOUND_PAGE_QUERY = `query NotFoundPage {
-notFoundText: moduleNotFound {
+notFoundText: pageNotFound {
     title
     description
   }

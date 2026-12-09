@@ -18,7 +18,7 @@ Owns the module status shown on `/` and `/status`: the `ModuleStatus` text query
 
 ## Techniques
 
-`statusText` is a GraphQL alias of the cms-api root field `moduleStatus` (web type `ModuleStatusText`).
+`statusText` is a GraphQL alias of the cms-api root field `pageStatus` (web type `ModuleStatusText`).
 
 One fetch function and its query keys, the `ModuleStatus` query split into a client-safe `.graphql` file and a `server-only` loader (`null` when `statusText` failed), and the client component `ModuleStatus` with the hook `useLiveHealth` (checks once on load; the card offers a manual re-check). With a `null` text the card keeps only its last-resort words. It imports no other feature.
 
