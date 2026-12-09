@@ -369,7 +369,7 @@ fields are allowed and there are no conditions.
 | `reviewer` | read (published only)                    | media: read                                                   |
 | `public`   | read (published only)                    | none                                                          |
 
-The `*` rows never cover an owner-only type (`page-cv-a`, `page-cv-b`, `profile`; see "Evaluation
+The `*` rows never cover an owner-only type (`page-cv-a`, `page-cv-b`, `cv-profile`; see "Evaluation
 rules"): no role has a row for it, so only the owner reads it. The seed
 rows are unchanged.
 

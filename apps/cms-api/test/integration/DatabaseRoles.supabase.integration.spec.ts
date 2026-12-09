@@ -139,8 +139,8 @@ describe('database roles script, hosting=supabase (ADR 0012 section 9)', () => {
     for (const statement of [
       `INSERT INTO public.app_settings ("key", "value") VALUES ('probe', '1')`,
       `DELETE FROM public.app_settings WHERE "key" = 'probe'`,
-      `INSERT INTO content.profile ("document_id", "name") VALUES (gen_random_uuid(), 'probe')`,
-      `DELETE FROM content.profile WHERE "name" = 'probe'`,
+      `INSERT INTO content.cv_profile ("document_id", "name") VALUES (gen_random_uuid(), 'probe')`,
+      `DELETE FROM content.cv_profile WHERE "name" = 'probe'`,
     ]) {
       expect(await failureCodeOf(apiUrl, statement)).toBeNull();
     }
@@ -176,7 +176,7 @@ describe('database roles script, hosting=supabase (ADR 0012 section 9)', () => {
     }
     for (const statement of [
       `INSERT INTO public.app_settings DEFAULT VALUES`,
-      `DELETE FROM content.profile`,
+      `DELETE FROM content.cv_profile`,
       `TRUNCATE public.app_settings`,
       'CREATE TABLE public.denied_probe (id int)',
     ]) {

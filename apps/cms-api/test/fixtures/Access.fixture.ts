@@ -59,7 +59,7 @@ export const OWNER_ONLY_DEFINITION = {
 } as const;
 
 /** The other owner-only types (PS-10), declared like `OWNER_ONLY_DEFINITION`. */
-export const OTHER_OWNER_ONLY_DEFINITIONS = ['page-cv-a', 'profile'].map((slug) => ({
+export const OTHER_OWNER_ONLY_DEFINITIONS = ['page-cv-a', 'cv-profile'].map((slug) => ({
   ...OWNER_ONLY_DEFINITION,
   slug,
 }));
