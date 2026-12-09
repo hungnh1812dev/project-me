@@ -114,9 +114,9 @@ describe('database roles script, hosting=self_managed (ADR 0012)', () => {
 
     await rowsOf(
       apiUrl,
-      `INSERT INTO content.profile ("document_id", "name") VALUES (gen_random_uuid(), 'probe')`,
+      `INSERT INTO content.cv_profile ("document_id", "name") VALUES (gen_random_uuid(), 'probe')`,
     );
-    await rowsOf(apiUrl, `DELETE FROM content.profile WHERE "name" = 'probe'`);
+    await rowsOf(apiUrl, `DELETE FROM content.cv_profile WHERE "name" = 'probe'`);
   });
 
   it('covers a table created later by the migrator, serial sequence included', async () => {
@@ -165,7 +165,7 @@ describe('database roles script, hosting=self_managed (ADR 0012)', () => {
     for (const statement of [
       `INSERT INTO public.app_settings DEFAULT VALUES`,
       `UPDATE public.app_settings SET "key" = 'x'`,
-      `DELETE FROM content.profile`,
+      `DELETE FROM content.cv_profile`,
       `TRUNCATE public.app_settings`,
       'CREATE TABLE public.denied_probe (id int)',
       TEMPORARY_TABLE,

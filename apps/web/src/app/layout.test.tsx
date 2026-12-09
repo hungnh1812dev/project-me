@@ -6,7 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { SITE_HEADER_MOCK } from '../apis/server/graphql/mocks/SiteHeader.mock';
 import { LAST_RESORT_TEXT } from '../configs/LastResort.constants';
 import { loadModuleConsent } from '../features/consent/ModuleConsent.server';
-import { loadModuleFooter } from '../features/site-footer/ModuleFooter.server';
+import { loadFooter } from '../features/site-footer/Footer.server';
 import { loadSiteHeader } from '../features/site-header/SiteHeader.server';
 import { THEME_BOOT_SCRIPT } from '../features/site-theme/SiteTheme.rules';
 import RootLayout, { generateMetadata } from './layout';
@@ -27,8 +27,8 @@ vi.mock('../components/layouts/FloatingButtons', () => ({
     <aside data-testid="floating">{links.map((link) => link.label).join(',')}</aside>
   ),
 }));
-vi.mock('../features/site-footer/ModuleFooter.server', () => ({
-  loadModuleFooter: vi.fn<typeof loadModuleFooter>(),
+vi.mock('../features/site-footer/Footer.server', () => ({
+  loadFooter: vi.fn<typeof loadFooter>(),
 }));
 const footerProps = vi.hoisted(() => ({ current: null as { isCvPage?: boolean } | null }));
 vi.mock('../components/layouts/SiteFooter', () => ({
@@ -195,7 +195,7 @@ describe('RootLayout', () => {
   });
 
   it('gives the floating buttons the shown footer links, after the wrapper inside the providers', async () => {
-    vi.mocked(loadModuleFooter).mockResolvedValue({
+    vi.mocked(loadFooter).mockResolvedValue({
       description: null,
       linksTitle: null,
       copyright: null,

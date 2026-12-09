@@ -32,7 +32,7 @@ describe('the PageCvB mock', () => {
   it('asks one CV by the documentId variable, with the profile and without the text', () => {
     expect(PAGE_CV_B_VISITOR_QUERY).toContain('query PageCvBVisitor($documentId: ID!)');
     expect(PAGE_CV_B_VISITOR_QUERY).toContain('pageCvB(documentId: $documentId)');
-    expect(PAGE_CV_B_VISITOR_QUERY).toContain('profile {');
+    expect(PAGE_CV_B_VISITOR_QUERY).toContain('cvProfile {');
     expect(PAGE_CV_B_VISITOR_QUERY).not.toContain('cvCommonText');
   });
 

@@ -1,7 +1,7 @@
 import {
-  PROFILE_FIELD,
+  CV_PROFILE_FIELD,
   sanitizedOrNull,
-  type Profile,
+  type CvProfile,
   type RichtextSanitizer,
 } from '@/features/cv';
 
@@ -72,7 +72,7 @@ export interface PageCvA {
 /** What a visitor session reads: data only, no text. */
 export interface PageCvData {
   pageCvA: PageCvA;
-  profile: Profile | null;
+  cvProfile: CvProfile | null;
 }
 
 const PAGE_CV_A_FIELD = `pageCvA(documentId: $documentId) {
@@ -125,7 +125,7 @@ const PAGE_CV_A_FIELD = `pageCvA(documentId: $documentId) {
   }`;
 
 /** The data of a signed-in visitor: the CV and the profile in one operation, without the text. */
-export const PAGE_CV_VISITOR_QUERY = `query PageCvVisitor($documentId: ID!) {\n  ${PAGE_CV_A_FIELD}\n  ${PROFILE_FIELD}\n}`;
+export const PAGE_CV_VISITOR_QUERY = `query PageCvVisitor($documentId: ID!) {\n  ${PAGE_CV_A_FIELD}\n  ${CV_PROFILE_FIELD}\n}`;
 
 /**
  * Returns the data with every richtext value sanitized. The components render

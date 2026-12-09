@@ -1,31 +1,31 @@
 import { describeContentQueryContract } from '@/apis/server/graphql/ContentQuery.fixture';
+import { FOOTER_MOCK } from '@/apis/server/graphql/mocks/Footer.mock';
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
-import { MODULE_FOOTER_MOCK } from '@/apis/server/graphql/mocks/ModuleFooter.mock';
 
 import {
   FOOTER_LINKS_MAX,
-  MODULE_FOOTER_QUERY,
+  FOOTER_QUERY,
   shownFooterLinks,
+  type Footer,
   type FooterLink,
-  type ModuleFooterText,
-} from './ModuleFooter.graphql';
+} from './Footer.graphql';
 
 describeContentQueryContract({
-  query: MODULE_FOOTER_QUERY,
-  mockKey: 'module-footer',
+  query: FOOTER_QUERY,
+  mockKey: 'footer',
   mockView: MOCK_VIEW,
 });
 
-describe('ModuleFooter query', () => {
-  it('aliases moduleFooter as footerText and selects the texts and the links', () => {
-    expect(MODULE_FOOTER_QUERY).toContain('footerText: moduleFooter');
+describe('Footer query', () => {
+  it('aliases footer as footerText and selects the texts and the links', () => {
+    expect(FOOTER_QUERY).toContain('footerText: footer');
     for (const field of ['description', 'linksTitle', 'copyright', 'label', 'url']) {
-      expect(MODULE_FOOTER_QUERY).toContain(field);
+      expect(FOOTER_QUERY).toContain(field);
     }
   });
 });
 
-const textWith = (links: FooterLink[] | null): ModuleFooterText => ({
+const textWith = (links: FooterLink[] | null): Footer => ({
   description: null,
   linksTitle: null,
   copyright: null,
@@ -41,7 +41,7 @@ describe('shownFooterLinks', () => {
   });
 
   it('keeps the mock links and flags a mail and an external link', () => {
-    expect(shownFooterLinks(MODULE_FOOTER_MOCK.footerText as unknown as ModuleFooterText)).toEqual([
+    expect(shownFooterLinks(FOOTER_MOCK.footerText as unknown as Footer)).toEqual([
       { label: 'Email', url: 'mailto:hello@example.com', isMail: true, isExternal: false },
       { label: 'Project page', url: 'https://example.com', isMail: false, isExternal: true },
     ]);

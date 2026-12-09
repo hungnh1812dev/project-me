@@ -111,17 +111,17 @@ input IdFilter {
 type Query {
   commonText(status: DocumentStatus = PUBLISHED): CommonText
   cvCommonText(status: DocumentStatus = PUBLISHED): CvCommonText
+  cvProfile(status: DocumentStatus = PUBLISHED): CvProfile
+  footer(status: DocumentStatus = PUBLISHED): Footer
   header(status: DocumentStatus = PUBLISHED): Header
   moduleAuth(status: DocumentStatus = PUBLISHED): ModuleAuth
   moduleConsent(status: DocumentStatus = PUBLISHED): ModuleConsent
-  moduleFooter(status: DocumentStatus = PUBLISHED): ModuleFooter
-  moduleNotFound(status: DocumentStatus = PUBLISHED): ModuleNotFound
-  moduleStatus(status: DocumentStatus = PUBLISHED): ModuleStatus
   pageCvA(documentId: ID!, status: DocumentStatus = PUBLISHED): PageCvA
   pageCvAList(status: DocumentStatus = PUBLISHED, page: Int = 1, pageSize: Int = 20, sort: [PageCvASort!], filter: PageCvAFilter): PageCvAPage
   pageCvB(documentId: ID!, status: DocumentStatus = PUBLISHED): PageCvB
   pageCvBList(status: DocumentStatus = PUBLISHED, page: Int = 1, pageSize: Int = 20, sort: [PageCvBSort!], filter: PageCvBFilter): PageCvBPage
-  profile(status: DocumentStatus = PUBLISHED): Profile
+  pageNotFound(status: DocumentStatus = PUBLISHED): PageNotFound
+  pageStatus(status: DocumentStatus = PUBLISHED): PageStatus
 }
 
 type CommonText {
@@ -157,6 +157,55 @@ type CvCommonText {
   Paths of the fields the caller may not read; their values are masked or null.
   """
   _maskedFields: [String!]!
+}
+
+type CvProfile {
+  documentId: ID!
+  version: Int!
+  publishedAt: DateTime
+  locale: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdBy: Int
+  updatedBy: Int
+  name: String
+  address: String
+  phone: String
+  email: String
+  linkedin: String
+  github: String
+  avatar: Media
+
+  """
+  Paths of the fields the caller may not read; their values are masked or null.
+  """
+  _maskedFields: [String!]!
+}
+
+type Footer {
+  documentId: ID!
+  version: Int!
+  publishedAt: DateTime
+  locale: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdBy: Int
+  updatedBy: Int
+  linksTitle: String
+  description: String
+  copyright: String
+  links: [Footer_Link!]
+
+  """
+  Paths of the fields the caller may not read; their values are masked or null.
+  """
+  _maskedFields: [String!]!
+}
+
+type Footer_Link {
+  componentUid: ID!
+  label: String
+  url: String
 }
 
 type Header {
@@ -294,78 +343,6 @@ type ModuleConsent {
   accept: String
   reject: String
   settings: String
-
-  """
-  Paths of the fields the caller may not read; their values are masked or null.
-  """
-  _maskedFields: [String!]!
-}
-
-type ModuleFooter {
-  documentId: ID!
-  version: Int!
-  publishedAt: DateTime
-  locale: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  createdBy: Int
-  updatedBy: Int
-  description: String
-  linksTitle: String
-  copyright: String
-  links: [ModuleFooter_Link!]
-
-  """
-  Paths of the fields the caller may not read; their values are masked or null.
-  """
-  _maskedFields: [String!]!
-}
-
-type ModuleFooter_Link {
-  componentUid: ID!
-  label: String
-  url: String
-}
-
-type ModuleNotFound {
-  documentId: ID!
-  version: Int!
-  publishedAt: DateTime
-  locale: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  createdBy: Int
-  updatedBy: Int
-  title: String
-  description: String
-
-  """
-  Paths of the fields the caller may not read; their values are masked or null.
-  """
-  _maskedFields: [String!]!
-}
-
-type ModuleStatus {
-  documentId: ID!
-  version: Int!
-  publishedAt: DateTime
-  locale: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  createdBy: Int
-  updatedBy: Int
-  title: String
-  description: String
-  cardTitle: String
-  cardDescription: String
-  endpointLabel: String
-  lastCheckedLabel: String
-  notCheckedYet: String
-  stateChecking: String
-  stateOk: String
-  stateError: String
-  errorHint: String
-  checkAgain: String
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -623,7 +600,7 @@ input PageCvBFilter {
   summary: TextFilter
 }
 
-type Profile {
+type PageNotFound {
   documentId: ID!
   version: Int!
   publishedAt: DateTime
@@ -632,13 +609,36 @@ type Profile {
   updatedAt: DateTime!
   createdBy: Int
   updatedBy: Int
-  name: String
-  address: String
-  phone: String
-  email: String
-  linkedin: String
-  github: String
-  avatar: Media
+  title: String
+  description: String
+
+  """
+  Paths of the fields the caller may not read; their values are masked or null.
+  """
+  _maskedFields: [String!]!
+}
+
+type PageStatus {
+  documentId: ID!
+  version: Int!
+  publishedAt: DateTime
+  locale: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdBy: Int
+  updatedBy: Int
+  title: String
+  description: String
+  cardTitle: String
+  cardDescription: String
+  endpointLabel: String
+  lastCheckedLabel: String
+  notCheckedYet: String
+  stateChecking: String
+  stateOk: String
+  stateError: String
+  errorHint: String
+  checkAgain: String
 
   """
   Paths of the fields the caller may not read; their values are masked or null.

@@ -29,6 +29,28 @@ describe('loadModuleConsent', () => {
     await expect(loadModuleConsent()).resolves.toEqual(MODULE_CONSENT_MOCK.consentText);
   });
 
+  it('sanitizes the message and keeps the allowed markup', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({
+      consentText: {
+        ...MODULE_CONSENT_MOCK.consentText,
+        message:
+          '<p>Hi <strong>there</strong> <a href="https://example.com">link</a></p><script>alert(1)</script><img src=x onerror=alert(1)>',
+      },
+    });
+    const text = await loadModuleConsent();
+    expect(text?.message).toContain('<strong>there</strong>');
+    expect(text?.message).toContain('<a href="https://example.com"');
+    expect(text?.message).not.toMatch(/script|onerror|alert/);
+    expect(text?.accept).toBe('Accept');
+  });
+
+  it('returns null when nothing is left of the message', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({
+      consentText: { ...MODULE_CONSENT_MOCK.consentText, message: '<script>alert(1)</script>' },
+    });
+    await expect(loadModuleConsent()).resolves.toBeNull();
+  });
+
   it('returns null when the read failed', async () => {
     vi.mocked(executeGraphql).mockRejectedValue(
       new WebApiError({

@@ -221,11 +221,11 @@ export const DDL_REFUSED_FOR_API_ROLE: string[] = [
   'CREATE FUNCTION public.denied_probe() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$',
   'CREATE INDEX denied_probe ON public.app_settings (key)',
   'ALTER TABLE public.app_settings ADD COLUMN denied_probe int',
-  'ALTER TABLE content.profile ADD COLUMN denied_probe int',
+  'ALTER TABLE content.cv_profile ADD COLUMN denied_probe int',
   'DROP TABLE public.app_settings',
-  'DROP TABLE content.profile',
+  'DROP TABLE content.cv_profile',
   'TRUNCATE public.app_settings',
-  'TRUNCATE content.profile',
+  'TRUNCATE content.cv_profile',
 ];
 
 /** The migration history and content type tables, with a text column each. */

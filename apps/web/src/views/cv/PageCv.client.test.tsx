@@ -34,7 +34,7 @@ const cvOf = (name: string | null, overrides: Partial<PageCvA> = {}): PageCvA =>
   ...overrides,
 });
 
-const SERVER_DATA: PageCvData = { pageCvA: cvOf('Mai Server'), profile: null };
+const SERVER_DATA: PageCvData = { pageCvA: cvOf('Mai Server'), cvProfile: null };
 
 /** The BFF answers this data to the owner's read. */
 const answerWith = (data: PageCvData) =>
@@ -70,7 +70,7 @@ describe('PageCvClient', () => {
   });
 
   it('renders no h1 when the CV has no name', async () => {
-    answerWith({ pageCvA: cvOf(null), profile: null });
+    answerWith({ pageCvA: cvOf(null), cvProfile: null });
     render(
       <Wrapper api={fakeApi()}>
         <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
@@ -99,7 +99,7 @@ describe('PageCvClient', () => {
         languages: [{ language: 'English', level: 'Fluent' }],
         references: [{ name: 'Mr. Ref', role: 'Lead', phone: '0900' }],
       }),
-      profile: PAGE_CV_MOCK.profile,
+      cvProfile: PAGE_CV_MOCK.cvProfile,
     });
     render(
       <Wrapper api={fakeApi()}>
@@ -107,7 +107,7 @@ describe('PageCvClient', () => {
       </Wrapper>,
     );
     expect(
-      await screen.findByRole('link', { name: PAGE_CV_MOCK.profile.email }),
+      await screen.findByRole('link', { name: PAGE_CV_MOCK.cvProfile.email }),
     ).toBeInTheDocument();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
@@ -119,7 +119,7 @@ describe('PageCvClient', () => {
   it('renders the CV with no section title when the labels are null', async () => {
     answerWith({
       pageCvA: cvOf('Mai Server', { summary: '<p>Hi there</p>' }),
-      profile: PAGE_CV_MOCK.profile,
+      cvProfile: PAGE_CV_MOCK.cvProfile,
     });
     render(
       <Wrapper api={fakeApi()}>
@@ -247,7 +247,7 @@ describe('PageCvClient', () => {
   it('leaves a masked value out, never raw', async () => {
     answerWith({
       pageCvA: cvOf('Mai Server', { summary: '***', _maskedFields: ['summary'] }),
-      profile: null,
+      cvProfile: null,
     });
     const { container } = render(
       <Wrapper api={fakeApi()}>

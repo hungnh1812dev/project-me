@@ -8,7 +8,7 @@ import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { restoreTrackedFiles } from '../src/SmokeDatabase.client';
 
 const copy = ADMIN_COPY.schemaBuilder;
-const SLUG = 'module-status';
+const SLUG = 'page-status';
 const FILE = new URL(`../../cms-api/content/schemas/${SLUG}/schema.json`, import.meta.url);
 const MIGRATIONS = new URL('../../cms-api/content/migrations/', import.meta.url);
 const GENERATED_TRACKED = ['snapshot.json'];

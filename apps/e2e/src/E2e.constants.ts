@@ -84,16 +84,16 @@ export const CONTENT_TYPE_NAMES = {
   header: 'Header',
   'module-auth': 'Module Auth',
   'module-consent': 'Consent Banner',
-  'module-footer': 'Site Footer',
-  'module-not-found': 'Not Found Page',
-  'module-status': 'Module Status',
+  footer: 'Footer',
+  'page-not-found': 'Page Not Found',
+  'page-status': 'Page Status',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,
   [PAGE_CV_B_SLUG]: PAGE_CV_B_NAME,
-  profile: 'Profile',
+  'cv-profile': 'CV Profile',
 } as const;
 
 /** Single type of the smoke stack with a media field (avatar). */
-export const PROFILE_SLUG = 'profile';
+export const PROFILE_SLUG = 'cv-profile';
 
 const UUID_SEGMENT = '[0-9a-f-]{36}';
 

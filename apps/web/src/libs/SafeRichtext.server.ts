@@ -17,3 +17,10 @@ export function sanitizeRichtextOnServer(html: string): string {
   );
   return sanitizeRichtextWith(serverPurifier, html);
 }
+
+/** The sanitized richtext, or `null` when nothing is left of it (an empty value counts as no text). */
+export function sanitizeRichtextOrNull(html: string | null | undefined): string | null {
+  if (typeof html !== 'string') return null;
+  const sanitized = sanitizeRichtextOnServer(html).trim();
+  return sanitized === '' ? null : sanitized;
+}

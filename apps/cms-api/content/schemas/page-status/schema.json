@@ -1,6 +1,6 @@
 {
-  "slug": "module-status",
-  "displayName": "Module Status",
+  "slug": "page-status",
+  "displayName": "Page Status",
   "kind": "single",
   "draftAndPublish": true,
   "fields": [

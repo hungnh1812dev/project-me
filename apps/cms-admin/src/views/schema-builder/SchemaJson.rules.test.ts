@@ -42,15 +42,15 @@ describe('schema files round trip', () => {
     expect([...schemaFiles].sort()).toEqual([
       'common-text',
       'cv-common-text',
+      'cv-profile',
+      'footer',
       'header',
       'module-auth',
       'module-consent',
-      'module-footer',
-      'module-not-found',
-      'module-status',
       'page-cv-a',
       'page-cv-b',
-      'profile',
+      'page-not-found',
+      'page-status',
     ]);
   });
 

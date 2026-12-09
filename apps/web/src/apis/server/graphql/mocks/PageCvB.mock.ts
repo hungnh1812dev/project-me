@@ -114,7 +114,7 @@ export const PAGE_CV_B_MOCK = {
     languages: [{ language: 'English', level: 'Intermediate' }],
     _maskedFields: [],
   },
-  profile: {
+  cvProfile: {
     name: 'Tran Minh Anh',
     address: 'Da Nang',
     phone: '+84 555 0100',

@@ -6,7 +6,7 @@ export interface CvCommonTextRaw {
 
 export type CvCommonText = Record<string, string | null>;
 
-export interface Profile {
+export interface CvProfile {
   name: string | null;
   address: string | null;
   phone: string | null;
@@ -17,8 +17,8 @@ export interface Profile {
   _maskedFields: string[];
 }
 
-/** The `profile` selection, written once for every query that reads it. */
-export const PROFILE_FIELD = `profile {
+/** The `cvProfile` selection, written once for every query that reads it. */
+export const CV_PROFILE_FIELD = `cvProfile {
     name
     address
     phone

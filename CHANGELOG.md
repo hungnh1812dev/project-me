@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Break(cms-api, web, cms-admin): the content types are renamed (CV profile, footer, page types); callers must read the new type names, and the owner should check custom roles after deploy - branch: break/content-type-rename
+
 ## 0.10.2 (2026-12-08)
 
 | App / package | Version |

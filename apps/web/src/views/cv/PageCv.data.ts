@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { BffContext } from '@/apis/server/bff/BffRoute.server';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
-import type { Profile } from '@/features/cv';
+import type { CvProfile } from '@/features/cv';
 import { answerOwnerCvRead } from '@/features/cv/Cv.server';
 import { sanitizeRichtextOnServer } from '@/libs/SafeRichtext.server';
 
@@ -13,13 +13,13 @@ export async function loadPageCvForOwner(
   accessToken: string,
   documentId: string,
 ): Promise<PageCvData | null> {
-  const data = await executeGraphql<Pick<PageCvData, 'pageCvA'> & { profile: Profile | null }>(
+  const data = await executeGraphql<Pick<PageCvData, 'pageCvA'> & { cvProfile: CvProfile | null }>(
     PAGE_CV_VISITOR_QUERY,
     { accessToken, variables: { documentId } },
   );
   if (data.pageCvA === null || data.pageCvA === undefined) return null;
   return sanitizeCvRichtext(
-    { pageCvA: data.pageCvA, profile: data.profile ?? null },
+    { pageCvA: data.pageCvA, cvProfile: data.cvProfile ?? null },
     sanitizeRichtextOnServer,
   );
 }

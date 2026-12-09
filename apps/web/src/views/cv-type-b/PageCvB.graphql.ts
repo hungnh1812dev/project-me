@@ -1,7 +1,7 @@
 import {
-  PROFILE_FIELD,
+  CV_PROFILE_FIELD,
   sanitizedOrNull,
-  type Profile,
+  type CvProfile,
   type RichtextSanitizer,
 } from '@/features/cv';
 
@@ -77,7 +77,7 @@ export interface PageCvB {
 /** What the signed-in owner reads: the CV-B and the profile, no text. */
 export interface PageCvBData {
   pageCvB: PageCvB;
-  profile: Profile | null;
+  cvProfile: CvProfile | null;
 }
 
 const PAGE_CV_B_VISITOR_FIELDS = `pageCvB(documentId: $documentId) {
@@ -132,7 +132,7 @@ const PAGE_CV_B_VISITOR_FIELDS = `pageCvB(documentId: $documentId) {
     }
     _maskedFields
   }
-  ${PROFILE_FIELD}`;
+  ${CV_PROFILE_FIELD}`;
 
 /** The data of the signed-in owner: the CV-B and the profile in one operation, without the text. */
 export const PAGE_CV_B_VISITOR_QUERY = `query PageCvBVisitor($documentId: ID!) {\n  ${PAGE_CV_B_VISITOR_FIELDS}\n}`;

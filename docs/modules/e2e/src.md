@@ -56,10 +56,10 @@ Tests: 5 files (not listed).
 | `AffectedSpecs.rules.ts` | Pure selector rules and shared types: first-match config rule lookup, spec tag, module roots and flow `modules:` parsers, graph import edges as importers by imported file, the importer walk with one seen set (`walkImporters`) (exports `RepoMap`, `Selection`, `Reach`, `Widening` +14) |
 | `AffectedSpecs.selection.ts` | Scope selection from changed files and walk rounds: the AE-6 mapping with the AE-10 cms-api reaches (`selectSpecs`) and the AE-8 summary (`formatSummary`) |
 | `Api.endpoints.ts` | `API_PATHS`, `apiUrl`: API paths the specs call directly |
-| `Apps.contract.ts` | Re-exports the apps' routes, copy, error codes and limits for the tests, and the web mock text (page-cv-a, module-status, sign-in, header) |
+| `Apps.contract.ts` | Re-exports the apps' routes, copy, error codes and limits for the tests, and the web mock text (page-cv-a, page-status, footer, sign-in, header) |
 | `CspWatch.fixture.ts` | `watchCsp`, `expectNoViolation`: fail on CSP console violations |
 | `CvPrint.fixture.ts` | Long CV data (`commonTextValues`, `cvPayload`) and the print label and secret values (`CV_PRINT_*`) so the printed CV spans several A4 pages; the CV-B data: `cvBPayload`, `CV_B_FEATURED_LABEL`, `CV_B_LIVE_LINK`, `CV_B_SKILL_LINES` |
-| `E2e.constants.ts` | Timeouts, retries, workers, cookie name, Mailpit and OTP settings, the page-cv-a, page-cv-b (`PAGE_CV_B_SLUG`, `PAGE_CV_B_NAME`) and profile slugs and the display names of the content types |
+| `E2e.constants.ts` | Timeouts, retries, workers, cookie name, Mailpit and OTP settings, the page-cv-a, page-cv-b (`PAGE_CV_B_SLUG`, `PAGE_CV_B_NAME`) and cv-profile, footer, page-not-found and page-status slugs and the display names of the content types |
 | `E2e.env.ts` | `e2eEnv`: admin/web/API URLs and credentials from the environment |
 | `FakeMediaApi.fixture.ts` | `fakeMediaApi`, `PNG_BASE64`: routes media API calls to a fake |
 | `Locators.fixture.ts` | Common locators: field by label, list item, content save button |

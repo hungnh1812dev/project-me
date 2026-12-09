@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 
-import type { Profile } from '@/features/cv';
+import type { CvProfile } from '@/features/cv';
 
 import { ContactCard, ProfileAvatar } from './ContactCard';
 import { MaskedTextContext } from './CvSection';
 
-function profileOf(overrides: Partial<Profile> = {}): Profile {
+function profileOf(overrides: Partial<CvProfile> = {}): CvProfile {
   return {
     name: 'Mai Tran',
     address: '12 Example Street, Hanoi',
@@ -25,7 +25,7 @@ function Card({
   profile,
   maskedText = null,
 }: {
-  profile: Profile | null;
+  profile: CvProfile | null;
   maskedText?: string | null;
 }) {
   return (

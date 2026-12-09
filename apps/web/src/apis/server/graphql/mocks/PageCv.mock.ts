@@ -170,7 +170,7 @@ export const PAGE_CV_MOCK = {
     ],
     _maskedFields: ['experiences.company'],
   },
-  profile: {
+  cvProfile: {
     name: 'Tran Minh Anh',
     address: 'Da Nang',
     phone: '+84 555 0100',
