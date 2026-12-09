@@ -1,6 +1,6 @@
 {
   "name": "@abyss/cms-api",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "private": true,
   "description": "Abyss headless CMS REST API (NestJS on Express)",
   "main": "dist/main.js",
