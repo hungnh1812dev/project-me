@@ -28,11 +28,11 @@ describe('FeaturedProjectSection', () => {
     expect(article).toContainElement(screen.getByRole('heading', { level: 3 }));
   });
 
-  it('writes the role and context on one line and the period and team size as chips', () => {
+  it('writes the role beside the name, the context below and the period and team size as chips', () => {
     render(<FeaturedProjectSection cv={cvOf({ teamSize: 6 })} text={TEXT} />);
-    expect(
-      screen.getByText('Senior Frontend Developer and Reviewer · Northwind Studio'),
-    ).toBeInTheDocument();
+    const role = screen.getByText('Senior Frontend Developer and Reviewer');
+    expect(role.parentElement).toContainElement(screen.getByRole('heading', { level: 3 }));
+    expect(screen.getByText('Northwind Studio').tagName).toBe('P');
     expect(screen.getByText('03/2025 - 12/2025')).toBeInTheDocument();
     expect(screen.getByText(`${TEXT.teamSize} 6`)).toBeInTheDocument();
   });

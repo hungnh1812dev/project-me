@@ -70,6 +70,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 70 | input-avatar-menu | done | features/input-avatar-menu/ | packages/form-commons, apps/cms-api, apps/cms-admin, apps/web, apps/e2e (qc) | Base: e1428cc662274c51eca3862baaa93de337358a03 | features/input-avatar-menu/SUMMARY.md |
 | 71 | app-tag-release | done | features/app-tag-release/ | .github/workflows (ci.yml, cms-api.yml, _publish.yml), .github/scripts (release-apps.sh, pipeline-target.sh), scripts/release.sh, .claude/skills/release-tag, docs/deployments, docs/adr/0031, CHANGELOG.md | Base: 16e902957897fb3e30db2d82bcda4b52bcf0fc67 | features/app-tag-release/SUMMARY.md |
 | 72 | content-type-rename | done | features/content-type-rename/ | apps/cms-api (content schemas, migration 0034, access owner-only list, graphql, tests), apps/web (site-footer, status, not-found, cv pages, richtext), apps/cms-admin (SchemaJson test), scripts/smoke, scripts/lib, docs/modules, docs/apps/web, apps/e2e (qc), CHANGELOG.md | Base: c360e37bab633c249e25465b7dc63f69c10b389a | features/content-type-rename/SUMMARY.md |
+| 73 | cv-b-print-layout | done | features/cv-b-print-layout/ | apps/cms-api (content schema, migrations 0035-0037, snapshot), apps/web (cv-type-b views, app.css, PrintFont/SiteFonts, PageCv mock), docs (public-site SPEC PS-9, content-schema), apps/e2e (qc) | Base: 50465e376ff7b79b9bc2b60dd1500e684da3b11d | features/cv-b-print-layout/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
@@ -77,6 +78,11 @@ Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (
 - content-type-rename: at tier 2 the dev stack did not seed the renamed types although `scripts/lib/stack-seed.sh` and `SeedContent.mjs` should; the tier 3 full stack run passed -> planner or user decision, unscheduled.
 - app-tag-release: a real GitHub tag run is blocker B4 in `devops-runbook.md`; the first app-tag run is the user's, after the GitHub settings of ADR 0031 decision 7 (tag ruleset `*@*`, Environment tag patterns) -> user action, unscheduled.
 - google-tag-manager: EU-only banner and Consent Mode v2 not planned -> unscheduled (user scope, 2026-12-07).
+- cv-b-print-layout: dev-mode CSP console errors for inline styles on every web page (style-src nonce; UI audit 2026-12-11, finding 4) -> unscheduled (user decision: follow-up).
+- cv-b-print-layout: floating quick-links button overlaps content on narrow screens (UI audit 2026-12-11, finding 5) -> unscheduled (user decision: follow-up).
+- cv-b-print-layout: the primary button focus ring is about 2.7:1 against the light page (QC measured; the finding asked for 3:1); user kept the shared ring token 2026-12-11 -> revisit only if 3:1 is required.
+- cv-b-print-layout: `dev:stack` does not rebuild `packages/form-commons/dist`, so a browser check after a form-commons src change serves stale CSS -> planner or user decision, unscheduled.
+- cv-b-print-layout: the user-requested visual (DevTools) review of CV-B and CV-A pages was not run -> ask the user before any run, unscheduled.
 - cv-b: other cms-admin forms with `mode: 'onTouched'` may lose a submit click the same way when a blur error shifts the button -> unscheduled.
 - cv-b: `liveLink` and `repositoryLink` in `page-cv-b.json` are plain text with no URL validation (the CV-B page shows http(s) only, CVB-12) -> planner or user decision, unscheduled.
 - cv-b: stale AdminContentCards list after bulk delete (cvb-a-qc#5): unproven whether pre-existing on base -> unscheduled.

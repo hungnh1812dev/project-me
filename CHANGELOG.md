@@ -6,6 +6,29 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### Changes
+
+- web: CV type B print layout: the print table repeats its top and bottom gap on every page, the print font is Inter, and the skill group name is free text (cms-api migrations 0035-0037).
+- web: on the CV-B page, the projects of a role are headed by one small subheading (the `project` label) instead of a capitals badge on every project card.
+- web: a CV-B work project shows its name, team size and live link on one title line.
+- web: the live link of a CV-B work project has the `webLink` label before its address, as on the featured project.
+- web: on the CV-B page, a project with a team size of 1 shows the new `soloProject` label of `cv-common-text` instead of the team size.
+- web: each CV-B skill group is one row, `<group>:` followed by its skills as comma-separated text; the experience is written without a space before its unit (`React (4y)`).
+- web: fixed the CV-B print: the role timeline line now breaks with its content across pages, and the skill group column is as wide as on screen.
+- web: the CV-B featured project shows its role beside its name; the context stays on the line below.
+- web: the printed CV-B page uses a slightly tighter line height (1.35); the screen is unchanged.
+- web: a CV-B education shows its institution and degree on one line (`institution | degree`), and a language is written `language (level)`; the `·` separator is gone.
+- web: the printed CV-B page uses the Inter font and no section heading icons, so an ATS reads its text correctly; the screen is unchanged.
+- web: the printed CV-B page has larger section headings, smaller company and featured project names, and no dots before a company or a job title.
+- web: the printed CV-B header has the name, position and contacts in one column beside the photo, so an ATS reads the full name and position before the contacts; link and location icons are not printed.
+- web: the printed CV-B page has more space between the header and the first section.
+- web: fixed the CV-B print at a page break: a work project is printed without its card box, so no empty bordered area is left at a page break, its technology tags are no longer left alone, and the role timeline line is not printed.
+- web: the printed CV-B page has tighter space above and inside each section heading, so more fits on a page.
+- web: the printed CV-B header writes a text label before each contact instead of an icon, so an ATS reads which value is which.
+- web: on the printed CV-B page the education period follows the degree and the featured project links sit side by side on the left, so an ATS that reads by position keeps them in order.
+- web: fixed the text order of the printed CV-B PDF: bullets and roles are no longer written after the rest of the page, so an ATS reads them under their own job and project; each skill group name stays on one line and the education period aligns with its line.
+- web: the CV-B page, on screen and in print, marks the projects of a role with a clearer subheading (capitals, primary colour, a rule beside it).
+
 ## 0.10.3 (2026-12-09)
 
 | App / package | Version |

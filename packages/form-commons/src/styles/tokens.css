@@ -134,12 +134,13 @@
   --radius-control: var(--radius);
   --radius-surface: calc(var(--radius) + 2px);
   --radius-item: var(--radius);
-  --shadow-card: none;
-  --shadow-card-hover: none;
+  /* "No shadow" is a zero shadow, never `none`: Tailwind lists the shadow after the focus ring in one box-shadow, and `none` inside that list voids the whole declaration, ring included. */
+  --shadow-card: 0 0 #0000;
+  --shadow-card-hover: 0 0 #0000;
   --shadow-bar-top: 0 -1px 0 0 var(--border);
   --shadow-overlay: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-primary: none;
-  --shadow-primary-hover: none;
+  --shadow-primary: 0 0 #0000;
+  --shadow-primary-hover: 0 0 #0000;
   --focus-edge: transparent;
   --duration-fast: 150ms;
   --duration-base: 150ms;

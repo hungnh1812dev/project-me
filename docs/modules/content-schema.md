@@ -393,7 +393,7 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
 - Generated from the owner's schema save of 2026-12-02 (destructive, accepted in
   Q-CBU1): `page-cv-b` gets `position` (nullable text) and loses `headline` and
   `show_avatar` (`0027`); the component `skill` becomes `skillGroup` (one group
-  per row, `name` with the options Core Skills, Soft Skills, Main Skills, Others)
+  per row, `name` free text, the group heading)
   with a nested repeatable `skill` (`name`, `experience` integer, in years).
   `0031` renames `page_cv_b__skill` to `page_cv_b__skill_group` (primary key,
   foreign key and index too), creates `page_cv_b__skill_group__skill` (parent
