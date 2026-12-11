@@ -14,11 +14,11 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md), [`security-audit`](../../flow
 
 ## Purpose
 
-Lets a visitor (for example a recruiter) start a 24 h read-only session after a Turnstile check, and lets the owner switch reviewer access on or off and read the session log. Everything answers `404 REVIEWER_FEATURE_OFF` while the deploy switch `REVIEWER_FEATURE_ENABLED` is off ([reviewer flow](../../flows/reviewer/SPEC.md)).
+Lets a visitor (for example a recruiter) start a 24 h read-only session by leaving a short rich text note after a human check, and lets the owner switch reviewer access on or off and read the session log. Everything answers `404 REVIEWER_FEATURE_OFF` while the deploy switch `REVIEWER_FEATURE_ENABLED` is off ([reviewer flow](../../flows/reviewer/SPEC.md)).
 
 ## Techniques
 
-Admission rules are pure (`domain/ReviewerAdmission.rules.ts`: 1 session per IP per 10 min, 200 active at most, `Retry-After`). Session creation runs in one core transaction under an advisory lock, so the cap and the per-IP rule hold under concurrency. The visitor IP is stored only as a keyed HMAC derived from `OTP_PEPPER`. Each session gets an ephemeral `reviewer` account and a 24 h access token with no refresh token; switching the toggle off bumps the reviewer role's `policy_version` and every reviewer account's `token_version`, so live sessions get 401. An in-process interval job deletes accounts whose sessions have all expired. Turnstile fails closed: the verifier (`TURNSTILE_VERIFIER`) comes from the `human-check` module, and without a secret its unconfigured form refuses every token. The reviewer route sends no action, so its check compares only the hostname list.
+The entry body is `{ note, turnstileToken }`: the human check is `@RequireHumanCheck('reviewer-enter')` on the route (after the IP rate limit and the deploy switch guard `ReviewerFeatureGuard`), and the note is sanitised by `sanitizeReviewerNote` (`sanitize-html`, tags `p br strong em ul ol li`, no attribute, text 1..500, markup at most 2,000) inside the request schema and stored in `reviewer_sessions.note_html`. `GET /reviewer/status` answers `{ enabled, isOpen }`. The table also holds `pass_hash`, `reviewer_key`, `ua_hmac` and `ended_at` for the pass and seat tasks (RVC-3, RVC-4); nothing writes them yet. Admission rules are pure (`domain/ReviewerAdmission.rules.ts`: 1 session per IP per 10 min, 200 active at most, `Retry-After`). Session creation runs in one core transaction under an advisory lock, so the cap and the per-IP rule hold under concurrency. The visitor IP is stored only as a keyed HMAC derived from `OTP_PEPPER`. Each session gets an ephemeral `reviewer` account and a 24 h access token with no refresh token; switching the toggle off bumps the reviewer role's `policy_version` and every reviewer account's `token_version`, so live sessions get 401. An in-process interval job deletes accounts whose sessions have all expired. Turnstile fails closed in the `human-check` module; this module reads `TURNSTILE_VERIFIER.isConfigured` only, for `isOpen` and the 503.
 
 ## Technologies
 
@@ -26,11 +26,11 @@ NestJS; Prisma; the `human-check` module (Cloudflare Turnstile verifier); the id
 
 ## Entry points
 
-`GET /reviewer/status`, `POST /reviewer/sessions` (public, Turnstile), `GET /reviewer/sessions`, `PUT /reviewer/settings` (owner); job `ReviewerCleanupJob`; exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_INPUT_LIMITS`.
+`GET /reviewer/status`, `POST /reviewer/sessions` (public, Turnstile), `GET /reviewer/sessions`, `PUT /reviewer/settings` (owner); job `ReviewerCleanupJob`; exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_NOTE_LIMITS`.
 
 ## Where to change what
 
-Admission limits: `domain/ReviewerAdmission.rules.ts` and `domain/Reviewer.constants.ts` (keep them equal to the canonical values). A new session field: `http/Reviewer.requests.ts`, the repository and the `reviewer_sessions` table. Never store reviewer data in content tables, and keep every route behind the deploy switch check (D2, D2a).
+Admission limits: `domain/ReviewerAdmission.rules.ts` and `domain/Reviewer.constants.ts` (keep them equal to the canonical values). A new session field: `http/Reviewer.requests.ts`, the repository and the `reviewer_sessions` table. The note rules: `domain/ReviewerNote.rules.ts`. Never store reviewer data in content tables, and keep every route behind the deploy switch check (D2, D2a).
 
 ## Files
 
@@ -41,25 +41,26 @@ Admission limits: `domain/ReviewerAdmission.rules.ts` and `domain/Reviewer.const
 reviewer/ (2 files)
   adapters/ (2 files)
   application/ (3 files)
-  domain/ (2 files)
+  domain/ (3 files)
   http/ (2 files)
   jobs/ (1 file)
 ```
 
-Tests: 5 files (not listed).
+Tests: 6 files (not listed).
 
 | File | Description |
 |---|---|
 | `Reviewer.module.ts` | Nest wiring: ports, `HumanCheckModule` import, cleanup job (exports `ReviewerModule`) |
-| `index.ts` | Public exports (exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_INPUT_LIMITS`) |
+| `index.ts` | Public exports (exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_NOTE_LIMITS`) |
 | `adapters/PrismaReviewer.repository.ts` | Toggle in `app_settings`, sessions, the creation advisory lock (exports `PrismaReviewerRepository`) |
 | `adapters/PrismaReviewerAccount.adapter.ts` | Creates and revokes the ephemeral reviewer accounts (exports `PrismaReviewerAccountAdapter`) |
 | `application/Reviewer.port.ts` | Ports and DI tokens of the module (exports `REVIEWER_REPOSITORY`, `REVIEWER_ACCOUNT_GATEWAY`, `IS_REVIEWER_FEATURE_ENABLED` +9) |
 | `application/ReviewerAccess.service.ts` | Status, owner settings, session creation and the session log; IP key derivation (exports `CreateReviewerSessionInput`, `ReviewerSettingsInput`, `deriveReviewerIpKey`, `ReviewerAccessService`) |
 | `application/ReviewerCleanup.service.ts` | Deletes reviewer accounts whose sessions all expired (exports `ReviewerCleanupService`) |
-| `domain/Reviewer.constants.ts` | Session TTL, input limits and the reviewer account values (exports `REVIEWER_SESSION_TTL_MS`, `REVIEWER_INPUT_LIMITS`, `REVIEWER_ACCOUNT` +2) |
+| `domain/Reviewer.constants.ts` | Session TTL, note limits and the reviewer account values (exports `REVIEWER_SESSION_TTL_MS`, `REVIEWER_NOTE_LIMITS`, `REVIEWER_ACCOUNT` +2) |
 | `domain/ReviewerAdmission.rules.ts` | Admission rules, the views and the module's errors (exports `REVIEWER_IP_WINDOW_MS`, `REVIEWER_MAX_ACTIVE_SESSIONS`, `ReviewerStatusView`, `CreatedReviewerSessionView` +11) |
-| `http/Reviewer.controller.ts` | The four reviewer routes and their rate limits (exports `REVIEWER_RATE_LIMIT_POLICIES`, `ReviewerController`) |
+| `domain/ReviewerNote.rules.ts` | Entry note allowlist sanitiser: tags `p br strong em ul ol li`, no attribute; text and markup limits (exports `REVIEWER_NOTE_ISSUES`, `SanitizedReviewerNote`, `sanitizeReviewerNote`) |
+| `http/Reviewer.controller.ts` | The four reviewer routes, their rate limits and the deploy switch guard (exports `REVIEWER_RATE_LIMIT_POLICIES`, `ReviewerController`) |
 | `http/Reviewer.requests.ts` | Zod schemas of the session and settings bodies (exports `createReviewerSessionSchema`, `CreateReviewerSessionRequest`, `reviewerSettingsSchema`, `ReviewerSettingsRequest`) |
 | `jobs/ReviewerCleanup.job.ts` | Runs the cleanup on an interval (off while the deploy switch is off) (exports `ReviewerCleanupJob`) |
 

@@ -310,9 +310,7 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
           .post('/api/v1/reviewer/sessions')
           .set({ 'X-Forwarded-For': nextIp() })
           .send({
-            visitorRole: 'Recruiter',
-            purposeTags: ['hiring'],
-            notes: 'hello',
+            note: '<p>hello</p>',
             turnstileToken: 'token',
           });
         expect(session.status).toBe(HttpStatus.CREATED);

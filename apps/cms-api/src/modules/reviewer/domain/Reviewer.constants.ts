@@ -4,12 +4,10 @@ import { REVIEWER_SESSION_TTL_SECONDS } from '../../identity';
 /** The session row ends when the access token does; identity owns the lifetime. */
 export const REVIEWER_SESSION_TTL_MS = REVIEWER_SESSION_TTL_SECONDS * MS_PER_SECOND;
 
-/** Limits of the visitor's input (SPEC §8.1: notes at most 500 characters, plain text). */
-export const REVIEWER_INPUT_LIMITS = {
-  VISITOR_ROLE_MAX_LENGTH: 64,
-  PURPOSE_TAG_MAX_LENGTH: 40,
-  PURPOSE_TAGS_MAX: 10,
-  NOTES_MAX_LENGTH: 500,
+/** Limits of the entry note (RV-1): visible text after sanitising, and the stored HTML. */
+export const REVIEWER_NOTE_LIMITS = {
+  TEXT_MAX_LENGTH: 500,
+  HTML_MAX_LENGTH: 2_000,
 } as const;
 
 /** Ephemeral reviewer accounts get an address nobody can receive mail on (RFC 6761). */
@@ -27,9 +25,8 @@ export const REVIEWER_ACCOUNT = {
 export const REVIEWER_ERROR_CODES = {
   /** Reviewer access is switched off by the owner. */
   DISABLED: 'REVIEWER_DISABLED',
-  /** Turnstile or the IP key is not configured, or Turnstile could not be reached. */
+  /** Turnstile or the IP key is not configured. */
   UNAVAILABLE: 'REVIEWER_UNAVAILABLE',
-  TURNSTILE_FAILED: 'REVIEWER_TURNSTILE_FAILED',
   IP_LIMITED: 'REVIEWER_IP_LIMITED',
   CAPACITY_REACHED: 'REVIEWER_CAPACITY_REACHED',
   /** The deploy switch REVIEWER_FEATURE_ENABLED is off (ADR 0014); no owner toggle can change it. */
@@ -39,7 +36,6 @@ export const REVIEWER_ERROR_CODES = {
 export const REVIEWER_ERROR_MESSAGES = {
   DISABLED: 'Reviewer access is not enabled.',
   UNAVAILABLE: 'Reviewer access is temporarily unavailable.',
-  TURNSTILE_FAILED: 'The verification check failed. Try again.',
   IP_LIMITED: 'A reviewer session was already started from this address.',
   CAPACITY_REACHED: 'Too many reviewer sessions are active. Try again later.',
   FEATURE_OFF: 'Reviewer access is turned off on this server.',

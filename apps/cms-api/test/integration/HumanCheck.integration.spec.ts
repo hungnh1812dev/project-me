@@ -122,9 +122,15 @@ const GUARDED_ROUTES: readonly GuardedRoute[] = [
     form: HUMAN_CHECK_FORMS.PASSWORD_RESET,
     body: () => ({ email: nextEmail(), code: '123456', newPassword: 'a new long password' }),
   },
+  {
+    name: 'reviewer entry',
+    path: `${API}/reviewer/sessions`,
+    form: HUMAN_CHECK_FORMS.REVIEWER_ENTER,
+    body: () => ({ note: '<p>A visit to read the content</p>' }),
+  },
 ];
 
-describe('human check on the six public auth routes (Postgres 17 via Testcontainers)', () => {
+describe('human check on the public routes (Postgres 17 via Testcontainers)', () => {
   let postgres: TestPostgres;
   let app: NestExpressApplication;
   let db: PrismaHandle;
@@ -146,6 +152,7 @@ describe('human check on the six public auth routes (Postgres 17 via Testcontain
         WEB_ORIGIN: TEST_WEB_ORIGIN,
         TRUST_PROXY_HOPS: '1',
         OWNER_SETUP_TOKEN: SETUP_TOKEN,
+        REVIEWER_FEATURE_ENABLED: 'true',
       }),
       [
         { token: TURNSTILE_VERIFIER, value: verifier },

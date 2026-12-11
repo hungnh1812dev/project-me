@@ -19,6 +19,11 @@ export interface ReviewerStatusView {
   readonly enabled: boolean;
 }
 
+/** `GET /reviewer/status`: `isOpen` is true when an entry can succeed now (toggle on, Turnstile and IP key configured). */
+export interface ReviewerEntryStatusView extends ReviewerStatusView {
+  readonly isOpen: boolean;
+}
+
 /** 201 body: the 24 h access token (no refresh token, no cookie). */
 export interface CreatedReviewerSessionView {
   readonly accessToken: string;
@@ -29,10 +34,13 @@ export interface CreatedReviewerSessionView {
 export interface ReviewerSessionView {
   /** The ephemeral reviewer account's `document_id`. */
   readonly id: string;
-  readonly visitorRole: string;
+  /** Rows of the old entry form only. */
+  readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
-  /** Plain text: render as text, never as HTML. */
+  /** Plain text of old rows: render as text, never as HTML. */
   readonly notes: string | null;
+  /** Sanitised rich text: render through the read-only rich text, never as raw HTML. */
+  readonly noteHtml: string | null;
   readonly userAgent: string | null;
   readonly createdAt: string;
   readonly expiresAt: string;
@@ -93,13 +101,9 @@ export const reviewerDisabled = (): DomainError =>
 export const reviewerFeatureOff = (): DomainError =>
   refusal(DOMAIN_ERROR_KINDS.NOT_FOUND, 'FEATURE_OFF');
 
-/** 503: Turnstile or the IP key is not configured, or Turnstile could not be reached. */
+/** 503: Turnstile or the IP key is not configured. */
 export const reviewerUnavailable = (): DomainError =>
   refusal(DOMAIN_ERROR_KINDS.UNAVAILABLE, 'UNAVAILABLE');
-
-/** 400: Cloudflare refused the visitor's token. */
-export const reviewerTurnstileFailed = (): DomainError =>
-  refusal(DOMAIN_ERROR_KINDS.INVALID_INPUT, 'TURNSTILE_FAILED');
 
 /** 503: the global cap of active sessions is reached. */
 export const reviewerCapacityReached = (): DomainError =>

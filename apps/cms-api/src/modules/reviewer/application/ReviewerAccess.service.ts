@@ -25,9 +25,9 @@ import {
   reviewerDisabled,
   reviewerFeatureOff,
   reviewerIpLimited,
-  reviewerTurnstileFailed,
   reviewerUnavailable,
   type CreatedReviewerSessionView,
+  type ReviewerEntryStatusView,
   type ReviewerSessionPage,
   type ReviewerStatusView,
 } from '../domain/ReviewerAdmission.rules';
@@ -42,10 +42,8 @@ import {
 
 /** What a visitor sends to start a session (the http layer validates it). */
 export interface CreateReviewerSessionInput {
-  readonly visitorRole: string;
-  readonly purposeTags: readonly string[];
-  readonly notes?: string | undefined;
-  readonly turnstileToken: string;
+  /** Sanitised by the request schema. */
+  readonly note: string;
 }
 
 export interface ReviewerSettingsInput {
@@ -90,6 +88,7 @@ export class ReviewerAccessService {
     private readonly accounts: ReviewerAccountGateway,
     @Inject(CORE_TRANSACTION_RUNNER)
     private readonly transactions: TransactionRunner,
+    /** Read for `isConfigured` only: the check itself runs in `HumanCheckGuard`. */
     @Inject(TURNSTILE_VERIFIER) private readonly turnstile: TurnstileVerifier,
     @Inject(REVIEWER_IP_KEY) private readonly ipKey: Buffer | undefined,
     private readonly clock: Clock,
@@ -100,10 +99,11 @@ export class ReviewerAccessService {
     private readonly isFeatureEnabled: boolean,
   ) {}
 
-  /** Public: is reviewer access switched on. */
-  async status(): Promise<ReviewerStatusView> {
-    this.requireFeatureOn();
-    return { enabled: await this.reviewers.isEnabled() };
+  /** Public: is reviewer access switched on, and can an entry succeed now. */
+  async status(): Promise<ReviewerEntryStatusView> {
+    this.assertFeatureOn();
+    const enabled = await this.reviewers.isEnabled();
+    return { enabled, isOpen: enabled && this.isEntryConfigured() };
   }
 
   async updateSettings(
@@ -111,7 +111,7 @@ export class ReviewerAccessService {
     input: ReviewerSettingsInput,
     meta: ClientMeta,
   ): Promise<ReviewerStatusView> {
-    this.requireFeatureOn();
+    this.assertFeatureOn();
     return this.transactions.run(async (unit) => {
       await this.reviewers.saveEnabled(unit, input.enabled, actor.accountId);
       const roleId = await this.accounts.bumpRolePolicyVersion(unit);
@@ -140,13 +140,11 @@ export class ReviewerAccessService {
     ip: string | undefined,
     userAgent: string | undefined,
   ): Promise<CreatedReviewerSessionView> {
-    this.requireFeatureOn();
+    this.assertFeatureOn();
     const ipKey = this.requireAvailable();
     const ipHmac = this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, ipKey);
 
-    // Cheap refusals first, so a refused visitor never spends a Turnstile call.
     await this.assertAllowed(ipHmac);
-    await this.assertHumanVerified(input.turnstileToken, ip);
 
     const expiresAt = new Date(this.clock.now() + REVIEWER_SESSION_TTL_MS);
     const created = await this.createAccountAndSession(input, ipHmac, userAgent, expiresAt);
@@ -163,7 +161,7 @@ export class ReviewerAccessService {
 
   /** Owner: newest first. */
   async listSessions(query: PageQuery): Promise<ReviewerSessionPage> {
-    this.requireFeatureOn();
+    this.assertFeatureOn();
     const { total, rows } = await this.reviewers.listSessions(query.page, query.pageSize);
     const now = this.clock.now();
     return {
@@ -172,6 +170,7 @@ export class ReviewerAccessService {
         visitorRole: row.visitorRole,
         purposeTags: row.purposeTags,
         notes: row.notes,
+        noteHtml: row.noteHtml,
         userAgent: row.userAgent,
         createdAt: row.createdAt.toISOString(),
         expiresAt: row.expiresAt.toISOString(),
@@ -181,22 +180,19 @@ export class ReviewerAccessService {
     };
   }
 
-  private requireFeatureOn(): void {
+  /** 404 REVIEWER_FEATURE_OFF while the deploy switch is off (ADR 0014). */
+  assertFeatureOn(): void {
     if (!this.isFeatureEnabled) throw reviewerFeatureOff();
+  }
+
+  private isEntryConfigured(): boolean {
+    return this.turnstile.isConfigured && this.ipKey !== undefined;
   }
 
   /** Returns the IP hashing key; refuses when Turnstile or the key is missing. */
   private requireAvailable(): Buffer {
-    if (!this.turnstile.isConfigured || this.ipKey === undefined) {
-      throw reviewerUnavailable();
-    }
+    if (!this.isEntryConfigured() || this.ipKey === undefined) throw reviewerUnavailable();
     return this.ipKey;
-  }
-
-  private async assertHumanVerified(turnstileToken: string, ip: string | undefined): Promise<void> {
-    const outcome = await this.turnstile.verify(turnstileToken, ip);
-    if (outcome === 'unavailable') throw reviewerUnavailable();
-    if (outcome === 'failed') throw reviewerTurnstileFailed();
   }
 
   private async createAccountAndSession(
@@ -216,9 +212,7 @@ export class ReviewerAccessService {
       );
       await this.reviewers.addSession(unit, {
         accountId: account.id,
-        visitorRole: input.visitorRole,
-        purposeTags: input.purposeTags,
-        notes: input.notes ?? null,
+        noteHtml: input.note,
         ipHmac,
         userAgent: userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
         createdAt: new Date(now),
@@ -228,7 +222,6 @@ export class ReviewerAccessService {
         actor: selfActor(account.id),
         action: AUDIT_ACTIONS.REVIEWER_SESSION_CREATED,
         targetId: account.documentId,
-        metadata: { purposeCount: input.purposeTags.length },
         // No raw visitor IP anywhere in the reviewer flow: the keyed HMAC.
         ip: ipHmac,
       });

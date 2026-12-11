@@ -5,11 +5,13 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Injectable,
   Post,
   Put,
   Query,
   Req,
   UseGuards,
+  type CanActivate,
 } from '@nestjs/common';
 import type { Request } from 'express';
 
@@ -31,10 +33,12 @@ import {
   RequirePermission,
   REVIEWER_SETTINGS_SUBJECT,
 } from '../../access';
+import { HUMAN_CHECK_FORMS, RequireHumanCheck, withoutTurnstileToken } from '../../human-check';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../identity';
 import { ReviewerAccessService } from '../application/ReviewerAccess.service';
 import type {
   CreatedReviewerSessionView,
+  ReviewerEntryStatusView,
   ReviewerSessionPage,
   ReviewerStatusView,
 } from '../domain/ReviewerAdmission.rules';
@@ -60,7 +64,7 @@ export const REVIEWER_RATE_LIMIT_POLICIES = {
   ],
   /**
    * `POST /reviewer/sessions`: bounds Turnstile calls and body parsing
-   * per IP. The binding rule (1 session per IP per 10 min) lives in the DB.
+   * per IP. The binding admission rules live in the DB.
    */
   REVIEWER_SESSION_ATTEMPTS: [
     {
@@ -71,6 +75,17 @@ export const REVIEWER_RATE_LIMIT_POLICIES = {
     },
   ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
+
+/** Answers `404 REVIEWER_FEATURE_OFF` before the human check, so a switched-off server calls nobody. */
+@Injectable()
+export class ReviewerFeatureGuard implements CanActivate {
+  constructor(private readonly reviewer: ReviewerAccessService) {}
+
+  canActivate(): boolean {
+    this.reviewer.assertFeatureOn();
+    return true;
+  }
+}
 
 /**
  * SPEC §9 reviewer. `status` and `sessions` (POST) are public: the
@@ -87,19 +102,24 @@ export class ReviewerController {
   @Get(REVIEWER_ROUTES.STATUS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @Throttle(REVIEWER_RATE_LIMIT_POLICIES.REVIEWER_STATUS)
-  status(): Promise<ReviewerStatusView> {
+  status(): Promise<ReviewerEntryStatusView> {
     return this.reviewer.status();
   }
 
-  /** 201 with a 24 h access token, shown once. Turnstile is verified server-side. */
+  /**
+   * 201 with a 24 h access token, shown once. Guards run bottom to top: the IP
+   * rate limit, the deploy switch, then the human check (D25).
+   */
   @Post(REVIEWER_ROUTES.SESSIONS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @RequireHumanCheck(HUMAN_CHECK_FORMS.REVIEWER_ENTER)
+  @UseGuards(ReviewerFeatureGuard)
   @Throttle(REVIEWER_RATE_LIMIT_POLICIES.REVIEWER_SESSION_ATTEMPTS)
   async createSession(
     @Req() req: Request,
     @Body() body: unknown,
   ): Promise<CreatedReviewerSessionView> {
-    const input = parseRequest(createReviewerSessionSchema, body);
+    const input = withoutTurnstileToken(parseRequest(createReviewerSessionSchema, body));
     const meta = clientMetaOf(this.clientIp, req);
     return this.reviewer.createSession(input, meta.ip, meta.userAgent);
   }

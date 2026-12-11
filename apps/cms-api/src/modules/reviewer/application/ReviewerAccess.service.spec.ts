@@ -10,12 +10,7 @@ import type { SecurityAuditService } from '../../security-audit';
 import type { ReviewerAccountGateway, ReviewerRepository } from './Reviewer.port';
 import { deriveReviewerIpKey, ReviewerAccessService } from './ReviewerAccess.service';
 
-const SESSION_REQUEST = {
-  visitorRole: 'Recruiter',
-  purposeTags: ['hiring'],
-  notes: 'hello',
-  turnstileToken: 'token',
-};
+const SESSION_REQUEST = { note: '<p>hello</p>' };
 const UNCONFIGURED_TURNSTILE: TurnstileVerifier = {
   isConfigured: false,
   verify: () => Promise.resolve('unavailable'),
@@ -39,6 +34,7 @@ function serviceWith(
     reviewers?: Partial<ReviewerRepository>;
     accounts?: Partial<ReviewerAccountGateway>;
     turnstile?: TurnstileVerifier;
+    tokens?: Partial<AccessTokenService>;
     versions?: Partial<VersionCache>;
     audit?: Partial<SecurityAuditService>;
     isFeatureEnabled?: boolean;
@@ -56,7 +52,7 @@ function serviceWith(
     { now: () => NOW_MS },
     { ...overrides.versions } as VersionCache,
     { ...overrides.audit } as SecurityAuditService,
-    {} as AccessTokenService,
+    { ...overrides.tokens } as AccessTokenService,
     overrides.isFeatureEnabled ?? true,
   );
 }
@@ -66,48 +62,79 @@ async function kindOf(promise: Promise<unknown>): Promise<unknown> {
   return error instanceof DomainError ? error.kind : error;
 }
 
+const CONFIGURED_TURNSTILE: TurnstileVerifier = {
+  isConfigured: true,
+  verify: () => Promise.resolve('passed'),
+};
+
+describe('ReviewerAccessService.status', () => {
+  it.each([
+    ['toggle off', false, CONFIGURED_TURNSTILE, { enabled: false, isOpen: false }],
+    [
+      'toggle on, Turnstile missing',
+      true,
+      UNCONFIGURED_TURNSTILE,
+      { enabled: true, isOpen: false },
+    ],
+    ['toggle on, configured', true, CONFIGURED_TURNSTILE, { enabled: true, isOpen: true }],
+  ])('%s', async (_name, isEnabled, turnstile, expected) => {
+    const service = serviceWith({
+      turnstile,
+      reviewers: { isEnabled: () => Promise.resolve(isEnabled) },
+    });
+    await expect(service.status()).resolves.toEqual(expected);
+  });
+});
+
 describe('ReviewerAccessService.createSession', () => {
-  it('answers unavailable and never calls verify when Turnstile is not configured', async () => {
-    const verify = jest.fn();
-    const turnstile = { isConfigured: false, verify } satisfies TurnstileVerifier;
+  it('answers unavailable when Turnstile is not configured, before any read', async () => {
     const isEnabled = jest.fn();
-    const service = serviceWith({ turnstile, reviewers: { isEnabled } });
+    const service = serviceWith({ reviewers: { isEnabled } });
 
     await expect(
       kindOf(service.createSession(SESSION_REQUEST, '203.0.113.9', 'agent')),
     ).resolves.toBe(DOMAIN_ERROR_KINDS.UNAVAILABLE);
-    expect(verify).not.toHaveBeenCalled();
     expect(isEnabled).not.toHaveBeenCalled();
   });
 
-  it('refuses a disabled reviewer access before it spends a Turnstile call', async () => {
-    const verify = jest.fn();
+  it('refuses a disabled reviewer access', async () => {
     const service = serviceWith({
-      turnstile: { isConfigured: true, verify },
+      turnstile: CONFIGURED_TURNSTILE,
       reviewers: { isEnabled: () => Promise.resolve(false) },
     });
 
     await expect(
       kindOf(service.createSession(SESSION_REQUEST, '203.0.113.9', 'agent')),
     ).resolves.toBe(DOMAIN_ERROR_KINDS.FORBIDDEN);
-    expect(verify).not.toHaveBeenCalled();
   });
 
-  it('refuses a token Cloudflare rejected', async () => {
+  it('stores the sanitised note only and returns the access token', async () => {
+    const addSession = jest.fn(() => Promise.resolve());
     const service = serviceWith({
-      turnstile: {
-        isConfigured: true,
-        verify: () => Promise.resolve('failed'),
-      },
+      turnstile: CONFIGURED_TURNSTILE,
       reviewers: {
+        isEnabled: () => Promise.resolve(true),
+        isEnabledSharedLock: () => Promise.resolve(true),
+        lockSessionCreation: () => Promise.resolve(),
         countActiveSessions: () => Promise.resolve(0),
         findLastSessionStartOf: () => Promise.resolve(undefined),
+        addSession,
       },
+      accounts: {
+        createAccount: () =>
+          Promise.resolve({ id: 5, documentId: 'doc', tokenVersion: 1, policyVersion: 2 }),
+      },
+      audit: { record: () => Promise.resolve() },
+      tokens: { signReviewerSessionToken: () => 'jwt' },
     });
 
-    await expect(
-      kindOf(service.createSession(SESSION_REQUEST, '203.0.113.9', 'agent')),
-    ).resolves.toBe(DOMAIN_ERROR_KINDS.INVALID_INPUT);
+    const view = await service.createSession(SESSION_REQUEST, '203.0.113.9', 'agent');
+
+    expect(view.accessToken).toBe('jwt');
+    expect(addSession).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ accountId: 5, noteHtml: '<p>hello</p>' }),
+    );
   });
 });
 

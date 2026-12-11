@@ -76,9 +76,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     await prismaTxOf(unit).reviewerSession.create({
       data: {
         accountId: session.accountId,
-        visitorRole: session.visitorRole,
-        purposeTags: [...session.purposeTags],
-        notes: session.notes,
+        noteHtml: session.noteHtml,
         ipHmac: session.ipHmac,
         userAgent: session.userAgent,
         expiresAt: session.expiresAt,
@@ -99,6 +97,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
           visitorRole: true,
           purposeTags: true,
           notes: true,
+          noteHtml: true,
           userAgent: true,
           createdAt: true,
           expiresAt: true,
@@ -114,6 +113,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
           ? row.purposeTags.filter((tag): tag is string => typeof tag === 'string')
           : [],
         notes: row.notes,
+        noteHtml: row.noteHtml,
         userAgent: row.userAgent,
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,

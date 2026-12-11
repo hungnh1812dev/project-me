@@ -241,25 +241,37 @@ model ApiToken {
 }
 
 model ReviewerSession {
-  id           Int      @id @default(autoincrement())
+  id           Int       @id @default(autoincrement())
   /// The ephemeral `reviewer` account of this session (D2).
-  accountId    Int      @map("account_id")
-  visitorRole  String   @map("visitor_role")
-  purposeTags  Json     @default("[]") @map("purpose_tags")
-  /// Plain text, at most 500 characters.
-  notes        String?  @db.VarChar(500)
-  ipHmac       String   @map("ip_hmac")
-  userAgent    String?  @map("user_agent")
-  expiresAt    DateTime @map("expires_at") @db.Timestamptz(6)
-  lastActiveAt DateTime @default(now()) @map("last_active_at") @db.Timestamptz(6)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  accountId    Int       @map("account_id")
+  /// Only rows of the old entry form; the entry now takes `noteHtml` alone.
+  visitorRole  String?   @map("visitor_role")
+  purposeTags  Json      @default("[]") @map("purpose_tags")
+  /// Plain text, at most 500 characters (old rows).
+  notes        String?   @db.VarChar(500)
+  /// Sanitised rich text note of the entry (tags p br strong em ul ol li), at most 2,000 characters.
+  noteHtml     String?   @map("note_html") @db.VarChar(2000)
+  ipHmac       String    @map("ip_hmac")
+  userAgent    String?   @map("user_agent")
+  /// SHA-256 (hex) of the pass cookie value.
+  passHash     String?   @unique @map("pass_hash") @db.Char(64)
+  /// Keyed HMAC of IP, user agent and device id: one reviewer.
+  reviewerKey  String?   @map("reviewer_key")
+  /// Keyed HMAC of the user agent, bound to the pass.
+  uaHmac       String?   @map("ua_hmac")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  /// When the session was ended (leave, replaced by a new entry, switch-off); its seat frees after the hold.
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(6)
+  lastActiveAt DateTime  @default(now()) @map("last_active_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
 
   @@index([accountId])
   @@index([ipHmac, createdAt])
   @@index([expiresAt])
+  @@index([endedAt, lastActiveAt])
   @@map("reviewer_sessions")
 }
 

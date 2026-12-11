@@ -11,9 +11,7 @@ export const REVIEWER_IP_KEY = Symbol('REVIEWER_IP_KEY');
 
 export interface NewReviewerSession {
   readonly accountId: number;
-  readonly visitorRole: string;
-  readonly purposeTags: readonly string[];
-  readonly notes: string | null;
+  readonly noteHtml: string;
   readonly ipHmac: string;
   readonly userAgent: string | null;
   readonly createdAt: Date;
@@ -22,9 +20,10 @@ export interface NewReviewerSession {
 
 /** A stored session joined with its account's public id and token version. */
 export interface ReviewerSessionRecord {
-  readonly visitorRole: string;
+  readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
   readonly notes: string | null;
+  readonly noteHtml: string | null;
   readonly userAgent: string | null;
   readonly createdAt: Date;
   readonly expiresAt: Date;

@@ -12,6 +12,7 @@ export const HUMAN_CHECK_FORMS = {
   TWO_FACTOR: 'two-factor',
   OWNER_SETUP: 'owner-setup',
   PASSWORD_RESET: 'password-reset',
+  REVIEWER_ENTER: 'reviewer-enter',
 } as const;
 
 export type HumanCheckForm = (typeof HUMAN_CHECK_FORMS)[keyof typeof HUMAN_CHECK_FORMS];

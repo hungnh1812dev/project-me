@@ -191,14 +191,10 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
       .set(bearer(owner))
       .send({ enabled: true });
     expect(enabled.status).toBe(200);
-    const res = await http()
-      .post(`${API}/reviewer/sessions`)
-      .set(from())
-      .send({
-        visitorRole: 'Recruiter',
-        purposeTags: ['hiring'],
-        turnstileToken: 'token',
-      });
+    const res = await http().post(`${API}/reviewer/sessions`).set(from()).send({
+      note: '<p>hello</p>',
+      turnstileToken: 'token',
+    });
     expect(res.status).toBe(201);
     return (res.body as { accessToken: string }).accessToken;
   }

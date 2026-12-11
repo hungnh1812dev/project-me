@@ -62,16 +62,14 @@ function nextIp(): string {
   return `10.31.${Math.floor(ipCounter / OCTET_RANGE)}.${(ipCounter % OCTET_RANGE) + 1}`;
 }
 
-const outcome: { value: HumanCheckOutcome } = { value: 'passed' };
+/** The guard is bypassed here (`HumanCheck.integration.spec.ts` covers it); the status reads `isConfigured`. */
 const verifier = {
   isConfigured: true,
-  verify: (): Promise<HumanCheckOutcome> => Promise.resolve(outcome.value),
+  verify: (): Promise<HumanCheckOutcome> => Promise.resolve('passed'),
 } satisfies TurnstileVerifier;
 
 const SESSION_BODY = {
-  visitorRole: 'Recruiter',
-  purposeTags: ['hiring'],
-  notes: '<b>hello</b> plain text',
+  note: '<p>hello <strong>there</strong></p>',
   turnstileToken: 'token',
 };
 
@@ -149,10 +147,6 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     await postgres?.stop();
   });
 
-  beforeEach(() => {
-    outcome.value = 'passed';
-  });
-
   const http = () => request(app.getHttpServer());
   const from = (ip = nextIp()) => ({ 'X-Forwarded-For': ip });
   const bearer = (token: string, ip = nextIp()) => ({
@@ -192,7 +186,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
 
   it('is off by default: status false, session creation 403', async () => {
     const status = await http().get(`${REVIEWER}/status`).set(from());
-    expect(status.body).toEqual({ enabled: false });
+    expect(status.body).toEqual({ enabled: false, isOpen: false });
     const res = await startSession();
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({ errorCode: 'REVIEWER_DISABLED' });
@@ -209,7 +203,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       .send({ enabled: 'yes' });
     expect(bad.status).toBe(400);
     const status = await http().get(`${REVIEWER}/status`).set(from());
-    expect(status.body).toEqual({ enabled: true });
+    expect(status.body).toEqual({ enabled: true, isOpen: true });
     const audit = await db.prisma.auditLog.findMany({
       where: { action: AUDIT_ACTIONS.REVIEWER_SETTINGS_CHANGED },
     });
@@ -251,7 +245,9 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     });
     expect(stored.ipHmac).toMatch(/^[0-9a-f]{64}$/);
     expect(stored.ipHmac).not.toContain(ip);
-    expect(stored.notes).toBe(SESSION_BODY.notes);
+    expect(stored.noteHtml).toBe(SESSION_BODY.note);
+    expect(stored.visitorRole).toBeNull();
+    expect(stored.notes).toBeNull();
     const account = await db.prisma.account.findUniqueOrThrow({
       where: { id: stored.accountId },
     });
@@ -328,31 +324,30 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(res.status).toBe(401);
   });
 
-  it('validates input: notes over 500 chars, control chars, unknown keys, missing token', async () => {
+  it('validates input: empty or long note, old fields, unknown keys, missing token', async () => {
     for (const patch of [
-      { notes: 'a'.repeat(501) },
-      { notes: 'bad\u0000char' },
+      { note: '<p> </p>' },
+      { note: `<p>${'a'.repeat(501)}</p>` },
+      { note: 'a'.repeat(2_001) },
       { extra: true },
       { turnstileToken: '' },
-      { purposeTags: new Array<string>(11).fill('x') },
-      { visitorRole: '' },
+      { visitorRole: 'Recruiter' },
+      { purposeTags: ['hiring'] },
+      { notes: 'hi' },
     ]) {
       const res = await startSession({ ...SESSION_BODY, ...patch });
       expect(res.status).toBe(400);
     }
   });
 
-  it('Turnstile: failed -> 400, unavailable -> 503; neither creates a session', async () => {
-    const before = await db.prisma.reviewerSession.count();
-    outcome.value = 'failed';
-    const failed = await startSession();
-    expect(failed.status).toBe(400);
-    expect(failed.body).toMatchObject({
-      errorCode: 'REVIEWER_TURNSTILE_FAILED',
+  it('stores the note sanitised: no script, handler, link or style survives', async () => {
+    const res = await startSession({
+      ...SESSION_BODY,
+      note: '<p onclick="x()" style="a:b">Hi <a href="javascript:x()">link</a><script>alert(1)</script><img src=x onerror=x()></p>',
     });
-    outcome.value = 'unavailable';
-    expect((await startSession()).status).toBe(503);
-    expect(await db.prisma.reviewerSession.count()).toBe(before);
+    expect(res.status).toBe(201);
+    const stored = await db.prisma.reviewerSession.findFirstOrThrow({ orderBy: { id: 'desc' } });
+    expect(stored.noteHtml).toBe('<p>Hi link</p>');
   });
 
   it('allows one session per IP per 10 minutes, with Retry-After', async () => {
@@ -389,7 +384,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     });
   });
 
-  it('owner lists sessions (notes as stored text, no ip), newest first', async () => {
+  it('owner lists sessions (sanitised note, no ip), newest first', async () => {
     const res = await http().get(`${REVIEWER}/sessions?pageSize=2`).set(bearer(owner));
     expect(res.status).toBe(200);
     const page = res.body as {
@@ -399,8 +394,8 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(page.data).toHaveLength(2);
     expect(page.meta.pageSize).toBe(2);
     expect(page.data[0]).toMatchObject({
-      visitorRole: 'Recruiter',
-      notes: SESSION_BODY.notes,
+      visitorRole: null,
+      noteHtml: SESSION_BODY.note,
       active: true,
     });
     expect(JSON.stringify(page)).not.toMatch(/ipHmac|ip_hmac/);
