@@ -8,9 +8,8 @@ import { fakeApi, Wrapper } from '@/features/session/Session.fixture';
 import PageCvB from './PageCvB';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next/font/google', () => ({
-  Inter: () => ({ variable: 'font-print' }),
-}));
+const fontLoader = vi.hoisted(() => vi.fn<() => { variable: string }>());
+vi.mock('next/font/google', () => ({ Inter: fontLoader }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn<() => void>() }),
   notFound: vi.fn<() => never>(() => {
@@ -45,13 +44,14 @@ describe('PageCvB for the owner', () => {
     expect(notFound).not.toHaveBeenCalled();
   });
 
-  it('wraps the page in the wide-page marker with the print font', async () => {
+  it('wraps the page in the wide-page marker and loads no font itself', async () => {
     const { container } = render(
       <Wrapper api={fakeApi()}>{await PageCvB(routeOf(DOCUMENT_ID))}</Wrapper>,
     );
     const wrapper = container.querySelector('[data-wide-page]');
     expect(wrapper).toBeInTheDocument();
-    expect(wrapper).toHaveClass('font-print');
+    expect(wrapper).not.toHaveAttribute('class');
+    expect(fontLoader).not.toHaveBeenCalled();
   });
 });
 

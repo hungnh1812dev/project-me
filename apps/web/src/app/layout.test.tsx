@@ -13,9 +13,19 @@ import RootLayout, { generateMetadata } from './layout';
 
 const requestHeaders = vi.hoisted(() => ({ current: new Headers() }));
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(requestHeaders.current) }));
+// The faces load once when the layout module is imported, so the options are kept in a plain record the mock reset leaves alone.
+const fontOptions = vi.hoisted((): Record<string, unknown> => ({}));
 vi.mock('next/font/google', () => {
-  const face = (name: string) => () => ({ variable: `face-${name}` });
-  return { Archivo: face('display'), Space_Grotesk: face('body'), JetBrains_Mono: face('mono') };
+  const face = (name: string) => (options: unknown) => {
+    fontOptions[name] = options;
+    return { variable: `face-${name}` };
+  };
+  return {
+    Archivo: face('display'),
+    Space_Grotesk: face('body'),
+    JetBrains_Mono: face('mono'),
+    Inter: face('print'),
+  };
 });
 vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 vi.mock('../features/site-header/SiteHeader.server', () => ({
@@ -211,9 +221,28 @@ describe('RootLayout', () => {
     expect(floating.previousElementSibling).toBe(screen.getByRole('main').parentElement);
   });
 
-  it('puts the three font variable classes on the html element', async () => {
+  it('puts the four font variable classes on the html element', async () => {
     render(await RootLayout({ children: <p>page</p> }), { container: document.documentElement });
-    expect(document.documentElement).toHaveClass('face-display', 'face-body', 'face-mono');
+    expect(document.documentElement).toHaveClass(
+      'face-display',
+      'face-body',
+      'face-mono',
+      'face-print',
+    );
+  });
+
+  it.each([
+    ['display', '--font-face-display', {}],
+    ['body', '--font-face-body', {}],
+    ['mono', '--font-face-mono', { preload: false }],
+    ['print', '--font-face-print', { preload: false }],
+  ] as const)('loads the %s face with its subsets, swap and variable', (name, variable, extra) => {
+    expect(fontOptions[name]).toEqual({
+      subsets: ['latin', 'latin-ext', 'vietnamese'],
+      display: 'swap',
+      variable,
+      ...extra,
+    });
   });
 
   describe('theme', () => {
