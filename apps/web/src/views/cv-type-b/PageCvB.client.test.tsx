@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AxiosResponse } from 'axios';
@@ -190,6 +192,67 @@ describe('PageCvBClient', () => {
       renderPage(null);
       await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('print setup', () => {
+    const sheetOf = (container: HTMLElement) => container.querySelector('header')?.parentElement;
+
+    it('wraps the sections in one layout-only print table with repeating spacers', async () => {
+      answerWith(DATA);
+      const { container } = renderPage();
+      await screen.findAllByRole('heading', { level: 2 });
+      const sheet = sheetOf(container);
+      const tables = sheet?.querySelectorAll('table') ?? [];
+      expect(tables).toHaveLength(1);
+      const table = tables[0];
+      if (!table) throw new Error('the print table is missing');
+      expect(table).toHaveClass('print:-mt-cv-b-page-y');
+      expect(table).toHaveAttribute('role', 'presentation');
+      const thead = table.querySelector('thead');
+      const tfoot = table.querySelector('tfoot');
+      expect(thead).toHaveClass('hidden', 'print:table-header-group');
+      expect(tfoot).toHaveClass('hidden', 'print:table-footer-group');
+      for (const spacer of [thead, tfoot].map((part) => part?.querySelectorAll('td'))) {
+        expect(spacer).toHaveLength(1);
+        expect(spacer?.[0]).toHaveClass('h-cv-b-page-y');
+        expect(spacer?.[0]).toHaveAttribute('aria-hidden', 'true');
+        expect(spacer?.[0]).toBeEmptyDOMElement();
+      }
+      const body = table.querySelector('tbody');
+      const headings = [...(body?.querySelectorAll('h2') ?? [])].map((h) => h.textContent);
+      expect(headings).toEqual([
+        TEXT.summary,
+        TEXT.educations,
+        TEXT.skills,
+        TEXT.experiences,
+        TEXT.featuredProject,
+        TEXT.languages,
+      ]);
+      expect(body?.querySelector('div')).toHaveClass('print:px-cv-page');
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('keeps the print overrides on the sheet', async () => {
+      answerWith(DATA);
+      const { container } = renderPage();
+      await screen.findAllByRole('heading', { level: 2 });
+      expect(sheetOf(container)).toHaveClass(
+        '[print-color-adjust:exact]',
+        'print:mx-0',
+        'print:max-w-none',
+        'print:[--font-face-body:var(--font-face-print)]',
+        'print:[--font-face-display:var(--font-face-print)]',
+        'print:[--font-face-mono:var(--font-face-print)]',
+        'print:[--leading-relaxed:1.35]',
+        'print:[--spacing:0.1875rem]',
+      );
+    });
+
+    it('defines the page gap tokens the print classes use', () => {
+      const css = readFileSync('src/assets/styles/app.css', 'utf8');
+      expect(css).toMatch(/--spacing-cv-page:\s*8mm;/);
+      expect(css).toMatch(/--spacing-cv-b-page-y:\s*6mm;/);
     });
   });
 });

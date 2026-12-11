@@ -66,11 +66,11 @@ function CvBDocument({
           isPhotoShown={options.isPhotoShown}
           headerStyle={options.headerStyle}
         />
-        {/* Print: a real table, because Chrome repeats only a real thead and tfoot on every page; they keep a top and bottom gap on each page while the content still breaks mid-block. The negative top margin cancels the thead gap on page 1, under the header. */}
-        <table className="print:-mt-cv-b-page-y w-full">
+        {/* Print: a real table, because Chrome repeats only a real thead and tfoot on every page (layout only, so role presentation and aria-hidden spacers); they keep a top and bottom gap on each page while the content still breaks mid-block. The negative top margin cancels the thead gap on page 1, under the header. */}
+        <table role="presentation" className="print:-mt-cv-b-page-y w-full">
           <thead className="hidden print:table-header-group">
             <tr>
-              <td className="h-cv-b-page-y p-0" />
+              <td aria-hidden="true" className="h-cv-b-page-y p-0" />
             </tr>
           </thead>
           <tbody>
@@ -89,7 +89,7 @@ function CvBDocument({
           </tbody>
           <tfoot className="hidden print:table-footer-group">
             <tr>
-              <td className="h-cv-b-page-y p-0" />
+              <td aria-hidden="true" className="h-cv-b-page-y p-0" />
             </tr>
           </tfoot>
         </table>
