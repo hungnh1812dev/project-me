@@ -110,6 +110,7 @@ export const PUBLIC_API_SNAPSHOT = {
     'RichtextImage',
     'RichtextInputProps',
     'RichtextLabels',
+    'RichtextTool',
     'SelectInputProps',
     'SelectOption',
     'SheetColumn',

@@ -90,6 +90,7 @@ export {
   type RichtextImage,
   type RichtextInputProps,
   type RichtextLabels,
+  type RichtextTool,
 } from './components/forms/richtext-input';
 export {
   MediaInput,

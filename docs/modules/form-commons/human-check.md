@@ -14,7 +14,7 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md).
 
 ## Purpose
 
-The browser side of the human check (D25, ADR 0027): loads Cloudflare's Turnstile script once per page, renders one widget per form id and exposes its token. cms-admin and web use it in their sign-in, 2FA, owner setup and password reset forms; no app imports the script or `window.turnstile` directly. cms-api is the only verifier.
+The browser side of the human check (D25, ADR 0027): loads Cloudflare's Turnstile script once per page, renders one widget per form id and exposes its token. cms-admin and web use it in their sign-in, 2FA, owner setup, password reset and reviewer enter (`reviewer-enter`, cms-admin) forms; no app imports the script or `window.turnstile` directly. cms-api is the only verifier.
 
 ## Techniques
 

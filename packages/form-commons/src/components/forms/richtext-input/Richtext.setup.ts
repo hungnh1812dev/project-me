@@ -1,6 +1,7 @@
 import Image from '@tiptap/extension-image';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle as BaseTextStyle, Color } from '@tiptap/extension-text-style';
+import type { Extensions } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 
 import { RICHTEXT_LINK_PROTOCOLS, RICHTEXT_TEXT_COLORS } from '@/constants/Richtext.constants';
@@ -77,26 +78,72 @@ const MediaImage = Image.extend({
   },
 });
 
+/** Toolbar tools; a host passes a subset to `RichtextInput` to narrow the toolbar and the accepted content. */
+export const RICHTEXT_TOOLS = [
+  'undo',
+  'redo',
+  'blockType',
+  'bold',
+  'italic',
+  'underline',
+  'strike',
+  'code',
+  'color',
+  'alignment',
+  'bulletList',
+  'orderedList',
+  'blockquote',
+  'codeBlock',
+  'horizontalRule',
+  'link',
+  'image',
+] as const;
+
+export type RichtextTool = (typeof RICHTEXT_TOOLS)[number];
+
 /**
  * Extensions kept to what cms-api `sanitizeRichtext` allows: paragraphs,
  * line breaks, rules, bold/italic/underline/strike, code, quotes, headings,
  * lists, links, palette text colour, library images, and `text-align` on paragraphs and headings. Add a tag here only after adding it to the server list.
+ *
+ * With `tools`, only the extensions of those tools load, so pasted content of the other
+ * tools (a link, an image, a heading) is dropped by the schema; unset loads them all.
  */
-export const richtextExtensions = [
-  StarterKit.configure({
-    link: {
-      openOnClick: false,
-      autolink: false,
-      protocols: RICHTEXT_LINK_PROTOCOLS,
-      HTMLAttributes: { class: null, target: null, rel: null },
-    },
-    codeBlock: { HTMLAttributes: { class: null } },
-  }),
-  TextAlign.configure({ types: ['paragraph', 'heading'] }),
-  TextStyle,
-  PaletteTextColor,
-  MediaImage.configure({ inline: true }),
-];
+export function buildRichtextExtensions(tools?: readonly RichtextTool[]): Extensions {
+  const has = (tool: RichtextTool) => !tools || tools.includes(tool);
+  return [
+    StarterKit.configure({
+      link: has('link')
+        ? {
+            openOnClick: false,
+            autolink: false,
+            protocols: RICHTEXT_LINK_PROTOCOLS,
+            HTMLAttributes: { class: null, target: null, rel: null },
+          }
+        : false,
+      codeBlock: has('codeBlock') ? { HTMLAttributes: { class: null } } : false,
+      heading: has('blockType') ? {} : false,
+      bold: has('bold') ? {} : false,
+      italic: has('italic') ? {} : false,
+      underline: has('underline') ? {} : false,
+      strike: has('strike') ? {} : false,
+      code: has('code') ? {} : false,
+      blockquote: has('blockquote') ? {} : false,
+      horizontalRule: has('horizontalRule') ? {} : false,
+      bulletList: has('bulletList') ? {} : false,
+      orderedList: has('orderedList') ? {} : false,
+      listItem: has('bulletList') || has('orderedList') ? {} : false,
+      listKeymap: has('bulletList') || has('orderedList') ? {} : false,
+      undoRedo: has('undo') || has('redo') ? {} : false,
+    }),
+    TextAlign.configure({ types: ['paragraph', 'heading'] }),
+    TextStyle,
+    ...(has('color') ? [PaletteTextColor] : []),
+    ...(has('image') ? [MediaImage.configure({ inline: true })] : []),
+  ];
+}
+
+export const richtextExtensions = buildRichtextExtensions();
 
 /** Empty editor content is stored as '' (no value), not '<p></p>'. */
 export function normalizeRichtextHtml(html: string): string {
