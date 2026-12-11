@@ -203,7 +203,7 @@ export function SkillsSection({ cv, text }: SectionProps) {
                     <>
                       {' '}
                       <span className="text-cv-b-muted">
-                        ({hasText(text?.years) ? `${experience}${text.years}` : experience})
+                        ({hasText(text?.years) ? `${experience} ${text.years.trim()}` : experience})
                       </span>
                     </>
                   )}

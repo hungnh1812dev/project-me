@@ -98,7 +98,7 @@ describe('SkillsSection', () => {
       'Soft skills',
     ]);
     const items = screen.getAllByRole('listitem');
-    expect(items.map((item) => item.textContent)).toEqual(['CSS (5y), ', 'React', 'Mentoring']);
+    expect(items.map((item) => item.textContent)).toEqual(['CSS (5 y), ', 'React', 'Mentoring']);
   });
 
   it('writes the number alone when the years label is blank, and the name alone for 0', () => {
