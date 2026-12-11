@@ -11,7 +11,7 @@ Part of the [project spec](../../SPEC.md). `§12-n` means success criterion n be
 
 1. The owner can be created once: by `owner:bootstrap` or by `POST /setup/owner` with the valid setup token. A second attempt by either path fails; concurrent attempts (route + CLI) give exactly one owner. The setup route answers 401 for a wrong token, 404 when no token is configured or an owner exists. No other HTTP route can create an owner.
 2. No self-registration route (`POST /auth/register` → 404).
-3. A reviewer session reads published content only; masked fields stay `***`; `status=draft` → 403; any write → 403.
+3. A reviewer session reads published content only; masked fields stay `***`; `status=draft` → 403; any write → 403. _(Amended 2026-12-11, D30: a reviewer's `status=draft` → `400` (reviewer RV-8) and any write → `403 REVIEWER_READ_ONLY` (RV-7); besides content a reviewer reads only the reduced views of RV-10 and RV-11.)_
 4. A role without read on a field gets `***`/`null` plus `_maskedFields`. Filter or sort on that field → 400. A 409 conflict body for that role has no raw value of that field.
 5. A PUT resending `"***"` for a masked field leaves the DB value unchanged. A PUT with a non-writable, non-masked field → 400.
 6. After a token's creator loses `delete` permission, the token gets 403 on delete. Disabled creator → token gets 401.
