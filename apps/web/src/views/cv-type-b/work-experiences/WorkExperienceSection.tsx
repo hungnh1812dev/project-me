@@ -1,4 +1,4 @@
-import { hasText, Richtext, teamSizeText, type CvCommonText } from '@/features/cv';
+import { hasText, Richtext, type CvCommonText } from '@/features/cv';
 
 import { CvBIcon } from '../CvBIcon';
 import type { PageCvB, PageCvBExperience, PageCvBProject, PageCvBRole } from '../PageCvB.graphql';
@@ -8,31 +8,34 @@ import {
   KEEP_TOGETHER_CLASS,
   LinkLine,
   Section,
+  teamTextOf,
   TechTags,
 } from '../section/Section';
 
 function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommonText | null }) {
-  const teamSize = teamSizeText(text?.teamSize, project.teamSize);
-  const hasHead = [project.name, teamSize].some(hasText);
+  const teamSize = teamTextOf(text, project.teamSize);
+  const hasHead = [project.name, teamSize, project.liveLink].some(hasText);
   return (
-    <article className="border-cv-b-line bg-cv-b-fill mt-3 rounded-lg border p-3.5">
+    <article className="border-cv-b-line bg-cv-b-fill mt-3 rounded-lg border p-3.5 print:border-0 print:bg-transparent print:p-0">
       {hasHead ? (
         <div
-          className={`flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-center justify-between gap-2`}
+          className={`flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-center justify-between gap-x-4 gap-y-1`}
         >
-          <div className="flex flex-wrap items-center gap-2">
-            {hasText(text?.project) ? (
-              <span className="font-cv-b-mono bg-cv-b-primary text-cv-b-on-dark rounded px-1.5 py-0.5 text-xs font-semibold uppercase">
-                {text.project}
-              </span>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-x-2">
             {hasText(project.name) ? (
               <h4 className="font-cv-b-display text-cv-b-ink break-after-avoid text-sm font-bold">
                 {project.name}
               </h4>
             ) : null}
+            {hasText(teamSize) ? (
+              <span
+                className={`text-cv-b-muted text-xs ${hasText(project.name) ? 'border-cv-b-rail border-l pl-2' : ''}`}
+              >
+                {teamSize}
+              </span>
+            ) : null}
           </div>
-          {hasText(teamSize) ? <Chip>{teamSize}</Chip> : null}
+          <LinkLine icon="liveLink" label={text?.webLink} href={project.liveLink} />
         </div>
       ) : null}
       {hasText(project.summary) ? (
@@ -43,9 +46,8 @@ function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommo
           <Richtext html={project.contributions} className={CV_B_RICHTEXT_CLASS} />
         </div>
       ) : null}
-      <div className="border-cv-b-line mt-3 flex flex-col gap-2 border-t pt-3 empty:hidden">
+      <div className="border-cv-b-line mt-3 flex break-before-avoid break-inside-avoid flex-col gap-2 border-t pt-3 empty:hidden">
         <TechTags value={project.techStack} />
-        <LinkLine icon="liveLink" label={text?.webLink} href={project.liveLink} />
       </div>
     </article>
   );
@@ -62,16 +64,13 @@ function RoleItem({
 }) {
   const projects = role.projects ?? [];
   return (
-    <article className={`relative pl-5 ${isLast ? '' : 'pb-6'}`}>
-      {isLast ? null : (
-        <span
-          aria-hidden="true"
-          className="bg-cv-b-rail absolute top-2.5 bottom-0 left-[5px] w-px"
-        />
-      )}
+    // The rail is the article's own border, so the printer splits it with the content at a page break.
+    <article
+      className={`relative ml-[5px] border-l pl-3.5 print:static print:border-transparent ${isLast ? 'border-transparent' : 'border-cv-b-rail pb-6'}`}
+    >
       <span
         aria-hidden="true"
-        className="border-cv-b-primary bg-cv-b-sheet absolute top-1.5 left-0 size-2.75 rounded-full border-2"
+        className="border-cv-b-primary bg-cv-b-sheet absolute top-1.5 left-[-0.5px] size-2.75 -translate-x-1/2 rounded-full border-2 print:hidden"
       />
       <div
         className={`flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-baseline justify-between gap-2`}
@@ -87,6 +86,11 @@ function RoleItem({
         <div className="mt-2">
           <Richtext html={role.achievements} className={CV_B_RICHTEXT_CLASS} />
         </div>
+      ) : null}
+      {projects.length > 0 && hasText(text?.project) ? (
+        <p className="font-cv-b-display text-cv-b-primary after:border-cv-b-primary mt-3 flex break-after-avoid items-center gap-2 text-sm font-bold uppercase after:flex-1 after:border-t print:mt-1.5">
+          {text.project}
+        </p>
       ) : null}
       {projects.map((project, index) => (
         <ProjectCard key={`${project.name}-${index}`} project={project} text={text} />
@@ -111,16 +115,16 @@ function CompanyBlock({
           className={`bg-cv-b-chip border-cv-b-line mb-3 flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2`}
         >
           <div className="flex items-center gap-2">
-            <span aria-hidden="true" className="bg-cv-b-primary size-2 rounded-full" />
+            <span aria-hidden="true" className="bg-cv-b-primary size-2 rounded-full print:hidden" />
             {hasText(experience.company) ? (
-              <p className="font-cv-b-display text-cv-b-primary text-base font-bold">
+              <p className="font-cv-b-display text-cv-b-primary text-base font-bold print:text-sm">
                 {experience.company}
               </p>
             ) : null}
           </div>
           {hasText(experience.location) ? (
             <span className="text-cv-b-muted inline-flex items-center gap-1 text-xs">
-              <CvBIcon name="address" className="size-3.5" />
+              <CvBIcon name="address" className="size-3.5 print:hidden" />
               {experience.location}
             </span>
           ) : null}

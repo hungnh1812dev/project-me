@@ -18,11 +18,11 @@ The page `/cv/b/<documentId>` (PS-9, PS-10) shown only to the signed-in owner: o
 
 ## Techniques
 
-Same server path as `views/cv` through `features/cv` (ADR 0028 decisions 2 and 3): the page is the shell, the CV loads in the browser from `GET /api/v1/cv/b/{documentId}` (`answerCvBRead` = owner's token, never cached). Labels come from `features/cv` as a key-to-text record (`CvCommonText`), so a section reads `text?.<key>`. Client-safe `.graphql.ts` file (web RULES "Page layout"), which also holds `sanitizeCvBRichtext` and `skillGroupsOf`. Decorative icons only, no tracking, links only for `http:`/`https:` values (`isWebAddress`). Print rules: [ADR 0029](../../adr/0029-cv-b-sheet-toolbar-tokens-and-fonts.md) decision 3 (sheet padding and colour adjust, section bands `break-after-avoid`, items `break-inside-avoid`, toolbar `print:hidden`). The three faces load once for every page in `libs/SiteFonts.ts` (ADR 0030 decision 4); `app.css` maps `--font-cv-b-*` to `--font-face-*`.
+Same server path as `views/cv` through `features/cv` (ADR 0028 decisions 2 and 3): the page is the shell, the CV loads in the browser from `GET /api/v1/cv/b/{documentId}` (`answerCvBRead` = owner's token, never cached). Labels come from `features/cv` as a key-to-text record (`CvCommonText`), so a section reads `text?.<key>`. Client-safe `.graphql.ts` file (web RULES "Page layout"), which also holds `sanitizeCvBRichtext` and `skillGroupsOf`. Decorative icons only, no tracking, links only for `http:`/`https:` values (`isWebAddress`). Print rules: [ADR 0029](../../adr/0029-cv-b-sheet-toolbar-tokens-and-fonts.md) decision 3 (sheet padding and colour adjust, section bands `break-after-avoid`, items `break-inside-avoid`, toolbar `print:hidden`). The three faces load once for every page in `libs/SiteFonts.ts` (ADR 0030 decision 4); `app.css` maps `--font-cv-b-*` to `--font-face-*`. In print the sheet points all three `--font-face-*` at Inter (`PrintFont.ts`, loaded by this page only), and the section icon badges are hidden. No element may be positioned (`relative`, `absolute`) in print: Chrome writes positioned content last, which breaks the text order an ATS reads.
 
 ## Technologies
 
-`next/font/google` (Archivo, Space Grotesk, JetBrains Mono).
+`next/font/google` (Archivo, Space Grotesk, JetBrains Mono, Inter).
 
 ## Entry points
 
@@ -38,7 +38,7 @@ A new CV field: `content/schema.graphql`, then the types and the operation in `P
 <!-- prettier-ignore-start -->
 
 ```
-cv-type-b/ (5 files)
+cv-type-b/ (6 files)
   featured-project/ (1 file)
   header/ (1 file)
   section/ (1 file)
@@ -55,11 +55,12 @@ Tests: 9 files (not listed).
 | `PageCvB.data.ts` | Server only: the owner's token read of the CV and profile (sanitized) and the BFF answer `answerCvBRead` (exports `loadPageCvBForOwner`, `answerCvBRead`) |
 | `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV and profile selections), its result types, `sanitizeCvBRichtext` and `skillGroupsOf` (exports `PageCvBFeaturedProject`, `PageCvBSkill`, `PageCvBProject`, `PageCvBRole` +9) |
 | `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels, inside a `data-wide-page` wrapper (exports `PageCvBProps`, `PageCvB`) |
-| `featured-project/FeaturedProjectSection.tsx` | The featured project on the spotlight band: one `article` with an `h3`, badge, context line, period and team size chips, summary, impact, technology tags and icon links (exports `FeaturedProjectSection`) |
+| `PrintFont.ts` | Inter for the printed page, as the `--font-face-print` variable (exports `PRINT_FONT_VARIABLE`) |
+| `featured-project/FeaturedProjectSection.tsx` | The featured project on the spotlight band: one `article` with an `h3` with the role and badge beside it, context line, period and team size chips, summary, impact, technology tags and icon links (exports `FeaturedProjectSection`) |
 | `header/Header.tsx` | The CV header band in a light or dark style: photo (when switched on and safe, alt = name), the `h1` name, the position and the contact list, each value after its icon (exports `Header`) |
-| `section/Section.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), richtext class, chips, technology tags, icon link lines, the http(s) check, the Summary, Skills (grouped pills `name (4 years)`, unit from `cvCommonText.years`, dot rule), Education and Languages sections (exports `FACT_SEPARATOR`, `isWebAddress`, `KEEP_TOGETHER_CLASS`, `SectionTone` +9) |
+| `section/Section.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), richtext class, chips, technology tags, icon link lines, the http(s) check, the Summary, Skills (one row per group: `<group>:` then comma-separated `name (4y)`, unit from `cvCommonText.years`), Education and Languages sections (exports `isWebAddress`, `KEEP_TOGETHER_CLASS`, `SectionTone` +9) |
 | `toolbar/Toolbar.tsx` | The owner bar above the sheet: Photo, Dark header and Black and white switches (`aria-pressed`, labels from the common text; a blank label or no photo leaves one out) and Print last as the one primary; `print:hidden` (exports `HeaderStyle`, `ViewOptions`, `TOOLBAR_SWITCHES`, `Toolbar`) |
-| `work-experiences/WorkExperienceSection.tsx` | Work experience: per company a bar, its roles on a timeline (title, period chip, achievements) and each project as a card (badge, `h4`, team size, summary, contributions, tags, live link) (exports `WorkExperienceSection`) |
+| `work-experiences/WorkExperienceSection.tsx` | Work experience: per company a bar, its roles on a timeline (title, period chip, achievements), one `project` subheading and each project as a card (title line of `h4`, team size and live link; summary, contributions, tags) (exports `WorkExperienceSection`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

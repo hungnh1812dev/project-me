@@ -69,9 +69,6 @@ describe('PageCvBClient', () => {
       TEXT.languages,
     ]);
     expect(container.querySelector('header')?.parentElement).toHaveClass(
-      'print:px-cv-page',
-      'print:py-cv-page-y',
-      'print:[box-decoration-break:clone]',
       '[print-color-adjust:exact]',
       'print:mx-0',
       'print:max-w-none',

@@ -89,8 +89,7 @@
       "fields": [
         {
           "name": "name",
-          "type": "enumeration",
-          "options": ["Core Skills", "Soft Skills", "Main Skills", "Others"]
+          "type": "text"
         },
         {
           "name": "items",

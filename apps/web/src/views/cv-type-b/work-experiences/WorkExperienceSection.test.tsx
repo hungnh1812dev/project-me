@@ -52,8 +52,8 @@ describe('WorkExperienceSection', () => {
       <WorkExperienceSection cv={withRoles([roleOf(), roleOf(), roleOf()])} text={TEXT} />,
     );
     const articles = Array.from(container.querySelectorAll('article'));
-    const railsOf = (article: Element) => article.querySelectorAll('.w-px').length;
-    expect(articles.map(railsOf)).toEqual([1, 1, 0]);
+    const hasRail = (article: Element) => article.classList.contains('border-cv-b-rail');
+    expect(articles.map(hasRail)).toEqual([true, true, false]);
     expect(articles.map((article) => article.querySelectorAll('.rounded-full').length)).toEqual([
       1, 1, 1,
     ]);
@@ -64,22 +64,23 @@ describe('WorkExperienceSection', () => {
       <WorkExperienceSection cv={withRoles([roleOf(), roleOf()])} text={TEXT} />,
     );
     const decorations = container.querySelectorAll('article > span.absolute');
-    expect(decorations.length).toBe(3);
+    expect(decorations.length).toBe(2);
     decorations.forEach((span) => {
       expect(span).toHaveAttribute('aria-hidden', 'true');
       expect(span).toBeEmptyDOMElement();
     });
   });
 
-  it('puts the project badge before the h4 and leaves it out without a label', () => {
-    const cv = withRoles([roleOf({ projects: [projectOf()] })]);
+  it('writes the project label once above the projects of a role, outside the cards', () => {
+    const cv = withRoles([roleOf({ projects: [projectOf(), projectOf({ name: 'Borealis' })] })]);
     const { rerender } = render(<WorkExperienceSection cv={cv} text={TEXT} />);
-    const card = screen.getByRole('heading', { level: 4 }).closest('article') as HTMLElement;
-    const badge = within(card).getByText(TEXT.project ?? '');
-    expect(
-      badge.compareDocumentPosition(screen.getByRole('heading', { level: 4 })) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const label = screen.getByText(TEXT.project ?? '');
+    const first = screen.getByRole('heading', { level: 4, name: 'Atlas' });
+    expect(label.tagName).toBe('P');
+    expect(label).toHaveClass('break-after-avoid');
+    expect(label).toHaveClass('uppercase');
+    expect(first.closest('article')).not.toContainElement(label);
+    expect(label.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     rerender(<WorkExperienceSection cv={cv} text={{ ...TEXT, project: null }} />);
     expect(screen.queryByText(TEXT.project ?? '')).not.toBeInTheDocument();
   });
@@ -99,12 +100,24 @@ describe('WorkExperienceSection', () => {
     ).toEqual(expect.arrayContaining(['Next.js', 'Strapi']));
   });
 
-  it('links the live link only for a safe address', () => {
+  it('names a team of one with the solo label and leaves it out without one', () => {
+    const cv = withRoles([roleOf({ projects: [projectOf({ teamSize: 1 })] })]);
+    const { rerender } = render(<WorkExperienceSection cv={cv} text={TEXT} />);
+    expect(screen.getByText('Solo project')).toBeVisible();
+    expect(screen.queryByText(`${TEXT.teamSize} 1`)).not.toBeInTheDocument();
+    rerender(<WorkExperienceSection cv={cv} text={{ ...TEXT, soloProject: null }} />);
+    expect(screen.queryByText('Solo project')).not.toBeInTheDocument();
+    expect(screen.queryByText(`${TEXT.teamSize} 1`)).not.toBeInTheDocument();
+  });
+
+  it('links the full live address only for a safe address', () => {
     const safe = withRoles([
-      roleOf({ projects: [projectOf({ liveLink: 'https://live.example.com' })] }),
+      roleOf({ projects: [projectOf({ liveLink: 'https://www.live.example.com/game/' })] }),
     ]);
     const { rerender } = render(<WorkExperienceSection cv={safe} text={TEXT} />);
-    expect(screen.getByRole('link', { name: 'https://live.example.com' })).toBeVisible();
+    const link = screen.getByRole('link', { name: 'https://www.live.example.com/game/' });
+    expect(link).toBeVisible();
+    expect(link.parentElement).toHaveTextContent(`${TEXT.webLink}: https://`);
     const unsafe = withRoles([
       roleOf({ projects: [projectOf({ liveLink: 'javascript:alert(1)' })] }),
     ]);
@@ -122,8 +135,9 @@ describe('WorkExperienceSection', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('writes no h4 or card for a role with no project', () => {
+  it('writes no label, h4 or card for a role with no project', () => {
     render(<WorkExperienceSection cv={withRoles([roleOf()])} text={TEXT} />);
+    expect(screen.queryByText(TEXT.project ?? '')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 4 })).not.toBeInTheDocument();
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });

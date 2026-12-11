@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { isOwnerViewingCv, loadCvPageText, parseCvDocumentId } from '@/features/cv/Cv.server';
 
 import { PageCvBClient } from './PageCvB.client';
+import { PRINT_FONT_VARIABLE } from './PrintFont';
 
 export interface PageCvBProps {
   params: Promise<{ documentId: string }>;
@@ -14,7 +15,7 @@ export default async function PageCvB({ params }: PageCvBProps) {
   if (documentId === null || !(await isOwnerViewingCv())) notFound();
   const { text, notFoundText } = await loadCvPageText();
   return (
-    <div data-wide-page>
+    <div data-wide-page className={PRINT_FONT_VARIABLE}>
       <PageCvBClient documentId={documentId} text={text} notFoundText={notFoundText} />
     </div>
   );
