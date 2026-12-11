@@ -25,6 +25,9 @@ export const pdfInfo = (path: string): Record<string, string> =>
       }),
   );
 
+export const pdfFonts = (path: string): string =>
+  execFileSync('pdffonts', [path], { encoding: 'utf8' });
+
 export const pdfText = (path: string): string =>
   execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
 
