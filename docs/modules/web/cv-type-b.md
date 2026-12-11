@@ -38,7 +38,7 @@ A new CV field: `content/schema.graphql`, then the types and the operation in `P
 <!-- prettier-ignore-start -->
 
 ```
-cv-type-b/ (6 files)
+cv-type-b/ (5 files)
   featured-project/ (1 file)
   header/ (1 file)
   section/ (1 file)
@@ -55,7 +55,6 @@ Tests: 9 files (not listed).
 | `PageCvB.data.ts` | Server only: the owner's token read of the CV and profile (sanitized) and the BFF answer `answerCvBRead` (exports `loadPageCvBForOwner`, `answerCvBRead`) |
 | `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV and profile selections), its result types, `sanitizeCvBRichtext` and `skillGroupsOf` (exports `PageCvBFeaturedProject`, `PageCvBSkill`, `PageCvBProject`, `PageCvBRole` +9) |
 | `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels, inside a `data-wide-page` wrapper (exports `PageCvBProps`, `PageCvB`) |
-| `PrintFont.ts` | TODO (exports `PRINT_FONT_VARIABLE`) |
 | `featured-project/FeaturedProjectSection.tsx` | The featured project on the spotlight band: one `article` with an `h3` with the role and badge beside it, context line, period and team size chips, summary, impact, technology tags and icon links (exports `FeaturedProjectSection`) |
 | `header/Header.tsx` | The CV header band in a light or dark style: photo (when switched on and safe, alt = name), the `h1` name, the position and the contact list, each value after its icon (exports `Header`) |
 | `section/Section.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), richtext class, chips, technology tags, icon link lines, the http(s) check, the Summary, Skills (one row per group: `<group>:` then comma-separated `name (4y)`, unit from `cvCommonText.years`), Education and Languages sections (exports `isWebAddress`, `KEEP_TOGETHER_CLASS`, `SectionTone` +9) |
