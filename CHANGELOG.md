@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- web: CV type B print layout: the print table repeats its top and bottom gap on every page, the print font is Inter, and the skill group name is free text (cms-api migrations 0035-0037).
 - web: on the CV-B page, the projects of a role are headed by one small subheading (the `project` label) instead of a capitals badge on every project card.
 - web: a CV-B work project shows its name, team size and live link on one title line.
 - web: the live link of a CV-B work project has the `webLink` label before its address, as on the featured project.
