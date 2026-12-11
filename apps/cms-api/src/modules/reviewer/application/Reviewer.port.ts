@@ -1,4 +1,5 @@
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
+import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 
 /** DI token of the settings and session store. */
 export const REVIEWER_REPOSITORY = Symbol('REVIEWER_REPOSITORY');
@@ -13,6 +14,8 @@ export interface NewReviewerSession {
   readonly accountId: number;
   readonly noteHtml: string;
   readonly ipHmac: string;
+  readonly uaHmac: string;
+  readonly reviewerKey: string;
   readonly userAgent: string | null;
   readonly createdAt: Date;
   readonly expiresAt: Date;
@@ -50,15 +53,14 @@ export interface ReviewerRepository {
   /** Reads the toggle under `FOR SHARE`: a concurrent switch-off waits for this commit. */
   isEnabledSharedLock(unit: UnitOfWork): Promise<boolean>;
   saveEnabled(unit: UnitOfWork, enabled: boolean, updatedByAccountId: number): Promise<void>;
-  /** Serialises session creation, so the cap and the per-IP rule are exact. */
+  /** Serialises session creation, so the seat counts are exact. */
   lockSessionCreation(unit: UnitOfWork): Promise<void>;
-  countActiveSessions(nowMs: number, unit?: UnitOfWork): Promise<number>;
-  /** When this address last started a session at or after `sinceMs`; undefined if none. */
-  findLastSessionStartOf(
-    ipHmac: string,
-    sinceMs: number,
-    unit?: UnitOfWork,
-  ): Promise<Date | undefined>;
+  /** Sessions that may still hold a seat at `nowMs` (the rules decide exactly). */
+  findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]>;
+  /** Sets `ended_at` of one session: its seat frees after the release delay. */
+  endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void>;
+  /** Owner switch-off: ends every session whose seat is not yet released, `endedAt` already past the release. */
+  endAllSessions(unit: UnitOfWork, endedAt: Date): Promise<void>;
   addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void>;
   /** Newest first. */
   listSessions(page: number, pageSize: number): Promise<ReviewerSessionRecordPage>;

@@ -1,4 +1,4 @@
-import { createHmac, hkdfSync, randomUUID } from 'node:crypto';
+import { createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -9,22 +9,23 @@ import type { PageQuery } from '../../../common/validation/SharedSchemas.rules';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
-  type UnitOfWork,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import { REVIEWER_SETTINGS_SUBJECT, VersionCache, type AccountActor } from '../../access';
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../human-check';
 import { AccessTokenService, USER_AGENT_MAX_LENGTH } from '../../identity';
 import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService, selfActor } from '../../security-audit';
-import { REVIEWER_ACCOUNT, REVIEWER_SESSION_TTL_MS } from '../domain/Reviewer.constants';
 import {
-  isReviewerAtCapacity,
+  REVIEWER_ACCOUNT,
+  REVIEWER_DEVICE_ID_BYTES,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+  REVIEWER_SESSION_TTL_MS,
+} from '../domain/Reviewer.constants';
+import {
+  admitReviewerEntry,
   isReviewerSessionActive,
-  retryAfterSecondsOf,
-  REVIEWER_IP_WINDOW_MS,
-  reviewerCapacityReached,
   reviewerDisabled,
   reviewerFeatureOff,
-  reviewerIpLimited,
+  reviewerKeyOf,
   reviewerUnavailable,
   type CreatedReviewerSessionView,
   type ReviewerEntryStatusView,
@@ -117,6 +118,13 @@ export class ReviewerAccessService {
       const roleId = await this.accounts.bumpRolePolicyVersion(unit);
       // Off: kill live sessions (tv mismatch -> 401). Idempotent.
       const accountIds = input.enabled ? [] : await this.accounts.revokeAllSessions(unit);
+      // Off also frees every seat at once (RV-5): ended long enough ago to be past the release.
+      if (!input.enabled) {
+        await this.reviewers.endAllSessions(
+          unit,
+          new Date(this.clock.now() - REVIEWER_SEAT_RELEASE_DELAY_MS - 1),
+        );
+      }
       await this.audit.record(unit, {
         actor: auditActorOf(actor),
         action: AUDIT_ACTIONS.REVIEWER_SETTINGS_CHANGED,
@@ -139,15 +147,23 @@ export class ReviewerAccessService {
     input: CreateReviewerSessionInput,
     ip: string | undefined,
     userAgent: string | undefined,
+    /** The device id of a live pass; a fresh one when the visitor has none. */
+    deviceId: string = randomBytes(REVIEWER_DEVICE_ID_BYTES).toString('hex'),
   ): Promise<CreatedReviewerSessionView> {
     this.assertFeatureOn();
     const ipKey = this.requireAvailable();
+    if (!(await this.reviewers.isEnabled())) throw reviewerDisabled();
     const ipHmac = this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, ipKey);
-
-    await this.assertAllowed(ipHmac);
+    const uaHmac = this.hmacOf(userAgent ?? '', ipKey);
+    const reviewerKey = reviewerKeyOf({ ipHmac, uaHmac, deviceId });
 
     const expiresAt = new Date(this.clock.now() + REVIEWER_SESSION_TTL_MS);
-    const created = await this.createAccountAndSession(input, ipHmac, userAgent, expiresAt);
+    const created = await this.createAccountAndSession(
+      input,
+      { ipHmac, uaHmac, reviewerKey },
+      userAgent,
+      expiresAt,
+    );
 
     return {
       accessToken: this.tokens.signReviewerSessionToken({
@@ -197,15 +213,26 @@ export class ReviewerAccessService {
 
   private async createAccountAndSession(
     input: CreateReviewerSessionInput,
-    ipHmac: string,
+    identity: { ipHmac: string; uaHmac: string; reviewerKey: string },
     userAgent: string | undefined,
     expiresAt: Date,
   ) {
     const now = this.clock.now();
+    const { ipHmac, uaHmac, reviewerKey } = identity;
     return this.transactions.run(async (unit) => {
-      // One creation at a time: the cap and the per-IP rule are then exact.
+      // One creation at a time: the seat counts are then exact.
       await this.reviewers.lockSessionCreation(unit);
-      await this.assertAllowed(ipHmac, unit);
+      // FOR SHARE: a concurrent switch-off waits for this commit and then ends the new session too.
+      if (!(await this.reviewers.isEnabledSharedLock(unit))) throw reviewerDisabled();
+      const { replacedSessionIds } = admitReviewerEntry({
+        sessions: await this.reviewers.findSeatCandidates(now, unit),
+        ipHmac,
+        reviewerKey,
+        nowMs: now,
+      });
+      if (replacedSessionIds.length > 0) {
+        await this.reviewers.endSessions(unit, replacedSessionIds, new Date(now));
+      }
       const account = await this.accounts.createAccount(
         unit,
         `${REVIEWER_ACCOUNT.EMAIL_PREFIX}${randomUUID()}@${REVIEWER_ACCOUNT.EMAIL_DOMAIN}`,
@@ -214,6 +241,8 @@ export class ReviewerAccessService {
         accountId: account.id,
         noteHtml: input.note,
         ipHmac,
+        uaHmac,
+        reviewerKey,
         userAgent: userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
         createdAt: new Date(now),
         expiresAt,
@@ -231,32 +260,5 @@ export class ReviewerAccessService {
 
   private hmacOf(value: string, key: Buffer): string {
     return createHmac(REVIEWER_IP_HMAC.HMAC_ALGORITHM, key).update(value).digest('hex');
-  }
-
-  /**
-   * Enabled, under the global cap, and no session from this address in the
-   * last 10 min. With a `unit` (the creation transaction) the toggle is read
-   * with FOR SHARE, so a concurrent switch-off waits for this commit and then
-   * revokes the new session too.
-   */
-  private async assertAllowed(ipHmac: string, unit?: UnitOfWork): Promise<void> {
-    const isEnabled =
-      unit === undefined
-        ? await this.reviewers.isEnabled()
-        : await this.reviewers.isEnabledSharedLock(unit);
-    if (!isEnabled) throw reviewerDisabled();
-
-    const now = this.clock.now();
-    const active = await this.reviewers.countActiveSessions(now, unit);
-    if (isReviewerAtCapacity(active)) throw reviewerCapacityReached();
-
-    const lastStart = await this.reviewers.findLastSessionStartOf(
-      ipHmac,
-      now - REVIEWER_IP_WINDOW_MS,
-      unit,
-    );
-    if (lastStart !== undefined) {
-      throw reviewerIpLimited(retryAfterSecondsOf(lastStart.getTime(), now));
-    }
   }
 }

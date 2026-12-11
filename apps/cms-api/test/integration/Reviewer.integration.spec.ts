@@ -25,11 +25,12 @@ import {
   type TurnstileVerifier,
 } from '../../src/modules/human-check';
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
-import { REVIEWER_SESSION_TTL_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
 import {
-  REVIEWER_IP_WINDOW_MS,
-  REVIEWER_MAX_ACTIVE_SESSIONS,
-} from '../../src/modules/reviewer/domain/ReviewerAdmission.rules';
+  REVIEWER_MAX_SEATS,
+  REVIEWER_MAX_SEATS_PER_IP,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+  REVIEWER_SESSION_TTL_MS,
+} from '../../src/modules/reviewer/domain/Reviewer.constants';
 import { ReviewerCleanupJob } from '../../src/modules/reviewer/jobs/ReviewerCleanup.job';
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
 import {
@@ -178,6 +179,15 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
   const startSession = (body: object = SESSION_BODY, ip = nextIp()) =>
     http().post(`${REVIEWER}/sessions`).set(from(ip)).send(body);
 
+  /** Ends every session long enough ago that its seat is released (no clock move: tokens stay valid). */
+  async function freeSeats(): Promise<void> {
+    await db.prisma.reviewerSession.updateMany({
+      data: {
+        endedAt: new Date(Date.now() + clockOffset - REVIEWER_SEAT_RELEASE_DELAY_MS - 1_000),
+      },
+    });
+  }
+
   async function newReviewerToken(): Promise<string> {
     const res = await startSession();
     expect(res.status).toBe(201);
@@ -261,7 +271,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
 
   it('reviewer tokens are refused on self-service identity routes (403)', async () => {
     const token = await newReviewerToken();
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
+    await freeSeats();
     for (const [path, body] of [
       ['/api/v1/auth/2fa/totp/setup', {}],
       ['/api/v1/auth/2fa/email/send-code', {}],
@@ -310,7 +320,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     });
     expect(row.ip).toMatch(/^[0-9a-f]{64}$/);
     expect(row.ip).not.toBe(ip);
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
+    await freeSeats();
   });
 
   it('a reviewer cannot log in with a password', async () => {
@@ -350,38 +360,42 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(stored.noteHtml).toBe('<p>Hi link</p>');
   });
 
-  it('allows one session per IP per 10 minutes, with Retry-After', async () => {
+  it('allows 2 seats per IP, then 429 REVIEWER_IP_LIMITED with Retry-After', async () => {
+    await freeSeats();
     const ip = nextIp();
+    for (let seat = 0; seat < REVIEWER_MAX_SEATS_PER_IP; seat += 1) {
+      expect((await startSession(SESSION_BODY, ip)).status).toBe(201);
+    }
+    const third = await startSession(SESSION_BODY, ip);
+    expect(third.status).toBe(429);
+    expect(third.body).toMatchObject({ errorCode: 'REVIEWER_IP_LIMITED' });
+    expect(Number(third.headers['retry-after'])).toBeGreaterThan(0);
+    // Another address still gets a seat.
+    expect((await startSession()).status).toBe(201);
+    await freeSeats();
     expect((await startSession(SESSION_BODY, ip)).status).toBe(201);
-    const second = await startSession(SESSION_BODY, ip);
-    expect(second.status).toBe(429);
-    expect(second.body).toMatchObject({ errorCode: 'REVIEWER_IP_LIMITED' });
-    expect(Number(second.headers['retry-after'])).toBeGreaterThan(0);
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
-    expect((await startSession(SESSION_BODY, ip)).status).toBe(201);
+    await freeSeats();
   });
 
-  it('refuses new sessions at the global cap of active sessions', async () => {
-    const seed = await db.prisma.reviewerSession.findFirstOrThrow();
-    const active = await db.prisma.reviewerSession.count({
-      where: { expiresAt: { gt: new Date(Date.now() + clockOffset) } },
-    });
-    const fill = REVIEWER_MAX_ACTIVE_SESSIONS - active;
-    expect(fill).toBeGreaterThan(0);
-    await db.prisma.reviewerSession.createMany({
-      data: Array.from({ length: fill }, () => ({
-        accountId: seed.accountId,
-        visitorRole: 'filler',
-        ipHmac: 'filler',
-        expiresAt: new Date(Date.now() + clockOffset + 3_600_000),
-      })),
-    });
-    const res = await startSession();
-    expect(res.status).toBe(503);
-    expect(res.body).toMatchObject({ errorCode: 'REVIEWER_CAPACITY_REACHED' });
-    await db.prisma.reviewerSession.deleteMany({
-      where: { visitorRole: 'filler' },
-    });
+  it('refuses the sixth seat from 6 addresses with 429 REVIEWER_CAPACITY_REACHED', async () => {
+    const statuses: number[] = [];
+    let last: request.Response | undefined;
+    for (let seat = 0; seat <= REVIEWER_MAX_SEATS; seat += 1) {
+      last = await startSession();
+      statuses.push(last.status);
+    }
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
+    expect(last?.body).toMatchObject({ errorCode: 'REVIEWER_CAPACITY_REACHED' });
+    expect(Number(last?.headers['retry-after'])).toBeGreaterThan(0);
+    await freeSeats();
+  });
+
+  it('holds 5 seats under 8 parallel entries', async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, () => startSession()));
+    const statuses = results.map((res) => res.status).sort();
+    expect(statuses.filter((status) => status === 201)).toHaveLength(REVIEWER_MAX_SEATS);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(3);
+    await freeSeats();
   });
 
   it('owner lists sessions (sanitised note, no ip), newest first', async () => {
@@ -403,7 +417,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
 
   it('switching off revokes live sessions on their next request; on again does not revive them', async () => {
     const token = await newReviewerToken();
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
+    await freeSeats();
     const ok = await http().get(`${DOCS}?status=published`).set(bearer(token));
     expect(ok.status).toBe(200);
 
@@ -411,6 +425,13 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       where: { slug: 'reviewer' },
     });
     expect((await setEnabled(false)).status).toBe(200);
+    const heldAfterOff = await db.prisma.reviewerSession.count({
+      where: {
+        endedAt: { gt: new Date(Date.now() + clockOffset - REVIEWER_SEAT_RELEASE_DELAY_MS) },
+      },
+    });
+    expect(heldAfterOff).toBe(0);
+    expect(await db.prisma.reviewerSession.count({ where: { endedAt: null } })).toBe(0);
     const listed = await http().get(`${REVIEWER}/sessions`).set(bearer(owner));
     const rows = (listed.body as { data: { active: boolean }[] }).data;
     expect(rows.length).toBeGreaterThan(0);

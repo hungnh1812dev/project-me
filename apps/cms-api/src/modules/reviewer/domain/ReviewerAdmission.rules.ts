@@ -1,4 +1,6 @@
-import { MS_PER_MINUTE, MS_PER_SECOND } from '../../../common/constants/Time.constants';
+import { createHash } from 'node:crypto';
+
+import { MS_PER_SECOND } from '../../../common/constants/Time.constants';
 import {
   DOMAIN_ERROR_KINDS,
   DomainError,
@@ -9,11 +11,25 @@ import {
   REVIEWER_ACCOUNT,
   REVIEWER_ERROR_CODES,
   REVIEWER_ERROR_MESSAGES,
+  REVIEWER_MAX_SEATS,
+  REVIEWER_MAX_SEATS_PER_IP,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+  REVIEWER_SESSION_TTL_MS,
 } from './Reviewer.constants';
 
-/** SPEC §6: 1 session per IP per 10 min, 200 active sessions at most. */
-export const REVIEWER_IP_WINDOW_MS = 10 * MS_PER_MINUTE;
-export const REVIEWER_MAX_ACTIVE_SESSIONS = 200;
+/** What the seat rules read of a stored session. */
+export interface ReviewerSeatSession {
+  readonly id: number;
+  readonly ipHmac: string;
+  readonly reviewerKey: string | null;
+  readonly endedAt: Date | null;
+  readonly lastActiveAt: Date;
+}
+
+/** Outcome of an admitted entry: the held sessions of the same reviewer, which the new one replaces. */
+export interface ReviewerAdmission {
+  readonly replacedSessionIds: readonly number[];
+}
 
 export interface ReviewerStatusView {
   readonly enabled: boolean;
@@ -52,16 +68,63 @@ export interface ReviewerSessionPage {
   readonly meta: PageMeta;
 }
 
-export function isReviewerAtCapacity(activeSessions: number): boolean {
-  return activeSessions >= REVIEWER_MAX_ACTIVE_SESSIONS;
+/** One reviewer: the IP, the browser and the device id kept in the pass (RV-4). */
+export function reviewerKeyOf(parts: { ipHmac: string; uaHmac: string; deviceId: string }): string {
+  return createHash('sha256')
+    .update(JSON.stringify([parts.ipHmac, parts.uaHmac, parts.deviceId]))
+    .digest('hex');
 }
 
-/** At least 1 s, so the `Retry-After` header is never 0. */
-export function retryAfterSecondsOf(lastSessionCreatedAtMs: number, nowMs: number): number {
-  const seconds = Math.ceil(
-    (lastSessionCreatedAtMs + REVIEWER_IP_WINDOW_MS - nowMs) / MS_PER_SECOND,
-  );
-  return Math.max(1, seconds);
+/** When the seat frees: after the end plus the delay, or after the last access token expired plus the delay. */
+export function seatReleaseAtOf(session: ReviewerSeatSession): number {
+  return session.endedAt !== null
+    ? session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS
+    : session.lastActiveAt.getTime() + REVIEWER_SESSION_TTL_MS + REVIEWER_SEAT_RELEASE_DELAY_MS;
+}
+
+export function seatsHeldAt<T extends ReviewerSeatSession>(
+  sessions: readonly T[],
+  nowMs: number,
+): T[] {
+  return sessions.filter((session) => seatReleaseAtOf(session) > nowMs);
+}
+
+export function seatsHeldByIp<T extends ReviewerSeatSession>(
+  held: readonly T[],
+  ipHmac: string,
+): T[] {
+  return held.filter((session) => session.ipHmac === ipHmac);
+}
+
+/** Seconds until the first of these seats frees; at least 1, so `Retry-After` is never 0. */
+export function retryAfterSecondsOf(held: readonly ReviewerSeatSession[], nowMs: number): number {
+  const firstReleaseAt = Math.min(...held.map(seatReleaseAtOf));
+  return Math.max(1, Math.ceil((firstReleaseAt - nowMs) / MS_PER_SECOND));
+}
+
+/**
+ * Admits an entry or refuses it with a 429. The same reviewer key with a held
+ * seat keeps its seat (the old session ends); else the per-IP cap, then the
+ * total cap.
+ */
+export function admitReviewerEntry(input: {
+  sessions: readonly ReviewerSeatSession[];
+  ipHmac: string;
+  reviewerKey: string;
+  nowMs: number;
+}): ReviewerAdmission {
+  const held = seatsHeldAt(input.sessions, input.nowMs);
+  const replaced = held.filter((session) => session.reviewerKey === input.reviewerKey);
+  if (replaced.length > 0) return { replacedSessionIds: replaced.map((session) => session.id) };
+
+  const sameIp = seatsHeldByIp(held, input.ipHmac);
+  if (sameIp.length >= REVIEWER_MAX_SEATS_PER_IP) {
+    throw reviewerIpLimited(retryAfterSecondsOf(sameIp, input.nowMs));
+  }
+  if (held.length >= REVIEWER_MAX_SEATS) {
+    throw reviewerCapacityReached(retryAfterSecondsOf(held, input.nowMs));
+  }
+  return { replacedSessionIds: [] };
 }
 
 /** Not expired, and not revoked by a switch-off (`token_version` bumped). */
@@ -75,7 +138,7 @@ export function isReviewerSessionActive(
   );
 }
 
-/** 429 with the seconds until the visitor's address may start another session. */
+/** 429 with the seconds until a seat of the visitor's address frees. */
 export function reviewerIpLimited(retryAfterSeconds: number): DomainError {
   return new DomainError({
     kind: DOMAIN_ERROR_KINDS.RATE_LIMITED,
@@ -105,6 +168,12 @@ export const reviewerFeatureOff = (): DomainError =>
 export const reviewerUnavailable = (): DomainError =>
   refusal(DOMAIN_ERROR_KINDS.UNAVAILABLE, 'UNAVAILABLE');
 
-/** 503: the global cap of active sessions is reached. */
-export const reviewerCapacityReached = (): DomainError =>
-  refusal(DOMAIN_ERROR_KINDS.UNAVAILABLE, 'CAPACITY_REACHED');
+/** 429 with the seconds until the first seat frees. */
+export function reviewerCapacityReached(retryAfterSeconds: number): DomainError {
+  return new DomainError({
+    kind: DOMAIN_ERROR_KINDS.RATE_LIMITED,
+    errorCode: REVIEWER_ERROR_CODES.CAPACITY_REACHED,
+    message: REVIEWER_ERROR_MESSAGES.CAPACITY_REACHED,
+    retryAfterSeconds,
+  });
+}

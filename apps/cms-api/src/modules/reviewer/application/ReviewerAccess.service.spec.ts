@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import type {
   TransactionRunner,
@@ -7,6 +9,8 @@ import type { AccountActor, VersionCache } from '../../access';
 import type { TurnstileVerifier } from '../../human-check';
 import type { AccessTokenService } from '../../identity';
 import type { SecurityAuditService } from '../../security-audit';
+import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../domain/Reviewer.constants';
+import { reviewerKeyOf, type ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 import type { ReviewerAccountGateway, ReviewerRepository } from './Reviewer.port';
 import { deriveReviewerIpKey, ReviewerAccessService } from './ReviewerAccess.service';
 
@@ -116,8 +120,7 @@ describe('ReviewerAccessService.createSession', () => {
         isEnabled: () => Promise.resolve(true),
         isEnabledSharedLock: () => Promise.resolve(true),
         lockSessionCreation: () => Promise.resolve(),
-        countActiveSessions: () => Promise.resolve(0),
-        findLastSessionStartOf: () => Promise.resolve(undefined),
+        findSeatCandidates: () => Promise.resolve([]),
         addSession,
       },
       accounts: {
@@ -135,6 +138,69 @@ describe('ReviewerAccessService.createSession', () => {
       expect.anything(),
       expect.objectContaining({ accountId: 5, noteHtml: '<p>hello</p>' }),
     );
+    const stored = addSession.mock.calls[0] as unknown as [unknown, Record<string, string>];
+    expect(stored[1].ipHmac).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored[1].uaHmac).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored[1].reviewerKey).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  function seatedService(sessions: ReviewerSeatSession[], endSessions = jest.fn()) {
+    return serviceWith({
+      turnstile: CONFIGURED_TURNSTILE,
+      reviewers: {
+        isEnabledSharedLock: () => Promise.resolve(true),
+        lockSessionCreation: () => Promise.resolve(),
+        findSeatCandidates: () => Promise.resolve(sessions),
+        endSessions,
+        addSession: () => Promise.resolve(),
+      },
+      accounts: {
+        createAccount: () =>
+          Promise.resolve({ id: 5, documentId: 'doc', tokenVersion: 1, policyVersion: 2 }),
+      },
+      audit: { record: () => Promise.resolve() },
+      tokens: { signReviewerSessionToken: () => 'jwt' },
+    });
+  }
+
+  const heldSeat = (id: number, ipHmac = 'other'): ReviewerSeatSession => ({
+    id,
+    ipHmac,
+    reviewerKey: `key-${id}`,
+    endedAt: null,
+    lastActiveAt: new Date(NOW_MS),
+  });
+
+  it('answers 429 REVIEWER_CAPACITY_REACHED with Retry-After when 5 seats are held', async () => {
+    const service = seatedService([1, 2, 3, 4, 5].map((id) => heldSeat(id)));
+    const error: unknown = await service
+      .createSession(SESSION_REQUEST, '203.0.113.9', 'agent')
+      .catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      kind: DOMAIN_ERROR_KINDS.RATE_LIMITED,
+      errorCode: 'REVIEWER_CAPACITY_REACHED',
+    });
+    expect((error as DomainError).retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it('ends the session of the same reviewer key and keeps its seat when the house is full', async () => {
+    const endSessions = jest.fn(() => Promise.resolve());
+    const deviceId = 'device';
+    const ipKey = IP_KEY as Buffer;
+    const hmac = (value: string) => createHmac('sha256', ipKey).update(value).digest('hex');
+    const key = reviewerKeyOf({
+      ipHmac: hmac('203.0.113.9'),
+      uaHmac: hmac('agent'),
+      deviceId,
+    });
+    const sessions = [1, 2, 3, 4].map((id) => heldSeat(id));
+    sessions.push({ ...heldSeat(5), reviewerKey: key });
+    const reentry = seatedService(sessions, endSessions);
+
+    await expect(
+      reentry.createSession(SESSION_REQUEST, '203.0.113.9', 'agent', deviceId),
+    ).resolves.toMatchObject({ accessToken: 'jwt' });
+    expect(endSessions).toHaveBeenCalledWith(expect.anything(), [5], new Date(NOW_MS));
   });
 });
 
@@ -149,7 +215,7 @@ describe('ReviewerAccessService.updateSettings', () => {
   it('drops the role and the revoked accounts from the cache only after the unit commits', async () => {
     const order: string[] = [];
     const service = serviceWith({
-      reviewers: { saveEnabled: () => Promise.resolve() },
+      reviewers: { saveEnabled: () => Promise.resolve(), endAllSessions: () => Promise.resolve() },
       accounts: {
         bumpRolePolicyVersion: () => Promise.resolve(3),
         revokeAllSessions: () => Promise.resolve([11, 12]),
@@ -186,6 +252,23 @@ describe('ReviewerAccessService.updateSettings', () => {
 
     await service.updateSettings(actor, { enabled: true }, meta);
     expect(revokeAllSessions).not.toHaveBeenCalled();
+  });
+
+  it('switching off ends every session with an end time already past the seat release', async () => {
+    const endAllSessions = jest.fn(() => Promise.resolve());
+    const service = serviceWith({
+      reviewers: { saveEnabled: () => Promise.resolve(), endAllSessions },
+      accounts: {
+        bumpRolePolicyVersion: () => Promise.resolve(3),
+        revokeAllSessions: () => Promise.resolve([]),
+      },
+      audit: { record: () => Promise.resolve() },
+      versions: { invalidateRole: jest.fn() },
+    });
+
+    await service.updateSettings(actor, { enabled: false }, meta);
+    const endedAt = (endAllSessions.mock.calls[0] as unknown as [unknown, Date])[1];
+    expect(endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS).toBeLessThan(NOW_MS);
   });
 });
 

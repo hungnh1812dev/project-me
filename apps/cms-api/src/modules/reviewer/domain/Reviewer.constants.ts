@@ -1,8 +1,16 @@
-import { MS_PER_SECOND } from '../../../common/constants/Time.constants';
+import { MS_PER_MINUTE, MS_PER_SECOND } from '../../../common/constants/Time.constants';
 import { REVIEWER_SESSION_TTL_SECONDS } from '../../identity';
 
 /** The session row ends when the access token does; identity owns the lifetime. */
 export const REVIEWER_SESSION_TTL_MS = REVIEWER_SESSION_TTL_SECONDS * MS_PER_SECOND;
+
+/** Reviewer seats (RV-5, canonical "Reviewer session" row): at once, and per IP HMAC. */
+export const REVIEWER_MAX_SEATS = 5;
+export const REVIEWER_MAX_SEATS_PER_IP = 2;
+/** A seat frees this long after its session ended or its last access token expired. */
+export const REVIEWER_SEAT_RELEASE_DELAY_MS = 5 * MS_PER_MINUTE;
+/** The device id inside the pass: 128 random bits per entry without a live pass (RV-4). */
+export const REVIEWER_DEVICE_ID_BYTES = 16;
 
 /** Limits of the entry note (RV-1): visible text after sanitising, and the stored HTML. */
 export const REVIEWER_NOTE_LIMITS = {

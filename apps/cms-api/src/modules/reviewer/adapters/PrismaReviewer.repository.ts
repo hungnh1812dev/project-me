@@ -8,11 +8,16 @@ import type {
   ReviewerRepository,
   ReviewerSessionRecordPage,
 } from '../application/Reviewer.port';
+import {
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+  REVIEWER_SESSION_TTL_MS,
+} from '../domain/Reviewer.constants';
+import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 
 /** `app_settings.key` holding the owner's reviewer toggle (value: boolean). */
 const REVIEWER_ENABLED_SETTING_KEY = 'reviewer.enabled';
 
-/** Postgres advisory lock serialising session creation (cap and per-IP rule). */
+/** Postgres advisory lock serialising session creation (seat counts). */
 const REVIEWER_SESSION_LOCK = 1_700_031_001;
 
 /** Reviewer settings and visitor sessions in the core database. */
@@ -53,23 +58,35 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     await prismaTxOf(unit).$executeRaw`SELECT pg_advisory_xact_lock(${REVIEWER_SESSION_LOCK})`;
   }
 
-  countActiveSessions(nowMs: number, unit?: UnitOfWork): Promise<number> {
-    return this.clientOf(unit).reviewerSession.count({
-      where: { expiresAt: { gt: new Date(nowMs) } },
+  async findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]> {
+    return prismaTxOf(unit).reviewerSession.findMany({
+      where: {
+        OR: [
+          { endedAt: { gt: new Date(nowMs - REVIEWER_SEAT_RELEASE_DELAY_MS) } },
+          {
+            endedAt: null,
+            lastActiveAt: {
+              gt: new Date(nowMs - REVIEWER_SESSION_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
+            },
+          },
+        ],
+      },
+      select: { id: true, ipHmac: true, reviewerKey: true, endedAt: true, lastActiveAt: true },
     });
   }
 
-  async findLastSessionStartOf(
-    ipHmac: string,
-    sinceMs: number,
-    unit?: UnitOfWork,
-  ): Promise<Date | undefined> {
-    const recent = await this.clientOf(unit).reviewerSession.findFirst({
-      where: { ipHmac, createdAt: { gt: new Date(sinceMs) } },
-      orderBy: { createdAt: 'desc' },
-      select: { createdAt: true },
+  async endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void> {
+    await prismaTxOf(unit).reviewerSession.updateMany({
+      where: { id: { in: [...sessionIds] } },
+      data: { endedAt },
     });
-    return recent?.createdAt;
+  }
+
+  async endAllSessions(unit: UnitOfWork, endedAt: Date): Promise<void> {
+    await prismaTxOf(unit).reviewerSession.updateMany({
+      where: { OR: [{ endedAt: null }, { endedAt: { gt: endedAt } }] },
+      data: { endedAt },
+    });
   }
 
   async addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void> {
@@ -78,6 +95,8 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         accountId: session.accountId,
         noteHtml: session.noteHtml,
         ipHmac: session.ipHmac,
+        uaHmac: session.uaHmac,
+        reviewerKey: session.reviewerKey,
         userAgent: session.userAgent,
         expiresAt: session.expiresAt,
         createdAt: session.createdAt,
@@ -121,9 +140,5 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         accountTokenVersion: row.account.tokenVersion,
       })),
     };
-  }
-
-  private clientOf(unit: UnitOfWork | undefined) {
-    return unit === undefined ? this.prisma : prismaTxOf(unit);
   }
 }
