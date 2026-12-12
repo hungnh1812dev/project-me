@@ -26,6 +26,9 @@ export const OTP_IN_MAIL = new RegExp(`^(\\d{${OTP_DIGITS}})$`, 'm');
 /** Reviewer notes limit; mirrors cms-api (checked by the constants contract spec). */
 export const NOTES_MAX_LENGTH = 500;
 
+/** Host of the media storage provider; a reviewer session never loads from it (RV-10). */
+export const MEDIA_STORAGE_HOST_PATTERN = /cloudinary\.com$/;
+
 /** Only one worker: the reset spec changes the owner password other specs use. */
 export const WORKERS = 1;
 

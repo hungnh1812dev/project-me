@@ -27,6 +27,8 @@ export const API_PATHS = {
   MEDIA: '/media',
   ROLES: '/roles',
   REVIEWER: {
+    /** Prefix shared by every reviewer route, the pass routes included. */
+    PREFIX: '/reviewer/',
     SETTINGS: '/reviewer/settings',
     SESSIONS: '/reviewer/sessions',
     STATUS: '/reviewer/status',
