@@ -8,7 +8,8 @@ import { MemoryRouter } from 'react-router';
 import { App } from '../src/app/App';
 import { AppProviders } from '../src/app/AppProviders';
 import { createAppServices } from '../src/app/AppServices.setup';
-import type { CurrentUser } from '../src/features/auth/Auth.slice';
+import { API_ENDPOINTS } from '../src/configs/Api.endpoints';
+import { reviewerGrantReceived, type CurrentUser } from '../src/features/auth/Auth.slice';
 import { createFakeApi, TEST_API_BASE_URL, type FakeHandler } from './FakeApi.fixture';
 
 export const TEST_USER: CurrentUser = {
@@ -39,6 +40,26 @@ export function createTestServices(handlers: Record<string, FakeHandler> = {}) {
     defaultOptions: { queries: { retry: false } },
   });
   return { api, client, services: createAppServices(client, queryClient) };
+}
+
+/** The pass renewal answer a reviewer session asks for; add it to the handlers. */
+export function reviewerPassHandlers(readableSubjects: string[]): Record<string, FakeHandler> {
+  return {
+    [`POST ${API_ENDPOINTS.REVIEWER.PASS_TOKEN}`]: () => ({
+      status: 200,
+      data: { accessToken: 'reviewer-token', readableSubjects },
+    }),
+  };
+}
+
+/** Puts the store in a reviewer session, as a reviewer entry does. */
+export function startReviewerSession(
+  services: ReturnType<typeof createAppServices>,
+  readableSubjects: string[],
+) {
+  services.store.dispatch(
+    reviewerGrantReceived({ accessToken: 'reviewer-token', readableSubjects }),
+  );
 }
 
 export function renderApp(services: ReturnType<typeof createAppServices>, route = '/') {

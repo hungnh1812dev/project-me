@@ -1,4 +1,4 @@
-import { useCurrentUser } from '../auth';
+import { useCurrentUser, useReviewerSession } from '../auth';
 import type { Role } from './Access.api';
 import {
   CONTENT_WILDCARD_SUBJECT,
@@ -13,6 +13,8 @@ import { useRolesQuery } from './Access.queries';
  * do everything. Only a UI hint: cms-api enforces every rule itself.
  */
 export interface CallerAccess {
+  /** True for a reviewer session: it only reads, so lists show no link or action to change anything. */
+  isReadOnly: boolean;
   /** False until the roles answer is in (nothing is shown meanwhile). */
   isReady: boolean;
   isOwner: boolean;
@@ -37,7 +39,7 @@ const EVERY_FIELD: CallerAccess['canWriteEveryField'] = () => true;
 export function callerAccessOf(
   roleSlug: string | undefined,
   roles: readonly Role[] | undefined,
-): Omit<CallerAccess, 'isReady'> {
+): Omit<CallerAccess, 'isReady' | 'isReadOnly'> {
   if (roleSlug === OWNER_ROLE_SLUG)
     return { isOwner: true, can: EVERYTHING, canWriteEveryField: EVERY_FIELD };
   const own = roles?.find((role) => role.slug === roleSlug);
@@ -59,12 +61,30 @@ export function callerAccessOf(
   };
 }
 
+/**
+ * A reviewer reads exactly the subjects its entry or renewal named (RV-6); it
+ * never asks `GET /roles` for its own rights.
+ */
+export function reviewerAccessOf(
+  readableSubjects: readonly string[],
+): Omit<CallerAccess, 'isReady' | 'isReadOnly'> {
+  const readable = new Set(readableSubjects);
+  return {
+    isOwner: false,
+    can: (subject, action) => action === 'read' && readable.has(subject),
+    canWriteEveryField: NO_FIELDS,
+  };
+}
+
 export function useCallerAccess(): CallerAccess {
   const user = useCurrentUser();
-  const roles = useRolesQuery();
+  const { isReviewer, readableSubjects } = useReviewerSession();
+  const roles = useRolesQuery({ enabled: !isReviewer });
+  if (isReviewer) return { isReady: true, isReadOnly: true, ...reviewerAccessOf(readableSubjects) };
   const isOwner = user?.role === OWNER_ROLE_SLUG;
   return {
     isReady: isOwner || !roles.isPending,
+    isReadOnly: false,
     ...callerAccessOf(user?.role, roles.data),
   };
 }

@@ -3,8 +3,16 @@ import { resolve } from 'node:path';
 
 import { isValidElement, type ReactElement } from 'react';
 import { ScreenTextBoundary } from '@components/ScreenTextBoundary';
-import { APP_ROUTES } from '@configs/App.routes';
+import { API_ENDPOINTS } from '@configs/Api.endpoints';
+import { APP_ROUTES, REVIEWER_BLOCKED_PATHS } from '@configs/App.routes';
 import { FEATURES } from '@features/Features.registry';
+import {
+  createTestServices,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+} from '@test/RenderApp.fixture';
+import { screen } from '@testing-library/react';
 import { PUBLIC_ROUTE_PATHS } from '@views/Views.registry';
 
 import { appRoutes } from './AppRoutes.setup';
@@ -66,5 +74,38 @@ describe('feature registry', () => {
       statSync(resolve(FEATURES_DIR, entry)).isDirectory(),
     );
     expect(Object.keys(FEATURES).sort()).toEqual(folders.sort());
+  });
+});
+
+describe('reviewer route guard', () => {
+  function openAsReviewer(route: string) {
+    const { services } = createTestServices({
+      ...reviewerPassHandlers(['roles']),
+      [`GET ${API_ENDPOINTS.ROLES.LIST}`]: () => ({ status: 200, data: { data: [] } }),
+    });
+    startReviewerSession(services, ['roles']);
+    renderApp(services, route);
+  }
+
+  it.each([
+    '/roles/role_1',
+    APP_ROUTES.API_TOKENS,
+    APP_ROUTES.REVIEWER_SESSIONS,
+    APP_ROUTES.SCHEMA_BUILDER,
+    APP_ROUTES.SECURITY_SETTINGS,
+    APP_ROUTES.PROFILE,
+    APP_ROUTES.CHANGE_PASSWORD,
+  ])('sends a reviewer from %s home', async (route) => {
+    openAsReviewer(route);
+    expect(await screen.findByRole('heading', { name: 'System status' })).toBeInTheDocument();
+  });
+
+  it('lists a blocked path for every route the task names', () => {
+    expect(REVIEWER_BLOCKED_PATHS).toHaveLength(7);
+  });
+
+  it('lets a reviewer open the roles list', async () => {
+    openAsReviewer(APP_ROUTES.ROLES);
+    expect(await screen.findByRole('heading', { name: 'Roles' })).toBeInTheDocument();
   });
 });

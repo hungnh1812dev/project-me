@@ -22,11 +22,12 @@ export function useAccountsQuery(page: number) {
 }
 
 /** Also the source of the caller's own permissions (see caller-access.ts). */
-export function useRolesQuery() {
+export function useRolesQuery({ enabled = true }: { enabled?: boolean } = {}) {
   const api = useAccessApi();
   return useQuery({
     queryKey: ACCESS_QUERY_KEYS.roles,
     queryFn: api.listRoles,
+    enabled,
   });
 }
 

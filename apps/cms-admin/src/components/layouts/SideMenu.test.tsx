@@ -6,7 +6,14 @@ import { NAV_GROUP_OPEN_STORAGE_KEY } from '@configs/NavSections.constants';
 import type { Role } from '@features/access/Access.api';
 import type { CurrentUser } from '@features/auth/Auth.slice';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { createTestServices, renderApp, renderInApp, TEST_USER } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  renderApp,
+  renderInApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  TEST_USER,
+} from '@test/RenderApp.fixture';
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
@@ -404,6 +411,36 @@ describe('MobileMenu', () => {
       await userEvent.click(link);
       await userEvent.click(await screen.findByRole('button', { name: leaveDialog.leave }));
       expect(await screen.findByText('Media route')).toBeInTheDocument();
+    });
+  });
+
+  describe('for a reviewer session', () => {
+    it('lists only the readable subjects and never asks for its own role', async () => {
+      const subjects = ['post', 'media', 'roles', 'backups'];
+      const { services, api } = createTestServices({
+        ...reviewerPassHandlers(subjects),
+        [`GET ${API_ENDPOINTS.CONTENT_TYPES.LIST}`]: () => ({
+          status: 200,
+          data: { data: contentTypes },
+        }),
+      });
+      startReviewerSession(services, subjects);
+      renderApp(services);
+
+      const menu = within(mainNav());
+      expect(await menu.findByRole('link', { name: 'Blog Post' })).toBeInTheDocument();
+      expect(menu.getByRole('link', { name: COMMON_TEXT.nav.media })).toBeInTheDocument();
+      expect(menu.getByRole('link', { name: COMMON_TEXT.nav.roles })).toBeInTheDocument();
+      expect(menu.getByRole('link', { name: COMMON_TEXT.nav.backups })).toBeInTheDocument();
+      for (const hidden of [
+        COMMON_TEXT.nav.accounts,
+        COMMON_TEXT.nav.apiTokens,
+        COMMON_TEXT.nav.reviewer,
+      ]) {
+        expect(menu.queryByRole('link', { name: hidden })).not.toBeInTheDocument();
+      }
+      expect(menu.queryByRole('link', { name: 'CV Page' })).not.toBeInTheDocument();
+      expect(api.callsTo(`GET ${API_ENDPOINTS.ROLES.LIST}`)).toHaveLength(0);
     });
   });
 });

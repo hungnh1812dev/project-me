@@ -42,7 +42,7 @@ Token header or refresh rules: `Auth.interceptor.ts` only. A new call that must 
 <!-- prettier-ignore-start -->
 
 ```
-auth/ (27 files)
+auth/ (28 files)
 ```
 
 Tests: 12 files (not listed).
@@ -63,7 +63,7 @@ Tests: 12 files (not listed).
 | `Password.errors.ts` | Maps password failures to kinds (human check refusals have their own) |
 | `Password.form.ts` | Password form field shapes |
 | `PasswordApi.context.tsx` | Context for the password API |
-| `ProtectedRoute.tsx` | Route guard |
+| `ProtectedRoute.tsx` | Route guard: sign-in, and the reviewer's blocked routes go home |
 | `Session.context.tsx` | Session provider and hook |
 | `Session.ts` | Session lifecycle (restore, refresh, logout, set or remove the avatar); `startReviewerSession`, reviewer renewal through the injected `ReviewerPassPort`, reviewer leave |
 | `SessionLoading.tsx` | Loading state while the session restores |
@@ -75,6 +75,7 @@ Tests: 12 files (not listed).
 | `useAuthSelector.ts` | Typed selector hook |
 | `useCurrentUser.ts` | Current user hook |
 | `useEmailCode.ts` | Email code request hook |
+| `useReviewerSession.ts` | Whether the session is a reviewer's and its readable subjects (exports `useReviewerSession`) |
 | `useSetupStatus.ts` | Setup status query |
 
 <!-- prettier-ignore-end -->

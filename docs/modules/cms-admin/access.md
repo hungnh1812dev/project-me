@@ -30,6 +30,8 @@ React 19, TanStack Query, axios (through the shared API client).
 
 ## Where to change what
 
+`useCallerAccess` answers a reviewer session (`useReviewerSession`) from its `readableSubjects`: `can(subject, 'read')` only, `isReadOnly: true`, and no `GET /roles` (`useRolesQuery({ enabled: false })`). The permission matrix of the reviewer role (`roleSlug` prop, `actionsFor(subject, roleSlug)`) offers `read` cells only; `backups` is a system subject with `read`.
+
 A new caller check goes on `CallerAccess` in `useCallerAccess.ts` (additive). Keep `Access.constants.ts` in sync with cms-api's access constants.
 
 ## Files
@@ -56,7 +58,7 @@ Tests: 3 files (not listed).
 | `PermissionMatrix.rules.ts` | Pure matrix state and edit rules (exports `MatrixCell`, `MatrixState`, `FieldListKind`, `CellRef` +17) |
 | `PermissionMatrix.tsx` | Permission matrix editor (exports `PermissionMatrixProps`, `subjectLabel`, `PermissionMatrix`) |
 | `index.ts` | Public exports (exports `isForbidden`, `toAccessError`, `useCallerAccess`, `CONTENT_WILDCARD_SUBJECT` +1) |
-| `useCallerAccess.ts` | Caller's own access hints: can, canWriteEveryField (exports `CallerAccess`, `callerAccessOf`, `useCallerAccess`) |
+| `useCallerAccess.ts` | Caller's own access hints: can, canWriteEveryField, isReadOnly; reviewer sessions read `readableSubjects` (exports `CallerAccess`, `callerAccessOf`, `useCallerAccess`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
