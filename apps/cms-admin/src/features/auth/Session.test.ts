@@ -289,6 +289,44 @@ describe('reviewer session', () => {
     expect([state.status, state.endNotice]).toEqual(['anonymous', 'reviewer-session-ended']);
   });
 
+  it('makes no further pass request after a refused renewal and leaves no retry timer', async () => {
+    vi.useFakeTimers();
+    try {
+      const { api, client, services } = createTestServices({
+        [`POST ${PASS_TOKEN}`]: () => ({ status: 401 }),
+        'GET /documents': () => ({ status: 401 }),
+      });
+      services.session.startReviewerSession(grant);
+      await expect(client.get('/documents')).rejects.toBeDefined();
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shares one pass request between two simultaneous refused calls', async () => {
+    const { api, client, services } = createTestServices({
+      [`POST ${PASS_TOKEN}`]: () => ({ status: 401 }),
+      'GET /documents': () => ({ status: 401 }),
+    });
+    services.session.startReviewerSession(grant);
+    await Promise.allSettled([client.get('/documents'), client.get('/documents')]);
+    expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+  });
+
+  it('keeps a still-valid pass signed in when the renewal has no answer, without retrying', async () => {
+    const { api, client, services } = createTestServices({
+      [`POST ${PASS_TOKEN}`]: () => 'network-error',
+      'GET /documents': () => ({ status: 401 }),
+    });
+    services.session.startReviewerSession(grant);
+    await expect(client.get('/documents')).rejects.toBeDefined();
+    expect(services.store.getState().auth.status).toBe('authenticated');
+    expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+  });
+
   it('leaves through the pass only on sign-out, never through /auth/logout', async () => {
     const { api, services } = createTestServices({
       [`DELETE ${PASS}`]: () => ({ status: 204 }),

@@ -42,6 +42,11 @@ function isExpiringSoon(token: string): boolean {
   return expiryMs === null || expiryMs - Date.now() < ACCESS_TOKEN_REFRESH_MARGIN_MS;
 }
 
+/** No answer at all (offline, timeout): the pass or cookie may still be valid, so the session stays and the call fails. */
+function isNetworkFailure(error: unknown): boolean {
+  return isAxiosError(error) && error.response === undefined;
+}
+
 interface AuthRequestConfig extends InternalAxiosRequestConfig {
   /** Access token this attempt was sent with. */
   authToken?: string | null;
@@ -81,7 +86,7 @@ export function installAuthInterceptor(
       try {
         token = await options.refreshAccessToken();
       } catch (error) {
-        options.onSessionExpired();
+        if (!isNetworkFailure(error)) options.onSessionExpired();
         throw error;
       }
     }
@@ -107,8 +112,8 @@ export function installAuthInterceptor(
     if (current === null || current === config.authToken) {
       try {
         await options.refreshAccessToken();
-      } catch {
-        options.onSessionExpired();
+      } catch (refreshError) {
+        if (!isNetworkFailure(refreshError)) options.onSessionExpired();
         throw error;
       }
     }
