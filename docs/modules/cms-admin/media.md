@@ -55,7 +55,7 @@ Tests: 9 files (not listed).
 | `MediaField.tsx` | `MediaField`: form field for a media reference (pick, upload, replace, clear; read-only with a note for a reviewer); `allowedKinds` limits the picker and the upload |
 | `MediaFieldValue.rules.ts` | `mediaToForm`, `mediaToApi`, `libraryFileToInput`: value conversions |
 | `MediaFilters.tsx` | `MediaFilters`: debounced search and MIME filter (`values` limits the options; one option per file format: the families, PDF, then each type an extension names, so one "M4A" option) |
-| `MediaGrid.tsx` | `MediaGrid`: card grid with per-file actions |
+| `MediaGrid.tsx` | `MediaGrid`: card grid with per-file actions (`isPreviewHidden` drops the original link for a reviewer) |
 | `MediaPickerDialog.tsx` | `MediaPickerDialog`: choose a file from the library, with paging; `allowedKinds` limits the listing and the type filter |
 | `UploadDialog.tsx` | `UploadDialog`: select files, confirm, upload with a determinate or indeterminate per-file bar, retry and errors; row names through `FileName` (local name, then the stored name once done) |
 | `UploadQueue.rules.ts` | Upload queue state: `MAX_PARALLEL_UPLOADS`, `MAX_FILES_PER_BATCH`, `allowedTypeOf`, `mediaKindOf`, `checkFile` (`kind-not-allowed` for a field's kind limit), `addFiles`, `nextToStart`, `markProgress`/`markDone`/`markFailed`, `batchPercentOf`, `UPLOAD_SENT_SHARE`, `hasDeterminateProgress` |

@@ -45,7 +45,7 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `BackupsPage.tsx` | The page: list, stale warning, not-configured state (exports `BackupsPage`) |
+| `BackupsPage.tsx` | The page: list, stale warning, not-configured state; a non-owner reader with `backups: read` (a reviewer) gets kind, date, size and a count, no download (exports `BackupsPage`) |
 | `DownloadBackupDialog.tsx` | Password and code prompt, then the one-time download (exports `DownloadBackupDialog`) |
 
 <!-- prettier-ignore-end -->

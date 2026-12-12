@@ -5,7 +5,13 @@ import type { Role } from '@features/access/Access.api';
 import type { CurrentUser } from '@features/auth/Auth.slice';
 import type { ReviewerSession } from '@features/reviewer/Reviewer.api';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  TEST_USER,
+} from '@test/RenderApp.fixture';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -208,17 +214,10 @@ describe('ReviewerSessionsPage', () => {
 });
 
 describe('reviewer mode in the shell', () => {
-  const reviewer: CurrentUser = {
-    ...TEST_USER,
-    id: 'acc_rev',
-    displayName: 'Reviewer',
-    role: 'reviewer',
-  };
-
   it('shows the read-only banner and no security link or reviewer nav', async () => {
-    await open(reviewer, {
-      [`GET ${ROLES.LIST}`]: () => ({ status: 403, data: {} }),
-    });
+    const { services } = createTestServices(reviewerPassHandlers(['media']));
+    startReviewerSession(services, ['media']);
+    renderApp(services, APP_ROUTES.ROLES);
     expect(await screen.findByText(copy.banner.message)).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: EN_TEXT.access.nav.reviewer }),

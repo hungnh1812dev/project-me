@@ -51,7 +51,7 @@ Tests: 4 files (not listed).
 | `Reviewer.feature.ts` | Feature entry: registers the API service (exports `reviewerFeature`) |
 | `Reviewer.queries.ts` | Query keys, the switch, entry-status and log hooks, the feature-off check (exports `REVIEWER_QUERY_KEYS`, `isReviewerFeatureOff`, `useReviewerEnabledQuery`, `useReviewerAccessQuery`, `useReviewerSessionsQuery`) |
 | `ReviewerApi.context.tsx` | React context that provides the Reviewer API |
-| `ReviewerBanner.tsx` | Informational banner for a reviewer session; loads the `reviewer` text in its own `ScreenTextBoundary` with no fallback (exports `ReviewerBanner`) |
+| `ReviewerBanner.tsx` | Informational banner for a reviewer session with an "End review" button (`session.signOut()`, which sends `leave`); loads the `reviewer` text in its own `ScreenTextBoundary` with no fallback (exports `ReviewerBanner`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

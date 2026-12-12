@@ -45,7 +45,7 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `Backups.api.ts` | Backup list and download-link calls, with their types (exports `BackupFile`, `BackupsList`, `DownloadLinkInput`, `DownloadLink` +2) |
+| `Backups.api.ts` | Backup list and download-link calls, with their types (exports `BackupFile`, `BackupsList`, `ReviewerBackupsList`, `isOwnerBackupsList`, `DownloadLinkInput`, `DownloadLink` +2) |
 | `Backups.feature.ts` | Feature entry: registers the API service (exports `backupsFeature`) |
 | `Backups.queries.ts` | Query keys, the list hook, error checks and the owner-only nav item (exports `BACKUPS_QUERY_KEYS`, `isBackupsNotConfigured`, `isBackupsRateLimited`, `useBackupsQuery` +1) |
 | `BackupsApi.context.tsx` | React context that provides the Backups API |
