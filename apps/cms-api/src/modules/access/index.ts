@@ -39,7 +39,12 @@ export { PermissionGuard, RequirePermission } from './http/Permission.guard';
 export { ReviewerReadable } from './http/ReviewerRoute.guard';
 export { FieldSelection, type RowCondition } from './domain/PolicyEvaluator.rules';
 export { QueryGuard } from './domain/QueryFieldAccess.rules';
-export { requireAccountActor, requireOwnerActor, type AccountActor } from './domain/Rank.rules';
+export {
+  isOwnerActor,
+  requireAccountActor,
+  requireOwnerActor,
+  type AccountActor,
+} from './domain/Rank.rules';
 export { recordReadAccess } from './domain/RecordReadAccess.rules';
 export {
   RecordSerializer,

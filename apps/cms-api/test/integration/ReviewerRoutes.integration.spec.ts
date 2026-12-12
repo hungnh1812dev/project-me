@@ -49,7 +49,7 @@ const SLUG_VALUE = 'article';
 const OTHER_PARAM_VALUE = '00000000-0000-4000-8000-000000000000';
 const METHOD_NAMES = ['get', 'post', 'put', 'delete', 'patch', 'all', 'options', 'head'] as const;
 
-/** Routes a reviewer may use today (RVC-7, RVC-9); the others open with their reviewer view (RVC-10, RVC-11). */
+/** Routes a reviewer may use today (RVC-7, RVC-9, RVC-10); the others open with their reviewer view (RVC-11). */
 const OPENED_ROUTES = [
   'GET /documents/:slug',
   'GET /documents/:slug/:documentId',
@@ -60,6 +60,7 @@ const OPENED_ROUTES = [
   'GET /auth/me',
   'GET /roles',
   'GET /accounts',
+  'GET /backups',
 ];
 
 const verifier = {
