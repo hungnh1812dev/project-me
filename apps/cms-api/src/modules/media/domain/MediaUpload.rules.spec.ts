@@ -8,6 +8,7 @@ import {
   mimeTypesOfFilter,
   mimeTypesOfKinds,
   normalizeAlt,
+  originalFileNameOf,
   sanitizeFileName,
   sha256Hex,
   storedFileNameOf,
@@ -165,5 +166,13 @@ describe('mimeTypesOfKinds', () => {
     expect(mimeTypesOfKinds(['image', 'pdf'])).toContain('image/avif');
     expect(mimeTypesOfKinds(['image', 'pdf'])).toContain('application/pdf');
     expect(mimeTypesOfKinds([])).toEqual([]);
+  });
+});
+
+describe('originalFileNameOf', () => {
+  it('strips the stored hash suffix and nothing else', () => {
+    expect(originalFileNameOf('photo_0123abcd.png')).toBe('photo.png');
+    expect(originalFileNameOf('photo.png')).toBe('photo.png');
+    expect(originalFileNameOf('a_b.tar_0123abcd.gz')).toBe('a_b.tar.gz');
   });
 });

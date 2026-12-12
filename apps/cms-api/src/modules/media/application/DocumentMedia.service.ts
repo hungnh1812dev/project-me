@@ -16,13 +16,14 @@ import {
 } from '../../content-engine';
 import { CLOUDINARY_DELIVERY_ORIGIN } from '../domain/Media.constants';
 import { mediaKindNotAllowed, mediaRefInvalid, type EmbeddedMedia } from '../domain/Media.entity';
+import { withPlaceholderImages, withPlaceholderUrls } from '../domain/MediaPlaceholders.rules';
 import {
   cloneTree,
   mediaSlots,
   type MediaSlot,
   type TreeNodeLike,
 } from '../domain/MediaSlots.rules';
-import { allowedMediaTypeOf } from '../domain/MediaUpload.rules';
+import { allowedMediaTypeOf, originalFileNameOf } from '../domain/MediaUpload.rules';
 import { mediaIdsInRichtext, rewriteRichtextImages } from '../domain/RichtextImages.rules';
 import {
   MEDIA_REPOSITORY,
@@ -31,6 +32,13 @@ import {
   type MediaStorage,
   type ReadableFile,
 } from './Media.port';
+
+type ReviewerEmbeddedMedia = Omit<EmbeddedMedia, 'provider' | 'sha256'>;
+
+function reviewerEmbeddedMediaOf(file: EmbeddedMedia): ReviewerEmbeddedMedia {
+  const { provider: _provider, sha256: _sha256, ...view } = withPlaceholderUrls(file);
+  return { ...view, fileName: originalFileNameOf(file.fileName) };
+}
 
 /**
  * Document <-> media file mapping. Documents speak the file's public
@@ -114,9 +122,15 @@ export class DocumentMediaService {
    * (null when the file is gone), and points every richtext image at its
    * file's current url (removed when the file is gone or not an image).
    * Accepts a stored id or an uuid (the submitted side of a 409). Masked
-   * values stay as they are. One batched lookup per call.
+   * values stay as they are. One batched lookup per call. For a reviewer
+   * `actor` every URL is a placeholder and the provider is left out (RV-12).
    */
-  async embed<T extends TreeNodeLike>(root: TableNode, records: readonly T[]): Promise<void> {
+  async embed<T extends TreeNodeLike>(
+    root: TableNode,
+    records: readonly T[],
+    actor?: ActorContext,
+  ): Promise<void> {
+    const isReviewer = actor?.kind === 'reviewer';
     const registry = await this.registry.registry();
     const mediaValueSlots = this.presentSlots(mediaFieldNamesByTable(registry), root, records);
     const richtextSlots = this.presentSlots(richtextFieldNamesByTable(registry), root, records);
@@ -138,8 +152,9 @@ export class DocumentMediaService {
             internalIds: [...internalIds],
             documentIds: [...documentIds],
           });
-    const byKey = new Map<number | string, EmbeddedMedia>();
-    for (const { internalId, file } of found) {
+    const byKey = new Map<number | string, EmbeddedMedia | ReviewerEmbeddedMedia>();
+    for (const { internalId, file: stored } of found) {
+      const file = isReviewer ? reviewerEmbeddedMediaOf(stored) : stored;
       byKey.set(internalId, file);
       byKey.set(file.id, file);
     }
@@ -149,7 +164,8 @@ export class DocumentMediaService {
     const filesById = new Map(found.map(({ file }) => [file.id.toLowerCase(), file]));
     for (const { values, name } of richtextSlots) {
       if (typeof values[name] === 'string') {
-        values[name] = rewriteRichtextImages(values[name], filesById);
+        const rewritten = rewriteRichtextImages(values[name], filesById);
+        values[name] = isReviewer ? withPlaceholderImages(rewritten) : rewritten;
       }
     }
   }

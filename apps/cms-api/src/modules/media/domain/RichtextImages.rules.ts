@@ -10,7 +10,7 @@ const IMAGE_MIME_PREFIX = 'image/';
  * double-quoted and `<`, `>` and `"` inside a value are entity-escaped, so a
  * tag ends at the first `>` and a quoted value holds none of them.
  */
-const IMG_TAG = /<img\b[^>]*>/gi;
+export const IMG_TAG = /<img\b[^>]*>/gi;
 const MEDIA_ID_ATTRIBUTE = /\sdata-media-id="([^"]*)"/i;
 /** Same shape the sanitizer accepts on write; anything else must never reach a `::uuid` cast. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -28,7 +28,8 @@ function mediaIdOf(imgTag: string): string | undefined {
   return MEDIA_ID_ATTRIBUTE.exec(imgTag)?.[1]?.toLowerCase();
 }
 
-function withSrc(imgTag: string, url: string): string {
+/** The `<img>` tag with its `src` set to `url` (added when missing). */
+export function withSrc(imgTag: string, url: string): string {
   const src = escapeAttributeValue(url);
   return SRC_ATTRIBUTE.test(imgTag)
     ? imgTag.replace(SRC_ATTRIBUTE, (_match, prefix: string) => `${prefix}"${src}"`)

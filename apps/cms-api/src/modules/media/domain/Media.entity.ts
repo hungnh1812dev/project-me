@@ -59,6 +59,9 @@ export interface MediaPage<T = MediaRecord> {
 }
 
 /** A file as a document read embeds it. The internal integer id is never part of it. */
+/** What a reviewer gets of a library file (RV-12): no provider, hash, stored name or preset flag. */
+export type ReviewerMediaView = Omit<MediaView, 'provider' | 'sha256' | 'isReviewerPreset'>;
+
 export interface EmbeddedMedia {
   readonly id: string;
   readonly fileName: string;

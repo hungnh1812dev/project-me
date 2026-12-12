@@ -150,3 +150,10 @@ export function normalizeAlt(text: string): string | null {
 export function sha256Hex(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
+
+const STORED_NAME_HASH_SUFFIX = new RegExp(`_[0-9a-f]{${STORED_NAME_HASH_LENGTH}}(?=\\.[^.]+$)`);
+
+/** The name the uploader gave, as far as the stored name keeps it: `storedFileNameOf` without its `_<hash8>` suffix. */
+export function originalFileNameOf(storedName: string): string {
+  return storedName.replace(STORED_NAME_HASH_SUFFIX, '');
+}

@@ -6,14 +6,21 @@ import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
+import { reviewerActor } from '../../src/modules/access/domain/ActorContext.entity';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import {
   emptySnapshot,
   planMigration,
 } from '../../src/modules/content-engine/domain/SqlGenerator.rules';
+import { DocumentsQueryService } from '../../src/modules/documents';
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
-import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
+import {
+  grant,
+  seedRolePermissions,
+  seedSystemRoles,
+  systemRole,
+} from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
 import {
   dbEnvOf,
@@ -680,5 +687,44 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
       const res = await http().get(`${DOCS}${query}&status=draft`).set(bearer(editor));
       expect(res.status).toBe(400);
     }
+  });
+
+  describe('a reviewer reads placeholders only (RV-12)', () => {
+    const PLACEHOLDER = '/api/v1/media-placeholders/image.svg';
+
+    it('embeds a placeholder without provider and rewrites every richtext image', async () => {
+      const { id, url } = await uploaded();
+      const body = `<p>a</p>${imgOf({ id, url }, ' srcset="https://cdn.example/x.jpg 2x"')}<img src="https://evil.example/y.png" />`;
+      const created = await http()
+        .post(DOCS)
+        .set(bearer(editor))
+        .send({ values: { cover: id, body }, components: { block: [{ values: { image: id } }] } });
+      expect(created.status).toBe(201);
+      const { documentId } = created.body as Doc;
+      await http()
+        .post(`${DOCS}/${documentId}/publish`)
+        .set(bearer(editor))
+        .send({ expectedVersion: 1 })
+        .expect(200);
+
+      const reviewer = reviewerActor(1, 1, systemRole('reviewer', [grant('*', 'read')]));
+      const record = await app
+        .get(DocumentsQueryService)
+        .get(reviewer, 'gallery', documentId, 'published');
+      const json = JSON.stringify(record);
+      expect(record.values['cover']).toMatchObject({ id, url: PLACEHOLDER });
+      expect(record.values['cover']).not.toHaveProperty('provider');
+      expect(record.values['cover']).not.toHaveProperty('sha256');
+      expect(record.values['cover']).toMatchObject({ fileName: 'a.jpg' });
+      expect(json).not.toContain(url);
+      expect(json).not.toContain('evil.example');
+      expect(json).not.toContain('cdn.example');
+      expect(json).not.toContain('srcset');
+      expect(json).not.toContain('cloudinary');
+      expect(String(record.values['body'])).toContain(`src="${PLACEHOLDER}"`);
+
+      const asEditor = await http().get(`${DOCS}/${documentId}`).set(bearer(editor));
+      expect(JSON.stringify(asEditor.body)).toContain(url);
+    });
   });
 });

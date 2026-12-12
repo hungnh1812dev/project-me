@@ -7,6 +7,7 @@ import {
   PermissionAction,
   type ActorContext,
 } from '../../access';
+import { mediaPlaceholderUrlOf } from '../domain/MediaPlaceholders.rules';
 import { mimeTypesOfKinds } from '../domain/MediaUpload.rules';
 import { MEDIA_REPOSITORY, type LiveMediaFile, type MediaRepository } from './Media.port';
 
@@ -29,7 +30,8 @@ export class MediaImagesService {
   /**
    * The live image with that public id when the actor may read it (the
    * `media` read row filter); `null` for an unknown, deleted, out-of-scope or
-   * non-image file. Its `id` is the internal `file_library.id`.
+   * non-image file. Its `id` is the internal `file_library.id`. A reviewer
+   * gets the placeholder URLs, never the stored ones (RV-12).
    */
   async findReadableLiveImage(
     actor: ActorContext,
@@ -41,6 +43,10 @@ export class MediaImagesService {
     if (!filter.allowed) return null;
     const files = await this.repository.findReadableFiles([documentId], filter.where);
     const file = files.get(documentId);
-    return file === undefined ? null : this.findLiveImage(file.id, unit);
+    if (file === undefined) return null;
+    const image = await this.findLiveImage(file.id, unit);
+    if (image === null || actor.kind !== 'reviewer') return image;
+    const url = mediaPlaceholderUrlOf('image');
+    return { id: image.id, url, thumbnailUrl: image.thumbnailUrl === null ? null : url };
   }
 }

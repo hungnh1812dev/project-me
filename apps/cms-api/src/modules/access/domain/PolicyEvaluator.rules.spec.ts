@@ -454,11 +454,11 @@ describe('rowFilter', () => {
       return db.selectFrom('file_library').selectAll().where(filter.where).compile();
     };
 
-    it('restricts the reviewer to preset rows through the policy, not the role name', () => {
+    it('does not restrict the reviewer to preset rows (RV-12): its grant alone decides', () => {
       const renamed = { ...systemRole('reviewer', [grant(MEDIA, read)]), slug: 'renamed-reviewer' };
-      const compiled = presetSql(evaluator.rowFilter(reviewerActor(7, 3, renamed), read, MEDIA));
-      expect(compiled).toMatchObject({
-        sql: 'select * from "file_library" where "is_reviewer_preset" = true',
+      expect(evaluator.rowFilter(reviewerActor(7, 3, renamed), read, MEDIA)).toEqual({
+        allowed: true,
+        where: null,
       });
     });
 

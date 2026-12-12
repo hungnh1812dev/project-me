@@ -144,7 +144,7 @@ type Media {
 ```
 
 `Media` mirrors the REST media embed (`id` is the media uuid; the internal integer id
-never appears).
+never appears). For a reviewer actor every `url` / `thumbnailUrl` is a placeholder and `provider` is `null` (RV-12; the media embed of `DocumentsQueryService`).
 
 ### Per content type (example: `cv-page`, collection)
 

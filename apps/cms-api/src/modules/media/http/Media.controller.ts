@@ -46,7 +46,8 @@ import { MediaLibraryService } from '../application/MediaLibrary.service';
 import { ReplaceMediaFileService } from '../application/ReplaceMediaFile.service';
 import { UploadMediaService } from '../application/UploadMedia.service';
 import { MEDIA_KINDS } from '../domain/Media.constants';
-import type { MediaRecord, MediaView } from '../domain/Media.entity';
+import type { MediaRecord, MediaView, ReviewerMediaView } from '../domain/Media.entity';
+import { reviewerMediaViewOf } from '../domain/MediaPlaceholders.rules';
 import { isAltWithinLimit, MEDIA_MIME_FILTERS, normalizeAlt } from '../domain/MediaUpload.rules';
 
 /** SPEC §9 media (upload, list, delete). */
@@ -119,6 +120,10 @@ function mediaViewOf(record: MediaRecord): MediaView {
   };
 }
 
+/** RV-12: the reviewer view of a library file. */
+const reviewerViewOf = (record: MediaRecord): ReviewerMediaView =>
+  reviewerMediaViewOf(mediaViewOf(record));
+
 function uploadStreamOf(req: AuthenticatedRequest): UploadStream {
   const declaredLength = Number(req.headers['content-length']);
   return {
@@ -190,9 +195,10 @@ export class MediaController {
   async list(
     @Req() req: AuthenticatedRequest,
     @Query() query: unknown,
-  ): Promise<{ data: MediaView[]; meta: PageMeta }> {
+  ): Promise<{ data: Array<MediaView | ReviewerMediaView>; meta: PageMeta }> {
     const page = await this.library.list(req.user.actor, parseRequest(mediaListQuerySchema, query));
-    return { data: page.data.map(mediaViewOf), meta: page.meta };
+    const toView = req.user.actor.kind === 'reviewer' ? reviewerViewOf : mediaViewOf;
+    return { data: page.data.map(toView), meta: page.meta };
   }
 
   /** Alt text only (strict body); 404 for an unknown, deleted or out-of-scope file. */
