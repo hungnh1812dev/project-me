@@ -62,7 +62,7 @@ Tests: 26 files (not listed).
 | `adapters/PrismaRefreshToken.repository.ts` | `PrismaRefreshTokenRepository`: refresh token rows, rotation under a row lock |
 | `adapters/PrismaSessionRevocation.repository.ts` | `PrismaSessionRevocationRepository`: ends every session of an account |
 | `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only) |
-| `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`) |
+| `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`) |
 | `application/AccountAvatar.service.ts` | `AccountAvatarService`: `setAvatar` for `PATCH /auth/me`; own account only, reviewer refused, image checked through media |
 | `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
 | `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases |

@@ -1,5 +1,5 @@
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
-import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
+import type { ReviewerPassSession, ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 
 /** DI token of the settings and session store. */
 export const REVIEWER_REPOSITORY = Symbol('REVIEWER_REPOSITORY');
@@ -16,6 +16,8 @@ export interface NewReviewerSession {
   readonly ipHmac: string;
   readonly uaHmac: string;
   readonly reviewerKey: string;
+  /** SHA-256 hex of the pass cookie value. */
+  readonly passHash: string;
   readonly userAgent: string | null;
   readonly createdAt: Date;
   readonly expiresAt: Date;
@@ -32,6 +34,15 @@ export interface ReviewerSessionRecord {
   readonly expiresAt: Date;
   readonly accountDocumentId: string;
   readonly accountTokenVersion: number;
+}
+
+/** The session a pass hash belongs to, with what the renewal needs of its account. */
+export interface ReviewerPassRecord extends ReviewerPassSession {
+  readonly id: number;
+  readonly reviewerKey: string | null;
+  readonly accountId: number;
+  readonly accountDocumentId: string;
+  readonly policyVersion: number;
 }
 
 export interface ReviewerSessionRecordPage {
@@ -62,6 +73,9 @@ export interface ReviewerRepository {
   /** Owner switch-off: ends every session whose seat is not yet released, `endedAt` already past the release. */
   endAllSessions(unit: UnitOfWork, endedAt: Date): Promise<void>;
   addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void>;
+  findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null>;
+  /** Moves `last_active_at`: the seat of an open tab stays held. */
+  markSessionActive(sessionId: number, at: Date): Promise<void>;
   /** Newest first. */
   listSessions(page: number, pageSize: number): Promise<ReviewerSessionRecordPage>;
 }
@@ -70,10 +84,12 @@ export interface ReviewerRepository {
 export interface ReviewerAccountGateway {
   /** Returns the role id. */
   bumpRolePolicyVersion(unit: UnitOfWork): Promise<number>;
+  /** Bumps `token_version` of one account: its access token dies on the next request. */
+  revokeAccountSessions(unit: UnitOfWork, accountId: number): Promise<void>;
   /** Bumps `token_version` of every reviewer account; returns their ids. */
   revokeAllSessions(unit: UnitOfWork): Promise<number[]>;
   createAccount(unit: UnitOfWork, email: string): Promise<CreatedReviewerAccount>;
-  /** Reviewer accounts whose every session has expired, by id. */
+  /** Reviewer accounts whose every pass has ended or passed 48 h and whose seats are released, by id. */
   findExpiredAccountIds(nowMs: number, limit: number): Promise<number[]>;
   deleteAccounts(ids: readonly number[]): Promise<void>;
 }

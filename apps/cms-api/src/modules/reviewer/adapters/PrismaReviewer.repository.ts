@@ -5,12 +5,13 @@ import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRu
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import type {
   NewReviewerSession,
+  ReviewerPassRecord,
   ReviewerRepository,
   ReviewerSessionRecordPage,
 } from '../application/Reviewer.port';
 import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
-  REVIEWER_SESSION_TTL_MS,
 } from '../domain/Reviewer.constants';
 import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 
@@ -66,7 +67,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
           {
             endedAt: null,
             lastActiveAt: {
-              gt: new Date(nowMs - REVIEWER_SESSION_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
+              gt: new Date(nowMs - REVIEWER_ACCESS_TOKEN_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
             },
           },
         ],
@@ -97,11 +98,54 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         ipHmac: session.ipHmac,
         uaHmac: session.uaHmac,
         reviewerKey: session.reviewerKey,
+        passHash: session.passHash,
         userAgent: session.userAgent,
         expiresAt: session.expiresAt,
         createdAt: session.createdAt,
         lastActiveAt: session.createdAt,
       },
+    });
+  }
+
+  async findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null> {
+    const row = await this.prisma.reviewerSession.findUnique({
+      where: { passHash },
+      select: {
+        id: true,
+        reviewerKey: true,
+        ipHmac: true,
+        uaHmac: true,
+        endedAt: true,
+        expiresAt: true,
+        account: {
+          select: {
+            id: true,
+            documentId: true,
+            tokenVersion: true,
+            role: { select: { policyVersion: true } },
+          },
+        },
+      },
+    });
+    if (row === null) return null;
+    return {
+      id: row.id,
+      reviewerKey: row.reviewerKey,
+      ipHmac: row.ipHmac,
+      uaHmac: row.uaHmac,
+      endedAt: row.endedAt,
+      expiresAt: row.expiresAt,
+      accountId: row.account.id,
+      accountDocumentId: row.account.documentId,
+      accountTokenVersion: row.account.tokenVersion,
+      policyVersion: row.account.role.policyVersion,
+    };
+  }
+
+  async markSessionActive(sessionId: number, at: Date): Promise<void> {
+    await this.prisma.reviewerSession.update({
+      where: { id: sessionId },
+      data: { lastActiveAt: at },
     });
   }
 

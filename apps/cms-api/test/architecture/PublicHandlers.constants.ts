@@ -34,6 +34,7 @@ export const PUBLIC_HANDLERS: readonly PublicHandler[] = [
     'sendEmailCode',
   ]),
   ...publicHandlers('ReviewerController', 'public', ['status', 'createSession']),
+  ...publicHandlers('ReviewerPassController', 'public', ['renewToken', 'leave']),
   ...publicHandlers('BackupsController', 'authenticated-only', ['list', 'createDownloadLink']),
   ...publicHandlers('ContentTypesController', 'authenticated-only', [
     'list',

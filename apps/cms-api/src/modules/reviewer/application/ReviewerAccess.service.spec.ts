@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import type {
@@ -9,9 +9,17 @@ import type { AccountActor, VersionCache } from '../../access';
 import type { TurnstileVerifier } from '../../human-check';
 import type { AccessTokenService } from '../../identity';
 import type { SecurityAuditService } from '../../security-audit';
-import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../domain/Reviewer.constants';
-import { reviewerKeyOf, type ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
-import type { ReviewerAccountGateway, ReviewerRepository } from './Reviewer.port';
+import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_PASS_TTL_MS,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+} from '../domain/Reviewer.constants';
+import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
+import type {
+  ReviewerAccountGateway,
+  ReviewerPassRecord,
+  ReviewerRepository,
+} from './Reviewer.port';
 import { deriveReviewerIpKey, ReviewerAccessService } from './ReviewerAccess.service';
 
 const SESSION_REQUEST = { note: '<p>hello</p>' };
@@ -134,6 +142,8 @@ describe('ReviewerAccessService.createSession', () => {
     const view = await service.createSession(SESSION_REQUEST, '203.0.113.9', 'agent');
 
     expect(view.accessToken).toBe('jwt');
+    expect(view.expiresAt).toBe(new Date(NOW_MS + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString());
+    expect(view.passValue).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(addSession).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ accountId: 5, noteHtml: '<p>hello</p>' }),
@@ -142,6 +152,9 @@ describe('ReviewerAccessService.createSession', () => {
     expect(stored[1].ipHmac).toMatch(/^[0-9a-f]{64}$/);
     expect(stored[1].uaHmac).toMatch(/^[0-9a-f]{64}$/);
     expect(stored[1].reviewerKey).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored[1].passHash).toBe(createHash('sha256').update(view.passValue).digest('hex'));
+    expect(stored[1].passHash).not.toBe(view.passValue);
+    expect(stored[1]).toMatchObject({ expiresAt: new Date(NOW_MS + REVIEWER_PASS_TTL_MS) });
   });
 
   function seatedService(sessions: ReviewerSeatSession[], endSessions = jest.fn()) {
@@ -183,24 +196,185 @@ describe('ReviewerAccessService.createSession', () => {
     expect((error as DomainError).retryAfterSeconds).toBeGreaterThan(0);
   });
 
-  it('ends the session of the same reviewer key and keeps its seat when the house is full', async () => {
-    const endSessions = jest.fn(() => Promise.resolve());
-    const deviceId = 'device';
-    const ipKey = IP_KEY as Buffer;
-    const hmac = (value: string) => createHmac('sha256', ipKey).update(value).digest('hex');
-    const key = reviewerKeyOf({
-      ipHmac: hmac('203.0.113.9'),
-      uaHmac: hmac('agent'),
-      deviceId,
+  const IP = '203.0.113.9';
+  const AGENT = 'agent';
+  const hmacOf = (value: string) =>
+    createHmac('sha256', IP_KEY as Buffer)
+      .update(value)
+      .digest('hex');
+
+  /** The session a pass belongs to, entered from `IP` with `AGENT`. */
+  const passRecord = (patch: Partial<ReviewerPassRecord> = {}): ReviewerPassRecord => ({
+    id: 5,
+    reviewerKey: 'stored-key',
+    ipHmac: hmacOf(IP),
+    uaHmac: hmacOf(AGENT),
+    endedAt: null,
+    expiresAt: new Date(NOW_MS + 1_000),
+    accountTokenVersion: 1,
+    accountId: 9,
+    accountDocumentId: 'doc-9',
+    policyVersion: 4,
+    ...patch,
+  });
+
+  function reentryWith(
+    sessions: ReviewerSeatSession[],
+    pass: ReviewerPassRecord | null,
+    endSessions = jest.fn(),
+  ) {
+    return serviceWith({
+      turnstile: CONFIGURED_TURNSTILE,
+      reviewers: {
+        findSessionByPassHash: () => Promise.resolve(pass),
+        isEnabledSharedLock: () => Promise.resolve(true),
+        lockSessionCreation: () => Promise.resolve(),
+        findSeatCandidates: () => Promise.resolve(sessions),
+        endSessions,
+        addSession: () => Promise.resolve(),
+      },
+      accounts: {
+        createAccount: () =>
+          Promise.resolve({ id: 5, documentId: 'doc', tokenVersion: 1, policyVersion: 2 }),
+      },
+      audit: { record: () => Promise.resolve() },
+      tokens: { signReviewerSessionToken: () => 'jwt' },
     });
+  }
+
+  it('ends the session of a usable pass and keeps its seat when the house is full', async () => {
+    const endSessions = jest.fn(() => Promise.resolve());
     const sessions = [1, 2, 3, 4].map((id) => heldSeat(id));
-    sessions.push({ ...heldSeat(5), reviewerKey: key });
-    const reentry = seatedService(sessions, endSessions);
+    sessions.push({ ...heldSeat(5), reviewerKey: 'stored-key' });
+    const reentry = reentryWith(sessions, passRecord(), endSessions);
 
     await expect(
-      reentry.createSession(SESSION_REQUEST, '203.0.113.9', 'agent', deviceId),
-    ).resolves.toMatchObject({ accessToken: 'jwt' });
+      reentry.createSession(SESSION_REQUEST, IP, AGENT, 'old-pass'),
+    ).resolves.toMatchObject({
+      accessToken: 'jwt',
+    });
     expect(endSessions).toHaveBeenCalledWith(expect.anything(), [5], new Date(NOW_MS));
+  });
+
+  it.each([
+    ['from another IP', { ipHmac: 'other' }],
+    ['from another browser', { uaHmac: 'other' }],
+    ['ended', { endedAt: new Date(NOW_MS - 1) }],
+    ['past 48 h', { expiresAt: new Date(NOW_MS) }],
+  ])('takes no seat over from a pass %s: 429 when the house is full', async (_name, patch) => {
+    const sessions = [1, 2, 3, 4].map((id) => heldSeat(id));
+    sessions.push({ ...heldSeat(5), reviewerKey: 'stored-key' });
+    const reentry = reentryWith(sessions, passRecord(patch));
+
+    await expect(
+      reentry.createSession(SESSION_REQUEST, IP, AGENT, 'old-pass'),
+    ).rejects.toMatchObject({
+      errorCode: 'REVIEWER_CAPACITY_REACHED',
+    });
+  });
+});
+
+describe('ReviewerAccessService pass routes', () => {
+  const IP = '203.0.113.9';
+  const AGENT = 'agent';
+  const hmacOf = (value: string) =>
+    createHmac('sha256', IP_KEY as Buffer)
+      .update(value)
+      .digest('hex');
+  const pass = (patch: Partial<ReviewerPassRecord> = {}): ReviewerPassRecord => ({
+    id: 5,
+    reviewerKey: 'k',
+    ipHmac: hmacOf(IP),
+    uaHmac: hmacOf(AGENT),
+    endedAt: null,
+    expiresAt: new Date(NOW_MS + 1_000),
+    accountTokenVersion: 1,
+    accountId: 9,
+    accountDocumentId: 'doc-9',
+    policyVersion: 4,
+    ...patch,
+  });
+  const refusal = { kind: DOMAIN_ERROR_KINDS.UNAUTHENTICATED, errorCode: 'REVIEWER_PASS_INVALID' };
+
+  function passService(record: ReviewerPassRecord | null, isEnabled = true) {
+    const markSessionActive = jest.fn(() => Promise.resolve());
+    const endSessions = jest.fn(() => Promise.resolve());
+    const revokeAccountSessions = jest.fn(() => Promise.resolve());
+    const invalidateAccount = jest.fn();
+    const signed = jest.fn(() => 'jwt');
+    const findSessionByPassHash = jest.fn(() => Promise.resolve(record));
+    const service = serviceWith({
+      reviewers: {
+        findSessionByPassHash,
+        isEnabled: () => Promise.resolve(isEnabled),
+        markSessionActive,
+        endSessions,
+      },
+      accounts: { revokeAccountSessions },
+      versions: { invalidateAccount },
+      tokens: { signReviewerSessionToken: signed },
+    });
+    return {
+      service,
+      markSessionActive,
+      endSessions,
+      revokeAccountSessions,
+      invalidateAccount,
+      signed,
+      findSessionByPassHash,
+    };
+  }
+
+  it('renews a 15-minute token for a usable pass and moves last_active_at', async () => {
+    const { service, markSessionActive, signed, findSessionByPassHash } = passService(pass());
+
+    await expect(service.renewToken('value', IP, AGENT)).resolves.toEqual({
+      accessToken: 'jwt',
+      expiresAt: new Date(NOW_MS + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
+    });
+    expect(markSessionActive).toHaveBeenCalledWith(5, new Date(NOW_MS));
+    expect(signed).toHaveBeenCalledWith({ sub: 'doc-9', tv: 1, pv: 4 });
+    expect(findSessionByPassHash).toHaveBeenCalledWith(
+      createHash('sha256').update('value').digest('hex'),
+    );
+  });
+
+  it.each([
+    ['no cookie', undefined, pass()],
+    ['an unknown pass', 'value', null],
+    ['an ended pass', 'value', pass({ endedAt: new Date(NOW_MS - 1) })],
+    ['a pass past 48 h', 'value', pass({ expiresAt: new Date(NOW_MS) })],
+    ['another IP', 'value', pass({ ipHmac: 'other' })],
+    ['another browser', 'value', pass({ uaHmac: 'other' })],
+    ['a revoked account', 'value', pass({ accountTokenVersion: 2 })],
+  ])('refuses %s with 401 REVIEWER_PASS_INVALID and renews nothing', async (_n, value, record) => {
+    const { service, markSessionActive } = passService(record);
+
+    await expect(service.renewToken(value, IP, AGENT)).rejects.toMatchObject(refusal);
+    expect(markSessionActive).not.toHaveBeenCalled();
+  });
+
+  it('refuses a renewal while the owner toggle is off', async () => {
+    const { service } = passService(pass(), false);
+
+    await expect(service.renewToken('value', IP, AGENT)).rejects.toMatchObject(refusal);
+  });
+
+  it('leaving ends the session, bumps the account token version and drops the cache after commit', async () => {
+    const { service, endSessions, revokeAccountSessions, invalidateAccount } = passService(pass());
+
+    await service.leave('value', IP, AGENT);
+
+    expect(endSessions).toHaveBeenCalledWith(expect.anything(), [5], new Date(NOW_MS));
+    expect(revokeAccountSessions).toHaveBeenCalledWith(expect.anything(), 9);
+    expect(invalidateAccount).toHaveBeenCalledWith(9);
+  });
+
+  it('leaving with a pass from another IP is refused and ends nothing', async () => {
+    const { service, endSessions } = passService(pass({ ipHmac: 'other' }));
+
+    await expect(service.leave('value', IP, AGENT)).rejects.toMatchObject(refusal);
+    expect(endSessions).not.toHaveBeenCalled();
   });
 });
 
@@ -306,6 +480,8 @@ describe('ReviewerAccessService with the deploy switch off (ADR 0014)', () => {
       'createSession',
       (s: ReviewerAccessService) => s.createSession(SESSION_REQUEST, '203.0.113.9', 'agent'),
     ],
+    ['renewToken', (s: ReviewerAccessService) => s.renewToken('value', '203.0.113.9', 'agent')],
+    ['leave', (s: ReviewerAccessService) => s.leave('value', '203.0.113.9', 'agent')],
     ['listSessions', (s: ReviewerAccessService) => s.listSessions({ page: 1, pageSize: 20 })],
     [
       'updateSettings',

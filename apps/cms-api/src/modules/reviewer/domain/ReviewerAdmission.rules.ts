@@ -8,13 +8,13 @@ import {
 } from '../../../common/errors/Domain.errors';
 import type { PageMeta } from '../../../common/validation/SharedSchemas.rules';
 import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
   REVIEWER_ERROR_CODES,
   REVIEWER_ERROR_MESSAGES,
   REVIEWER_MAX_SEATS,
   REVIEWER_MAX_SEATS_PER_IP,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
-  REVIEWER_SESSION_TTL_MS,
 } from './Reviewer.constants';
 
 /** What the seat rules read of a stored session. */
@@ -40,10 +40,24 @@ export interface ReviewerEntryStatusView extends ReviewerStatusView {
   readonly isOpen: boolean;
 }
 
-/** 201 body: the 24 h access token (no refresh token, no cookie). */
+/** Body of the entry and of a renewal: the 15-minute access token (no refresh token). */
 export interface CreatedReviewerSessionView {
   readonly accessToken: string;
   readonly expiresAt: string;
+}
+
+/** An entry's result: the body, and the pass value the controller puts in the cookie (never in the body). */
+export interface CreatedReviewerSession extends CreatedReviewerSessionView {
+  readonly passValue: string;
+}
+
+/** What the pass rules read of the session a pass belongs to. */
+export interface ReviewerPassSession {
+  readonly endedAt: Date | null;
+  readonly expiresAt: Date;
+  readonly ipHmac: string;
+  readonly uaHmac: string | null;
+  readonly accountTokenVersion: number;
 }
 
 /** `GET /reviewer/sessions` item. The IP (even hashed) is never returned. */
@@ -79,7 +93,9 @@ export function reviewerKeyOf(parts: { ipHmac: string; uaHmac: string; deviceId:
 export function seatReleaseAtOf(session: ReviewerSeatSession): number {
   return session.endedAt !== null
     ? session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS
-    : session.lastActiveAt.getTime() + REVIEWER_SESSION_TTL_MS + REVIEWER_SEAT_RELEASE_DELAY_MS;
+    : session.lastActiveAt.getTime() +
+        REVIEWER_ACCESS_TOKEN_TTL_MS +
+        REVIEWER_SEAT_RELEASE_DELAY_MS;
 }
 
 export function seatsHeldAt<T extends ReviewerSeatSession>(
@@ -127,6 +143,21 @@ export function admitReviewerEntry(input: {
   return { replacedSessionIds: [] };
 }
 
+/** A pass works while its session is not ended, not past 48 h, not revoked, and the IP and browser are the entry's. */
+export function isReviewerPassUsable(
+  session: ReviewerPassSession,
+  caller: { ipHmac: string; uaHmac: string },
+  nowMs: number,
+): boolean {
+  return (
+    session.endedAt === null &&
+    session.expiresAt.getTime() > nowMs &&
+    session.accountTokenVersion === REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION &&
+    session.ipHmac === caller.ipHmac &&
+    session.uaHmac === caller.uaHmac
+  );
+}
+
 /** Not expired, and not revoked by a switch-off (`token_version` bumped). */
 export function isReviewerSessionActive(
   session: { expiresAt: Date; accountTokenVersion: number },
@@ -167,6 +198,10 @@ export const reviewerFeatureOff = (): DomainError =>
 /** 503: Turnstile or the IP key is not configured. */
 export const reviewerUnavailable = (): DomainError =>
   refusal(DOMAIN_ERROR_KINDS.UNAVAILABLE, 'UNAVAILABLE');
+
+/** 401: every pass refusal looks the same, so a probe learns nothing; the caller clears the cookie. */
+export const reviewerPassInvalid = (): DomainError =>
+  refusal(DOMAIN_ERROR_KINDS.UNAUTHENTICATED, 'PASS_INVALID');
 
 /** 429 with the seconds until the first seat frees. */
 export function reviewerCapacityReached(retryAfterSeconds: number): DomainError {

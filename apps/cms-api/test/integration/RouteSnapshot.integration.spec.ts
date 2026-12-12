@@ -87,6 +87,8 @@ const EXPECTED_ROUTES: string[] = [
   'POST /api/v1/reviewer/sessions',
   'GET /api/v1/reviewer/sessions',
   'PUT /api/v1/reviewer/settings',
+  'POST /api/v1/reviewer/pass/token',
+  'DELETE /api/v1/reviewer/pass',
   'GET /api/v1/backups',
   'POST /api/v1/backups/download-links',
 ];

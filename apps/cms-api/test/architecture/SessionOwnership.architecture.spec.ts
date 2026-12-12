@@ -31,8 +31,9 @@ const TOKEN_VERSION_WRITE = new RegExp(
 /** Files outside identity that may write, with how many writes they hold. */
 const TOKEN_VERSION_WRITE_ALLOWLIST = new Map<string, number>([
   // Switching reviewer access off bumps every reviewer account (one raw
-  // UPDATE); reviewers hold no refresh token.
-  [REVIEWER_ACCOUNT_ADAPTER_FILE, 1],
+  // UPDATE), and leaving bumps the one account (one update); reviewers hold
+  // no refresh token.
+  [REVIEWER_ACCOUNT_ADAPTER_FILE, 2],
   // Copies the column into the in-memory cache entry; not a database write.
   [ACCOUNT_VERSION_REPOSITORY_FILE, 1],
 ]);

@@ -26,10 +26,11 @@ import {
 } from '../../src/modules/human-check';
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
 import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_MAX_SEATS,
   REVIEWER_MAX_SEATS_PER_IP,
+  REVIEWER_PASS_TTL_MS,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
-  REVIEWER_SESSION_TTL_MS,
 } from '../../src/modules/reviewer/domain/Reviewer.constants';
 import { ReviewerCleanupJob } from '../../src/modules/reviewer/jobs/ReviewerCleanup.job';
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
@@ -179,6 +180,42 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
   const startSession = (body: object = SESSION_BODY, ip = nextIp()) =>
     http().post(`${REVIEWER}/sessions`).set(from(ip)).send(body);
 
+  const AGENT = 'reviewer-test-agent';
+  const passRequests = {
+    renew: (cookie: string | undefined, ip: string, origin: string | null = TEST_ADMIN_ORIGIN) =>
+      passCall(http().post(`${REVIEWER}/pass/token`), cookie, ip, origin),
+    leave: (cookie: string | undefined, ip: string, origin: string | null = TEST_ADMIN_ORIGIN) =>
+      passCall(http().delete(`${REVIEWER}/pass`), cookie, ip, origin),
+  };
+  function passCall(
+    call: request.Test,
+    cookie: string | undefined,
+    ip: string,
+    origin: string | null,
+    agent = AGENT,
+  ): request.Test {
+    call.set(from(ip)).set('User-Agent', agent);
+    if (cookie !== undefined) call.set('Cookie', cookie);
+    if (origin !== null) call.set('Origin', origin);
+    return call;
+  }
+
+  /** Enters as one browser: the access token, and the `name=value` pass cookie to send back. */
+  async function enter(ip = nextIp(), cookie?: string) {
+    const call = http().post(`${REVIEWER}/sessions`).set(from(ip)).set('User-Agent', AGENT);
+    if (cookie !== undefined) call.set('Cookie', cookie);
+    const res = await call.send(SESSION_BODY);
+    expect(res.status).toBe(201);
+    const header = (res.headers['set-cookie'] as unknown as string[] | undefined)?.[0] ?? '';
+    return {
+      ip,
+      res,
+      header,
+      cookie: header.split(';')[0] ?? '',
+      accessToken: (res.body as { accessToken: string }).accessToken,
+    };
+  }
+
   /** Ends every session long enough ago that its seat is released (no clock move: tokens stay valid). */
   async function freeSeats(): Promise<void> {
     await db.prisma.reviewerSession.updateMany({
@@ -220,15 +257,24 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(audit.length).toBeGreaterThan(0);
   });
 
-  it('creates a 24 h read-only session: published only, drafts 403, writes 403', async () => {
+  it('creates a read-only session with a 15-minute token and a 48 h pass: published only, drafts 403, writes 403', async () => {
     const ip = nextIp();
     const res = await startSession(SESSION_BODY, ip);
     expect(res.status).toBe(201);
     const body = res.body as { accessToken: string; expiresAt: string };
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.headers['set-cookie']).toBeUndefined();
+    const [setCookie = ''] = res.headers['set-cookie'] as unknown as string[];
+    expect(setCookie).toMatch(/^__Secure-abyss_reviewer=[A-Za-z0-9_-]{43};/);
+    expect(setCookie).toContain('Path=/api/v1/reviewer');
+    expect(setCookie).toContain('HttpOnly');
+    expect(setCookie).toContain('Secure');
+    expect(setCookie).toContain('SameSite=Strict');
+    expect(setCookie).toContain(`Max-Age=${REVIEWER_PASS_TTL_MS / 1_000}`);
+    expect(setCookie).not.toContain('Domain');
+    expect(JSON.stringify(res.body)).not.toContain(setCookie.split(';')[0]?.split('=')[1] ?? 'x');
     const ttl = new Date(body.expiresAt).getTime() - Date.now();
-    expect(ttl).toBeGreaterThan(REVIEWER_SESSION_TTL_MS - 60_000);
+    expect(ttl).toBeGreaterThan(REVIEWER_ACCESS_TOKEN_TTL_MS - 60_000);
+    expect(ttl).toBeLessThanOrEqual(REVIEWER_ACCESS_TOKEN_TTL_MS);
 
     const me = await http().get('/api/v1/auth/me').set(bearer(body.accessToken));
     expect(me.body).toMatchObject({ role: 'reviewer' });
@@ -256,6 +302,9 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(stored.ipHmac).toMatch(/^[0-9a-f]{64}$/);
     expect(stored.ipHmac).not.toContain(ip);
     expect(stored.noteHtml).toBe(SESSION_BODY.note);
+    expect(stored.passHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored.passHash).not.toContain(setCookie.split(';')[0]?.split('=')[1] ?? 'x');
+    expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBe(REVIEWER_PASS_TTL_MS);
     expect(stored.visitorRole).toBeNull();
     expect(stored.notes).toBeNull();
     const account = await db.prisma.account.findUniqueOrThrow({
@@ -450,12 +499,119 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(stillDead.status).toBe(401);
   });
 
+  it('renews a token from the pass, never beyond 48 h from the entry', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const renewed = await passRequests.renew(entered.cookie, entered.ip);
+    expect(renewed.status).toBe(200);
+    expect(renewed.headers['cache-control']).toBe('no-store');
+    const token = (renewed.body as { accessToken: string }).accessToken;
+    const ok = await http().get(`${DOCS}?status=published`).set(bearer(token));
+    expect(ok.status).toBe(200);
+
+    clockOffset += REVIEWER_PASS_TTL_MS + 1_000;
+    const late = await passRequests.renew(entered.cookie, entered.ip);
+    expect(late.status).toBe(401);
+    expect(late.body).toMatchObject({ errorCode: 'REVIEWER_PASS_INVALID' });
+    expect((late.headers['set-cookie'] as unknown as string[])[0]).toMatch(
+      /^__Secure-abyss_reviewer=;.*Expires=Thu, 01 Jan 1970/,
+    );
+    clockOffset -= REVIEWER_PASS_TTL_MS + 1_000;
+    await freeSeats();
+  });
+
+  it('refuses a pass from another IP or browser, without a cookie, or from a foreign origin', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const otherIp = await passRequests.renew(entered.cookie, nextIp());
+    expect(otherIp.status).toBe(401);
+    const otherAgent = await passCall(
+      http().post(`${REVIEWER}/pass/token`),
+      entered.cookie,
+      entered.ip,
+      TEST_ADMIN_ORIGIN,
+      'another-browser',
+    );
+    expect(otherAgent.status).toBe(401);
+    expect((await passRequests.renew(undefined, entered.ip)).status).toBe(401);
+    expect((await passRequests.renew('__Secure-abyss_reviewer=nope', entered.ip)).status).toBe(401);
+    const foreign = await passRequests.renew(entered.cookie, entered.ip, 'https://evil.example');
+    expect(foreign.status).toBe(403);
+    const noOrigin = await passRequests.renew(entered.cookie, entered.ip, null);
+    expect(noOrigin.status).toBe(403);
+    // The pass itself is untouched by the refusals above.
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
+    await freeSeats();
+  });
+
+  it('leave ends the session, kills the token and clears the cookie; the seat frees after the delay', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const left = await passRequests.leave(entered.cookie, entered.ip);
+    expect(left.status).toBe(204);
+    expect((left.headers['set-cookie'] as unknown as string[])[0]).toMatch(
+      /^__Secure-abyss_reviewer=;/,
+    );
+    const dead = await http().get(`${DOCS}?status=published`).set(bearer(entered.accessToken));
+    expect(dead.status).toBe(401);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    expect((await passRequests.leave(entered.cookie, entered.ip)).status).toBe(401);
+
+    const stored = await db.prisma.reviewerSession.findFirstOrThrow({ orderBy: { id: 'desc' } });
+    expect(stored.endedAt).not.toBeNull();
+    clockOffset += REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
+    await freeSeats();
+  });
+
+  it('a second entry with a live pass ends the first session and keeps one seat', async () => {
+    await freeSeats();
+    const first = await enter();
+    const second = await enter(first.ip, first.cookie);
+    expect(second.cookie).not.toBe(first.cookie);
+    expect((await passRequests.renew(first.cookie, first.ip)).status).toBe(401);
+    expect((await passRequests.renew(second.cookie, second.ip)).status).toBe(200);
+    const live = await db.prisma.reviewerSession.findMany({ where: { endedAt: null } });
+    expect(live).toHaveLength(1);
+    await freeSeats();
+  });
+
+  it('switching off refuses a renewal and the pass stays dead after switching on', async () => {
+    await freeSeats();
+    const entered = await enter();
+    expect((await setEnabled(false)).status).toBe(200);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    expect((await setEnabled(true)).status).toBe(200);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    await freeSeats();
+  });
+
+  it('cleanup keeps a pass whose seat is held and deletes the account once it is released', async () => {
+    await freeSeats();
+    const job = app.get(ReviewerCleanupJob);
+    await job.run();
+    const entered = await enter();
+    expect(entered.cookie).toBeTruthy();
+    clockOffset += REVIEWER_PASS_TTL_MS + 1_000;
+    // Past 48 h but the last token is still within its lifetime plus the seat delay: no delete yet.
+    await db.prisma.reviewerSession.updateMany({
+      data: { lastActiveAt: new Date(Date.now() + clockOffset) },
+    });
+    await job.run();
+    expect(await db.prisma.reviewerSession.count({ where: { endedAt: null } })).toBe(1);
+    clockOffset += REVIEWER_ACCESS_TOKEN_TTL_MS + REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
+    expect(await job.run()).toBe(1);
+    expect(await db.prisma.reviewerSession.count()).toBe(0);
+    clockOffset = 0;
+  });
+
   it('cleanup deletes expired reviewer accounts and their sessions only', async () => {
+    const job = app.get(ReviewerCleanupJob);
+    await job.run();
     const token = await newReviewerToken();
     const before = await db.prisma.reviewerSession.count();
-    const job = app.get(ReviewerCleanupJob);
     expect(await job.run()).toBe(0);
-    clockOffset += REVIEWER_SESSION_TTL_MS + 1_000;
+    clockOffset +=
+      REVIEWER_PASS_TTL_MS + REVIEWER_ACCESS_TOKEN_TTL_MS + REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
     const deleted = await job.run();
     expect(deleted).toBe(before);
     expect(await db.prisma.reviewerSession.count()).toBe(0);

@@ -1,8 +1,24 @@
-import { MS_PER_MINUTE, MS_PER_SECOND } from '../../../common/constants/Time.constants';
-import { REVIEWER_SESSION_TTL_SECONDS } from '../../identity';
+import {
+  MS_PER_HOUR,
+  MS_PER_MINUTE,
+  MS_PER_SECOND,
+} from '../../../common/constants/Time.constants';
+import { REVIEWER_ACCESS_TOKEN_TTL_SECONDS } from '../../identity';
 
-/** The session row ends when the access token does; identity owns the lifetime. */
-export const REVIEWER_SESSION_TTL_MS = REVIEWER_SESSION_TTL_SECONDS * MS_PER_SECOND;
+/** The reviewer access token lifetime; identity owns it. A seat outlives the last token by the release delay. */
+export const REVIEWER_ACCESS_TOKEN_TTL_MS = REVIEWER_ACCESS_TOKEN_TTL_SECONDS * MS_PER_SECOND;
+
+/** The pass lasts 48 h from the entry and never slides (canonical "Reviewer session", RV-3). */
+export const REVIEWER_PASS_TTL_MS = 48 * MS_PER_HOUR;
+/** The pass value: 32 random bytes, base64url; only its SHA-256 hex is stored. */
+export const REVIEWER_PASS_BYTES = 32;
+/** Host-only, on the reviewer routes only (D14, D30). `Path` is built from the API prefix by the http layer. */
+export const REVIEWER_PASS_COOKIE = {
+  NAME: '__Secure-abyss_reviewer',
+  HTTP_ONLY: true,
+  SECURE: true,
+  SAME_SITE: 'strict',
+} as const;
 
 /** Reviewer seats (RV-5, canonical "Reviewer session" row): at once, and per IP HMAC. */
 export const REVIEWER_MAX_SEATS = 5;
@@ -39,6 +55,8 @@ export const REVIEWER_ERROR_CODES = {
   CAPACITY_REACHED: 'REVIEWER_CAPACITY_REACHED',
   /** The deploy switch REVIEWER_FEATURE_ENABLED is off (ADR 0014); no owner toggle can change it. */
   FEATURE_OFF: 'REVIEWER_FEATURE_OFF',
+  /** Pass missing, unknown, ended, past 48 h, from another IP or browser, or access switched off. */
+  PASS_INVALID: 'REVIEWER_PASS_INVALID',
 } as const;
 
 export const REVIEWER_ERROR_MESSAGES = {
@@ -47,4 +65,5 @@ export const REVIEWER_ERROR_MESSAGES = {
   IP_LIMITED: 'A reviewer session was already started from this address.',
   CAPACITY_REACHED: 'Too many reviewer sessions are active. Try again later.',
   FEATURE_OFF: 'Reviewer access is turned off on this server.',
+  PASS_INVALID: 'The reviewer pass is not valid.',
 } as const;

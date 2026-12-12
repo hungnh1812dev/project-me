@@ -5,7 +5,11 @@ import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRu
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import { REVIEWER_ROLE_SLUG } from '../../access';
 import type { CreatedReviewerAccount, ReviewerAccountGateway } from '../application/Reviewer.port';
-import { REVIEWER_ACCOUNT } from '../domain/Reviewer.constants';
+import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_ACCOUNT,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+} from '../domain/Reviewer.constants';
 
 /** The `reviewer` role and its ephemeral accounts in the core database. */
 @Injectable()
@@ -19,6 +23,13 @@ export class PrismaReviewerAccountAdapter implements ReviewerAccountGateway {
       select: { id: true },
     });
     return role.id;
+  }
+
+  async revokeAccountSessions(unit: UnitOfWork, accountId: number): Promise<void> {
+    await prismaTxOf(unit).account.update({
+      where: { id: accountId },
+      data: { tokenVersion: { increment: 1 } },
+    });
   }
 
   async revokeAllSessions(unit: UnitOfWork): Promise<number[]> {
@@ -50,7 +61,23 @@ export class PrismaReviewerAccountAdapter implements ReviewerAccountGateway {
     const rows = await this.prisma.account.findMany({
       where: {
         roleSlug: REVIEWER_ROLE_SLUG,
-        reviewerSessions: { every: { expiresAt: { lt: new Date(nowMs) } } },
+        reviewerSessions: {
+          every: {
+            OR: [
+              // `not: null` keeps the SQL NULL of an open session from passing `every`.
+              { endedAt: { not: null, lt: new Date(nowMs - REVIEWER_SEAT_RELEASE_DELAY_MS) } },
+              {
+                endedAt: null,
+                expiresAt: { lt: new Date(nowMs) },
+                lastActiveAt: {
+                  lt: new Date(
+                    nowMs - REVIEWER_ACCESS_TOKEN_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS,
+                  ),
+                },
+              },
+            ],
+          },
+        },
       },
       orderBy: { id: 'asc' },
       take: limit,

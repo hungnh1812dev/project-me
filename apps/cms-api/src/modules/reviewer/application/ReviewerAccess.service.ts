@@ -1,4 +1,4 @@
-import { createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -15,18 +15,23 @@ import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../human-check';
 import { AccessTokenService, USER_AGENT_MAX_LENGTH } from '../../identity';
 import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService, selfActor } from '../../security-audit';
 import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
   REVIEWER_DEVICE_ID_BYTES,
+  REVIEWER_PASS_BYTES,
+  REVIEWER_PASS_TTL_MS,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
-  REVIEWER_SESSION_TTL_MS,
 } from '../domain/Reviewer.constants';
 import {
   admitReviewerEntry,
+  isReviewerPassUsable,
   isReviewerSessionActive,
   reviewerDisabled,
   reviewerFeatureOff,
   reviewerKeyOf,
+  reviewerPassInvalid,
   reviewerUnavailable,
+  type CreatedReviewerSession,
   type CreatedReviewerSessionView,
   type ReviewerEntryStatusView,
   type ReviewerSessionPage,
@@ -38,6 +43,7 @@ import {
   REVIEWER_IP_KEY,
   REVIEWER_REPOSITORY,
   type ReviewerAccountGateway,
+  type ReviewerPassRecord,
   type ReviewerRepository,
 } from './Reviewer.port';
 
@@ -59,6 +65,11 @@ const REVIEWER_IP_HMAC = {
   HMAC_ALGORITHM: 'sha256',
 } as const;
 
+/** Only this hash of the pass value is stored (canonical "Reviewer session"). */
+function hashPass(passValue: string): string {
+  return createHash('sha256').update(passValue).digest('hex');
+}
+
 /** The key behind `REVIEWER_IP_KEY`; undefined without a pepper (reviewer access then answers 503). */
 export function deriveReviewerIpKey(pepper: string | undefined): Buffer | undefined {
   if (pepper === undefined) return undefined;
@@ -78,8 +89,9 @@ export function deriveReviewerIpKey(pepper: string | undefined): Buffer | undefi
  * switching it off bumps the reviewer role's `policy_version` and every
  * reviewer account's `token_version`, so live sessions get 401 on their next
  * request. A visitor passes Turnstile and gets an ephemeral `reviewer`
- * account and a 24 h access token (no refresh token: the JWT `exp` is the
- * session end; the cleanup job then deletes the account).
+ * account, a 48 h pass (its hash is the only thing stored) and a 15-minute
+ * access token; the pass renews the token until it ends, is left, or passes
+ * 48 h from the entry (RV-3); the cleanup job then deletes the account.
  */
 @Injectable()
 export class ReviewerAccessService {
@@ -143,36 +155,68 @@ export class ReviewerAccessService {
     });
   }
 
+  /**
+   * `livePass` is the pass cookie value of the request, when it has one. A usable
+   * pass (same IP and browser) gives back its own reviewer key, so the old
+   * session is replaced and keeps its seat; any other value is ignored.
+   */
   async createSession(
     input: CreateReviewerSessionInput,
     ip: string | undefined,
     userAgent: string | undefined,
-    /** The device id of a live pass; a fresh one when the visitor has none. */
-    deviceId: string = randomBytes(REVIEWER_DEVICE_ID_BYTES).toString('hex'),
-  ): Promise<CreatedReviewerSessionView> {
+    livePass?: string,
+  ): Promise<CreatedReviewerSession> {
     this.assertFeatureOn();
     const ipKey = this.requireAvailable();
     if (!(await this.reviewers.isEnabled())) throw reviewerDisabled();
     const ipHmac = this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, ipKey);
     const uaHmac = this.hmacOf(userAgent ?? '', ipKey);
-    const reviewerKey = reviewerKeyOf({ ipHmac, uaHmac, deviceId });
+    const reviewerKey =
+      (await this.reviewerKeyOfLivePass(livePass, { ipHmac, uaHmac })) ??
+      reviewerKeyOf({
+        ipHmac,
+        uaHmac,
+        deviceId: randomBytes(REVIEWER_DEVICE_ID_BYTES).toString('hex'),
+      });
 
-    const expiresAt = new Date(this.clock.now() + REVIEWER_SESSION_TTL_MS);
+    const now = this.clock.now();
+    const passValue = randomBytes(REVIEWER_PASS_BYTES).toString('base64url');
     const created = await this.createAccountAndSession(
       input,
-      { ipHmac, uaHmac, reviewerKey },
+      { ipHmac, uaHmac, reviewerKey, passHash: hashPass(passValue) },
       userAgent,
-      expiresAt,
+      new Date(now + REVIEWER_PASS_TTL_MS),
     );
 
     return {
-      accessToken: this.tokens.signReviewerSessionToken({
-        sub: created.documentId,
-        tv: created.tokenVersion,
-        pv: created.policyVersion,
-      }),
-      expiresAt: expiresAt.toISOString(),
+      ...this.signToken(created.documentId, created.tokenVersion, created.policyVersion),
+      passValue,
     };
+  }
+
+  /** `POST /reviewer/pass/token`: a new 15-minute token while the pass is usable; 401 otherwise. */
+  async renewToken(
+    passValue: string | undefined,
+    ip: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<CreatedReviewerSessionView> {
+    const pass = await this.requireUsablePass(passValue, ip, userAgent);
+    await this.reviewers.markSessionActive(pass.id, new Date(this.clock.now()));
+    return this.signToken(pass.accountDocumentId, pass.accountTokenVersion, pass.policyVersion);
+  }
+
+  /** `DELETE /reviewer/pass`: ends the session and kills its access token at once; its seat frees after the delay. */
+  async leave(
+    passValue: string | undefined,
+    ip: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<void> {
+    const pass = await this.requireUsablePass(passValue, ip, userAgent);
+    await this.transactions.run(async (unit) => {
+      await this.reviewers.endSessions(unit, [pass.id], new Date(this.clock.now()));
+      await this.accounts.revokeAccountSessions(unit, pass.accountId);
+      unit.afterCommit(() => this.versions.invalidateAccount(pass.accountId));
+    });
   }
 
   /** Owner: newest first. */
@@ -213,12 +257,12 @@ export class ReviewerAccessService {
 
   private async createAccountAndSession(
     input: CreateReviewerSessionInput,
-    identity: { ipHmac: string; uaHmac: string; reviewerKey: string },
+    identity: { ipHmac: string; uaHmac: string; reviewerKey: string; passHash: string },
     userAgent: string | undefined,
     expiresAt: Date,
   ) {
     const now = this.clock.now();
-    const { ipHmac, uaHmac, reviewerKey } = identity;
+    const { ipHmac, uaHmac, reviewerKey, passHash } = identity;
     return this.transactions.run(async (unit) => {
       // One creation at a time: the seat counts are then exact.
       await this.reviewers.lockSessionCreation(unit);
@@ -243,6 +287,7 @@ export class ReviewerAccessService {
         ipHmac,
         uaHmac,
         reviewerKey,
+        passHash,
         userAgent: userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
         createdAt: new Date(now),
         expiresAt,
@@ -256,6 +301,52 @@ export class ReviewerAccessService {
       });
       return account;
     });
+  }
+
+  private signToken(
+    documentId: string,
+    tokenVersion: number,
+    policyVersion: number,
+  ): CreatedReviewerSessionView {
+    return {
+      accessToken: this.tokens.signReviewerSessionToken({
+        sub: documentId,
+        tv: tokenVersion,
+        pv: policyVersion,
+      }),
+      expiresAt: new Date(this.clock.now() + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
+    };
+  }
+
+  /** The reviewer key of a pass that is usable from this IP and browser; the device id comes from the stored session, never from the client. */
+  private async reviewerKeyOfLivePass(
+    passValue: string | undefined,
+    caller: { ipHmac: string; uaHmac: string },
+  ): Promise<string | undefined> {
+    if (passValue === undefined) return undefined;
+    const pass = await this.reviewers.findSessionByPassHash(hashPass(passValue));
+    if (pass === null || !isReviewerPassUsable(pass, caller, this.clock.now())) return undefined;
+    return pass.reviewerKey ?? undefined;
+  }
+
+  /** Feature switch, then toggle, then the pass: every refusal is the same 401 `REVIEWER_PASS_INVALID`. */
+  private async requireUsablePass(
+    passValue: string | undefined,
+    ip: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<ReviewerPassRecord> {
+    this.assertFeatureOn();
+    if (passValue === undefined || this.ipKey === undefined) throw reviewerPassInvalid();
+    const caller = {
+      ipHmac: this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, this.ipKey),
+      uaHmac: this.hmacOf(userAgent ?? '', this.ipKey),
+    };
+    const pass = await this.reviewers.findSessionByPassHash(hashPass(passValue));
+    if (pass === null || !isReviewerPassUsable(pass, caller, this.clock.now())) {
+      throw reviewerPassInvalid();
+    }
+    if (!(await this.reviewers.isEnabled())) throw reviewerPassInvalid();
+    return pass;
   }
 
   private hmacOf(value: string, key: Buffer): string {

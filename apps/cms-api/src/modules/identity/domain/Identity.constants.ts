@@ -186,8 +186,8 @@ export const SECRET_BOX = {
 /** SPEC §6: access token lifetime (15 min). */
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * SECONDS_PER_MINUTE;
 
-/** SPEC §6: a reviewer session lasts 24 h; its access token expires then too. */
-export const REVIEWER_SESSION_TTL_SECONDS = 24 * SECONDS_PER_HOUR;
+/** A reviewer's access token lives as long as any account's (RV-3); the pass cookie, not the token, carries the 48 h. */
+export const REVIEWER_ACCESS_TOKEN_TTL_SECONDS = ACCESS_TOKEN_TTL_SECONDS;
 
 /** D22: remembered refresh token lifetime (30 days), restarted on every rotation. */
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * SECONDS_PER_DAY;

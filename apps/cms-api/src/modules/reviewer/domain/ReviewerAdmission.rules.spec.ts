@@ -1,11 +1,11 @@
 import { MS_PER_MINUTE } from '../../../common/constants/Time.constants';
 import { DOMAIN_ERROR_KINDS } from '../../../common/errors/Domain.errors';
 import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
   REVIEWER_MAX_SEATS,
   REVIEWER_MAX_SEATS_PER_IP,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
-  REVIEWER_SESSION_TTL_MS,
 } from './Reviewer.constants';
 import {
   admitReviewerEntry,
@@ -56,7 +56,7 @@ describe('ReviewerAdmission.rules', () => {
 
   it('releases a seat of a closed tab after the last token expired plus 5 minutes', () => {
     const open = seat({ id: 1, lastActiveAt: new Date(NOW) });
-    const releaseAt = NOW + REVIEWER_SESSION_TTL_MS + RELEASE;
+    const releaseAt = NOW + REVIEWER_ACCESS_TOKEN_TTL_MS + RELEASE;
     expect(seatReleaseAtOf(open)).toBe(releaseAt);
     expect(seatsHeldAt([open], releaseAt - 1)).toHaveLength(1);
     expect(seatsHeldAt([open], releaseAt)).toHaveLength(0);
@@ -92,16 +92,18 @@ describe('ReviewerAdmission.rules', () => {
       const sessions = [1, 2, 3, 4, 5].map((id) =>
         seat({ id, endedAt: new Date(NOW - id * 1_000) }),
       );
-      try {
-        admitReviewerEntry({ ...entry, sessions });
-        throw new Error('expected a refusal');
-      } catch (error) {
-        expect(error).toMatchObject({
-          errorCode: 'REVIEWER_CAPACITY_REACHED',
-          kind: 'rate_limited',
-          retryAfterSeconds: (RELEASE - 5_000) / 1000,
-        });
-      }
+      const error = (() => {
+        try {
+          return admitReviewerEntry({ ...entry, sessions });
+        } catch (caught) {
+          return caught;
+        }
+      })();
+      expect(error).toMatchObject({
+        errorCode: 'REVIEWER_CAPACITY_REACHED',
+        kind: 'rate_limited',
+        retryAfterSeconds: (RELEASE - 5_000) / 1000,
+      });
     });
 
     it('frees a seat once its release passed', () => {
