@@ -149,6 +149,9 @@
     "reviewer_settings": [
       "read",
       "update"
+    ],
+    "backups": [
+      "read"
     ]
   },
   "richtextUrlSchemes": [

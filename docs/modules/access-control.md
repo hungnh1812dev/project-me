@@ -45,7 +45,13 @@ Folders and neighbours (each file is described in [Files](#files)):
   | `media`             | read, create, update, delete |
   | `audit_logs`        | read                         |
   | `reviewer_settings` | read, update                 |
+  | `backups`           | read                         |
 
+- The `reviewer` role takes only `read` rows, and only on `*` or a content type, `media`,
+  `roles`, `accounts` and `backups` (RV-6): `validatePermissionSet` answers 400 with
+  the path (`PERMISSION_INVALID_ACTION` or `PERMISSION_INVALID_SUBJECT`) for anything else.
+  `AccessPolicyService.readableSubjectsOf(actor)` lists the subject names an actor may read;
+  the reviewer entry and `POST /reviewer/pass/token` answers carry it as `readableSubjects`.
 - Any other subject is unknown and always denied, even for the owner. The
   same applies to an action a subject does not have (e.g. `delete` on
   `audit_logs`).
@@ -360,14 +366,18 @@ A role without the marker (for example `guest` on a database from before it
 had defaults) is seeded on the next `db:migrate`. All
 fields are allowed and there are no conditions.
 
-| Role       | Content (`*`)                            | System subjects                                               |
-| ---------- | ---------------------------------------- | ------------------------------------------------------------- |
-| `owner`    | everything (evaluator, no rows)          | everything valid (no rows)                                    |
-| `admin`    | all 6 actions                            | accounts, roles, api_tokens, media: read/create/update/delete |
-| `editor`   | read, create, update, publish, unpublish | media: read, create, update                                   |
-| `guest`    | read (published only)                    | none                                                          |
-| `reviewer` | read (published only)                    | media: read                                                   |
-| `public`   | read (published only)                    | none                                                          |
+| Role       | Content (`*`)                              | System subjects                                               |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------- |
+| `owner`    | everything (evaluator, no rows)            | everything valid (no rows)                                    |
+| `admin`    | all 6 actions                              | accounts, roles, api_tokens, media: read/create/update/delete |
+| `editor`   | read, create, update, publish, unpublish   | media: read, create, update                                   |
+| `guest`    | read (published only)                      | none                                                          |
+| `reviewer` | none (starts empty, the Owner grants read) | none                                                          |
+| `public`   | read (published only)                      | none                                                          |
+
+The migration `20261212090000_reviewer_role_empty` deletes the old `reviewer` rows
+(`*` and `media` read) and bumps the role's `policy_version`; the role keeps its
+seeded marker, so the seed never refills it.
 
 The `*` rows never cover an owner-only type (`page-cv-a`, `page-cv-b`, `cv-profile`; see "Evaluation
 rules"): no role has a row for it, so only the owner reads it. The seed

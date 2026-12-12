@@ -88,6 +88,7 @@ export const SYSTEM_SUBJECT_ACTIONS = {
   ],
   audit_logs: [PermissionAction.read],
   reviewer_settings: [PermissionAction.read, PermissionAction.update],
+  backups: [PermissionAction.read],
 } as const satisfies Record<string, readonly PermissionAction[]>;
 
 /** The file library subject; read-only actors only see preset rows. */

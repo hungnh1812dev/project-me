@@ -91,6 +91,18 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     db = openPrisma(databaseUrl);
     await seedSystemRoles(db.prisma);
     await seedRolePermissions(db.prisma);
+    // The reviewer role starts empty (RV-6): the Owner's grant, as the console needs it.
+    await db.prisma.role.update({
+      where: { slug: 'reviewer' },
+      data: {
+        permissions: {
+          create: [
+            { subject: '*', action: 'read' },
+            { subject: 'media', action: 'read' },
+          ],
+        },
+      },
+    });
 
     const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION]);
     const client = new Client({ connectionString: databaseUrl });
@@ -316,6 +328,57 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       where: { action: AUDIT_ACTIONS.REVIEWER_SESSION_CREATED },
     });
     expect(audit.length).toBeGreaterThan(0);
+  });
+
+  it('answers the entry and each renewal with the subjects the reviewer role may read, names only (RV-6)', async () => {
+    const entered = await enter();
+    const entryBody = entered.res.body as { readableSubjects: string[] };
+    expect(entryBody.readableSubjects).toEqual(['article', 'media']);
+
+    const roleId = (await db.prisma.role.findUniqueOrThrow({ where: { slug: 'reviewer' } }))
+      .documentId;
+    const put = (permissions: object[]) =>
+      http().put(`/api/v1/roles/${roleId}/permissions`).set(bearer(owner)).send({ permissions });
+    const widened = await put([
+      { subject: '*', action: 'read' },
+      { subject: 'media', action: 'read' },
+      { subject: 'roles', action: 'read' },
+      { subject: 'backups', action: 'read' },
+    ]);
+    expect(widened.status).toBe(200);
+    const renewed = await passRequests.renew(entered.cookie, entered.ip);
+    expect(renewed.status).toBe(200);
+    expect((renewed.body as { readableSubjects: string[] }).readableSubjects).toEqual([
+      'article',
+      'backups',
+      'media',
+      'roles',
+    ]);
+
+    const emptied = await put([]);
+    expect(emptied.status).toBe(200);
+    const empty = await passRequests.renew(entered.cookie, entered.ip);
+    expect((empty.body as { readableSubjects: string[] }).readableSubjects).toEqual([]);
+
+    const restored = await put([
+      { subject: '*', action: 'read' },
+      { subject: 'media', action: 'read' },
+    ]);
+    expect(restored.status).toBe(200);
+    await freeSeats();
+  });
+
+  it('refuses a reviewer role row that writes or reads an internal subject (400 with the path)', async () => {
+    const roleId = (await db.prisma.role.findUniqueOrThrow({ where: { slug: 'reviewer' } }))
+      .documentId;
+    const put = (permissions: object[]) =>
+      http().put(`/api/v1/roles/${roleId}/permissions`).set(bearer(owner)).send({ permissions });
+    const write = await put([{ subject: 'article', action: 'update' }]);
+    expect(write.status).toBe(400);
+    expect(JSON.stringify(write.body)).toContain('action');
+    const internal = await put([{ subject: 'api_tokens', action: 'read' }]);
+    expect(internal.status).toBe(400);
+    expect(JSON.stringify(internal.body)).toContain('subject');
   });
 
   it('reviewer tokens are refused on self-service identity routes (403)', async () => {

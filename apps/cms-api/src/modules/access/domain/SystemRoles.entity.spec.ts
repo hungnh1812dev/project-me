@@ -30,10 +30,14 @@ describe('system roles table (SPEC §6)', () => {
   });
 
   it('keeps public, guest and reviewer read-only by default', () => {
-    for (const slug of ['public', 'guest', 'reviewer'] as const) {
+    for (const slug of ['public', 'guest'] as const) {
       const actions = DEFAULT_ROLE_PERMISSIONS[slug].flatMap((row) => row.actions);
       expect(new Set(actions)).toEqual(new Set([PermissionAction.read]));
     }
+  });
+
+  it('starts the reviewer role empty (RV-6)', () => {
+    expect(DEFAULT_ROLE_PERMISSIONS.reviewer).toEqual([]);
   });
 
   it('keeps custom ranks strictly between guest and editor', () => {

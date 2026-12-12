@@ -10,7 +10,16 @@ import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
 } from '../../../infrastructure/database/TransactionRunner.port';
-import { REVIEWER_SETTINGS_SUBJECT, VersionCache, type AccountActor } from '../../access';
+import {
+  AccessPolicyService,
+  REVIEWER_ROLE_SLUG,
+  REVIEWER_SETTINGS_SUBJECT,
+  reviewerActor,
+  ROLE_LOOKUP,
+  VersionCache,
+  type AccountActor,
+  type RoleLookup,
+} from '../../access';
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../human-check';
 import { AccessTokenService, USER_AGENT_MAX_LENGTH } from '../../identity';
 import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService, selfActor } from '../../security-audit';
@@ -112,6 +121,8 @@ export class ReviewerAccessService {
     private readonly tokens: AccessTokenService,
     @Inject(IS_REVIEWER_FEATURE_ENABLED)
     private readonly isFeatureEnabled: boolean,
+    private readonly access: AccessPolicyService,
+    @Inject(ROLE_LOOKUP) private readonly roles: RoleLookup,
   ) {}
 
   /** Public: is reviewer access switched on, and can an entry succeed now. */
@@ -191,7 +202,7 @@ export class ReviewerAccessService {
     );
 
     return {
-      ...this.signToken(created.documentId, created.tokenVersion, created.policyVersion),
+      ...(await this.signToken(created.documentId, created.tokenVersion, created.policyVersion)),
       passValue,
     };
   }
@@ -316,11 +327,11 @@ export class ReviewerAccessService {
     });
   }
 
-  private signToken(
+  private async signToken(
     documentId: string,
     tokenVersion: number,
     policyVersion: number,
-  ): CreatedReviewerSessionView {
+  ): Promise<CreatedReviewerSessionView> {
     return {
       accessToken: this.tokens.signReviewerSessionToken({
         sub: documentId,
@@ -328,7 +339,17 @@ export class ReviewerAccessService {
         pv: policyVersion,
       }),
       expiresAt: new Date(this.clock.now() + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
+      readableSubjects: await this.readableSubjects(),
     };
+  }
+
+  /** What the reviewer role may read now (the Owner edits it); empty when the role is missing. */
+  private async readableSubjects(): Promise<string[]> {
+    const roleId = await this.roles.findIdBySlug(REVIEWER_ROLE_SLUG);
+    const role = roleId === null ? null : await this.versions.getRolePolicy(roleId);
+    if (role === null) return [];
+    // The ids are not read by the subject list; only the role's rows are.
+    return this.access.readableSubjectsOf(reviewerActor(0, 0, role));
   }
 
   /** The reviewer key of a pass that is usable from this IP and browser; the device id comes from the stored session, never from the client. */

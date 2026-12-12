@@ -44,6 +44,8 @@ export interface ReviewerEntryStatusView extends ReviewerStatusView {
 export interface CreatedReviewerSessionView {
   readonly accessToken: string;
   readonly expiresAt: string;
+  /** Names of the subjects the reviewer role may read, so the console shows only those views (RV-6). */
+  readonly readableSubjects: readonly string[];
 }
 
 /** An entry's result: the body, and the pass value the controller puts in the cookie (never in the body). */

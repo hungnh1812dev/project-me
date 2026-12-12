@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 import { ContentRegistry, type ContentTypeRegistry } from '../../content-engine';
+import { PermissionAction, SYSTEM_SUBJECTS } from '../domain/Access.constants';
+import type { ActorContext } from '../domain/ActorContext.entity';
 import { PolicyEvaluator } from '../domain/PolicyEvaluator.rules';
 import { SubjectCatalog } from '../domain/SubjectCatalog.rules';
 
@@ -29,5 +31,13 @@ export class AccessPolicyService {
       };
     }
     return this.built.policy;
+  }
+
+  /** Names of the subjects the actor may read (content types and system subjects); names only, never fields. */
+  async readableSubjectsOf(actor: ActorContext): Promise<string[]> {
+    const { catalog, evaluator } = await this.policy();
+    return [...catalog.contentTypeSlugs(), ...SYSTEM_SUBJECTS]
+      .filter((subject) => evaluator.can(actor, PermissionAction.read, subject))
+      .sort();
   }
 }

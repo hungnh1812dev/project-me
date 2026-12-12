@@ -221,3 +221,45 @@ describe('validatePermissionSet', () => {
     ).toHaveLength(2);
   });
 });
+
+describe('validatePermissionSet for the reviewer role', () => {
+  const REVIEWER = 'reviewer';
+
+  function reviewerIssues(input: unknown) {
+    const result = validatePermissionSet(input, catalog, REVIEWER);
+    return result.ok ? [] : result.issues;
+  }
+
+  it('accepts read on content, media, roles, accounts and backups, and an empty set', () => {
+    const rows = ['*', 'article', 'media', 'roles', 'accounts', 'backups'].map((subject) => ({
+      subject,
+      action: 'read',
+    }));
+    expect(validatePermissionSet(rows, catalog, REVIEWER).ok).toBe(true);
+    expect(validatePermissionSet([], catalog, REVIEWER).ok).toBe(true);
+  });
+
+  it.each(['create', 'update', 'delete', 'publish'])('refuses %s with the path', (action) => {
+    expect(reviewerIssues([{ subject: 'article', action }])).toEqual([
+      expect.objectContaining({
+        code: ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,
+        path: [0, 'action'],
+      }),
+    ]);
+  });
+
+  it.each(['api_tokens', 'audit_logs', 'reviewer_settings'])('refuses subject %s', (subject) => {
+    expect(reviewerIssues([{ subject, action: 'read' }])).toEqual([
+      expect.objectContaining({
+        code: ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT,
+        path: [0, 'subject'],
+      }),
+    ]);
+  });
+
+  it('leaves other roles unlimited', () => {
+    expect(
+      validatePermissionSet([{ subject: 'api_tokens', action: 'read' }], catalog, 'guest').ok,
+    ).toBe(true);
+  });
+});

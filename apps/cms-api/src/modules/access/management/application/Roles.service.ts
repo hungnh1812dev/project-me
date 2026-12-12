@@ -195,7 +195,7 @@ export class RolesService {
     assertOutranks(actor, role.rank);
 
     const { catalog, evaluator } = await this.access.policy();
-    const validated = validatePermissionSet(permissions, catalog);
+    const validated = validatePermissionSet(permissions, catalog, role.slug);
     if (!validated.ok) throw invalidIssues(validated.issues);
     const grants: PermissionGrant[] = validated.value;
     const beyond = grantsBeyondActor(actor, grants, catalog, evaluator);

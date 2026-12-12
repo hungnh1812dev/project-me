@@ -53,10 +53,8 @@ export const SYSTEM_ROLES = [
     name: 'Reviewer',
     rank: 20,
     assignable: false,
-    defaultPermissions: [
-      { subject: CONTENT_WILDCARD_SUBJECT, actions: [PermissionAction.read] },
-      { subject: 'media', actions: [PermissionAction.read] },
-    ],
+    // Starts empty: the Owner grants what reviewers may read (RV-6).
+    defaultPermissions: [],
   },
   {
     slug: 'editor',
@@ -114,6 +112,14 @@ export const GUEST_ROLE_SLUG = 'guest' satisfies SystemRoleSlug;
 
 /** The role of ephemeral reviewer accounts (D2). */
 export const REVIEWER_ROLE_SLUG = 'reviewer' satisfies SystemRoleSlug;
+
+/** System subjects the Owner may let the reviewer role read; everything else is refused at save (RV-6). */
+export const REVIEWER_READABLE_SYSTEM_SUBJECTS: readonly string[] = [
+  'media',
+  'roles',
+  'accounts',
+  'backups',
+];
 
 /** The role of requests without credentials (SPEC §1). */
 export const PUBLIC_ROLE_SLUG = 'public' satisfies SystemRoleSlug;

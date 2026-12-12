@@ -5,7 +5,7 @@ import type {
   TransactionRunner,
   UnitOfWork,
 } from '../../../infrastructure/database/TransactionRunner.port';
-import type { AccountActor, VersionCache } from '../../access';
+import type { AccessPolicyService, AccountActor, RoleLookup, VersionCache } from '../../access';
 import type { TurnstileVerifier } from '../../human-check';
 import type { AccessTokenService } from '../../identity';
 import type { SecurityAuditService } from '../../security-audit';
@@ -51,6 +51,7 @@ function serviceWith(
     versions?: Partial<VersionCache>;
     audit?: Partial<SecurityAuditService>;
     isFeatureEnabled?: boolean;
+    readableSubjects?: string[];
   } = {},
 ): ReviewerAccessService {
   return new ReviewerAccessService(
@@ -63,10 +64,27 @@ function serviceWith(
     overrides.turnstile ?? UNCONFIGURED_TURNSTILE,
     IP_KEY,
     { now: () => NOW_MS },
-    { ...overrides.versions } as VersionCache,
+    {
+      getRolePolicy: () =>
+        Promise.resolve({
+          id: 1,
+          slug: 'reviewer',
+          rank: 20,
+          isSystem: true,
+          policyVersion: 1,
+          permissions: [],
+        }),
+      ...overrides.versions,
+    } as unknown as VersionCache,
     { ...overrides.audit } as SecurityAuditService,
     { ...overrides.tokens } as AccessTokenService,
     overrides.isFeatureEnabled ?? true,
+    {
+      readableSubjectsOf: () => Promise.resolve(overrides.readableSubjects ?? []),
+    } as unknown as AccessPolicyService,
+    {
+      findIdBySlug: () => Promise.resolve(1),
+    } as unknown as RoleLookup,
   );
 }
 
@@ -314,6 +332,7 @@ describe('ReviewerAccessService pass routes', () => {
       accounts: { revokeAccountSessions },
       versions: { invalidateAccount },
       tokens: { signReviewerSessionToken: signed },
+      readableSubjects: ['article', 'media'],
     });
     return {
       service,
@@ -332,6 +351,7 @@ describe('ReviewerAccessService pass routes', () => {
     await expect(service.renewToken('value', IP, AGENT)).resolves.toEqual({
       accessToken: 'jwt',
       expiresAt: new Date(NOW_MS + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
+      readableSubjects: ['article', 'media'],
     });
     expect(markSessionActive).toHaveBeenCalledWith(5, new Date(NOW_MS));
     expect(signed).toHaveBeenCalledWith({ sub: 'doc-9', tv: 1, pv: 4 });
@@ -537,6 +557,8 @@ describe('ReviewerAccessService with the deploy switch off (ADR 0014)', () => {
       untouchable('audit'),
       untouchable('tokens'),
       false,
+      untouchable('access'),
+      untouchable('roles'),
     );
   }
 

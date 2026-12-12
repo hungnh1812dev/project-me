@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { Client } from 'pg';
+
 import {
   openPrisma,
   type PrismaHandle,
@@ -28,8 +33,11 @@ describe('default role permissions seed (Postgres 17 via Testcontainers)', () =>
     await postgres?.stop();
   });
 
+  let databaseUrl = '';
+
   async function database() {
-    const handle = openPrisma(await template.fresh());
+    databaseUrl = await template.fresh();
+    const handle = openPrisma(databaseUrl);
     handles.push(handle);
     await seedSystemRoles(handle.prisma);
     return handle.prisma;
@@ -57,7 +65,7 @@ describe('default role permissions seed (Postgres 17 via Testcontainers)', () =>
   it('seeds the decided matrix with all fields and no conditions', async () => {
     const prisma = await database();
     expect((await seedRolePermissions(prisma)).sort()).toEqual(
-      ['admin', 'editor', 'guest', 'public', 'reviewer'].sort(),
+      ['admin', 'editor', 'guest', 'public'].sort(),
     );
     const bySlug = await rowsBySlug(prisma);
     for (const { slug } of SYSTEM_ROLES) {
@@ -120,5 +128,42 @@ describe('default role permissions seed (Postgres 17 via Testcontainers)', () =>
     await Promise.all(Array.from({ length: CONCURRENT_RUNS }, () => seedRolePermissions(prisma)));
     const bySlug = await rowsBySlug(prisma);
     expect(bySlug.get('admin')?.sort()).toEqual(expected('admin'));
+  });
+
+  it('seeds the reviewer role with no rows, and the migration empties an old one and bumps its policy version (RV-6)', async () => {
+    const prisma = await database();
+    await seedRolePermissions(prisma);
+    expect((await rowsBySlug(prisma)).get('reviewer')).toBeUndefined();
+
+    const reviewer = await prisma.role.findUniqueOrThrow({ where: { slug: 'reviewer' } });
+    const guest = await prisma.role.findUniqueOrThrow({ where: { slug: 'guest' } });
+    await prisma.permission.createMany({
+      data: [
+        { roleId: reviewer.id, subject: '*', action: 'read' },
+        { roleId: reviewer.id, subject: 'media', action: 'read' },
+        { roleId: guest.id, subject: 'media', action: 'read' },
+      ],
+    });
+    const guestBefore = guest.policyVersion;
+
+    const client = new Client({ connectionString: databaseUrl });
+    await client.connect();
+    await client.query(
+      readFileSync(
+        join(__dirname, '../../prisma/migrations/20261212090000_reviewer_role_empty/migration.sql'),
+        'utf8',
+      ),
+    );
+    await client.end();
+
+    const bySlug = await rowsBySlug(prisma);
+    expect(bySlug.get('reviewer')).toBeUndefined();
+    expect(bySlug.get('guest')).toContain('media:read');
+    const after = await prisma.role.findUniqueOrThrow({ where: { slug: 'reviewer' } });
+    expect(after.policyVersion).toBe(reviewer.policyVersion + 1);
+    expect(after.defaultPermissionsSeededAt).not.toBeNull();
+    expect((await prisma.role.findUniqueOrThrow({ where: { slug: 'guest' } })).policyVersion).toBe(
+      guestBefore,
+    );
   });
 });
