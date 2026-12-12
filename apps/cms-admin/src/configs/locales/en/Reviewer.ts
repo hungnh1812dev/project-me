@@ -1,4 +1,25 @@
+import { REVIEWER_NOTE_LIMITS } from '@features/reviewer/Reviewer.constants';
+
+import { HUMAN_CHECK_COPY, RICHTEXT_COPY } from './Common';
+
 export const REVIEWER_COPY = {
+  entry: {
+    open: 'Explore as a reviewer',
+    title: 'Explore as a reviewer',
+    description: 'Look around the console read-only. Tell us a little about your visit first.',
+    noteLabel: 'About your visit',
+    noteHint: 'Who you are and what you want to look at. Optional formatting only.',
+    noteLoading: 'Loading the text editor...',
+    richtext: RICHTEXT_COPY,
+    humanCheck: HUMAN_CHECK_COPY,
+    validation: {
+      noteRequired: 'Write a few words about your visit.',
+      noteTooLong: `Keep the note to ${REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH} characters or fewer.`,
+      noteMarkupTooLong: 'The note has too much formatting. Remove some of it.',
+    },
+    cancel: 'Cancel',
+    submit: 'Start reviewing',
+  },
   banner: {
     title: 'Reviewer mode',
     message:

@@ -259,4 +259,39 @@ describe('LoginPage', () => {
       ).toBeInTheDocument();
     });
   });
+
+  describe('reviewer entry', () => {
+    const { STATUS } = API_ENDPOINTS.REVIEWER;
+    const openButton = () => screen.queryByRole('button', { name: EN_TEXT.reviewer.entry.open });
+
+    async function openLoginWithReviewerStatus(statusReply: () => FakeReply) {
+      const { services } = createTestServices({
+        [`POST ${REFRESH}`]: () => ({ status: 401 }),
+        [`GET ${STATUS}`]: statusReply,
+      });
+      await services.session.restore();
+      renderApp(services, APP_ROUTES.LOGIN);
+    }
+
+    it('offers "Explore as a reviewer" while an entry can succeed', async () => {
+      await openLoginWithReviewerStatus(() => ({
+        status: 200,
+        data: { enabled: true, isOpen: true },
+      }));
+      expect(
+        await screen.findByRole('button', { name: EN_TEXT.reviewer.entry.open }),
+      ).toBeVisible();
+    });
+
+    it.each([
+      ['closed', () => ({ status: 200, data: { enabled: true, isOpen: false } })],
+      ['off', () => ({ status: 404 })],
+      ['failing', () => ({ status: 500 })],
+    ])('hides it while the status is %s and keeps the sign-in form', async (_name, reply) => {
+      await openLoginWithReviewerStatus(reply);
+      await screen.findByRole('heading', { level: 1, name: EN_TEXT.login.title });
+      await waitFor(() => expect(openButton()).not.toBeInTheDocument());
+      expect(submit()).toBeInTheDocument();
+    });
+  });
 });
