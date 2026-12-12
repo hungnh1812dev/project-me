@@ -54,5 +54,6 @@ describe('RolesPage', () => {
     expect(await screen.findByText('Admin')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Permissions of Admin' })).not.toBeInTheDocument();
     expect(api.callsTo(`GET ${API_ENDPOINTS.ROLES.LIST}`)).toHaveLength(1);
+    expect(screen.queryByRole('columnheader', { name: 'Accounts' })).not.toBeInTheDocument();
   });
 });

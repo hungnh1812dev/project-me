@@ -57,6 +57,14 @@ async function writeNote(content: string) {
   });
 }
 
+/** jsdom has no ClipboardEvent: inserting HTML runs it through the same editor schema a paste does. */
+const pasteHtml = writeNote;
+
+async function submittedNote(api: Awaited<ReturnType<typeof openDialog>>['api']) {
+  await waitFor(() => expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(1));
+  return (JSON.parse(String(api.callsTo(`POST ${SESSIONS}`)[0]?.data)) as { note: string }).note;
+}
+
 const startButton = () => screen.getByRole('button', { name: copy.submit });
 
 describe('ReviewerEntryDialog', () => {
@@ -99,12 +107,56 @@ describe('ReviewerEntryDialog', () => {
     expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(0);
   });
 
+  it('shows no error on an empty editor that was only blurred or reopened', async () => {
+    const { dialog } = await openDialog(() => ({ status: 201, data: GRANT }));
+    const editor = await noteEditor();
+    act(() => editor.focus());
+    await userEvent.tab();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: copy.open }));
+    await screen.findByRole('dialog', { name: copy.title });
+    await noteEditor();
+    expect(screen.queryByText(copy.validation.noteRequired)).not.toBeInTheDocument();
+  });
+
   it('refuses a note over the text limit before sending', async () => {
     const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
     await writeNote('x'.repeat(REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH + 1));
     await userEvent.click(startButton());
     expect(await screen.findByText(copy.validation.noteTooLong)).toBeInTheDocument();
     expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(0);
+  });
+
+  it('strips a pasted link, image and script and sends the text that is shown', async () => {
+    const { api, dialog } = await openDialog(() => ({ status: 201, data: GRANT }));
+    await pasteHtml(
+      '<p>See <a href="https://example.test">my site</a><img src="x.png" alt="pic"><script>alert(1)</script></p>',
+    );
+    expect(within(dialog).getByText(/See my site/)).toBeInTheDocument();
+    await userEvent.click(startButton());
+    const note = await submittedNote(api);
+    expect(note).toBe('<p>See my site</p>');
+    expect(note).not.toMatch(/<a |<img|<script|href|src=/i);
+  });
+
+  it('keeps pasted bold and list formatting', async () => {
+    const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
+    await pasteHtml('<p><strong>Hiring</strong></p><ul><li>media</li></ul>');
+    await userEvent.click(startButton());
+    expect(await submittedNote(api)).toMatch(
+      /^<p><strong>Hiring<\/strong><\/p><ul><li><p>media<\/p><\/li><\/ul>/,
+    );
+  });
+
+  it('accepts a note of exactly the text limit', async () => {
+    const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
+    await writeNote('x'.repeat(REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH));
+    await userEvent.click(startButton());
+    expect(await submittedNote(api)).toBe(
+      `<p>${'x'.repeat(REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH)}</p>`,
+    );
+    expect(screen.queryByText(copy.validation.noteTooLong)).not.toBeInTheDocument();
   });
 
   it('sends the note and the token, then leaves the sign-in page', async () => {

@@ -46,7 +46,7 @@ export function RolesPage() {
             caption={copy.tableLabel}
             columns={roleColumnsOf(copy, isReadOnly)}
             rows={roles.data}
-            getRowId={(role) => role.id}
+            getRowId={(role) => role.slug}
             getRowLabel={(role) => role.name}
           />
         </Card>
@@ -85,12 +85,16 @@ const roleColumnsOf = (copy: RolesCopy, isReadOnly: boolean): readonly SheetColu
     align: 'right',
     renderCell: (role) => role.rank,
   },
-  {
-    key: 'accounts',
-    header: copy.columns.accounts,
-    align: 'right',
-    renderCell: (role) => role.accountCount,
-  },
+  ...(isReadOnly
+    ? []
+    : [
+        {
+          key: 'accounts',
+          header: copy.columns.accounts,
+          align: 'right',
+          renderCell: (role: Role) => role.accountCount,
+        } satisfies SheetColumn<Role>,
+      ]),
   {
     key: 'type',
     header: copy.columns.type,

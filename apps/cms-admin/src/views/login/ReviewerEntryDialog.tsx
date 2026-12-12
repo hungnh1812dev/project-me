@@ -66,7 +66,10 @@ export function ReviewerEntryDialog({
   const form = useForm<EntryValues>({
     resolver: zodResolver(entrySchemaOf(copy)),
     defaultValues: { note: '' },
-    mode: 'onTouched',
+    // Not 'onTouched': the editor blurs while the dialog's focus trap settles, which
+    // would show "required" on an untouched editor before any submit.
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   });
 
   const enter = useMutation({

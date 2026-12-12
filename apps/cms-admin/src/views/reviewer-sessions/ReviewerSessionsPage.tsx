@@ -185,7 +185,7 @@ function SessionNote({ session, copy }: { session: ReviewerSession; copy: Review
   ].filter((line): line is [string, string] => line[1] !== null && line[1] !== '');
 
   return (
-    <div className="grid max-w-80 gap-1 break-words">
+    <div className="grid max-w-80 min-w-0 grid-cols-[minmax(0,1fr)] gap-1 [overflow-wrap:anywhere]">
       {session.note === null || session.note === '' ? (
         legacyLines.length === 0 ? (
           <span className="text-muted-foreground">{copy.noNote}</span>
