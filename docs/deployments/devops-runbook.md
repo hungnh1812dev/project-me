@@ -114,6 +114,13 @@ On:
 
 Reviewer access is open only when the switch is `true`, the owner toggle is on, and Turnstile plus `OTP_PEPPER` are configured.
 
+Reviewer pass and seats (D30, ADR 0032; no env key and no deploy repo change, so no patch file):
+
+- A reviewer pass lasts 48 h from the entry and never slides.
+- 5 reviewers at once, 2 per IP. A seat frees 5 min after the session ends, or about 20 min after the last renewal when the tab was closed.
+- Switching the owner toggle off ends every reviewer session and frees every seat at once.
+- The reviewer role starts empty after the release (migration `20261212090000_reviewer_role_empty`). The owner grants read rows (content, media, roles, accounts, backups) in cms-admin Roles after deploy; until then a reviewer sees no screen.
+
 ## 6. Not proven yet
 
 | Item                                                                                                                                                         | Proven by                                                             | Recorded under    |

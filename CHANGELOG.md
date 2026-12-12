@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- Feature(cms-api): reviewer console access: a 48 h reviewer pass kept in an HttpOnly cookie, 5 reviewer seats (2 per IP) released 5 min after a session ends, a deny-by-default read-only gate on reviewer routes, reviewer views without internal data, placeholders for every media file, the `backups` subject, and a reviewer role that starts empty - branch: feature/reviewer-console
+- Feature(cms-admin): a visitor enters a read-only console from the sign-in page with a note and a human check, sees only the screens the owner granted the reviewer role, and the owner reads each session's note and seat state in the reviewer session log - branch: feature/reviewer-console
+- Feature(form-commons): the `reviewer-enter` form id and an optional `tools` list for `RichtextInput` - branch: feature/reviewer-console
+
 ### Changes
 
 - cms-api: the reviewer role starts empty and takes read rows only (content, media, roles, accounts, backups); new `backups` subject; the reviewer entry and token answers carry `readableSubjects` (migration `20261212090000_reviewer_role_empty` deletes the old reviewer rows).
