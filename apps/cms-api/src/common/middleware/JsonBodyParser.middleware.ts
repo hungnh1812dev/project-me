@@ -1,9 +1,19 @@
+import { createRequire } from 'node:module';
+
 import { BadRequestException } from '@nestjs/common';
-import express, { type NextFunction, type Request, type Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { INVALID_JSON_BODY_MESSAGE } from '../http/DescribeHttpException.rules';
 
-const parseJson = express.json();
+/**
+ * `express` is not a direct dependency (the pnpm production image would not resolve
+ * it); the copy Nest's Express platform runs on is loaded from that package, so the
+ * parser is the one Nest would have registered.
+ */
+const nestExpress = createRequire(require.resolve('@nestjs/platform-express'))('express') as {
+  json: () => RequestHandler;
+};
+const parseJson = nestExpress.json();
 
 /**
  * Nest's own JSON parser turns a parse failure into `BadRequestException(<parser
