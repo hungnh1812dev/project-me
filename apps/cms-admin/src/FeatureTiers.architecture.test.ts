@@ -117,6 +117,7 @@ describe('auth feature boundary', () => {
       'createAuthApi',
       'createSession',
       'installAuthInterceptor',
+      'sessionKindOf',
     ]);
   });
 });

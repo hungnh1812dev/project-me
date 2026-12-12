@@ -58,6 +58,7 @@ const noticeCopyOf = (copy: LoginCopy): Record<LoginNotice, string> => ({
   'password-changed': copy.notices.passwordChanged,
   'owner-created': copy.notices.ownerCreated,
   'setup-complete': copy.notices.setupComplete,
+  'reviewer-session-ended': copy.notices.reviewerSessionEnded,
 });
 
 const NOTICE_TONE: Record<LoginNotice, FormAlertTone> = {
@@ -66,6 +67,7 @@ const NOTICE_TONE: Record<LoginNotice, FormAlertTone> = {
   'password-changed': 'success',
   'owner-created': 'success',
   'setup-complete': 'info',
+  'reviewer-session-ended': 'info',
 };
 
 /** Only same-app paths, so router state can never redirect off-site. */

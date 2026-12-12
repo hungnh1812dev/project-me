@@ -30,8 +30,20 @@ export interface CurrentUser {
  */
 export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous';
 
+/** Whose session this is: an account signed in with a password, or a reviewer admitted by a pass. */
+export type SessionKind = 'account' | 'reviewer';
+
+/** What a reviewer entry or a pass renewal grants (the pass itself stays in its HttpOnly cookie). */
+export interface ReviewerGrant {
+  accessToken: string;
+  /** Subjects the reviewer role may read; empty for an account session. */
+  readableSubjects: string[];
+}
+
 export interface AuthState {
   status: SessionStatus;
+  sessionKind: SessionKind;
+  readableSubjects: string[];
   /** In memory only (D14): never persisted, never in browser storage. */
   accessToken: string | null;
   user: CurrentUser | null;
@@ -41,6 +53,8 @@ export interface AuthState {
 
 const initialState: AuthState = {
   status: 'unknown',
+  sessionKind: 'account',
+  readableSubjects: [],
   accessToken: null,
   user: null,
   endNotice: null,
@@ -53,6 +67,18 @@ export const authSlice = createSlice({
     /** A token from login or refresh, before /me has answered. */
     accessTokenReceived(state, action: PayloadAction<string>) {
       state.accessToken = action.payload;
+    },
+    /**
+     * A reviewer entry, a renewed pass or a restored pass: the session is a
+     * reviewer's, with no account profile (`user` stays null).
+     */
+    reviewerGrantReceived(state, action: PayloadAction<ReviewerGrant>) {
+      state.status = 'authenticated';
+      state.sessionKind = 'reviewer';
+      state.accessToken = action.payload.accessToken;
+      state.readableSubjects = action.payload.readableSubjects;
+      state.user = null;
+      state.endNotice = null;
     },
     signedIn(state, action: PayloadAction<CurrentUser>) {
       state.status = 'authenticated';
@@ -70,6 +96,8 @@ export const authSlice = createSlice({
     signedOut(_state, action: PayloadAction<LoginNotice | undefined>) {
       return {
         status: 'anonymous',
+        sessionKind: 'account',
+        readableSubjects: [],
         accessToken: null,
         user: null,
         endNotice: action.payload ?? null,
@@ -79,11 +107,25 @@ export const authSlice = createSlice({
   selectors: {
     selectSessionStatus: (state) => state.status,
     selectAccessToken: (state) => state.accessToken,
+    selectSessionKind: (state) => state.sessionKind,
+    selectReadableSubjects: (state) => state.readableSubjects,
     selectCurrentUser: (state) => state.user,
     selectEndNotice: (state) => state.endNotice,
   },
 });
 
-export const { accessTokenReceived, currentUserReplaced, signedIn, signedOut } = authSlice.actions;
-export const { selectSessionStatus, selectAccessToken, selectCurrentUser, selectEndNotice } =
-  authSlice.selectors;
+export const {
+  accessTokenReceived,
+  currentUserReplaced,
+  reviewerGrantReceived,
+  signedIn,
+  signedOut,
+} = authSlice.actions;
+export const {
+  selectSessionStatus,
+  selectAccessToken,
+  selectSessionKind,
+  selectReadableSubjects,
+  selectCurrentUser,
+  selectEndNotice,
+} = authSlice.selectors;

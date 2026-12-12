@@ -16,6 +16,8 @@ export interface CrossTabRefreshOptions {
   channel?: RefreshChannel | undefined;
   lockName: string;
   now?: () => number;
+  /** True in a reviewer tab: it neither adopts nor broadcasts account tokens. */
+  isReviewerSession?: () => boolean;
 }
 
 const REFRESHED_MESSAGE = 'refreshed';
@@ -49,18 +51,25 @@ function isRefreshedMessage(data: unknown): data is RefreshedMessage {
  */
 export function createCrossTabRefresh(
   refresh: () => Promise<string>,
-  { locks, channel, lockName, now = Date.now }: CrossTabRefreshOptions,
+  {
+    locks,
+    channel,
+    lockName,
+    now = Date.now,
+    isReviewerSession = () => false,
+  }: CrossTabRefreshOptions,
 ): () => Promise<string> {
   if (locks === undefined) return refresh;
 
   let shared: { accessToken: string; at: number } | null = null;
   channel?.addEventListener('message', ({ data }) => {
-    if (isRefreshedMessage(data)) {
+    if (!isReviewerSession() && isRefreshedMessage(data)) {
       shared = { accessToken: data.accessToken, at: data.at };
     }
   });
 
   return () => {
+    if (isReviewerSession()) return refresh();
     const requestedAt = now();
     return locks.request(lockName, async () => {
       // Another tab refreshed after this one asked: use its token.

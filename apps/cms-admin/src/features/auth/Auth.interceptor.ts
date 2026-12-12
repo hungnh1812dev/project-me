@@ -54,6 +54,8 @@ export interface AuthInterceptorOptions {
   getAccessToken(): string | null;
   /** Single-flight refresh: concurrent callers share one request. */
   refreshAccessToken(): Promise<string>;
+  /** True while every call must renew an expiring token first (a reviewer session has no refresh cookie to fall back on). */
+  shouldRenewEveryCall?(): boolean;
   /** The session is gone (refresh refused, or a fresh token still got 401). */
   onSessionExpired(): void;
 }
@@ -73,7 +75,9 @@ export function installAuthInterceptor(
     const authConfig = config as AuthRequestConfig;
     if (authConfig.shouldSkipAuthRefresh === true) return authConfig;
     let token = options.getAccessToken();
-    if (authConfig.shouldRefreshExpiringToken === true && token !== null && isExpiringSoon(token)) {
+    const shouldRenewExpiring =
+      authConfig.shouldRefreshExpiringToken === true || options.shouldRenewEveryCall?.() === true;
+    if (shouldRenewExpiring && token !== null && isExpiringSoon(token)) {
       try {
         token = await options.refreshAccessToken();
       } catch (error) {

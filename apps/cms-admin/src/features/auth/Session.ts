@@ -7,14 +7,36 @@ import type {
   LoginOutcome,
   TwoFactorVerification,
 } from './Auth.api';
-import { accessTokenReceived, currentUserReplaced, signedIn, signedOut } from './Auth.slice';
+import {
+  accessTokenReceived,
+  currentUserReplaced,
+  reviewerGrantReceived,
+  signedIn,
+  signedOut,
+  type ReviewerGrant,
+  type SessionKind,
+} from './Auth.slice';
 import { createCrossTabRefresh, type CrossTabRefreshOptions } from './CrossTabRefresh';
 import type { LoginNotice } from './LoginNotice.rules';
 import { singleFlight } from './SingleFlight.rules';
 
+/**
+ * The reviewer pass calls the session needs. The reviewer feature sits after
+ * auth in the feature order, so `app/` injects its client here.
+ */
+export interface ReviewerPassPort {
+  renewPass(): Promise<ReviewerGrant>;
+  leave(): Promise<void>;
+}
+
+const REVIEWER_ENDED_NOTICE: LoginNotice = 'reviewer-session-ended';
+
 export interface SessionOptions {
   dispatch: Dispatch;
   authApi: AuthApi;
+  getSessionKind: () => SessionKind;
+  /** Missing: no reviewer sessions (the account flows alone). */
+  getReviewerPass?: () => ReviewerPassPort;
   /** Called whenever the session ends (sign-out or expiry), e.g. to drop cached server data. */
   onSessionEnded?: () => void;
   /** Web Locks + BroadcastChannel; omitted = this tab only. */
@@ -28,7 +50,14 @@ export interface SessionOptions {
  * (D9). The refresh cookie rotates on use, so parallel refreshes would
  * look like token reuse and revoke the session.
  */
-export function createSession({ dispatch, authApi, onSessionEnded, crossTab }: SessionOptions) {
+export function createSession({
+  dispatch,
+  authApi,
+  getSessionKind,
+  getReviewerPass,
+  onSessionEnded,
+  crossTab,
+}: SessionOptions) {
   const end = (notice?: LoginNotice) => {
     dispatch(signedOut(notice));
     onSessionEnded?.();
@@ -37,13 +66,29 @@ export function createSession({ dispatch, authApi, onSessionEnded, crossTab }: S
   const refreshAcrossTabs =
     crossTab === undefined
       ? () => authApi.refresh()
-      : createCrossTabRefresh(() => authApi.refresh(), crossTab);
+      : createCrossTabRefresh(() => authApi.refresh(), {
+          ...crossTab,
+          isReviewerSession: () => getSessionKind() === 'reviewer',
+        });
 
-  const refreshAccessToken = singleFlight(async () => {
+  const refreshAccountToken = singleFlight(async () => {
     const token = await refreshAcrossTabs();
     dispatch(accessTokenReceived(token));
     return token;
   });
+
+  /** The reviewer's pass cookie, not `/auth/refresh`, renews a reviewer token. */
+  const renewReviewerToken = singleFlight(async () => {
+    const pass = getReviewerPass?.();
+    if (pass === undefined) throw new Error('No reviewer pass client is wired');
+    const grant = await pass.renewPass();
+    dispatch(reviewerGrantReceived(grant));
+    return grant.accessToken;
+  });
+
+  /** Renews the token of whichever session is live; concurrent callers share one request. */
+  const refreshAccessToken = (): Promise<string> =>
+    getSessionKind() === 'reviewer' ? renewReviewerToken() : refreshAccountToken();
 
   const loadUser = async () => {
     dispatch(signedIn(await authApi.me()));
@@ -63,14 +108,28 @@ export function createSession({ dispatch, authApi, onSessionEnded, crossTab }: S
   return {
     refreshAccessToken,
 
-    /** Silent refresh on app start: signed in if the refresh cookie is valid. */
+    /**
+     * Silent restore on app start: the account refresh cookie first, then the
+     * reviewer pass. Neither valid: anonymous, with no notice.
+     */
     restore: async (): Promise<void> => {
       try {
-        await refreshAccessToken();
+        await refreshAccountToken();
         await loadUser();
+        return;
+      } catch {
+        // No account session; a reviewer pass may still be valid.
+      }
+      try {
+        await renewReviewerToken();
       } catch {
         dispatch(signedOut());
       }
+    },
+
+    /** A reviewer entry succeeded: the console runs on its short token until the pass ends. */
+    startReviewerSession: (grant: ReviewerGrant): void => {
+      dispatch(reviewerGrantReceived(grant));
     },
 
     /**
@@ -99,10 +158,14 @@ export function createSession({ dispatch, authApi, onSessionEnded, crossTab }: S
       dispatch(currentUserReplaced(await authApi.setAvatar(avatarMediaId)));
     },
 
-    /** Revokes the refresh token server-side; the local session ends either way. */
+    /**
+     * Revokes the refresh token server-side (a reviewer ends its pass instead,
+     * never touching `/auth/logout`); the local session ends either way.
+     */
     signOut: async (): Promise<void> => {
       try {
-        await authApi.logout();
+        if (getSessionKind() === 'reviewer') await getReviewerPass?.().leave();
+        else await authApi.logout();
       } catch {
         // Nothing to recover: the user asked to leave, so clear locally.
       } finally {
@@ -112,10 +175,11 @@ export function createSession({ dispatch, authApi, onSessionEnded, crossTab }: S
 
     /**
      * The session is gone: the interceptor could not renew it, or the server
-     * ended it (e.g. password changed, with a notice for the sign-in page).
+     * ended it (e.g. password changed, with a notice for the sign-in page). A
+     * reviewer whose pass was refused is told on the sign-in page.
      */
     expire: (notice?: LoginNotice): void => {
-      end(notice);
+      end(notice ?? (getSessionKind() === 'reviewer' ? REVIEWER_ENDED_NOTICE : undefined));
     },
   };
 }

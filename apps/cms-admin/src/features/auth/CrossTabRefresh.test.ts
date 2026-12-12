@@ -108,4 +108,31 @@ describe('createCrossTabRefresh', () => {
     const results = await Promise.allSettled([a?.(), b?.()]);
     expect(results.map((r) => r.status)).toEqual(['rejected', 'fulfilled']);
   });
+
+  it('lets a reviewer tab refresh alone: no lock, no adopted token, no broadcast', async () => {
+    const locks = fakeLocks();
+    const bus = fakeBus();
+    const accountServer = fakeServer();
+    const reviewerRefresh = vi.fn<() => Promise<string>>(() => Promise.resolve('reviewer-token'));
+    accountServer.open();
+    const account = createCrossTabRefresh(accountServer.refresh, {
+      locks,
+      channel: bus.channel(),
+      lockName: LOCK,
+    });
+    const reviewer = createCrossTabRefresh(reviewerRefresh, {
+      locks,
+      channel: bus.channel(),
+      lockName: LOCK,
+      isReviewerSession: () => true,
+    });
+
+    await account();
+    expect(await reviewer()).toBe('reviewer-token');
+    expect(reviewerRefresh).toHaveBeenCalledTimes(1);
+
+    const lockRequests = vi.spyOn(locks, 'request');
+    await reviewer();
+    expect(lockRequests).not.toHaveBeenCalled();
+  });
 });

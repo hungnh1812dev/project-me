@@ -28,6 +28,10 @@ axios, Redux Toolkit, React Query, react-hook-form.
 
 `index.ts` (hooks, form shapes), `SessionProvider`, `ProtectedRoute`, `installAuthInterceptor`.
 
+## Reviewer session
+
+A reviewer session (`sessionKind: 'reviewer'`) has a token and `readableSubjects` but no account profile (`user` is null; `/auth/me` is not called). `app/` injects the reviewer client as `getReviewerPass` (`ReviewerPassPort`: `renewPass`, `leave`), because `reviewer` comes after `auth` in the feature order. A reviewer token is renewed by `renewPass` (single flight; before expiry on every call, and on the first 401), never by `/auth/refresh`; `restore()` tries the account refresh first, then `renewPass`; `signOut` calls `leave()` only; a refused renewal ends the session with the `reviewer-session-ended` notice. `/auth/refresh` and `/auth/logout` are never called for a reviewer.
+
 ## Where to change what
 
 Token header or refresh rules: `Auth.interceptor.ts` only. A new call that must not expire mid-flight sets `shouldRefreshExpiringToken: true`.
@@ -47,21 +51,21 @@ Tests: 12 files (not listed).
 |---|---|
 | `Auth.api.ts` | Login, 2FA, refresh, logout, current-user read and `setAvatar` (`PATCH /auth/me`, a media public id or null) calls; an answer without `avatar` reads as `null`; login, verify and email challenge bodies carry `turnstileToken` |
 | `Auth.feature.ts` | Feature registration (reducer and wiring) |
-| `Auth.interceptor.ts` | Bearer header, 401 refresh-and-retry, fresh token before flagged uploads |
-| `Auth.slice.ts` | Session state and current user (with `avatar`); `currentUserReplaced` swaps in the answer of a profile change |
+| `Auth.interceptor.ts` | Bearer header, 401 refresh-and-retry, fresh token before flagged uploads and, while `shouldRenewEveryCall` says so (reviewer), before every call |
+| `Auth.slice.ts` | Session state and current user (with `avatar`); `currentUserReplaced` swaps in the answer of a profile change; `sessionKind` (`account` or `reviewer`) and `readableSubjects` (reviewer only, reset on sign-out) with `reviewerGrantReceived` |
 | `AuthStore.fixture.ts` | Test store |
-| `AuthWiring.setup.ts` | Builds the auth API, reducer and cross-tab options |
+| `AuthWiring.setup.ts` | Builds the auth API, reducer and cross-tab options; hands `app/` the `ReviewerPassPort` type and `sessionKindOf` |
 | `BackToSignIn.tsx` | Link back to sign-in |
-| `CrossTabRefresh.ts` | Cross-tab single refresh via locks and channel |
+| `CrossTabRefresh.ts` | Cross-tab single refresh via locks and channel; a reviewer tab (`isReviewerSession`) neither adopts nor broadcasts tokens |
 | `Login.errors.ts` | Maps login failures to kinds (human check refusals have their own); takes the `login` screen text as its last parameter |
-| `LoginNotice.rules.ts` | Notice shown on the login screen |
+| `LoginNotice.rules.ts` | Notice shown on the login screen (includes `reviewer-session-ended`) |
 | `Password.api.ts` | Code request, reset and set-password calls; the code request and reset bodies carry `turnstileToken` |
 | `Password.errors.ts` | Maps password failures to kinds (human check refusals have their own) |
 | `Password.form.ts` | Password form field shapes |
 | `PasswordApi.context.tsx` | Context for the password API |
 | `ProtectedRoute.tsx` | Route guard |
 | `Session.context.tsx` | Session provider and hook |
-| `Session.ts` | Session lifecycle (restore, refresh, logout, set or remove the avatar) |
+| `Session.ts` | Session lifecycle (restore, refresh, logout, set or remove the avatar); `startReviewerSession`, reviewer renewal through the injected `ReviewerPassPort`, reviewer leave |
 | `SessionLoading.tsx` | Loading state while the session restores |
 | `Setup.api.ts` | First-owner setup calls; the owner body carries `turnstileToken` |
 | `Setup.errors.ts` | Maps setup failures (human check refusals become alerts); takes the `setup` screen text as its last parameter |
