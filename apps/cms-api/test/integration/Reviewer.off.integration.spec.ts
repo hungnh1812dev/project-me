@@ -104,6 +104,16 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     ).toEqual(FEATURE_OFF_ANSWER);
   });
 
+  it('answers the pass routes 404 REVIEWER_FEATURE_OFF without a cookie or a write', async () => {
+    const token = await http().post(`${REVIEWER}/pass/token`);
+    const leave = await http().delete(`${REVIEWER}/pass`);
+    expect(answerOf(token)).toEqual(FEATURE_OFF_ANSWER);
+    expect(answerOf(leave)).toEqual(FEATURE_OFF_ANSWER);
+    expect(token.headers['set-cookie']).toBeUndefined();
+    expect(leave.headers['set-cookie']).toBeUndefined();
+    expect(await db.prisma.reviewerSession.count()).toBe(0);
+  });
+
   it('writes no settings row and no reviewer session', async () => {
     expect(await db.prisma.reviewerSession.count()).toBe(0);
     expect(

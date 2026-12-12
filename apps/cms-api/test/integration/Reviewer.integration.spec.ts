@@ -542,6 +542,19 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     await freeSeats();
   });
 
+  it('renews just before 48 h and keeps renewing until then, refusing right after', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const oneMinuteMs = 60_000;
+    clockOffset += REVIEWER_PASS_TTL_MS - oneMinuteMs;
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
+    clockOffset += oneMinuteMs + 1_000;
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    clockOffset = 0;
+    await freeSeats();
+  });
+
   it('refuses a pass from another IP or browser, without a cookie, or from a foreign origin', async () => {
     await freeSeats();
     const entered = await enter();
