@@ -1,5 +1,3 @@
-import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { DiscoveryService, ModulesContainer } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Client } from 'pg';
 import request from 'supertest';
@@ -8,9 +6,6 @@ import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
-import { JwtAuthGuard } from '../../src/modules/access';
-import { DocumentAuthGuard } from '../../src/modules/access/document-auth';
-import { REVIEWER_READABLE_METADATA_KEY } from '../../src/modules/access/http/ReviewerRoute.guard';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import {
@@ -39,6 +34,11 @@ import {
   TEST_WEB_ORIGIN,
 } from '../fixtures/Env.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
+import {
+  authenticatedRoutes,
+  routeUrl,
+  type WalkedRoute,
+} from '../fixtures/ReviewerRoutes.fixture';
 import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
@@ -47,7 +47,6 @@ const REVIEWER_READ_ONLY = 'REVIEWER_READ_ONLY';
 const REVIEWER_RATE_LIMIT_PER_MINUTE = 120;
 const SLUG_VALUE = 'article';
 const OTHER_PARAM_VALUE = '00000000-0000-4000-8000-000000000000';
-const METHOD_NAMES = ['get', 'post', 'put', 'delete', 'patch', 'all', 'options', 'head'] as const;
 
 /** Routes a reviewer may use today (RVC-7, RVC-9, RVC-10); the others open with their reviewer view (RVC-11). */
 const OPENED_ROUTES = [
@@ -67,51 +66,6 @@ const verifier = {
   isConfigured: true,
   verify: (): Promise<HumanCheckOutcome> => Promise.resolve('passed'),
 } satisfies TurnstileVerifier;
-
-interface WalkedRoute {
-  label: string;
-  method: (typeof METHOD_NAMES)[number];
-  url: string;
-  isOpened: boolean;
-}
-
-type Handler = (...args: never[]) => unknown;
-
-function guardsOf(target: object): readonly unknown[] {
-  return (Reflect.getMetadata(GUARDS_METADATA, target) as unknown[] | undefined) ?? [];
-}
-
-/** Every route behind `JwtAuthGuard` or `DocumentAuthGuard`, found through Nest discovery. */
-function authenticatedRoutes(app: NestExpressApplication): WalkedRoute[] {
-  const routes: WalkedRoute[] = [];
-  for (const wrapper of new DiscoveryService(app.get(ModulesContainer)).getControllers()) {
-    const type = wrapper.metatype;
-    if (type === null) continue;
-    const base = String(Reflect.getMetadata(PATH_METADATA, type) ?? '');
-    for (const name of Object.getOwnPropertyNames(type.prototype)) {
-      const handler = (type.prototype as Record<string, unknown>)[name] as Handler;
-      if (typeof handler !== 'function') continue;
-      const methodIndex = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;
-      if (methodIndex === undefined) continue;
-      const isAuthenticated = [...guardsOf(type), ...guardsOf(handler)].some(
-        (guard) => guard === JwtAuthGuard || guard === DocumentAuthGuard,
-      );
-      if (!isAuthenticated) continue;
-      const path = String(Reflect.getMetadata(PATH_METADATA, handler) ?? '');
-      const template = [base, path].filter((part) => part !== '' && part !== '/').join('/');
-      const method = METHOD_NAMES[methodIndex] ?? 'get';
-      routes.push({
-        label: `${method.toUpperCase()} /${template}`,
-        method,
-        url: `${API}/${template.replace(/:(\w+)/g, (_m, key: string) =>
-          key === 'slug' ? SLUG_VALUE : OTHER_PARAM_VALUE,
-        )}`,
-        isOpened: Reflect.getMetadata(REVIEWER_READABLE_METADATA_KEY, handler) !== undefined,
-      });
-    }
-  }
-  return routes;
-}
 
 describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)', () => {
   let postgres: TestPostgres;
@@ -212,7 +166,10 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
     return (res.body as { accessToken: string }).accessToken;
   }
 
-  const callRoute = (route: WalkedRoute): request.Test => http()[route.method as 'get'](route.url);
+  const callRoute = (route: WalkedRoute): request.Test =>
+    http()[route.method as 'get'](
+      routeUrl(route, (param) => (param === 'slug' ? SLUG_VALUE : OTHER_PARAM_VALUE)),
+    );
 
   const as = (token: string) => ({ Authorization: `Bearer ${token}`, ...from() });
 

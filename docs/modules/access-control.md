@@ -420,7 +420,7 @@ REVIEWER_READ_ONLY`. Then the query rules: query string over
    -> 400 naming the parameter. Nothing else runs before it. Open a route to
    reviewers with one `@ReviewerReadable()` line; the walk in
    `test/integration/ReviewerRoutes.integration.spec.ts` lists the opened
-   routes. Open today: documents list and item, content types list and item,
+   routes, and `test/integration/ReviewerResponses.integration.spec.ts` calls each of them and fails on an id key, e-mail, secret-like key or storage name in the answer. Open today: documents list and item, content types list and item,
    GraphQL, media list, `GET /auth/me`, `GET /roles`, `GET /accounts`. The last
    three answer a reviewer a reduced view (RV-10): `{ displayName, role: { slug,
 name } }`; per role `{ name, slug, rank, isSystem }`; per account

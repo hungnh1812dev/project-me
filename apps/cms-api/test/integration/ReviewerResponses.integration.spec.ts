@@ -1,0 +1,305 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Client } from 'pg';
+import request from 'supertest';
+
+import {
+  openPrisma,
+  type PrismaHandle,
+} from '../../src/infrastructure/database/PrismaClient.adapter';
+import { BACKUP_STORAGE, type BackupStorage } from '../../src/modules/backups';
+import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
+import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
+import {
+  emptySnapshot,
+  planMigration,
+} from '../../src/modules/content-engine/domain/SqlGenerator.rules';
+import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../src/modules/human-check';
+import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
+import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
+import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import {
+  dbEnvOf,
+  devEnv,
+  TEST_ADMIN_ORIGIN,
+  TEST_BACKUP_BUCKET,
+  TEST_BACKUP_ENDPOINT,
+  TEST_BACKUP_ENV,
+  TEST_JWT_KID,
+  TEST_SECRET_32_BYTES,
+  TEST_WEB_ORIGIN,
+} from '../fixtures/Env.fixture';
+import { seedMediaFile } from '../fixtures/Media.fixture';
+import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
+import {
+  authenticatedRoutes,
+  routeUrl,
+  type WalkedRoute,
+} from '../fixtures/ReviewerRoutes.fixture';
+import { createTestApp } from '../fixtures/TestApp.fixture';
+
+const PASSWORD = 'correct horse battery staple';
+const API = '/api/v1';
+const GALLERY_SLUG = 'gallery';
+const DOCUMENTS_PREFIX = 'documents/';
+const GRAPHQL_TEMPLATE = 'graphql';
+const MEDIA_TEMPLATE = 'media';
+const GRAPHQL_QUERY = `{ galleryList { data { documentId version body cover { id url } }
+  meta { total } } }`;
+const BACKUP_FILE_NAME = 'abyss-20261027T020000Z.dump.age';
+const BACKUP_KEY = `postgres/daily/${BACKUP_FILE_NAME}`;
+const STORED_MEDIA_FILE_NAME = 'seeded_0a1b2c3d.png';
+const OWNER_EMAIL = 'rvc12-owner@example.test';
+const OTHER_EMAIL = 'rvc12-other@example.test';
+const EMAIL_PATTERN = /[^\s"'<>@]+@[^\s"'<>@]+\.[a-z]{2,}/i;
+/** Words that name a secret or an address when a key is split into words (`passwordHash` -> `password`, `hash`). */
+const FORBIDDEN_KEY_WORDS = new Set(['hash', 'token', 'secret', 'key', 'ip']);
+const ID_KEY_PATTERN = /^(id|uuid|[a-z]\w*Id)$/;
+/** Where an id key is allowed: content documents carry `documentId`, media items and their references `id`. */
+const ALLOWED_ID_KEYS_BY_TEMPLATE_PREFIX: readonly [string, ReadonlySet<string>][] = [
+  [DOCUMENTS_PREFIX, new Set(['id', 'documentId'])],
+  [GRAPHQL_TEMPLATE, new Set(['id', 'documentId'])],
+  [MEDIA_TEMPLATE, new Set(['id'])],
+];
+
+const GALLERY_DEFINITION = {
+  slug: GALLERY_SLUG,
+  displayName: 'Gallery',
+  kind: 'collection',
+  draftAndPublish: true,
+  fields: [
+    { name: 'cover', type: 'media' },
+    { name: 'body', type: 'richtext' },
+  ],
+} as const;
+
+const fakeStorage: BackupStorage = {
+  list: (prefix) =>
+    Promise.resolve([{ key: BACKUP_KEY, sizeBytes: 2048 }].filter((o) => o.key.startsWith(prefix))),
+  find: () => Promise.resolve(null),
+  createDownloadUrl: () => Promise.resolve(`${TEST_BACKUP_ENDPOINT}/signed`),
+};
+
+const verifier = {
+  isConfigured: true,
+  verify: () => Promise.resolve('passed' as const),
+} satisfies TurnstileVerifier;
+
+function keyWords(key: string): string[] {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word !== '');
+}
+
+/** Every `path: reason` where a key or a string value is internal data (RV-10). */
+function internalDataIn(
+  value: unknown,
+  allowedIdKeys: ReadonlySet<string>,
+  forbiddenStrings: readonly string[],
+  path = '$',
+): string[] {
+  if (typeof value === 'string') {
+    const hit = forbiddenStrings.find((forbidden) => value.includes(forbidden));
+    if (hit !== undefined) return [`${path}: contains ${hit}`];
+    return EMAIL_PATTERN.test(value) ? [`${path}: e-mail address`] : [];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) =>
+      internalDataIn(item, allowedIdKeys, forbiddenStrings, `${path}[${index}]`),
+    );
+  }
+  if (value === null || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, child]) => {
+    const found: string[] = [];
+    if (ID_KEY_PATTERN.test(key) && !allowedIdKeys.has(key)) found.push(`${path}.${key}: id key`);
+    if (keyWords(key).some((word) => FORBIDDEN_KEY_WORDS.has(word))) {
+      found.push(`${path}.${key}: secret-like key`);
+    }
+    return [...found, ...internalDataIn(child, allowedIdKeys, forbiddenStrings, `${path}.${key}`)];
+  });
+}
+
+describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 via Testcontainers)', () => {
+  let postgres: TestPostgres;
+  let app: NestExpressApplication;
+  let db: PrismaHandle;
+  let owner: string;
+  let documentId: string;
+  let ipCounter = 0;
+  let forbiddenStrings: string[] = [];
+
+  const http = () => request(app.getHttpServer());
+  const from = () => {
+    ipCounter += 1;
+    return { 'X-Forwarded-For': `10.88.0.${ipCounter}` };
+  };
+  const as = (token: string) => ({ Authorization: `Bearer ${token}`, ...from() });
+
+  async function reviewerToken(): Promise<string> {
+    await db.prisma.reviewerSession.updateMany({
+      data: { endedAt: new Date(Date.now() - REVIEWER_SEAT_RELEASE_DELAY_MS - 1_000) },
+    });
+    const res = await http()
+      .post(`${API}/reviewer/sessions`)
+      .set(from())
+      .send({ note: '<p>rvc12</p>', turnstileToken: 'token' });
+    expect(res.status).toBe(201);
+    return (res.body as { accessToken: string }).accessToken;
+  }
+
+  const urlOf = (route: WalkedRoute) =>
+    routeUrl(route, (param) => (param === 'slug' ? GALLERY_SLUG : documentId));
+
+  const allowedIdKeysOf = (route: WalkedRoute): ReadonlySet<string> =>
+    ALLOWED_ID_KEYS_BY_TEMPLATE_PREFIX.find(([prefix]) => route.template.startsWith(prefix))?.[1] ??
+    new Set();
+
+  beforeAll(async () => {
+    postgres = await startPostgres();
+    const template = await createCoreTemplate(postgres.getConnectionUri());
+    const databaseUrl = await template.fresh();
+    db = openPrisma(databaseUrl);
+    await seedSystemRoles(db.prisma);
+    await seedRolePermissions(db.prisma);
+    await db.prisma.role.update({
+      where: { slug: 'reviewer' },
+      data: {
+        permissions: {
+          create: ['*', 'media', 'roles', 'accounts', 'backups'].map((subject) => ({
+            subject,
+            action: 'read' as const,
+          })),
+        },
+      },
+    });
+    const registry = ContentTypeRegistry.fromDefinitions([GALLERY_DEFINITION]);
+    const client = new Client({ connectionString: databaseUrl });
+    await client.connect();
+    await client.query(
+      planMigration(emptySnapshot(), [registry.resolve(GALLERY_SLUG).definition]).statements.join(
+        '\n',
+      ),
+    );
+    await client.end();
+    app = await createTestApp(
+      devEnv({
+        ...dbEnvOf(databaseUrl),
+        ...TEST_BACKUP_ENV,
+        JWT_ACCESS_SECRET: TEST_SECRET_32_BYTES,
+        JWT_ACCESS_KID: TEST_JWT_KID,
+        OTP_PEPPER: TEST_SECRET_32_BYTES,
+        ADMIN_ORIGIN: TEST_ADMIN_ORIGIN,
+        WEB_ORIGIN: TEST_WEB_ORIGIN,
+        TRUST_PROXY_HOPS: '1',
+        REVIEWER_FEATURE_ENABLED: 'true',
+      }),
+      [
+        { token: ContentRegistry, value: { registry: () => Promise.resolve(registry) } },
+        { token: TURNSTILE_VERIFIER, value: verifier },
+        { token: BACKUP_STORAGE, value: fakeStorage },
+      ],
+    );
+    for (const [email, slug] of [
+      [OWNER_EMAIL, 'owner'],
+      [OTHER_EMAIL, 'editor'],
+    ] as const) {
+      await db.prisma.account.create({
+        data: {
+          email,
+          displayName: slug === 'owner' ? 'Owner' : 'Other',
+          passwordHash: await hashPassword(PASSWORD),
+          status: 'active',
+          role: { connect: { slug } },
+        },
+      });
+    }
+    const login = await http()
+      .post(`${API}/auth/login`)
+      .set(from())
+      .send({ email: OWNER_EMAIL, password: PASSWORD });
+    owner = (login.body as { accessToken: string }).accessToken;
+    const enabled = await http()
+      .put(`${API}/reviewer/settings`)
+      .set(as(owner))
+      .send({ enabled: true });
+    if (enabled.status !== 200) throw new Error(`reviewer toggle failed: ${enabled.status}`);
+
+    const mediaId = await seedMediaFile(db.prisma);
+    const media = await db.prisma.fileLibrary.update({
+      where: { documentId: mediaId },
+      data: { fileName: STORED_MEDIA_FILE_NAME },
+    });
+    const created = await http()
+      .post(`${API}/documents/${GALLERY_SLUG}`)
+      .set(as(owner))
+      .send({
+        values: {
+          cover: mediaId,
+          body: `<p>x</p><img src="${media.url}" data-media-id="${mediaId}" />`,
+        },
+      });
+    expect(created.status).toBe(201);
+    const document = created.body as { documentId: string; version: number };
+    documentId = document.documentId;
+    const published = await http()
+      .post(`${API}/documents/${GALLERY_SLUG}/${documentId}/publish`)
+      .set(as(owner))
+      .send({ expectedVersion: document.version });
+    expect(published.status).toBe(200);
+    forbiddenStrings = [
+      new URL(media.url).host,
+      media.fileName,
+      media.storageKey,
+      TEST_BACKUP_ENDPOINT,
+      new URL(TEST_BACKUP_ENDPOINT).host,
+      TEST_BACKUP_BUCKET,
+      BACKUP_FILE_NAME,
+      BACKUP_KEY,
+    ];
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await db?.close();
+    await postgres?.stop();
+  });
+
+  it('seeds a row behind every opened route and finds the opened routes by discovery', () => {
+    const opened = authenticatedRoutes(app).filter((route) => route.isOpened);
+    expect(opened.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('answers every @ReviewerReadable() route with no id, e-mail, secret-like key or storage name', async () => {
+    const token = await reviewerToken();
+    const opened = authenticatedRoutes(app).filter((route) => route.isOpened);
+    const leaks: string[] = [];
+    const bodies: string[] = [];
+    for (const route of opened) {
+      const isGraphql = route.template === GRAPHQL_TEMPLATE;
+      const call = http()[route.method as 'get' | 'post'](urlOf(route)).set(as(token));
+      const res = await (isGraphql ? call.send({ query: GRAPHQL_QUERY }) : call);
+      if (res.status !== 200) leaks.push(`${route.label}: status ${res.status}`);
+      bodies.push(`${route.label} ${JSON.stringify(res.body)}`);
+      for (const found of internalDataIn(res.body, allowedIdKeysOf(route), forbiddenStrings)) {
+        leaks.push(`${route.label} ${found}`);
+      }
+    }
+    expect(leaks).toEqual([]);
+    // The walk must have seen the seeded rows, or it proves nothing.
+    const seen = bodies.join('\n');
+    expect(seen).toContain('/media-placeholders/');
+    expect(seen).toContain('Other');
+    expect(seen).toContain('"kind"');
+  });
+
+  it('would catch a leak: the scan flags an id key, an e-mail, a secret-like key and a storage name', () => {
+    const found = internalDataIn(
+      { accountId: 1, mail: OTHER_EMAIL, passwordHash: 'x', note: BACKUP_FILE_NAME },
+      new Set(['id']),
+      [BACKUP_FILE_NAME],
+    );
+    expect(found).toHaveLength(4);
+  });
+});
