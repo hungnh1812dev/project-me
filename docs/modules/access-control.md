@@ -406,6 +406,23 @@ rows are unchanged.
 
    Usage: `@UseGuards(JwtAuthGuard, PermissionGuard)`.
 
+4. **Reviewer gate (D30, RV-7, RV-8).** Right after the strategy builds a
+   `reviewer` actor, `JwtAuthGuard` (so `DocumentAuthGuard` too, which
+   delegates to it) counts the actor rate limit `reviewer:actor` (120 per
+   minute per reviewer account, `ACCESS_RATE_LIMIT_POLICIES.REVIEWER_ACTOR`,
+   through `ThrottleGuard.enforce` and `ActorThrottleSubjectResolver`) and
+   calls `assertReviewerMayRead` (`http/ReviewerRoute.guard.ts`): the handler
+   must carry `@ReviewerReadable()` and the method must be `GET`/`HEAD` (or
+   the methods the decorator names, `POST` for GraphQL), else `403
+REVIEWER_READ_ONLY`. Then the query rules: query string over
+   `REVIEWER_QUERY_MAX_BYTES`, a repeated key outside the route's
+   `listKeyPrefixes`, `pageSize` over `REVIEWER_PAGE_SIZE_MAX`, `status=draft`
+   -> 400 naming the parameter. Nothing else runs before it. Open a route to
+   reviewers with one `@ReviewerReadable()` line; the walk in
+   `test/integration/ReviewerRoutes.integration.spec.ts` lists the opened
+   routes. Open today: documents list and item, content types list and item,
+   GraphQL, media list.
+
 **Invalidation.** Every write in the process calls `VersionCache` **after**
 its commit:
 
@@ -450,7 +467,7 @@ access/ (2 files)
   document-auth/ (2 files)
     http/ (1 file)
   domain/ (18 files)
-  http/ (5 files)
+  http/ (6 files)
   management/ (2 files)
     adapters/ (3 files)
     application/ (5 files)
@@ -458,7 +475,7 @@ access/ (2 files)
     http/ (5 files)
 ```
 
-Tests: 26 files (not listed).
+Tests: 27 files (not listed).
 
 | File | Description |
 |---|---|
@@ -496,10 +513,11 @@ Tests: 26 files (not listed).
 | `domain/TokenScope.rules.ts` | Save-time check of an API token scope (`validateTokenScope`) and the D5 subset check (`scopeEntriesBeyondCreator`) |
 | `domain/WriteAllowlist.rules.ts` | `WriteAllowlist`: client tree -> writable tree, drops masks, 400 otherwise (D4) |
 | `http/AccessHttp.constants.ts` | Account, role and API token routes; `ACCESS_RATE_LIMIT_POLICIES` |
-| `http/ActorThrottleSubject.resolver.ts` | Throttle subject read off the actor an earlier guard set |
+| `http/ActorThrottleSubject.resolver.ts` | Throttle subject (account id of an account or reviewer actor) read off the actor an earlier guard set |
 | `http/ApiToken.guard.ts` | `ApiTokenAuthenticator` (bearer header, writes `request.user`) and `ApiTokenGuard` |
-| `http/JwtAuth.guard.ts` | `JwtAuthGuard` (passport `jwt` strategy name `JWT_STRATEGY_NAME`; the strategy itself lives in identity) and `AuthenticatedRequest`; used by identity, media, content-types and access management |
+| `http/JwtAuth.guard.ts` | `JwtAuthGuard` (passport `jwt` strategy name `JWT_STRATEGY_NAME`; the strategy itself lives in identity) and `AuthenticatedRequest`; used by identity, media, content-types and access management; for a reviewer actor it counts `reviewer:actor` and runs the read-only gate |
 | `http/Permission.guard.ts` | `@RequirePermission()` with `PERMISSION_METADATA_KEY`, and `PermissionGuard`, which enforces it with the evaluator |
+| `http/ReviewerRoute.guard.ts` | `@ReviewerReadable()` decorator and `assertReviewerMayRead`: the deny-by-default read-only gate and the reviewer query rules (D30, RV-7, RV-8) |
 | `management/AccessManagement.module.ts` | Nest wiring of accounts, roles and API tokens (exports `AccessManagementModule`) |
 | `management/index.ts` | Public facade of access management (exports `AccessManagementModule`) |
 | `management/adapters/PrismaAccount.repository.ts` | the Prisma implementations of the three ports |

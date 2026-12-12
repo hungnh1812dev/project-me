@@ -1,6 +1,5 @@
 import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
-import { firstValueFrom, isObservable } from 'rxjs';
 
 import { AnonymousActorService } from '../../application/AnonymousActor.service';
 import { type ActorContext } from '../../domain/ActorContext.entity';
@@ -44,7 +43,6 @@ export class DocumentAuthGuard implements CanActivate {
       await this.tokens.authenticate(request);
       return true;
     }
-    const result = this.jwt.canActivate(context);
-    return isObservable(result) ? firstValueFrom(result) : result;
+    return this.jwt.canActivate(context);
   }
 }

@@ -307,6 +307,9 @@ GraphQL-shaped once the request reaches step 2:
 - `NODE_ENV=production`: introspection off, suggestions stripped, no
   playground. Developers and the web contract test use the committed SDL
   (`content/schema.graphql`) instead. (Q-G5)
+- A reviewer actor (D30, RV-8) gets `__schema` / `__type` refused in every
+  environment (`NoIntrospectionRule`, run with the limit rules, 400
+  `GRAPHQL_VALIDATION_FAILED`, before the schema is loaded).
 - Other environments: introspection on; still no playground served by the
   API (its CSP is `default-src 'none'`); use any external GraphQL client.
 
@@ -460,7 +463,7 @@ Tests: 12 files (not listed).
 | `http/GraphqlBodyLimit.middleware.ts` | `graphqlBodyLimit`: 413 in the GraphQL error shape before the JSON parser |
 | `http/GraphqlError.filter.ts` | `formatGraphqlError`: errors in the GraphQL shape, no internals |
 | `http/ListArguments.rules.ts` | `toListQuery`: list arguments to the documents list query |
-| `http/rules/Limits.rules.ts` | `MaxDepthRule`, `MaxRootFieldsRule`, `MaxFieldNodesRule`: query size limits |
+| `http/rules/Limits.rules.ts` | `MaxDepthRule`, `MaxRootFieldsRule`, `MaxFieldNodesRule`: query size limits; `NoIntrospectionRule` for reviewer actors |
 | `http/rules/Visibility.rules.ts` | `ContentTypeVisibilityRule`: refuses root fields of unreadable content types |
 | `http/schema/FilterInputs.rules.ts` | `FILTER_INPUTS`, `filterToClauses`, `sortToKeys`: filter and sort inputs |
 | `http/schema/Scalars.rules.ts` | `DateScalar`, `DateTimeScalar`, `TimeScalar`, `BigIntScalar`, `DecimalScalar`, `JsonScalar` |

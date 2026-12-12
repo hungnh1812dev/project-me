@@ -178,7 +178,9 @@ export class GraphqlExecutor {
     }
 
     // Over a limit: answered before the access policy or any schema is loaded.
-    const overLimit = findLimitViolations(document);
+    const overLimit = findLimitViolations(document, {
+      isIntrospectionRefused: actor.kind === 'reviewer',
+    });
     if (overLimit.length > 0) return fail('validate', overLimit);
 
     const { evaluator } = await this.access.policy();

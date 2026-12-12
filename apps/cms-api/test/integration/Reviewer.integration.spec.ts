@@ -269,7 +269,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(audit.length).toBeGreaterThan(0);
   });
 
-  it('creates a read-only session with a 15-minute token and a 48 h pass: published only, drafts 403, writes 403', async () => {
+  it('creates a read-only session with a 15-minute token and a 48 h pass: published only, drafts 400, writes 403', async () => {
     const ip = nextIp();
     const res = await startSession(SESSION_BODY, ip);
     expect(res.status).toBe(201);
@@ -288,23 +288,22 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(ttl).toBeGreaterThan(REVIEWER_ACCESS_TOKEN_TTL_MS - 60_000);
     expect(ttl).toBeLessThanOrEqual(REVIEWER_ACCESS_TOKEN_TTL_MS);
 
+    // `GET /auth/me` opens to reviewers with its reviewer view in RVC-9; until then the gate refuses it.
     const me = await http().get('/api/v1/auth/me').set(bearer(body.accessToken));
-    expect(me.body).toMatchObject({ role: 'reviewer' });
-    // T33a: a reviewer session lists read permissions only.
-    const { permissions } = me.body as { permissions: string[] };
-    expect(permissions.length).toBeGreaterThan(0);
-    expect(permissions.every((entry) => entry.endsWith(':read'))).toBe(true);
+    expect(me.status).toBe(403);
+    expect(me.body).toMatchObject({ errorCode: 'REVIEWER_READ_ONLY' });
 
     const list = await http().get(`${DOCS}?status=published`).set(bearer(body.accessToken));
     expect(list.status).toBe(200);
     expect((list.body as { data: unknown[] }).data).toHaveLength(1);
     const draft = await http().get(`${DOCS}?status=draft`).set(bearer(body.accessToken));
-    expect(draft.status).toBe(403);
+    expect(draft.status).toBe(400);
     const write = await http()
       .post(DOCS)
       .set(bearer(body.accessToken))
       .send({ values: { title: 'x' } });
     expect(write.status).toBe(403);
+    expect(write.body).toMatchObject({ errorCode: 'REVIEWER_READ_ONLY' });
     const roles = await http().get('/api/v1/roles').set(bearer(body.accessToken));
     expect(roles.status).toBe(403);
 

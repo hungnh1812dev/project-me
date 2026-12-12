@@ -38,6 +38,7 @@ import {
   PermissionGuard,
   requireAccountActor,
   RequirePermission,
+  ReviewerReadable,
   type AuthenticatedRequest,
 } from '../../access';
 import type { UploadStream } from '../application/Media.port';
@@ -183,6 +184,7 @@ export class MediaController {
   }
 
   @Get()
+  @ReviewerReadable()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @RequirePermission({ action: PermissionAction.read, subject: MEDIA_SUBJECT })
   async list(

@@ -17,6 +17,7 @@ import {
   GRAPHQL_ERROR_CODES,
   GRAPHQL_LIMIT_MESSAGES,
   GRAPHQL_LIMITS,
+  GRAPHQL_MESSAGES,
   INTROSPECTION_ROOT_FIELDS,
   QUERY_TYPE_NAME,
 } from '../../application/Graphql.constants';
@@ -144,6 +145,18 @@ export const MaxFieldNodesRule: ValidationRule = operationRule((operation, meter
     : undefined;
 });
 
+/**
+ * Refuses `__schema` and `__type` anywhere in the document (reviewers, D30
+ * RV-8): the schema lists every type the server holds, not only the ones the
+ * caller reads. `__typename` stays allowed.
+ */
+export const NoIntrospectionRule: ValidationRule = (context): ASTVisitor => ({
+  Field(node) {
+    if (!isIntrospectionRoot(node.name.value)) return;
+    context.reportError(new GraphQLError(GRAPHQL_MESSAGES.INTROSPECTION_REFUSED, { nodes: node }));
+  },
+});
+
 export const LIMIT_RULES: readonly ValidationRule[] = [
   MaxDepthRule,
   MaxRootFieldsRule,
@@ -162,6 +175,12 @@ const LIMITS_SCHEMA = new GraphQLSchema({
  * Runs the limit rules alone, before the caller's schema or the access
  * policy is even loaded: an over-limit document costs no database work.
  */
-export function findLimitViolations(document: DocumentNode): readonly GraphQLError[] {
-  return validate(LIMITS_SCHEMA, document, [...LIMIT_RULES]);
+export function findLimitViolations(
+  document: DocumentNode,
+  options: { readonly isIntrospectionRefused?: boolean } = {},
+): readonly GraphQLError[] {
+  const rules = options.isIntrospectionRefused
+    ? [...LIMIT_RULES, NoIntrospectionRule]
+    : LIMIT_RULES;
+  return validate(LIMITS_SCHEMA, document, [...rules]);
 }

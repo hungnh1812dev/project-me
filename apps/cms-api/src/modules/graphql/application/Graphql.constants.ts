@@ -121,6 +121,7 @@ export const GRAPHQL_REQUEST_MEDIA_TYPE = 'application/json';
 export const GRAPHQL_MESSAGES = {
   UNSUPPORTED_MEDIA_TYPE: 'The request body must be application/json.',
   INVALID_VARIABLES: 'The variables are not valid.',
+  INTROSPECTION_REFUSED: 'Schema introspection is not available.',
   /** Same text graphql-js gives an unknown field; the visibility rule reuses it. */
   UNKNOWN_QUERY_FIELD: (field: string) =>
     `Cannot query field "${field}" on type "${QUERY_TYPE_NAME}".`,

@@ -150,9 +150,29 @@ export const ACCESS_ERROR_CODES = {
   FIELD_NOT_WRITABLE: 'FIELD_NOT_WRITABLE',
   /** Query or write payload names a field the content type does not have. */
   FIELD_UNKNOWN: 'FIELD_UNKNOWN',
+  /** A reviewer token on a route not marked `@ReviewerReadable()`, or with a write method (D30, RV-7). */
+  REVIEWER_READ_ONLY: 'REVIEWER_READ_ONLY',
 } as const;
 
 export type AccessErrorCode = (typeof ACCESS_ERROR_CODES)[keyof typeof ACCESS_ERROR_CODES];
+
+/** What the reviewer read-only gate answers and enforces (D30, RV-7, RV-8). */
+export const REVIEWER_READ_ONLY_MESSAGE = 'Reviewers can only read.';
+export const REVIEWER_QUERY_MAX_BYTES = 2_048;
+export const REVIEWER_PAGE_SIZE_MAX = 50;
+export const REVIEWER_QUERY_RULES = {
+  PAGE_SIZE_KEY: 'pageSize',
+  STATUS_KEY: 'status',
+  BLOCKED_STATUS: 'draft',
+  /** Issue path of the whole-query-string rule. */
+  QUERY_STRING_PATH: 'query',
+  MESSAGES: {
+    TOO_LONG: `The query string is longer than ${REVIEWER_QUERY_MAX_BYTES} bytes.`,
+    REPEATED: 'This parameter may not be repeated.',
+    PAGE_SIZE: `The page size is larger than ${REVIEWER_PAGE_SIZE_MAX}.`,
+    STATUS: 'This status is not available.',
+  },
+} as const;
 
 /** D6 / §12-7: the target's rank is not below the actor's, or it is the actor. */
 export const RANK_FORBIDDEN_ERROR = {
