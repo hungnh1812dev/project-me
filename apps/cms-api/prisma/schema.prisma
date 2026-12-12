@@ -255,7 +255,7 @@ model ReviewerSession {
   userAgent    String?   @map("user_agent")
   /// SHA-256 (hex) of the pass cookie value.
   passHash     String?   @unique @map("pass_hash") @db.Char(64)
-  /// Keyed HMAC of IP, user agent and device id: one reviewer.
+  /// SHA-256 of the IP HMAC, user agent HMAC and device id: one reviewer.
   reviewerKey  String?   @map("reviewer_key")
   /// Keyed HMAC of the user agent, bound to the pass.
   uaHmac       String?   @map("ua_hmac")

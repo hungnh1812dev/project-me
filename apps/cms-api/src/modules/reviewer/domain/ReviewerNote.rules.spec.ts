@@ -21,13 +21,25 @@ describe('sanitizeReviewerNote', () => {
     ['image', '<p>ok<img src="x" onerror="x()"></p>', '<p>ok</p>'],
     ['iframe', '<p>ok</p><iframe src="//evil"></iframe>', '<p>ok</p>'],
     ['heading', '<h1>ok</h1>', 'ok'],
+    ['style', '<p>ok</p><style>p{color:red}</style>', '<p>ok</p>'],
+    ['svg with onload', '<p>ok</p><svg onload="x()"><circle/></svg>', '<p>ok</p>'],
+    ['data url', '<p><a href="data:text/html,<script>x()</script>">ok</a></p>', '<p>ok</p>'],
+    ['entity-encoded javascript', '<p><a href="&#106;avascript:x()">ok</a></p>', '<p>ok</p>'],
+    ['html comment', '<p>ok<!-- <script>x()</script> --></p>', '<p>ok</p>'],
+    [
+      'nested tag trick',
+      '<p>ok</p><scr<script>ipt>x()</scr</script>ipt>',
+      '<p>ok</p>ipt&gt;x()ipt&gt;',
+    ],
     [
       'escaped markup',
       '<p>&lt;script&gt;x&lt;/script&gt;</p>',
       '<p>&lt;script&gt;x&lt;/script&gt;</p>',
     ],
   ])('removes %s', (_name, input, expected) => {
-    expect(htmlOf(input)).toBe(expected);
+    const html = htmlOf(input);
+    expect(html).toBe(expected);
+    expect(html && htmlOf(html)).toBe(html);
   });
 
   it.each([
