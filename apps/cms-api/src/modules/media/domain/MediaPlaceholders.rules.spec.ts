@@ -87,6 +87,16 @@ describe('withPlaceholderImages', () => {
     expect(out).toContain('alt="x"');
   });
 
+  it('replaces src and drops srcset whatever the quoting or tag case', () => {
+    const html =
+      "<img src='https://evil.test/a.png' srcset='https://evil.test/b.png 2x' alt='x'>" +
+      '<img src=https://evil.test/c.png srcset=https://evil.test/d.png>' +
+      '<IMG SRC = "https://evil.test/e.png" SrcSet = "https://evil.test/f.png 2x">';
+    const out = withPlaceholderImages(html);
+    expect(out).not.toMatch(/evil|srcset/i);
+    expect(out.match(new RegExp(`src="${placeholder}"`, 'gi'))).toHaveLength(3);
+  });
+
   it('leaves html without images alone', () => {
     expect(withPlaceholderImages('<p>hi</p>')).toBe('<p>hi</p>');
   });
@@ -122,5 +132,26 @@ describe('reviewerMediaViewOf', () => {
     expect(out).not.toHaveProperty('provider');
     expect(out).not.toHaveProperty('sha256');
     expect(out).not.toHaveProperty('isReviewerPreset');
+  });
+
+  it('drops a field added to the view later, since the kept keys are listed', () => {
+    const view = {
+      id: 'u',
+      fileName: 'a.png',
+      mimeType: 'image/png',
+      size: 1,
+      width: null,
+      height: null,
+      alt: null,
+      url: 'u',
+      thumbnailUrl: null,
+      provider: 'p',
+      isReviewerPreset: false,
+      sha256: 's',
+      createdAt: 'c',
+      updatedAt: 'u',
+      uploader: 'x',
+    };
+    expect(reviewerMediaViewOf(view)).not.toHaveProperty('uploader');
   });
 });

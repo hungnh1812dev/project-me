@@ -406,6 +406,20 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     const list = await http().get('/api/v1/accounts').set(bearer(owner));
     const ids = (list.body as { data: { id: string }[] }).data.map((a) => a.id);
     expect(ids).not.toContain(reviewer.documentId);
+    const managed = await db.prisma.account.count({
+      where: { deletedAt: null, roleSlug: { not: 'reviewer' } },
+    });
+    expect(await db.prisma.account.count({ where: { roleSlug: 'reviewer' } })).toBeGreaterThan(0);
+    expect((list.body as { meta: { total: number } }).meta.total).toBe(managed);
+    const lastPage = await http()
+      .get(`/api/v1/accounts?page=${managed}&pageSize=1`)
+      .set(bearer(owner));
+    expect((lastPage.body as { data: unknown[] }).data).toHaveLength(1);
+    const pastLastPage = await http()
+      .get(`/api/v1/accounts?page=${managed + 1}&pageSize=1`)
+      .set(bearer(owner));
+    expect((pastLastPage.body as { data: unknown[] }).data).toHaveLength(0);
+    expect((pastLastPage.body as { meta: { total: number } }).meta.total).toBe(managed);
     for (const path of [
       `/api/v1/accounts/${reviewer.documentId}/disable`,
       `/api/v1/accounts/${reviewer.documentId}/enable`,

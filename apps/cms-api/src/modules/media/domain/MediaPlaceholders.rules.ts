@@ -5,7 +5,14 @@ import {
   MEDIA_PLACEHOLDER_ROUTE,
   type MediaKind,
 } from './Media.constants';
-import type { MediaView, ReviewerMediaView } from './Media.entity';
+import {
+  REVIEWER_EMBEDDED_MEDIA_KEYS,
+  REVIEWER_MEDIA_VIEW_KEYS,
+  type EmbeddedMedia,
+  type MediaView,
+  type ReviewerEmbeddedMedia,
+  type ReviewerMediaView,
+} from './Media.entity';
 import { allowedMediaTypeOf, originalFileNameOf } from './MediaUpload.rules';
 import { IMG_TAG, withSrc } from './RichtextImages.rules';
 
@@ -51,7 +58,7 @@ export function placeholderUrlOfMimeType(mimeType: string): string {
   return mediaPlaceholderUrlOf(allowedMediaTypeOf(mimeType)?.kind ?? 'image');
 }
 
-const SRCSET_ATTRIBUTES = /\s(?:srcset|sizes)="[^"]*"/gi;
+const SRCSET_ATTRIBUTES = /\s(?:srcset|sizes)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gi;
 
 /** Every `<img>` points at the image placeholder; `srcset` and `sizes` are dropped. */
 export function withPlaceholderImages(html: string): string {
@@ -67,8 +74,23 @@ export function withPlaceholderUrls<
   return { ...file, url, thumbnailUrl: file.thumbnailUrl === null ? null : url };
 }
 
+/** The reviewer view of a document-embedded file: placeholder URLs, original name, allowlisted fields only. */
+export function reviewerEmbeddedMediaOf(file: EmbeddedMedia): ReviewerEmbeddedMedia {
+  const shown = withPlaceholderUrls(file);
+  return {
+    ...pickKeys(shown, REVIEWER_EMBEDDED_MEDIA_KEYS),
+    fileName: originalFileNameOf(file.fileName),
+  };
+}
+
+function pickKeys<T extends object, K extends keyof T>(source: T, keys: readonly K[]): Pick<T, K> {
+  return Object.fromEntries(keys.map((key) => [key, source[key]])) as Pick<T, K>;
+}
+
 /** The reviewer view of a library file: original name, MIME, size, dimensions and alt; no provider, hash, stored name or preset flag. */
 export function reviewerMediaViewOf(view: MediaView): ReviewerMediaView {
-  const { provider: _provider, sha256: _sha256, isReviewerPreset: _preset, ...kept } = view;
-  return { ...kept, fileName: originalFileNameOf(view.fileName) };
+  return {
+    ...pickKeys(view, REVIEWER_MEDIA_VIEW_KEYS),
+    fileName: originalFileNameOf(view.fileName),
+  };
 }

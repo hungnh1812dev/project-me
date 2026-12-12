@@ -14,7 +14,7 @@ export const IMG_TAG = /<img\b[^>]*>/gi;
 const MEDIA_ID_ATTRIBUTE = /\sdata-media-id="([^"]*)"/i;
 /** Same shape the sanitizer accepts on write; anything else must never reach a `::uuid` cast. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const SRC_ATTRIBUTE = /(\ssrc=)"[^"]*"/i;
+const SRC_ATTRIBUTE = /(\s)src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/i;
 
 function escapeAttributeValue(value: string): string {
   return value
@@ -32,7 +32,7 @@ function mediaIdOf(imgTag: string): string | undefined {
 export function withSrc(imgTag: string, url: string): string {
   const src = escapeAttributeValue(url);
   return SRC_ATTRIBUTE.test(imgTag)
-    ? imgTag.replace(SRC_ATTRIBUTE, (_match, prefix: string) => `${prefix}"${src}"`)
+    ? imgTag.replace(SRC_ATTRIBUTE, (_match, prefix: string) => `${prefix}src="${src}"`)
     : imgTag.replace(/^<img\b/i, `<img src="${src}"`);
 }
 

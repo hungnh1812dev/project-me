@@ -36,6 +36,7 @@ import {
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import {
   authenticatedRoutes,
+  OPENED_REVIEWER_ROUTES,
   routeUrl,
   type WalkedRoute,
 } from '../fixtures/ReviewerRoutes.fixture';
@@ -47,20 +48,6 @@ const REVIEWER_READ_ONLY = 'REVIEWER_READ_ONLY';
 const REVIEWER_RATE_LIMIT_PER_MINUTE = 120;
 const SLUG_VALUE = 'article';
 const OTHER_PARAM_VALUE = '00000000-0000-4000-8000-000000000000';
-
-/** Routes a reviewer may use today (RVC-7, RVC-9, RVC-10); the others open with their reviewer view (RVC-11). */
-const OPENED_ROUTES = [
-  'GET /documents/:slug',
-  'GET /documents/:slug/:documentId',
-  'GET /content-types',
-  'GET /content-types/:slug',
-  'POST /graphql',
-  'GET /media',
-  'GET /auth/me',
-  'GET /roles',
-  'GET /accounts',
-  'GET /backups',
-];
 
 const verifier = {
   isConfigured: true,
@@ -179,7 +166,7 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
         .filter((route) => route.isOpened)
         .map((route) => route.label)
         .sort();
-      expect(opened).toEqual([...OPENED_ROUTES].sort());
+      expect(opened).toEqual([...OPENED_REVIEWER_ROUTES].sort());
     });
 
     it('answers every authenticated route that is not opened 403 REVIEWER_READ_ONLY', async () => {

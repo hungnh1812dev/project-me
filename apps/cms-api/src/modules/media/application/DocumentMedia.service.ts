@@ -15,15 +15,20 @@ import {
   type TreeInput,
 } from '../../content-engine';
 import { CLOUDINARY_DELIVERY_ORIGIN } from '../domain/Media.constants';
-import { mediaKindNotAllowed, mediaRefInvalid, type EmbeddedMedia } from '../domain/Media.entity';
-import { withPlaceholderImages, withPlaceholderUrls } from '../domain/MediaPlaceholders.rules';
+import {
+  mediaKindNotAllowed,
+  mediaRefInvalid,
+  type EmbeddedMedia,
+  type ReviewerEmbeddedMedia,
+} from '../domain/Media.entity';
+import { reviewerEmbeddedMediaOf, withPlaceholderImages } from '../domain/MediaPlaceholders.rules';
 import {
   cloneTree,
   mediaSlots,
   type MediaSlot,
   type TreeNodeLike,
 } from '../domain/MediaSlots.rules';
-import { allowedMediaTypeOf, originalFileNameOf } from '../domain/MediaUpload.rules';
+import { allowedMediaTypeOf } from '../domain/MediaUpload.rules';
 import { mediaIdsInRichtext, rewriteRichtextImages } from '../domain/RichtextImages.rules';
 import {
   MEDIA_REPOSITORY,
@@ -32,13 +37,6 @@ import {
   type MediaStorage,
   type ReadableFile,
 } from './Media.port';
-
-type ReviewerEmbeddedMedia = Omit<EmbeddedMedia, 'provider' | 'sha256'>;
-
-function reviewerEmbeddedMediaOf(file: EmbeddedMedia): ReviewerEmbeddedMedia {
-  const { provider: _provider, sha256: _sha256, ...view } = withPlaceholderUrls(file);
-  return { ...view, fileName: originalFileNameOf(file.fileName) };
-}
 
 /**
  * Document <-> media file mapping. Documents speak the file's public

@@ -59,8 +59,40 @@ export interface MediaPage<T = MediaRecord> {
 }
 
 /** A file as a document read embeds it. The internal integer id is never part of it. */
-/** What a reviewer gets of a library file (RV-12): no provider, hash, stored name or preset flag. */
-export type ReviewerMediaView = Omit<MediaView, 'provider' | 'sha256' | 'isReviewerPreset'>;
+/** What a reviewer gets of a library file (RV-12): an allowlist, so a new `MediaView` field stays hidden until listed here. */
+export const REVIEWER_MEDIA_VIEW_KEYS = [
+  'id',
+  'fileName',
+  'mimeType',
+  'size',
+  'width',
+  'height',
+  'alt',
+  'url',
+  'thumbnailUrl',
+  'createdAt',
+  'updatedAt',
+] as const satisfies ReadonlyArray<keyof MediaView>;
+export type ReviewerMediaView = Pick<MediaView, (typeof REVIEWER_MEDIA_VIEW_KEYS)[number]>;
+
+/** What a reviewer gets of a file embedded in a document: an allowlist, like `REVIEWER_MEDIA_VIEW_KEYS`. */
+export const REVIEWER_EMBEDDED_MEDIA_KEYS = [
+  'id',
+  'fileName',
+  'mimeType',
+  'url',
+  'thumbnailUrl',
+  'alt',
+  'size',
+  'width',
+  'height',
+  'createdAt',
+  'updatedAt',
+] as const satisfies ReadonlyArray<keyof EmbeddedMedia>;
+export type ReviewerEmbeddedMedia = Pick<
+  EmbeddedMedia,
+  (typeof REVIEWER_EMBEDDED_MEDIA_KEYS)[number]
+>;
 
 export interface EmbeddedMedia {
   readonly id: string;

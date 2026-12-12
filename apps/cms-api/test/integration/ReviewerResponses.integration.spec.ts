@@ -33,6 +33,7 @@ import { seedMediaFile } from '../fixtures/Media.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import {
   authenticatedRoutes,
+  OPENED_REVIEWER_ROUTES,
   routeUrl,
   type WalkedRoute,
 } from '../fixtures/ReviewerRoutes.fixture';
@@ -46,11 +47,17 @@ const GRAPHQL_TEMPLATE = 'graphql';
 const MEDIA_TEMPLATE = 'media';
 const GRAPHQL_QUERY = `{ galleryList { data { documentId version body cover { id url } }
   meta { total } } }`;
+const GRAPHQL_MEDIA_QUERY = `{ galleryList { data { documentId cover { id fileName mimeType url
+  thumbnailUrl provider alt size width height sha256 createdAt updatedAt } } } }`;
+const PLACEHOLDER_URL = '/api/v1/media-placeholders/image.svg';
+const THUMBNAIL_URL = 'https://thumbs.fake-media.invalid/seeded_thumb.png';
+const DATA_ATTRIBUTE = /\sdata-[a-z-]+(?==)/g;
 const BACKUP_FILE_NAME = 'abyss-20261027T020000Z.dump.age';
 const BACKUP_KEY = `postgres/daily/${BACKUP_FILE_NAME}`;
 const STORED_MEDIA_FILE_NAME = 'seeded_0a1b2c3d.png';
 const OWNER_EMAIL = 'rvc12-owner@example.test';
 const OTHER_EMAIL = 'rvc12-other@example.test';
+const PLANTED_ALT = `contact ${OTHER_EMAIL}`;
 const EMAIL_PATTERN = /[^\s"'<>@]+@[^\s"'<>@]+\.[a-z]{2,}/i;
 /** Words that name a secret or an address when a key is split into words (`passwordHash` -> `password`, `hash`). */
 const FORBIDDEN_KEY_WORDS = new Set(['hash', 'token', 'secret', 'key', 'ip']);
@@ -121,6 +128,17 @@ function internalDataIn(
   });
 }
 
+/** Whether a route answered at least one row (a list with data, a graphql list with data, or a non-empty object). */
+function hasRows(body: unknown): boolean {
+  if (body === null || typeof body !== 'object') return false;
+  const record = body as Record<string, unknown>;
+  const gallery = (record['data'] as { galleryList?: { data?: unknown[] } } | undefined)
+    ?.galleryList;
+  if (gallery !== undefined) return (gallery.data?.length ?? 0) > 0;
+  if (Array.isArray(record['data'])) return record['data'].length > 0;
+  return Object.keys(record).length > 0;
+}
+
 describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 via Testcontainers)', () => {
   let postgres: TestPostgres;
   let app: NestExpressApplication;
@@ -129,6 +147,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
   let documentId: string;
   let ipCounter = 0;
   let forbiddenStrings: string[] = [];
+  let mediaUrl = '';
 
   const http = () => request(app.getHttpServer());
   const from = () => {
@@ -229,7 +248,11 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
     const mediaId = await seedMediaFile(db.prisma);
     const media = await db.prisma.fileLibrary.update({
       where: { documentId: mediaId },
-      data: { fileName: STORED_MEDIA_FILE_NAME },
+      data: { fileName: STORED_MEDIA_FILE_NAME, thumbnailUrl: THUMBNAIL_URL },
+    });
+    await db.prisma.account.updateMany({
+      where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL] } },
+      data: { avatarMediaId: media.id },
     });
     const created = await http()
       .post(`${API}/documents/${GALLERY_SLUG}`)
@@ -240,16 +263,19 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
           body: `<p>x</p><img src="${media.url}" data-media-id="${mediaId}" />`,
         },
       });
-    expect(created.status).toBe(201);
+    if (created.status !== 201) throw new Error(`document create failed: ${created.status}`);
     const document = created.body as { documentId: string; version: number };
     documentId = document.documentId;
     const published = await http()
       .post(`${API}/documents/${GALLERY_SLUG}/${documentId}/publish`)
       .set(as(owner))
       .send({ expectedVersion: document.version });
-    expect(published.status).toBe(200);
+    if (published.status !== 200) throw new Error(`document publish failed: ${published.status}`);
+    mediaUrl = media.url;
     forbiddenStrings = [
       new URL(media.url).host,
+      THUMBNAIL_URL,
+      new URL(THUMBNAIL_URL).host,
       media.fileName,
       media.storageKey,
       TEST_BACKUP_ENDPOINT,
@@ -266,13 +292,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
     await postgres?.stop();
   });
 
-  it('seeds a row behind every opened route and finds the opened routes by discovery', () => {
-    const opened = authenticatedRoutes(app).filter((route) => route.isOpened);
-    expect(opened.length).toBeGreaterThanOrEqual(10);
-  });
-
-  it('answers every @ReviewerReadable() route with no id, e-mail, secret-like key or storage name', async () => {
-    const token = await reviewerToken();
+  async function walkOpenedRoutes(token: string) {
     const opened = authenticatedRoutes(app).filter((route) => route.isOpened);
     const leaks: string[] = [];
     const bodies: string[] = [];
@@ -281,17 +301,133 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
       const call = http()[route.method as 'get' | 'post'](urlOf(route)).set(as(token));
       const res = await (isGraphql ? call.send({ query: GRAPHQL_QUERY }) : call);
       if (res.status !== 200) leaks.push(`${route.label}: status ${res.status}`);
+      else if (!hasRows(res.body)) leaks.push(`${route.label}: no row`);
       bodies.push(`${route.label} ${JSON.stringify(res.body)}`);
       for (const found of internalDataIn(res.body, allowedIdKeysOf(route), forbiddenStrings)) {
         leaks.push(`${route.label} ${found}`);
       }
     }
+    return { opened, leaks, bodies };
+  }
+
+  it('finds exactly the listed opened routes by discovery', () => {
+    const opened = authenticatedRoutes(app)
+      .filter((route) => route.isOpened)
+      .map((route) => route.label)
+      .sort();
+    expect(opened).toEqual([...OPENED_REVIEWER_ROUTES].sort());
+  });
+
+  it('answers every @ReviewerReadable() route with a row and no id, e-mail, secret-like key or storage name', async () => {
+    const { leaks, bodies } = await walkOpenedRoutes(await reviewerToken());
     expect(leaks).toEqual([]);
     // The walk must have seen the seeded rows, or it proves nothing.
     const seen = bodies.join('\n');
     expect(seen).toContain('/media-placeholders/');
     expect(seen).toContain('Other');
     expect(seen).toContain('"kind"');
+  });
+
+  it('fails the walk on an e-mail planted in a stored row that an opened route answers', async () => {
+    const original = await db.prisma.fileLibrary.findFirstOrThrow({
+      where: { fileName: STORED_MEDIA_FILE_NAME },
+    });
+    await db.prisma.fileLibrary.update({ where: { id: original.id }, data: { alt: PLANTED_ALT } });
+    try {
+      const { leaks } = await walkOpenedRoutes(await reviewerToken());
+      expect(leaks.some((leak) => leak.includes('/documents/') && leak.includes('e-mail'))).toBe(
+        true,
+      );
+    } finally {
+      await db.prisma.fileLibrary.update({
+        where: { id: original.id },
+        data: { alt: original.alt },
+      });
+    }
+  });
+
+  it('counts a route that answers no row as a failure', () => {
+    expect(hasRows({ data: [] })).toBe(false);
+    expect(hasRows({ data: { galleryList: { data: [] } } })).toBe(false);
+    expect(hasRows({})).toBe(false);
+    expect(hasRows({ data: [{ name: 'x' }] })).toBe(true);
+    expect(hasRows({ displayName: 'x' })).toBe(true);
+  });
+
+  it('gives a reviewer the placeholder in every GraphQL media field and others the stored URLs', async () => {
+    const token = await reviewerToken();
+    const asReviewer = await http()
+      .post(`${API}/graphql`)
+      .set(as(token))
+      .send({ query: GRAPHQL_MEDIA_QUERY });
+    expect(asReviewer.status).toBe(200);
+    const reviewerJson = JSON.stringify(asReviewer.body);
+    const { cover } = (
+      asReviewer.body as { data: { galleryList: { data: { cover: Record<string, unknown> }[] } } }
+    ).data.galleryList.data[0]!;
+    expect(cover).toMatchObject({ url: PLACEHOLDER_URL, thumbnailUrl: PLACEHOLDER_URL });
+    expect(cover['provider'] ?? null).toBeNull();
+    expect(cover['sha256'] ?? null).toBeNull();
+    for (const forbidden of forbiddenStrings) expect(reviewerJson).not.toContain(forbidden);
+
+    const asOwner = await http()
+      .post(`${API}/graphql`)
+      .set(as(owner))
+      .send({ query: GRAPHQL_MEDIA_QUERY });
+    const ownerCover = (
+      asOwner.body as { data: { galleryList: { data: { cover: Record<string, unknown> }[] } } }
+    ).data.galleryList.data[0]!.cover;
+    expect(ownerCover['url']).toBe(mediaUrl);
+    expect(ownerCover['thumbnailUrl']).toBe(THUMBNAIL_URL);
+  });
+
+  it('shows a reviewer no avatar, from /auth/me or /accounts, while the owner gets the stored URLs', async () => {
+    const token = await reviewerToken();
+    const me = await http().get(`${API}/auth/me`).set(as(token));
+    const accounts = await http().get(`${API}/accounts`).set(as(token));
+    expect(me.body).not.toHaveProperty('avatar');
+    const rows = (accounts.body as { data: Record<string, unknown>[] }).data;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row).not.toHaveProperty('avatar');
+    for (const body of [me.body, accounts.body]) {
+      const json = JSON.stringify(body);
+      for (const forbidden of forbiddenStrings) expect(json).not.toContain(forbidden);
+    }
+    const ownerMe = await http().get(`${API}/auth/me`).set(as(owner));
+    expect((ownerMe.body as { avatar: { thumbnailUrl: string } }).avatar.thumbnailUrl).toBe(
+      THUMBNAIL_URL,
+    );
+  });
+
+  it('leaves no storage URL in richtext data attributes, error bodies or a Location header for a reviewer', async () => {
+    const token = await reviewerToken();
+    const doc = await http().get(`${API}/documents/${GALLERY_SLUG}/${documentId}`).set(as(token));
+    const body = String((doc.body as { values: { body: string } }).values.body);
+    expect([...new Set(body.match(DATA_ATTRIBUTE) ?? [])].map((name) => name.trim())).toEqual([
+      'data-media-id',
+    ]);
+    const probes: (() => request.Test)[] = [
+      () => http().get(`${API}/documents/${GALLERY_SLUG}/00000000-0000-4000-8000-000000000000`),
+      () => http().get(`${API}/documents/missing-type`),
+      () => http().get(`${API}/media-placeholders/unknown.svg`),
+      () => http().get(`${API}/media-files/other.png`),
+      () => http().get(`${API}/media/${documentId}`),
+      () => http().post(`${API}/media`).send({}),
+      () =>
+        http()
+          .post(`${API}/graphql`)
+          .send({ query: '{ galleryList { data { cover { nope } } } }' }),
+    ];
+    for (const probe of probes) {
+      const res = await probe().set(as(token));
+      const body: unknown = res.body;
+      const headers: unknown = res.headers;
+      const wire = JSON.stringify({ body, headers });
+      for (const forbidden of forbiddenStrings) expect(wire).not.toContain(forbidden);
+      expect(String(res.headers['location'] ?? '')).not.toMatch(
+        /https?:\/\/|media-files|cloudinary|amazonaws/i,
+      );
+    }
   });
 
   it('would catch a leak: the scan flags an id key, an e-mail, a secret-like key and a storage name', () => {

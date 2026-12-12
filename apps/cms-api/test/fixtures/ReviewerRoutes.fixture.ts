@@ -17,6 +17,20 @@ export interface WalkedRoute {
   isOpened: boolean;
 }
 
+/** Routes a reviewer may use (RVC-7, RVC-9..RVC-11): the full `@ReviewerReadable()` list of authenticated routes. */
+export const OPENED_REVIEWER_ROUTES: readonly string[] = [
+  'GET /documents/:slug',
+  'GET /documents/:slug/:documentId',
+  'GET /content-types',
+  'GET /content-types/:slug',
+  'POST /graphql',
+  'GET /media',
+  'GET /auth/me',
+  'GET /roles',
+  'GET /accounts',
+  'GET /backups',
+];
+
 type Handler = (...args: never[]) => unknown;
 
 function guardsOf(target: object): readonly unknown[] {

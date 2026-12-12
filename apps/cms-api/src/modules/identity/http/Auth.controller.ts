@@ -205,8 +205,14 @@ export class AuthController {
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @UseGuards(JwtAuthGuard)
   async me(@Req() req: AuthenticatedRequest): Promise<CurrentAccountProfile | ReviewerProfile> {
-    if (req.user.actor.kind === 'reviewer') return this.auth.reviewerMe(req.user.accountId);
-    return this.withPermissions(await this.auth.me(req.user.accountId), req);
+    switch (req.user.actor.kind) {
+      case 'reviewer':
+        return this.auth.reviewerMe(req.user.accountId);
+      case 'account':
+        return this.withPermissions(await this.auth.me(req.user.accountId), req);
+      default:
+        throw new DomainError({ kind: DOMAIN_ERROR_KINDS.FORBIDDEN });
+    }
   }
 
   @Patch(AUTH_ROUTES.ME)
