@@ -23,11 +23,61 @@ export interface ReviewerSessionsPage {
   meta: PageMeta;
 }
 
+/** `GET /reviewer/status`: `isOpen` is true when an entry can succeed now. */
+export interface ReviewerStatus {
+  enabled: boolean;
+  isOpen: boolean;
+}
+
+export interface ReviewerEntryInput {
+  /** The visitor's note: HTML typed in the entry form. */
+  note: string;
+  turnstileToken: string;
+}
+
+/** Body of an entry and of a pass renewal. The pass itself stays in an HttpOnly cookie. */
+export interface ReviewerPassGrant {
+  accessToken: string;
+  expiresAt: string;
+  /** Subjects the reviewer role may read: the console shows only those views. */
+  readableSubjects: string[];
+}
+
+/**
+ * Only the pass routes send the pass cookie. Entry, renewal and leave carry no
+ * Bearer and are never refreshed and retried: their 401 is the answer.
+ */
+const PASS_ROUTE_CONFIG = { withCredentials: true, shouldSkipAuthRefresh: true } as const;
+
 export function createReviewerApi(client: AxiosInstance) {
-  return {
-    isEnabled: async (): Promise<boolean> => {
-      const { data } = await client.get<{ enabled: boolean }>(REVIEWER.STATUS);
-      return data.enabled === true;
+  const api = {
+    getStatus: async (): Promise<ReviewerStatus> => {
+      const { data } = await client.get<ReviewerStatus>(REVIEWER.STATUS);
+      return { enabled: data.enabled === true, isOpen: data.isOpen === true };
+    },
+
+    isEnabled: async (): Promise<boolean> => (await api.getStatus()).enabled,
+
+    enter: async (input: ReviewerEntryInput): Promise<ReviewerPassGrant> => {
+      const { data } = await client.post<ReviewerPassGrant>(
+        REVIEWER.SESSIONS,
+        input,
+        PASS_ROUTE_CONFIG,
+      );
+      return data;
+    },
+
+    renewPass: async (): Promise<ReviewerPassGrant> => {
+      const { data } = await client.post<ReviewerPassGrant>(
+        REVIEWER.PASS_TOKEN,
+        undefined,
+        PASS_ROUTE_CONFIG,
+      );
+      return data;
+    },
+
+    leave: async (): Promise<void> => {
+      await client.delete(REVIEWER.PASS, PASS_ROUTE_CONFIG);
     },
 
     /** Switching off also ends every live reviewer session. */
@@ -43,6 +93,7 @@ export function createReviewerApi(client: AxiosInstance) {
       return data;
     },
   };
+  return api;
 }
 
 export type ReviewerApi = ReturnType<typeof createReviewerApi>;

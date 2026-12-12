@@ -7,6 +7,7 @@ import { useReviewerApi } from './ReviewerApi.context';
 
 export const REVIEWER_QUERY_KEYS = {
   enabled: ['reviewer', 'enabled'],
+  access: ['reviewer', 'access'],
   sessions: ['reviewer', 'sessions'],
 } as const;
 
@@ -46,4 +47,15 @@ export function useReviewerSessionsQuery(page: number) {
     placeholderData: keepPreviousData,
     retry: shouldRetry,
   });
+}
+
+/** Whether a visitor can enter now. Any refusal or failure reads as closed (no retry on a 4xx). */
+export function useReviewerAccessQuery() {
+  const api = useReviewerApi();
+  const query = useQuery({
+    queryKey: REVIEWER_QUERY_KEYS.access,
+    queryFn: async () => (await api.getStatus()).isOpen,
+    retry: shouldRetry,
+  });
+  return { ...query, isOpen: query.data === true };
 }

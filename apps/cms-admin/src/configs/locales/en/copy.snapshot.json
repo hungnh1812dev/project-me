@@ -571,6 +571,21 @@
       "title": "Reviewer mode",
       "message": "You are looking around as a guest. Everything here is read-only and shows published content only."
     },
+    "access": {
+      "errors": {
+        "humanCheckFailed": "The human check did not pass. Try it again.",
+        "humanCheckUnavailable": "The human check is not available right now. Try again in a moment.",
+        "capacityReached": "All reviewer places are taken right now. Try again later.",
+        "capacityReachedIn": "All reviewer places are taken right now. Try again in SAMPLE minutes.",
+        "ipLimited": "This address already has a reviewer session. Try again later.",
+        "ipLimitedIn": "This address already has a reviewer session. Try again in SAMPLE minutes.",
+        "disabled": "Reviewer access is switched off.",
+        "featureOff": "Reviewer access is not offered on this server.",
+        "invalidNote": "Your note could not be accepted. Check it and try again.",
+        "network": "Could not reach the server. Check your connection, then try again.",
+        "unexpected": "Something went wrong. Try again."
+      }
+    },
     "title": "Reviewer access",
     "description": "Let visitors look around read-only for 24 hours. See who asked for access and why.",
     "loading": "Loading reviewer sessions",
