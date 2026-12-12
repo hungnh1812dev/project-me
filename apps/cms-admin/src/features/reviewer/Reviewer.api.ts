@@ -4,23 +4,38 @@ import type { AxiosInstance } from 'axios';
 
 const { REVIEWER } = API_ENDPOINTS;
 
-/** One row of `GET /reviewer/sessions`. The visitor's IP is never returned. */
+/**
+ * One row of `GET /reviewer/sessions`. The visitor's IP is never returned.
+ * A session from before the rich text note has an empty `note` and keeps
+ * its plain `notes`, `visitorRole` and `purposeTags` instead.
+ */
 export interface ReviewerSession {
   /** The ephemeral reviewer account's document id. */
   id: string;
-  visitorRole: string;
+  /** Sanitised HTML typed by the visitor: show it only through `RichtextView`. */
+  note: string | null;
+  /** Legacy plain text from a visitor: render as text only. */
+  visitorRole: string | null;
   purposeTags: string[];
-  /** Free text from a visitor: render as text only. */
   notes: string | null;
   userAgent: string | null;
   createdAt: string;
+  /** When the pass stops working. */
   expiresAt: string;
-  active: boolean;
+  endedAt: string | null;
+  /** Whether the session still counts against the seat limit. */
+  holdsSeat: boolean;
+}
+
+/** `meta` of the session log: the seats in use out of the maximum. */
+export interface ReviewerSessionsMeta extends PageMeta {
+  seatsInUse: number;
+  maxSeats: number;
 }
 
 export interface ReviewerSessionsPage {
   data: ReviewerSession[];
-  meta: PageMeta;
+  meta: ReviewerSessionsMeta;
 }
 
 /** `GET /reviewer/status`: `isOpen` is true when an entry can succeed now. */

@@ -618,19 +618,12 @@
     },
     "tableLabel": "Reviewer sessions",
     "columns": {
-      "visitor": "Visitor",
-      "purposes": "Purposes",
-      "notes": "Notes",
+      "note": "Visitor note",
       "browser": "Browser",
       "started": "Started",
-      "status": "Status"
+      "ended": "Ended",
+      "seat": "Seat"
     },
-    "status": {
-      "active": "Active",
-      "ended": "Ended"
-    },
-    "noPurposes": "None given",
-    "noNotes": "No notes",
     "noBrowser": "Unknown",
     "until": "until SAMPLE",
     "empty": "No reviewer sessions yet",
@@ -709,7 +702,20 @@
       },
       "cancel": "Cancel",
       "submit": "Start reviewing"
-    }
+    },
+    "seats": "SAMPLE of undefined seats in use",
+    "seat": {
+      "held": "Holds a seat",
+      "released": "Seat free"
+    },
+    "noNote": "No note",
+    "stillOpen": "Still open",
+    "legacy": {
+      "role": "Role",
+      "purposes": "Purposes",
+      "notes": "Notes"
+    },
+    "noteLabel": "Note from the visitor"
   },
   "page": {
     "title": "System status",

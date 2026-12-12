@@ -47,7 +47,7 @@ forms/ (1 file)
   json-input/ (2 files)
   media-input/ (5 files)
   number-input/ (2 files)
-  richtext-input/ (7 files)
+  richtext-input/ (8 files)
   select-input/ (2 files)
   sortable-sheet/ (5 files)
   switch-input/ (2 files)
@@ -56,7 +56,7 @@ forms/ (1 file)
   text-input/ (2 files)
 ```
 
-Tests: 18 files (not listed).
+Tests: 19 files (not listed).
 
 | File | Description |
 |---|---|
@@ -86,6 +86,7 @@ Tests: 18 files (not listed).
 | `richtext-input/RichtextTextColor.ts` | `buildColorControl`: text colour toolbar control |
 | `richtext-input/RichtextToolbar.ts` | `buildRichtextToolbar`: toolbar groups, buttons and menus as data, filtered by `tools` |
 | `richtext-input/RichtextToolbarControls.ts` | Mark, block, alignment, block type, link and image control builders of the toolbar |
+| `richtext-input/RichtextView.tsx` | `RichtextView`: read-only rich text from sanitised HTML (non-editable Tiptap, no toolbar) |
 | `richtext-input/index.ts` | Re-exports the folder's component and types |
 | `select-input/SelectInput.tsx` | `SelectInput`: form-bound select |
 | `select-input/index.ts` | Re-exports the folder's component and types |

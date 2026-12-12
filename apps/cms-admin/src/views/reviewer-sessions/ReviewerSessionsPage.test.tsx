@@ -45,20 +45,25 @@ const roleWith = (slug: string, actions: ('read' | 'update')[]): Role => ({
 function session(overrides: Partial<ReviewerSession> = {}): ReviewerSession {
   return {
     id: 'rev_1',
-    visitorRole: 'Recruiter',
-    purposeTags: ['Hiring', 'Networking'],
-    notes: 'Reading the CV for a role in Hanoi',
+    note: '<p>Reading the <strong>CV</strong> for a role in Hanoi</p>',
+    visitorRole: null,
+    purposeTags: [],
+    notes: null,
     userAgent: 'Mozilla/5.0 (Macintosh)',
     createdAt: '2026-10-22T08:00:00.000Z',
     expiresAt: '2026-10-23T08:00:00.000Z',
-    active: true,
+    endedAt: null,
+    holdsSeat: true,
     ...overrides,
   };
 }
 
 const listOf = (rows: ReviewerSession[]) => ({
   status: 200,
-  data: { data: rows, meta: { page: 1, pageSize: 20, total: rows.length } },
+  data: {
+    data: rows,
+    meta: { page: 1, pageSize: 20, total: rows.length, seatsInUse: 2, maxSeats: 5 },
+  },
 });
 
 async function open(
@@ -82,18 +87,61 @@ async function open(
 }
 
 describe('ReviewerSessionsPage', () => {
-  it('lists sessions and shows notes as plain text', async () => {
+  it('shows the note read-only, the seat state and the seats in use', async () => {
+    await open(TEST_USER, {
+      [`GET ${REVIEWER.SESSIONS}`]: () =>
+        listOf([
+          session(),
+          session({
+            id: 'rev_2',
+            note: null,
+            endedAt: '2026-10-22T09:00:00.000Z',
+            holdsSeat: false,
+          }),
+        ]),
+    });
+    const strong = await screen.findByText('CV');
+    expect(strong.tagName).toBe('STRONG');
+    expect(screen.getByRole('document', { name: copy.noteLabel })).toHaveAttribute(
+      'contenteditable',
+      'false',
+    );
+    expect(screen.getByText(copy.seats(2, 5))).toBeInTheDocument();
+    expect(screen.getByText(copy.seat.held)).toBeInTheDocument();
+    expect(screen.getByText(copy.seat.released)).toBeInTheDocument();
+    expect(screen.getByText(copy.stillOpen)).toBeInTheDocument();
+    expect(screen.getByText(copy.noNote)).toBeInTheDocument();
+  });
+
+  it('renders a script in a note as nothing and never runs it', async () => {
+    await open(TEST_USER, {
+      [`GET ${REVIEWER.SESSIONS}`]: () =>
+        listOf([session({ note: '<p>safe</p><script>window.noteRan=1</script>' })]),
+    });
+    await screen.findByText('safe');
+    expect(document.querySelector('table script')).toBeNull();
+    expect((window as unknown as { noteRan?: number }).noteRan).toBeUndefined();
+  });
+
+  it('wraps a long note without a break point', async () => {
+    const long = 'x'.repeat(400);
+    await open(TEST_USER, {
+      [`GET ${REVIEWER.SESSIONS}`]: () => listOf([session({ note: `<p>${long}</p>` })]),
+    });
+    const text = await screen.findByText(long);
+    expect(text.closest('[data-slot="richtext-view"]')).toHaveClass('wrap-anywhere');
+  });
+
+  it('shows an old session as plain text, never as markup', async () => {
     const hostile = '<img src=x onerror=alert(1)>hello';
     await open(TEST_USER, {
       [`GET ${REVIEWER.SESSIONS}`]: () =>
         listOf([
-          session({ notes: hostile }),
           session({
-            id: 'rev_2',
-            visitorRole: 'Auditor',
-            notes: null,
-            active: false,
-            purposeTags: [],
+            note: null,
+            visitorRole: 'Recruiter',
+            purposeTags: ['Hiring', 'Networking'],
+            notes: hostile,
           }),
         ]),
     });
@@ -101,10 +149,6 @@ describe('ReviewerSessionsPage', () => {
     expect(screen.getByText('Hiring, Networking')).toBeInTheDocument();
     expect(screen.getByText(hostile)).toBeInTheDocument();
     expect(screen.getByText(hostile).querySelector('img')).toBeNull();
-    expect(screen.getByText(copy.status.active)).toBeInTheDocument();
-    expect(screen.getByText(copy.status.ended)).toBeInTheDocument();
-    expect(screen.getByText(copy.noNotes)).toBeInTheDocument();
-    expect(screen.getByText(copy.noPurposes)).toBeInTheDocument();
   });
 
   it('shows an empty state', async () => {

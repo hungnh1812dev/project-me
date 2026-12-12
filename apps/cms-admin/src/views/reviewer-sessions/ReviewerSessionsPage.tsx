@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import {
   Button,
   Card,
@@ -21,7 +21,10 @@ import { useClampedPage } from '@components/useClampedPage';
 import { useScreenText, type ScreenText } from '@configs/locales';
 import { isForbidden, toAccessError, useCallerAccess } from '@features/access';
 import type { ReviewerSession } from '@features/reviewer/Reviewer.api';
-import { REVIEWER_SETTINGS_SUBJECT } from '@features/reviewer/Reviewer.constants';
+import {
+  REVIEWER_NOTE_TOOLS,
+  REVIEWER_SETTINGS_SUBJECT,
+} from '@features/reviewer/Reviewer.constants';
 import {
   isReviewerFeatureOff,
   REVIEWER_QUERY_KEYS,
@@ -34,9 +37,16 @@ import { formatDateTime } from '@utils/DateFormat.rules';
 
 type ReviewerCopy = ScreenText<'reviewer'>['reviewer'];
 
-const STATUS_CLASS = {
-  active: 'bg-success-soft text-success-strong',
-  ended: 'bg-muted text-muted-foreground',
+// Tiptap is the heaviest dependency; load it only when a note renders.
+const RichtextView = lazy(() =>
+  import('@abyss/form-commons/richtext-input').then((module) => ({
+    default: module.RichtextView,
+  })),
+);
+
+const SEAT_CLASS = {
+  held: 'bg-success-soft text-success-strong',
+  released: 'bg-muted text-muted-foreground',
 } as const;
 
 /** `/reviewer` (owner): the on/off switch and who asked for access. */
@@ -66,6 +76,11 @@ export function ReviewerSessionsPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader title={copy.title} description={copy.description} />
       <AccessSwitch />
+      {sessions.data === undefined ? null : (
+        <p className="m-0 text-sm text-muted-foreground tabular-nums">
+          {copy.seats(sessions.data.meta.seatsInUse, sessions.data.meta.maxSeats)}
+        </p>
+      )}
       {sessions.isPending ? (
         <TableSkeleton label={copy.loading} />
       ) : sessions.isError ? (
@@ -91,7 +106,7 @@ export function ReviewerSessionsPage() {
             columns={sessionColumnsOf(copy)}
             rows={rows}
             getRowId={(session) => session.id}
-            getRowLabel={(session) => session.visitorRole}
+            getRowLabel={(session) => formatDateTime(session.createdAt)}
           />
           {sessions.data === undefined ? null : (
             <Pagination
@@ -107,31 +122,13 @@ export function ReviewerSessionsPage() {
   );
 }
 
-/** Notes and the browser string come from a visitor: shown as text, never HTML. */
+/** The note is sanitised HTML shown through `RichtextView`; every other visitor string is text. */
 const sessionColumnsOf = (copy: ReviewerCopy): readonly SheetColumn<ReviewerSession>[] => [
   {
-    key: 'visitor',
-    header: copy.columns.visitor,
+    key: 'note',
+    header: copy.columns.note,
     rowHeader: true,
-    renderCell: (session) => session.visitorRole,
-  },
-  {
-    key: 'purposes',
-    header: copy.columns.purposes,
-    renderCell: (session) =>
-      session.purposeTags.length === 0 ? copy.noPurposes : session.purposeTags.join(', '),
-  },
-  {
-    key: 'notes',
-    header: copy.columns.notes,
-    renderCell: (session) =>
-      session.notes === null || session.notes === '' ? (
-        <span className="text-muted-foreground">{copy.noNotes}</span>
-      ) : (
-        <span className="block max-w-72 break-words whitespace-pre-wrap text-foreground">
-          {session.notes}
-        </span>
-      ),
+    renderCell: (session) => <SessionNote session={session} copy={copy} />,
   },
   {
     key: 'browser',
@@ -150,27 +147,66 @@ const sessionColumnsOf = (copy: ReviewerCopy): readonly SheetColumn<ReviewerSess
     ),
   },
   {
-    key: 'status',
-    header: copy.columns.status,
-    renderCell: (session) => {
-      const status = session.active ? 'active' : 'ended';
-      return (
+    key: 'ended',
+    header: copy.columns.ended,
+    renderCell: (session) =>
+      session.endedAt === null ? (
         <>
-          <span
-            className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status]}`}
-          >
-            {copy.status[status]}
+          <span>{copy.stillOpen}</span>
+          <span className="mt-1 block text-xs text-muted-foreground tabular-nums">
+            {copy.until(formatDateTime(session.expiresAt))}
           </span>
-          {session.active ? (
-            <span className="mt-1 block text-xs text-muted-foreground tabular-nums">
-              {copy.until(formatDateTime(session.expiresAt))}
-            </span>
-          ) : null}
         </>
+      ) : (
+        <span className="tabular-nums">{formatDateTime(session.endedAt)}</span>
+      ),
+  },
+  {
+    key: 'seat',
+    header: copy.columns.seat,
+    renderCell: (session) => {
+      const seat = session.holdsSeat ? 'held' : 'released';
+      return (
+        <span
+          className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium ${SEAT_CLASS[seat]}`}
+        >
+          {copy.seat[seat]}
+        </span>
       );
     },
   },
 ];
+
+function SessionNote({ session, copy }: { session: ReviewerSession; copy: ReviewerCopy }) {
+  const legacyLines = [
+    [copy.legacy.role, session.visitorRole],
+    [copy.legacy.purposes, session.purposeTags.join(', ')],
+    [copy.legacy.notes, session.notes],
+  ].filter((line): line is [string, string] => line[1] !== null && line[1] !== '');
+
+  return (
+    <div className="grid max-w-80 gap-1 break-words">
+      {session.note === null || session.note === '' ? (
+        legacyLines.length === 0 ? (
+          <span className="text-muted-foreground">{copy.noNote}</span>
+        ) : (
+          legacyLines.map(([label, value]) => (
+            <p key={label} className="m-0 whitespace-pre-wrap">
+              <span className="text-muted-foreground">{label}: </span>
+              {value}
+            </p>
+          ))
+        )
+      ) : (
+        <Suspense
+          fallback={<div aria-busy="true" className="h-10 animate-pulse rounded-md bg-muted" />}
+        >
+          <RichtextView html={session.note} label={copy.noteLabel} tools={REVIEWER_NOTE_TOOLS} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
 
 /** The owner's toggle. Switching off asks first: it ends live sessions. */
 function AccessSwitch() {

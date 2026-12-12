@@ -1,11 +1,11 @@
 import { lazy, Suspense, useState } from 'react';
-import { Button, FormAlert, type RichtextTool } from '@abyss/form-commons';
+import { Button, FormAlert } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
 import { Modal, ModalActions } from '@components/Modal';
 import { useScreenText, type ScreenText } from '@configs/locales';
 import { useSession } from '@features/auth/Session.context';
-import { REVIEWER_NOTE_LIMITS } from '@features/reviewer/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS, REVIEWER_NOTE_TOOLS } from '@features/reviewer/Reviewer.constants';
 import { reviewerAccessMessageOf } from '@features/reviewer/Reviewer.errors';
 import { useReviewerApi } from '@features/reviewer/ReviewerApi.context';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,8 +19,6 @@ const RichtextInput = lazy(() =>
     default: module.RichtextInput,
   })),
 );
-
-const NOTE_TOOLS: readonly RichtextTool[] = ['bold', 'italic', 'bulletList', 'orderedList'];
 
 type EntryCopy = ScreenText<'reviewer'>['reviewer']['entry'];
 
@@ -109,7 +107,7 @@ export function ReviewerEntryDialog({
               label={copy.noteLabel}
               description={copy.noteHint}
               labels={copy.richtext}
-              tools={NOTE_TOOLS}
+              tools={REVIEWER_NOTE_TOOLS}
               required
             />
           </Suspense>

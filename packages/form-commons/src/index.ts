@@ -85,12 +85,14 @@ export {
 export { JsonInput, isValidJsonText, type JsonInputProps } from './components/forms/json-input';
 export {
   RichtextInput,
+  RichtextView,
   richtextExtensions,
   normalizeRichtextHtml,
   type RichtextImage,
   type RichtextInputProps,
   type RichtextLabels,
   type RichtextTool,
+  type RichtextViewProps,
 } from './components/forms/richtext-input';
 export {
   MediaInput,
