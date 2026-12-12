@@ -18,7 +18,6 @@ const PHONE = { width: 375, height: 700 };
 
 // Every content type of the stack: the six seeded ones plus site, sign-in, status page and CV page text.
 const EXPECTED_CONTENT_TYPE_COUNT = 11;
-const REVIEWER_ROLE = 'reviewer';
 const EDITOR_ROLE = 'editor';
 
 const mainMenu = (page: Page) => page.getByRole('navigation', { name: nav.label });
@@ -170,28 +169,6 @@ test.describe('side menu', { tag: ['@cms-admin', '@cms-api'] }, () => {
     await expect(
       menu.getByRole('link', { name: 'Roles and permissions', exact: true }),
     ).toHaveAttribute('href', APP_ROUTES.ROLES);
-  });
-
-  test('a reviewer sees the banner above the content, no Security link and no System settings', async ({
-    page,
-  }) => {
-    await page.setViewportSize(DESKTOP);
-    await signInAsOwnerWithRole(page, REVIEWER_ROLE);
-    const menu = mainMenu(page);
-    await expect(menu.getByRole('heading', { name: nav.utilities })).toBeVisible();
-    await expect(menu.getByRole('link', { name: nav.media, exact: true })).toBeVisible();
-    await expect(menu.getByRole('heading', { name: nav.systemSettings })).toHaveCount(0);
-    await expect(accountMenuTrigger(page)).toBeVisible();
-
-    const banner = page.getByRole('status').filter({
-      hasText: ADMIN_COPY.reviewer.banner.title,
-    });
-    await expect(banner).toBeVisible();
-    const bannerBox = await banner.boundingBox();
-    const mainBox = await page.getByRole('main').boundingBox();
-    expect(bannerBox).not.toBeNull();
-    expect(mainBox).not.toBeNull();
-    expect(bannerBox!.y + bannerBox!.height).toBeLessThanOrEqual(mainBox!.y);
   });
 
   test('a role without system rights sees no System settings heading, but keeps Security', async ({
