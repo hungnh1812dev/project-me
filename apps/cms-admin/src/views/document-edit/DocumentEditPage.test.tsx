@@ -11,6 +11,8 @@ import {
   findToast,
   renderApp,
   renderInApp,
+  reviewerPassHandlers,
+  startReviewerSession,
   TEST_USER,
 } from '@test/RenderApp.fixture';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -417,7 +419,7 @@ describe('DocumentEditPage: edit draft', () => {
       await waitFor(() => {
         const keys = spy.mock.calls.map(([filters]) => filters?.queryKey);
         expect(keys).toContainEqual(CONTENT_QUERY_KEYS.list(SLUG));
-        expect(keys).toContainEqual(CONTENT_QUERY_KEYS.draft(SLUG, DOC_ID));
+        expect(keys).toContainEqual(CONTENT_QUERY_KEYS.document(SLUG, DOC_ID));
       });
       spy.mockRestore();
     });
@@ -526,7 +528,7 @@ describe('DocumentEditPage: cache after a write', () => {
     await findToast(copy.saved);
     await waitFor(() => {
       expect(invalidatedKeys(spy)).toContainEqual(CONTENT_QUERY_KEYS.list(SLUG));
-      expect(invalidatedKeys(spy)).toContainEqual(CONTENT_QUERY_KEYS.draft(SLUG, DOC_ID));
+      expect(invalidatedKeys(spy)).toContainEqual(CONTENT_QUERY_KEYS.document(SLUG, DOC_ID));
     });
   });
 });
@@ -592,7 +594,53 @@ describe('DocumentEditPage: form key', () => {
     const position = await screen.findByLabelText('Position');
     await userEvent.clear(position);
     await userEvent.type(position, 'Lead');
-    await services.queryClient.refetchQueries({ queryKey: CONTENT_QUERY_KEYS.draft(SLUG, DOC_ID) });
+    await services.queryClient.refetchQueries({
+      queryKey: CONTENT_QUERY_KEYS.document(SLUG, DOC_ID),
+    });
     expect(screen.getByLabelText('Position')).toHaveValue('Lead');
+  });
+});
+
+describe('DocumentEditPage: reviewer', () => {
+  function openAsReviewer(handlers: Record<string, FakeHandler>) {
+    const { api, services } = createTestServices({
+      ...reviewerPassHandlers([SLUG]),
+      [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: typeHandler,
+      ...handlers,
+    });
+    startReviewerSession(services, [SLUG]);
+    renderApp(services, contentEditPath(SLUG, DOC_ID));
+    return { api };
+  }
+  const documentUrl = `GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`;
+
+  it('reads the published document with no presence call and no action', async () => {
+    const { api } = openAsReviewer({
+      [documentUrl]: () => ({ status: 200, data: draft() }),
+    });
+    expect(await screen.findByLabelText('Position')).toBeDisabled();
+    expect(api.callsTo(documentUrl)[0]?.params).toBeUndefined();
+    expect(api.callsTo(`POST ${DOCUMENTS.PRESENCE(SLUG, DOC_ID)}`)).toHaveLength(0);
+    expect(screen.getByText(copy.descriptionReadOnly)).toBeInTheDocument();
+    for (const name of [
+      copy.save,
+      copy.actions.publish,
+      copy.actions.unpublish,
+      copy.actions.discard,
+    ]) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('shows the not-found view for a document that was never published', async () => {
+    openAsReviewer({ [documentUrl]: () => ({ status: 404 }) });
+    expect(await screen.findByText(copy.documentNotFound)).toBeInTheDocument();
+  });
+
+  it('keeps a masked field read-only', async () => {
+    openAsReviewer({
+      [documentUrl]: () => ({ status: 200, data: draft({ _maskedFields: ['position'] }) }),
+    });
+    expect(await screen.findByLabelText('Position')).toBeDisabled();
   });
 });

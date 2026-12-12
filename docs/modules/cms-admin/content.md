@@ -40,7 +40,7 @@ The header text of an item of a repeatable component (CE-7) is made by `itemHead
 
 ## Where to change what
 
-A new field type: one adapter in `Field.registry.tsx` (plus value converters in `FieldValues.rules.ts`). A new content API call: `Content.api.ts` + a key in `Content.queries.ts`. The open or closed state of items: `ItemOpenState.context.tsx` (hooks and re-key); the toggle and header are in `ComponentList.tsx`, which also owns the one-line header layout (single bounded `grid-cols-1` columns, `truncate` text, `shrink-0` remove and move controls; a new header control joins the right-hand `shrink-0` group); the page wires reset and re-key in `DocumentEditPage.tsx`. The form's own refusals (a value an input rejects before sending): `invalidItemChainsOf` in `Content.errors.ts` gives the chains; the page's invalid handler opens them and focuses the first refused field (`shouldFocusError` is off, the page owns focus). A new document write (create, update, merge, lifecycle) calls `invalidateDocumentQueries(queryClient, slug, documentId?)` from `Content.queries.ts`, the one place that says which cached answers a write makes stale (the type's lists and, with an id, that draft).
+A new field type: one adapter in `Field.registry.tsx` (plus value converters in `FieldValues.rules.ts`). A new content API call: `Content.api.ts` + a key in `Content.queries.ts`. The open or closed state of items: `ItemOpenState.context.tsx` (hooks and re-key); the toggle and header are in `ComponentList.tsx`, which also owns the one-line header layout (single bounded `grid-cols-1` columns, `truncate` text, `shrink-0` remove and move controls; a new header control joins the right-hand `shrink-0` group); the page wires reset and re-key in `DocumentEditPage.tsx`. The form's own refusals (a value an input rejects before sending): `invalidItemChainsOf` in `Content.errors.ts` gives the chains; the page's invalid handler opens them and focuses the first refused field (`shouldFocusError` is off, the page owns focus). A new document write (create, update, merge, lifecycle) calls `invalidateDocumentQueries(queryClient, slug, documentId?)` from `Content.queries.ts`, the one place that says which cached answers a write makes stale (the type's lists and, with an id, that document). Reads go through `useDocumentReadMode()`: a reviewer session reads published rows and never sends `status=draft`; `Content.api.getDocument(slug, id, readMode)` sends the status only for `draft`.
 
 ## Files
 
@@ -51,7 +51,7 @@ A new field type: one adapter in `Field.registry.tsx` (plus value converters in 
 content/ (19 files)
 ```
 
-Tests: 12 files (not listed).
+Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
@@ -60,7 +60,7 @@ Tests: 12 files (not listed).
 | `Content.constants.ts` | Field types, field column spans, document status, publish states, component limits, mask keys, presence timing, page size |
 | `Content.errors.ts` | `toSaveError`, `SaveError` (with the items of a refused save), `refusedItemPathOf` (the items on `details.path`), `invalidItemChainsOf` (the items holding each field the form itself refused, from the react-hook-form error tree), `serverMessage`, `isMissing`: API errors to form errors (incl. `DOCUMENT_NOT_MODIFIED`) |
 | `Content.feature.ts` | `contentFeature`: feature registration (API service) |
-| `Content.queries.ts` | `CONTENT_QUERY_KEYS`, `useDocumentListQuery`, `useContentTypesQuery` |
+| `Content.queries.ts` | `CONTENT_QUERY_KEYS`, `useDocumentReadMode` (`published` for a read-only caller, else `draft`), `useDocumentListQuery`, `useDocumentQuery`, `useContentTypesQuery`; the list and document keys hold the read mode |
 | `ContentApi.context.tsx` | React context that provides the content API |
 | `Document.form.ts` | `toFormValues`, `toDocumentTree`, `emptyItem`: API tree <-> form values; a new document and a new entry start at the fields' defaults (CE-5) |
 | `DynamicFormRenderer.tsx` | `DynamicFormRenderer`: renders a content type's fields from the registry in a 6-column grid sized by field width |

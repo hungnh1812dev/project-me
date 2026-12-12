@@ -3,9 +3,8 @@ import { flushSync } from 'react-dom';
 import { Button, FormAlert, useToast } from '@abyss/form-commons';
 import { LoadError, PageHeader, TableSkeleton, TitleSkeleton } from '@components/PageStates';
 import { contentEditPath } from '@configs/App.routes';
-import { REVIEWER_ROLE_SLUG } from '@configs/Auth.constants';
 import { useScreenText } from '@configs/locales';
-import { useCurrentUser } from '@features/auth';
+import { useCallerAccess } from '@features/access';
 import { ItemOpenStateProvider, useItemOpenControls } from '@features/content';
 import type { DocumentRecord, DocumentTree } from '@features/content/Content.api';
 import {
@@ -14,7 +13,11 @@ import {
   toSaveError,
   type SaveError,
 } from '@features/content/Content.errors';
-import { CONTENT_QUERY_KEYS, invalidateDocumentQueries } from '@features/content/Content.queries';
+import {
+  CONTENT_QUERY_KEYS,
+  invalidateDocumentQueries,
+  useDocumentQuery,
+} from '@features/content/Content.queries';
 import { useContentApi } from '@features/content/ContentApi.context';
 import { toDocumentTree, toFormValues, type FormValues } from '@features/content/Document.form';
 import { DynamicFormRenderer } from '@features/content/DynamicFormRenderer';
@@ -54,11 +57,8 @@ function DocumentEditView() {
     queryFn: () => api.getContentType(slug),
   });
   const draftAndPublish = type.data?.draftAndPublish ?? false;
-  const draft = useQuery({
-    queryKey: CONTENT_QUERY_KEYS.draft(slug, documentId ?? ''),
-    queryFn: () => api.getDraft(slug, documentId ?? '', draftAndPublish),
-    enabled: documentId !== undefined && type.isSuccess,
-  });
+  const draft = useDocumentQuery(slug, documentId, draftAndPublish, type.isSuccess);
+  const { isReadOnly } = useCallerAccess();
   const fields = useMemo(
     () => (type.data === undefined ? [] : buildFieldTree(type.data.fields)),
     [type.data],
@@ -97,6 +97,7 @@ function DocumentEditView() {
     isRekeyPending.current = true;
   };
 
+  const description = isReadOnly ? copy.descriptionReadOnly : copy.description;
   const displayName = type.data?.displayName;
   const title =
     displayName === undefined ? (
@@ -111,10 +112,19 @@ function DocumentEditView() {
       copy.editTitle(displayName)
     );
 
+  // A reviewer has no create form: its only way to a document is an existing one.
+  if (isReadOnly && documentId === undefined && type.isSuccess) {
+    return (
+      <div className="grid gap-6">
+        <PageHeader title={title} description={description} />
+        <FormAlert tone="info">{copy.documentNotFound}</FormAlert>
+      </div>
+    );
+  }
   if (type.isPending || (documentId !== undefined && draft.isPending && !draft.isError)) {
     return (
       <div className="grid gap-6">
-        <PageHeader title={title} description={copy.description} />
+        <PageHeader title={title} description={description} />
         <TableSkeleton label={copy.loading} />
       </div>
     );
@@ -123,7 +133,7 @@ function DocumentEditView() {
   if (failed !== null) {
     return (
       <div className="grid gap-6">
-        <PageHeader title={title} description={copy.description} />
+        <PageHeader title={title} description={description} />
         {isMissing(failed.error) ? (
           <FormAlert tone="info">
             {failed === type ? copy.typeNotFound : copy.documentNotFound}
@@ -143,14 +153,16 @@ function DocumentEditView() {
     <div className="grid gap-6">
       <PageHeader
         title={title}
-        description={copy.description}
+        description={description}
         badge={
           draftAndPublish && draft.data?.publishState !== undefined ? (
             <PublishStateBadge state={draft.data.publishState} />
           ) : undefined
         }
       />
-      {documentId === undefined ? null : <PresenceBanner slug={slug} documentId={documentId} />}
+      {documentId === undefined || isReadOnly ? null : (
+        <PresenceBanner slug={slug} documentId={documentId} />
+      )}
       {fields.length === 0 ? (
         <FormAlert tone="info">{copy.noFields}</FormAlert>
       ) : (
@@ -192,7 +204,7 @@ function DocumentForm({
   const copy = content.content;
   const api = useContentApi();
   const { showToast } = useToast();
-  const readOnly = useCurrentUser()?.role === REVIEWER_ROLE_SLUG;
+  const { isReadOnly: readOnly } = useCallerAccess();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const masked = useMemo<ReadonlySet<string>>(() => new Set(record?.maskedFields ?? []), [record]);

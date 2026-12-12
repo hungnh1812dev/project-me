@@ -883,7 +883,8 @@
       "upload": "Upload a new image",
       "library": "Choose from library",
       "cancel": "Cancel"
-    }
+    },
+    "previewHiddenForReviewers": "Preview hidden for reviewers"
   },
   "content": {
     "newTitle": "New SAMPLE",
@@ -923,7 +924,9 @@
         "range": "SAMPLE–undefined of undefined",
         "previous": "Previous",
         "next": "Next"
-      }
+      },
+      "descriptionReadOnly": "Published documents of this collection, read-only.",
+      "nothingPublished": "Nothing is published yet"
     },
     "bulk": {
       "region": "Actions for the selected documents",
@@ -1126,7 +1129,8 @@
       "order": "Order: 1, 2",
       "yes": "Yes",
       "no": "No"
-    }
+    },
+    "descriptionReadOnly": "You are reading the published version. Nothing here can be changed."
   },
   "backups": {
     "title": "Backups",

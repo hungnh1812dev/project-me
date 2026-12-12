@@ -6,6 +6,7 @@ export const CONTENT_COPY = {
   titleLoading: 'Loading the content type',
   titleUnavailable: 'Content',
   description: 'Changes are saved to the draft. Publishing is a separate step.',
+  descriptionReadOnly: 'You are reading the published version. Nothing here can be changed.',
   loading: 'Loading the document',
   loadFailed: 'The document could not be loaded.',
   typeNotFound: 'This content type does not exist, or your role cannot read it.',
@@ -17,6 +18,8 @@ export const CONTENT_COPY = {
       draftAndPublish
         ? 'Drafts of this collection. Select rows to publish, unpublish or delete them together.'
         : 'Documents of this collection. Select rows to delete them together.',
+    descriptionReadOnly: 'Published documents of this collection, read-only.',
+    nothingPublished: 'Nothing is published yet',
     newDocument: 'New document',
     tableLabel: (displayName: string) => `${displayName} documents`,
     loading: 'Loading documents',

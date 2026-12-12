@@ -1,6 +1,11 @@
 import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 
-import { CONTENT_LIST_PAGE_SIZE } from './Content.constants';
+import { useCallerAccess } from '../access';
+import {
+  CONTENT_LIST_PAGE_SIZE,
+  DOCUMENT_STATUS,
+  type DocumentReadMode,
+} from './Content.constants';
 import { useContentApi } from './ContentApi.context';
 
 /** Every content query key; pages invalidate through these, never with literals. */
@@ -8,7 +13,8 @@ export const CONTENT_QUERY_KEYS = {
   types: ['content', 'types'] as const,
   list: (slug: string) => ['content', 'list', slug] as const,
   type: (slug: string) => ['content', 'type', slug] as const,
-  draft: (slug: string, documentId: string) => ['content', 'draft', slug, documentId] as const,
+  document: (slug: string, documentId: string) =>
+    ['content', 'document', slug, documentId] as const,
   presence: (slug: string, documentId: string) =>
     ['content', 'presence', slug, documentId] as const,
 } as const;
@@ -26,24 +32,48 @@ export async function invalidateDocumentQueries(
     queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.list(slug) }),
     documentId === undefined
       ? undefined
-      : queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.draft(slug, documentId) }),
+      : queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.document(slug, documentId) }),
   ]);
 }
 
-/** One page of a collection (drafts for draft-and-publish types). */
+/** A reviewer only reads what is published; everyone else works on the draft. */
+export function useDocumentReadMode(): DocumentReadMode {
+  return useCallerAccess().isReadOnly ? DOCUMENT_STATUS.PUBLISHED : DOCUMENT_STATUS.DRAFT;
+}
+
+/** One page of a collection (the draft rows of draft-and-publish types, unless the caller only reads). */
 export function useDocumentListQuery(
   slug: string,
   page: number,
   sort: string | undefined,
-  draft: boolean,
+  draftAndPublish: boolean,
   enabled: boolean,
 ) {
   const api = useContentApi();
+  const readMode = useDocumentReadMode();
+  const draft = draftAndPublish && readMode === DOCUMENT_STATUS.DRAFT;
   return useQuery({
-    queryKey: [...CONTENT_QUERY_KEYS.list(slug), { page, sort, draft }],
+    queryKey: [...CONTENT_QUERY_KEYS.list(slug), { page, sort, readMode, draft }],
     queryFn: () => api.list(slug, { page, pageSize: CONTENT_LIST_PAGE_SIZE, sort, draft }),
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+/** One document, read in the caller's read mode (the draft for draft-and-publish types, unless it only reads). */
+export function useDocumentQuery(
+  slug: string,
+  documentId: string | undefined,
+  draftAndPublish: boolean,
+  enabled: boolean,
+) {
+  const api = useContentApi();
+  const readMode = useDocumentReadMode();
+  const effectiveMode = draftAndPublish ? readMode : DOCUMENT_STATUS.PUBLISHED;
+  return useQuery({
+    queryKey: [...CONTENT_QUERY_KEYS.document(slug, documentId ?? ''), effectiveMode],
+    queryFn: () => api.getDocument(slug, documentId ?? '', effectiveMode),
+    enabled: documentId !== undefined && enabled,
   });
 }
 

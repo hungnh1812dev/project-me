@@ -14,6 +14,7 @@ export const MEDIA_COPY = {
   emptyHint: 'Upload a file to start the library.',
   emptyHintReadOnly: 'Nothing has been uploaded yet.',
   previewFallback: (name: string) => `Preview of ${name}`,
+  previewHiddenForReviewers: 'Preview hidden for reviewers',
   editAltLabel: (name: string) => `Edit alt text of ${name}`,
   deleteLabel: (name: string) => `Delete ${name}`,
   pagination: {
