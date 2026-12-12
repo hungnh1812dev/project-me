@@ -18,6 +18,7 @@ import {
   REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
   REVIEWER_DEVICE_ID_BYTES,
+  REVIEWER_MAX_SEATS,
   REVIEWER_PASS_BYTES,
   REVIEWER_PASS_TTL_MS,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
@@ -25,12 +26,13 @@ import {
 import {
   admitReviewerEntry,
   isReviewerPassUsable,
-  isReviewerSessionActive,
   reviewerDisabled,
   reviewerFeatureOff,
   reviewerKeyOf,
   reviewerPassInvalid,
   reviewerUnavailable,
+  seatReleaseAtOf,
+  seatsHeldAt,
   type CreatedReviewerSession,
   type CreatedReviewerSessionView,
   type ReviewerEntryStatusView,
@@ -222,21 +224,32 @@ export class ReviewerAccessService {
   /** Owner: newest first. */
   async listSessions(query: PageQuery): Promise<ReviewerSessionPage> {
     this.assertFeatureOn();
-    const { total, rows } = await this.reviewers.listSessions(query.page, query.pageSize);
     const now = this.clock.now();
+    const { total, rows, seatCandidates } = await this.reviewers.listSessions(
+      query.page,
+      query.pageSize,
+      now,
+    );
     return {
       data: rows.map((row) => ({
         id: row.accountDocumentId,
+        note: row.noteHtml,
         visitorRole: row.visitorRole,
         purposeTags: row.purposeTags,
         notes: row.notes,
-        noteHtml: row.noteHtml,
         userAgent: row.userAgent,
         createdAt: row.createdAt.toISOString(),
         expiresAt: row.expiresAt.toISOString(),
-        active: isReviewerSessionActive(row, now),
+        endedAt: row.endedAt?.toISOString() ?? null,
+        holdsSeat: seatReleaseAtOf(row) > now,
       })),
-      meta: { page: query.page, pageSize: query.pageSize, total },
+      meta: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+        seatsInUse: seatsHeldAt(seatCandidates, now).length,
+        maxSeats: REVIEWER_MAX_SEATS,
+      },
     };
   }
 

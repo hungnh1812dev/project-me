@@ -60,26 +60,34 @@ export interface ReviewerPassSession {
   readonly accountTokenVersion: number;
 }
 
-/** `GET /reviewer/sessions` item. The IP (even hashed) is never returned. */
+/** `GET /reviewer/sessions` item. Never the IP (even hashed), the user agent HMAC, the reviewer key or the pass hash. */
 export interface ReviewerSessionView {
   /** The ephemeral reviewer account's `document_id`. */
   readonly id: string;
+  /** Sanitised rich text: render through the read-only rich text, never as raw HTML. Null on old rows. */
+  readonly note: string | null;
   /** Rows of the old entry form only. */
   readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
   /** Plain text of old rows: render as text, never as HTML. */
   readonly notes: string | null;
-  /** Sanitised rich text: render through the read-only rich text, never as raw HTML. */
-  readonly noteHtml: string | null;
   readonly userAgent: string | null;
   readonly createdAt: string;
+  /** The pass end (48 h from the entry). */
   readonly expiresAt: string;
-  readonly active: boolean;
+  readonly endedAt: string | null;
+  readonly holdsSeat: boolean;
+}
+
+/** `meta` of the owner log: the seats held now, over every session, out of the maximum. */
+export interface ReviewerSessionPageMeta extends PageMeta {
+  readonly seatsInUse: number;
+  readonly maxSeats: number;
 }
 
 export interface ReviewerSessionPage {
   readonly data: ReviewerSessionView[];
-  readonly meta: PageMeta;
+  readonly meta: ReviewerSessionPageMeta;
 }
 
 /** One reviewer: the IP, the browser and the device id kept in the pass (RV-4). */
@@ -90,7 +98,9 @@ export function reviewerKeyOf(parts: { ipHmac: string; uaHmac: string; deviceId:
 }
 
 /** When the seat frees: after the end plus the delay, or after the last access token expired plus the delay. */
-export function seatReleaseAtOf(session: ReviewerSeatSession): number {
+export function seatReleaseAtOf(
+  session: Pick<ReviewerSeatSession, 'endedAt' | 'lastActiveAt'>,
+): number {
   return session.endedAt !== null
     ? session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS
     : session.lastActiveAt.getTime() +
@@ -155,17 +165,6 @@ export function isReviewerPassUsable(
     session.accountTokenVersion === REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION &&
     session.ipHmac === caller.ipHmac &&
     session.uaHmac === caller.uaHmac
-  );
-}
-
-/** Not expired, and not revoked by a switch-off (`token_version` bumped). */
-export function isReviewerSessionActive(
-  session: { expiresAt: Date; accountTokenVersion: number },
-  nowMs: number,
-): boolean {
-  return (
-    session.expiresAt.getTime() > nowMs &&
-    session.accountTokenVersion === REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION
   );
 }
 

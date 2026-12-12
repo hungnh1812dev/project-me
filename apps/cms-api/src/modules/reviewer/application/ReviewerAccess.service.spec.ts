@@ -11,6 +11,7 @@ import type { AccessTokenService } from '../../identity';
 import type { SecurityAuditService } from '../../security-audit';
 import {
   REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_MAX_SEATS,
   REVIEWER_PASS_TTL_MS,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
 } from '../domain/Reviewer.constants';
@@ -443,6 +444,71 @@ describe('ReviewerAccessService.updateSettings', () => {
     await service.updateSettings(actor, { enabled: false }, meta);
     const endedAt = (endAllSessions.mock.calls[0] as unknown as [unknown, Date])[1];
     expect(endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS).toBeLessThan(NOW_MS);
+  });
+});
+
+describe('ReviewerAccessService.listSessions', () => {
+  const at = (offsetMs: number) => new Date(NOW_MS + offsetMs);
+  const record = (overrides: Record<string, unknown>) => ({
+    visitorRole: null,
+    purposeTags: [],
+    notes: null,
+    noteHtml: '<p>hi</p>',
+    userAgent: 'agent',
+    createdAt: at(-1000),
+    expiresAt: at(1000),
+    endedAt: null,
+    lastActiveAt: at(0),
+    accountDocumentId: 'doc-1',
+    ...overrides,
+  });
+
+  it('returns the note, the end, the seat state and the seat counts, never an IP or key', async () => {
+    const seat = (id: number): ReviewerSeatSession => ({
+      id,
+      ipHmac: 'ip',
+      reviewerKey: 'key',
+      endedAt: null,
+      lastActiveAt: at(0),
+    });
+    const service = serviceWith({
+      reviewers: {
+        listSessions: () =>
+          Promise.resolve({
+            total: 2,
+            rows: [
+              record({}),
+              record({ accountDocumentId: 'doc-2', endedAt: at(-3_600_000), notes: 'old' }),
+            ],
+            seatCandidates: [seat(1), seat(2), seat(3)],
+          }),
+      },
+    });
+    const page = await service.listSessions({ page: 1, pageSize: 20 });
+    expect(page.meta).toEqual({
+      page: 1,
+      pageSize: 20,
+      total: 2,
+      seatsInUse: 3,
+      maxSeats: REVIEWER_MAX_SEATS,
+    });
+    expect(page.data[0]).toEqual({
+      id: 'doc-1',
+      note: '<p>hi</p>',
+      visitorRole: null,
+      purposeTags: [],
+      notes: null,
+      userAgent: 'agent',
+      createdAt: at(-1000).toISOString(),
+      expiresAt: at(1000).toISOString(),
+      endedAt: null,
+      holdsSeat: true,
+    });
+    expect(page.data[1]).toMatchObject({
+      endedAt: at(-3_600_000).toISOString(),
+      notes: 'old',
+      holdsSeat: false,
+    });
   });
 });
 

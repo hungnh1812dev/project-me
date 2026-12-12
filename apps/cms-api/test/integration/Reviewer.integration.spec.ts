@@ -448,20 +448,38 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
   });
 
   it('owner lists sessions (sanitised note, no ip), newest first', async () => {
+    expect((await startSession()).status).toBe(201);
     const res = await http().get(`${REVIEWER}/sessions?pageSize=2`).set(bearer(owner));
     expect(res.status).toBe(200);
     const page = res.body as {
       data: Record<string, unknown>[];
-      meta: { total: number; pageSize: number };
+      meta: { total: number; pageSize: number; seatsInUse: number; maxSeats: number };
     };
     expect(page.data).toHaveLength(2);
     expect(page.meta.pageSize).toBe(2);
+    expect(page.meta.maxSeats).toBe(REVIEWER_MAX_SEATS);
+    expect(page.meta.seatsInUse).toBeGreaterThan(0);
     expect(page.data[0]).toMatchObject({
       visitorRole: null,
-      noteHtml: SESSION_BODY.note,
-      active: true,
+      note: SESSION_BODY.note,
+      endedAt: null,
+      holdsSeat: true,
     });
-    expect(JSON.stringify(page)).not.toMatch(/ipHmac|ip_hmac/);
+    expect(Object.keys(page.data[0] ?? {}).sort()).toEqual(
+      [
+        'createdAt',
+        'endedAt',
+        'expiresAt',
+        'holdsSeat',
+        'id',
+        'note',
+        'notes',
+        'purposeTags',
+        'userAgent',
+        'visitorRole',
+      ].sort(),
+    );
+    expect(JSON.stringify(page)).not.toMatch(/ipHmac|ip_hmac|uaHmac|reviewerKey|passHash/);
   });
 
   it('switching off revokes live sessions on their next request; on again does not revive them', async () => {
@@ -482,9 +500,13 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(heldAfterOff).toBe(0);
     expect(await db.prisma.reviewerSession.count({ where: { endedAt: null } })).toBe(0);
     const listed = await http().get(`${REVIEWER}/sessions`).set(bearer(owner));
-    const rows = (listed.body as { data: { active: boolean }[] }).data;
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((row) => !row.active)).toBe(true);
+    const body = listed.body as {
+      data: { holdsSeat: boolean; endedAt: string | null }[];
+      meta: { seatsInUse: number };
+    };
+    expect(body.data.length).toBeGreaterThan(0);
+    expect(body.data.every((row) => !row.holdsSeat && row.endedAt !== null)).toBe(true);
+    expect(body.meta.seatsInUse).toBe(0);
     const roleAfter = await db.prisma.role.findUniqueOrThrow({
       where: { slug: 'reviewer' },
     });

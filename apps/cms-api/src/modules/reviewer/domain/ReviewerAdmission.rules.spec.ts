@@ -2,14 +2,12 @@ import { MS_PER_MINUTE } from '../../../common/constants/Time.constants';
 import { DOMAIN_ERROR_KINDS } from '../../../common/errors/Domain.errors';
 import {
   REVIEWER_ACCESS_TOKEN_TTL_MS,
-  REVIEWER_ACCOUNT,
   REVIEWER_MAX_SEATS,
   REVIEWER_MAX_SEATS_PER_IP,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
 } from './Reviewer.constants';
 import {
   admitReviewerEntry,
-  isReviewerSessionActive,
   retryAfterSecondsOf,
   reviewerFeatureOff,
   reviewerIpLimited,
@@ -131,18 +129,6 @@ describe('ReviewerAdmission.rules', () => {
       const sessions = [seat({ id: 1, ipHmac: 'ip-new' })];
       expect(admitReviewerEntry({ ...entry, sessions }).replacedSessionIds).toEqual([]);
     });
-  });
-
-  it('counts a session active only before expiry and with the initial token version', () => {
-    const expiresAt = new Date(NOW + 1);
-    const initial = REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION;
-    expect(isReviewerSessionActive({ expiresAt, accountTokenVersion: initial }, NOW)).toBe(true);
-    expect(
-      isReviewerSessionActive({ expiresAt: new Date(NOW), accountTokenVersion: initial }, NOW),
-    ).toBe(false);
-    expect(isReviewerSessionActive({ expiresAt, accountTokenVersion: initial + 1 }, NOW)).toBe(
-      false,
-    );
   });
 
   it('builds a rate_limited error carrying the Retry-After seconds', () => {

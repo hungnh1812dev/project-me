@@ -24,7 +24,10 @@ export interface NewReviewerSession {
 }
 
 /** A stored session joined with its account's public id and token version. */
-export interface ReviewerSessionRecord {
+export interface ReviewerSessionRecord extends Pick<
+  ReviewerSeatSession,
+  'endedAt' | 'lastActiveAt'
+> {
   readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
   readonly notes: string | null;
@@ -33,7 +36,6 @@ export interface ReviewerSessionRecord {
   readonly createdAt: Date;
   readonly expiresAt: Date;
   readonly accountDocumentId: string;
-  readonly accountTokenVersion: number;
 }
 
 /** The session a pass hash belongs to, with what the renewal needs of its account. */
@@ -48,6 +50,8 @@ export interface ReviewerPassRecord extends ReviewerPassSession {
 export interface ReviewerSessionRecordPage {
   readonly total: number;
   readonly rows: readonly ReviewerSessionRecord[];
+  /** Every session that may still hold a seat (not only this page), for the seat count. */
+  readonly seatCandidates: readonly ReviewerSeatSession[];
 }
 
 /** The new reviewer account and the role policy version its token carries. */
@@ -76,8 +80,8 @@ export interface ReviewerRepository {
   findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null>;
   /** Moves `last_active_at`: the seat of an open tab stays held. */
   markSessionActive(sessionId: number, at: Date): Promise<void>;
-  /** Newest first. */
-  listSessions(page: number, pageSize: number): Promise<ReviewerSessionRecordPage>;
+  /** Newest first, with the seat candidates at `nowMs`. */
+  listSessions(page: number, pageSize: number, nowMs: number): Promise<ReviewerSessionRecordPage>;
 }
 
 /** The `reviewer` role and its ephemeral accounts. */

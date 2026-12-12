@@ -60,20 +60,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
   }
 
   async findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]> {
-    return prismaTxOf(unit).reviewerSession.findMany({
-      where: {
-        OR: [
-          { endedAt: { gt: new Date(nowMs - REVIEWER_SEAT_RELEASE_DELAY_MS) } },
-          {
-            endedAt: null,
-            lastActiveAt: {
-              gt: new Date(nowMs - REVIEWER_ACCESS_TOKEN_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
-            },
-          },
-        ],
-      },
-      select: { id: true, ipHmac: true, reviewerKey: true, endedAt: true, lastActiveAt: true },
-    });
+    return seatCandidatesAt(prismaTxOf(unit), nowMs);
   }
 
   async endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void> {
@@ -149,8 +136,12 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     });
   }
 
-  async listSessions(page: number, pageSize: number): Promise<ReviewerSessionRecordPage> {
-    const [total, rows] = await Promise.all([
+  async listSessions(
+    page: number,
+    pageSize: number,
+    nowMs: number,
+  ): Promise<ReviewerSessionRecordPage> {
+    const [total, rows, seatCandidates] = await Promise.all([
       this.prisma.reviewerSession.count(),
       this.prisma.reviewerSession.findMany({
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -164,12 +155,16 @@ export class PrismaReviewerRepository implements ReviewerRepository {
           userAgent: true,
           createdAt: true,
           expiresAt: true,
-          account: { select: { documentId: true, tokenVersion: true } },
+          endedAt: true,
+          lastActiveAt: true,
+          account: { select: { documentId: true } },
         },
       }),
+      seatCandidatesAt(this.prisma, nowMs),
     ]);
     return {
       total,
+      seatCandidates,
       rows: rows.map((row) => ({
         visitorRole: row.visitorRole,
         purposeTags: Array.isArray(row.purposeTags)
@@ -180,9 +175,31 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         userAgent: row.userAgent,
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,
+        endedAt: row.endedAt,
+        lastActiveAt: row.lastActiveAt,
         accountDocumentId: row.account.documentId,
-        accountTokenVersion: row.account.tokenVersion,
       })),
     };
   }
+}
+
+/** Sessions that may still hold a seat at `nowMs` (the rules decide exactly). */
+function seatCandidatesAt(
+  client: Pick<PrismaService, 'reviewerSession'>,
+  nowMs: number,
+): Promise<ReviewerSeatSession[]> {
+  return client.reviewerSession.findMany({
+    where: {
+      OR: [
+        { endedAt: { gt: new Date(nowMs - REVIEWER_SEAT_RELEASE_DELAY_MS) } },
+        {
+          endedAt: null,
+          lastActiveAt: {
+            gt: new Date(nowMs - REVIEWER_ACCESS_TOKEN_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
+          },
+        },
+      ],
+    },
+    select: { id: true, ipHmac: true, reviewerKey: true, endedAt: true, lastActiveAt: true },
+  });
 }
