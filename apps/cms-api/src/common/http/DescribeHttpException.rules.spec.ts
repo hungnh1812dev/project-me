@@ -123,6 +123,46 @@ describe('describeError', () => {
     expect(described).toMatchObject({ statusCode: 413, isServerError: false });
   });
 
+  it('reads the body parser invalid-JSON error as a 400 without echoing the body', () => {
+    const described = describeError(
+      Object.assign(
+        new SyntaxError('Unexpected token \'a\', "abc-SECRET-value" is not valid JSON'),
+        {
+          type: 'entity.parse.failed',
+        },
+      ),
+    );
+    expect(described).toMatchObject({
+      statusCode: 400,
+      message: 'Invalid JSON body',
+      isServerError: false,
+    });
+    expect(JSON.stringify(described)).not.toContain('SECRET');
+  });
+
+  it.each([
+    ['encoding.unsupported', 415],
+    ['charset.unsupported', 415],
+    ['request.size.invalid', 400],
+    ['request.aborted', 400],
+  ])('reads the body parser %s error as a fixed %i', (type, statusCode) => {
+    const described = describeError(Object.assign(new Error('secret detail'), { type }));
+    expect(described).toMatchObject({ statusCode, isServerError: false });
+    expect(JSON.stringify(described)).not.toContain('secret');
+  });
+
+  it('reads a zlib error (gzip body that is not gzip) as a fixed 400 without its text', () => {
+    const described = describeError(
+      Object.assign(new Error('incorrect header check secret'), {
+        code: 'Z_DATA_ERROR',
+        errno: -3,
+      }),
+    );
+    expect(described).toMatchObject({ statusCode: 400, isServerError: false });
+    expect(JSON.stringify(described)).not.toContain('secret');
+    expect(JSON.stringify(described)).not.toContain('header check');
+  });
+
   it('rounds retryAfterSeconds up, at least 1, and only for rate_limited', () => {
     const rateLimited = (retryAfterSeconds: number) =>
       describeError(

@@ -11,6 +11,7 @@ import {
   EXPRESS_SETTINGS,
 } from './common/constants/Http.constants';
 import { HttpExceptionFilter } from './common/filters/HttpException.filter';
+import { jsonParser } from './common/middleware/JsonBodyParser.middleware';
 import { requestIdMiddleware } from './common/middleware/RequestId.middleware';
 import { createRequestTimingMiddleware } from './common/middleware/RequestTiming.middleware';
 import { securityHeadersMiddleware } from './common/middleware/SecurityHeaders.middleware';
@@ -47,6 +48,8 @@ export function configureApp(app: NestExpressApplication, config: IAppConfig): v
   app.use(GRAPHQL_BODY_LIMIT_MOUNT_PATH, graphqlBodyLimit);
   // SPEC §6: bulk bodies may be up to 1 MB (the global parser stops at 100 KB).
   app.use(BULK_BODY_LIMIT_MOUNT_PATH, bulkBodyLimit);
+  // The global JSON parser, with a fixed message for malformed bodies (never the parser's, which quotes the body).
+  app.use(jsonParser);
   // D14: only the configured admin origin, never a wildcard or a reflected origin.
   if (config.cors.allowedOrigins.length > 0) {
     app.enableCors({

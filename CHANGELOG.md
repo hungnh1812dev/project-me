@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ### Changes
 
 - cms-api: the reviewer role starts empty and takes read rows only (content, media, roles, accounts, backups); new `backups` subject; the reviewer entry and token answers carry `readableSubjects` (migration `20261212090000_reviewer_role_empty` deletes the old reviewer rows).
+- cms-api: spec: reviewer RV-7: on a route closed to reviewers, an unparsable or oversized JSON body may answer `400` / `413` (fixed parser message) before `403 REVIEWER_READ_ONLY`, because the body parser runs before the reviewer gate; nothing else runs. No API change.
 - web: CV type B print layout: the print table repeats its top and bottom gap on every page, the print font is Inter, and the skill group name is free text (cms-api migrations 0035-0037).
 - web: on the CV-B page, the projects of a role are headed by one small subheading (the `project` label) instead of a capitals badge on every project card.
 - web: a CV-B work project shows its name, team size and live link on one title line.
