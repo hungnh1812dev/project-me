@@ -480,7 +480,7 @@ access/ (2 files)
     http/ (5 files)
 ```
 
-Tests: 27 files (not listed).
+Tests: 28 files (not listed).
 
 | File | Description |
 |---|---|
@@ -521,7 +521,7 @@ Tests: 27 files (not listed).
 | `http/ActorThrottleSubject.resolver.ts` | Throttle subject (account id of an account or reviewer actor) read off the actor an earlier guard set |
 | `http/ApiToken.guard.ts` | `ApiTokenAuthenticator` (bearer header, writes `request.user`) and `ApiTokenGuard` |
 | `http/JwtAuth.guard.ts` | `JwtAuthGuard` (passport `jwt` strategy name `JWT_STRATEGY_NAME`; the strategy itself lives in identity) and `AuthenticatedRequest`; used by identity, media, content-types and access management; for a reviewer actor it counts `reviewer:actor` and runs the read-only gate |
-| `http/Permission.guard.ts` | `@RequirePermission()` with `PERMISSION_METADATA_KEY`, and `PermissionGuard`, which enforces it with the evaluator |
+| `http/Permission.guard.ts` | `@RequirePermission()` with `PERMISSION_METADATA_KEY`, and `PermissionGuard`, which enforces it with the evaluator (a denied reviewer on a content type gets 404, as for an unknown slug) |
 | `http/ReviewerRoute.guard.ts` | `@ReviewerReadable()` decorator and `assertReviewerMayRead`: the deny-by-default read-only gate and the reviewer query rules (D30, RV-7, RV-8) |
 | `management/AccessManagement.module.ts` | Nest wiring of accounts, roles and API tokens (exports `AccessManagementModule`) |
 | `management/index.ts` | Public facade of access management (exports `AccessManagementModule`) |

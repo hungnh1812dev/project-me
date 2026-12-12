@@ -44,7 +44,8 @@ interface WithActor {
  * - no metadata -> allowed (the route needs authentication only);
  * - no actor on the request -> 401;
  * - `subjectParam` that is not a registered content type -> 404;
- * - not allowed -> 403 (unified error shape via the global filter).
+ * - not allowed -> 403, but 404 for a reviewer on a content type (as an unknown slug);
+ *   (unified error shape via the global filter).
  */
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -76,6 +77,10 @@ export class PermissionGuard implements CanActivate {
       subject = param;
     }
     if (!evaluator.can(actor, requirement.action, subject)) {
+      // A reviewer must not tell a hidden content type from an unknown slug.
+      if (actor.kind === 'reviewer' && 'subjectParam' in requirement) {
+        throw new NotFoundException();
+      }
       throw new ForbiddenException();
     }
     return true;
