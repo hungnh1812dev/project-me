@@ -26,12 +26,14 @@ export const API_PATHS = {
   GRAPHQL: '/graphql',
   MEDIA: '/media',
   ROLES: '/roles',
+  BACKUPS: '/backups',
   REVIEWER: {
     /** Prefix shared by every reviewer route, the pass routes included. */
     PREFIX: '/reviewer/',
     SETTINGS: '/reviewer/settings',
     SESSIONS: '/reviewer/sessions',
     STATUS: '/reviewer/status',
+    PASS_TOKEN: '/reviewer/pass/token',
   },
   documents: (slug: string) => `/documents/${slug}`,
   document: (slug: string, id: string) => `/documents/${slug}/${id}`,
