@@ -84,6 +84,7 @@ describe('public constants snapshot', () => {
       expect.arrayContaining(['read', 'create', 'update', 'delete']),
     );
     expect(Object.keys(constants.systemSubjects)).toContain('reviewer_settings');
+    expect(constants.systemSubjects.backups).toEqual(['read']);
     expect(constants.richtextUrlSchemes).toEqual(['http', 'https', 'mailto', 'tel']);
     expect(constants.richtextTextColors).toHaveLength(10);
     expect(constants.richtextTextColors[0]).toEqual({ name: 'default', hex: null });

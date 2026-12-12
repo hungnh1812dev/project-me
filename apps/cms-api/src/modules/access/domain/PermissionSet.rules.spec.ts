@@ -257,6 +257,17 @@ describe('validatePermissionSet for the reviewer role', () => {
     ]);
   });
 
+  it.each([REVIEWER, 'guest', 'editor'])('refuses backups:update for role %s', (role) => {
+    const result = validatePermissionSet([{ subject: 'backups', action: 'update' }], catalog, role);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.issues[0]).toEqual(
+      expect.objectContaining({
+        code: ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,
+        path: [0, 'action'],
+      }),
+    );
+  });
+
   it('leaves other roles unlimited', () => {
     expect(
       validatePermissionSet([{ subject: 'api_tokens', action: 'read' }], catalog, 'guest').ok,

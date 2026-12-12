@@ -299,6 +299,9 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
       ['status=draft', `${list}?status=draft`, 'status'],
       ['status=draft on the item route', `${list}/${OTHER_PARAM_VALUE}?status=draft`, 'status'],
       ['a repeated key', `${list}?sort=a&sort=b`, 'sort'],
+      ['a repeated search', `${list}?search=a&search=b`, 'search'],
+      ['a repeated page', `${list}?page=1&page=2`, 'page'],
+      ['a repeated fields[]', `${list}?fields[]=title&fields[]=id`, 'fields[]'],
       ['a query string over 2,048 bytes', `${list}?sort=${'a'.repeat(2_100)}`, 'query'],
     ])('answers 400 naming the parameter: %s', async (_label, url, name) => {
       const token = await reviewerToken();
@@ -307,6 +310,12 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
       const issues = (res.body as { details: { issues: { path: string[] }[] } }).details.issues;
       expect(issues[0]?.path).toEqual([name]);
       expect(JSON.stringify(res.body)).not.toContain('aaaa');
+    });
+
+    it('answers 400 to a __proto__ filter key and never reaches the handler', async () => {
+      const token = await reviewerToken();
+      const res = await http().get(`${list}?filters[__proto__]=x`).set(as(token));
+      expect(res.status).toBe(400);
     });
 
     it('lets pageSize 50, status=published and a repeated filter list through', async () => {
