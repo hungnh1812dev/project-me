@@ -84,6 +84,23 @@ describe('AccountsService', () => {
     expect(JSON.stringify(page)).not.toMatch(/password|tokenHash/i);
   });
 
+  it('lists a reviewer view with only displayName, roleName, status, createdAt and paging meta', async () => {
+    const { service, accounts } = build();
+    const page = await service.listForReviewer({ page: 2, pageSize: 5 });
+    expect(accounts.listPage).toHaveBeenCalledWith(2, 5);
+    expect(page).toEqual({
+      data: [
+        {
+          displayName: 'Target',
+          roleName: 'Guest',
+          status: 'active',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      meta: { page: 2, pageSize: 5, total: 1 },
+    });
+  });
+
   it('answers 404 when the lock finds no manageable account', async () => {
     const { service, accounts } = build({ target: null });
     await expect(

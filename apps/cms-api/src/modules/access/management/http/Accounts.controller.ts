@@ -27,7 +27,12 @@ import { requireAccountActor } from '../../domain/Rank.rules';
 import { ACCESS_RATE_LIMIT_POLICIES, ACCOUNTS_ROUTES } from '../../http/AccessHttp.constants';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../http/JwtAuth.guard';
 import { PermissionGuard, RequirePermission } from '../../http/Permission.guard';
-import { AccountsService, type AccountPage } from '../application/Accounts.service';
+import { ReviewerReadable } from '../../http/ReviewerRoute.guard';
+import {
+  AccountsService,
+  type AccountPage,
+  type ReviewerAccountPage,
+} from '../application/Accounts.service';
 import { InvitationsService, type InvitedAccountView } from '../application/Invitations.service';
 import { type AccountView } from '../domain/Account.entity';
 import { inviteAccountSchema, updateAccountSchema } from './AccessManagement.requests';
@@ -48,11 +53,16 @@ export class AccountsController {
   ) {}
 
   @Get()
+  @ReviewerReadable()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @RequirePermission({ action: PermissionAction.read, subject: SUBJECT })
-  async list(@Req() req: AuthenticatedRequest, @Query() query: unknown): Promise<AccountPage> {
-    const actor = requireAccountActor(req.user.actor);
-    return this.accounts.list(actor, parseRequest(pageQuerySchema, query));
+  async list(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: unknown,
+  ): Promise<AccountPage | ReviewerAccountPage> {
+    const pageQuery = parseRequest(pageQuerySchema, query);
+    if (req.user.actor.kind === 'reviewer') return this.accounts.listForReviewer(pageQuery);
+    return this.accounts.list(requireAccountActor(req.user.actor), pageQuery);
   }
 
   /** Invite: 201 with the account; the invitee gets an emailed code. */

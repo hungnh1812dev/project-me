@@ -26,8 +26,10 @@ import {
   assertAssignable,
   assertManageable,
   toAccountView,
+  toReviewerAccountView,
   type AccountRecord,
   type AccountView,
+  type ReviewerAccountView,
 } from '../domain/Account.entity';
 import { ACCOUNT_ADMIN_REPOSITORY, type AccountAdminRepository } from './AccessManagement.port';
 
@@ -68,6 +70,12 @@ export interface AccountPage {
   readonly meta: PageMeta;
 }
 
+/** `GET /accounts` response for a reviewer: paging meta only. */
+export interface ReviewerAccountPage {
+  readonly data: ReviewerAccountView[];
+  readonly meta: PageMeta;
+}
+
 /**
  * Accounts API (SPEC §9): list and the lifecycle of existing accounts (invitations
  * live in InvitationsService). Every write checks D6
@@ -94,6 +102,12 @@ export class AccountsService {
       data: rows.map((row) => toAccountView(actor, row)),
       meta: { page, pageSize, total },
     };
+  }
+
+  /** The same page as a reviewer sees it (reviewer accounts are not listed). */
+  async listForReviewer({ page, pageSize }: PageQuery): Promise<ReviewerAccountPage> {
+    const { rows, total } = await this.accounts.listPage(page, pageSize);
+    return { data: rows.map(toReviewerAccountView), meta: { page, pageSize, total } };
   }
 
   /** Display name and/or role. A role change takes effect on the next request. */

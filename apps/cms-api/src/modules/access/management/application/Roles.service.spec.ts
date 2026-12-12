@@ -89,6 +89,12 @@ describe('RolesService', () => {
     });
   });
 
+  it('lists roles for a reviewer with only name, slug, rank and isSystem', async () => {
+    const { service } = build();
+    const data = await service.listForReviewer();
+    expect(data).toEqual([{ name: 'Moderator', slug: 'moderator', rank: 25, isSystem: false }]);
+  });
+
   describe('create', () => {
     it('writes the role and its audit row in one unit', async () => {
       const { service, roles, audit, unit } = build();

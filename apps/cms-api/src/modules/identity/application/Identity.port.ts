@@ -40,6 +40,7 @@ export interface AccountProfileRecord {
   readonly email: string;
   readonly displayName: string;
   readonly roleSlug: string;
+  readonly roleName: string;
   readonly status: AccountStatus;
   readonly deletedAt: Date | null;
   readonly is2faEnabled: boolean;

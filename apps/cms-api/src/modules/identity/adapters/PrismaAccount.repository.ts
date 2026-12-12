@@ -99,14 +99,15 @@ export class PrismaAccountRepository implements AccountRepository {
     );
   }
 
-  findProfile(documentId: string): Promise<AccountProfileRecord | null> {
-    return this.prisma.account.findUnique({
+  async findProfile(documentId: string): Promise<AccountProfileRecord | null> {
+    const row = await this.prisma.account.findUnique({
       where: { documentId },
       select: {
         documentId: true,
         email: true,
         displayName: true,
         roleSlug: true,
+        role: { select: { name: true } },
         status: true,
         deletedAt: true,
         is2faEnabled: true,
@@ -114,6 +115,9 @@ export class PrismaAccountRepository implements AccountRepository {
         avatarMediaId: true,
       },
     });
+    if (row === null) return null;
+    const { role, ...columns } = row;
+    return { ...columns, roleName: role.name };
   }
 
   async hasLiveAccountWithAvatar(mediaId: number, unit?: UnitOfWork): Promise<boolean> {

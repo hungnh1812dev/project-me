@@ -49,7 +49,7 @@ const SLUG_VALUE = 'article';
 const OTHER_PARAM_VALUE = '00000000-0000-4000-8000-000000000000';
 const METHOD_NAMES = ['get', 'post', 'put', 'delete', 'patch', 'all', 'options', 'head'] as const;
 
-/** Routes a reviewer may use today (RVC-7); the others open with their reviewer view (RVC-9..RVC-11). */
+/** Routes a reviewer may use today (RVC-7, RVC-9); the others open with their reviewer view (RVC-10, RVC-11). */
 const OPENED_ROUTES = [
   'GET /documents/:slug',
   'GET /documents/:slug/:documentId',
@@ -57,6 +57,9 @@ const OPENED_ROUTES = [
   'GET /content-types/:slug',
   'POST /graphql',
   'GET /media',
+  'GET /auth/me',
+  'GET /roles',
+  'GET /accounts',
 ];
 
 const verifier = {
@@ -245,6 +248,72 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
         expect((res.body as { errorCode?: string }).errorCode).not.toBe(REVIEWER_READ_ONLY);
         expect(res.status).not.toBe(403);
       }
+    });
+  });
+
+  describe('reviewer views (RV-10)', () => {
+    it('answers GET /auth/me with the display name and the role only, and keeps PATCH closed', async () => {
+      const token = await reviewerToken();
+      const me = await http().get(`${API}/auth/me`).set(as(token));
+      expect(me.status).toBe(200);
+      const body = me.body as { displayName: string; role: { slug: string; name: string } };
+      expect(Object.keys(body).sort()).toEqual(['displayName', 'role']);
+      expect(body.role).toEqual({ slug: 'reviewer', name: expect.any(String) as string });
+      expect(Object.keys(body.role).sort()).toEqual(['name', 'slug']);
+
+      const patch = await http()
+        .patch(`${API}/auth/me`)
+        .set(as(token))
+        .send({ avatarMediaId: null });
+      expect(patch.status).toBe(403);
+      expect((patch.body as { errorCode?: string }).errorCode).toBe(REVIEWER_READ_ONLY);
+    });
+
+    it('answers GET /roles with name, slug, rank and isSystem only', async () => {
+      const token = await reviewerToken();
+      const res = await http().get(`${API}/roles`).set(as(token));
+      expect(res.status).toBe(200);
+      const { data } = res.body as { data: Record<string, unknown>[] };
+      expect(data.length).toBeGreaterThan(0);
+      for (const role of data) {
+        expect(Object.keys(role).sort()).toEqual(['isSystem', 'name', 'rank', 'slug']);
+      }
+      const owned = await http().get(`${API}/roles`).set(as(owner));
+      const ownerRole = (owned.body as { data: Record<string, unknown>[] }).data[0];
+      expect(ownerRole).toHaveProperty('permissions');
+    });
+
+    it('answers GET /accounts without ids, e-mails or reviewer accounts, with paging meta only', async () => {
+      const token = await reviewerToken();
+      const res = await http().get(`${API}/accounts`).set(as(token));
+      expect(res.status).toBe(200);
+      const { data, meta } = res.body as {
+        data: Record<string, unknown>[];
+        meta: Record<string, unknown>;
+      };
+      expect(Object.keys(meta).sort()).toEqual(['page', 'pageSize', 'total']);
+      expect(data.length).toBeGreaterThan(0);
+      for (const account of data) {
+        expect(Object.keys(account).sort()).toEqual([
+          'createdAt',
+          'displayName',
+          'roleName',
+          'status',
+        ]);
+      }
+      expect(JSON.stringify(res.body)).not.toContain('@');
+      expect(data.some((account) => account.roleName === 'Reviewer')).toBe(false);
+    });
+
+    it('refuses the other management routes to a reviewer', async () => {
+      const token = await reviewerToken();
+      const post = await http().post(`${API}/roles`).set(as(token)).send({});
+      expect(post.status).toBe(403);
+      const permissions = await http()
+        .put(`${API}/roles/${OTHER_PARAM_VALUE}/permissions`)
+        .set(as(token))
+        .send({});
+      expect(permissions.status).toBe(403);
     });
   });
 

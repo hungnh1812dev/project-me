@@ -421,7 +421,12 @@ REVIEWER_READ_ONLY`. Then the query rules: query string over
    reviewers with one `@ReviewerReadable()` line; the walk in
    `test/integration/ReviewerRoutes.integration.spec.ts` lists the opened
    routes. Open today: documents list and item, content types list and item,
-   GraphQL, media list.
+   GraphQL, media list, `GET /auth/me`, `GET /roles`, `GET /accounts`. The last
+   three answer a reviewer a reduced view (RV-10): `{ displayName, role: { slug,
+name } }`; per role `{ name, slug, rank, isSystem }`; per account
+   `{ displayName, roleName, status, createdAt }` with paging meta only,
+   reviewer accounts left out. The other roles and accounts routes keep
+   `requireAccountActor`.
 
 **Invalidation.** Every write in the process calls `VersionCache` **after**
 its commit:
