@@ -643,4 +643,39 @@ describe('DocumentEditPage: reviewer', () => {
     });
     expect(await screen.findByLabelText('Position')).toBeDisabled();
   });
+
+  it('shows a masked field the type view lacks as a locked field', async () => {
+    openAsReviewer({
+      [documentUrl]: () => ({ status: 200, data: draft({ _maskedFields: ['phone'] }) }),
+    });
+    const phone = await screen.findByLabelText('Phone');
+    expect(phone).toHaveValue(copy.protectedValue);
+    expect(phone).toHaveAttribute('readonly');
+    expect(screen.getAllByRole('textbox', { name: 'Phone' })).toHaveLength(1);
+  });
+});
+
+describe('DocumentEditPage: masked field the type view lacks', () => {
+  it('shows it locked to an editor and sends no masked path on save', async () => {
+    const { api } = await open(contentEditPath(SLUG, DOC_ID), {
+      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+        status: 200,
+        data: draft({ _maskedFields: ['phone'] }),
+      }),
+      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+        status: 200,
+        data: { documentId: DOC_ID, version: 4 },
+      }),
+    });
+    expect(await screen.findByLabelText('Phone')).toHaveValue(copy.protectedValue);
+    await userEvent.type(screen.getByLabelText('Position'), '!');
+    await userEvent.click(screen.getByRole('button', { name: copy.save }));
+    await waitFor(() =>
+      expect(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
+    );
+    expect(bodyOf(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)[0])).toEqual({
+      version: 3,
+      values: { position: 'Engineer!' },
+    });
+  });
 });

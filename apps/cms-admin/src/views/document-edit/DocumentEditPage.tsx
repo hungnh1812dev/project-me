@@ -21,7 +21,11 @@ import {
 import { useContentApi } from '@features/content/ContentApi.context';
 import { toDocumentTree, toFormValues, type FormValues } from '@features/content/Document.form';
 import { DynamicFormRenderer } from '@features/content/DynamicFormRenderer';
-import { buildFieldTree, type FieldNode } from '@features/content/FieldTree.rules';
+import {
+  buildFieldTree,
+  withMaskedFields,
+  type FieldNode,
+} from '@features/content/FieldTree.rules';
 import { PublishStateBadge } from '@features/content/PublishStateBadge';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
@@ -184,7 +188,7 @@ function DocumentEditView() {
 
 function DocumentForm({
   slug,
-  fields,
+  fields: typeFields,
   draftAndPublish,
   rootFieldNames,
   record,
@@ -208,6 +212,10 @@ function DocumentForm({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const masked = useMemo<ReadonlySet<string>>(() => new Set(record?.maskedFields ?? []), [record]);
+  const fields = useMemo(
+    () => withMaskedFields(typeFields, record?.maskedFields ?? []),
+    [typeFields, record],
+  );
   const initial = useMemo(() => toFormValues(fields, record), [fields, record]);
   const form = useForm<FormValues>({ defaultValues: initial, shouldFocusError: false });
   const { openChain } = useItemOpenControls();

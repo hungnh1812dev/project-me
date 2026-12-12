@@ -72,3 +72,58 @@ export function buildFieldTree(fields: readonly ContentTypeField[]): FieldNode[]
   }
   return roots;
 }
+
+/** Type of a node standing in for a field the caller's role cannot read; not a registry field type. */
+export const MASKED_FIELD_TYPE = 'masked';
+
+function lockedNode(path: string): FieldNode {
+  const cut = path.lastIndexOf(PATH_SEPARATOR);
+  const name = cut < 0 ? path : path.slice(cut + 1);
+  return {
+    name,
+    path,
+    type: MASKED_FIELD_TYPE,
+    label: labelOf(name),
+    width: DEFAULT_FIELD_WIDTH,
+    repeatable: false,
+    children: [],
+  };
+}
+
+function cloneNode(node: FieldNode): FieldNode {
+  return { ...node, children: node.children.map(cloneNode) };
+}
+
+/**
+ * A copy of the tree with one locked node for each masked path the caller's
+ * type view lacks, after the other nodes of its level (CE-9). A nested path
+ * goes into its parent's children; a path whose parent is missing is dropped.
+ */
+export function withMaskedFields(
+  fields: readonly FieldNode[],
+  maskedPaths: readonly string[],
+): FieldNode[] {
+  const roots = fields.map(cloneNode);
+  const byPath = new Map<string, FieldNode>();
+  const index = (nodes: readonly FieldNode[]) => {
+    for (const node of nodes) {
+      byPath.set(node.path, node);
+      index(node.children);
+    }
+  };
+  index(roots);
+  for (const path of maskedPaths) {
+    if (byPath.has(path)) continue;
+    const cut = path.lastIndexOf(PATH_SEPARATOR);
+    const node = lockedNode(path);
+    if (cut < 0) {
+      roots.push(node);
+    } else {
+      const parent = byPath.get(path.slice(0, cut));
+      if (parent === undefined) continue;
+      parent.children.push(node);
+    }
+    byPath.set(path, node);
+  }
+  return roots;
+}
