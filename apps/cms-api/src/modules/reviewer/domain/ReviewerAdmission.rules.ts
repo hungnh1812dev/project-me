@@ -23,6 +23,7 @@ export interface ReviewerSeatSession {
   readonly ipHmac: string;
   readonly reviewerKey: string | null;
   readonly endedAt: Date | null;
+  readonly seatReleasedAt: Date | null;
   readonly lastActiveAt: Date;
 }
 
@@ -99,10 +100,11 @@ export function reviewerKeyOf(parts: { ipHmac: string; uaHmac: string; deviceId:
     .digest('hex');
 }
 
-/** When the seat frees: after the end plus the delay, or after the last access token expired plus the delay. */
+/** When the seat frees: at `seatReleasedAt` when set, else after the end plus the delay, or after the last access token expired plus the delay. */
 export function seatReleaseAtOf(
-  session: Pick<ReviewerSeatSession, 'endedAt' | 'lastActiveAt'>,
+  session: Pick<ReviewerSeatSession, 'endedAt' | 'seatReleasedAt' | 'lastActiveAt'>,
 ): number {
+  if (session.seatReleasedAt !== null) return session.seatReleasedAt.getTime();
   return session.endedAt !== null
     ? session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS
     : session.lastActiveAt.getTime() +

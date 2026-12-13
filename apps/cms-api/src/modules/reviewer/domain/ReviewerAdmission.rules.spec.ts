@@ -26,6 +26,7 @@ function seat(over: Partial<ReviewerSeatSession> & { id: number }): ReviewerSeat
     ipHmac: `ip-${over.id}`,
     reviewerKey: `key-${over.id}`,
     endedAt: null,
+    seatReleasedAt: null,
     lastActiveAt: new Date(NOW),
     ...over,
   };
@@ -58,6 +59,16 @@ describe('ReviewerAdmission.rules', () => {
     expect(seatReleaseAtOf(open)).toBe(releaseAt);
     expect(seatsHeldAt([open], releaseAt - 1)).toHaveLength(1);
     expect(seatsHeldAt([open], releaseAt)).toHaveLength(0);
+  });
+
+  it('frees the seat at seatReleasedAt whatever the end time says', () => {
+    const released = seat({
+      id: 1,
+      endedAt: new Date(NOW - 1_000),
+      seatReleasedAt: new Date(NOW),
+    });
+    expect(seatReleaseAtOf(released)).toBe(NOW);
+    expect(seatsHeldAt([released], NOW)).toEqual([]);
   });
 
   it('answers Retry-After as the first release, rounded up, never below 1 second', () => {

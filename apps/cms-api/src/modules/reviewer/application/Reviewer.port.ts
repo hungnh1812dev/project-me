@@ -26,7 +26,7 @@ export interface NewReviewerSession {
 /** A stored session joined with its account's public id and token version. */
 export interface ReviewerSessionRecord extends Pick<
   ReviewerSeatSession,
-  'endedAt' | 'lastActiveAt'
+  'endedAt' | 'seatReleasedAt' | 'lastActiveAt'
 > {
   readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
@@ -74,8 +74,8 @@ export interface ReviewerRepository {
   findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]>;
   /** Sets `ended_at` of one session: its seat frees after the release delay. */
   endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void>;
-  /** Owner switch-off: ends every session whose seat is not yet released, `endedAt` already past the release. */
-  endAllSessions(unit: UnitOfWork, endedAt: Date): Promise<void>;
+  /** Owner switch-off: ends the open sessions at `at` (real end times stay) and frees every seat at `at`. */
+  releaseAllSeats(unit: UnitOfWork, at: Date): Promise<void>;
   addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void>;
   findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null>;
   /** Moves `last_active_at`: the seat of an open tab stays held. */

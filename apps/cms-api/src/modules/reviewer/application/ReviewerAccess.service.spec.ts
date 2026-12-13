@@ -13,7 +13,6 @@ import {
   REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_MAX_SEATS,
   REVIEWER_PASS_TTL_MS,
-  REVIEWER_SEAT_RELEASE_DELAY_MS,
 } from '../domain/Reviewer.constants';
 import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 import type {
@@ -200,6 +199,7 @@ describe('ReviewerAccessService.createSession', () => {
     ipHmac,
     reviewerKey: `key-${id}`,
     endedAt: null,
+    seatReleasedAt: null,
     lastActiveAt: new Date(NOW_MS),
   });
 
@@ -410,7 +410,7 @@ describe('ReviewerAccessService.updateSettings', () => {
   it('drops the role and the revoked accounts from the cache only after the unit commits', async () => {
     const order: string[] = [];
     const service = serviceWith({
-      reviewers: { saveEnabled: () => Promise.resolve(), endAllSessions: () => Promise.resolve() },
+      reviewers: { saveEnabled: () => Promise.resolve(), releaseAllSeats: () => Promise.resolve() },
       accounts: {
         bumpRolePolicyVersion: () => Promise.resolve(3),
         revokeAllSessions: () => Promise.resolve([11, 12]),
@@ -449,10 +449,10 @@ describe('ReviewerAccessService.updateSettings', () => {
     expect(revokeAllSessions).not.toHaveBeenCalled();
   });
 
-  it('switching off ends every session with an end time already past the seat release', async () => {
-    const endAllSessions = jest.fn(() => Promise.resolve());
+  it('switching off frees every seat at now and keeps the real end times', async () => {
+    const releaseAllSeats = jest.fn(() => Promise.resolve());
     const service = serviceWith({
-      reviewers: { saveEnabled: () => Promise.resolve(), endAllSessions },
+      reviewers: { saveEnabled: () => Promise.resolve(), releaseAllSeats },
       accounts: {
         bumpRolePolicyVersion: () => Promise.resolve(3),
         revokeAllSessions: () => Promise.resolve([]),
@@ -462,8 +462,8 @@ describe('ReviewerAccessService.updateSettings', () => {
     });
 
     await service.updateSettings(actor, { enabled: false }, meta);
-    const endedAt = (endAllSessions.mock.calls[0] as unknown as [unknown, Date])[1];
-    expect(endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS).toBeLessThan(NOW_MS);
+    const at = (releaseAllSeats.mock.calls[0] as unknown as [unknown, Date])[1];
+    expect(at.getTime()).toBe(NOW_MS);
   });
 });
 
@@ -478,6 +478,7 @@ describe('ReviewerAccessService.listSessions', () => {
     createdAt: at(-1000),
     expiresAt: at(1000),
     endedAt: null,
+    seatReleasedAt: null,
     lastActiveAt: at(0),
     accountDocumentId: 'doc-1',
     ...overrides,
@@ -489,6 +490,7 @@ describe('ReviewerAccessService.listSessions', () => {
       ipHmac: 'ip',
       reviewerKey: 'key',
       endedAt: null,
+      seatReleasedAt: null,
       lastActiveAt: at(0),
     });
     const service = serviceWith({

@@ -567,12 +567,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       where: { slug: 'reviewer' },
     });
     expect((await setEnabled(false)).status).toBe(200);
-    const heldAfterOff = await db.prisma.reviewerSession.count({
-      where: {
-        endedAt: { gt: new Date(Date.now() + clockOffset - REVIEWER_SEAT_RELEASE_DELAY_MS) },
-      },
-    });
-    expect(heldAfterOff).toBe(0);
+    expect(await db.prisma.reviewerSession.count({ where: { seatReleasedAt: null } })).toBe(0);
     expect(await db.prisma.reviewerSession.count({ where: { endedAt: null } })).toBe(0);
     const listed = await http().get(`${REVIEWER}/sessions`).set(bearer(owner));
     const body = listed.body as {

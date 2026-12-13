@@ -70,10 +70,15 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     });
   }
 
-  async endAllSessions(unit: UnitOfWork, endedAt: Date): Promise<void> {
-    await prismaTxOf(unit).reviewerSession.updateMany({
-      where: { OR: [{ endedAt: null }, { endedAt: { gt: endedAt } }] },
-      data: { endedAt },
+  async releaseAllSeats(unit: UnitOfWork, at: Date): Promise<void> {
+    const tx = prismaTxOf(unit);
+    await tx.reviewerSession.updateMany({
+      where: { endedAt: null },
+      data: { endedAt: at },
+    });
+    await tx.reviewerSession.updateMany({
+      where: { seatReleasedAt: null },
+      data: { seatReleasedAt: at },
     });
   }
 
@@ -156,6 +161,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
           createdAt: true,
           expiresAt: true,
           endedAt: true,
+          seatReleasedAt: true,
           lastActiveAt: true,
           account: { select: { documentId: true } },
         },
@@ -176,6 +182,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,
         endedAt: row.endedAt,
+        seatReleasedAt: row.seatReleasedAt,
         lastActiveAt: row.lastActiveAt,
         accountDocumentId: row.account.documentId,
       })),
@@ -191,8 +198,12 @@ function seatCandidatesAt(
   return client.reviewerSession.findMany({
     where: {
       OR: [
-        { endedAt: { gt: new Date(nowMs - REVIEWER_SEAT_RELEASE_DELAY_MS) } },
         {
+          seatReleasedAt: null,
+          endedAt: { gt: new Date(nowMs - REVIEWER_SEAT_RELEASE_DELAY_MS) },
+        },
+        {
+          seatReleasedAt: null,
           endedAt: null,
           lastActiveAt: {
             gt: new Date(nowMs - REVIEWER_ACCESS_TOKEN_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
@@ -200,6 +211,13 @@ function seatCandidatesAt(
         },
       ],
     },
-    select: { id: true, ipHmac: true, reviewerKey: true, endedAt: true, lastActiveAt: true },
+    select: {
+      id: true,
+      ipHmac: true,
+      reviewerKey: true,
+      endedAt: true,
+      seatReleasedAt: true,
+      lastActiveAt: true,
+    },
   });
 }

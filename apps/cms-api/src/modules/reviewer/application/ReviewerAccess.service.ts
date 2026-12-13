@@ -30,7 +30,6 @@ import {
   REVIEWER_MAX_SEATS,
   REVIEWER_PASS_BYTES,
   REVIEWER_PASS_TTL_MS,
-  REVIEWER_SEAT_RELEASE_DELAY_MS,
 } from '../domain/Reviewer.constants';
 import {
   admitReviewerEntry,
@@ -143,13 +142,8 @@ export class ReviewerAccessService {
       const roleId = await this.accounts.bumpRolePolicyVersion(unit);
       // Off: kill live sessions (tv mismatch -> 401). Idempotent.
       const accountIds = input.enabled ? [] : await this.accounts.revokeAllSessions(unit);
-      // Off also frees every seat at once (RV-5): ended long enough ago to be past the release.
-      if (!input.enabled) {
-        await this.reviewers.endAllSessions(
-          unit,
-          new Date(this.clock.now() - REVIEWER_SEAT_RELEASE_DELAY_MS - 1),
-        );
-      }
+      // Off also frees every seat at once (RV-5), keeping the real end times.
+      if (!input.enabled) await this.reviewers.releaseAllSeats(unit, new Date(this.clock.now()));
       await this.audit.record(unit, {
         actor: auditActorOf(actor),
         action: AUDIT_ACTIONS.REVIEWER_SETTINGS_CHANGED,
