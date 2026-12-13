@@ -55,7 +55,7 @@ const DATA_ATTRIBUTE = /\sdata-[a-z-]+(?==)/g;
 const BACKUP_FILE_NAME = 'abyss-20261027T020000Z.dump.age';
 const BACKUP_KEY = `postgres/daily/${BACKUP_FILE_NAME}`;
 const STORED_MEDIA_FILE_NAME = 'seeded_0a1b2c3d.png';
-const OWNER_EMAIL = 'rvc12-owner@example.test';
+const STACK_OWNER_LOGIN_EMAIL = 'rvc12-owner@example.test';
 const OTHER_EMAIL = 'rvc12-other@example.test';
 const PLANTED_ALT = `contact ${OTHER_EMAIL}`;
 const EMAIL_PATTERN = /[^\s"'<>@]+@[^\s"'<>@]+\.[a-z]{2,}/i;
@@ -221,7 +221,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
       ],
     );
     for (const [email, slug] of [
-      [OWNER_EMAIL, 'owner'],
+      [STACK_OWNER_LOGIN_EMAIL, 'owner'],
       [OTHER_EMAIL, 'editor'],
     ] as const) {
       await db.prisma.account.create({
@@ -237,7 +237,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
     const login = await http()
       .post(`${API}/auth/login`)
       .set(from())
-      .send({ email: OWNER_EMAIL, password: PASSWORD });
+      .send({ email: STACK_OWNER_LOGIN_EMAIL, password: PASSWORD });
     owner = (login.body as { accessToken: string }).accessToken;
     const enabled = await http()
       .put(`${API}/reviewer/settings`)
@@ -251,7 +251,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
       data: { fileName: STORED_MEDIA_FILE_NAME, thumbnailUrl: THUMBNAIL_URL },
     });
     await db.prisma.account.updateMany({
-      where: { email: { in: [OWNER_EMAIL, OTHER_EMAIL] } },
+      where: { email: { in: [STACK_OWNER_LOGIN_EMAIL, OTHER_EMAIL] } },
       data: { avatarMediaId: media.id },
     });
     const created = await http()

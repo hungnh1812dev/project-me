@@ -22,7 +22,7 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
 const REVIEWER = '/api/v1/reviewer';
-const OWNER_EMAIL = 'rvoff-owner@example.test';
+const STACK_OWNER_LOGIN_EMAIL = 'rvoff-owner@example.test';
 const GRAPHQL = '/api/v1/graphql';
 const FEATURE_OFF_CODE = 'REVIEWER_FEATURE_OFF';
 const SESSION_BODY = {
@@ -57,7 +57,7 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     );
     await db.prisma.account.create({
       data: {
-        email: OWNER_EMAIL,
+        email: STACK_OWNER_LOGIN_EMAIL,
         displayName: 'Owner',
         passwordHash: await hashPassword(PASSWORD),
         status: 'active',
@@ -66,7 +66,7 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     });
     const login = await http()
       .post('/api/v1/auth/login')
-      .send({ email: OWNER_EMAIL, password: PASSWORD });
+      .send({ email: STACK_OWNER_LOGIN_EMAIL, password: PASSWORD });
     ownerToken = (login.body as { accessToken: string }).accessToken;
   });
 
