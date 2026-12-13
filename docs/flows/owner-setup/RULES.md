@@ -6,7 +6,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Create the owner only through `bootstrapOwner` (route or CLI): one transaction with `pg_advisory_xact_lock`, refused when an owner exists or the email is taken (D1).
+1. Create the owner only through `bootstrapOwner` behind the setup route (OS-1): one transaction with `pg_advisory_xact_lock`, refused when an owner exists or the email is taken (D1).
 2. Check the setup token before body validation or password hashing (D1).
 3. Answer 404 while the route is closed (no token configured, or an owner exists) (D1).
 4. Issue no session on success (D1, Q-OS1).
@@ -18,6 +18,8 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 1. Promote an existing account to owner, or allow a second live owner (D1, D6).
 2. Take the setup token from the URL (D1).
 3. Let `seed:account` create `owner`, `reviewer` or custom-role accounts (D1).
+4. Add a CLI, script entry or env key (`OWNER_EMAIL`, `OWNER_DISPLAY_NAME`) that creates an owner (OS-1).
+5. Print or log the setup token, in cms-api or in the stack scripts (OS-2).
 
 ## Also follows
 

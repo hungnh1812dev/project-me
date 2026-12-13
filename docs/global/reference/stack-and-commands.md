@@ -38,7 +38,6 @@ pnpm --filter @abyss/cms-api test:e2e
 pnpm --filter @abyss/cms-api db:migrate         # Prisma core migrations (public schema)
 pnpm --filter @abyss/cms-api content:generate   # schemas/*/schema.json -> content migrations (+ dry-run diff)
 pnpm --filter @abyss/cms-api content:migrate    # apply content migrations
-pnpm --filter @abyss/cms-api owner:bootstrap    # one-time; fails if an owner exists
 pnpm --filter @abyss/cms-admin dev
 pnpm --filter @abyss/web dev
 pnpm format                     # Prettier (required before every commit)
