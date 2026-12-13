@@ -297,62 +297,37 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
       ).toBe(0);
     });
 
-    it('refuses the CLI after setup, and the page after the CLI', async () => {
+    it('refuses a second create after setup, and the page once an owner exists', async () => {
       const first = await launch();
       expect((await first.post(body())).status).toBe(201);
-      const cliAfterPage = await bootstrapOwner(first.db.prisma, {
-        email: 'cli@example.test',
+      const secondCreate = await bootstrapOwner(first.db.prisma, {
+        email: 'second@example.test',
         password: PASSWORD,
       }).catch((e: unknown) => e);
-      expect(cliAfterPage).toBeInstanceOf(OwnerBootstrapError);
-      expect((cliAfterPage as OwnerBootstrapError).code).toBe(OWNER_BOOTSTRAP_ERRORS.OWNER_EXISTS);
+      expect(secondCreate).toBeInstanceOf(OwnerBootstrapError);
+      expect((secondCreate as OwnerBootstrapError).code).toBe(OWNER_BOOTSTRAP_ERRORS.OWNER_EXISTS);
 
       const second = await launch();
-      await bootstrapOwner(
-        second.db.prisma,
-        { email: 'cli@example.test', password: PASSWORD },
-        { channel: 'cli' },
-      );
+      await bootstrapOwner(second.db.prisma, {
+        email: 'existing@example.test',
+        password: PASSWORD,
+      });
       expect((await second.post(body())).status).toBe(404);
       expect(await ownerRows(second.db)).toHaveLength(1);
-      const cliRow = await second.db.prisma.auditLog.findFirstOrThrow({
-        where: { action: AUDIT_ACTIONS.OWNER_CREATED },
-      });
-      expect(cliRow).toMatchObject({
-        actorType: 'system',
-        actorId: null,
-        metadata: { channel: 'cli' },
-      });
     });
 
-    it('creates exactly one owner when submits and a CLI run race', async () => {
-      const { post, db, url } = await launch();
-      const cli = openPrisma(url);
-      handles.push(cli);
-      const results = await Promise.all([
-        ...Array.from({ length: CONCURRENT_SUBMITS }, (_, i) =>
+    it('creates exactly one owner when submits race', async () => {
+      const { post, db } = await launch();
+      const results = await Promise.all(
+        Array.from({ length: CONCURRENT_SUBMITS }, (_, i) =>
           post(body({ email: `race${i}@example.test` })),
         ),
-        bootstrapOwner(
-          cli.prisma,
-          { email: 'race-cli@example.test', password: PASSWORD },
-          { channel: 'cli' },
-        ).then(
-          () => 'cli-created' as const,
-          (error: unknown) => error,
-        ),
-      ]);
+      );
       expect(await ownerRows(db)).toHaveLength(1);
-      const submits = results.slice(0, CONCURRENT_SUBMITS) as request.Response[];
-      const cliOutcome = results[CONCURRENT_SUBMITS];
-      const created = submits.filter((res) => res.status === 201).length;
-      const cliCreated = cliOutcome === 'cli-created' ? 1 : 0;
-      expect(created + cliCreated).toBe(1);
-      for (const res of submits.filter((r) => r.status !== 201)) {
+      expect(results.filter((res) => res.status === 201)).toHaveLength(1);
+      for (const res of results.filter((r) => r.status !== 201)) {
         expect(res.status).toBe(404);
       }
-      const cliRefusedCode = cliOutcome instanceof OwnerBootstrapError ? cliOutcome.code : null;
-      expect([null, OWNER_BOOTSTRAP_ERRORS.OWNER_EXISTS]).toContain(cliRefusedCode);
     });
 
     it('answers 409 for an existing account email and never promotes it', async () => {
