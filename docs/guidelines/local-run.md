@@ -18,7 +18,7 @@ The stack runs Postgres 17. A dev-stack volume created on Postgres 16 does not s
 
 `pnpm demo` starts Postgres and Mailpit in containers and cms-api, cms-admin and web in dev mode on your machine, applies the migrations, turns reviewer access on, and publishes sample CV content (a made-up person with `example.com` addresses and `555` phone numbers, from `scripts/demo/content/`; one file per content type, so a new type is a new file). It ends by printing the web, admin and Mailpit addresses. Open the web and sign in (needs internet for the Turnstile widget).
 
-The generated values (ports, secrets) live in the git-ignored `.localEnv.agent`, created on the first run; change a port there if the run reports it taken. The test account logins (`STACK_OWNER_*`, `STACK_2FA_*`, `STACK_READER_*`, `STACK_READER_2FA_*`, `STACK_EDITOR_*`, email and password) are generated once and kept there too; every dev and smoke start seeds its accounts with them, so the same logins work on whichever stack runs (ADR 0020). Signing in to the admin locally needs a separate owner setup (section 3, "Create the one owner account"). The web server's API token (`STACK_APP_API_TOKEN`, read-only, created by the reader account) is minted by `pnpm dev:stack` and `pnpm smoke` after the accounts are seeded and stored there too; to create it the script gives the `guest` role `api_tokens: create` for a moment and takes it back straight away (also on failure). It is reused while it still works, and the start fails if a read with it of any owner-only field (`profile`, `pageCvA`, `pageCvB`, `pageCvAList`, `pageCvBList`) does not fail as an unknown field. Nothing outside these two scripts grants it.
+The generated values (ports, secrets) live in the git-ignored `.localEnv.agent`, created on the first run; change a port there if the run reports it taken. The test account logins (`STACK_OWNER_*`, `STACK_2FA_*`, `STACK_READER_*`, `STACK_READER_2FA_*`, `STACK_EDITOR_*`, email and password) are generated once and kept there too; every dev and smoke start seeds its accounts with them, so the same logins work on whichever stack runs (ADR 0020). The dev stack creates its owner (`STACK_OWNER_*`) through the setup route with the shared test token of `scripts/stack/cms-api.env`; a local cms-api without the dev stack needs its own owner setup (section 3, "Create the one owner account"). The web server's API token (`STACK_APP_API_TOKEN`, read-only, created by the reader account) is minted by `pnpm dev:stack` and `pnpm smoke` after the accounts are seeded and stored there too; to create it the script gives the `guest` role `api_tokens: create` for a moment and takes it back straight away (also on failure). It is reused while it still works, and the start fails if a read with it of any owner-only field (`profile`, `pageCvA`, `pageCvB`, `pageCvAList`, `pageCvBList`) does not fail as an unknown field. Nothing outside these two scripts grants it.
 
 Requirements: Node >= 24, pnpm 11, Docker (database, smoke stack, cms-api integration tests).
 
@@ -52,7 +52,7 @@ Remove it with `docker rm -f abyss-dev-db` (data is lost with the container).
 
 cms-api reads `process.env` only. **It does not load a `.env` file itself** (`apps/cms-api/prisma.config.ts` says the same for the Prisma CLI), so export the values into the shell that runs it.
 
-Shortcut for development: `start:dev` is the standard NestJS CLI watch (`nest start --watch`, configured in `apps/cms-api/nest-cli.json`); it loads `apps/cms-api/.env.local` through Node (`--env-file-if-exists`) and restarts on every change. Variables already set in the shell win over the file. Only `start:dev` and `start:debug` (the same watch with the Node inspector) do this; `db:migrate`, the CLIs (`owner:bootstrap`, ...), `start` and production read the shell env only.
+Shortcut for development: `start:dev` is the standard NestJS CLI watch (`nest start --watch`, configured in `apps/cms-api/nest-cli.json`); it loads `apps/cms-api/.env.local` through Node (`--env-file-if-exists`) and restarts on every change. Variables already set in the shell win over the file. Only `start:dev` and `start:debug` (the same watch with the Node inspector) do this; `db:migrate`, the CLIs (`owner:reset-2fa`, ...), `start` and production read the shell env only.
 
 ```
 cp apps/cms-api/.env.example apps/cms-api/.env.local    # edit the values
@@ -74,16 +74,7 @@ pnpm content:migrate        # content-type tables from content/migrations
 pnpm start:prod             # node dist/main; http://localhost:3000/api/v1, health: http://localhost:3000/health (in-cluster-only `/health/live` and `/health/ready` also answer here, direct)
 ```
 
-(`pnpm deploy:migrate` runs the two migrate steps in order.) After a code change, `pnpm build` again, then `pnpm start:prod`. Create the one owner account once, in either way:
-
-- **Setup page:** export `OWNER_SETUP_TOKEN` (at least 32 bytes in production, any non-empty value in development; `openssl rand -base64 32`) before `pnpm start:prod`, run the admin (`pnpm --filter @abyss/cms-admin dev`), open `http://admin.domain.localhost:5173/setup`, enter the token and the owner details, then sign in on the login page. The page closes itself once an owner exists; unset the token afterwards.
-- **CLI:**
-
-```
-OWNER_EMAIL=you@example.com pnpm owner:bootstrap     # password at a hidden prompt
-```
-
-A second owner is refused either way.
+(`pnpm deploy:migrate` runs the two migrate steps in order.) After a code change, `pnpm build` again, then `pnpm start:prod`. Create the one owner account once, through the setup page: export `OWNER_SETUP_TOKEN` (at least 32 bytes in production, any non-empty value in development; `openssl rand -base64 32`) before `pnpm start:prod`, run the admin (`pnpm --filter @abyss/cms-admin dev`), open `http://admin.domain.localhost:5173/setup`, enter the token and the owner details, then sign in on the login page. A local cms-api outside the dev stack takes the token from `apps/cms-api/.env.local`. The page closes itself once an owner exists; unset the token afterwards. A second owner is refused.
 
 Required keys, from `apps/cms-api/.env.example` (the file documents every key; the app refuses to start on a bad value and lists the failing keys, never the values):
 
@@ -98,7 +89,7 @@ Required keys, from `apps/cms-api/.env.example` (the file documents every key; t
 
 With `local`, also set `MEDIA_LOCAL_DIR` (an absolute directory) and `MEDIA_LOCAL_PUBLIC_URL` (the `/api/v1/media-files` URL of cms-api). `pnpm dev:stack` sets both: files go to `.dev-stack/media` and `pnpm dev:stack:stop` removes them; to clear them while the stack runs, delete that directory.
 
-Every other key is optional locally. `apps/cms-api/.env.example` is the list: it names each key, says when it applies and what the default is, and marks the CLI-only ones (`OWNER_EMAIL`, `OWNER_DISPLAY_NAME`). A spec (`config/EnvExample.contract.spec.ts`) fails when that file and the config schema drift apart. Do not set the `*_RATE_LIMIT_*` keys; they are for the smoke stack.
+Every other key is optional locally. `apps/cms-api/.env.example` is the list: it names each key, says when it applies and what the default is,. A spec (`config/EnvExample.contract.spec.ts`) fails when that file and the config schema drift apart. Do not set the `*_RATE_LIMIT_*` keys; they are for the smoke stack.
 
 Direct calls to cms-api (`curl`, scripts) on login, 2FA verify and email challenge, owner setup and password request-otp and reset need the human check (D25): send `turnstileToken` in the JSON body. A stack that runs Cloudflare's always-pass test secret (`pnpm dev:stack`, the smoke stack) accepts the published dummy token `XXXX.DUMMY.TOKEN.XXXX`; without a token the route answers `400 HUMAN_CHECK_FAILED`. A cms-api with no `TURNSTILE_SECRET_KEY` answers `503 HUMAN_CHECK_UNAVAILABLE` on those routes.
 
