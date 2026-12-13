@@ -30,7 +30,7 @@ NestJS 11, Passport (`passport-jwt`), Prisma 7, argon2, otplib, zod, Node.js `cr
 
 ## Entry points
 
-`/api/v1/auth/{login,refresh,logout,me}`, `/api/v1/auth/password/{request-otp,reset,set,change}`, `/api/v1/auth/2fa/{totp/setup,enable,disable,verify,email-challenge,email/send-code}`, `/api/v1/setup/{status,owner}`. Six of these routes require the human check (`@RequireHumanCheck`, D25, `human-check` module): `login` (form `login`), `2fa/verify` and `2fa/email-challenge` (`two-factor`), `setup/owner` (`owner-setup`), `password/request-otp` and `password/reset` (`password-reset`); each body carries `turnstileToken` and the use cases never receive it. The guard runs after the IP rate-limit rules and before the email-keyed rules (`@ThrottleIp` / `@ThrottleAccount`), so a refused request charges no email key and writes no audit row; `JwtAuthGuard`; CLIs `owner:bootstrap`, `owner:reset-2fa`, `db:seed`, seed account.
+`/api/v1/auth/{login,refresh,logout,me}`, `/api/v1/auth/password/{request-otp,reset,set,change}`, `/api/v1/auth/2fa/{totp/setup,enable,disable,verify,email-challenge,email/send-code}`, `/api/v1/setup/{status,owner}`. Six of these routes require the human check (`@RequireHumanCheck`, D25, `human-check` module): `login` (form `login`), `2fa/verify` and `2fa/email-challenge` (`two-factor`), `setup/owner` (`owner-setup`), `password/request-otp` and `password/reset` (`password-reset`); each body carries `turnstileToken` and the use cases never receive it. The guard runs after the IP rate-limit rules and before the email-keyed rules (`@ThrottleIp` / `@ThrottleAccount`), so a refused request charges no email key and writes no audit row; `JwtAuthGuard`; CLIs `owner:reset-2fa`, `db:seed`, seed account.
 
 ## Where to change what
 
@@ -45,12 +45,12 @@ High-risk path: any change gets a security review before commit. A new auth rout
 identity/ (2 files)
   adapters/ (5 files)
   application/ (20 files)
-  cli/ (6 files)
+  cli/ (5 files)
   domain/ (4 files)
   http/ (9 files)
 ```
 
-Tests: 26 files (not listed).
+Tests: 25 files (not listed).
 
 | File | Description |
 |---|---|
@@ -67,7 +67,7 @@ Tests: 26 files (not listed).
 | `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
 | `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases |
 | `application/Otp.service.ts` | `OtpService`: issues, mails and checks one-time codes (HMAC-stored) |
-| `application/OwnerBootstrap.service.ts` | `OwnerBootstrapService`: creates the owner from the CLI |
+| `application/OwnerBootstrap.service.ts` | `OwnerBootstrapService`: creates the owner (called by the setup route) |
 | `application/OwnerSetup.service.ts` | `OwnerSetupService`: one-time `/setup` owner creation with the setup token |
 | `application/Password.service.ts` | `PasswordService`, `hashPassword`, `verifyPassword`: reset, set and change |
 | `application/Reauthentication.service.ts` | `ReauthenticationService`: password (and code) check before a sensitive action |
@@ -82,9 +82,8 @@ Tests: 26 files (not listed).
 | `application/TwoFactorManagement.service.ts` | `TwoFactorManagementService`: TOTP setup, enable and disable |
 | `application/TwoFactorReset.service.ts` | `TwoFactorResetService`: break-glass two-factor reset (CLI) |
 | `cli/IdentityCli.setup.ts` | `openIdentityCli`: builds the identity use cases without Nest for the CLIs |
-| `cli/OwnerBootstrap.command.ts` | `owner:bootstrap` CLI |
 | `cli/OwnerReset2fa.command.ts` | `owner:reset-2fa` CLI with confirmation prompt |
-| `cli/PasswordInput.client.ts` | `promptHidden`, `readPasswordFromStream`: hidden password input for CLIs |
+| `cli/PasswordInput.client.ts` | `readPasswordFromStream`, `CliInputError`: password input for `seed:account` |
 | `cli/Seed.command.ts` | `db:seed`: idempotent system roles seed, then default permissions of roles that have none |
 | `cli/SeedAccount.command.ts` | Seed account CLI |
 | `domain/Authentication.rules.ts` | Login failure reasons, password acceptance, refresh grace rule, refresh TTL per remember_me mode |

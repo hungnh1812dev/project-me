@@ -42,7 +42,7 @@ export const ARGON2_OPTIONS = {
   parallelism: 4,
 } as const;
 
-/** Key for `pg_advisory_xact_lock`: serialises concurrent owner:bootstrap runs. */
+/** Key for `pg_advisory_xact_lock`: serialises concurrent owner creations. */
 export const OWNER_BOOTSTRAP_LOCK_KEY = 7_163_201_907n;
 
 /** Error codes of the owner bootstrap. */
@@ -93,15 +93,6 @@ export const RESET_2FA_OPTIONS = {
 
 /** Answers to the `owner:reset-2fa` prompt that mean yes (default is no). */
 export const CONFIRM_ANSWERS = ['y', 'yes'] as const;
-
-/** CLI-only environment keys (documented in .env.example). */
-export const OWNER_ENV_KEYS = {
-  email: 'OWNER_EMAIL',
-  displayName: 'OWNER_DISPLAY_NAME',
-} as const;
-
-/** `owner:bootstrap --password-stdin`: read the password from stdin (CI, containers). */
-export const PASSWORD_STDIN_FLAG = '--password-stdin';
 
 /**
  * `seed:account` (smoke stacks only, SPEC D1). Roles it may create: an

@@ -13,11 +13,10 @@ import {
   type OwnerBootstrapOptions,
 } from '../../src/modules/identity/application/OwnerBootstrap.service';
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
-import { identityUseCasesOf } from '../../src/modules/identity/cli/IdentityCli.setup';
 import { OWNER_BOOTSTRAP_ERRORS } from '../../src/modules/identity/domain/Identity.constants';
 import { IDENTITY_RATE_LIMIT_POLICIES } from '../../src/modules/identity/http/IdentityHttp.constants';
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
-import { seedSystemRoles } from '../fixtures/Access.fixture';
+import { ownerBootstrapOf, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
 import {
   dbEnvOf,
@@ -35,7 +34,7 @@ function bootstrapOwner(
   input: OwnerBootstrapInput,
   options?: OwnerBootstrapOptions,
 ) {
-  return identityUseCasesOf(prisma).ownerBootstrap.bootstrap(input, options);
+  return ownerBootstrapOf(prisma).bootstrap(input, options);
 }
 
 const STATUS = '/api/v1/setup/status';

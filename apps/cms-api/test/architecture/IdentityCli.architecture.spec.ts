@@ -13,6 +13,12 @@ import { SRC_ROOT } from './SourcePaths.constants';
  */
 const CLI_DIRECTORY = join('modules', 'identity', 'cli') + '/';
 const PROTECTED_FILE = join('modules', 'identity', 'application', 'SeedAccount.service.ts');
+const OWNER_BOOTSTRAP_FILE = join(
+  'modules',
+  'identity',
+  'application',
+  'OwnerBootstrap.service.ts',
+);
 
 function findOutsideReachers(root: string, protectedFile: string): string[] {
   return listSourceFiles(root)
@@ -23,6 +29,14 @@ function findOutsideReachers(root: string, protectedFile: string): string[] {
         reached.includes(protectedFile) || reached.some((file) => file.startsWith(CLI_DIRECTORY))
       );
     })
+    .map(({ file }) => file);
+}
+
+/** Files under `cli/` that reach `protectedFile`; the setup route is the only owner path (OS-1). */
+function findCliReachers(root: string, protectedFile: string): string[] {
+  return listSourceFiles(root)
+    .filter(({ file }) => file.startsWith(CLI_DIRECTORY))
+    .filter((source) => reachedFilesOf(root, source).has(protectedFile))
     .map(({ file }) => file);
 }
 
@@ -76,6 +90,49 @@ describe('smoke seed CLI stays out of the app graph (S6)', () => {
         "import { SeedAccountService } from '../application/SeedAccount.service';",
       );
       expect(findOutsideReachers(root, PROTECTED_FILE)).toEqual([]);
+    });
+  });
+});
+
+describe('no CLI creates an owner (OS-1)', () => {
+  it('scans the file the rule protects', () => {
+    const all = listSourceFiles(SRC_ROOT).map(({ file }) => file);
+    expect(all).toContain(OWNER_BOOTSTRAP_FILE);
+  });
+
+  it('no file under identity/cli reaches OwnerBootstrap.service.ts', () => {
+    expect(findCliReachers(SRC_ROOT, OWNER_BOOTSTRAP_FILE)).toEqual([]);
+  });
+
+  describe('the guard itself', () => {
+    let root: string;
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    };
+
+    beforeEach(() => {
+      root = mkdtempSync(join(tmpdir(), 'identity-cli-owner-'));
+      write(OWNER_BOOTSTRAP_FILE, 'export const OwnerBootstrapService = 1;');
+    });
+    afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+    it('fails on a cli file that imports it', () => {
+      write(
+        'modules/identity/cli/Fake.command.ts',
+        "import { OwnerBootstrapService } from '../application/OwnerBootstrap.service';",
+      );
+      expect(findCliReachers(root, OWNER_BOOTSTRAP_FILE)).toEqual([
+        'modules/identity/cli/Fake.command.ts',
+      ]);
+    });
+
+    it('passes when only non-cli files use it', () => {
+      write(
+        'modules/identity/Identity.module.ts',
+        "import { OwnerBootstrapService } from './application/OwnerBootstrap.service';",
+      );
+      expect(findCliReachers(root, OWNER_BOOTSTRAP_FILE)).toEqual([]);
     });
   });
 });

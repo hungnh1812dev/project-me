@@ -143,7 +143,7 @@ export class OwnerBootstrapService {
     if (await this.accounts.hasLiveOwner(unit)) {
       throw new OwnerBootstrapError(
         OWNER_BOOTSTRAP_ERRORS.OWNER_EXISTS,
-        'An owner account already exists. owner:bootstrap runs only once.',
+        'An owner account already exists. The owner is created once.',
       );
     }
   }

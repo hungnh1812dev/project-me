@@ -5,8 +5,8 @@ import { envSchema } from './Env.schema';
 
 const ENV_EXAMPLE_PATH = join(__dirname, '..', '..', '.env.example');
 
-/** Documented in `.env.example` but read by a CLI, never by the API's schema. */
-const CLI_ONLY_ENV_KEYS = ['OWNER_EMAIL', 'OWNER_DISPLAY_NAME'];
+/** Keys of the removed owner CLI; the setup route is the only way to create an owner. */
+const REMOVED_OWNER_ENV_KEYS = ['OWNER_EMAIL', 'OWNER_DISPLAY_NAME'];
 
 const ASSIGNMENT_LINE = /^([A-Z][A-Z0-9_]*)=/;
 
@@ -24,10 +24,8 @@ describe('.env.example parity with envSchema', () => {
     expect(schemaKeys.filter((key) => !documented.includes(key))).toEqual([]);
   });
 
-  it('documents no key the schema does not know, except CLI-only keys', () => {
-    const unknown = documented.filter(
-      (key) => !schemaKeys.includes(key) && !CLI_ONLY_ENV_KEYS.includes(key),
-    );
+  it('documents no key the schema does not know', () => {
+    const unknown = documented.filter((key) => !schemaKeys.includes(key));
     expect(unknown).toEqual([]);
   });
 
@@ -36,10 +34,10 @@ describe('.env.example parity with envSchema', () => {
     expect(repeated).toEqual([]);
   });
 
-  it('keeps every CLI-only key out of the schema and in the example', () => {
-    for (const key of CLI_ONLY_ENV_KEYS) {
+  it('documents none of the removed owner CLI keys', () => {
+    for (const key of REMOVED_OWNER_ENV_KEYS) {
       expect(schemaKeys).not.toContain(key);
-      expect(documented).toContain(key);
+      expect(documented).not.toContain(key);
     }
   });
 });
