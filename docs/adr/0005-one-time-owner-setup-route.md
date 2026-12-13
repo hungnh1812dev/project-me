@@ -1,6 +1,6 @@
 # ADR 0005: One-time owner setup route guarded by a setup token
 
-- Status: accepted (2026-10-22; user answered Q-OS1..Q-OS4 in `SPEC.md` §14)
+- Status: accepted (2026-10-22; user answered Q-OS1..Q-OS4 in `SPEC.md` §14); the line "owner:bootstrap stays as a fallback" is superseded by owner-setup OS-1 (feature remove-owner-cli, 2026-12-13, f86b8e72..fd81e8b5)
 - Date: 2026-10-22
 - Amends: SPEC D1, success criterion §12-1, Q2 (invite-only)
 

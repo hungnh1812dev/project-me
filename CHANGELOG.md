@@ -37,6 +37,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - web: on the printed CV-B page the education period follows the degree and the featured project links sit side by side on the left, so an ATS that reads by position keeps them in order.
 - web: fixed the text order of the printed CV-B PDF: bullets and roles are no longer written after the rest of the page, so an ATS reads them under their own job and project; each skill group name stays on one line and the education period aligns with its line.
 - web: the CV-B page, on screen and in print, marks the projects of a role with a clearer subheading (capitals, primary colour, a rule beside it).
+- Break(cms-api): the owner:bootstrap CLI and the OWNER_EMAIL / OWNER_DISPLAY_NAME keys are removed; POST /setup/owner is the only way to create the owner, and the owner.created audit row has channel setup_page only - branch: break/remove-owner-cli
 
 ## 0.10.3 (2026-12-09)
 
