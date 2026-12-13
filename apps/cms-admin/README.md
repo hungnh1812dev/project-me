@@ -303,7 +303,7 @@ The `abyss/file-names` ESLint rule (ADR 0008, run by `pnpm lint`) fails on a fil
 
 ## Security headers (SPEC D17)
 
-nginx sends the CSP, HSTS, `nosniff` and `Referrer-Policy` on every response
+nginx sends the CSP, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (`camera=(), microphone=(), geolocation=(), payment=()`) and `X-Frame-Options: DENY` on every response
 (every location includes `/etc/nginx/conf.d/security-headers.inc`, rendered at
 container start by `nginx/15-security-headers.sh` from
 `nginx/security-headers.inc.template`). The CSP is
