@@ -53,7 +53,7 @@ export const OWNER_BOOTSTRAP_ERRORS = {
   INVALID_INPUT: 'owner.invalid_input',
 } as const;
 
-/** Longest owner display name, for the setup route and the CLI alike. */
+/** Longest owner display name, for the setup route. */
 export const OWNER_DISPLAY_NAME_MAX_LENGTH = 100;
 
 /** Longest setup token the route compares; anything longer counts as wrong. */
