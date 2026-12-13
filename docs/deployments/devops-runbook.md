@@ -78,7 +78,7 @@ Releases and rollback: [release.md](release.md). Secret rotation: [secrets.md](s
 
 ### 5.1 First owner
 
-The owner is created once, through the admin setup page (primary) or the `owner:bootstrap` CLI (fallback); neither is part of the init container (D1, [owner-setup flow](../flows/owner-setup/FLOW.md)). The setup page is open only while `OWNER_SETUP_TOKEN` is set and no owner exists.
+The owner is created once, through the admin setup page, the only way (no CLI creates an owner); it is not part of the init container (D1, [owner-setup flow](../flows/owner-setup/FLOW.md)). The setup page is open only while `OWNER_SETUP_TOKEN` is set and no owner exists.
 
 1. Generate a token (at least 32 bytes): `openssl rand -base64 32`.
 2. Add it to `cms-api-secrets` as `OWNER_SETUP_TOKEN`, apply, and roll out cms-api.
@@ -87,14 +87,7 @@ The owner is created once, through the admin setup page (primary) or the `owner:
 
 A wrong token answers 401 and is audited (`owner.setup_rejected`); the route is throttled to 5 submits per 15 minutes per client IP. The token goes only in the request body, never in a URL, and is never a build arg.
 
-Fallback when the setup page is not usable (the password is typed at a hidden prompt; `--password-stdin` pipes it):
-
-```sh
-kubectl -n <ns> exec -it deploy/cms-api -c cms-api -- \
-  env OWNER_EMAIL=owner@<domain> npm run owner:bootstrap
-```
-
-A second owner is refused either way. Break-glass for a lost second factor: `npm run owner:reset-2fa -- --email <email>`, the same way.
+A second owner is refused. Lost owner (no live owner row, for example deleted in SQL): repeat steps 1 to 4 (set the token again, use `/setup`, remove the token); with the token unset and no owner, no owner can be created. Break-glass for a lost second factor: `kubectl -n <ns> exec -it deploy/cms-api -c cms-api -- npm run owner:reset-2fa -- --email <email>`.
 
 ### 5.2 Reviewer switch off or on
 

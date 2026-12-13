@@ -203,8 +203,9 @@ AUTH_INVALID_REQUEST`.
 
 ### Owner setup (ADR 0005, `src/modules/identity`)
 
-The one owner is created either by the `owner:bootstrap` CLI (fallback) or by a
-one-time setup request guarded by a setup token. Design:
+The one owner is created only by a one-time setup request guarded by a setup
+token (no CLI creates an owner). A lost owner is recreated the same way: set
+`OWNER_SETUP_TOKEN` again, use `/setup`, remove the token. Design:
 [docs/modules/owner-setup.md](../../docs/modules/owner-setup.md).
 
 | Method | Path                   | Auth              | Body                                            | Response                                                                                                                      |
@@ -260,7 +261,7 @@ docker compose exec cms-api npm run owner:reset-2fa -- --email someone@example.c
   with the password and can set up 2FA again.
 - Exit 1, nothing changed: unknown or deleted email (`No account with this
 email.`), 2FA already off, invalid email, missing `--email`, unknown
-  options, or no confirmation. Loads the full config like `owner:bootstrap`,
+  options, or no confirmation. Loads the full config like the API,
   so pass the same env as the API. Prints no secrets.
 - Audited in the same transaction: `two_factor.reset_by_operator` with
   `actor_type: system`, no actor id, no IP, metadata `{ previousMethod }`.
@@ -776,7 +777,7 @@ live in schema `public`, managed by Prisma 7 with `@prisma/adapter-pg`
 (`prisma/schema.prisma`, `prisma.config.ts`). The client is generated into
 `src/generated/prisma` (gitignored); turbo runs `db:generate` before build,
 lint, typecheck and test. `db:migrate` applies migrations and seeds the six
-system roles and their default permissions; `owner:bootstrap` creates the single owner once. Decisions and
+system roles and their default permissions; the single owner is created through the setup route. Decisions and
 usage: [docs/modules/core-schema.md](../../docs/modules/core-schema.md).
 
 ## Access control
@@ -892,7 +893,6 @@ every message. No environment serves a playground; use the committed SDL
 | `db:migrate`                     | Apply core Prisma migrations, then seed system roles + default permissions (needs a build)                                                                                                                           |
 | `db:migrate:dev`                 | Development: create a core migration from schema changes                                                                                                                                                             |
 | `db:seed`                        | Seed system roles + default permissions only (idempotent)                                                                                                                                                            |
-| `owner:bootstrap`                | Create the single owner (`OWNER_EMAIL`, hidden password prompt or `--password-stdin`); fallback to the setup route                                                                                                   |
 | `owner:reset-2fa`                | Break-glass: turn 2FA off for one account and end its sessions (`--email`, `--yes`)                                                                                                                                  |
 | `seed:account`                   | Smoke stacks only: create one active test account (`--email`, `--role admin\|editor\|guest`, `--email-2fa`, `--password-stdin`); in production needs `ALLOW_ACCOUNT_SEED=smoke` on that one command, never in config |
 
@@ -956,8 +956,8 @@ project). Same image, different command; no second Dockerfile.
   migrate lock; the content runner takes `pg_advisory_xact_lock`).
 - Applies committed migrations only. It never runs `content:generate` (no
   schema parsing or merging at deploy time; CI checks that the committed
-  migrations are current) and never runs `owner:bootstrap` (a manual,
-  one-time step).
+  migrations are current) and never creates the owner (that is the
+  setup route).
 - Env: the full API config, same as the main container (the CLIs load it):
   `DB_*`, `JWT_*`, `OTP_PEPPER`, `TOTP_ENC_*`, `ADMIN_ORIGIN`, `WEB_ORIGIN`,
   `MAIL_*`, `MEDIA_*` (see `.env.example`).
@@ -969,8 +969,6 @@ docker run --rm --env-file api.env abyss-cms-api npm run deploy:migrate   # init
 # or the two steps separately:
 docker run --rm --env-file api.env abyss-cms-api npm run db:migrate
 docker run --rm --env-file api.env abyss-cms-api node dist/modules/content-engine/cli/ContentMigrate.command.js
-# once, on first deploy:
-docker run --rm -it --env-file api.env -e OWNER_EMAIL=me@example.com abyss-cms-api npm run owner:bootstrap
 # break-glass only, lost authenticator (see "Break-glass 2FA reset"):
 docker run --rm --env-file api.env abyss-cms-api npm run owner:reset-2fa -- --email someone@example.com --yes
 ```
