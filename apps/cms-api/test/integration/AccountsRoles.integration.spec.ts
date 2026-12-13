@@ -220,6 +220,28 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect((await http().get(ME).set(bearer(other.token))).status).toBe(200);
     });
 
+    it('the reviewer role takes read rows on content, media, roles, accounts and backups only (RV-6)', async () => {
+      const put = (permissions: object[]) =>
+        http()
+          .put(`${ROLES}/${roleIds.reviewer}/permissions`)
+          .set(bearer(owner.token))
+          .send({ permissions });
+      const write = await put([{ subject: 'article', action: 'update' }]);
+      const internal = await put([{ subject: 'api_tokens', action: 'read' }]);
+      const backupsWrite = await put([{ subject: 'backups', action: 'create' }]);
+      for (const res of [write, internal, backupsWrite]) expect(res.status).toBe(400);
+      expect(errorCodeOf(write)).toBe(ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION);
+      expect(errorCodeOf(internal)).toBe(ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT);
+      const allowed = await put(
+        ['*', 'media', 'roles', 'accounts', 'backups'].map((subject) => ({
+          subject,
+          action: 'read',
+        })),
+      );
+      expect(allowed.status).toBe(200);
+      expect((await put([])).status).toBe(200);
+    });
+
     it('admin cannot edit the admin role or its permissions', async () => {
       const permissions = await http()
         .put(`${ROLES}/${roleIds.admin}/permissions`)

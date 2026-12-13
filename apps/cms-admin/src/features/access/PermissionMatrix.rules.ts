@@ -4,6 +4,8 @@ import {
   CONTENT_WILDCARD_SUBJECT,
   PERMISSION_ACTIONS,
   READABLE_FIELD_ACTIONS,
+  REVIEWER_ROLE_ACTIONS,
+  REVIEWER_ROLE_SLUG,
   SYSTEM_SUBJECT_ACTIONS,
   SYSTEM_SUBJECTS,
   WRITABLE_FIELD_ACTIONS,
@@ -36,11 +38,14 @@ export function isSystemSubject(subject: string): boolean {
   return Object.hasOwn(SYSTEM_SUBJECT_ACTIONS, subject);
 }
 
-/** Actions a subject can have (system subjects have a fixed subset). */
-export function actionsFor(subject: string): readonly PermissionAction[] {
-  return isSystemSubject(subject)
+/** Actions a subject can have (system subjects have a fixed subset; the reviewer role only reads). */
+export function actionsFor(subject: string, roleSlug?: string): readonly PermissionAction[] {
+  const subjectActions = isSystemSubject(subject)
     ? SYSTEM_SUBJECT_ACTIONS[subject as keyof typeof SYSTEM_SUBJECT_ACTIONS]
     : PERMISSION_ACTIONS;
+  return roleSlug === REVIEWER_ROLE_SLUG
+    ? subjectActions.filter((action) => REVIEWER_ROLE_ACTIONS.includes(action))
+    : subjectActions;
 }
 
 /** Which field list an action's row carries, if any. */

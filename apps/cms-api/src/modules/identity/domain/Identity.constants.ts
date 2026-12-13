@@ -42,7 +42,7 @@ export const ARGON2_OPTIONS = {
   parallelism: 4,
 } as const;
 
-/** Key for `pg_advisory_xact_lock`: serialises concurrent owner:bootstrap runs. */
+/** Key for `pg_advisory_xact_lock`: serialises concurrent owner creations. */
 export const OWNER_BOOTSTRAP_LOCK_KEY = 7_163_201_907n;
 
 /** Error codes of the owner bootstrap. */
@@ -53,7 +53,7 @@ export const OWNER_BOOTSTRAP_ERRORS = {
   INVALID_INPUT: 'owner.invalid_input',
 } as const;
 
-/** Longest owner display name, for the setup route and the CLI alike. */
+/** Longest owner display name, for the setup route. */
 export const OWNER_DISPLAY_NAME_MAX_LENGTH = 100;
 
 /** Longest setup token the route compares; anything longer counts as wrong. */
@@ -93,15 +93,6 @@ export const RESET_2FA_OPTIONS = {
 
 /** Answers to the `owner:reset-2fa` prompt that mean yes (default is no). */
 export const CONFIRM_ANSWERS = ['y', 'yes'] as const;
-
-/** CLI-only environment keys (documented in .env.example). */
-export const OWNER_ENV_KEYS = {
-  email: 'OWNER_EMAIL',
-  displayName: 'OWNER_DISPLAY_NAME',
-} as const;
-
-/** `owner:bootstrap --password-stdin`: read the password from stdin (CI, containers). */
-export const PASSWORD_STDIN_FLAG = '--password-stdin';
 
 /**
  * `seed:account` (smoke stacks only, SPEC D1). Roles it may create: an
@@ -186,8 +177,8 @@ export const SECRET_BOX = {
 /** SPEC §6: access token lifetime (15 min). */
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * SECONDS_PER_MINUTE;
 
-/** SPEC §6: a reviewer session lasts 24 h; its access token expires then too. */
-export const REVIEWER_SESSION_TTL_SECONDS = 24 * SECONDS_PER_HOUR;
+/** A reviewer's access token lives as long as any account's (RV-3); the pass cookie, not the token, carries the 48 h. */
+export const REVIEWER_ACCESS_TOKEN_TTL_SECONDS = ACCESS_TOKEN_TTL_SECONDS;
 
 /** D22: remembered refresh token lifetime (30 days), restarted on every rotation. */
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * SECONDS_PER_DAY;

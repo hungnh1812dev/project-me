@@ -22,7 +22,7 @@ export const AUDIT_ACTIONS = {
   TWO_FACTOR_MANAGE_FAILED: 'two_factor.manage_failed',
   /** `owner:reset-2fa` (actor_type system). */
   TWO_FACTOR_RESET_BY_OPERATOR: 'two_factor.reset_by_operator',
-  /** The single owner was created (`channel`: setup_page or cli; ADR 0005). */
+  /** The single owner was created (`channel`: setup_page; ADR 0005). */
   OWNER_CREATED: 'owner.created',
   /** Anonymous setup attempt refused (`reason`: bad_token or closed). */
   OWNER_SETUP_REJECTED: 'owner.setup_rejected',
@@ -73,7 +73,6 @@ export type LoginFailureReason = (typeof LOGIN_FAILURE_REASONS)[keyof typeof LOG
 /** `owner.created` metadata `channel`. */
 export const OWNER_CREATED_CHANNELS = {
   SETUP_PAGE: 'setup_page',
-  CLI: 'cli',
 } as const;
 
 export type OwnerCreatedChannel =

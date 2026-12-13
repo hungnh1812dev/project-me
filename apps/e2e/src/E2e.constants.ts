@@ -26,6 +26,25 @@ export const OTP_IN_MAIL = new RegExp(`^(\\d{${OTP_DIGITS}})$`, 'm');
 /** Reviewer notes limit; mirrors cms-api (checked by the constants contract spec). */
 export const NOTES_MAX_LENGTH = 500;
 
+/** Reviewer pass cookie: its name, its lifetime and the path it is sent on, below the API prefix (canonical "Reviewer session"). */
+export const REVIEWER_PASS_COOKIE = {
+  NAME: '__Secure-abyss_reviewer',
+  MAX_AGE_SECONDS: 48 * 60 * 60,
+  PATH_SEGMENT: '/reviewer',
+} as const;
+
+/** Reviewer error codes the specs assert on; mirror cms-api (checked by the constants contract spec). */
+export const REVIEWER_ERROR_CODES = {
+  PASS_INVALID: 'REVIEWER_PASS_INVALID',
+  READ_ONLY: 'REVIEWER_READ_ONLY',
+} as const;
+
+/** Subjects the owner may grant the reviewer role `read` on, besides content types (RV-6); each is a published system subject. */
+export const REVIEWER_READABLE_SYSTEM_SUBJECTS = ['media', 'roles', 'accounts', 'backups'] as const;
+
+/** Host of the media storage provider; a reviewer session never loads from it (RV-10). */
+export const MEDIA_STORAGE_HOST_PATTERN = /cloudinary\.com$/;
+
 /** Only one worker: the reset spec changes the owner password other specs use. */
 export const WORKERS = 1;
 
@@ -56,6 +75,7 @@ export const HTTP = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  TOO_MANY_REQUESTS: 429,
   UNPROCESSABLE: 422,
   UNSUPPORTED_MEDIA_TYPE: 415,
   SERVER_ERROR: 500,

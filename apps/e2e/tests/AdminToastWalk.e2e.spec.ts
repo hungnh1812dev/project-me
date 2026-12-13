@@ -136,6 +136,9 @@ test.describe.serial(
         if (forcedFailures.some((fragment) => url.includes(fragment))) return;
         // The silent refresh before sign-in answers 401 by design.
         if (response.status() === HTTP.UNAUTHORIZED && url.endsWith(API_PATHS.AUTH.REFRESH)) return;
+        // The reviewer pass probe before sign-in answers 401 when no pass cookie exists, by design (RV-3).
+        if (response.status() === HTTP.UNAUTHORIZED && url.endsWith(API_PATHS.REVIEWER.PASS_TOKEN))
+          return;
         failedRequests.push(`${response.status()} ${response.request().method()} ${url}`);
       });
       await page.setViewportSize(DESKTOP);

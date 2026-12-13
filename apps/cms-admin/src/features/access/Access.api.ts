@@ -104,9 +104,24 @@ interface ListBody<T> {
   data: T[];
 }
 
+/** One account as a reviewer sees it (RV-10): no id, e-mail or role record. */
+export interface ReviewerAccount {
+  displayName: string;
+  roleName: string;
+  status: AccountStatus;
+  createdAt: string;
+}
+
+/** A reviewer session gets reviewer rows, any other actor gets full rows. */
 export interface AccountsPage {
-  data: Account[];
+  data: Account[] | ReviewerAccount[];
   meta: PageMeta;
+}
+
+export function isReviewerAccountRows(
+  rows: Account[] | ReviewerAccount[],
+): rows is ReviewerAccount[] {
+  return rows.every((row) => !('id' in row));
 }
 
 /** Accounts, roles and content-type discovery. Bearer via the interceptor. */

@@ -11,9 +11,6 @@
 #       report one check
 # and sets (see stack_load_accounts) the STACK_* credentials.
 
-# cms-api package scripts run through npm inside the image (no pnpm there).
-OWNER_BOOTSTRAP_CMD=(npm run --silent owner:bootstrap -- --password-stdin)
-
 STACK_SECRET_BYTES="32"
 # Cloudflare's published always-pass Turnstile test token. Every protected cms-api
 # call of the stack scripts sends it as `turnstileToken`; the test secret accepts it.
@@ -326,6 +323,47 @@ stack_api_url_is_local() {
   host="${host%%/*}"
   host="${host%%:*}"
   [[ "$host" == "127.0.0.1" || "$host" == "localhost" || "$host" == *.localhost ]]
+}
+
+# ---------------------------------------------------------------------------
+# Stack owner through the setup route (feature remove-owner-cli, OS-2). The
+# shared test setup token lives only in scripts/stack/cms-api.env; it is read
+# from that file and never printed, logged or put on a command line.
+# ---------------------------------------------------------------------------
+STACK_CMS_API_ENV_FILE="$ROOT_DIR/scripts/stack/cms-api.env"
+STACK_SETUP_TOKEN_KEY="OWNER_SETUP_TOKEN"
+STACK_SETUP_STATUS_PATH="/setup/status"
+STACK_SETUP_OWNER_PATH="/setup/owner"
+STACK_SETUP_CLOSED_FRAGMENT='"open":false'
+STACK_OWNER_DISPLAY_NAME="Owner"
+STACK_HTTP_OK=200
+STACK_HTTP_CREATED=201
+
+# stack_setup_token: prints the test setup token; names the key only, never a value, when it is missing.
+stack_setup_token() {
+  local token
+  token="$(sed -n "s/^$STACK_SETUP_TOKEN_KEY=//p" "$STACK_CMS_API_ENV_FILE")"
+  [[ -n "$token" ]] || { echo "$STACK_SETUP_TOKEN_KEY is not set in $STACK_CMS_API_ENV_FILE." >&2; return 1; }
+  printf '%s' "$token"
+}
+
+# stack_create_owner: creates the stack owner (STACK_OWNER_*) through the setup route,
+# or says the owner exists when the route is closed. Needs STACK_API_URL and a running cms-api.
+stack_create_owner() {
+  local token body
+  stack_api_url_is_local || { echo "Owner setup: refused, STACK_API_URL is not a local address." >&2; return 1; }
+  stack_api_call GET "$STACK_SETUP_STATUS_PATH" ""
+  [[ "$STACK_API_STATUS" == "$STACK_HTTP_OK" ]] || { echo "Owner setup: status check failed ($STACK_API_STATUS)." >&2; return 1; }
+  if [[ "$STACK_API_BODY" == *"$STACK_SETUP_CLOSED_FRAGMENT"* ]]; then
+    echo "  ok   owner exists, setup route closed"
+    return 0
+  fi
+  token="$(stack_setup_token)" || return 1
+  body="$(printf '{"setupToken":"%s","email":"%s","displayName":"%s","password":"%s","turnstileToken":"%s"}' \
+    "$token" "$STACK_OWNER_EMAIL" "$STACK_OWNER_DISPLAY_NAME" "$STACK_OWNER_PASSWORD" "$STACK_TURNSTILE_DUMMY_TOKEN")"
+  stack_api_call POST "$STACK_SETUP_OWNER_PATH" "" "$body"
+  [[ "$STACK_API_STATUS" == "$STACK_HTTP_CREATED" ]] || { echo "Owner setup: failed ($STACK_API_STATUS)." >&2; return 1; }
+  echo "  ok   owner created through the setup route"
 }
 
 # stack_mint_content_token <compose project> <local env file>: sets and exports

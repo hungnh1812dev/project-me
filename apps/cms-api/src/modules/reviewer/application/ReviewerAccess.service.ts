@@ -1,4 +1,4 @@
-import { createHmac, hkdfSync, randomUUID } from 'node:crypto';
+import { createHash, createHmac, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -9,25 +9,41 @@ import type { PageQuery } from '../../../common/validation/SharedSchemas.rules';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
-  type UnitOfWork,
 } from '../../../infrastructure/database/TransactionRunner.port';
-import { REVIEWER_SETTINGS_SUBJECT, VersionCache, type AccountActor } from '../../access';
+import {
+  AccessPolicyService,
+  REVIEWER_ROLE_SLUG,
+  REVIEWER_SETTINGS_SUBJECT,
+  reviewerActor,
+  ROLE_LOOKUP,
+  VersionCache,
+  type AccountActor,
+  type RoleLookup,
+} from '../../access';
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../human-check';
 import { AccessTokenService, USER_AGENT_MAX_LENGTH } from '../../identity';
 import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService, selfActor } from '../../security-audit';
-import { REVIEWER_ACCOUNT, REVIEWER_SESSION_TTL_MS } from '../domain/Reviewer.constants';
 import {
-  isReviewerAtCapacity,
-  isReviewerSessionActive,
-  retryAfterSecondsOf,
-  REVIEWER_IP_WINDOW_MS,
-  reviewerCapacityReached,
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_ACCOUNT,
+  REVIEWER_DEVICE_ID_BYTES,
+  REVIEWER_MAX_SEATS,
+  REVIEWER_PASS_BYTES,
+  REVIEWER_PASS_TTL_MS,
+} from '../domain/Reviewer.constants';
+import {
+  admitReviewerEntry,
+  isReviewerPassUsable,
   reviewerDisabled,
   reviewerFeatureOff,
-  reviewerIpLimited,
-  reviewerTurnstileFailed,
+  reviewerKeyOf,
+  reviewerPassInvalid,
   reviewerUnavailable,
+  seatReleaseAtOf,
+  seatsHeldAt,
+  type CreatedReviewerSession,
   type CreatedReviewerSessionView,
+  type ReviewerEntryStatusView,
   type ReviewerSessionPage,
   type ReviewerStatusView,
 } from '../domain/ReviewerAdmission.rules';
@@ -37,15 +53,14 @@ import {
   REVIEWER_IP_KEY,
   REVIEWER_REPOSITORY,
   type ReviewerAccountGateway,
+  type ReviewerPassRecord,
   type ReviewerRepository,
 } from './Reviewer.port';
 
 /** What a visitor sends to start a session (the http layer validates it). */
 export interface CreateReviewerSessionInput {
-  readonly visitorRole: string;
-  readonly purposeTags: readonly string[];
-  readonly notes?: string | undefined;
-  readonly turnstileToken: string;
+  /** Sanitised by the request schema. */
+  readonly note: string;
 }
 
 export interface ReviewerSettingsInput {
@@ -59,6 +74,11 @@ const REVIEWER_IP_HMAC = {
   KEY_BYTES: 32,
   HMAC_ALGORITHM: 'sha256',
 } as const;
+
+/** Only this hash of the pass value is stored (canonical "Reviewer session"). */
+function hashPass(passValue: string): string {
+  return createHash('sha256').update(passValue).digest('hex');
+}
 
 /** The key behind `REVIEWER_IP_KEY`; undefined without a pepper (reviewer access then answers 503). */
 export function deriveReviewerIpKey(pepper: string | undefined): Buffer | undefined {
@@ -79,8 +99,9 @@ export function deriveReviewerIpKey(pepper: string | undefined): Buffer | undefi
  * switching it off bumps the reviewer role's `policy_version` and every
  * reviewer account's `token_version`, so live sessions get 401 on their next
  * request. A visitor passes Turnstile and gets an ephemeral `reviewer`
- * account and a 24 h access token (no refresh token: the JWT `exp` is the
- * session end; the cleanup job then deletes the account).
+ * account, a 48 h pass (its hash is the only thing stored) and a 15-minute
+ * access token; the pass renews the token until it ends, is left, or passes
+ * 48 h from the entry (RV-3); the cleanup job then deletes the account.
  */
 @Injectable()
 export class ReviewerAccessService {
@@ -90,6 +111,7 @@ export class ReviewerAccessService {
     private readonly accounts: ReviewerAccountGateway,
     @Inject(CORE_TRANSACTION_RUNNER)
     private readonly transactions: TransactionRunner,
+    /** Read for `isConfigured` only: the check itself runs in `HumanCheckGuard`. */
     @Inject(TURNSTILE_VERIFIER) private readonly turnstile: TurnstileVerifier,
     @Inject(REVIEWER_IP_KEY) private readonly ipKey: Buffer | undefined,
     private readonly clock: Clock,
@@ -98,12 +120,15 @@ export class ReviewerAccessService {
     private readonly tokens: AccessTokenService,
     @Inject(IS_REVIEWER_FEATURE_ENABLED)
     private readonly isFeatureEnabled: boolean,
+    private readonly access: AccessPolicyService,
+    @Inject(ROLE_LOOKUP) private readonly roles: RoleLookup,
   ) {}
 
-  /** Public: is reviewer access switched on. */
-  async status(): Promise<ReviewerStatusView> {
-    this.requireFeatureOn();
-    return { enabled: await this.reviewers.isEnabled() };
+  /** Public: is reviewer access switched on, and can an entry succeed now. */
+  async status(): Promise<ReviewerEntryStatusView> {
+    this.assertFeatureOn();
+    const enabled = await this.reviewers.isEnabled();
+    return { enabled, isOpen: enabled && this.isEntryConfigured() };
   }
 
   async updateSettings(
@@ -111,12 +136,14 @@ export class ReviewerAccessService {
     input: ReviewerSettingsInput,
     meta: ClientMeta,
   ): Promise<ReviewerStatusView> {
-    this.requireFeatureOn();
+    this.assertFeatureOn();
     return this.transactions.run(async (unit) => {
       await this.reviewers.saveEnabled(unit, input.enabled, actor.accountId);
       const roleId = await this.accounts.bumpRolePolicyVersion(unit);
       // Off: kill live sessions (tv mismatch -> 401). Idempotent.
       const accountIds = input.enabled ? [] : await this.accounts.revokeAllSessions(unit);
+      // Off also frees every seat at once (RV-5), keeping the real end times.
+      if (!input.enabled) await this.reviewers.releaseAllSeats(unit, new Date(this.clock.now()));
       await this.audit.record(unit, {
         actor: auditActorOf(actor),
         action: AUDIT_ACTIONS.REVIEWER_SETTINGS_CHANGED,
@@ -135,91 +162,150 @@ export class ReviewerAccessService {
     });
   }
 
+  /**
+   * `livePass` is the pass cookie value of the request, when it has one. A usable
+   * pass (same IP and browser) gives back its own reviewer key, so the old
+   * session is replaced and keeps its seat; any other value is ignored.
+   */
   async createSession(
     input: CreateReviewerSessionInput,
     ip: string | undefined,
     userAgent: string | undefined,
-  ): Promise<CreatedReviewerSessionView> {
-    this.requireFeatureOn();
+    livePass?: string,
+  ): Promise<CreatedReviewerSession> {
+    this.assertFeatureOn();
     const ipKey = this.requireAvailable();
+    if (!(await this.reviewers.isEnabled())) throw reviewerDisabled();
     const ipHmac = this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, ipKey);
+    const uaHmac = this.hmacOf(userAgent ?? '', ipKey);
+    const reviewerKey =
+      (await this.reviewerKeyOfLivePass(livePass, { ipHmac, uaHmac })) ??
+      reviewerKeyOf({
+        ipHmac,
+        uaHmac,
+        deviceId: randomBytes(REVIEWER_DEVICE_ID_BYTES).toString('hex'),
+      });
 
-    // Cheap refusals first, so a refused visitor never spends a Turnstile call.
-    await this.assertAllowed(ipHmac);
-    await this.assertHumanVerified(input.turnstileToken, ip);
-
-    const expiresAt = new Date(this.clock.now() + REVIEWER_SESSION_TTL_MS);
-    const created = await this.createAccountAndSession(input, ipHmac, userAgent, expiresAt);
+    const now = this.clock.now();
+    const passValue = randomBytes(REVIEWER_PASS_BYTES).toString('base64url');
+    const created = await this.createAccountAndSession(
+      input,
+      { ipHmac, uaHmac, reviewerKey, passHash: hashPass(passValue) },
+      userAgent,
+      new Date(now + REVIEWER_PASS_TTL_MS),
+    );
 
     return {
-      accessToken: this.tokens.signReviewerSessionToken({
-        sub: created.documentId,
-        tv: created.tokenVersion,
-        pv: created.policyVersion,
-      }),
-      expiresAt: expiresAt.toISOString(),
+      ...(await this.signToken(created.documentId, created.tokenVersion, created.policyVersion)),
+      passValue,
     };
+  }
+
+  /** `POST /reviewer/pass/token`: a new 15-minute token while the pass is usable; 401 otherwise. */
+  async renewToken(
+    passValue: string | undefined,
+    ip: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<CreatedReviewerSessionView> {
+    const pass = await this.requireUsablePass(passValue, ip, userAgent);
+    await this.reviewers.markSessionActive(pass.id, new Date(this.clock.now()));
+    return this.signToken(pass.accountDocumentId, pass.accountTokenVersion, pass.policyVersion);
+  }
+
+  /** `DELETE /reviewer/pass`: ends the session and kills its access token at once; its seat frees after the delay. */
+  async leave(
+    passValue: string | undefined,
+    ip: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<void> {
+    const pass = await this.requireUsablePass(passValue, ip, userAgent);
+    await this.transactions.run(async (unit) => {
+      await this.reviewers.endSessions(unit, [pass.id], new Date(this.clock.now()));
+      await this.accounts.revokeAccountSessions(unit, pass.accountId);
+      unit.afterCommit(() => this.versions.invalidateAccount(pass.accountId));
+    });
   }
 
   /** Owner: newest first. */
   async listSessions(query: PageQuery): Promise<ReviewerSessionPage> {
-    this.requireFeatureOn();
-    const { total, rows } = await this.reviewers.listSessions(query.page, query.pageSize);
+    this.assertFeatureOn();
     const now = this.clock.now();
+    const { total, rows, seatCandidates } = await this.reviewers.listSessions(
+      query.page,
+      query.pageSize,
+      now,
+    );
     return {
       data: rows.map((row) => ({
         id: row.accountDocumentId,
+        note: row.noteHtml,
         visitorRole: row.visitorRole,
         purposeTags: row.purposeTags,
         notes: row.notes,
         userAgent: row.userAgent,
         createdAt: row.createdAt.toISOString(),
         expiresAt: row.expiresAt.toISOString(),
-        active: isReviewerSessionActive(row, now),
+        endedAt: row.endedAt?.toISOString() ?? null,
+        holdsSeat: seatReleaseAtOf(row) > now,
       })),
-      meta: { page: query.page, pageSize: query.pageSize, total },
+      meta: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+        seatsInUse: seatsHeldAt(seatCandidates, now).length,
+        maxSeats: REVIEWER_MAX_SEATS,
+      },
     };
   }
 
-  private requireFeatureOn(): void {
+  /** 404 REVIEWER_FEATURE_OFF while the deploy switch is off (ADR 0014). */
+  assertFeatureOn(): void {
     if (!this.isFeatureEnabled) throw reviewerFeatureOff();
+  }
+
+  private isEntryConfigured(): boolean {
+    return this.turnstile.isConfigured && this.ipKey !== undefined;
   }
 
   /** Returns the IP hashing key; refuses when Turnstile or the key is missing. */
   private requireAvailable(): Buffer {
-    if (!this.turnstile.isConfigured || this.ipKey === undefined) {
-      throw reviewerUnavailable();
-    }
+    if (!this.isEntryConfigured() || this.ipKey === undefined) throw reviewerUnavailable();
     return this.ipKey;
-  }
-
-  private async assertHumanVerified(turnstileToken: string, ip: string | undefined): Promise<void> {
-    const outcome = await this.turnstile.verify(turnstileToken, ip);
-    if (outcome === 'unavailable') throw reviewerUnavailable();
-    if (outcome === 'failed') throw reviewerTurnstileFailed();
   }
 
   private async createAccountAndSession(
     input: CreateReviewerSessionInput,
-    ipHmac: string,
+    identity: { ipHmac: string; uaHmac: string; reviewerKey: string; passHash: string },
     userAgent: string | undefined,
     expiresAt: Date,
   ) {
     const now = this.clock.now();
+    const { ipHmac, uaHmac, reviewerKey, passHash } = identity;
     return this.transactions.run(async (unit) => {
-      // One creation at a time: the cap and the per-IP rule are then exact.
+      // One creation at a time: the seat counts are then exact.
       await this.reviewers.lockSessionCreation(unit);
-      await this.assertAllowed(ipHmac, unit);
+      // FOR SHARE: a concurrent switch-off waits for this commit and then ends the new session too.
+      if (!(await this.reviewers.isEnabledSharedLock(unit))) throw reviewerDisabled();
+      const { replacedSessionIds } = admitReviewerEntry({
+        sessions: await this.reviewers.findSeatCandidates(now, unit),
+        ipHmac,
+        reviewerKey,
+        nowMs: now,
+      });
+      if (replacedSessionIds.length > 0) {
+        await this.reviewers.endSessions(unit, replacedSessionIds, new Date(now));
+      }
       const account = await this.accounts.createAccount(
         unit,
         `${REVIEWER_ACCOUNT.EMAIL_PREFIX}${randomUUID()}@${REVIEWER_ACCOUNT.EMAIL_DOMAIN}`,
       );
       await this.reviewers.addSession(unit, {
         accountId: account.id,
-        visitorRole: input.visitorRole,
-        purposeTags: input.purposeTags,
-        notes: input.notes ?? null,
+        noteHtml: input.note,
         ipHmac,
+        uaHmac,
+        reviewerKey,
+        passHash,
         userAgent: userAgent?.slice(0, USER_AGENT_MAX_LENGTH) ?? null,
         createdAt: new Date(now),
         expiresAt,
@@ -228,7 +314,6 @@ export class ReviewerAccessService {
         actor: selfActor(account.id),
         action: AUDIT_ACTIONS.REVIEWER_SESSION_CREATED,
         targetId: account.documentId,
-        metadata: { purposeCount: input.purposeTags.length },
         // No raw visitor IP anywhere in the reviewer flow: the keyed HMAC.
         ip: ipHmac,
       });
@@ -236,34 +321,63 @@ export class ReviewerAccessService {
     });
   }
 
-  private hmacOf(value: string, key: Buffer): string {
-    return createHmac(REVIEWER_IP_HMAC.HMAC_ALGORITHM, key).update(value).digest('hex');
+  private async signToken(
+    documentId: string,
+    tokenVersion: number,
+    policyVersion: number,
+  ): Promise<CreatedReviewerSessionView> {
+    return {
+      accessToken: this.tokens.signReviewerSessionToken({
+        sub: documentId,
+        tv: tokenVersion,
+        pv: policyVersion,
+      }),
+      expiresAt: new Date(this.clock.now() + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
+      readableSubjects: await this.readableSubjects(),
+    };
   }
 
-  /**
-   * Enabled, under the global cap, and no session from this address in the
-   * last 10 min. With a `unit` (the creation transaction) the toggle is read
-   * with FOR SHARE, so a concurrent switch-off waits for this commit and then
-   * revokes the new session too.
-   */
-  private async assertAllowed(ipHmac: string, unit?: UnitOfWork): Promise<void> {
-    const isEnabled =
-      unit === undefined
-        ? await this.reviewers.isEnabled()
-        : await this.reviewers.isEnabledSharedLock(unit);
-    if (!isEnabled) throw reviewerDisabled();
+  /** What the reviewer role may read now (the Owner edits it); empty when the role is missing. */
+  private async readableSubjects(): Promise<string[]> {
+    const roleId = await this.roles.findIdBySlug(REVIEWER_ROLE_SLUG);
+    const role = roleId === null ? null : await this.versions.getRolePolicy(roleId);
+    if (role === null) return [];
+    // The ids are not read by the subject list; only the role's rows are.
+    return this.access.readableSubjectsOf(reviewerActor(0, 0, role));
+  }
 
-    const now = this.clock.now();
-    const active = await this.reviewers.countActiveSessions(now, unit);
-    if (isReviewerAtCapacity(active)) throw reviewerCapacityReached();
+  /** The reviewer key of a pass that is usable from this IP and browser; the device id comes from the stored session, never from the client. */
+  private async reviewerKeyOfLivePass(
+    passValue: string | undefined,
+    caller: { ipHmac: string; uaHmac: string },
+  ): Promise<string | undefined> {
+    if (passValue === undefined) return undefined;
+    const pass = await this.reviewers.findSessionByPassHash(hashPass(passValue));
+    if (pass === null || !isReviewerPassUsable(pass, caller, this.clock.now())) return undefined;
+    return pass.reviewerKey ?? undefined;
+  }
 
-    const lastStart = await this.reviewers.findLastSessionStartOf(
-      ipHmac,
-      now - REVIEWER_IP_WINDOW_MS,
-      unit,
-    );
-    if (lastStart !== undefined) {
-      throw reviewerIpLimited(retryAfterSecondsOf(lastStart.getTime(), now));
+  /** Feature switch, then toggle, then the pass: every refusal is the same 401 `REVIEWER_PASS_INVALID`. */
+  private async requireUsablePass(
+    passValue: string | undefined,
+    ip: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<ReviewerPassRecord> {
+    this.assertFeatureOn();
+    if (passValue === undefined || this.ipKey === undefined) throw reviewerPassInvalid();
+    const caller = {
+      ipHmac: this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, this.ipKey),
+      uaHmac: this.hmacOf(userAgent ?? '', this.ipKey),
+    };
+    const pass = await this.reviewers.findSessionByPassHash(hashPass(passValue));
+    if (pass === null || !isReviewerPassUsable(pass, caller, this.clock.now())) {
+      throw reviewerPassInvalid();
     }
+    if (!(await this.reviewers.isEnabled())) throw reviewerPassInvalid();
+    return pass;
+  }
+
+  private hmacOf(value: string, key: Buffer): string {
+    return createHmac(REVIEWER_IP_HMAC.HMAC_ALGORITHM, key).update(value).digest('hex');
   }
 }

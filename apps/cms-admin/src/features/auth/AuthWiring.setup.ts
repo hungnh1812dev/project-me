@@ -1,4 +1,4 @@
-import { authSlice, selectAccessToken } from './Auth.slice';
+import { authSlice, selectAccessToken, selectSessionKind } from './Auth.slice';
 import type { AuthRootState } from './useAuthSelector';
 
 /**
@@ -8,9 +8,11 @@ import type { AuthRootState } from './useAuthSelector';
 export { createAuthApi } from './Auth.api';
 export { browserCrossTabOptions } from './CrossTabRefresh';
 export { installAuthInterceptor } from './Auth.interceptor';
-export { createSession } from './Session';
+export { createSession, type ReviewerPassPort } from './Session';
 
 /** Reducer map, so the state key stays owned by auth. */
 export const authReducer = { [authSlice.reducerPath]: authSlice.reducer };
 
 export const accessTokenOf = (state: AuthRootState) => selectAccessToken(state);
+
+export const sessionKindOf = (state: AuthRootState) => selectSessionKind(state);

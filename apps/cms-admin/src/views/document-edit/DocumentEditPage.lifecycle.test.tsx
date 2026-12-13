@@ -5,7 +5,14 @@ import type { PermissionRow } from '@features/access/Access.api';
 import type { PublishState } from '@features/content/Content.constants';
 import { CV_PAGE_TYPE } from '@test/CvPage.fixture';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { createTestServices, findToast, renderApp, TEST_USER } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  findToast,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  TEST_USER,
+} from '@test/RenderApp.fixture';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -108,7 +115,14 @@ describe('DocumentEditPage lifecycle: badge and enabled states', () => {
   });
 
   it('shows no actions to a reviewer', async () => {
-    await open('published', {}, { role: 'reviewer' });
+    const { services } = createTestServices({
+      ...reviewerPassHandlers([SLUG]),
+      [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: () => ({ status: 200, data: CV_PAGE_TYPE }),
+      [BY_ID]: () => ({ status: 200, data: draftOf('published') }),
+    });
+    startReviewerSession(services, [SLUG]);
+    renderApp(services, contentEditPath(SLUG, DOC_ID));
+    await screen.findByLabelText('Position');
     expect(button(copy.save)).toBeNull();
     expect(button(actions.publish)).toBeNull();
     expect(button(actions.unpublish)).toBeNull();

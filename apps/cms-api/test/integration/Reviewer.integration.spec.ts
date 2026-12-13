@@ -25,11 +25,13 @@ import {
   type TurnstileVerifier,
 } from '../../src/modules/human-check';
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
-import { REVIEWER_SESSION_TTL_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
 import {
-  REVIEWER_IP_WINDOW_MS,
-  REVIEWER_MAX_ACTIVE_SESSIONS,
-} from '../../src/modules/reviewer/domain/ReviewerAdmission.rules';
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_MAX_SEATS,
+  REVIEWER_MAX_SEATS_PER_IP,
+  REVIEWER_PASS_TTL_MS,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+} from '../../src/modules/reviewer/domain/Reviewer.constants';
 import { ReviewerCleanupJob } from '../../src/modules/reviewer/jobs/ReviewerCleanup.job';
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
 import {
@@ -62,16 +64,14 @@ function nextIp(): string {
   return `10.31.${Math.floor(ipCounter / OCTET_RANGE)}.${(ipCounter % OCTET_RANGE) + 1}`;
 }
 
-const outcome: { value: HumanCheckOutcome } = { value: 'passed' };
+/** The guard is bypassed here (`HumanCheck.integration.spec.ts` covers it); the status reads `isConfigured`. */
 const verifier = {
   isConfigured: true,
-  verify: (): Promise<HumanCheckOutcome> => Promise.resolve(outcome.value),
+  verify: (): Promise<HumanCheckOutcome> => Promise.resolve('passed'),
 } satisfies TurnstileVerifier;
 
 const SESSION_BODY = {
-  visitorRole: 'Recruiter',
-  purposeTags: ['hiring'],
-  notes: '<b>hello</b> plain text',
+  note: '<p>hello <strong>there</strong></p>',
   turnstileToken: 'token',
 };
 
@@ -91,6 +91,18 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     db = openPrisma(databaseUrl);
     await seedSystemRoles(db.prisma);
     await seedRolePermissions(db.prisma);
+    // The reviewer role starts empty (RV-6): the Owner's grant, as the console needs it.
+    await db.prisma.role.update({
+      where: { slug: 'reviewer' },
+      data: {
+        permissions: {
+          create: [
+            { subject: '*', action: 'read' },
+            { subject: 'media', action: 'read' },
+          ],
+        },
+      },
+    });
 
     const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION]);
     const client = new Client({ connectionString: databaseUrl });
@@ -149,10 +161,6 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     await postgres?.stop();
   });
 
-  beforeEach(() => {
-    outcome.value = 'passed';
-  });
-
   const http = () => request(app.getHttpServer());
   const from = (ip = nextIp()) => ({ 'X-Forwarded-For': ip });
   const bearer = (token: string, ip = nextIp()) => ({
@@ -184,6 +192,51 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
   const startSession = (body: object = SESSION_BODY, ip = nextIp()) =>
     http().post(`${REVIEWER}/sessions`).set(from(ip)).send(body);
 
+  const AGENT = 'reviewer-test-agent';
+  const passRequests = {
+    renew: (cookie: string | undefined, ip: string, origin: string | null = TEST_ADMIN_ORIGIN) =>
+      passCall(http().post(`${REVIEWER}/pass/token`), cookie, ip, origin),
+    leave: (cookie: string | undefined, ip: string, origin: string | null = TEST_ADMIN_ORIGIN) =>
+      passCall(http().delete(`${REVIEWER}/pass`), cookie, ip, origin),
+  };
+  function passCall(
+    call: request.Test,
+    cookie: string | undefined,
+    ip: string,
+    origin: string | null,
+    agent = AGENT,
+  ): request.Test {
+    call.set(from(ip)).set('User-Agent', agent);
+    if (cookie !== undefined) call.set('Cookie', cookie);
+    if (origin !== null) call.set('Origin', origin);
+    return call;
+  }
+
+  /** Enters as one browser: the access token, and the `name=value` pass cookie to send back. */
+  async function enter(ip = nextIp(), cookie?: string) {
+    const call = http().post(`${REVIEWER}/sessions`).set(from(ip)).set('User-Agent', AGENT);
+    if (cookie !== undefined) call.set('Cookie', cookie);
+    const res = await call.send(SESSION_BODY);
+    expect(res.status).toBe(201);
+    const header = (res.headers['set-cookie'] as unknown as string[] | undefined)?.[0] ?? '';
+    return {
+      ip,
+      res,
+      header,
+      cookie: header.split(';')[0] ?? '',
+      accessToken: (res.body as { accessToken: string }).accessToken,
+    };
+  }
+
+  /** Ends every session long enough ago that its seat is released (no clock move: tokens stay valid). */
+  async function freeSeats(): Promise<void> {
+    await db.prisma.reviewerSession.updateMany({
+      data: {
+        endedAt: new Date(Date.now() + clockOffset - REVIEWER_SEAT_RELEASE_DELAY_MS - 1_000),
+      },
+    });
+  }
+
   async function newReviewerToken(): Promise<string> {
     const res = await startSession();
     expect(res.status).toBe(201);
@@ -192,7 +245,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
 
   it('is off by default: status false, session creation 403', async () => {
     const status = await http().get(`${REVIEWER}/status`).set(from());
-    expect(status.body).toEqual({ enabled: false });
+    expect(status.body).toEqual({ enabled: false, isOpen: false });
     const res = await startSession();
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({ errorCode: 'REVIEWER_DISABLED' });
@@ -209,40 +262,47 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       .send({ enabled: 'yes' });
     expect(bad.status).toBe(400);
     const status = await http().get(`${REVIEWER}/status`).set(from());
-    expect(status.body).toEqual({ enabled: true });
+    expect(status.body).toEqual({ enabled: true, isOpen: true });
     const audit = await db.prisma.auditLog.findMany({
       where: { action: AUDIT_ACTIONS.REVIEWER_SETTINGS_CHANGED },
     });
     expect(audit.length).toBeGreaterThan(0);
   });
 
-  it('creates a 24 h read-only session: published only, drafts 403, writes 403', async () => {
+  it('creates a read-only session with a 15-minute token and a 48 h pass: published only, drafts 400, writes 403', async () => {
     const ip = nextIp();
     const res = await startSession(SESSION_BODY, ip);
     expect(res.status).toBe(201);
     const body = res.body as { accessToken: string; expiresAt: string };
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.headers['set-cookie']).toBeUndefined();
+    const [setCookie = ''] = res.headers['set-cookie'] as unknown as string[];
+    expect(setCookie).toMatch(/^__Secure-abyss_reviewer=[A-Za-z0-9_-]{43};/);
+    expect(setCookie).toContain('Path=/api/v1/reviewer');
+    expect(setCookie).toContain('HttpOnly');
+    expect(setCookie).toContain('Secure');
+    expect(setCookie).toContain('SameSite=Strict');
+    expect(setCookie).toContain(`Max-Age=${REVIEWER_PASS_TTL_MS / 1_000}`);
+    expect(setCookie).not.toContain('Domain');
+    expect(JSON.stringify(res.body)).not.toContain(setCookie.split(';')[0]?.split('=')[1] ?? 'x');
     const ttl = new Date(body.expiresAt).getTime() - Date.now();
-    expect(ttl).toBeGreaterThan(REVIEWER_SESSION_TTL_MS - 60_000);
+    expect(ttl).toBeGreaterThan(REVIEWER_ACCESS_TOKEN_TTL_MS - 60_000);
+    expect(ttl).toBeLessThanOrEqual(REVIEWER_ACCESS_TOKEN_TTL_MS);
 
     const me = await http().get('/api/v1/auth/me').set(bearer(body.accessToken));
-    expect(me.body).toMatchObject({ role: 'reviewer' });
-    // T33a: a reviewer session lists read permissions only.
-    const { permissions } = me.body as { permissions: string[] };
-    expect(permissions.length).toBeGreaterThan(0);
-    expect(permissions.every((entry) => entry.endsWith(':read'))).toBe(true);
+    expect(me.status).toBe(200);
+    expect(Object.keys(me.body as object).sort()).toEqual(['displayName', 'role']);
 
     const list = await http().get(`${DOCS}?status=published`).set(bearer(body.accessToken));
     expect(list.status).toBe(200);
     expect((list.body as { data: unknown[] }).data).toHaveLength(1);
     const draft = await http().get(`${DOCS}?status=draft`).set(bearer(body.accessToken));
-    expect(draft.status).toBe(403);
+    expect(draft.status).toBe(400);
     const write = await http()
       .post(DOCS)
       .set(bearer(body.accessToken))
       .send({ values: { title: 'x' } });
     expect(write.status).toBe(403);
+    expect(write.body).toMatchObject({ errorCode: 'REVIEWER_READ_ONLY' });
     const roles = await http().get('/api/v1/roles').set(bearer(body.accessToken));
     expect(roles.status).toBe(403);
 
@@ -251,7 +311,12 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     });
     expect(stored.ipHmac).toMatch(/^[0-9a-f]{64}$/);
     expect(stored.ipHmac).not.toContain(ip);
-    expect(stored.notes).toBe(SESSION_BODY.notes);
+    expect(stored.noteHtml).toBe(SESSION_BODY.note);
+    expect(stored.passHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored.passHash).not.toContain(setCookie.split(';')[0]?.split('=')[1] ?? 'x');
+    expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBe(REVIEWER_PASS_TTL_MS);
+    expect(stored.visitorRole).toBeNull();
+    expect(stored.notes).toBeNull();
     const account = await db.prisma.account.findUniqueOrThrow({
       where: { id: stored.accountId },
     });
@@ -263,9 +328,60 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(audit.length).toBeGreaterThan(0);
   });
 
+  it('answers the entry and each renewal with the subjects the reviewer role may read, names only (RV-6)', async () => {
+    const entered = await enter();
+    const entryBody = entered.res.body as { readableSubjects: string[] };
+    expect(entryBody.readableSubjects).toEqual(['article', 'media']);
+
+    const roleId = (await db.prisma.role.findUniqueOrThrow({ where: { slug: 'reviewer' } }))
+      .documentId;
+    const put = (permissions: object[]) =>
+      http().put(`/api/v1/roles/${roleId}/permissions`).set(bearer(owner)).send({ permissions });
+    const widened = await put([
+      { subject: '*', action: 'read' },
+      { subject: 'media', action: 'read' },
+      { subject: 'roles', action: 'read' },
+      { subject: 'backups', action: 'read' },
+    ]);
+    expect(widened.status).toBe(200);
+    const renewed = await passRequests.renew(entered.cookie, entered.ip);
+    expect(renewed.status).toBe(200);
+    expect((renewed.body as { readableSubjects: string[] }).readableSubjects).toEqual([
+      'article',
+      'backups',
+      'media',
+      'roles',
+    ]);
+
+    const emptied = await put([]);
+    expect(emptied.status).toBe(200);
+    const empty = await passRequests.renew(entered.cookie, entered.ip);
+    expect((empty.body as { readableSubjects: string[] }).readableSubjects).toEqual([]);
+
+    const restored = await put([
+      { subject: '*', action: 'read' },
+      { subject: 'media', action: 'read' },
+    ]);
+    expect(restored.status).toBe(200);
+    await freeSeats();
+  });
+
+  it('refuses a reviewer role row that writes or reads an internal subject (400 with the path)', async () => {
+    const roleId = (await db.prisma.role.findUniqueOrThrow({ where: { slug: 'reviewer' } }))
+      .documentId;
+    const put = (permissions: object[]) =>
+      http().put(`/api/v1/roles/${roleId}/permissions`).set(bearer(owner)).send({ permissions });
+    const write = await put([{ subject: 'article', action: 'update' }]);
+    expect(write.status).toBe(400);
+    expect(JSON.stringify(write.body)).toContain('action');
+    const internal = await put([{ subject: 'api_tokens', action: 'read' }]);
+    expect(internal.status).toBe(400);
+    expect(JSON.stringify(internal.body)).toContain('subject');
+  });
+
   it('reviewer tokens are refused on self-service identity routes (403)', async () => {
     const token = await newReviewerToken();
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
+    await freeSeats();
     for (const [path, body] of [
       ['/api/v1/auth/2fa/totp/setup', {}],
       ['/api/v1/auth/2fa/email/send-code', {}],
@@ -290,6 +406,20 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     const list = await http().get('/api/v1/accounts').set(bearer(owner));
     const ids = (list.body as { data: { id: string }[] }).data.map((a) => a.id);
     expect(ids).not.toContain(reviewer.documentId);
+    const managed = await db.prisma.account.count({
+      where: { deletedAt: null, roleSlug: { not: 'reviewer' } },
+    });
+    expect(await db.prisma.account.count({ where: { roleSlug: 'reviewer' } })).toBeGreaterThan(0);
+    expect((list.body as { meta: { total: number } }).meta.total).toBe(managed);
+    const lastPage = await http()
+      .get(`/api/v1/accounts?page=${managed}&pageSize=1`)
+      .set(bearer(owner));
+    expect((lastPage.body as { data: unknown[] }).data).toHaveLength(1);
+    const pastLastPage = await http()
+      .get(`/api/v1/accounts?page=${managed + 1}&pageSize=1`)
+      .set(bearer(owner));
+    expect((pastLastPage.body as { data: unknown[] }).data).toHaveLength(0);
+    expect((pastLastPage.body as { meta: { total: number } }).meta.total).toBe(managed);
     for (const path of [
       `/api/v1/accounts/${reviewer.documentId}/disable`,
       `/api/v1/accounts/${reviewer.documentId}/enable`,
@@ -314,7 +444,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     });
     expect(row.ip).toMatch(/^[0-9a-f]{64}$/);
     expect(row.ip).not.toBe(ip);
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
+    await freeSeats();
   });
 
   it('a reviewer cannot log in with a password', async () => {
@@ -328,87 +458,108 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(res.status).toBe(401);
   });
 
-  it('validates input: notes over 500 chars, control chars, unknown keys, missing token', async () => {
+  it('validates input: empty or long note, old fields, unknown keys, missing token', async () => {
     for (const patch of [
-      { notes: 'a'.repeat(501) },
-      { notes: 'bad\u0000char' },
+      { note: '<p> </p>' },
+      { note: `<p>${'a'.repeat(501)}</p>` },
+      { note: 'a'.repeat(2_001) },
       { extra: true },
       { turnstileToken: '' },
-      { purposeTags: new Array<string>(11).fill('x') },
-      { visitorRole: '' },
+      { visitorRole: 'Recruiter' },
+      { purposeTags: ['hiring'] },
+      { notes: 'hi' },
     ]) {
       const res = await startSession({ ...SESSION_BODY, ...patch });
       expect(res.status).toBe(400);
     }
   });
 
-  it('Turnstile: failed -> 400, unavailable -> 503; neither creates a session', async () => {
-    const before = await db.prisma.reviewerSession.count();
-    outcome.value = 'failed';
-    const failed = await startSession();
-    expect(failed.status).toBe(400);
-    expect(failed.body).toMatchObject({
-      errorCode: 'REVIEWER_TURNSTILE_FAILED',
+  it('stores the note sanitised: no script, handler, link or style survives', async () => {
+    const res = await startSession({
+      ...SESSION_BODY,
+      note: '<p onclick="x()" style="a:b">Hi <a href="javascript:x()">link</a><script>alert(1)</script><img src=x onerror=x()></p>',
     });
-    outcome.value = 'unavailable';
-    expect((await startSession()).status).toBe(503);
-    expect(await db.prisma.reviewerSession.count()).toBe(before);
+    expect(res.status).toBe(201);
+    const stored = await db.prisma.reviewerSession.findFirstOrThrow({ orderBy: { id: 'desc' } });
+    expect(stored.noteHtml).toBe('<p>Hi link</p>');
   });
 
-  it('allows one session per IP per 10 minutes, with Retry-After', async () => {
+  it('allows 2 seats per IP, then 429 REVIEWER_IP_LIMITED with Retry-After', async () => {
+    await freeSeats();
     const ip = nextIp();
+    for (let seat = 0; seat < REVIEWER_MAX_SEATS_PER_IP; seat += 1) {
+      expect((await startSession(SESSION_BODY, ip)).status).toBe(201);
+    }
+    const third = await startSession(SESSION_BODY, ip);
+    expect(third.status).toBe(429);
+    expect(third.body).toMatchObject({ errorCode: 'REVIEWER_IP_LIMITED' });
+    expect(Number(third.headers['retry-after'])).toBeGreaterThan(0);
+    // Another address still gets a seat.
+    expect((await startSession()).status).toBe(201);
+    await freeSeats();
     expect((await startSession(SESSION_BODY, ip)).status).toBe(201);
-    const second = await startSession(SESSION_BODY, ip);
-    expect(second.status).toBe(429);
-    expect(second.body).toMatchObject({ errorCode: 'REVIEWER_IP_LIMITED' });
-    expect(Number(second.headers['retry-after'])).toBeGreaterThan(0);
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
-    expect((await startSession(SESSION_BODY, ip)).status).toBe(201);
+    await freeSeats();
   });
 
-  it('refuses new sessions at the global cap of active sessions', async () => {
-    const seed = await db.prisma.reviewerSession.findFirstOrThrow();
-    const active = await db.prisma.reviewerSession.count({
-      where: { expiresAt: { gt: new Date(Date.now() + clockOffset) } },
-    });
-    const fill = REVIEWER_MAX_ACTIVE_SESSIONS - active;
-    expect(fill).toBeGreaterThan(0);
-    await db.prisma.reviewerSession.createMany({
-      data: Array.from({ length: fill }, () => ({
-        accountId: seed.accountId,
-        visitorRole: 'filler',
-        ipHmac: 'filler',
-        expiresAt: new Date(Date.now() + clockOffset + 3_600_000),
-      })),
-    });
-    const res = await startSession();
-    expect(res.status).toBe(503);
-    expect(res.body).toMatchObject({ errorCode: 'REVIEWER_CAPACITY_REACHED' });
-    await db.prisma.reviewerSession.deleteMany({
-      where: { visitorRole: 'filler' },
-    });
+  it('refuses the sixth seat from 6 addresses with 429 REVIEWER_CAPACITY_REACHED', async () => {
+    const statuses: number[] = [];
+    let last: request.Response | undefined;
+    for (let seat = 0; seat <= REVIEWER_MAX_SEATS; seat += 1) {
+      last = await startSession();
+      statuses.push(last.status);
+    }
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 429]);
+    expect(last?.body).toMatchObject({ errorCode: 'REVIEWER_CAPACITY_REACHED' });
+    expect(Number(last?.headers['retry-after'])).toBeGreaterThan(0);
+    await freeSeats();
   });
 
-  it('owner lists sessions (notes as stored text, no ip), newest first', async () => {
+  it('holds 5 seats under 8 parallel entries', async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, () => startSession()));
+    const statuses = results.map((res) => res.status).sort();
+    expect(statuses.filter((status) => status === 201)).toHaveLength(REVIEWER_MAX_SEATS);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(3);
+    await freeSeats();
+  });
+
+  it('owner lists sessions (sanitised note, no ip), newest first', async () => {
+    expect((await startSession()).status).toBe(201);
     const res = await http().get(`${REVIEWER}/sessions?pageSize=2`).set(bearer(owner));
     expect(res.status).toBe(200);
     const page = res.body as {
       data: Record<string, unknown>[];
-      meta: { total: number; pageSize: number };
+      meta: { total: number; pageSize: number; seatsInUse: number; maxSeats: number };
     };
     expect(page.data).toHaveLength(2);
     expect(page.meta.pageSize).toBe(2);
+    expect(page.meta.maxSeats).toBe(REVIEWER_MAX_SEATS);
+    expect(page.meta.seatsInUse).toBeGreaterThan(0);
     expect(page.data[0]).toMatchObject({
-      visitorRole: 'Recruiter',
-      notes: SESSION_BODY.notes,
-      active: true,
+      visitorRole: null,
+      note: SESSION_BODY.note,
+      endedAt: null,
+      holdsSeat: true,
     });
-    expect(JSON.stringify(page)).not.toMatch(/ipHmac|ip_hmac/);
+    expect(Object.keys(page.data[0] ?? {}).sort()).toEqual(
+      [
+        'createdAt',
+        'endedAt',
+        'expiresAt',
+        'holdsSeat',
+        'id',
+        'note',
+        'notes',
+        'purposeTags',
+        'userAgent',
+        'visitorRole',
+      ].sort(),
+    );
+    expect(JSON.stringify(page)).not.toMatch(/ipHmac|ip_hmac|uaHmac|reviewerKey|passHash/);
   });
 
   it('switching off revokes live sessions on their next request; on again does not revive them', async () => {
     const token = await newReviewerToken();
-    clockOffset += REVIEWER_IP_WINDOW_MS + 1_000;
+    await freeSeats();
     const ok = await http().get(`${DOCS}?status=published`).set(bearer(token));
     expect(ok.status).toBe(200);
 
@@ -416,10 +567,16 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       where: { slug: 'reviewer' },
     });
     expect((await setEnabled(false)).status).toBe(200);
+    expect(await db.prisma.reviewerSession.count({ where: { seatReleasedAt: null } })).toBe(0);
+    expect(await db.prisma.reviewerSession.count({ where: { endedAt: null } })).toBe(0);
     const listed = await http().get(`${REVIEWER}/sessions`).set(bearer(owner));
-    const rows = (listed.body as { data: { active: boolean }[] }).data;
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((row) => !row.active)).toBe(true);
+    const body = listed.body as {
+      data: { holdsSeat: boolean; endedAt: string | null }[];
+      meta: { seatsInUse: number };
+    };
+    expect(body.data.length).toBeGreaterThan(0);
+    expect(body.data.every((row) => !row.holdsSeat && row.endedAt !== null)).toBe(true);
+    expect(body.meta.seatsInUse).toBe(0);
     const roleAfter = await db.prisma.role.findUniqueOrThrow({
       where: { slug: 'reviewer' },
     });
@@ -434,12 +591,132 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(stillDead.status).toBe(401);
   });
 
+  it('renews a token from the pass, never beyond 48 h from the entry', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const renewed = await passRequests.renew(entered.cookie, entered.ip);
+    expect(renewed.status).toBe(200);
+    expect(renewed.headers['cache-control']).toBe('no-store');
+    const token = (renewed.body as { accessToken: string }).accessToken;
+    const ok = await http().get(`${DOCS}?status=published`).set(bearer(token));
+    expect(ok.status).toBe(200);
+
+    clockOffset += REVIEWER_PASS_TTL_MS + 1_000;
+    const late = await passRequests.renew(entered.cookie, entered.ip);
+    expect(late.status).toBe(401);
+    expect(late.body).toMatchObject({ errorCode: 'REVIEWER_PASS_INVALID' });
+    expect((late.headers['set-cookie'] as unknown as string[])[0]).toMatch(
+      /^__Secure-abyss_reviewer=;.*Expires=Thu, 01 Jan 1970/,
+    );
+    clockOffset -= REVIEWER_PASS_TTL_MS + 1_000;
+    await freeSeats();
+  });
+
+  it('renews just before 48 h and keeps renewing until then, refusing right after', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const oneMinuteMs = 60_000;
+    clockOffset += REVIEWER_PASS_TTL_MS - oneMinuteMs;
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
+    clockOffset += oneMinuteMs + 1_000;
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    clockOffset = 0;
+    await freeSeats();
+  });
+
+  it('refuses a pass from another IP or browser, without a cookie, or from a foreign origin', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const otherIp = await passRequests.renew(entered.cookie, nextIp());
+    expect(otherIp.status).toBe(401);
+    const otherAgent = await passCall(
+      http().post(`${REVIEWER}/pass/token`),
+      entered.cookie,
+      entered.ip,
+      TEST_ADMIN_ORIGIN,
+      'another-browser',
+    );
+    expect(otherAgent.status).toBe(401);
+    expect((await passRequests.renew(undefined, entered.ip)).status).toBe(401);
+    expect((await passRequests.renew('__Secure-abyss_reviewer=nope', entered.ip)).status).toBe(401);
+    const foreign = await passRequests.renew(entered.cookie, entered.ip, 'https://evil.example');
+    expect(foreign.status).toBe(403);
+    const noOrigin = await passRequests.renew(entered.cookie, entered.ip, null);
+    expect(noOrigin.status).toBe(403);
+    // The pass itself is untouched by the refusals above.
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
+    await freeSeats();
+  });
+
+  it('leave ends the session, kills the token and clears the cookie; the seat frees after the delay', async () => {
+    await freeSeats();
+    const entered = await enter();
+    const left = await passRequests.leave(entered.cookie, entered.ip);
+    expect(left.status).toBe(204);
+    expect((left.headers['set-cookie'] as unknown as string[])[0]).toMatch(
+      /^__Secure-abyss_reviewer=;/,
+    );
+    const dead = await http().get(`${DOCS}?status=published`).set(bearer(entered.accessToken));
+    expect(dead.status).toBe(401);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    expect((await passRequests.leave(entered.cookie, entered.ip)).status).toBe(401);
+
+    const stored = await db.prisma.reviewerSession.findFirstOrThrow({ orderBy: { id: 'desc' } });
+    expect(stored.endedAt).not.toBeNull();
+    clockOffset += REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
+    await freeSeats();
+  });
+
+  it('a second entry with a live pass ends the first session and keeps one seat', async () => {
+    await freeSeats();
+    const first = await enter();
+    const second = await enter(first.ip, first.cookie);
+    expect(second.cookie).not.toBe(first.cookie);
+    expect((await passRequests.renew(first.cookie, first.ip)).status).toBe(401);
+    expect((await passRequests.renew(second.cookie, second.ip)).status).toBe(200);
+    const live = await db.prisma.reviewerSession.findMany({ where: { endedAt: null } });
+    expect(live).toHaveLength(1);
+    await freeSeats();
+  });
+
+  it('switching off refuses a renewal and the pass stays dead after switching on', async () => {
+    await freeSeats();
+    const entered = await enter();
+    expect((await setEnabled(false)).status).toBe(200);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    expect((await setEnabled(true)).status).toBe(200);
+    expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(401);
+    await freeSeats();
+  });
+
+  it('cleanup keeps a pass whose seat is held and deletes the account once it is released', async () => {
+    await freeSeats();
+    const job = app.get(ReviewerCleanupJob);
+    await job.run();
+    const entered = await enter();
+    expect(entered.cookie).toBeTruthy();
+    clockOffset += REVIEWER_PASS_TTL_MS + 1_000;
+    // Past 48 h but the last token is still within its lifetime plus the seat delay: no delete yet.
+    await db.prisma.reviewerSession.updateMany({
+      data: { lastActiveAt: new Date(Date.now() + clockOffset) },
+    });
+    await job.run();
+    expect(await db.prisma.reviewerSession.count({ where: { endedAt: null } })).toBe(1);
+    clockOffset += REVIEWER_ACCESS_TOKEN_TTL_MS + REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
+    expect(await job.run()).toBe(1);
+    expect(await db.prisma.reviewerSession.count()).toBe(0);
+    clockOffset = 0;
+  });
+
   it('cleanup deletes expired reviewer accounts and their sessions only', async () => {
+    const job = app.get(ReviewerCleanupJob);
+    await job.run();
     const token = await newReviewerToken();
     const before = await db.prisma.reviewerSession.count();
-    const job = app.get(ReviewerCleanupJob);
     expect(await job.run()).toBe(0);
-    clockOffset += REVIEWER_SESSION_TTL_MS + 1_000;
+    clockOffset +=
+      REVIEWER_PASS_TTL_MS + REVIEWER_ACCESS_TOKEN_TTL_MS + REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
     const deleted = await job.run();
     expect(deleted).toBe(before);
     expect(await db.prisma.reviewerSession.count()).toBe(0);

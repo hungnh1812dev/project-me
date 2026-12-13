@@ -14,11 +14,11 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md).
 
 ## Purpose
 
-Lets an account with the reviewer settings permission switch the reviewer feature on or off and read the paged log of reviewer sessions (who, when, active or ended).
+Lets an account with the reviewer settings permission switch the reviewer feature on or off and read the paged log of reviewer sessions: the visitor's note, browser, start, end, whether the session holds a seat, and the seats in use out of the maximum.
 
 ## Techniques
 
-Server state through the reviewer feature's API context and query keys (`Reviewer.queries`); switching off ends sessions, so the mutation invalidates the log. Paging with `Pagination` + `useClampedPage`; access from `useCallerAccess`.
+Server state through the reviewer feature's API context and query keys (`Reviewer.queries`); switching off ends sessions, so the mutation invalidates the log. The note is sanitised HTML shown only through the form-commons `RichtextView` (read-only, lazy-loaded, never raw HTML); sessions from before the rich text note show their plain role, purposes and notes as text. Paging with `Pagination` + `useClampedPage`; access from `useCallerAccess`.
 
 ## Technologies
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `ReviewerSessionsPage.tsx` | `ReviewerSessionsPage`: reviewer on/off switch, session log table with paging, loading/empty/error states |
+| `ReviewerSessionsPage.tsx` | `ReviewerSessionsPage`: reviewer on/off switch, seats in use, session log (read-only note, seat state) with paging, loading/empty/error states |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

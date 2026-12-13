@@ -9,7 +9,7 @@ export interface TurnstileVerifier {
   /**
    * Server-side verification of the widget's response token. With
    * `expectedAction` the reply must name that form id; without it the action
-   * is not compared (reviewer sessions).
+   * is not compared (only the always-pass test secret skips it).
    */
   verify(
     responseToken: string,

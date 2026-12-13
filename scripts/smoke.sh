@@ -2,9 +2,8 @@
 # Proxy smoke test: builds and starts docker-compose.smoke.yml, checks
 # routing, trailing slashes and CORS through Traefik, checks the cms-api-init
 # container (deploy:migrate), creates the owner through the setup route, checks
-# that owner:bootstrap refuses and re-runs the migrations inside the cms-api
-# image, checks login/refresh and OTP mail delivery to Mailpit, then tears it
-# down. The check groups live in scripts/smoke/<group>.sh.
+# that the migrations re-run inside the cms-api image, checks login/refresh and
+# OTP mail delivery to Mailpit, then tears it down. The check groups live in scripts/smoke/<group>.sh.
 #
 # Optional env:
 #   SMOKE_DOMAIN           base domain (default domain.localhost)
@@ -14,7 +13,7 @@
 #                          and write the e2e env to .smoke/e2e-vars.sh, so
 #                          `pnpm e2e:spec <spec>` can run single specs against it
 #   SMOKE_E2E=1            also run the Playwright suite (@abyss/e2e) against the
-#                          stack as the bootstrapped owner
+#                          stack as the stack owner
 #   SMOKE_NO_BUILD=1       reuse the images from the last build (only when no
 #                          product code changed since, e.g. e2e-only edits; never
 #                          together with a changed SMOKE_WEB_PRODUCTION)
@@ -223,7 +222,7 @@ in_api() {
   local fragments=()
   while [[ "$1" != "--" ]]; do fragments+=("$1"); shift; done
   shift
-  output="$(printf '%s\n' "$input" | api_exec -e OWNER_EMAIL="$STACK_OWNER_EMAIL" -- "$@" 2>&1)" || ok=0
+  output="$(printf '%s\n' "$input" | api_exec -- "$@" 2>&1)" || ok=0
   # Redact first so no failure message below can write the long-lived password to the log.
   local has_password=0
   if [[ "$output" == *"$STACK_OWNER_PASSWORD"* ]]; then has_password=1; output="${output//$STACK_OWNER_PASSWORD/***}"; fi

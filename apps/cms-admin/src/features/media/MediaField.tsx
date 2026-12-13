@@ -12,7 +12,10 @@ import { libraryFileToInput, mediaToForm } from './MediaFieldValue.rules';
 import { MediaPickerDialog } from './MediaPickerDialog';
 import { UploadDialog } from './UploadDialog';
 
-/** A `media` field of the dynamic form: upload, pick from the library, or detach. */
+/**
+ * A `media` field of the dynamic form: upload, pick from the library, or detach.
+ * A reviewer sees the placeholder file with a note and no action.
+ */
 export function MediaField({
   name,
   label,
@@ -29,8 +32,9 @@ export function MediaField({
   const [picking, setPicking] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const canRead = caller.isReady && caller.can(MEDIA_SUBJECT, 'read');
-  const canCreate = caller.isReady && caller.can(MEDIA_SUBJECT, 'create');
+  const isReadOnly = caller.isReadOnly;
+  const canRead = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'read');
+  const canCreate = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'create');
   const { rememberOpener, restoreFocus } = useRestoreFocus();
   const openUpload = canCreate
     ? () => {
@@ -52,10 +56,12 @@ export function MediaField({
         }}
         value={mediaToForm(field.value)}
         error={fieldState.error?.message}
+        disabled={isReadOnly}
+        description={isReadOnly ? copy.previewHiddenForReviewers : undefined}
         onOpenLibrary={canRead ? () => setPicking(true) : undefined}
         onUpload={openUpload}
         onReplace={openUpload}
-        onRemove={() => field.onChange(null)}
+        onRemove={isReadOnly ? undefined : () => field.onChange(null)}
       />
       {canCreate ? (
         <UploadDialog

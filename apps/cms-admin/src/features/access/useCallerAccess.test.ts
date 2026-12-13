@@ -1,5 +1,5 @@
 import type { Role } from './Access.api';
-import { callerAccessOf } from './useCallerAccess';
+import { callerAccessOf, reviewerAccessOf } from './useCallerAccess';
 
 const admin: Role = {
   id: 'r1',
@@ -79,5 +79,20 @@ describe('callerAccessOf canWriteEveryField', () => {
       false,
     );
     expect(check(roleWith({ subject: 'other', fields: null }), ['a'])).toBe(false);
+  });
+});
+
+describe('reviewerAccessOf', () => {
+  const access = reviewerAccessOf(['media', 'roles']);
+  it('reads only the subjects the grant names', () => {
+    expect(access.can('media', 'read')).toBe(true);
+    expect(access.can('accounts', 'read')).toBe(false);
+  });
+  it('never allows another action, even on a readable subject', () => {
+    for (const action of ['create', 'update', 'delete'] as const) {
+      expect(access.can('media', action)).toBe(false);
+    }
+    expect(access.canWriteEveryField('media', ['a'])).toBe(false);
+    expect(access.isOwner).toBe(false);
   });
 });

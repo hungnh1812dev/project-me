@@ -1,4 +1,10 @@
-import { HttpException, HttpStatus, PayloadTooLargeException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  PayloadTooLargeException,
+  UnsupportedMediaTypeException,
+} from '@nestjs/common';
 
 import { ERROR_CODES, INTERNAL_ERROR_MESSAGE, type ErrorCode } from '../constants/Error.constants';
 import { RETRY_AFTER_MAX_SECONDS, RETRY_AFTER_MIN_SECONDS } from '../constants/Limits.constants';
@@ -164,25 +170,66 @@ export function isDescribableError(error: unknown): error is HttpException | Dom
   return error instanceof HttpException || error instanceof DomainError;
 }
 
-/** `type` the body parser gives to a JSON body over the global limit (100 KB). */
 const BODY_PARSER_TOO_LARGE_TYPE = 'entity.too.large';
+/** The parser's own message quotes the start of the body, so it never reaches a client. */
+const BODY_PARSER_INVALID_TYPE = 'entity.parse.failed';
+export const INVALID_JSON_BODY_MESSAGE = 'Invalid JSON body';
 
-function isBodyTooLargeError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    (error as { type?: unknown }).type === BODY_PARSER_TOO_LARGE_TYPE
-  );
+/** Parser errors caused by the request headers or stream: a fixed client error, never a 500. */
+const BODY_PARSER_UNSUPPORTED_TYPES: ReadonlySet<string> = new Set([
+  'encoding.unsupported',
+  'charset.unsupported',
+]);
+const BODY_PARSER_BAD_REQUEST_TYPES: ReadonlySet<string> = new Set([
+  'request.size.invalid',
+  'request.aborted',
+]);
+const ZLIB_ERROR_CODE_PREFIX = 'Z_';
+export const UNSUPPORTED_BODY_ENCODING_MESSAGE = 'Unsupported content encoding or charset';
+export const MALFORMED_BODY_MESSAGE = 'Malformed request body';
+
+function bodyParserTypeOf(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null) return undefined;
+  const { type } = error as { type?: unknown };
+  return typeof type === 'string' ? type : undefined;
+}
+
+/** zlib rejects a body that is not in its declared Content-Encoding; the error has a `code`, no parser type. */
+function isZlibError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const { code } = error as { code?: unknown };
+  return typeof code === 'string' && code.startsWith(ZLIB_ERROR_CODE_PREFIX);
+}
+
+function hasBodyParserType(error: unknown, type: string): boolean {
+  return typeof error === 'object' && error !== null && (error as { type?: unknown }).type === type;
 }
 
 /**
  * The one reader of a thrown value for REST, GraphQL and bulk results: a Nest
- * exception, a `DomainError`, the body parser's too-large error, or anything else as a generic 500 (its detail
+ * exception, a `DomainError`, the body parser's too-large and invalid-JSON errors, or anything else as a generic 500 (its detail
  * goes to the log by the caller, never to the client).
  */
 export function describeError(error: unknown): HttpExceptionDescription {
   if (error instanceof HttpException) return describeHttpException(error);
   if (error instanceof DomainError) return describeDomainError(error);
-  if (isBodyTooLargeError(error)) return describeHttpException(new PayloadTooLargeException());
+  if (hasBodyParserType(error, BODY_PARSER_TOO_LARGE_TYPE)) {
+    return describeHttpException(new PayloadTooLargeException());
+  }
+  if (hasBodyParserType(error, BODY_PARSER_INVALID_TYPE)) {
+    return describeHttpException(new BadRequestException(INVALID_JSON_BODY_MESSAGE));
+  }
+  const parserType = bodyParserTypeOf(error);
+  if (parserType !== undefined && BODY_PARSER_UNSUPPORTED_TYPES.has(parserType)) {
+    return describeHttpException(
+      new UnsupportedMediaTypeException(UNSUPPORTED_BODY_ENCODING_MESSAGE),
+    );
+  }
+  if (parserType !== undefined && BODY_PARSER_BAD_REQUEST_TYPES.has(parserType)) {
+    return describeHttpException(new BadRequestException(MALFORMED_BODY_MESSAGE));
+  }
+  if (isZlibError(error)) {
+    return describeHttpException(new BadRequestException(MALFORMED_BODY_MESSAGE));
+  }
   return { ...UNKNOWN_ERROR_DESCRIPTION };
 }

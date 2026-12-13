@@ -132,7 +132,7 @@ services:
 
   # Init container. Same image as cms-api, different command: applies committed
   # core + content migrations as the migrator role, then exits. cms-api starts
-  # only after it exits 0. Never runs content:generate or owner:bootstrap.
+  # only after it exits 0. Never runs content:generate or creates an owner.
   # It gets the database settings only, no app secret (the same as production).
   cms-api-init:
     image: abyss-smoke-cms-api

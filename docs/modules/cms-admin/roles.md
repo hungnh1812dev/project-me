@@ -14,7 +14,7 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md).
 
 ## Purpose
 
-Lists the system and custom roles and opens a role's permission matrix ([access-admin flow](../../flows/access-admin/FLOW.md)).
+Lists the system and custom roles and opens a role's permission matrix (a reviewer session sees the rows without link or action; `/roles/:roleId` sends it home) ([access-admin flow](../../flows/access-admin/FLOW.md)).
 
 ## Techniques
 
@@ -41,7 +41,7 @@ Role data and hooks: `features/access`. The matrix: `views/role-permissions`.
 roles/ (1 file)
 ```
 
-Tests: 0 files (not listed).
+Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|

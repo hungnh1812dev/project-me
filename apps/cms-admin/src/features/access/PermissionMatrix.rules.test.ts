@@ -1,5 +1,6 @@
 import type { PermissionRow } from './Access.api';
 import {
+  actionsFor,
   cellIssues,
   cellsAt,
   fieldListKindOf,
@@ -105,5 +106,20 @@ describe('permission matrix model', () => {
   it('a component path covers its subtree', () => {
     expect(toggleField(['a.b', 'c'], 'a', true)).toEqual(['c', 'a']);
     expect(toggleField(['a'], 'a', false)).toEqual([]);
+  });
+});
+
+describe('actionsFor the reviewer role', () => {
+  it('offers only read on content, media, roles, accounts and backups', () => {
+    for (const subject of ['*', 'article', 'media', 'roles', 'accounts', 'backups']) {
+      expect(actionsFor(subject, 'reviewer')).toEqual(['read']);
+    }
+  });
+  it('keeps every action for another role', () => {
+    expect(actionsFor('media', 'admin')).toEqual(['read', 'create', 'update', 'delete']);
+    expect(actionsFor('article')).toContain('create');
+  });
+  it('knows the backups subject as read only', () => {
+    expect(actionsFor('backups')).toEqual(['read']);
   });
 });

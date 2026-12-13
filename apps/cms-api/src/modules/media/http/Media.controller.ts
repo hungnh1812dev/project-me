@@ -38,6 +38,8 @@ import {
   PermissionGuard,
   requireAccountActor,
   RequirePermission,
+  ReviewerReadable,
+  type ActorContext,
   type AuthenticatedRequest,
 } from '../../access';
 import type { UploadStream } from '../application/Media.port';
@@ -45,7 +47,13 @@ import { MediaLibraryService } from '../application/MediaLibrary.service';
 import { ReplaceMediaFileService } from '../application/ReplaceMediaFile.service';
 import { UploadMediaService } from '../application/UploadMedia.service';
 import { MEDIA_KINDS } from '../domain/Media.constants';
-import type { MediaRecord, MediaView } from '../domain/Media.entity';
+import {
+  mediaForbidden,
+  type MediaRecord,
+  type MediaView,
+  type ReviewerMediaView,
+} from '../domain/Media.entity';
+import { reviewerMediaViewOf } from '../domain/MediaPlaceholders.rules';
 import { isAltWithinLimit, MEDIA_MIME_FILTERS, normalizeAlt } from '../domain/MediaUpload.rules';
 
 /** SPEC §9 media (upload, list, delete). */
@@ -118,6 +126,24 @@ function mediaViewOf(record: MediaRecord): MediaView {
   };
 }
 
+/** RV-12: the reviewer view of a library file. */
+const reviewerViewOf = (record: MediaRecord): ReviewerMediaView =>
+  reviewerMediaViewOf(mediaViewOf(record));
+
+/** An actor kind with no view here is refused, never given the full one. */
+function viewForActorOf(
+  actor: ActorContext,
+): (record: MediaRecord) => MediaView | ReviewerMediaView {
+  switch (actor.kind) {
+    case 'reviewer':
+      return reviewerViewOf;
+    case 'account':
+      return mediaViewOf;
+    default:
+      throw mediaForbidden();
+  }
+}
+
 function uploadStreamOf(req: AuthenticatedRequest): UploadStream {
   const declaredLength = Number(req.headers['content-length']);
   return {
@@ -183,14 +209,15 @@ export class MediaController {
   }
 
   @Get()
+  @ReviewerReadable()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @RequirePermission({ action: PermissionAction.read, subject: MEDIA_SUBJECT })
   async list(
     @Req() req: AuthenticatedRequest,
     @Query() query: unknown,
-  ): Promise<{ data: MediaView[]; meta: PageMeta }> {
+  ): Promise<{ data: Array<MediaView | ReviewerMediaView>; meta: PageMeta }> {
     const page = await this.library.list(req.user.actor, parseRequest(mediaListQuerySchema, query));
-    return { data: page.data.map(mediaViewOf), meta: page.meta };
+    return { data: page.data.map(viewForActorOf(req.user.actor)), meta: page.meta };
   }
 
   /** Alt text only (strict body); 404 for an unknown, deleted or out-of-scope file. */

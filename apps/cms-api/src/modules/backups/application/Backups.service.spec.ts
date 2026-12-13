@@ -100,6 +100,30 @@ describe('BackupsService.list', () => {
     });
   });
 
+  it('lists a reduced view newest first with kind, date, size and a count only', async () => {
+    const { service } = setup({
+      objects: [
+        { key: `${PREFIX}daily/abyss-20261026T020000Z.dump.age`, sizeBytes: 5 },
+        { key: KEY, sizeBytes: 10 },
+        { key: `${PREFIX}monthly/abyss-20261001T020000Z.dump.age`, sizeBytes: 7 },
+        { key: `${PREFIX}daily/notes.txt`, sizeBytes: 1 },
+      ],
+    });
+    const listing = await service.listForReviewer();
+    expect(listing.meta).toEqual({ count: 3 });
+    expect(listing.data.map((item) => Object.keys(item).sort())).toEqual([
+      ['createdAt', 'kind', 'sizeBytes'],
+      ['createdAt', 'kind', 'sizeBytes'],
+      ['createdAt', 'kind', 'sizeBytes'],
+    ]);
+    expect(listing.data.map((item) => item.sizeBytes)).toEqual([10, 5, 7]);
+  });
+
+  it('answers BACKUPS_NOT_CONFIGURED for the reduced view when the feature is off', async () => {
+    const error = await refusalOf(setup({ isOn: false }).service.listForReviewer());
+    expect(error.errorCode).toBe(BACKUPS_ERROR_CODES.NOT_CONFIGURED);
+  });
+
   it('reports an empty bucket as stale', async () => {
     const listing = await setup().service.list();
     expect(listing).toMatchObject({

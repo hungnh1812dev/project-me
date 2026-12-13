@@ -11,7 +11,11 @@ import {
 } from './FieldList.rules';
 import { unionFieldLists, type FieldList } from './FieldPaths.rules';
 import type { SubjectCatalog } from './SubjectCatalog.rules';
-import { isCoveredByWildcard } from './SystemRoles.entity';
+import {
+  isCoveredByWildcard,
+  REVIEWER_READABLE_SYSTEM_SUBJECTS,
+  REVIEWER_ROLE_SLUG,
+} from './SystemRoles.entity';
 
 /**
  * Save-time checks for a role's permission set (called before rows
@@ -51,6 +55,32 @@ function conditionsProblem(
   return undefined;
 }
 
+/** The reviewer role only reads, and only content, media, roles, accounts and backups (RV-6). */
+function reviewerRowIssue(
+  index: number,
+  subject: string,
+  action: string,
+  catalog: SubjectCatalog,
+): AccessIssue | undefined {
+  const isReadableSubject =
+    catalog.isContentSubject(subject) || REVIEWER_READABLE_SYSTEM_SUBJECTS.includes(subject);
+  if (!isReadableSubject) {
+    return issue(
+      ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT,
+      [index, 'subject'],
+      `the reviewer role cannot read "${subject}"`,
+    );
+  }
+  if (action !== PermissionAction.read) {
+    return issue(
+      ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,
+      [index, 'action'],
+      `the reviewer role only has "read", not "${action}"`,
+    );
+  }
+  return undefined;
+}
+
 /**
  * Checks one submitted row on its own: shape, subject, action, field lists
  * and whether conditions are allowed at all. Pushes the issues found and
@@ -61,6 +91,7 @@ function checkRow(
   index: number,
   catalog: SubjectCatalog,
   issues: AccessIssue[],
+  roleSlug: string | undefined,
 ): PermissionGrant | undefined {
   const parsed = permissionInputSchema.safeParse(raw);
   if (!parsed.success) {
@@ -83,6 +114,12 @@ function checkRow(
         `unknown subject "${subject}"`,
       ),
     );
+    return undefined;
+  }
+  const reviewerIssue =
+    roleSlug === REVIEWER_ROLE_SLUG ? reviewerRowIssue(index, subject, action, catalog) : undefined;
+  if (reviewerIssue !== undefined) {
+    issues.push(reviewerIssue);
     return undefined;
   }
   if (!isAction(action) || !catalog.actionsFor(subject).includes(action)) {
@@ -160,13 +197,15 @@ function checkRowConditions(
 }
 
 /**
- * Validates a role's full permission set (the PUT body of a role). Conditions
+ * Validates a role's full permission set (the PUT body of a role); `roleSlug`
+ * adds the reviewer role's limits. Conditions
  * may only compare fields the same set makes readable for that subject.
  * Returns the rows ready to store, or every issue found.
  */
 export function validatePermissionSet(
   input: unknown,
   catalog: SubjectCatalog,
+  roleSlug?: string,
 ): ValidationResult<PermissionGrant[]> {
   if (!Array.isArray(input)) {
     return {
@@ -183,7 +222,7 @@ export function validatePermissionSet(
   const issues: AccessIssue[] = [];
   const checkedRows: CheckedRow[] = [];
   input.forEach((raw, inputIndex) => {
-    const grant = checkRow(raw, inputIndex, catalog, issues);
+    const grant = checkRow(raw, inputIndex, catalog, issues, roleSlug);
     if (grant !== undefined) checkedRows.push({ inputIndex, grant });
   });
   checkRowConditions(checkedRows, catalog, issues);

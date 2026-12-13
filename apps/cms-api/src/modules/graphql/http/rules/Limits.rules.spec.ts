@@ -95,6 +95,24 @@ describe('MaxFieldNodesRule', () => {
   });
 });
 
+describe('findLimitViolations introspection', () => {
+  const refuse = { isIntrospectionRefused: true };
+  it.each([
+    ['__schema', '{ __schema { types { name } } }'],
+    ['__type', '{ __type(name: "Query") { name } }'],
+    ['inside a fragment', 'query { ...F } fragment F on Query { __schema { queryType { name } } }'],
+  ])('refuses %s for a reviewer without echoing the query', (_label, query) => {
+    const errors = findLimitViolations(parse(query), refuse);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.message).toBe('Schema introspection is not available.');
+  });
+
+  it('allows introspection by default and __typename for a reviewer', () => {
+    expect(findLimitViolations(parse('{ __schema { types { name } } }'))).toEqual([]);
+    expect(findLimitViolations(parse('{ cvPageList { __typename } }'), refuse)).toEqual([]);
+  });
+});
+
 describe('findLimitViolations', () => {
   it('reports GRAPHQL_LIMIT_EXCEEDED without echoing the query', () => {
     const [error] = findLimitViolations(parse(`{ ${nested(GRAPHQL_LIMITS.MAX_DEPTH + 1)} }`));

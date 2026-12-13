@@ -209,6 +209,24 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
       if (!enabled.ok) throw new Error('totp enable failed');
     });
 
+    async function customRoleWith(
+      slug: string,
+      rank: number,
+      permissions: { subject: string; action: string }[],
+    ): Promise<void> {
+      const created = await http()
+        .post('/api/v1/roles')
+        .set(bearer(owner))
+        .send({ slug, name: slug, rank });
+      expect(created.status).toBe(HttpStatus.CREATED);
+      const roleId = (created.body as { id: string }).id;
+      const put = await http()
+        .put(`/api/v1/roles/${roleId}/permissions`)
+        .set(bearer(owner))
+        .send({ permissions });
+      expect(put.status).toBe(HttpStatus.OK);
+    }
+
     describe('GET /backups', () => {
       it('lists the dumps newest first with no-store and a summary', async () => {
         const res = await list();
@@ -244,6 +262,51 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
         });
       });
 
+      it('gives a non-owner with backups read kind, date and size only', async () => {
+        await customRoleWith('backup-reader', 21, [{ subject: 'backups', action: 'read' }]);
+        const reader = await signedIn('backup-reader');
+        const res = await list(reader.token);
+        expect(res.status).toBe(HttpStatus.OK);
+        expect(res.headers['cache-control']).toBe('no-store');
+        expect(res.body).toEqual({
+          data: [
+            { kind: 'daily', createdAt: '2026-10-27T02:00:00.000Z', sizeBytes: 2048 },
+            { kind: 'monthly', createdAt: '2026-10-01T02:00:00.000Z', sizeBytes: 1024 },
+          ],
+          meta: { count: 2 },
+        });
+      });
+
+      it('gives a reviewer holding backups read the same reduced view', async () => {
+        await db.prisma.role.update({
+          where: { slug: 'reviewer' },
+          data: { permissions: { create: [{ subject: 'backups', action: 'read' }] } },
+        });
+        const enabled = await http()
+          .put('/api/v1/reviewer/settings')
+          .set(bearer(owner))
+          .send({ enabled: true });
+        expect(enabled.status).toBe(HttpStatus.OK);
+        const session = await http()
+          .post('/api/v1/reviewer/sessions')
+          .set({ 'X-Forwarded-For': nextIp() })
+          .send({ note: '<p>hello</p>', turnstileToken: 'token' });
+        expect(session.status).toBe(HttpStatus.CREATED);
+        const { accessToken } = session.body as { accessToken: string };
+        const res = await list(accessToken);
+        expect(res.status).toBe(HttpStatus.OK);
+        const body = res.body as { data: Record<string, unknown>[]; meta: object };
+        for (const item of body.data) {
+          expect(Object.keys(item).sort()).toEqual(['createdAt', 'kind', 'sizeBytes']);
+        }
+        expect(body.meta).toEqual({ count: 2 });
+        const linked = await link(
+          { key: DAILY_KEY, password: PASSWORD, code: '123456' },
+          accessToken,
+        );
+        expect(linked.status).toBe(HttpStatus.FORBIDDEN);
+      });
+
       it('needs a session', async () => {
         const res = await http().get(BACKUPS).set({ 'X-Forwarded-For': nextIp() });
         expect(res.status).toBe(HttpStatus.UNAUTHORIZED);
@@ -262,26 +325,21 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
         expect(await refusedFor(admin.token)).toEqual([HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN]);
       });
 
-      it('refuses a custom role that holds every grant', async () => {
-        const created = await http()
-          .post('/api/v1/roles')
-          .set(bearer(owner))
-          .send({ slug: 'everything', name: 'everything', rank: 20 });
-        expect(created.status).toBe(HttpStatus.CREATED);
-        const roleId = (created.body as { id: string }).id;
-        const permissions = Object.entries(SYSTEM_SUBJECT_ACTIONS).flatMap(([subject, actions]) =>
-          actions.map((action) => ({ subject, action })),
+      it('refuses a custom role that holds every grant the link, and lists only its reduced view', async () => {
+        await customRoleWith(
+          'everything',
+          20,
+          Object.entries(SYSTEM_SUBJECT_ACTIONS).flatMap(([subject, actions]) =>
+            actions.map((action) => ({ subject, action })),
+          ),
         );
-        const put = await http()
-          .put(`/api/v1/roles/${roleId}/permissions`)
-          .set(bearer(owner))
-          .send({ permissions });
-        expect(put.status).toBe(HttpStatus.OK);
         const holder = await signedIn('everything');
-        expect(await refusedFor(holder.token)).toEqual([
-          HttpStatus.FORBIDDEN,
-          HttpStatus.FORBIDDEN,
-        ]);
+        const linked = await link(
+          { key: DAILY_KEY, password: PASSWORD, code: '123456' },
+          holder.token,
+        );
+        expect(linked.status).toBe(HttpStatus.FORBIDDEN);
+        expect((await list(holder.token)).status).toBe(HttpStatus.OK);
       });
 
       it('refuses an API token', async () => {
@@ -300,7 +358,7 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
         }
       });
 
-      it('refuses a reviewer', async () => {
+      it('refuses a reviewer the download link', async () => {
         const enabled = await http()
           .put('/api/v1/reviewer/settings')
           .set(bearer(owner))
@@ -310,14 +368,16 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
           .post('/api/v1/reviewer/sessions')
           .set({ 'X-Forwarded-For': nextIp() })
           .send({
-            visitorRole: 'Recruiter',
-            purposeTags: ['hiring'],
-            notes: 'hello',
+            note: '<p>hello</p>',
             turnstileToken: 'token',
           });
         expect(session.status).toBe(HttpStatus.CREATED);
         const { accessToken } = session.body as { accessToken: string };
-        expect(await refusedFor(accessToken)).toEqual([HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN]);
+        const linked = await link(
+          { key: DAILY_KEY, password: PASSWORD, code: '123456' },
+          accessToken,
+        );
+        expect(linked.status).toBe(HttpStatus.FORBIDDEN);
       });
     });
 

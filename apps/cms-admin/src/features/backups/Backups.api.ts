@@ -13,6 +13,19 @@ export interface BackupFile {
   sizeBytes: number;
 }
 
+/** One row of `GET /backups` for a non-owner reader such as a reviewer (RV-11): no key or file name. */
+export type ReviewerBackup = Pick<BackupFile, 'kind' | 'createdAt' | 'sizeBytes'>;
+
+/** A non-owner reader gets only the count: no totals, latest time or stale flag. */
+export interface ReviewerBackupsList {
+  data: ReviewerBackup[];
+  meta: { count: number };
+}
+
+export function isOwnerBackupsList(list: BackupsList | ReviewerBackupsList): list is BackupsList {
+  return 'totalBytes' in list.meta;
+}
+
 export interface BackupsList {
   data: BackupFile[];
   meta: {
@@ -39,8 +52,8 @@ export interface DownloadLink {
 
 export function createBackupsApi(client: AxiosInstance) {
   return {
-    list: async (): Promise<BackupsList> => {
-      const { data } = await client.get<BackupsList>(BACKUPS.LIST);
+    list: async (): Promise<BackupsList | ReviewerBackupsList> => {
+      const { data } = await client.get<BackupsList | ReviewerBackupsList>(BACKUPS.LIST);
       return data;
     },
 

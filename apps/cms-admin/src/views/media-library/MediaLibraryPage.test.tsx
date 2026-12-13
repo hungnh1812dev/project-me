@@ -3,7 +3,14 @@ import { APP_ROUTES } from '@configs/App.routes';
 import { EN_TEXT } from '@configs/locales/en';
 import type { MediaFile } from '@features/media/Media.api';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { createTestServices, findToast, renderApp, toastToneOf } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  findToast,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  toastToneOf,
+} from '@test/RenderApp.fixture';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, vi } from 'vitest';
@@ -353,5 +360,53 @@ describe('MediaLibraryPage', () => {
     fireEvent.drop(grid as HTMLElement, { dataTransfer: { files: [dropped] } });
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('dropped.png')).toBeInTheDocument();
+  });
+});
+
+describe('MediaLibraryPage for a reviewer', () => {
+  function openAsReviewer(list: MediaFile[]) {
+    const { services, api } = createTestServices({
+      ...reviewerPassHandlers(['media']),
+      [`GET ${MEDIA.LIST}`]: () => ({ status: 200, data: body(list) }),
+    });
+    startReviewerSession(services, ['media']);
+    renderApp(services, APP_ROUTES.MEDIA);
+    return { api };
+  }
+
+  it('lists placeholders with their names and the hidden-preview note, with no write control', async () => {
+    openAsReviewer([file({ url: '/placeholder.svg', thumbnailUrl: null })]);
+
+    expect(await screen.findByText('portrait.jpg')).toBeInTheDocument();
+    expect(screen.getByText(copy.previewHiddenForReviewers)).toBeVisible();
+    expect(screen.queryByRole('button', { name: copy.upload })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: copy.editAltLabel('portrait.jpg') }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: copy.grid.replaceLabel('portrait.jpg') }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: copy.deleteLabel('portrait.jpg') }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: copy.grid.viewOriginal('portrait.jpg') }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toBeVisible();
+  });
+
+  it('ignores a file dropped on the grid', async () => {
+    openAsReviewer([file()]);
+    const grid = (await screen.findByRole('list', { name: copy.grid.label })).parentElement;
+    fireEvent.drop(grid as HTMLElement, {
+      dataTransfer: { files: [new File(['x'], 'dropped.png', { type: 'image/png' })] },
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('tells an empty library apart without an upload hint', async () => {
+    openAsReviewer([]);
+    expect(await screen.findByText(copy.empty)).toBeInTheDocument();
+    expect(screen.getByText(copy.emptyHintReadOnly)).toBeInTheDocument();
   });
 });

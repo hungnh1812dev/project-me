@@ -9,7 +9,9 @@ const PROTECTED = '/content/posts';
 const OLD = 'old-token';
 const NEW = 'new-token';
 
-function setup(options: { refreshFails?: boolean; hold?: Promise<void> } = {}) {
+function setup(
+  options: { refreshFails?: boolean; hold?: Promise<void>; shouldRenewEveryCall?: boolean } = {},
+) {
   let token: string | null = OLD;
   const api = createFakeApi({
     [`GET ${PROTECTED}`]: (config) =>
@@ -30,6 +32,7 @@ function setup(options: { refreshFails?: boolean; hold?: Promise<void> } = {}) {
   installAuthInterceptor(client, {
     getAccessToken: () => token,
     refreshAccessToken,
+    shouldRenewEveryCall: () => options.shouldRenewEveryCall === true,
     onSessionExpired,
   });
   return {
@@ -189,5 +192,20 @@ describe('installAuthInterceptor', () => {
       await client.get(PROTECTED).catch(() => undefined);
       expect(refreshRuns).toHaveBeenCalledTimes(1); // only the 401 retry path
     });
+  });
+
+  it('renews an unreadable or expiring token before any call while the session asks for it', async () => {
+    const { api, client, refreshRuns } = setup({ shouldRenewEveryCall: true });
+    await client.get(PROTECTED);
+    expect(refreshRuns).toHaveBeenCalledTimes(1);
+    expect(api.callsTo(`GET ${PROTECTED}`)).toHaveLength(1);
+    expect(api.calls[0]?.headers.get('Authorization')).toBe(`Bearer ${NEW}`);
+  });
+
+  it('leaves a plain call alone before a 401 when the session does not ask', async () => {
+    const { api, client, refreshRuns } = setup();
+    await client.get(PROTECTED);
+    expect(api.callsTo(`GET ${PROTECTED}`)[0]?.headers.get('Authorization')).toBe(`Bearer ${OLD}`);
+    expect(refreshRuns).toHaveBeenCalledTimes(1);
   });
 });

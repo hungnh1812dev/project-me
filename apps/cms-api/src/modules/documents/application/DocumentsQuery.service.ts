@@ -102,7 +102,7 @@ export class DocumentsQueryService {
       documents,
       access,
     );
-    await this.media.embed(type.root, serializedRecords);
+    await this.media.embed(type.root, serializedRecords, actor);
     if (scope.includesPublishState) {
       serializedRecords.forEach((record, index) => {
         const document = documents[index];
@@ -145,7 +145,7 @@ export class DocumentsQueryService {
       throw documentNotFound();
     }
     const record: DocumentRecord = new RecordSerializer(type).serialize(document, access);
-    await this.media.embed(type.root, [record]);
+    await this.media.embed(type.root, [record], actor);
     if (scope.includesPublishState) record.publishState = publishStateOfRow(document);
     return record;
   }

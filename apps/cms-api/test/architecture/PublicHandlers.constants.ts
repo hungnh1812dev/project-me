@@ -21,6 +21,7 @@ const publicHandlers = (
 export const PUBLIC_HANDLERS: readonly PublicHandler[] = [
   ...publicHandlers('HealthController', 'public', ['live', 'ready']),
   ...publicHandlers('MediaFilesController', 'public', ['read']),
+  ...publicHandlers('MediaPlaceholdersController', 'public', ['read']),
   ...publicHandlers('AuthController', 'public', ['login', 'refresh', 'logout']),
   ...publicHandlers('AuthController', 'authenticated-only', ['me']),
   ...publicHandlers('OwnerSetupController', 'public', ['status', 'createOwner']),
@@ -34,7 +35,8 @@ export const PUBLIC_HANDLERS: readonly PublicHandler[] = [
     'sendEmailCode',
   ]),
   ...publicHandlers('ReviewerController', 'public', ['status', 'createSession']),
-  ...publicHandlers('BackupsController', 'authenticated-only', ['list', 'createDownloadLink']),
+  ...publicHandlers('ReviewerPassController', 'public', ['renewToken', 'leave']),
+  ...publicHandlers('BackupsController', 'authenticated-only', ['createDownloadLink']),
   ...publicHandlers('ContentTypesController', 'authenticated-only', [
     'list',
     'get',

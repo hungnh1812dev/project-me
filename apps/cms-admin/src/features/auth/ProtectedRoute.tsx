@@ -1,7 +1,7 @@
-import { APP_ROUTES } from '@configs/App.routes';
-import { Navigate, Outlet, useLocation } from 'react-router';
+import { APP_ROUTES, REVIEWER_BLOCKED_PATHS } from '@configs/App.routes';
+import { matchPath, Navigate, Outlet, useLocation } from 'react-router';
 
-import { selectSessionStatus } from './Auth.slice';
+import { selectSessionKind, selectSessionStatus } from './Auth.slice';
 import { SessionLoading } from './SessionLoading';
 import { useAuthSelector } from './useAuthSelector';
 
@@ -10,9 +10,10 @@ export interface LoginLocationState {
   from?: string;
 }
 
-/** Renders child routes only for a signed-in user. */
+/** Renders child routes only for a signed-in user; a reviewer is also kept off its blocked routes. */
 export function ProtectedRoute() {
   const status = useAuthSelector(selectSessionStatus);
+  const sessionKind = useAuthSelector(selectSessionKind);
   const location = useLocation();
 
   if (status === 'unknown') return <SessionLoading />;
@@ -22,5 +23,9 @@ export function ProtectedRoute() {
     };
     return <Navigate to={APP_ROUTES.LOGIN} replace state={state} />;
   }
+  const isBlockedForReviewer =
+    sessionKind === 'reviewer' &&
+    REVIEWER_BLOCKED_PATHS.some((path) => matchPath(path, location.pathname) !== null);
+  if (isBlockedForReviewer) return <Navigate to={APP_ROUTES.HOME} replace />;
   return <Outlet />;
 }

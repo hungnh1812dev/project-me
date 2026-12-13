@@ -2,7 +2,13 @@ import { API_ENDPOINTS } from '@configs/Api.endpoints';
 import { contentEditPath } from '@configs/App.routes';
 import { EN_TEXT } from '@configs/locales/en';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  TEST_USER,
+} from '@test/RenderApp.fixture';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -319,5 +325,30 @@ describe('media field allowed kinds', () => {
     expect(
       within(within(dialog).getByLabelText(copy.filters.mimeType)).getAllByRole('option'),
     ).toHaveLength(Object.keys(copy.filters.mimeOptions).length);
+  });
+});
+
+describe('media field for a reviewer', () => {
+  it('shows the placeholder with a note and no pick, upload or remove', async () => {
+    const { services } = createTestServices({
+      ...reviewerPassHandlers([SLUG, 'media']),
+      [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: () => ({ status: 200, data: PROFILE }),
+      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+        status: 200,
+        data: doc({ ...library(), isReviewerPreset: true }),
+      }),
+    });
+    startReviewerSession(services, [SLUG, 'media']);
+    renderApp(services, contentEditPath(SLUG, DOC_ID));
+
+    expect(await screen.findByText(copy.previewHiddenForReviewers)).toBeInTheDocument();
+    for (const name of [
+      copy.input.choose,
+      copy.input.replace,
+      copy.input.remove,
+      copy.input.upload,
+    ]) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 });

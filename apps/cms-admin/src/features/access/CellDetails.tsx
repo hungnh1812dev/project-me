@@ -23,6 +23,7 @@ export function CellDetails({
   editable,
   errors,
   invalidConditions,
+  roleSlug,
   subject,
   subjectLabel,
   contentType,
@@ -32,7 +33,9 @@ export function CellDetails({
   contentType: ContentType | undefined;
 }) {
   const copy = useScreenText('access').access;
-  const granted = actionsFor(subject).filter((action) => state[subject]?.[action] !== undefined);
+  const granted = actionsFor(subject, roleSlug).filter(
+    (action) => state[subject]?.[action] !== undefined,
+  );
   const contentFields = (contentType?.fields ?? []).filter((field) => !field.system);
 
   if (granted.length === 0) {

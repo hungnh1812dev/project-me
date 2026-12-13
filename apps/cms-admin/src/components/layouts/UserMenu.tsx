@@ -10,37 +10,64 @@ import {
   DropdownMenuTrigger,
 } from '@abyss/form-commons';
 import { APP_ROUTES } from '@configs/App.routes';
-import { REVIEWER_ROLE_SLUG } from '@configs/Auth.constants';
 import { COMMON_TEXT } from '@configs/locales';
-import { useCurrentUser, useSession } from '@features/auth';
+import { useCurrentUser, useReviewerSession, useSession } from '@features/auth';
 import { Link } from 'react-router';
 
 import { useConfirmLeave, useGuardedLinkClick } from './LeaveGuard';
 
 const ACCOUNT_LINKS = [
-  { path: APP_ROUTES.PROFILE, label: COMMON_TEXT.session.profileLink, isForReviewer: true },
-  {
-    path: APP_ROUTES.CHANGE_PASSWORD,
-    label: COMMON_TEXT.session.changePasswordLink,
-    isForReviewer: false,
-  },
-  {
-    path: APP_ROUTES.SECURITY_SETTINGS,
-    label: COMMON_TEXT.session.securityLink,
-    isForReviewer: false,
-  },
+  { path: APP_ROUTES.PROFILE, label: COMMON_TEXT.session.profileLink },
+  { path: APP_ROUTES.CHANGE_PASSWORD, label: COMMON_TEXT.session.changePasswordLink },
+  { path: APP_ROUTES.SECURITY_SETTINGS, label: COMMON_TEXT.session.securityLink },
 ] as const;
 
-/** Avatar button at the top right that opens the account menu (Profile, Change password, Security settings, Sign out). */
+/** A reviewer has no account: the menu holds only "End review". */
+function ReviewerMenu() {
+  const session = useSession();
+  const [isEnding, setIsEnding] = useState(false);
+  const { session: text } = COMMON_TEXT;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={text.reviewerMenu}
+        className={`duration-fast size-9 rounded-full transition-opacity hover:opacity-80 ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
+      >
+        <Avatar name={text.reviewerLabel} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56 p-1.5">
+        <DropdownMenuLabel className="px-3 py-2 text-sm font-semibold text-foreground">
+          {text.reviewerLabel}
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={isEnding}
+          aria-busy={isEnding}
+          onSelect={() => {
+            setIsEnding(true);
+            void session.signOut();
+          }}
+        >
+          {text.endReview}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Avatar button at the top right that opens the account menu (Profile, Change password, Security settings, Sign out); a reviewer gets "End review" only. */
 export function UserMenu() {
+  const { isReviewer } = useReviewerSession();
+  return isReviewer ? <ReviewerMenu /> : <AccountMenu />;
+}
+
+function AccountMenu() {
   const user = useCurrentUser();
   const session = useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const confirmLeave = useConfirmLeave();
   const handleLinkClick = useGuardedLinkClick();
   if (!user) return null;
-  const isReviewer = user.role === REVIEWER_ROLE_SLUG;
-  const links = ACCOUNT_LINKS.filter((link) => !isReviewer || link.isForReviewer);
 
   return (
     <DropdownMenu>
@@ -65,7 +92,7 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {links.map((link) => (
+        {ACCOUNT_LINKS.map((link) => (
           <DropdownMenuItem key={link.path} asChild>
             <Link to={link.path} onClick={(event) => handleLinkClick(event, link.path)}>
               {link.label}

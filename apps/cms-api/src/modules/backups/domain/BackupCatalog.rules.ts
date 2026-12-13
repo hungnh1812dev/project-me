@@ -17,6 +17,13 @@ export interface BackupEntry {
   readonly createdAt: Date;
 }
 
+/** What a reviewer or a non-owner reader sees of a backup (D20, RV-11): no key, file name or totals. */
+export interface ReviewerBackupView {
+  readonly kind: BackupKind;
+  readonly createdAt: Date;
+  readonly sizeBytes: number;
+}
+
 export interface BackupSummary {
   readonly count: number;
   readonly totalBytes: number;
@@ -72,6 +79,12 @@ export function parseBackupKey(key: string, prefix: string): BackupEntry | null 
 
 export function sortNewestFirst<T extends { createdAt: Date }>(entries: readonly T[]): T[] {
   return [...entries].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}
+
+export function toReviewerBackupView(
+  entry: BackupEntry & { sizeBytes: number },
+): ReviewerBackupView {
+  return { kind: entry.kind, createdAt: entry.createdAt, sizeBytes: entry.sizeBytes };
 }
 
 /** `isStale` is true when no `daily` dump is newer than the limit, or none exists. */

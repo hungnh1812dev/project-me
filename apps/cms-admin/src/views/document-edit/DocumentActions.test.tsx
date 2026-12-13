@@ -84,7 +84,7 @@ describe('DocumentActions invalidation', () => {
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
     const keys = invalidatedKeys(invalidate);
     expect(keys).toContainEqual(CONTENT_QUERY_KEYS.list(SLUG));
-    expect(keys).toContainEqual(CONTENT_QUERY_KEYS.draft(SLUG, DOC_ID));
+    expect(keys).toContainEqual(CONTENT_QUERY_KEYS.document(SLUG, DOC_ID));
   });
 
   it('does not refetch on a version conflict until Reload', async () => {

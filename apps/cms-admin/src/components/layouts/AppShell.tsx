@@ -1,6 +1,5 @@
-import { REVIEWER_ROLE_SLUG } from '@configs/Auth.constants';
 import type { NavSource } from '@configs/NavSections.constants';
-import { useCurrentUser } from '@features/auth';
+import { useReviewerSession } from '@features/auth';
 import { ReviewerBanner } from '@features/reviewer/ReviewerBanner';
 import { Outlet } from 'react-router';
 
@@ -10,7 +9,7 @@ import { TopBar } from './TopBar';
 
 /** Layout of every signed-in page: side menu from `md` up, top bar with the user menu on every width. */
 export function AppShell({ nav }: { nav: NavSource }) {
-  const isReviewer = useCurrentUser()?.role === REVIEWER_ROLE_SLUG;
+  const { isReviewer } = useReviewerSession();
 
   return (
     <LeaveGuardProvider>

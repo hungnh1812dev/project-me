@@ -7,12 +7,7 @@ import {
   type UnitOfWork,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import { OWNER_ROLE_SLUG } from '../../access';
-import {
-  AUDIT_ACTIONS,
-  OWNER_CREATED_CHANNELS,
-  selfActor,
-  type OwnerCreatedChannel,
-} from '../../security-audit';
+import { AUDIT_ACTIONS, selfActor, type OwnerCreatedChannel } from '../../security-audit';
 import {
   OWNER_BOOTSTRAP_ERRORS,
   OWNER_DISPLAY_NAME_MAX_LENGTH,
@@ -51,11 +46,11 @@ export interface OwnerBootstrapInput {
 /** Who creates the owner; decides the `owner.created` audit row (ADR 0005). */
 export interface OwnerBootstrapOptions {
   readonly channel: OwnerCreatedChannel;
-  /** Client IP of the setup request; the CLI has none. */
+  /** Client IP of the setup request. */
   readonly ip?: string | undefined;
 }
 
-/** Shared by the CLI and the setup route, so both enforce the same rules. */
+/** Validates the setup route's owner input. */
 export const ownerInputSchema = z.object({
   email: z
     .string()
@@ -102,7 +97,7 @@ export function parseOwnerInput(input: OwnerBootstrapInput): {
  * the lock; the partial unique index `accounts_single_owner_uq` is the last
  * line of defence. With `options`, the `owner.created` audit row is written
  * in the same transaction (D15): the setup page's row names the new owner as
- * actor, the CLI's is a system row.
+ * actor.
  */
 @Injectable()
 export class OwnerBootstrapService {
@@ -143,7 +138,7 @@ export class OwnerBootstrapService {
     if (await this.accounts.hasLiveOwner(unit)) {
       throw new OwnerBootstrapError(
         OWNER_BOOTSTRAP_ERRORS.OWNER_EXISTS,
-        'An owner account already exists. owner:bootstrap runs only once.',
+        'An owner account already exists.',
       );
     }
   }
@@ -174,8 +169,7 @@ export class OwnerBootstrapService {
     options: OwnerBootstrapOptions,
   ): Promise<void> {
     return this.audit.record(unit, {
-      actor:
-        options.channel === OWNER_CREATED_CHANNELS.CLI ? { type: 'system' } : selfActor(created.id),
+      actor: selfActor(created.id),
       action: AUDIT_ACTIONS.OWNER_CREATED,
       subject: 'accounts',
       targetId: created.documentId,

@@ -5,14 +5,18 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Injectable,
   Post,
   Put,
   Query,
   Req,
+  Res,
   UseGuards,
+  type CanActivate,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 
+import { API_PREFIX } from '../../../common/constants/Api.constants';
 import { NO_STORE_HEADER } from '../../../common/constants/Http.constants';
 import {
   ONE_MINUTE_MS,
@@ -31,22 +35,52 @@ import {
   RequirePermission,
   REVIEWER_SETTINGS_SUBJECT,
 } from '../../access';
+import { HUMAN_CHECK_FORMS, RequireHumanCheck, withoutTurnstileToken } from '../../human-check';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../identity';
 import { ReviewerAccessService } from '../application/ReviewerAccess.service';
+import { REVIEWER_PASS_COOKIE, REVIEWER_PASS_TTL_MS } from '../domain/Reviewer.constants';
 import type {
   CreatedReviewerSessionView,
+  ReviewerEntryStatusView,
   ReviewerSessionPage,
   ReviewerStatusView,
 } from '../domain/ReviewerAdmission.rules';
 import { createReviewerSessionSchema, reviewerSettingsSchema } from './Reviewer.requests';
 
 /** SPEC §9 reviewer. */
-const REVIEWER_ROUTES = {
+export const REVIEWER_ROUTES = {
   ROOT: 'reviewer',
   STATUS: 'status',
   SESSIONS: 'sessions',
   SETTINGS: 'settings',
+  PASS: 'pass',
+  PASS_TOKEN: 'pass/token',
 } as const;
+
+/** Host-only (no `domain`) and on the reviewer routes only: the pass is never sent to `/auth/*` (D14). */
+const REVIEWER_PASS_COOKIE_OPTIONS: CookieOptions = {
+  httpOnly: REVIEWER_PASS_COOKIE.HTTP_ONLY,
+  secure: REVIEWER_PASS_COOKIE.SECURE,
+  sameSite: REVIEWER_PASS_COOKIE.SAME_SITE,
+  path: `/${API_PREFIX}/${REVIEWER_ROUTES.ROOT}`,
+};
+
+export function setReviewerPassCookie(res: Response, passValue: string): void {
+  res.cookie(REVIEWER_PASS_COOKIE.NAME, passValue, {
+    ...REVIEWER_PASS_COOKIE_OPTIONS,
+    maxAge: REVIEWER_PASS_TTL_MS,
+  });
+}
+
+export function clearReviewerPassCookie(res: Response): void {
+  res.clearCookie(REVIEWER_PASS_COOKIE.NAME, REVIEWER_PASS_COOKIE_OPTIONS);
+}
+
+export function reviewerPassOf(req: Request): string | undefined {
+  const cookies = req.cookies as Record<string, unknown> | undefined;
+  const value = cookies?.[REVIEWER_PASS_COOKIE.NAME];
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
 
 export const REVIEWER_RATE_LIMIT_POLICIES = {
   /** `GET /reviewer/status`: public, one small read. In memory. */
@@ -60,7 +94,7 @@ export const REVIEWER_RATE_LIMIT_POLICIES = {
   ],
   /**
    * `POST /reviewer/sessions`: bounds Turnstile calls and body parsing
-   * per IP. The binding rule (1 session per IP per 10 min) lives in the DB.
+   * per IP. The binding admission rules live in the DB.
    */
   REVIEWER_SESSION_ATTEMPTS: [
     {
@@ -70,7 +104,27 @@ export const REVIEWER_RATE_LIMIT_POLICIES = {
       windowMs: TEN_MINUTES_MS,
     },
   ],
+  /** `POST /reviewer/pass/token` and `DELETE /reviewer/pass`: a renewal every ~14 min per reviewer. In memory. */
+  REVIEWER_PASS: [
+    {
+      name: 'reviewer-pass:ip',
+      keySource: RATE_LIMIT_KEY_SOURCES.IP,
+      maxHits: 60,
+      windowMs: ONE_MINUTE_MS,
+    },
+  ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
+
+/** Answers `404 REVIEWER_FEATURE_OFF` before the human check, so a switched-off server calls nobody. */
+@Injectable()
+export class ReviewerFeatureGuard implements CanActivate {
+  constructor(private readonly reviewer: ReviewerAccessService) {}
+
+  canActivate(): boolean {
+    this.reviewer.assertFeatureOn();
+    return true;
+  }
+}
 
 /**
  * SPEC §9 reviewer. `status` and `sessions` (POST) are public: the
@@ -87,21 +141,35 @@ export class ReviewerController {
   @Get(REVIEWER_ROUTES.STATUS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @Throttle(REVIEWER_RATE_LIMIT_POLICIES.REVIEWER_STATUS)
-  status(): Promise<ReviewerStatusView> {
+  status(): Promise<ReviewerEntryStatusView> {
     return this.reviewer.status();
   }
 
-  /** 201 with a 24 h access token, shown once. Turnstile is verified server-side. */
+  /**
+   * 201 with a 15-minute access token in the body and the 48 h pass in its
+   * cookie. Guards run bottom to top: the IP rate limit, the deploy switch,
+   * then the human check (D25).
+   */
   @Post(REVIEWER_ROUTES.SESSIONS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @RequireHumanCheck(HUMAN_CHECK_FORMS.REVIEWER_ENTER)
+  @UseGuards(ReviewerFeatureGuard)
   @Throttle(REVIEWER_RATE_LIMIT_POLICIES.REVIEWER_SESSION_ATTEMPTS)
   async createSession(
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
     @Body() body: unknown,
   ): Promise<CreatedReviewerSessionView> {
-    const input = parseRequest(createReviewerSessionSchema, body);
+    const input = withoutTurnstileToken(parseRequest(createReviewerSessionSchema, body));
     const meta = clientMetaOf(this.clientIp, req);
-    return this.reviewer.createSession(input, meta.ip, meta.userAgent);
+    const { passValue, ...view } = await this.reviewer.createSession(
+      input,
+      meta.ip,
+      meta.userAgent,
+      reviewerPassOf(req),
+    );
+    setReviewerPassCookie(res, passValue);
+    return view;
   }
 
   @Get(REVIEWER_ROUTES.SESSIONS)

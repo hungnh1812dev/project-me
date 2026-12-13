@@ -144,6 +144,38 @@ describe('public media files (UIL-10; Postgres 17 via Testcontainers)', () => {
     expect(res.body).toMatchObject({ statusCode: 404 });
   });
 
+  describe('placeholders (RV-12)', () => {
+    const PLACEHOLDERS_PATH = '/api/v1/media-placeholders';
+
+    it.each(['image', 'pdf', 'video', 'audio'])(
+      'serves %s.svg to anyone, from code, with the fixed headers',
+      async (kind) => {
+        const res = await request(localApp.getHttpServer()).get(`${PLACEHOLDERS_PATH}/${kind}.svg`);
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toMatch(/^image\/svg\+xml/);
+        expect(res.headers['x-content-type-options']).toBe('nosniff');
+        expect(res.headers['cache-control']).toBe('public, max-age=86400');
+        expect(res.headers['set-cookie']).toBeUndefined();
+        expect(Buffer.from(res.body as Buffer).toString()).toMatch(/^<svg /);
+      },
+    );
+
+    it.each(['gif.svg', 'image', 'image.png', 'toString.svg', '..', '%2e%2e', 'IMAGE.svg'])(
+      '404 with no cache for %s',
+      async (name) => {
+        const res = await request(localApp.getHttpServer()).get(`${PLACEHOLDERS_PATH}/${name}`);
+        expect(res.status).toBe(404);
+        expect(res.headers['cache-control']).not.toBe('public, max-age=86400');
+        expect(res.body).toMatchObject({ statusCode: 404 });
+      },
+    );
+
+    it('answers the same when the provider is not local', async () => {
+      const res = await request(fakeApp.getHttpServer()).get(`${PLACEHOLDERS_PATH}/image.svg`);
+      expect(res.status).toBe(200);
+    });
+  });
+
   it('404 for every name when the provider is not local', async () => {
     const res = await request(fakeApp.getHttpServer()).get(`${FILES_PATH}/${UNKNOWN_FILE}`);
     expect(res.status).toBe(404);

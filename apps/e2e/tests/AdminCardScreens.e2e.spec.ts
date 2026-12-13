@@ -221,7 +221,7 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
   test('the walk raised no console problem and no unexpected failed request', () => {
     expect(consoleProblems.filter((text) => !text.includes('Failed to load resource'))).toEqual([]);
     const unexpected = failedRequests.filter(
-      (entry) => !/\/(set-password|reset-password)|\/auth\//.test(entry),
+      (entry) => !/\/(set-password|reset-password)|\/auth\/|\/reviewer\/pass\/token/.test(entry),
     );
     console.log('FAILED REQUESTS', JSON.stringify(failedRequests));
     expect(unexpected).toEqual([]);

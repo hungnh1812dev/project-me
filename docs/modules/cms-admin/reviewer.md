@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/reviewer
 app: cms-admin
-summary: Reviewer switch and session log client, and the banner shown to reviewer sessions
+summary: Reviewer switch, session log and visitor entry/pass client, refusal texts, and the banner shown to reviewer sessions
 ---
 
 # Reviewer (cms-admin)
@@ -14,7 +14,7 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md).
 
 ## Purpose
 
-The owner's side of reviewer access (D2, D2a): read and change the reviewer switch, page through the reviewer session log. It also holds the banner a reviewer session sees in the admin console.
+The owner's side of reviewer access (D2, D2a): read and change the reviewer switch, page through the reviewer session log. The visitor's side: the entry status (`getStatus`, `useReviewerAccessQuery`), `enter`, `renewPass` and `leave`, and `reviewerAccessMessageOf` for every refusal code. It also holds the banner a reviewer session sees in the admin console.
 
 ## Techniques
 
@@ -26,11 +26,11 @@ Axios, TanStack Query, React.
 
 ## Entry points
 
-`createReviewerApi`, `useReviewerEnabledQuery`, `useReviewerSessionsQuery`, `isReviewerFeatureOff`, `ReviewerBanner` (rendered by the app shell), `REVIEWER_SETTINGS_SUBJECT`.
+`createReviewerApi`, `useReviewerAccessQuery`, `reviewerAccessMessageOf`, `useReviewerEnabledQuery`, `useReviewerSessionsQuery`, `isReviewerFeatureOff`, `ReviewerBanner` (rendered by the app shell), `REVIEWER_SETTINGS_SUBJECT`.
 
 ## Where to change what
 
-Page size of the log: `Reviewer.constants.ts` (API default 20, max 100). New reviewer calls: `Reviewer.api.ts` and `Reviewer.queries.ts`.
+Page size of the log: `Reviewer.constants.ts` (API default 20, max 100). Refusal texts: `configs/locales/en/Reviewer.ts` (`access.errors`) and `Reviewer.errors.ts`. `enter`, `renewPass` and `leave` send the pass cookie, no Bearer and skip the refresh (`shouldSkipAuthRefresh`). New reviewer calls: `Reviewer.api.ts` and `Reviewer.queries.ts`.
 
 ## Files
 
@@ -38,19 +38,20 @@ Page size of the log: `Reviewer.constants.ts` (API default 20, max 100). New rev
 <!-- prettier-ignore-start -->
 
 ```
-reviewer/ (6 files)
+reviewer/ (7 files)
 ```
 
-Tests: 1 file (not listed).
+Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `Reviewer.api.ts` | Reviewer status, settings and session log calls (exports `ReviewerSession`, `ReviewerSessionsPage`, `createReviewerApi`, `ReviewerApi`) |
+| `Reviewer.api.ts` | Reviewer status, entry, pass renewal, leave, settings and session log calls (exports `ReviewerSession`, `ReviewerSessionsPage`, `ReviewerStatus`, `ReviewerEntryInput`, `ReviewerPassGrant`, `createReviewerApi`, `ReviewerApi`) |
 | `Reviewer.constants.ts` | Permission subject and log page size (exports `REVIEWER_SETTINGS_SUBJECT`, `REVIEWER_SESSIONS_PAGE_SIZE`) |
+| `Reviewer.errors.ts` | Maps a failed entry or pass call to the visitor's refusal text (exports `reviewerAccessMessageOf`) |
 | `Reviewer.feature.ts` | Feature entry: registers the API service (exports `reviewerFeature`) |
-| `Reviewer.queries.ts` | Query keys, the switch and log hooks, the feature-off check (exports `REVIEWER_QUERY_KEYS`, `isReviewerFeatureOff`, `useReviewerEnabledQuery`, `useReviewerSessionsQuery`) |
+| `Reviewer.queries.ts` | Query keys, the switch, entry-status and log hooks, the feature-off check (exports `REVIEWER_QUERY_KEYS`, `isReviewerFeatureOff`, `useReviewerEnabledQuery`, `useReviewerAccessQuery`, `useReviewerSessionsQuery`) |
 | `ReviewerApi.context.tsx` | React context that provides the Reviewer API |
-| `ReviewerBanner.tsx` | Informational banner for a reviewer session; loads the `reviewer` text in its own `ScreenTextBoundary` with no fallback (exports `ReviewerBanner`) |
+| `ReviewerBanner.tsx` | Informational banner for a reviewer session with an "End review" button (`session.signOut()`, which sends `leave`); loads the `reviewer` text in its own `ScreenTextBoundary` with no fallback (exports `ReviewerBanner`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

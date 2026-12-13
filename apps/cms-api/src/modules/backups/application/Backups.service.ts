@@ -16,8 +16,10 @@ import {
   parseBackupKey,
   sortNewestFirst,
   summarizeBackups,
+  toReviewerBackupView,
   type BackupEntry,
   type BackupSummary,
+  type ReviewerBackupView,
 } from '../domain/BackupCatalog.rules';
 import {
   BACKUP_KINDS,
@@ -39,6 +41,11 @@ export interface BackupListItem extends BackupEntry {
 export interface BackupListing {
   readonly data: BackupListItem[];
   readonly meta: BackupSummary;
+}
+
+export interface ReviewerBackupListing {
+  readonly data: ReviewerBackupView[];
+  readonly meta: { readonly count: number };
 }
 
 export interface DownloadLinkInput {
@@ -108,18 +115,28 @@ export class BackupsService {
   ) {}
 
   async list(): Promise<BackupListing> {
-    const { storage, prefix } = this.configured();
-    const listed = await whenStorageAnswers(() =>
-      Promise.all(BACKUP_KINDS.map((kind) => storage.list(`${prefix}${kind}/`))),
-    );
-    const items = listed.flat().flatMap((object): BackupListItem[] => {
-      const entry = parseBackupKey(object.key, prefix);
-      return entry === null ? [] : [{ ...entry, sizeBytes: object.sizeBytes }];
-    });
+    const items = await this.listItems();
     return {
       data: sortNewestFirst(items),
       meta: summarizeBackups(items, this.clock.now()),
     };
+  }
+
+  /** The list for a reader who is not the owner: kind, date and size only (D20, RV-11). */
+  async listForReviewer(): Promise<ReviewerBackupListing> {
+    const items = sortNewestFirst(await this.listItems());
+    return { data: items.map(toReviewerBackupView), meta: { count: items.length } };
+  }
+
+  private async listItems(): Promise<BackupListItem[]> {
+    const { storage, prefix } = this.configured();
+    const listed = await whenStorageAnswers(() =>
+      Promise.all(BACKUP_KINDS.map((kind) => storage.list(`${prefix}${kind}/`))),
+    );
+    return listed.flat().flatMap((object): BackupListItem[] => {
+      const entry = parseBackupKey(object.key, prefix);
+      return entry === null ? [] : [{ ...entry, sizeBytes: object.sizeBytes }];
+    });
   }
 
   async createDownloadLink(

@@ -22,6 +22,7 @@ export const LOGIN_COPY = {
       'Your password was changed and every session was signed out. Sign in with the new password.',
     ownerCreated: 'Owner account created. Sign in, then turn on two-factor in Security settings.',
     setupComplete: 'Setup is already complete. Sign in.',
+    reviewerSessionEnded: 'Your review session has ended. Enter again to continue.',
   },
   setupPrompt: {
     message: 'This console has no owner yet.',

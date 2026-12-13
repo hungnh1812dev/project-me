@@ -5,7 +5,13 @@ import type { Role } from '@features/access/Access.api';
 import type { CurrentUser } from '@features/auth/Auth.slice';
 import type { BackupFile, BackupsList } from '@features/backups/Backups.api';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  TEST_USER,
+} from '@test/RenderApp.fixture';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -207,5 +213,40 @@ describe('Backups nav item', () => {
     await open(admin, {}, APP_ROUTES.HOME);
     await screen.findByRole('navigation', { name: EN_TEXT.access.nav.label });
     expect(screen.queryByRole('link', { name: EN_TEXT.access.nav.backups })).toBeNull();
+  });
+});
+
+describe('BackupsPage for a reviewer', () => {
+  it('lists kind, date and size only, with no download and no totals', async () => {
+    const { services } = createTestServices({
+      ...reviewerPassHandlers(['backups']),
+      [`GET ${BACKUPS.LIST}`]: () => ({
+        status: 200,
+        data: {
+          data: [{ kind: 'daily', createdAt: '2026-10-27T02:00:00.000Z', sizeBytes: 193_273_528 }],
+          meta: { count: 1 },
+        },
+      }),
+    });
+    startReviewerSession(services, ['backups']);
+    renderApp(services, APP_ROUTES.BACKUPS);
+
+    await userEvent.click(await screen.findByRole('button', { name: copy.check.button }));
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(within(table).getByText(copy.kind.daily)).toBeInTheDocument();
+    expect(within(table).getByText('184.3 MiB')).toBeInTheDocument();
+    expect(within(table).queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      within(table).queryByRole('columnheader', { name: copy.columns.actions }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(copy.summary.count(1))).toBeVisible();
+    expect(screen.queryByText(copy.stale)).not.toBeInTheDocument();
+  });
+
+  it('shows the forbidden note when the pass does not name backups', async () => {
+    const { services } = createTestServices(reviewerPassHandlers(['media']));
+    startReviewerSession(services, ['media']);
+    renderApp(services, APP_ROUTES.BACKUPS);
+    expect(await screen.findByText(copy.forbidden)).toBeVisible();
   });
 });

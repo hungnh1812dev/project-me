@@ -67,12 +67,13 @@ describe('public constants snapshot', () => {
     expect(constants.otp).toEqual({ digits: 6, ttlSeconds: 300 });
     expect(constants.totp).toEqual({ digits: 6, periodSeconds: 30 });
     expect(constants.refreshCookieName).toBe('__Secure-abyss_rt');
-    expect(constants.reviewerInputLimits.NOTES_MAX_LENGTH).toBe(500);
+    expect(constants.reviewerNoteLimits.TEXT_MAX_LENGTH).toBe(500);
     expect(constants.humanCheckForms).toEqual({
       LOGIN: 'login',
       TWO_FACTOR: 'two-factor',
       OWNER_SETUP: 'owner-setup',
       PASSWORD_RESET: 'password-reset',
+      REVIEWER_ENTER: 'reviewer-enter',
     });
     expect(constants.humanCheckTokenField).toBe('turnstileToken');
     expect(constants.errorCodes.humanCheck).toEqual({
@@ -83,6 +84,7 @@ describe('public constants snapshot', () => {
       expect.arrayContaining(['read', 'create', 'update', 'delete']),
     );
     expect(Object.keys(constants.systemSubjects)).toContain('reviewer_settings');
+    expect(constants.systemSubjects.backups).toEqual(['read']);
     expect(constants.richtextUrlSchemes).toEqual(['http', 'https', 'mailto', 'tel']);
     expect(constants.richtextTextColors).toHaveLength(10);
     expect(constants.richtextTextColors[0]).toEqual({ name: 'default', hex: null });

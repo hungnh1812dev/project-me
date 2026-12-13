@@ -26,6 +26,8 @@ export interface PermissionMatrixProps {
   contentTypes: readonly ContentType[];
   /** Content and system subjects in display order. */
   order: { content: readonly string[]; system: readonly string[] };
+  /** Slug of the role being edited; the reviewer role offers `read` cells only. */
+  roleSlug?: string | undefined;
   /** False: everything is shown read-only. */
   editable: boolean;
   /**
@@ -58,7 +60,7 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
   const { order, contentTypes } = props;
   const known = new Set(contentTypes.map((type) => type.slug));
   const anyNotGrantable = order.system.some((subject) =>
-    actionsFor(subject).some((action) => !props.canGrant(subject, action)),
+    actionsFor(subject, props.roleSlug).some((action) => !props.canGrant(subject, action)),
   );
 
   return (
@@ -147,7 +149,7 @@ function MatrixSection({
                   subject === CONTENT_WILDCARD_SUBJECT ||
                   known.has(subject),
               );
-              const valid = actionsFor(subject);
+              const valid = actionsFor(subject, props.roleSlug);
               const detailsId = `details-${subject}`;
               const isOpen = open.has(subject);
               const rowErrors = valid.some(

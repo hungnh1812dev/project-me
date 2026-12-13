@@ -1,6 +1,6 @@
 ---
 flow: reviewer
-modules: apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/access, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/security-audit, apps/cms-admin/src/features/reviewer, apps/cms-admin/src/views/reviewer-sessions, apps/cms-api/src/modules/human-check
+modules: apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/access, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/security-audit, apps/cms-admin/src/features/reviewer, apps/cms-admin/src/views/reviewer-sessions, apps/cms-api/src/modules/human-check, apps/cms-api/src/modules/media, apps/cms-api/src/modules/documents, apps/cms-api/src/modules/graphql, apps/cms-api/src/modules/backups, apps/cms-admin/src/features/auth, apps/cms-admin/src/features/access, apps/cms-admin/src/views/login, packages/form-commons/src/components/forms, packages/form-commons/src/human-check
 ---
 
 # Reviewer: flow
@@ -9,38 +9,45 @@ Part of the [project spec](../../../SPEC.md). Flow `reviewer`: [SPEC.md](SPEC.md
 
 ## Actors
 
-- **Visitor**: asks for a reviewer session.
-- **Owner**: turns the toggle on or off and reads the session log.
-- **Cloudflare Turnstile**: the human check.
+- **Visitor**: enters as a reviewer and reads the console.
+- **Owner**: grants the `reviewer` role its reads, turns the toggle on or off and reads the session log.
+- **Cloudflare Turnstile**: the human check (form `reviewer-enter`, D25).
 
 ## Steps
 
-1. `GET /reviewer/status` tells whether reviewer access is open (switch on, toggle on, Turnstile and `OTP_PEPPER` configured).
-2. The visitor picks a role and purposes, adds notes, passes the human check; `POST /reviewer/sessions`.
-3. cms-api checks the switch first (404 while off), then 1 session per IP per 10 min and the cap of 200 active, verifies Turnstile server-side, creates an ephemeral `reviewer` account and a `reviewer_sessions` row, and returns a 24 h access token.
-4. The reviewer reads published content through the `reviewer` field profile; drafts and writes are refused.
-5. The owner reads `GET /reviewer/sessions`; turning the toggle off revokes live sessions; a cleanup job removes expired ones.
-
-The diagram predates D21, which removes the web reviewer dialog.
+1. The cms-admin sign-in page calls `GET /reviewer/status`; the "Explore as a reviewer" button shows only while it answers `enabled` and `isOpen` (RV-1).
+2. The visitor writes the note and passes the human check; cms-admin sends `POST /reviewer/sessions` `{ note, turnstileToken }` (RV-2).
+3. cms-api checks the switch first (404 while off), then the attempt rate limit, then the human check, then the strict body; it sanitises the note, works out the reviewer key (RV-4) and, under the advisory lock, the seats (RV-5); it creates an ephemeral `reviewer` account and a `reviewer_sessions` row, sets the pass cookie and answers `{ accessToken, expiresAt, readableSubjects }` (RV-3, RV-10).
+4. cms-admin keeps the token in memory as a reviewer session and shows only the screens of `readableSubjects` (RV-13). Before the token expires, and after a reload, it calls `POST /reviewer/pass/token` with the cookie; a refused pass ends the reviewer session (RV-3).
+5. Each reviewer request passes the read-only gate (RV-7) and the request normalisation (RV-8), then the permission and field checks (RV-6, RV-9); the owning module answers its reviewer view with placeholder media (RV-10..RV-12).
+6. "End review" calls `DELETE /reviewer/pass`; the seat stays held for the release delay, then frees (RV-5). A closed tab frees its seat the release delay after its last token expired.
+7. The owner reads `GET /reviewer/sessions` on `/reviewer` (RV-14); turning the toggle off ends every session and frees every seat; a cleanup job removes the accounts whose passes ended and whose seats are free.
 
 ```mermaid
 sequenceDiagram
   actor V as Visitor
-  participant W as web ReviewerAccessDialog
-  participant C as ReviewerController
+  participant L as cms-admin sign-in page
+  participant C as Reviewer / ReviewerPass controllers
+  participant H as human-check
   participant S as ReviewerAccessService
-  participant T as Cloudflare Turnstile
   participant DB as PostgreSQL
-  participant D as documents / graphql
-  W->>C: GET /reviewer/status
-  V->>W: role, purposes, notes, human check
-  W->>C: POST /reviewer/sessions
-  C->>S: createSession(input, ip, userAgent)
-  S->>S: enabled? IP HMAC, 1 per IP per 10 min, cap 200 active
-  S->>T: verify token server-side
-  S->>DB: ephemeral reviewer account + reviewer_sessions row
-  S-->>W: access token (24 h, no cookie, gone on reload)
-  W->>D: read published content through the reviewer field profile
+  participant G as reviewer route gate (access)
+  participant M as documents / media / graphql / backups / identity
+  L->>C: GET /reviewer/status
+  C-->>L: { enabled, isOpen }
+  V->>L: note, human check
+  L->>C: POST /reviewer/sessions { note, turnstileToken }
+  C->>H: verify form reviewer-enter (fail closed)
+  C->>S: create(note, ip, userAgent, pass?)
+  S->>S: sanitise note, reviewer key, seats under the advisory lock
+  S->>DB: ephemeral reviewer account + reviewer_sessions row (pass hash)
+  S-->>L: Set-Cookie pass (Path=/api/v1/reviewer) + { accessToken, expiresAt, readableSubjects }
+  L->>G: GET read route with the Bearer token
+  G->>M: marked route and read method only, else 403 REVIEWER_READ_ONLY
+  M-->>L: reviewer view, placeholder media
+  L->>C: POST /reviewer/pass/token (cookie, Origin) before expiry or after reload
+  C-->>L: fresh token, or 401 REVIEWER_PASS_INVALID with the cookie cleared
+  L->>C: DELETE /reviewer/pass ("End review")
 ```
 
 ## Modules in this flow
@@ -50,13 +57,22 @@ sequenceDiagram
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/reviewer` | Reviewer toggle, session creation, field profile, owner log, cleanup job | [reviewer.md](../../modules/cms-api/reviewer.md) |
-| `apps/cms-api/src/modules/access` | `reviewer` role field profile, masking | [access-control.md](../../modules/access-control.md) |
-| `apps/cms-api/src/modules/identity` | Reviewer access tokens; `AccessSessionService` refuses reviewer accounts while the switch is off | [identity.md](../../modules/cms-api/identity.md) |
+| `apps/cms-api/src/modules/reviewer` | Entry, note sanitising, pass cookie, seats, reviewer toggle, owner log, cleanup job | [reviewer.md](../../modules/cms-api/reviewer.md) |
+| `apps/cms-api/src/modules/access` | Reviewer role read-only rows, `backups` subject, reviewer route gate, `readableSubjects`, reviewer views of roles and accounts, masking | [access-control.md](../../modules/access-control.md) |
+| `apps/cms-api/src/modules/identity` | Reviewer access tokens (account access lifetime), `Origin` guard for the pass routes, `/auth/me` reviewer view; refuses reviewer accounts while the switch is off | [identity.md](../../modules/cms-api/identity.md) |
 | `apps/cms-api/src/modules/security-audit` | Audit row for the reviewer toggle (D15) | [security-audit.md](../../modules/cms-api/security-audit.md) |
-| `apps/cms-admin/src/features/reviewer` | Reviewer switch and session log client | [reviewer.md](../../modules/cms-admin/reviewer.md) |
+| `apps/cms-admin/src/features/reviewer` | Reviewer entry, switch and session log client | [reviewer.md](../../modules/cms-admin/reviewer.md) |
 | `apps/cms-admin/src/views/reviewer-sessions` | Reviewer switch and reviewer session log page (`/reviewer`) | [reviewer-sessions.md](../../modules/cms-admin/reviewer-sessions.md) |
-| `apps/cms-api/src/modules/human-check` | The Turnstile verifier the reviewer session check uses (D2); the D25 check itself is not on its route | [human-check.md](../../modules/cms-api/human-check.md) |
+| `apps/cms-api/src/modules/human-check` | The `reviewer-enter` human check on the entry route (D25) | [human-check.md](../../modules/cms-api/human-check.md) |
+| `apps/cms-api/src/modules/media` | Placeholder route and placeholder URLs for reviewers | [media.md](../../modules/cms-api/media.md) |
+| `apps/cms-api/src/modules/documents` | Placeholder richtext images and media fields in reviewer answers | [documents.md](../../modules/cms-api/documents.md) |
+| `apps/cms-api/src/modules/graphql` | Introspection refused and placeholder media for reviewers | [graphql.md](../../modules/graphql.md) |
+| `apps/cms-api/src/modules/backups` | Backups view without keys or file names for non-owner readers | [backups.md](../../modules/backups.md) |
+| `apps/cms-admin/src/features/auth` | Reviewer session kind: start, renew from the pass, restore on reload, leave | [auth.md](../../modules/cms-admin/auth.md) |
+| `apps/cms-admin/src/features/access` | Caller access from `readableSubjects`, read-only flag | [access.md](../../modules/cms-admin/access.md) |
+| `apps/cms-admin/src/views/login` | "Explore as a reviewer" button and entry dialog | [login.md](../../modules/cms-admin/login.md) |
+| `packages/form-commons/src/components/forms` | `RichtextInput` with a limited `tools` list for the note | [forms.md](../../modules/form-commons/forms.md) |
+| `packages/form-commons/src/human-check` | `reviewer-enter` form id and the Turnstile kit | [human-check.md](../../modules/form-commons/human-check.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

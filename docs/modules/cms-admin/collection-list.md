@@ -14,7 +14,7 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md).
 
 ## Purpose
 
-`/content/:slug`: the draft list of a collection (sort, paging, bulk publish, unpublish, delete, JSON import). A single type is sent on to its one document, decided only on a list answer fetched after the page mounted (never on a cached or placeholder answer; a failed refetch shows the error, not a redirect). Titles use the content type's `displayName`.
+`/content/:slug`: the draft list of a collection (sort, paging, bulk publish, unpublish, delete, JSON import). A single type is sent on to its one document, decided only on a list answer fetched after the page mounted (never on a cached or placeholder answer; a failed refetch shows the error, not a redirect). Titles use the content type's `displayName`. A reviewer (`isReadOnly`) sees the published rows with no create, import, selection or bulk bar; a single type with no published document shows "Nothing is published yet" instead of the create redirect.
 
 ## Techniques
 

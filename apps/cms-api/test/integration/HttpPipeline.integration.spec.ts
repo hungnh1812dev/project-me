@@ -37,6 +37,23 @@ describe('HTTP pipeline', () => {
     expect(res.body).toMatchObject({ statusCode: 404, errorCode: 'NOT_FOUND' });
   });
 
+  it.each(['abc-SECRET-value', '[1,2,SECRET]', '{"a":'])(
+    'answers a malformed JSON body with a fixed 400 that never quotes the body (%s)',
+    async (rawBody) => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/accounts')
+        .set('Content-Type', 'application/json')
+        .send(rawBody);
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({
+        statusCode: 400,
+        errorCode: 'BAD_REQUEST',
+        message: 'Invalid JSON body',
+      });
+      expect(JSON.stringify(res.body)).not.toContain('SECRET');
+    },
+  );
+
   it('generates a request id and echoes it in the header and body', async () => {
     const res = await request(app.getHttpServer()).get('/api/v1/nope');
     const header = res.headers['x-request-id'];

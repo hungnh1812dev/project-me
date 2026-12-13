@@ -1,5 +1,6 @@
 import {
   ONE_HOUR_MS,
+  ONE_MINUTE_MS,
   RATE_LIMIT_KEY_SOURCES,
   type RateLimitRule,
 } from '../../../common/constants/Limits.constants';
@@ -10,6 +11,15 @@ export const ACCESS_RATE_LIMIT_POLICIES = {
    * shared counter per caller and per IP, so invite and resend can't be used
    * to mail-bomb. In memory (one replica).
    */
+  /** Every request of a reviewer account, counted once in `JwtAuthGuard` (D30, RV-8). */
+  REVIEWER_ACTOR: [
+    {
+      name: 'reviewer:actor',
+      keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
+      maxHits: 120,
+      windowMs: ONE_MINUTE_MS,
+    },
+  ],
   ACCOUNT_INVITE: [
     {
       name: 'account-invite:ip',

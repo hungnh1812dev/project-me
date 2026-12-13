@@ -30,7 +30,7 @@ The decisions below, plus the requirements of the flows that use cms-api (Docs t
 
 ## Decisions
 
-**D3 Field-level reads (C4).** Applied **when the query is built**: no `read` on a subject → `403` (not a masked row) · unreadable columns are never selected; the serializer emits the sentinel and `_maskedFields` · filter, sort or search on an unreadable field → `400 FIELD_NOT_READABLE` · every payload carrying record data uses the same serializer (list, detail, 409 conflict, bulk conflicts, audit metadata view, error details).
+**D3 Field-level reads (C4).** Applied **when the query is built**: no `read` on a subject → `403` (not a masked row; a reviewer on a content type gets the unknown-slug `404`, reviewer RV-15) · unreadable columns are never selected; the serializer emits the sentinel and `_maskedFields` · filter, sort or search on an unreadable field → `400 FIELD_NOT_READABLE` · every payload carrying record data uses the same serializer (list, detail, 409 conflict, bulk conflicts, audit metadata view, error details).
 
 **D4 Write allowlist (C5).** Writable fields come from policy, per request. A masked field sent back with the sentinel is dropped silently; any other non-writable or unknown key → `400`. Client-sent `_maskedFields` is ignored.
 

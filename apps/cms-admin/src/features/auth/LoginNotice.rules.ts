@@ -4,6 +4,7 @@ const LOGIN_NOTICES = [
   'password-changed',
   'owner-created',
   'setup-complete',
+  'reviewer-session-ended',
 ] as const;
 
 /** Notices the sign-in page shows after a password or setup flow. */

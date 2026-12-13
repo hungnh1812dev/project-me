@@ -21,6 +21,9 @@
     "restoring": "Restoring your session",
     "signedInAs": "Signed in as",
     "signOut": "Sign out",
+    "endReview": "End review",
+    "reviewerLabel": "Reviewer",
+    "reviewerMenu": "Reviewer menu",
     "profileLink": "Profile",
     "changePasswordLink": "Change password",
     "securityLink": "Security settings",
@@ -40,7 +43,8 @@
       "passwordSet": "Your password is set. Sign in to start using Abyss CMS.",
       "passwordChanged": "Your password was changed and every session was signed out. Sign in with the new password.",
       "ownerCreated": "Owner account created. Sign in, then turn on two-factor in Security settings.",
-      "setupComplete": "Setup is already complete. Sign in."
+      "setupComplete": "Setup is already complete. Sign in.",
+      "reviewerSessionEnded": "Your review session has ended. Enter again to continue."
     },
     "setupPrompt": {
       "message": "This console has no owner yet.",
@@ -531,7 +535,8 @@
         "api_tokens": "API tokens",
         "media": "Media",
         "audit_logs": "Audit logs",
-        "reviewer_settings": "Reviewer settings"
+        "reviewer_settings": "Reviewer settings",
+        "backups": "Backups"
       },
       "actions": {
         "read": "Read",
@@ -571,6 +576,21 @@
       "title": "Reviewer mode",
       "message": "You are looking around as a guest. Everything here is read-only and shows published content only."
     },
+    "access": {
+      "errors": {
+        "humanCheckFailed": "The human check did not pass. Try it again.",
+        "humanCheckUnavailable": "The human check is not available right now. Try again in a moment.",
+        "capacityReached": "All reviewer places are taken right now. Try again later.",
+        "capacityReachedIn": "All reviewer places are taken right now. Try again in SAMPLE minutes.",
+        "ipLimited": "This address already has a reviewer session. Try again later.",
+        "ipLimitedIn": "This address already has a reviewer session. Try again in SAMPLE minutes.",
+        "disabled": "Reviewer access is switched off.",
+        "featureOff": "Reviewer access is not offered on this server.",
+        "invalidNote": "Your note could not be accepted. Check it and try again.",
+        "network": "Could not reach the server. Check your connection, then try again.",
+        "unexpected": "Something went wrong. Try again."
+      }
+    },
     "title": "Reviewer access",
     "description": "Let visitors look around read-only for 24 hours. See who asked for access and why.",
     "loading": "Loading reviewer sessions",
@@ -598,19 +618,12 @@
     },
     "tableLabel": "Reviewer sessions",
     "columns": {
-      "visitor": "Visitor",
-      "purposes": "Purposes",
-      "notes": "Notes",
+      "note": "Visitor note",
       "browser": "Browser",
       "started": "Started",
-      "status": "Status"
+      "ended": "Ended",
+      "seat": "Seat"
     },
-    "status": {
-      "active": "Active",
-      "ended": "Ended"
-    },
-    "noPurposes": "None given",
-    "noNotes": "No notes",
     "noBrowser": "Unknown",
     "until": "until SAMPLE",
     "empty": "No reviewer sessions yet",
@@ -620,7 +633,89 @@
       "range": "SAMPLE–undefined of undefined",
       "previous": "Previous",
       "next": "Next"
-    }
+    },
+    "entry": {
+      "open": "Explore as a reviewer",
+      "title": "Explore as a reviewer",
+      "description": "Look around the console read-only. Tell us a little about your visit first.",
+      "noteLabel": "About your visit",
+      "noteHint": "Who you are and what you want to look at. Optional formatting only.",
+      "noteLoading": "Loading the text editor...",
+      "richtext": {
+        "toolbar": "Text formatting",
+        "undo": "Undo",
+        "redo": "Redo",
+        "blockType": "Text style",
+        "paragraph": "Paragraph",
+        "heading1": "Heading 1",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "heading4": "Heading 4",
+        "heading5": "Heading 5",
+        "heading6": "Heading 6",
+        "bold": "Bold",
+        "italic": "Italic",
+        "underline": "Underline",
+        "strike": "Strikethrough",
+        "code": "Code",
+        "alignLeft": "Align left",
+        "alignCenter": "Align center",
+        "alignRight": "Align right",
+        "alignJustify": "Justify",
+        "bulletList": "Bullet list",
+        "orderedList": "Numbered list",
+        "blockquote": "Quote",
+        "codeBlock": "Code block",
+        "horizontalRule": "Divider",
+        "link": "Link",
+        "unlink": "Remove link",
+        "linkPrompt": "Link address (https://, mailto: or tel:). Leave empty to remove the link.",
+        "textColor": "Text colour",
+        "clearTextColor": "Clear colour",
+        "insertImage": "Insert image",
+        "colors": {
+          "gray": "Gray",
+          "red": "Red",
+          "orange": "Orange",
+          "amber": "Amber",
+          "green": "Green",
+          "teal": "Teal",
+          "blue": "Blue",
+          "violet": "Violet",
+          "pink": "Pink"
+        }
+      },
+      "humanCheck": {
+        "loading": "Checking that you are not a robot...",
+        "failed": "The check could not load. Reload the page and try again.",
+        "expired": "The check expired. Wait for it to renew, then try again.",
+        "required": "Wait for the check to finish, then try again.",
+        "errors": {
+          "failed": "The check did not pass. Try again.",
+          "unavailable": "The check is unavailable right now. Try again in a moment."
+        }
+      },
+      "validation": {
+        "noteRequired": "Write a few words about your visit.",
+        "noteTooLong": "Keep the note to 500 characters or fewer.",
+        "noteMarkupTooLong": "The note has too much formatting. Remove some of it."
+      },
+      "cancel": "Cancel",
+      "submit": "Start reviewing"
+    },
+    "seats": "SAMPLE of undefined seats in use",
+    "seat": {
+      "held": "Holds a seat",
+      "released": "Seat free"
+    },
+    "noNote": "No note",
+    "stillOpen": "Still open",
+    "legacy": {
+      "role": "Role",
+      "purposes": "Purposes",
+      "notes": "Notes"
+    },
+    "noteLabel": "Note from the visitor"
   },
   "page": {
     "title": "System status",
@@ -797,7 +892,8 @@
       "upload": "Upload a new image",
       "library": "Choose from library",
       "cancel": "Cancel"
-    }
+    },
+    "previewHiddenForReviewers": "Preview hidden for reviewers"
   },
   "content": {
     "newTitle": "New SAMPLE",
@@ -837,7 +933,9 @@
         "range": "SAMPLE–undefined of undefined",
         "previous": "Previous",
         "next": "Next"
-      }
+      },
+      "descriptionReadOnly": "Published documents of this collection, read-only.",
+      "nothingPublished": "Nothing is published yet"
     },
     "bulk": {
       "region": "Actions for the selected documents",
@@ -1040,7 +1138,8 @@
       "order": "Order: 1, 2",
       "yes": "Yes",
       "no": "No"
-    }
+    },
+    "descriptionReadOnly": "You are reading the published version. Nothing here can be changed."
   },
   "backups": {
     "title": "Backups",

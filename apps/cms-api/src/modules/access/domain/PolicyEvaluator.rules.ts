@@ -163,8 +163,8 @@ export class PolicyEvaluator {
     const filter = this.conditionRowFilter(actor, action, subject, table);
     if (!filter.allowed) return filter;
     const policy = this.policyOf(actor);
-    if (subject !== MEDIA_SUBJECT || !policy.readOnly) return filter;
-    // Read-only actors (reviewer, anonymous) only see preset media.
+    // A reviewer's media rows follow its grant alone (RV-12); anonymous visitors only see preset media.
+    if (subject !== MEDIA_SUBJECT || !policy.readOnly || actor.kind === 'reviewer') return filter;
     const column = table === undefined ? 'is_reviewer_preset' : `${table}.is_reviewer_preset`;
     const preset = sql<SqlBool>`${sql.ref(column)} = true`;
     return {

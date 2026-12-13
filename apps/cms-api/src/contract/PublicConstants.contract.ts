@@ -23,7 +23,7 @@ import {
   TOTP,
 } from '../modules/identity';
 import { ALLOWED_MEDIA_TYPES, MEDIA_MAX_BYTES } from '../modules/media';
-import { REVIEWER_ERROR_CODES, REVIEWER_INPUT_LIMITS } from '../modules/reviewer';
+import { REVIEWER_ERROR_CODES, REVIEWER_NOTE_LIMITS } from '../modules/reviewer';
 
 /**
  * The cms-api constants that the admin, the web, the kit and the e2e suite
@@ -44,7 +44,7 @@ export function buildPublicConstants() {
     refreshCookieName: REFRESH_COOKIE.NAME,
     humanCheckForms: { ...HUMAN_CHECK_FORMS },
     humanCheckTokenField: TURNSTILE_TOKEN_FIELD,
-    reviewerInputLimits: { ...REVIEWER_INPUT_LIMITS },
+    reviewerNoteLimits: { ...REVIEWER_NOTE_LIMITS },
     mediaUpload: {
       allowedMimeTypes: Object.keys(ALLOWED_MEDIA_TYPES),
       maxBytesByKind: { ...MEDIA_MAX_BYTES },

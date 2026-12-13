@@ -83,10 +83,13 @@ const EXPECTED_ROUTES: string[] = [
   'PATCH /api/v1/media/:id',
   'DELETE /api/v1/media/:id',
   'GET /api/v1/media-files/:fileName',
+  'GET /api/v1/media-placeholders/:fileName',
   'GET /api/v1/reviewer/status',
   'POST /api/v1/reviewer/sessions',
   'GET /api/v1/reviewer/sessions',
   'PUT /api/v1/reviewer/settings',
+  'POST /api/v1/reviewer/pass/token',
+  'DELETE /api/v1/reviewer/pass',
   'GET /api/v1/backups',
   'POST /api/v1/backups/download-links',
 ];

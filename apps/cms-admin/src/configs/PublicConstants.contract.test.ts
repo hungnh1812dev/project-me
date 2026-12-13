@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { REVIEWER_NOTE_LIMITS } from '@features/reviewer/Reviewer.constants';
+
 import {
   OTP_CODE_LENGTH,
   OTP_TTL_MINUTES,
@@ -27,6 +29,7 @@ interface PublicConstants {
     humanCheck: Record<string, string>;
   };
   permissionActions: string[];
+  reviewerNoteLimits: { TEXT_MAX_LENGTH: number; HTML_MAX_LENGTH: number };
 }
 
 const SECONDS_PER_MINUTE = 60;
@@ -100,6 +103,10 @@ describe('admin constants against the cms-api public constants', () => {
 
   it('mirrors the published backups not-configured code', () => {
     expect(adminCodes).toContain(published.errorCodes.backups.NOT_CONFIGURED);
+  });
+
+  it('matches the reviewer note limits', () => {
+    expect(REVIEWER_NOTE_LIMITS).toEqual(published.reviewerNoteLimits);
   });
 
   it('lists the permission actions in the published order', () => {

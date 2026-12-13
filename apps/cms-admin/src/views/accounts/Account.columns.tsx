@@ -1,6 +1,6 @@
 import { Button, type SheetColumn } from '@abyss/form-commons';
 import type { ScreenText } from '@configs/locales';
-import type { Account } from '@features/access/Access.api';
+import type { Account, ReviewerAccount } from '@features/access/Access.api';
 import { formatDate } from '@utils/DateFormat.rules';
 
 import { AccountRowActions } from './AccountRowActions';
@@ -19,6 +19,9 @@ interface AccountColumnsOptions {
   text: ScreenText<'access'>;
   onDisable: (account: Account, opener: HTMLElement) => void;
 }
+
+const STATUS_BADGE_CLASSES =
+  'inline-flex items-center rounded-control px-2.5 py-0.5 text-xs font-medium tracking-wide shadow-xs';
 
 /** The actions column exists only for actors who may invite or disable. */
 export function accountColumns({
@@ -82,9 +85,7 @@ export function accountColumns({
       key: 'status',
       header: copy.columns.status,
       renderCell: (account) => (
-        <span
-          className={`inline-flex items-center rounded-control px-2.5 py-0.5 text-xs font-medium tracking-wide shadow-xs ${STATUS_CLASS[account.status]}`}
-        >
+        <span className={`${STATUS_BADGE_CLASSES} ${STATUS_CLASS[account.status]}`}>
           {copy.status[account.status]}
         </span>
       ),
@@ -102,5 +103,45 @@ export function accountColumns({
       ),
     },
     ...(showActions ? [actionsColumn] : []),
+  ];
+}
+
+/** What a reviewer sees: name, role, status and date; no e-mail, no two-factor, no actions. */
+export function reviewerAccountColumns(text: ScreenText<'access'>): SheetColumn<ReviewerAccount>[] {
+  const copy = text.access.accounts;
+  return [
+    {
+      key: 'name',
+      header: copy.columns.name,
+      rowHeader: true,
+      renderCell: (account) => (
+        <span className="font-semibold text-foreground">{account.displayName}</span>
+      ),
+    },
+    {
+      key: 'role',
+      header: copy.columns.role,
+      renderCell: (account) => (
+        <span className="inline-flex items-center rounded-control bg-muted/60 px-2 py-0.5 text-xs font-medium text-foreground">
+          {account.roleName}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: copy.columns.status,
+      renderCell: (account) => (
+        <span className={`${STATUS_BADGE_CLASSES} ${STATUS_CLASS[account.status]}`}>
+          {copy.status[account.status]}
+        </span>
+      ),
+    },
+    {
+      key: 'created',
+      header: copy.columns.created,
+      renderCell: (account) => (
+        <span className="tabular-nums">{formatDate(account.createdAt)}</span>
+      ),
+    },
   ];
 }

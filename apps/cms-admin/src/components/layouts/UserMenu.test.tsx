@@ -1,7 +1,14 @@
 import { API_ENDPOINTS } from '@configs/Api.endpoints';
 import { EN_TEXT } from '@configs/locales/en';
 import type { CurrentUser } from '@features/auth/Auth.slice';
-import { createTestServices, renderApp, renderInApp, TEST_USER } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  renderApp,
+  renderInApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  TEST_USER,
+} from '@test/RenderApp.fixture';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -86,13 +93,22 @@ describe('UserMenu', () => {
     ]);
   });
 
-  it('shows a reviewer Profile and Sign out only', async () => {
-    const { trigger } = await open({ ...TEST_USER, role: 'reviewer' });
-    await userEvent.click(trigger);
+  it('shows a reviewer session End review only, and ends it', async () => {
+    const { services, api } = createTestServices({
+      ...reviewerPassHandlers(['media']),
+      [`DELETE ${API_ENDPOINTS.REVIEWER.PASS}`]: () => ({ status: 204 }),
+    });
+    startReviewerSession(services, ['media']);
+    renderApp(services);
+    await userEvent.click(await screen.findByRole('button', { name: session.reviewerMenu }));
+
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      session.profileLink,
-      session.signOut,
+      session.endReview,
     ]);
+    await userEvent.click(screen.getByRole('menuitem', { name: session.endReview }));
+    await vi.waitFor(() =>
+      expect(api.callsTo(`DELETE ${API_ENDPOINTS.REVIEWER.PASS}`)).toHaveLength(1),
+    );
   });
 
   it('opens from the keyboard and closes on Escape', async () => {

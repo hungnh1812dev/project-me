@@ -6,8 +6,17 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- Feature(cms-api): reviewer console access: a 48 h reviewer pass kept in an HttpOnly cookie, 5 reviewer seats (2 per IP) released 5 min after a session ends, a deny-by-default read-only gate on reviewer routes, reviewer views without internal data, placeholders for every media file, the `backups` subject, and a reviewer role that starts empty - branch: feature/reviewer-console
+- Feature(cms-admin): a visitor enters a read-only console from the sign-in page with a note and a human check, sees only the screens the owner granted the reviewer role, and the owner reads each session's note and seat state in the reviewer session log - branch: feature/reviewer-console
+- Feature(form-commons): the `reviewer-enter` form id and an optional `tools` list for `RichtextInput` - branch: feature/reviewer-console
+
 ### Changes
 
+- cms-api: the reviewer role starts empty and takes read rows only (content, media, roles, accounts, backups); new `backups` subject; the reviewer entry and token answers carry `readableSubjects` (migration `20261212090000_reviewer_role_empty` deletes the old reviewer rows).
+- cms-api: owner switch-off of reviewer access keeps each session's real end time and frees the seats through the new `reviewer_sessions.seat_released_at` column (migration `20261213090000_reviewer_session_seat_released`; no back-dated end times).
+- cms-api: spec: reviewer RV-7: on a route closed to reviewers, an unparsable or oversized JSON body may answer `400` / `413` (fixed parser message) before `403 REVIEWER_READ_ONLY`, because the body parser runs before the reviewer gate; nothing else runs. No API change.
 - web: CV type B print layout: the print table repeats its top and bottom gap on every page, the print font is Inter, and the skill group name is free text (cms-api migrations 0035-0037).
 - web: on the CV-B page, the projects of a role are headed by one small subheading (the `project` label) instead of a capitals badge on every project card.
 - web: a CV-B work project shows its name, team size and live link on one title line.
@@ -28,6 +37,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - web: on the printed CV-B page the education period follows the degree and the featured project links sit side by side on the left, so an ATS that reads by position keeps them in order.
 - web: fixed the text order of the printed CV-B PDF: bullets and roles are no longer written after the rest of the page, so an ATS reads them under their own job and project; each skill group name stays on one line and the education period aligns with its line.
 - web: the CV-B page, on screen and in print, marks the projects of a role with a clearer subheading (capitals, primary colour, a rule beside it).
+- Break(cms-api): the owner:bootstrap CLI and the OWNER_EMAIL / OWNER_DISPLAY_NAME keys are removed; POST /setup/owner is the only way to create the owner, and the owner.created audit row has channel setup_page only - branch: break/remove-owner-cli
 
 ## 0.10.3 (2026-12-09)
 

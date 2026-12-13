@@ -54,6 +54,23 @@ export interface AccountView {
   readonly manageable: boolean;
 }
 
+/** `GET /accounts` item for a reviewer (D30, RV-10): an allowlist, no id, e-mail or 2FA data. */
+export interface ReviewerAccountView {
+  readonly displayName: string;
+  readonly roleName: string;
+  readonly status: AccountStatus;
+  readonly createdAt: string;
+}
+
+export function toReviewerAccountView(row: AccountRecord): ReviewerAccountView {
+  return {
+    displayName: row.displayName,
+    roleName: row.role.name,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
 export function toAccountView(actor: AccountActor, row: AccountRecord): AccountView {
   return {
     id: row.documentId,

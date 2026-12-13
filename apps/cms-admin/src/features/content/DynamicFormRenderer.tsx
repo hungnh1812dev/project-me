@@ -1,5 +1,6 @@
 import { Field, Input } from '@abyss/form-commons';
 import { useScreenText } from '@configs/locales';
+import { Lock } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { ComponentList } from './ComponentList';
@@ -81,12 +82,18 @@ function ProtectedField({ label, group }: { label: string; group: boolean }) {
   return (
     <Field label={label} description={group ? copy.protectedGroup(label) : copy.protectedHint}>
       {(control) => (
-        <Input
-          {...control}
-          readOnly
-          value={copy.protectedValue}
-          className="bg-muted text-muted-foreground"
-        />
+        <div className="relative">
+          <Lock
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            {...control}
+            readOnly
+            value={copy.protectedValue}
+            className="bg-muted pl-9 text-muted-foreground"
+          />
+        </div>
       )}
     </Field>
   );

@@ -14,6 +14,12 @@ export const EXPRESS_SETTINGS = {
 } as const;
 
 /** CORS for the admin origin (SPEC §6, D14). Origins come from config only. */
+export const HTTP_METHODS = {
+  GET: 'GET',
+  HEAD: 'HEAD',
+  POST: 'POST',
+} as const;
+
 export const CORS_ALLOWED_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
 export const CORS_ALLOWED_HEADERS = ['Authorization', 'Content-Type', REQUEST_ID_HEADER] as const;

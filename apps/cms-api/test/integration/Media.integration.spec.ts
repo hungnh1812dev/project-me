@@ -438,7 +438,7 @@ describe('media upload and list (T27; Postgres 17 via Testcontainers)', () => {
         expect(none.meta.total).toBe(0);
       });
 
-      it('keeps the policy row filter when searching', async () => {
+      it('lists a reviewer every matching row, preset or not, when searching (RV-12)', async () => {
         await seed(['plain.png', 'preset.png']);
         const preset = await db.prisma.fileLibrary.findFirstOrThrow({
           where: { fileName: { startsWith: 'preset_' } },
@@ -452,11 +452,10 @@ describe('media upload and list (T27; Postgres 17 via Testcontainers)', () => {
         const reviewer = reviewerActor(99, 1, role);
         const base = { page: 1, pageSize: 20 };
         const hit = await media.list(reviewer, { ...base, search: 'png' });
-        expect(originalNamesOf(hit)).toEqual(['preset.png']);
-        expect(hit.meta.total).toBe(1);
-        const miss = await media.list(reviewer, { ...base, search: 'plain' });
-        expect(miss.data).toEqual([]);
-        expect(miss.meta.total).toBe(0);
+        expect(originalNamesOf(hit).sort()).toEqual(['plain.png', 'preset.png']);
+        expect(hit.meta.total).toBe(2);
+        const one = await media.list(reviewer, { ...base, search: 'plain' });
+        expect(originalNamesOf(one)).toEqual(['plain.png']);
       });
 
       it('never lists a soft-deleted match', async () => {
@@ -472,7 +471,7 @@ describe('media upload and list (T27; Postgres 17 via Testcontainers)', () => {
       expect((await http().get(MEDIA).set(bearer(readOnly))).status).toBe(200);
     });
 
-    it('gives a reviewer only preset rows through the policy row filter', async () => {
+    it('gives a reviewer every row with placeholder URLs and no provider (RV-12)', async () => {
       await clear();
       const plain = await upload(editor, fixtures.png, 'plain.png');
       const preset = await upload(editor, fixtures.png, 'preset.png');
@@ -488,8 +487,12 @@ describe('media upload and list (T27; Postgres 17 via Testcontainers)', () => {
         page: 1,
         pageSize: 20,
       });
-      expect(originalNamesOf(asReviewer)).toEqual(['preset.png']);
-      expect(asReviewer.meta.total).toBe(1);
+      expect(originalNamesOf(asReviewer).sort()).toEqual(['plain.png', 'preset.png']);
+      expect(asReviewer.meta.total).toBe(2);
+      for (const file of asReviewer.data) {
+        expect(file.url).toBe('/api/v1/media-placeholders/image.svg');
+        expect(file.thumbnailUrl).toBe('/api/v1/media-placeholders/image.svg');
+      }
 
       const asEditor = await http().get(MEDIA).set(bearer(editor));
       expect((asEditor.body as Page).meta.total).toBe(2);

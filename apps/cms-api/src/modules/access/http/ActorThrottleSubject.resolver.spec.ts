@@ -33,7 +33,7 @@ describe('ActorThrottleSubjectResolver', () => {
     {
       label: 'reviewer',
       req: requestWithActor({ kind: 'reviewer', accountId: ACCOUNT_ID }),
-      accountSubject: undefined,
+      accountSubject: String(ACCOUNT_ID),
       isAnonymous: false,
     },
     {

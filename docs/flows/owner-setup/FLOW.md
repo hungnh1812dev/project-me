@@ -9,9 +9,9 @@ Part of the [project spec](../../../SPEC.md). Flow `owner-setup`: [SPEC.md](SPEC
 
 ## Actors
 
-- **Operator**: holds the setup token (Kubernetes Secret `OWNER_SETUP_TOKEN`) or a shell for the CLI.
+- **Operator**: holds the setup token (Kubernetes Secret `OWNER_SETUP_TOKEN`); on a test stack the seeding script plays this part (OS-2).
 - **cms-admin `/setup`**: shown only while `GET /setup/status` says `open`.
-- **cms-api identity**: `bootstrapOwner`, shared by the route and the CLI.
+- **cms-api identity**: `bootstrapOwner`, behind the setup route.
 
 ## Steps
 
@@ -20,7 +20,6 @@ Part of the [project spec](../../../SPEC.md). Flow `owner-setup`: [SPEC.md](SPEC
 3. cms-api checks the token first (SHA-256 digests, `timingSafeEqual`); closed → 404, wrong → 401 `SETUP_TOKEN_INVALID` with an `owner.setup_rejected` audit row.
 4. `bootstrapOwner` creates the owner in one transaction with `pg_advisory_xact_lock` and writes `owner.created` (channel `setup_page`); answer `201 { email }`, no session.
 5. The owner signs in on the login page (email prefilled, Q-OS1); the operator removes `OWNER_SETUP_TOKEN`.
-6. Fallback: `owner:bootstrap` CLI (channel `cli`).
 
 ```mermaid
 sequenceDiagram
@@ -57,7 +56,7 @@ sequenceDiagram
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/identity` | `bootstrapOwner`, setup route, `owner:bootstrap` and `seed:account` CLIs | [identity.md](../../modules/cms-api/identity.md) |
+| `apps/cms-api/src/modules/identity` | `bootstrapOwner`, setup route, `seed:account` CLI | [identity.md](../../modules/cms-api/identity.md) |
 | `apps/cms-api/src/modules/security-audit` | `owner.created`, `owner.setup_rejected`, `account.seeded` (D15) | [security-audit.md](../../modules/cms-api/security-audit.md) |
 | `apps/cms-admin/src/features/auth` | Setup status check and the setup request | [auth.md](../../modules/cms-admin/auth.md) |
 | `apps/cms-admin/src/views/owner-setup` | The one-time setup page | [owner-setup.md](../../modules/cms-admin/owner-setup.md) |

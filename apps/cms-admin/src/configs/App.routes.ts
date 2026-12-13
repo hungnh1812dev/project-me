@@ -39,6 +39,20 @@ export const APP_ROUTES = {
 } as const;
 
 /**
+ * Routes a reviewer session never opens (RV-6): its guard sends it home.
+ * Every other route is left to the page's own read checks.
+ */
+export const REVIEWER_BLOCKED_PATHS: readonly string[] = [
+  APP_ROUTES.ROLE_PERMISSIONS,
+  APP_ROUTES.API_TOKENS,
+  APP_ROUTES.REVIEWER_SESSIONS,
+  APP_ROUTES.SCHEMA_BUILDER,
+  APP_ROUTES.SECURITY_SETTINGS,
+  APP_ROUTES.PROFILE,
+  APP_ROUTES.CHANGE_PASSWORD,
+];
+
+/**
  * App icon files in `public/`, served as static files at the root (not client
  * routes, D27). `index.html` names the same paths in its head links.
  */

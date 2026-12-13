@@ -11,7 +11,8 @@
     "types": ["node"],
     "paths": {
       "@apis/*": ["../cms-admin/src/apis/*"],
-      "@configs/*": ["../cms-admin/src/configs/*"]
+      "@configs/*": ["../cms-admin/src/configs/*"],
+      "@features/*": ["../cms-admin/src/features/*"]
     }
   },
   "include": ["tests", "src", "*.ts"]

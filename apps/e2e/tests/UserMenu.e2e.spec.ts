@@ -19,7 +19,6 @@ const TABLET = { width: 768, height: 900 };
 const PHONE = { width: 375, height: 700 };
 
 const OWNER_ROLE = 'owner';
-const REVIEWER_ROLE = 'reviewer';
 const EDITOR_ROLE = 'editor';
 const WRONG_CURRENT_PASSWORD = 'not-the-current-password-1';
 const NEW_PASSWORD = 'a-brand-new-passphrase-1';
@@ -158,33 +157,6 @@ test.describe('top bar user menu', { tag: ['@cms-admin', '@cms-api'] }, () => {
     await signOutFromUserMenu(page);
     await expect(page.getByRole('menu')).toHaveCount(0);
     await page.goto(APP_ROUTES.PROFILE);
-    await expect(page).toHaveURL(/\/login/);
-  });
-
-  test('a reviewer sees Profile and Sign out only, with the banner below the top bar', async ({
-    page,
-  }) => {
-    await page.setViewportSize(DESKTOP);
-    await signInAsOwnerWithRole(page, REVIEWER_ROLE);
-    const menu = await openUserMenu(page);
-    await expect(menu.getByText(e2eEnv.ownerEmail, { exact: true })).toBeVisible();
-    await expect(menu.getByText(REVIEWER_ROLE, { exact: true }).last()).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveText([session.profileLink, session.signOut]);
-    await page.keyboard.press('Escape');
-
-    const banner = page.getByRole('status').filter({ hasText: ADMIN_COPY.reviewer.banner.title });
-    await expect(banner).toBeVisible();
-    const topBarBox = await page.getByRole('banner').boundingBox();
-    const bannerBox = await banner.boundingBox();
-    const mainBox = await page.getByRole('main').boundingBox();
-    expect(topBarBox).not.toBeNull();
-    expect(bannerBox).not.toBeNull();
-    expect(mainBox).not.toBeNull();
-    expect(bannerBox!.y).toBeGreaterThanOrEqual(topBarBox!.y + topBarBox!.height);
-    expect(bannerBox!.y + bannerBox!.height).toBeLessThanOrEqual(mainBox!.y);
-
-    await openUserMenu(page);
-    await menuItem(page, session.signOut).click();
     await expect(page).toHaveURL(/\/login/);
   });
 

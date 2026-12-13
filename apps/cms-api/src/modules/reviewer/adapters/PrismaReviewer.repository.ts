@@ -5,14 +5,20 @@ import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRu
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import type {
   NewReviewerSession,
+  ReviewerPassRecord,
   ReviewerRepository,
   ReviewerSessionRecordPage,
 } from '../application/Reviewer.port';
+import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+} from '../domain/Reviewer.constants';
+import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 
 /** `app_settings.key` holding the owner's reviewer toggle (value: boolean). */
 const REVIEWER_ENABLED_SETTING_KEY = 'reviewer.enabled';
 
-/** Postgres advisory lock serialising session creation (cap and per-IP rule). */
+/** Postgres advisory lock serialising session creation (seat counts). */
 const REVIEWER_SESSION_LOCK = 1_700_031_001;
 
 /** Reviewer settings and visitor sessions in the core database. */
@@ -53,33 +59,38 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     await prismaTxOf(unit).$executeRaw`SELECT pg_advisory_xact_lock(${REVIEWER_SESSION_LOCK})`;
   }
 
-  countActiveSessions(nowMs: number, unit?: UnitOfWork): Promise<number> {
-    return this.clientOf(unit).reviewerSession.count({
-      where: { expiresAt: { gt: new Date(nowMs) } },
+  async findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]> {
+    return seatCandidatesAt(prismaTxOf(unit), nowMs);
+  }
+
+  async endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void> {
+    await prismaTxOf(unit).reviewerSession.updateMany({
+      where: { id: { in: [...sessionIds] } },
+      data: { endedAt },
     });
   }
 
-  async findLastSessionStartOf(
-    ipHmac: string,
-    sinceMs: number,
-    unit?: UnitOfWork,
-  ): Promise<Date | undefined> {
-    const recent = await this.clientOf(unit).reviewerSession.findFirst({
-      where: { ipHmac, createdAt: { gt: new Date(sinceMs) } },
-      orderBy: { createdAt: 'desc' },
-      select: { createdAt: true },
+  async releaseAllSeats(unit: UnitOfWork, at: Date): Promise<void> {
+    const tx = prismaTxOf(unit);
+    await tx.reviewerSession.updateMany({
+      where: { endedAt: null },
+      data: { endedAt: at },
     });
-    return recent?.createdAt;
+    await tx.reviewerSession.updateMany({
+      where: { seatReleasedAt: null },
+      data: { seatReleasedAt: at },
+    });
   }
 
   async addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void> {
     await prismaTxOf(unit).reviewerSession.create({
       data: {
         accountId: session.accountId,
-        visitorRole: session.visitorRole,
-        purposeTags: [...session.purposeTags],
-        notes: session.notes,
+        noteHtml: session.noteHtml,
         ipHmac: session.ipHmac,
+        uaHmac: session.uaHmac,
+        reviewerKey: session.reviewerKey,
+        passHash: session.passHash,
         userAgent: session.userAgent,
         expiresAt: session.expiresAt,
         createdAt: session.createdAt,
@@ -88,8 +99,54 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     });
   }
 
-  async listSessions(page: number, pageSize: number): Promise<ReviewerSessionRecordPage> {
-    const [total, rows] = await Promise.all([
+  async findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null> {
+    const row = await this.prisma.reviewerSession.findUnique({
+      where: { passHash },
+      select: {
+        id: true,
+        reviewerKey: true,
+        ipHmac: true,
+        uaHmac: true,
+        endedAt: true,
+        expiresAt: true,
+        account: {
+          select: {
+            id: true,
+            documentId: true,
+            tokenVersion: true,
+            role: { select: { policyVersion: true } },
+          },
+        },
+      },
+    });
+    if (row === null) return null;
+    return {
+      id: row.id,
+      reviewerKey: row.reviewerKey,
+      ipHmac: row.ipHmac,
+      uaHmac: row.uaHmac,
+      endedAt: row.endedAt,
+      expiresAt: row.expiresAt,
+      accountId: row.account.id,
+      accountDocumentId: row.account.documentId,
+      accountTokenVersion: row.account.tokenVersion,
+      policyVersion: row.account.role.policyVersion,
+    };
+  }
+
+  async markSessionActive(sessionId: number, at: Date): Promise<void> {
+    await this.prisma.reviewerSession.update({
+      where: { id: sessionId },
+      data: { lastActiveAt: at },
+    });
+  }
+
+  async listSessions(
+    page: number,
+    pageSize: number,
+    nowMs: number,
+  ): Promise<ReviewerSessionRecordPage> {
+    const [total, rows, seatCandidates] = await Promise.all([
       this.prisma.reviewerSession.count(),
       this.prisma.reviewerSession.findMany({
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -99,31 +156,68 @@ export class PrismaReviewerRepository implements ReviewerRepository {
           visitorRole: true,
           purposeTags: true,
           notes: true,
+          noteHtml: true,
           userAgent: true,
           createdAt: true,
           expiresAt: true,
-          account: { select: { documentId: true, tokenVersion: true } },
+          endedAt: true,
+          seatReleasedAt: true,
+          lastActiveAt: true,
+          account: { select: { documentId: true } },
         },
       }),
+      seatCandidatesAt(this.prisma, nowMs),
     ]);
     return {
       total,
+      seatCandidates,
       rows: rows.map((row) => ({
         visitorRole: row.visitorRole,
         purposeTags: Array.isArray(row.purposeTags)
           ? row.purposeTags.filter((tag): tag is string => typeof tag === 'string')
           : [],
         notes: row.notes,
+        noteHtml: row.noteHtml,
         userAgent: row.userAgent,
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,
+        endedAt: row.endedAt,
+        seatReleasedAt: row.seatReleasedAt,
+        lastActiveAt: row.lastActiveAt,
         accountDocumentId: row.account.documentId,
-        accountTokenVersion: row.account.tokenVersion,
       })),
     };
   }
+}
 
-  private clientOf(unit: UnitOfWork | undefined) {
-    return unit === undefined ? this.prisma : prismaTxOf(unit);
-  }
+/** Sessions that may still hold a seat at `nowMs` (the rules decide exactly). */
+function seatCandidatesAt(
+  client: Pick<PrismaService, 'reviewerSession'>,
+  nowMs: number,
+): Promise<ReviewerSeatSession[]> {
+  return client.reviewerSession.findMany({
+    where: {
+      OR: [
+        {
+          seatReleasedAt: null,
+          endedAt: { gt: new Date(nowMs - REVIEWER_SEAT_RELEASE_DELAY_MS) },
+        },
+        {
+          seatReleasedAt: null,
+          endedAt: null,
+          lastActiveAt: {
+            gt: new Date(nowMs - REVIEWER_ACCESS_TOKEN_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
+          },
+        },
+      ],
+    },
+    select: {
+      id: true,
+      ipHmac: true,
+      reviewerKey: true,
+      endedAt: true,
+      seatReleasedAt: true,
+      lastActiveAt: true,
+    },
+  });
 }

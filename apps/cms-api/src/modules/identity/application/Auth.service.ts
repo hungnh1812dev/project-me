@@ -21,6 +21,7 @@ import { invalidCredentials, invalidRefreshToken, notSignedIn } from '../domain/
 import { AccessTokenService } from './AccessToken.service';
 import {
   ACCOUNT_REPOSITORY,
+  type AccountProfileRecord,
   type AccountRepository,
   type LoginAccountRecord,
 } from './Identity.port';
@@ -66,6 +67,12 @@ export interface CurrentAccountProfile {
   readonly avatar: AccountAvatar | null;
   /** Effective `subject:action` permissions of the caller, sorted. */
   readonly permissions: readonly string[];
+}
+
+/** `GET /auth/me` for a reviewer (D30, RV-10): no id, e-mail, 2FA, avatar or permissions. */
+export interface ReviewerProfile {
+  readonly displayName: string;
+  readonly role: { readonly slug: string; readonly name: string };
 }
 
 /** What `AuthService.me` returns: the profile before permissions are added. */
@@ -239,10 +246,7 @@ export class AuthService {
   }
 
   async me(accountDocumentId: string): Promise<AccountProfile> {
-    const account = await this.accounts.findProfile(accountDocumentId);
-    if (account === null || account.status !== AccountStatus.active || account.deletedAt !== null) {
-      throw notSignedIn();
-    }
+    const account = await this.findActiveProfile(accountDocumentId);
     return {
       id: account.documentId,
       email: account.email,
@@ -252,6 +256,22 @@ export class AuthService {
       twoFactorMethod: account.is2faEnabled ? account.twoFaMethod : null,
       avatar: await this.avatarOf(account.avatarMediaId),
     };
+  }
+
+  async reviewerMe(accountDocumentId: string): Promise<ReviewerProfile> {
+    const account = await this.findActiveProfile(accountDocumentId);
+    return {
+      displayName: account.displayName,
+      role: { slug: account.roleSlug, name: account.roleName },
+    };
+  }
+
+  private async findActiveProfile(accountDocumentId: string): Promise<AccountProfileRecord> {
+    const account = await this.accounts.findProfile(accountDocumentId);
+    if (account === null || account.status !== AccountStatus.active || account.deletedAt !== null) {
+      throw notSignedIn();
+    }
+    return account;
   }
 
   private async avatarOf(avatarMediaId: number | null): Promise<AccountAvatar | null> {

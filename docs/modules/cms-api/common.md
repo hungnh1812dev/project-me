@@ -44,14 +44,14 @@ common/ (0 files)
   filters/ (1 file)
   guards/ (1 file)
   http/ (4 files)
-  middleware/ (4 files)
+  middleware/ (5 files)
   rate-limit/ (3 files)
   time/ (2 files)
   types/ (1 file)
   validation/ (1 file)
 ```
 
-Tests: 9 files (not listed).
+Tests: 10 files (not listed).
 
 | File | Description |
 |---|---|
@@ -68,6 +68,7 @@ Tests: 9 files (not listed).
 | `http/DescribeHttpException.rules.ts` | Holds (exports `DOMAIN_ERROR_HTTP_STATUS`, `DOMAIN_ERROR_DEFAULT_MESSAGE`, `ERROR_CODE_BY_STATUS`, `HttpExceptionDescription` +4) |
 | `http/RequestParsing.rules.ts` | Holds (exports `invalidRequest`, `parseRequest`) |
 | `middleware/ByteLimit.rules.ts` | Body-size checks (`declaresBodyOver`, `createByteCounter`) and connection endings after an early answer: `closeAfterAnswer` (destroy) and `discardBodyAfterAnswer` (read and drop the rest, 16 MiB / 5 s cap); `sendContinueWhenBodyIsRead` (100 Continue only once the body is read) |
+| `middleware/JsonBodyParser.middleware.ts` | The global JSON body parser (Nest skips its own by the name `jsonParser`); a malformed body answers a fixed 400 `Invalid JSON body`, never the parser's message that quotes the body (exports `jsonParser`) |
 | `middleware/RequestId.middleware.ts` | Holds (exports `RequestWithId`, `requestIdMiddleware`) |
 | `middleware/RequestTiming.middleware.ts` | Logs one line per finished request (method, path without query, status, duration ms), warn above the threshold, skipping given path prefixes (API-1) (exports `SLOW_REQUEST_THRESHOLD_MS`, `REQUEST_LOG_CONTEXT`, `RequestTimingOptions`, `createRequestTimingMiddleware`) |
 | `middleware/SecurityHeaders.middleware.ts` | Holds (exports `securityHeadersMiddleware`) |

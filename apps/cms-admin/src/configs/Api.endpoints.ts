@@ -56,11 +56,14 @@ export const API_ENDPOINTS = {
     SCHEMA_FILE: (slug: string) => `/content-types/schema-save/files/${encodeURIComponent(slug)}`,
     ONE: (slug: string) => `/content-types/${encodeURIComponent(slug)}`,
   },
-  /** Reviewer sessions (owner) and the on/off switch. */
+  /** Reviewer entry, pass (visitor) and sessions and the on/off switch (owner). */
   REVIEWER: {
     STATUS: '/reviewer/status',
     SESSIONS: '/reviewer/sessions',
     SETTINGS: '/reviewer/settings',
+    /** The visitor's pass cookie: renew the access token, or leave. */
+    PASS_TOKEN: '/reviewer/pass/token',
+    PASS: '/reviewer/pass',
   },
   /** Owner-only list of backups and one-minute download links. */
   BACKUPS: {

@@ -1,5 +1,6 @@
 import { APP_ROUTES } from '@configs/App.routes';
 import { COMMON_TEXT, useScreenText } from '@configs/locales';
+import { useCallerAccess } from '@features/access';
 import { useCurrentUser } from '@features/auth';
 import { ArrowUpRight, FileText, Image as ImageIcon, Shield, Sparkles } from 'lucide-react';
 import { Link } from 'react-router';
@@ -9,12 +10,14 @@ import { StatusCard } from './StatusCard';
 export function StatusPage() {
   const { page } = useScreenText('status');
   const user = useCurrentUser();
+  const caller = useCallerAccess();
 
   const QUICK_ACTIONS = [
     {
       title: COMMON_TEXT.nav.schemaBuilder,
       description: 'Design and manage data schemas, fields, and custom content models.',
       path: APP_ROUTES.SCHEMA_BUILDER,
+      subject: 'schema_builder',
       icon: FileText,
       badge: 'Schema',
     },
@@ -22,6 +25,7 @@ export function StatusPage() {
       title: COMMON_TEXT.nav.media,
       description: 'Upload, inspect, preview, and organize all media and static assets.',
       path: APP_ROUTES.MEDIA,
+      subject: 'media',
       icon: ImageIcon,
       badge: 'Assets',
     },
@@ -29,10 +33,11 @@ export function StatusPage() {
       title: COMMON_TEXT.nav.accounts,
       description: 'Manage administrator accounts, invitations, roles, and API tokens.',
       path: APP_ROUTES.ACCOUNTS,
+      subject: 'accounts',
       icon: Shield,
       badge: 'Access',
     },
-  ];
+  ].filter((action) => caller.can(action.subject, 'read'));
 
   return (
     <div className="flex flex-col gap-8">

@@ -386,7 +386,10 @@ test.describe.serial(
 
         await signInAs(editor, EDITOR_EMAIL, EDITOR_PASSWORD);
         await open(editor, editUrl);
-        await expect(fieldByLabel(editor, 'Name')).toHaveCount(0);
+        // CE-9: a masked path shows as a locked field, never an editable input.
+        const locked = fieldByLabel(editor, 'Name');
+        await expect(locked).toHaveAttribute('readonly', '');
+        await expect(locked).toHaveValue('Protected (***)');
       });
 
       test('a masked field never shows in the modal or the PUT, and keeps its value', async () => {

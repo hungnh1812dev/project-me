@@ -9,6 +9,7 @@ import {
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
 import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
+import { useRestoreFocus } from '@components/useRestoreFocus';
 import { APP_ROUTES } from '@configs/App.routes';
 import { useScreenText, type ScreenText } from '@configs/locales';
 import type { TwoFactorChallenge } from '@features/auth/Auth.api';
@@ -20,12 +21,14 @@ import { useSession } from '@features/auth/Session.context';
 import { SessionLoading } from '@features/auth/SessionLoading';
 import { useAuthSelector } from '@features/auth/useAuthSelector';
 import { useSetupStatus } from '@features/auth/useSetupStatus';
+import { useReviewerAccessQuery } from '@features/reviewer/Reviewer.queries';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
 
+import { ReviewerEntryDialog } from './ReviewerEntryDialog';
 import { TwoFactorModal } from './TwoFactorModal';
 
 type LoginCopy = ScreenText<'login'>['login'];
@@ -58,6 +61,7 @@ const noticeCopyOf = (copy: LoginCopy): Record<LoginNotice, string> => ({
   'password-changed': copy.notices.passwordChanged,
   'owner-created': copy.notices.ownerCreated,
   'setup-complete': copy.notices.setupComplete,
+  'reviewer-session-ended': copy.notices.reviewerSessionEnded,
 });
 
 const NOTICE_TONE: Record<LoginNotice, FormAlertTone> = {
@@ -66,6 +70,7 @@ const NOTICE_TONE: Record<LoginNotice, FormAlertTone> = {
   'password-changed': 'success',
   'owner-created': 'success',
   'setup-complete': 'info',
+  'reviewer-session-ended': 'info',
 };
 
 /** Only same-app paths, so router state can never redirect off-site. */
@@ -78,6 +83,7 @@ function returnPathOf(state: unknown): string {
 
 export function LoginPage() {
   const text = useScreenText('login');
+  const reviewerText = useScreenText('reviewer').reviewer;
   const copy = text.login;
   const status = useAuthSelector(selectSessionStatus);
   const endNotice = useAuthSelector(selectEndNotice);
@@ -85,6 +91,9 @@ export function LoginPage() {
   const session = useSession();
   // A failed status call shows nothing extra: setup is never the default.
   const isSetupOpen = useSetupStatus().data?.open === true;
+  const isReviewerEntryOpen = useReviewerAccessQuery().isOpen;
+  const [isReviewerDialogShown, setIsReviewerDialogShown] = useState(false);
+  const reviewerOpener = useRestoreFocus();
   const turnstileToken = useTurnstile(HUMAN_CHECK_FORMS.LOGIN);
   const [isTokenMissing, setIsTokenMissing] = useState(false);
   const [error, setError] = useState<LoginError | null>(null);
@@ -221,6 +230,27 @@ export function LoginPage() {
           <Link to={APP_ROUTES.RESET_PASSWORD}>{copy.forgotPassword}</Link>
         </Button>
       </p>
+      {isReviewerEntryOpen ? (
+        <div className="mt-6 border-t border-border pt-6">
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={(event) => {
+              reviewerOpener.rememberOpener(event.currentTarget);
+              setIsReviewerDialogShown(true);
+            }}
+          >
+            {reviewerText.entry.open}
+          </Button>
+        </div>
+      ) : null}
+      {isReviewerDialogShown ? (
+        <ReviewerEntryDialog
+          onClose={() => setIsReviewerDialogShown(false)}
+          onCloseAutoFocus={reviewerOpener.restoreFocus}
+        />
+      ) : null}
       {challenge !== null ? (
         <TwoFactorModal
           challenge={challenge}

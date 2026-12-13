@@ -22,6 +22,8 @@ interface MediaGridProps {
   /** `manage` shows the actions on each card; `pick` makes a card one button. */
   mode: 'manage' | 'pick';
   actions?: MediaGridActions;
+  /** A reviewer sees placeholders, so the link to the original is left out. */
+  isPreviewHidden?: boolean;
   onSelect?: (file: MediaFile) => void;
   isLoading?: boolean;
   /** Shown in place of the grid when loading failed. */
@@ -30,10 +32,18 @@ interface MediaGridProps {
   emptyHint?: string;
 }
 
-function CardActions({ file, actions }: { file: MediaFile; actions: MediaGridActions }) {
+function CardActions({
+  file,
+  actions,
+  isPreviewHidden,
+}: {
+  file: MediaFile;
+  actions: MediaGridActions;
+  isPreviewHidden: boolean;
+}) {
   const copy = useScreenText('media').media;
   const { onEditAlt, onReplace, onDelete } = actions;
-  const isImage = file.mimeType.startsWith(IMAGE_PREFIX);
+  const isImage = !isPreviewHidden && file.mimeType.startsWith(IMAGE_PREFIX);
   return (
     <>
       {isImage ? (
@@ -108,6 +118,7 @@ export function MediaGrid({
   files,
   mode,
   actions = {},
+  isPreviewHidden = false,
   onSelect,
   isLoading = false,
   error,
@@ -154,7 +165,9 @@ export function MediaGrid({
                 file={file}
                 height="card"
                 labels={cardLabels}
-                actions={<CardActions file={file} actions={actions} />}
+                actions={
+                  <CardActions file={file} actions={actions} isPreviewHidden={isPreviewHidden} />
+                }
               />
               <MediaDetails file={file} />
             </Card>

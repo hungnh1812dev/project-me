@@ -1,6 +1,6 @@
 import { CV_PAGE_TYPE } from '@test/CvPage.fixture';
 
-import { buildFieldTree, labelOf } from './FieldTree.rules';
+import { buildFieldTree, labelOf, MASKED_FIELD_TYPE, withMaskedFields } from './FieldTree.rules';
 
 describe('labelOf', () => {
   it.each([
@@ -117,5 +117,44 @@ describe('buildFieldTree defaults', () => {
     expect(tree[0]).toMatchObject({ titleField: 'role', subtitleField: 'company' });
     expect(tree[1]).not.toHaveProperty('titleField');
     expect(tree[1]).not.toHaveProperty('subtitleField');
+  });
+});
+
+describe('withMaskedFields', () => {
+  const base = () => buildFieldTree(CV_PAGE_TYPE.fields);
+
+  it('appends a locked node for a root path the tree lacks, in order', () => {
+    const tree = withMaskedFields(base(), ['phone', 'email']);
+    const last = tree.slice(-2);
+    expect(last.map((node) => node.path)).toEqual(['phone', 'email']);
+    expect(last[0]).toEqual({
+      name: 'phone',
+      path: 'phone',
+      type: MASKED_FIELD_TYPE,
+      label: 'Phone',
+      width: 'full',
+      repeatable: false,
+      children: [],
+    });
+  });
+
+  it('puts a nested path into its parent children', () => {
+    const tree = withMaskedFields(base(), ['experiences.salary']);
+    const parent = tree.find((node) => node.path === 'experiences');
+    expect(parent?.children.at(-1)).toMatchObject({ name: 'salary', path: 'experiences.salary' });
+  });
+
+  it('drops a path whose parent is missing', () => {
+    expect(withMaskedFields(base(), ['nowhere.salary'])).toEqual(base());
+  });
+
+  it('leaves a path already in the tree as it is', () => {
+    expect(withMaskedFields(base(), ['name', 'experiences'])).toEqual(base());
+  });
+
+  it('does not change its input', () => {
+    const input = base();
+    withMaskedFields(input, ['phone', 'experiences.salary']);
+    expect(input).toEqual(base());
   });
 });

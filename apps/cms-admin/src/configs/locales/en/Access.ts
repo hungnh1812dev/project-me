@@ -258,6 +258,7 @@ export const ACCESS_COPY = {
       media: 'Media',
       audit_logs: 'Audit logs',
       reviewer_settings: 'Reviewer settings',
+      backups: 'Backups',
     },
     actions: {
       read: 'Read',

@@ -4,7 +4,13 @@ import { EN_TEXT } from '@configs/locales/en';
 import type { ContentType } from '@features/content-types';
 import type { DocumentListItem } from '@features/content/Content.api';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+  TEST_USER,
+} from '@test/RenderApp.fixture';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -556,5 +562,45 @@ describe('CollectionListPage: import', () => {
       await within(dialog).findByText(bulk.importDialog.atomicFailed(3, 'title is required')),
     ).toBeInTheDocument();
     expect(bodyOf(api.callsTo(CREATE)[0]).atomic).toBe(true);
+  });
+});
+
+describe('CollectionListPage: reviewer', () => {
+  function openAsReviewer(handlers: Record<string, FakeHandler>, route = contentListPath(SLUG)) {
+    const { api, services } = createTestServices({
+      ...reviewerPassHandlers([SLUG]),
+      [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: typeHandler(),
+      ...handlers,
+    });
+    startReviewerSession(services, [SLUG]);
+    renderApp(services, route);
+    return { api };
+  }
+
+  it('lists published rows with no create, import, selection or status column', async () => {
+    const { api } = openAsReviewer({
+      [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
+    });
+    expect(await screen.findByRole('link', { name: 'Post 1' })).toBeInTheDocument();
+    expect(api.callsTo(LIST_KEY)[0]?.params).not.toHaveProperty('status');
+    expect(screen.getByText(copy.descriptionReadOnly)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: copy.newDocument })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: bulk.import })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('says nothing is published when the list is empty', async () => {
+    openAsReviewer({ [LIST_KEY]: () => ({ status: 200, data: page([]) }) });
+    expect(await screen.findByText(copy.nothingPublished)).toBeInTheDocument();
+  });
+
+  it('opens the published document of a single type, or says nothing is published', async () => {
+    const single = { ...POST_TYPE, kind: 'single' as const };
+    const { api } = openAsReviewer({
+      [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: typeHandler(single),
+      [LIST_KEY]: () => ({ status: 200, data: page([]) }),
+    });
+    expect(await screen.findByText(copy.nothingPublished)).toBeInTheDocument();
+    expect(api.callsTo(LIST_KEY)[0]?.params).not.toHaveProperty('status');
   });
 });

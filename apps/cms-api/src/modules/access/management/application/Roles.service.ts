@@ -73,6 +73,14 @@ export interface RoleView {
   readonly manageable: boolean;
 }
 
+/** `GET /roles` item for a reviewer (D30, RV-10): an allowlist, no id, count or permission. */
+export interface ReviewerRoleView {
+  readonly name: string;
+  readonly slug: string;
+  readonly rank: number;
+  readonly isSystem: boolean;
+}
+
 /**
  * Roles API (SPEC §9). Every write requires the actor to outrank the
  * role (and any new rank it sets, D6), so an admin can never touch `admin`
@@ -95,6 +103,12 @@ export class RolesService {
   async list(actor: AccountActor): Promise<RoleView[]> {
     const { roles, accountCounts } = await this.roles.listWithAccountCounts();
     return roles.map((row) => this.view(actor, row, accountCounts.get(row.id) ?? 0));
+  }
+
+  /** Every role, highest rank first, as a reviewer sees it. */
+  async listForReviewer(): Promise<ReviewerRoleView[]> {
+    const { roles } = await this.roles.listWithAccountCounts();
+    return roles.map(({ name, slug, rank, isSystem }) => ({ name, slug, rank, isSystem }));
   }
 
   /** A custom role (rank 11–39) below the actor's rank, with no permissions. */
@@ -195,7 +209,7 @@ export class RolesService {
     assertOutranks(actor, role.rank);
 
     const { catalog, evaluator } = await this.access.policy();
-    const validated = validatePermissionSet(permissions, catalog);
+    const validated = validatePermissionSet(permissions, catalog, role.slug);
     if (!validated.ok) throw invalidIssues(validated.issues);
     const grants: PermissionGrant[] = validated.value;
     const beyond = grantsBeyondActor(actor, grants, catalog, evaluator);

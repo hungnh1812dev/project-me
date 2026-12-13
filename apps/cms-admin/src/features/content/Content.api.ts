@@ -8,6 +8,7 @@ import {
   EXPECTED_VERSION_KEY,
   MASKED_FIELDS_KEY,
   type BulkAction,
+  type DocumentReadMode,
   type PublishState,
 } from './Content.constants';
 
@@ -106,7 +107,7 @@ export interface BulkResponse {
   results: (BulkItemOk | BulkItemError)[];
 }
 
-/** Content types and one document's draft. Bearer via the interceptor. */
+/** Content types and one document. Bearer via the interceptor. */
 export function createContentApi(client: AxiosInstance) {
   const { CONTENT_TYPES, DOCUMENTS } = API_ENDPOINTS;
   return {
@@ -145,14 +146,14 @@ export function createContentApi(client: AxiosInstance) {
       return data;
     },
 
-    getDraft: async (
+    getDocument: async (
       slug: string,
       documentId: string,
-      draftAndPublish: boolean,
+      readMode: DocumentReadMode,
     ): Promise<DocumentRecord> => {
       const { data } = await client.get<DocumentBody>(
         DOCUMENTS.BY_ID(slug, documentId),
-        draftAndPublish ? { params: { status: DOCUMENT_STATUS.DRAFT } } : {},
+        readMode === DOCUMENT_STATUS.DRAFT ? { params: { status: DOCUMENT_STATUS.DRAFT } } : {},
       );
       const { [MASKED_FIELDS_KEY]: maskedFields, ...record } = data;
       return { ...record, maskedFields };

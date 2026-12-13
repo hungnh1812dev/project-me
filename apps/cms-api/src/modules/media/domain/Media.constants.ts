@@ -91,3 +91,10 @@ export const MEDIA_FILE_EXTENSIONS = {
 
 /** A stored key is never reused (replace writes a new key), so a public file can be cached for good. */
 export const PUBLIC_MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
+/** Path segment of the public placeholder route (RV-12); the file is `<kind>.svg`. */
+export const MEDIA_PLACEHOLDER_ROUTE = 'media-placeholders';
+export const MEDIA_PLACEHOLDER_EXTENSION = 'svg';
+export const MEDIA_PLACEHOLDER_MIME_TYPE = 'image/svg+xml';
+/** Placeholders are fixed code, so a day is a safe cache time. */
+export const MEDIA_PLACEHOLDER_CACHE_CONTROL = 'public, max-age=86400';

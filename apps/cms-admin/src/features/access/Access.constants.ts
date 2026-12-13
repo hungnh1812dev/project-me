@@ -25,6 +25,7 @@ export const SYSTEM_SUBJECT_ACTIONS = {
   media: ['read', 'create', 'update', 'delete'],
   audit_logs: ['read'],
   reviewer_settings: ['read', 'update'],
+  backups: ['read'],
 } as const satisfies Record<string, readonly PermissionAction[]>;
 
 export type SystemSubject = keyof typeof SYSTEM_SUBJECT_ACTIONS;
@@ -36,6 +37,12 @@ export const OWNER_ROLE_SLUG = 'owner';
 
 /** System roles that are never given to an invited account. */
 export const UNASSIGNABLE_ROLE_SLUGS: readonly string[] = ['public', 'reviewer'];
+
+/** The system role of a reviewer; it can only ever hold `read` cells (RV-6). */
+export const REVIEWER_ROLE_SLUG = 'reviewer';
+
+/** The only actions the reviewer role's matrix offers. */
+export const REVIEWER_ROLE_ACTIONS: readonly PermissionAction[] = ['read'];
 
 export const ACCOUNT_STATUSES = ['invited', 'active', 'disabled'] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
