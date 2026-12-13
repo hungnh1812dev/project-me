@@ -478,11 +478,11 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
   });
 
   describe('no row for the type', () => {
-    it('answers 403 on REST, an error on GraphQL and leaks nothing', async () => {
+    it('answers 404 on REST, an error on GraphQL and leaks nothing', async () => {
       await setReviewerRows([]);
       const token = await reviewerToken();
       const res = await rest(token, '');
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(404);
       const viaGraphql = await gql(token, GQL_LIST);
       expect(gqlBody(viaGraphql).errors).toBeDefined();
       expectNoRaw([res.body, viaGraphql.body], 'Published page', ...LOCKED_RAW);
@@ -501,7 +501,7 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
       const ownerOnly = `${API}/documents/page-cv-a`;
       for (const url of [ownerOnly, `${ownerOnly}/${OWNER_ONLY_ID}`]) {
         const res = await http().get(url).set(bearer(token));
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(404);
         expectNoRaw(res.body, RAW.ownerOnly);
       }
       const viaGraphql = await gql(token, '{ pageCvAList { data { title } } }');
