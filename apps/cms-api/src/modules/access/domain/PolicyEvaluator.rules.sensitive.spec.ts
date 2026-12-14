@@ -100,10 +100,41 @@ describe('sensitive fields and the wildcard grant (SPEC D2)', () => {
     expect(readable.allows('referees.name')).toBe(false);
   });
 
-  it('lets an owner edit with a type-specific all-fields row unmask everything', () => {
-    const role = systemRole('reviewer', [grant(CONTACT.slug, read)]);
+  it.each([
+    [
+      'anonymous (public role)',
+      (role: ReturnType<typeof systemRole>) => anonymousActor(role),
+      'public',
+    ],
+    ['guest', (role: ReturnType<typeof systemRole>) => accountActor(1, role), 'guest'],
+    ['reviewer', (role: ReturnType<typeof systemRole>) => reviewerActor(1, 2, role), 'reviewer'],
+  ] as const)(
+    'masks a type-specific row without a field list for %s',
+    (_label, makeActor, slug) => {
+      const readable = readableOf(makeActor(systemRole(slug, [grant(CONTACT.slug, read)])));
+      expect(readable.isUnrestricted).toBe(false);
+      expect(readable.allows('name')).toBe(true);
+      expect(readable.allows('phone')).toBe(false);
+      expect(readable.allows('referees.phone')).toBe(false);
+      expect(readable.allows('referees.name')).toBe(true);
+    },
+  );
+
+  it('keeps phone readable when a row names it next to a null row', () => {
+    const role = systemRole('reviewer', [
+      grant(CONTACT.slug, read),
+      grant(CONTACT.slug, read, { readableFields: ['phone'] }),
+    ]);
     const readable = readableOf(reviewerActor(1, 2, role));
-    expect(readable.isUnrestricted).toBe(true);
+    expect(readable.allows('phone')).toBe(true);
+    expect(readable.allows('referees.phone')).toBe(false);
+  });
+
+  it('lets a row naming the component unmask its sensitive child', () => {
+    const role = systemRole('reviewer', [
+      grant(CONTACT.slug, read, { readableFields: ['referees'] }),
+    ]);
+    expect(readableOf(reviewerActor(1, 2, role)).allows('referees.phone')).toBe(true);
   });
 
   it('does not apply to a custom role that happens to be called like a masked one', () => {
@@ -119,5 +150,37 @@ describe('sensitive fields and the wildcard grant (SPEC D2)', () => {
       permissions: [{ subject: CONTACT.slug, action: read }],
     });
     expect(readableOf(actor).allows('phone')).toBe(true);
+  });
+
+  describe('row conditions on a sensitive field', () => {
+    const onPhone = { all: [{ field: 'phone', op: 'eq', value: '1' }] };
+    const onName = { all: [{ field: 'name', op: 'eq', value: 'a' }] };
+    const filterOf = (actor: Parameters<typeof evaluator.rowFilter>[0]) =>
+      evaluator.rowFilter(actor, read, CONTACT.slug);
+
+    it('grants nothing for a stored row comparing a field the role cannot read', () => {
+      const role = systemRole('reviewer', [grant(CONTACT.slug, read, { conditions: onPhone })]);
+      expect(filterOf(reviewerActor(1, 2, role))).toEqual({ allowed: false });
+    });
+
+    it('drops only that row when another row is valid', () => {
+      const role = systemRole('reviewer', [
+        grant(CONTACT.slug, read, { conditions: onPhone }),
+        grant(CONTACT.slug, read, { conditions: onName }),
+      ]);
+      expect(filterOf(reviewerActor(1, 2, role)).allowed).toBe(true);
+    });
+
+    it('compiles when the field is named', () => {
+      const role = systemRole('reviewer', [
+        grant(CONTACT.slug, read, { conditions: onPhone, readableFields: ['name', 'phone'] }),
+      ]);
+      expect(filterOf(reviewerActor(1, 2, role)).allowed).toBe(true);
+    });
+
+    it('compiles for an editor', () => {
+      const role = systemRole('editor', [grant(CONTACT.slug, read, { conditions: onPhone })]);
+      expect(filterOf(accountActor(1, role)).allowed).toBe(true);
+    });
   });
 });

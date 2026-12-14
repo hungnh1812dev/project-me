@@ -13,6 +13,7 @@ import { unionFieldLists, type FieldList } from './FieldPaths.rules';
 import type { SubjectCatalog } from './SubjectCatalog.rules';
 import {
   isCoveredByWildcard,
+  readableFieldsForRole,
   REVIEWER_READABLE_SYSTEM_SUBJECTS,
   REVIEWER_ROLE_SLUG,
 } from './SystemRoles.entity';
@@ -156,7 +157,12 @@ function checkRow(
  * as the evaluator: the slug's `read` rows, else the `*` rows). `*` rows'
  * conditions can only use system fields, so `*` reads nothing here.
  */
-function readableIn(grants: readonly PermissionGrant[], subject: string): FieldList {
+function readableIn(
+  grants: readonly PermissionGrant[],
+  subject: string,
+  catalog: SubjectCatalog,
+  roleSlug: string | undefined,
+): FieldList {
   if (subject === CONTENT_WILDCARD_SUBJECT) return [];
   const reads = grants.filter((grant) => grant.action === PermissionAction.read);
   const own = reads.filter((grant) => grant.subject === subject);
@@ -164,7 +170,17 @@ function readableIn(grants: readonly PermissionGrant[], subject: string): FieldL
     own.length > 0 || !isCoveredByWildcard(subject)
       ? own
       : reads.filter((grant) => grant.subject === CONTENT_WILDCARD_SUBJECT);
-  return used.length === 0 ? [] : unionFieldLists(used.map((grant) => grant.readableFields));
+  return used.length === 0
+    ? []
+    : unionFieldLists(
+        used.map((grant) =>
+          readableFieldsForRole(
+            roleSlug,
+            grant.readableFields,
+            catalog.nonSensitiveFields(subject),
+          ),
+        ),
+      );
 }
 
 /**
@@ -175,13 +191,14 @@ function checkRowConditions(
   checkedRows: readonly CheckedRow[],
   catalog: SubjectCatalog,
   issues: AccessIssue[],
+  roleSlug: string | undefined,
 ): void {
   const grants = checkedRows.map((row) => row.grant);
   for (const { inputIndex, grant } of checkedRows) {
     if (grant.conditions === null) continue;
     const conditionsCheck = validateConditions(
       grant.conditions,
-      catalog.conditionFields(grant.subject, readableIn(grants, grant.subject)),
+      catalog.conditionFields(grant.subject, readableIn(grants, grant.subject, catalog, roleSlug)),
     );
     if (conditionsCheck.ok) continue;
     for (const conditionIssue of conditionsCheck.issues) {
@@ -225,7 +242,7 @@ export function validatePermissionSet(
     const grant = checkRow(raw, inputIndex, catalog, issues, roleSlug);
     if (grant !== undefined) checkedRows.push({ inputIndex, grant });
   });
-  checkRowConditions(checkedRows, catalog, issues);
+  checkRowConditions(checkedRows, catalog, issues, roleSlug);
 
   if (issues.length > 0) return { ok: false, issues };
   return { ok: true, value: checkedRows.map((row) => row.grant) };

@@ -143,9 +143,13 @@ its allowed children). The field is then masked (`***`/`null` plus
 `_maskedFields`), and a filter or sort on it is `FIELD_NOT_READABLE` (D3), over
 REST and GraphQL alike.
 
-Override: a type-specific `read` row for the role (an Owner edit in the role
-editor) decides on its own, so adding the field to that row, or leaving
-`readable_fields` null on it, unmasks it. Other roles and API tokens are
+Override: a `read` row without a field list (`readable_fields` null), wildcard
+or type-specific, never unmasks; only a field list naming the field (or the
+component holding it) does, and a type-specific row still replaces the `*` row.
+Row conditions of these roles may compare only the readable fields: save answers
+400 (`PERMISSION_INVALID_CONDITION`), and a stored row comparing another field
+grants nothing.
+Stored null type rows are not migrated. Other roles and API tokens are
 unchanged; the rule is code, so existing role rows need no migration.
 
 ### Content types API
@@ -336,7 +340,9 @@ exclude the row, never gets raw or unreadable values back; the 200/201 bodies us
   - the system fields `createdBy`, `updatedBy` and `documentId`;
   - root-level scalar fields of the subject that the same permission set
     makes readable. These are mapped to columns by the content engine's
-    table plan (`naming.ts`).
+    table plan (`naming.ts`). For `public`, `guest` and `reviewer` a
+    sensitive field counts only when a field list names it (see "Sensitive
+    fields (SPEC D2)").
 
   Component fields, nested paths and `json` fields are not allowed. On `*`,
   only the system fields are allowed.

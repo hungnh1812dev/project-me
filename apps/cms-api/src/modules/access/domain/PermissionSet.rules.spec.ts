@@ -1,6 +1,8 @@
 import { testCatalog } from '../../../../test/fixtures/Access.fixture';
+import { ContentTypeRegistry } from '../../content-engine';
 import { ACCESS_ERROR_CODES } from './Access.constants';
 import { validatePermissionSet } from './PermissionSet.rules';
+import { SubjectCatalog } from './SubjectCatalog.rules';
 
 const catalog = testCatalog();
 const own = { all: [{ field: 'createdBy', op: 'eq', value: '$actor.id' }] };
@@ -272,5 +274,63 @@ describe('validatePermissionSet for the reviewer role', () => {
     expect(
       validatePermissionSet([{ subject: 'api_tokens', action: 'read' }], catalog, 'guest').ok,
     ).toBe(true);
+  });
+});
+
+describe('validatePermissionSet conditions of masked roles (SPEC D2)', () => {
+  const contact = {
+    slug: 'contact',
+    displayName: 'Contact',
+    kind: 'collection',
+    draftAndPublish: false,
+    fields: [
+      { name: 'name', type: 'string' },
+      { name: 'phone', type: 'string', sensitive: true },
+    ],
+  } as const;
+  const contactCatalog = new SubjectCatalog(ContentTypeRegistry.fromDefinitions([contact]));
+  const onPhone = { all: [{ field: 'phone', op: 'eq', value: '1' }] };
+  const onName = { all: [{ field: 'name', op: 'eq', value: 'a' }] };
+
+  function resultOf(rows: unknown, roleSlug?: string) {
+    return validatePermissionSet(rows, contactCatalog, roleSlug);
+  }
+
+  it.each(['reviewer', 'guest', 'public'])(
+    'refuses a condition on a sensitive field no read row names for %s',
+    (role) => {
+      const result = resultOf([{ subject: 'contact', action: 'read', conditions: onPhone }], role);
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.issues).toEqual([
+        expect.objectContaining({
+          code: ACCESS_ERROR_CODES.PERMISSION_INVALID_CONDITION,
+          path: [0, 'conditions', 'all', 0, 'field'],
+        }),
+      ]);
+    },
+  );
+
+  it.each(['reviewer', 'guest', 'public'])(
+    'accepts it when a read row names the field for %s',
+    (role) => {
+      const rows = [
+        { subject: 'contact', action: 'read', conditions: onPhone, readableFields: ['phone'] },
+      ];
+      expect(resultOf(rows, role).ok).toBe(true);
+    },
+  );
+
+  it('accepts a condition on a non-sensitive or system field', () => {
+    const rows = [
+      { subject: 'contact', action: 'read', conditions: onName },
+      { subject: 'contact', action: 'read', conditions: own },
+    ];
+    expect(resultOf(rows, 'reviewer').ok).toBe(true);
+  });
+
+  it.each([undefined, 'editor'])('keeps the same rows valid for role %s', (role) => {
+    const rows = [{ subject: 'contact', action: 'read', conditions: onPhone }];
+    expect(resultOf(rows, role).ok).toBe(true);
   });
 });
