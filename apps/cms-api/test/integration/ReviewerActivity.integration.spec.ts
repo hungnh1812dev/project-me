@@ -1,4 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { decode, sign } from 'jsonwebtoken';
 import { Client } from 'pg';
 import request from 'supertest';
 
@@ -45,6 +46,8 @@ const REQUEST_ACTION = 'reviewer.request';
 const ROW_WAIT_MS = 5_000;
 const ROW_POLL_MS = 50;
 const QUIET_PERIOD_MS = 400;
+const EXPIRED_BY_SECONDS = 60;
+const DOCUMENT_ID = 'c0ffee00c0ffee00c0ffee00';
 const IP_HMAC_PATTERN = /^[0-9a-f]{64}$/;
 
 const verifier = {
@@ -292,6 +295,52 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     await expectNoNewRows(async () => {
       const refused = await renew('__Secure-abyss_reviewer=not-a-pass');
       expect(refused.status).toBe(401);
+    });
+  });
+
+  it('records a path document id and a GraphQL call as patterns, never the id or query text', async () => {
+    const who = await enter();
+    const byId = await http()
+      .get(`${API}/documents/article/${DOCUMENT_ID}?q=secret`)
+      .set(asReviewer(who));
+    expect(byId.status).toBeGreaterThanOrEqual(200);
+    const graphql = await http()
+      .post(`${API}/graphql`)
+      .set(asReviewer(who))
+      .send({ query: '{ secretQueryText }' });
+    expect(graphql.status).toBeGreaterThanOrEqual(200);
+
+    const rows = await rowsAfter(who.sessionId, 2);
+    expect(rows.map((row) => row.metadata)).toEqual([
+      expect.objectContaining({ method: 'GET', routePattern: '/documents/:slug/:documentId' }),
+      expect.objectContaining({ method: 'POST', routePattern: '/graphql' }),
+    ]);
+    const stored = JSON.stringify(rows.map((row) => row.metadata));
+    expect(stored).not.toContain(DOCUMENT_ID);
+    expect(stored).not.toContain('secret');
+  });
+
+  it('records a call with an expired reviewer token, actor_id null', async () => {
+    const who = await enter();
+    const claims = decode(who.token, { complete: true });
+    if (claims === null || typeof claims.payload === 'string') throw new Error('bad token');
+    const { exp: _exp, iat: _iat, ...rest } = claims.payload;
+    const expired = sign(rest, TEST_SECRET_32_BYTES, {
+      algorithm: 'HS256',
+      keyid: TEST_JWT_KID,
+      expiresIn: -EXPIRED_BY_SECONDS,
+    });
+    const res = await http()
+      .get(`${API}/documents/article`)
+      .set({ ...asReviewer(who), Authorization: `Bearer ${expired}` });
+    expect(res.status).toBe(401);
+
+    const [row] = await rowsAfter(who.sessionId, 1);
+    expect(row?.actorId).toBeNull();
+    expect(row?.metadata).toMatchObject({
+      reviewerSessionId: who.sessionId,
+      routePattern: '/documents/:slug',
+      status: 401,
     });
   });
 
