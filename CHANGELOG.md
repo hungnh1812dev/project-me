@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.11.0 (2026-12-14)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.11.0  |
+| cms-api       | 0.10.0  |
+| cms-admin     | 0.8.0   |
+| web           | 0.9.0   |
+| e2e           | 0.2.4   |
+
 ### New features
 
 - Feature(cms-admin): every cms-admin response sends `Permissions-Policy` and `X-Frame-Options: DENY`, the values web already sends - branch: feature/admin-security-headers
@@ -40,7 +50,20 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - web: fixed the text order of the printed CV-B PDF: bullets and roles are no longer written after the rest of the page, so an ATS reads them under their own job and project; each skill group name stays on one line and the education period aligns with its line.
 - web: the CV-B page, on screen and in print, marks the projects of a role with a clearer subheading (capitals, primary colour, a rule beside it).
 - Break(cms-api): the owner:bootstrap CLI and the OWNER_EMAIL / OWNER_DISPLAY_NAME keys are removed; POST /setup/owner is the only way to create the owner, and the owner.created audit row has channel setup_page only - branch: break/remove-owner-cli
+- Break(scripts): the stack owner is created through the setup route instead of the removed owner CLI.
 - Break(cms-api): sensitive fields are masked by default on type-specific read rows with no field list for public, guest and reviewer; a row condition on a sensitive field is refused on save and grants nothing when stored, so stored rows with such a condition grant nothing after deploy; stored null type rows are not migrated, so owners must name the fields after deploy - branch: break/masking-default
+
+### Bug fixes
+
+- cms-api: a reviewer request for a hidden content type answers 404.
+- cms-api: an unparsable or oversized request body answers a fixed error instead of raw parser text or 500.
+- cms-api: the production image boots (the body parser loads express from the Nest copy).
+- cms-api: reviewer media views are allowlists and fail closed on unknown actor kinds.
+- web, form-commons: the primary button shows its focus ring and the CV-B skill years are spaced.
+
+### DevOps patches
+
+- None in this release.
 
 ## 0.10.3 (2026-12-09)
 
