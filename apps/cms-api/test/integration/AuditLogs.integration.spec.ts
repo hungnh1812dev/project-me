@@ -1,16 +1,43 @@
+import { HttpStatus } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { generate } from 'otplib';
+import request from 'supertest';
+
+import { MS_PER_MINUTE } from '../../src/common/constants/Time.constants';
+import { Clock } from '../../src/common/time/Clock.service';
 import type { IAppConfig } from '../../src/config/AppConfig.setup';
 import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
 import { PrismaTransactionRunner } from '../../src/infrastructure/database/PrismaTransactionRunner.adapter';
+import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
+import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
+import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../src/modules/human-check';
+import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { AUTH_ERROR_CODES } from '../../src/modules/identity/domain/Identity.constants';
+import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
 import { PrismaAuditLogRepository } from '../../src/modules/security-audit/adapters/PrismaAuditLog.repository';
 import { AuditLogsService } from '../../src/modules/security-audit/application/AuditLogs.service';
 import { SecurityAuditService } from '../../src/modules/security-audit/application/SecurityAudit.service';
 import type { AuditLogFilter } from '../../src/modules/security-audit/domain/AuditLogQuery.rules';
-import { seedSystemRoles } from '../fixtures/Access.fixture';
+import {
+  ARTICLE_DEFINITION,
+  seedRolePermissions,
+  seedSystemRoles,
+} from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import {
+  dbEnvOf,
+  devEnv,
+  TEST_ADMIN_ORIGIN,
+  TEST_JWT_KID,
+  TEST_SECRET_32_BYTES,
+  TEST_TOTP_ENC_KID,
+  TEST_WEB_ORIGIN,
+} from '../fixtures/Env.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
+import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, n));
 const NO_FILTER: AuditLogFilter = { reviewerOnly: false, page: 1, pageSize: 20 };
@@ -210,6 +237,242 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
       actorId: ownerId,
       ip: '10.0.0.1',
       metadata: { from: day(2).toISOString(), to: day(4).toISOString(), deletedCount: 3 },
+    });
+  });
+});
+
+const PASSWORD = 'correct horse battery staple';
+const AUDIT_LOGS = '/api/v1/audit-logs';
+const PURGE = `${AUDIT_LOGS}/purge`;
+const AUTH = '/api/v1/auth';
+const OCTET_RANGE = 250;
+const CLOCK_STEP_MS = 11 * MS_PER_MINUTE;
+const OLD_ROW_AT = new Date(Date.UTC(2020, 0, 1));
+
+const verifier = {
+  isConfigured: true,
+  verify: () => Promise.resolve('passed' as const),
+} satisfies TurnstileVerifier;
+
+let ipCounter = 0;
+function nextIp(): string {
+  ipCounter += 1;
+  return `10.52.${Math.floor(ipCounter / OCTET_RANGE)}.${(ipCounter % OCTET_RANGE) + 1}`;
+}
+
+describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontainers)', () => {
+  let postgres: TestPostgres;
+  let app: NestExpressApplication;
+  let db: PrismaHandle;
+  let owner: string;
+  let ownerId: number;
+  let totpSecret = '';
+  let accountCount = 0;
+  let clockOffset = 0;
+
+  const realNow = Date.now.bind(Date);
+  const now = () => realNow() + clockOffset;
+  const bearer = (token: string) => ({
+    Authorization: `Bearer ${token}`,
+    'X-Forwarded-For': nextIp(),
+  });
+  const http = () => request(app.getHttpServer());
+  const list = (token = owner, query = '') =>
+    http().get(`${AUDIT_LOGS}${query}`).set(bearer(token));
+  const purge = (body: object, token = owner) => http().post(PURGE).set(bearer(token)).send(body);
+  const totpNow = () => generate({ secret: totpSecret, epoch: Math.floor(now() / 1000) });
+  const validBody = async () => ({
+    from: '2019-01-01T00:00:00.000Z',
+    to: '2021-01-01T00:00:00.000Z',
+    password: PASSWORD,
+    code: await totpNow(),
+  });
+  const auditRows = (action: string) =>
+    db.prisma.auditLog.findMany({ where: { action }, orderBy: { id: 'asc' } });
+
+  async function signedIn(roleSlug: string): Promise<{ token: string; id: number }> {
+    accountCount += 1;
+    const email = `al3-user${accountCount}@example.test`;
+    const account = await db.prisma.account.create({
+      data: {
+        email,
+        displayName: `User ${accountCount}`,
+        passwordHash: await hashPassword(PASSWORD),
+        status: 'active',
+        role: { connect: { slug: roleSlug } },
+      },
+    });
+    const res = await http()
+      .post(`${AUTH}/login`)
+      .set({ 'X-Forwarded-For': nextIp() })
+      .send({ email, password: PASSWORD });
+    expect(res.status).toBe(HttpStatus.OK);
+    return { token: (res.body as { accessToken: string }).accessToken, id: account.id };
+  }
+
+  beforeAll(async () => {
+    postgres = await startPostgres();
+    const template = await createCoreTemplate(postgres.getConnectionUri());
+    const databaseUrl = await template.fresh();
+    db = openPrisma(databaseUrl);
+    await seedSystemRoles(db.prisma);
+    await seedRolePermissions(db.prisma);
+    const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION]);
+    app = await createTestApp(
+      devEnv({
+        ...dbEnvOf(databaseUrl),
+        JWT_ACCESS_SECRET: TEST_SECRET_32_BYTES,
+        JWT_ACCESS_KID: TEST_JWT_KID,
+        OTP_PEPPER: TEST_SECRET_32_BYTES,
+        TOTP_ENC_KEY: TEST_SECRET_32_BYTES,
+        TOTP_ENC_KID: TEST_TOTP_ENC_KID,
+        ADMIN_ORIGIN: TEST_ADMIN_ORIGIN,
+        WEB_ORIGIN: TEST_WEB_ORIGIN,
+        TRUST_PROXY_HOPS: '1',
+        REVIEWER_FEATURE_ENABLED: 'true',
+      }),
+      [
+        { token: ContentRegistry, value: { registry: () => Promise.resolve(registry) } },
+        { token: TURNSTILE_VERIFIER, value: verifier },
+      ],
+    );
+    jest.spyOn(app.get(Clock), 'now').mockImplementation(now);
+    await app.listen(0, '127.0.0.1');
+    const signedOwner = await signedIn('owner');
+    owner = signedOwner.token;
+    ownerId = signedOwner.id;
+    const setup = await http().post(`${AUTH}/2fa/totp/setup`).set(bearer(owner)).send();
+    if (!setup.ok) throw new Error('totp setup failed');
+    totpSecret = (setup.body as { secret: string }).secret;
+    const enabled = await http()
+      .post(`${AUTH}/2fa/enable`)
+      .set(bearer(owner))
+      .send({ method: 'totp', password: PASSWORD, code: await totpNow() });
+    if (!enabled.ok) throw new Error('totp enable failed');
+  });
+
+  beforeEach(() => {
+    clockOffset += CLOCK_STEP_MS;
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await db?.close();
+    await postgres?.stop();
+  });
+
+  describe('GET /audit-logs', () => {
+    it('lists newest first with meta and no-store', async () => {
+      await db.prisma.auditLog.createMany({
+        data: [
+          { actorType: 'system', action: 'x.old', createdAt: OLD_ROW_AT },
+          { actorType: 'system', action: 'x.older', createdAt: new Date(Date.UTC(2019, 0, 1)) },
+        ],
+      });
+      const res = await list(owner, '?pageSize=2');
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(res.headers['cache-control']).toBe('no-store');
+      const body = res.body as {
+        data: { createdAt: string }[];
+        meta: { page: number; pageSize: number; total: number };
+      };
+      const times = body.data.map((row) => Date.parse(row.createdAt));
+      expect(times).toEqual([...times].sort((a, b) => b - a));
+      expect(body.meta).toMatchObject({ page: 1, pageSize: 2 });
+      expect(body.meta.total).toBeGreaterThanOrEqual(2);
+    });
+
+    it('answers 400 naming the parameter and never echoing its value', async () => {
+      const res = await list(owner, '?action=secret-looking-value');
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+      const text = JSON.stringify(res.body);
+      expect(text).toContain('action');
+      expect(text).not.toContain('secret-looking-value');
+    });
+  });
+
+  describe('owner only', () => {
+    async function refusedFor(token: string) {
+      const listed = await list(token);
+      const purged = await purge({ ...(await validBody()) }, token);
+      return [listed.status, purged.status];
+    }
+
+    it.each(['admin', 'editor'])('refuses the %s role on both routes', async (slug) => {
+      const user = await signedIn(slug);
+      expect(await refusedFor(user.token)).toEqual([HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN]);
+    });
+
+    it('refuses an owner API token on both routes', async () => {
+      const created = await http()
+        .post('/api/v1/api-tokens')
+        .set(bearer(owner))
+        .send({ name: 'CI', scope: { permissions: [{ subject: 'article', action: 'read' }] } });
+      expect(created.status).toBe(HttpStatus.CREATED);
+      const { token } = created.body as { token: string };
+      // JwtAuthGuard does not take a static API token: 401, as on the backups routes.
+      for (const status of await refusedFor(token)) {
+        expect([HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN]).toContain(status);
+      }
+    });
+
+    it('refuses a reviewer on both routes', async () => {
+      const enabled = await http()
+        .put('/api/v1/reviewer/settings')
+        .set(bearer(owner))
+        .send({ enabled: true });
+      expect(enabled.status).toBe(HttpStatus.OK);
+      const session = await http()
+        .post('/api/v1/reviewer/sessions')
+        .set({ 'X-Forwarded-For': nextIp() })
+        .send({ note: '<p>hello</p>', turnstileToken: 'token' });
+      expect(session.status).toBe(HttpStatus.CREATED);
+      const { accessToken } = session.body as { accessToken: string };
+      expect(await refusedFor(accessToken)).toEqual([HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN]);
+    });
+  });
+
+  describe('POST /audit-logs/purge', () => {
+    beforeEach(async () => {
+      await db.prisma.auditLog.deleteMany({ where: { action: 'x.purgeable' } });
+      await db.prisma.auditLog.createMany({
+        data: [{ actorType: 'system', action: 'x.purgeable', createdAt: OLD_ROW_AT }],
+      });
+    });
+
+    it('deletes nothing and writes one auth.reauth_failed row for a wrong code', async () => {
+      const failedBefore = (await auditRows(AUDIT_ACTIONS.AUTH_REAUTH_FAILED)).length;
+      const res = await purge({ ...(await validBody()), code: '000000' });
+      expect(res.status).toBe(HttpStatus.FORBIDDEN);
+      expect((res.body as { errorCode?: string }).errorCode).toBe(
+        AUTH_ERROR_CODES.INVALID_2FA_CODE,
+      );
+      expect(await auditRows('x.purgeable')).toHaveLength(1);
+      expect(await auditRows(AUDIT_ACTIONS.AUTH_REAUTH_FAILED)).toHaveLength(failedBefore + 1);
+    });
+
+    it('answers 400 naming the field for from after to and for a future to', async () => {
+      const body = await validBody();
+      const reversed = await purge({ ...body, from: body.to, to: body.from });
+      expect(reversed.status).toBe(HttpStatus.BAD_REQUEST);
+      expect(JSON.stringify(reversed.body)).toContain('"from"');
+      clockOffset += CLOCK_STEP_MS;
+      const future = await purge({ ...(await validBody()), to: '2999-01-01T00:00:00.000Z' });
+      expect(future.status).toBe(HttpStatus.BAD_REQUEST);
+      expect(JSON.stringify(future.body)).toContain('"to"');
+      expect(await auditRows('x.purgeable')).toHaveLength(1);
+    });
+
+    it('deletes the range, answers deletedCount with no-store and writes one audit_log.purged row', async () => {
+      const before = (await auditRows(AUDIT_ACTIONS.AUDIT_LOG_PURGED)).length;
+      const res = await purge(await validBody());
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect((res.body as { deletedCount: number }).deletedCount).toBeGreaterThanOrEqual(1);
+      expect(await auditRows('x.purgeable')).toHaveLength(0);
+      const rows = await auditRows(AUDIT_ACTIONS.AUDIT_LOG_PURGED);
+      expect(rows).toHaveLength(before + 1);
+      expect(rows.at(-1)).toMatchObject({ actorId: ownerId });
     });
   });
 });

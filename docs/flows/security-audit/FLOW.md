@@ -1,6 +1,6 @@
 ---
 flow: security-audit
-modules: apps/cms-api/src/modules/security-audit, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/access, apps/cms-api/src/modules/media, apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/backups, apps/cms-api/src/infrastructure/scheduling, apps/cms-api/src/config, apps/cms-admin/src/features/access
+modules: apps/cms-api/src/modules/security-audit, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/access, apps/cms-api/src/modules/media, apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/backups, apps/cms-api/src/modules/audit-log-admin, apps/cms-api/src/infrastructure/scheduling, apps/cms-api/src/config, apps/cms-admin/src/features/access
 ---
 
 # Security audit: flow
@@ -51,6 +51,7 @@ The cms-admin audit log page and its client (SA-3, SA-6) join this table when th
 | `apps/cms-api/src/modules/media` | Writes media delete events | [media.md](../../modules/cms-api/media.md) |
 | `apps/cms-api/src/modules/reviewer` | Writes reviewer toggle events; records each reviewer request through `SecurityAuditService` (SA-4) | [reviewer.md](../../modules/cms-api/reviewer.md) |
 | `apps/cms-api/src/modules/backups` | Writes backup link events | [backups.md](../../modules/backups.md) |
+| `apps/cms-api/src/modules/audit-log-admin` | Owner routes `GET /audit-logs`, `POST /audit-logs/purge`; re-authenticates the purge (SA-1, SA-2, SA-6) | [audit-log-admin.md](../../modules/cms-api/audit-log-admin.md) |
 | `apps/cms-api/src/infrastructure/scheduling` | Runs the hourly retention job (SA-5) | [scheduling.md](../../modules/cms-api/scheduling.md) |
 | `apps/cms-api/src/config` | Reads and checks `AUDIT_LOG_RETENTION_DAYS` (SA-5) | [config.md](../../modules/cms-api/config.md) |
 | `apps/cms-admin/src/features/access` | Permission matrix without the `audit_logs` row (SA-1) | [access.md](../../modules/cms-admin/access.md) |
