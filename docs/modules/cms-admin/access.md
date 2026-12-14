@@ -32,7 +32,7 @@ React 19, TanStack Query, axios (through the shared API client).
 
 `useCallerAccess` answers a reviewer session (`useReviewerSession`) from its `readableSubjects`: `can(subject, 'read')` only, `isReadOnly: true`, and no `GET /roles` (`useRolesQuery({ enabled: false })`). The permission matrix of the reviewer role (`roleSlug` prop, `actionsFor(subject, roleSlug)`) offers `read` cells only; `backups` is a system subject with `read`.
 
-A new caller check goes on `CallerAccess` in `useCallerAccess.ts` (additive). Keep `Access.constants.ts` in sync with cms-api's access constants.
+A new caller check goes on `CallerAccess` in `useCallerAccess.ts` (additive). Keep `Access.constants.ts` in sync with cms-api's access constants. For the masked roles (`SENSITIVE_MASKED_ROLE_SLUGS`: public, guest, reviewer; reviewer D2) the readable `FieldPicker` labels `null` "All fields except sensitive" and starts "Only selected fields" from `nonSensitiveFieldPaths`; writable pickers and the token editor are unchanged.
 
 ## Files
 
@@ -54,7 +54,7 @@ Tests: 3 files (not listed).
 | `Access.queries.ts` | Query keys and hooks for accounts, roles and content types (exports `ACCESS_QUERY_KEYS`, `useAccountsQuery`, `useRolesQuery`, `useContentTypesQuery` +1) |
 | `AccessApi.context.tsx` | Provides the access API client to the feature |
 | `CellDetails.tsx` | Details panel of one permission matrix cell (exports `CellDetails`) |
-| `FieldPicker.tsx` | Field selection control for readable and writable lists (exports `FieldPicker`) |
+| `FieldPicker.tsx` | Field selection control for readable and writable lists; `masksSensitiveFields` relabels `null` and seeds the selection without sensitive fields (exports `FieldPicker`) |
 | `PermissionMatrix.rules.ts` | Pure matrix state and edit rules (exports `MatrixCell`, `MatrixState`, `FieldListKind`, `CellRef` +17) |
 | `PermissionMatrix.tsx` | Permission matrix editor (exports `PermissionMatrixProps`, `subjectLabel`, `PermissionMatrix`) |
 | `index.ts` | Public exports (exports `isForbidden`, `toAccessError`, `useCallerAccess`, `CONTENT_WILDCARD_SUBJECT` +1) |

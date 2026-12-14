@@ -40,4 +40,26 @@ describe('FieldPicker', () => {
     }
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  it('labels the null choice and starts the selection without sensitive fields for a masked role', async () => {
+    const onChange = vi.fn<(value: FieldList) => void>();
+    const fields = [
+      { path: 'name', component: false, sensitive: false },
+      { path: 'phone', component: false, sensitive: true },
+    ] as unknown as ContentTypeField[];
+    render(
+      <FieldPicker
+        legend="Readable fields"
+        fields={fields}
+        emptyHint="none"
+        value={null}
+        disabled={false}
+        masksSensitiveFields
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('radio', { name: copy.allExceptSensitive })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: copy.some }));
+    expect(onChange).toHaveBeenLastCalledWith(['name']);
+  });
 });

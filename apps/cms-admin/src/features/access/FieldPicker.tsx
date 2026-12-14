@@ -5,7 +5,7 @@ import { useScreenText } from '@configs/locales';
 import type { ContentTypeField } from '../content-types';
 import type { FieldList } from './Access.api';
 import { FIELD_PICKER_INDENT_REM } from './Access.constants';
-import { isCoveredBy, toggleField } from './PermissionMatrix.rules';
+import { isCoveredBy, nonSensitiveFieldPaths, toggleField } from './PermissionMatrix.rules';
 
 /**
  * Readable or writable field list of one permission row: every field
@@ -19,6 +19,7 @@ export function FieldPicker({
   onChange,
   disabled,
   emptyHint,
+  masksSensitiveFields = false,
 }: {
   legend: string;
   /** Content fields only (no system fields), in definition order. */
@@ -27,6 +28,8 @@ export function FieldPicker({
   onChange: (value: FieldList) => void;
   disabled: boolean;
   emptyHint: string;
+  /** A `null` list leaves out sensitive fields (reviewer D2): label it and start "selected" from the rest. */
+  masksSensitiveFields?: boolean;
 }) {
   const copy = useScreenText('access').access.fields;
   const name = useId();
@@ -46,14 +49,14 @@ export function FieldPicker({
             checked={value === null}
             onChange={() => onChange(null)}
           />
-          {copy.all}
+          {masksSensitiveFields ? copy.allExceptSensitive : copy.all}
         </label>
         <label className="inline-flex items-center gap-2">
           <Radio
             name={name}
             disabled={disabled}
             checked={value !== null}
-            onChange={() => onChange([])}
+            onChange={() => onChange(masksSensitiveFields ? nonSensitiveFieldPaths(fields) : [])}
           />
           {copy.some}
         </label>
