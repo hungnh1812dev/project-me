@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/identity
 app: cms-api
-summary: Sign-in, sessions, refresh tokens, passwords, OTP, two-factor (TOTP/email), owner setup and bootstrap CLIs
+summary: Sign-in, sessions, refresh tokens, passwords, OTP, two-factor (TOTP/email), owner setup (`owner:reset-2fa` and `seed:account` CLIs)
 ---
 
 # Identity (cms-api)

@@ -53,6 +53,18 @@ export const AUDIT_ACTIONS = {
   AUTH_REAUTH_FAILED: 'auth.reauth_failed',
   /** The owner got a backup download link (`targetId` = file name; the URL is never stored). */
   BACKUP_DOWNLOAD_LINK_CREATED: 'backup.download_link_created',
+  /**
+   * One request a reviewer made (SA-4; written outside a transaction).
+   * `metadata`: `reviewerSessionId`, `method`, `routePattern`, `status`.
+   */
+  REVIEWER_REQUEST: 'reviewer.request',
+  /** The owner purged a time range (SA-6). `metadata`: `from`, `to`, `deletedCount`. */
+  AUDIT_LOG_PURGED: 'audit_log.purged',
+  /**
+   * The retention job deleted rows (SA-5; actor type system, written outside a
+   * transaction). `metadata`: `retentionDays`, `deletedCount`.
+   */
+  AUDIT_LOG_RETENTION_PURGED: 'audit_log.retention_purged',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
@@ -99,6 +111,14 @@ export const REAUTH_FAILURE_REASONS = {
 /** `purpose` of `auth.reauth_failed`: the sensitive action a re-authentication guards. */
 export const REAUTH_PURPOSES = {
   BACKUP_DOWNLOAD: 'backup_download',
+  /** The owner purge of audit rows (SA-6). */
+  AUDIT_LOG_PURGE: 'audit_log_purge',
+} as const;
+
+/** Page size of the audit-log list (SA-2). */
+export const AUDIT_LOG_PAGE = {
+  DEFAULT_SIZE: 20,
+  MAX_SIZE: 100,
 } as const;
 
 /** `operation` of `two_factor.manage_failed`. */
