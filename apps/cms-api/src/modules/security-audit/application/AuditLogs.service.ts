@@ -1,5 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { MS_PER_DAY } from '../../../common/constants/Time.constants';
+import { type IAppConfig } from '../../../config/AppConfig.setup';
+import { APP_CONFIG } from '../../../config/Config.constants';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
@@ -7,7 +10,11 @@ import {
 } from '../../../infrastructure/database/TransactionRunner.port';
 import type { AuditActor } from '../domain/AuditActor.rules';
 import type { AuditLogFilter, AuditLogRange } from '../domain/AuditLogQuery.rules';
-import { AUDIT_ACTIONS } from '../domain/SecurityAudit.constants';
+import {
+  AUDIT_ACTIONS,
+  AUDIT_LOG_RETENTION_BATCH_SIZE,
+  LOGIN_FAILURE_REASONS,
+} from '../domain/SecurityAudit.constants';
 import { SecurityAuditService } from './SecurityAudit.service';
 
 export const AUDIT_LOG_STORE = Symbol('AUDIT_LOG_STORE');
@@ -30,6 +37,8 @@ export interface AuditLogRecord {
 export type AuditLogActorView =
   | { readonly type: 'account'; readonly displayName: string; readonly roleName: string }
   | { readonly type: 'deleted_account' }
+  /** A failed sign-in for an email no account has: there never was an actor row. */
+  | { readonly type: 'unknown_email' }
   | { readonly type: 'api_token'; readonly name: string | null }
   | { readonly type: 'system' };
 
@@ -62,6 +71,18 @@ export interface AuditLogStore {
   oldestCreatedAt(): Promise<Date | null>;
   countInRange(range: AuditLogRange): Promise<number>;
   deleteRange(unit: UnitOfWork, range: AuditLogRange): Promise<number>;
+  /** Deletes up to `limit` rows older than `cutoff` in one statement; returns how many went. */
+  deleteExpiredBatch(cutoff: Date, limit: number): Promise<number>;
+}
+
+function isUnknownEmailLogin(record: AuditLogRecord): boolean {
+  const { metadata } = record;
+  return (
+    record.action === AUDIT_ACTIONS.AUTH_LOGIN_FAILED &&
+    typeof metadata === 'object' &&
+    metadata !== null &&
+    (metadata as Record<string, unknown>).reason === LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT
+  );
 }
 
 function actorViewOf(record: AuditLogRecord): AuditLogActorView {
@@ -71,9 +92,8 @@ function actorViewOf(record: AuditLogRecord): AuditLogActorView {
     case 'api_token':
       return { type: 'api_token', name: record.tokenName };
     case 'account':
-      return record.account === null
-        ? { type: 'deleted_account' }
-        : { type: 'account', ...record.account };
+      if (record.account !== null) return { type: 'account', ...record.account };
+      return isUnknownEmailLogin(record) ? { type: 'unknown_email' } : { type: 'deleted_account' };
   }
 }
 
@@ -97,6 +117,7 @@ export class AuditLogsService {
     @Inject(AUDIT_LOG_STORE) private readonly store: AuditLogStore,
     @Inject(CORE_TRANSACTION_RUNNER) private readonly transactions: TransactionRunner,
     private readonly audit: SecurityAuditService,
+    @Inject(APP_CONFIG) private readonly config: IAppConfig,
   ) {}
 
   async listPage(filter: AuditLogFilter): Promise<AuditLogPage> {
@@ -137,5 +158,29 @@ export class AuditLogsService {
       });
       return { deletedCount };
     });
+  }
+
+  /**
+   * SA-5: deletes rows older than the retention in batches, then records one
+   * standalone `audit_log.retention_purged` row when any row went. Each batch
+   * is one statement that skips locked rows, so replicas never delete a row twice.
+   */
+  async purgeExpired(now: Date): Promise<number> {
+    const { retentionDays } = this.config.auditLog;
+    const cutoff = new Date(now.getTime() - retentionDays * MS_PER_DAY);
+    let deletedCount = 0;
+    let batchCount: number;
+    do {
+      batchCount = await this.store.deleteExpiredBatch(cutoff, AUDIT_LOG_RETENTION_BATCH_SIZE);
+      deletedCount += batchCount;
+    } while (batchCount >= AUDIT_LOG_RETENTION_BATCH_SIZE);
+    if (deletedCount > 0) {
+      await this.audit.recordStandalone({
+        actor: { type: 'system' },
+        action: AUDIT_ACTIONS.AUDIT_LOG_RETENTION_PURGED,
+        metadata: { retentionDays, deletedCount },
+      });
+    }
+    return deletedCount;
   }
 }

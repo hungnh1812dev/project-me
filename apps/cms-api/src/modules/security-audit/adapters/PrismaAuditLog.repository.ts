@@ -148,6 +148,22 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
     return count;
   }
 
+  /**
+   * One statement per batch. `FOR UPDATE SKIP LOCKED` lets replicas sweeping at
+   * once take different rows, so no row is deleted or counted twice.
+   */
+  deleteExpiredBatch(cutoff: Date, limit: number): Promise<number> {
+    return this.prisma.$executeRaw`
+      DELETE FROM audit_logs
+      WHERE id IN (
+        SELECT id FROM audit_logs
+        WHERE created_at < ${cutoff}
+        ORDER BY id
+        LIMIT ${limit}
+        FOR UPDATE SKIP LOCKED
+      )`;
+  }
+
   private async insert(writer: AuditWriter, entry: AuditEntry): Promise<void> {
     await writer.auditLog.create({
       data: {

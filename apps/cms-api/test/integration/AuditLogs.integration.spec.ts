@@ -21,6 +21,7 @@ import { PrismaAuditLogRepository } from '../../src/modules/security-audit/adapt
 import { AuditLogsService } from '../../src/modules/security-audit/application/AuditLogs.service';
 import { SecurityAuditService } from '../../src/modules/security-audit/application/SecurityAudit.service';
 import type { AuditLogFilter } from '../../src/modules/security-audit/domain/AuditLogQuery.rules';
+import { AUDIT_LOG_RETENTION_BATCH_SIZE } from '../../src/modules/security-audit/domain/SecurityAudit.constants';
 import {
   ARTICLE_DEFINITION,
   seedRolePermissions,
@@ -40,6 +41,8 @@ import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, n));
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RETENTION_CONFIG = { auditLog: { retentionDays: 30 } } as IAppConfig;
 const NO_FILTER: AuditLogFilter = { reviewerOnly: false, page: 1, pageSize: 20 };
 
 describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
@@ -66,7 +69,7 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
     const audit = new SecurityAuditService(repository, {
       secrets: { otpPepper: undefined },
     } as unknown as IAppConfig);
-    service = new AuditLogsService(repository, runner, audit);
+    service = new AuditLogsService(repository, runner, audit, RETENTION_CONFIG);
 
     const owner = await db.prisma.account.create({
       data: {
@@ -213,6 +216,63 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
       'x.token': { type: 'api_token', name: 'CI token' },
       'x.gone_token': { type: 'api_token', name: null },
       'x.system': { type: 'system' },
+    });
+  });
+
+  it('labels a failed sign-in for an unknown email apart from a deleted account', async () => {
+    await db.prisma.auditLog.create({
+      data: {
+        actorType: 'account',
+        action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+        metadata: { reason: 'unknown_account' },
+      },
+    });
+    expect((await list()).data[0]?.actor).toEqual({ type: 'unknown_email' });
+  });
+
+  describe('purgeExpired (SA-5)', () => {
+    const NOW = new Date(Date.UTC(2026, 11, 14, 12));
+    const ago = (days: number) => new Date(NOW.getTime() - days * DAY_MS);
+    const rowsAt = (createdAt: Date, count: number) =>
+      Array.from({ length: count }, () => ({
+        actorType: 'system' as const,
+        action: 'x.row',
+        createdAt,
+      }));
+
+    it('deletes a 31-day row, keeps a 29-day row and records one retention row', async () => {
+      await db.prisma.auditLog.createMany({
+        data: [...rowsAt(ago(31), 1), ...rowsAt(ago(29), 1)],
+      });
+      await expect(service.purgeExpired(NOW)).resolves.toBe(1);
+      const rows = await db.prisma.auditLog.findMany({ orderBy: { createdAt: 'asc' } });
+      expect(rows.map((row) => row.action)).toEqual(['x.row', 'audit_log.retention_purged']);
+      expect(rows[1]).toMatchObject({
+        actorType: 'system',
+        actorId: null,
+        metadata: { retentionDays: 30, deletedCount: 1 },
+      });
+    });
+
+    it('deletes every expired row when there are more than one batch', async () => {
+      const total = AUDIT_LOG_RETENTION_BATCH_SIZE * 2 + 5;
+      await db.prisma.auditLog.createMany({ data: rowsAt(ago(40), total) });
+      await expect(service.purgeExpired(NOW)).resolves.toBe(total);
+      expect(await db.prisma.auditLog.count({ where: { action: 'x.row' } })).toBe(0);
+    });
+
+    it('writes no retention row when nothing expired', async () => {
+      await db.prisma.auditLog.createMany({ data: rowsAt(ago(1), 3) });
+      await expect(service.purgeExpired(NOW)).resolves.toBe(0);
+      expect(await db.prisma.auditLog.count()).toBe(3);
+    });
+
+    it('lets two concurrent sweeps delete each row once', async () => {
+      const total = AUDIT_LOG_RETENTION_BATCH_SIZE * 3;
+      await db.prisma.auditLog.createMany({ data: rowsAt(ago(40), total) });
+      const counts = await Promise.all([service.purgeExpired(NOW), service.purgeExpired(NOW)]);
+      expect(counts[0] + counts[1]).toBe(total);
+      expect(await db.prisma.auditLog.count({ where: { action: 'x.row' } })).toBe(0);
     });
   });
 

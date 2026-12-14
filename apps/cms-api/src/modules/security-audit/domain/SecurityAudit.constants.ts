@@ -1,3 +1,5 @@
+import { MS_PER_HOUR } from '../../../common/constants/Time.constants';
+
 /**
  * D15 security audit. Action names are `<domain>.<event>` in lower
  * snake case. Rows never hold field values or secrets: metadata carries
@@ -120,6 +122,10 @@ export const AUDIT_LOG_PAGE = {
   DEFAULT_SIZE: 20,
   MAX_SIZE: 100,
 } as const;
+
+/** Retention sweep (SA-5): rows deleted per statement, and how often the sweep runs. */
+export const AUDIT_LOG_RETENTION_BATCH_SIZE = 500;
+export const AUDIT_LOG_RETENTION_INTERVAL_MS = MS_PER_HOUR;
 
 /** `operation` of `two_factor.manage_failed`. */
 export const TWO_FACTOR_OPERATIONS = {
