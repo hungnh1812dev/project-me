@@ -11,6 +11,7 @@ import {
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
 import { PrismaTransactionRunner } from '../../src/infrastructure/database/PrismaTransactionRunner.adapter';
+import { AUDIT_LOG_RATE_LIMIT_POLICIES } from '../../src/modules/audit-log-admin/http/AuditLogs.controller';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../src/modules/human-check';
@@ -474,6 +475,24 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
       for (const status of await refusedFor(token)) {
         expect([HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN]).toContain(status);
       }
+    });
+
+    it('does not count refused non-owner purges against the IP budget of the owner', async () => {
+      const editor = await signedIn('editor');
+      const sharedIp = { 'X-Forwarded-For': nextIp() };
+      const refusals = AUDIT_LOG_RATE_LIMIT_POLICIES.AUDIT_LOG_PURGE[0].maxHits + 1;
+      for (let attempt = 0; attempt < refusals; attempt += 1) {
+        const res = await http()
+          .post(PURGE)
+          .set({ Authorization: `Bearer ${editor.token}`, ...sharedIp })
+          .send({ ...(await validBody()) });
+        expect(res.status).toBe(HttpStatus.FORBIDDEN);
+      }
+      const ownerTry = await http()
+        .post(PURGE)
+        .set({ Authorization: `Bearer ${owner}`, ...sharedIp })
+        .send({ ...(await validBody()), password: 'wrong password' });
+      expect(ownerTry.status).not.toBe(HttpStatus.TOO_MANY_REQUESTS);
     });
 
     it('refuses a reviewer on both routes', async () => {

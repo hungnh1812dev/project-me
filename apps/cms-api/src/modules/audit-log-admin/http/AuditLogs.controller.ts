@@ -5,10 +5,13 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Injectable,
   Post,
   Query,
   Req,
   UseGuards,
+  type CanActivate,
+  type ExecutionContext,
 } from '@nestjs/common';
 import { z } from 'zod';
 
@@ -69,6 +72,18 @@ const purgeSchema = z.strictObject({
     .max(TOTP.DIGITS * 2),
 });
 
+/**
+ * Runs after `JwtAuthGuard` and before the throttle, so a refused non-owner
+ * never uses the IP budget of the owner's purge tries.
+ */
+@Injectable()
+class OwnerOnlyGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    requireOwnerActor(context.switchToHttp().getRequest<AuthenticatedRequest>().user.actor);
+    return true;
+  }
+}
+
 /** SA-1, SA-2, SA-6: owner-only routes, a hard role check no grant or token can open. */
 @Controller(AUDIT_LOGS_ROUTES.ROOT)
 export class AuditLogsController {
@@ -81,7 +96,7 @@ export class AuditLogsController {
   @Get()
   @Throttle(AUDIT_LOG_RATE_LIMIT_POLICIES.AUDIT_LOG_LIST)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerOnlyGuard)
   list(@Req() req: AuthenticatedRequest, @Query() query: unknown): Promise<AuditLogPage> {
     requireOwnerActor(req.user.actor);
     return this.auditLogs.listPage(parseRequest(auditLogFilterSchema, query));
@@ -91,7 +106,7 @@ export class AuditLogsController {
   @HttpCode(HttpStatus.OK)
   @Throttle(AUDIT_LOG_RATE_LIMIT_POLICIES.AUDIT_LOG_PURGE)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerOnlyGuard)
   purge(
     @Req() req: AuthenticatedRequest,
     @Body() body: unknown,
