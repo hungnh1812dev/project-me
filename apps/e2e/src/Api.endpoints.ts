@@ -12,6 +12,9 @@ export const API_PATHS = {
     ME: '/auth/me',
     REQUEST_OTP: '/auth/password/request-otp',
     PASSWORD_RESET: '/auth/password/reset',
+    TWO_FACTOR_TOTP_SETUP: '/auth/2fa/totp/setup',
+    TWO_FACTOR_ENABLE: '/auth/2fa/enable',
+    TWO_FACTOR_DISABLE: '/auth/2fa/disable',
   },
   SETUP: {
     STATUS: '/setup/status',
