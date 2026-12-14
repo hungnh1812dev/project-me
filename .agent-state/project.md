@@ -26,6 +26,8 @@ Commands:
 - e2e single spec: `pnpm e2e:spec <spec relative to apps/e2e> [-g <test name>]` against a running stack (first time: `pnpm --filter @abyss/e2e browsers:install`)
 - e2e smoke set: `grep -l "'@smoke'" apps/e2e/tests/*.e2e.spec.ts` lists the smoke specs; pass them (without the `apps/e2e/` prefix) with the changed and focus specs to one `pnpm e2e:spec` run
 - e2e full suite: `pnpm e2e:spec` with no spec on a kept full stack (final run)
+- e2e shard: pnpm e2e:spec <specs> --workers=3 (workers 3)
+- e2e fail-fast: --max-failures=5 (N=5)
 - run app: dev `pnpm --filter @abyss/cms-admin dev` (5173), `pnpm --filter @abyss/web dev` (5174)
 - dependency audit (before a release only, not a tier 1 check): `pnpm audit --prod --audit-level high`
 - module docs: `.claude/bin/module-index` (regenerate file tables and `docs/modules/MODULES.md`), `--check`, `--new <module folder>`; module roots in `docs/modules/module-roots.txt`
