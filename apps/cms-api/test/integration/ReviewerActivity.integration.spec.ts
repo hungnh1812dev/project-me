@@ -1,0 +1,335 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Client } from 'pg';
+import request from 'supertest';
+
+import {
+  openPrisma,
+  type PrismaHandle,
+} from '../../src/infrastructure/database/PrismaClient.adapter';
+import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
+import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
+import {
+  emptySnapshot,
+  planMigration,
+} from '../../src/modules/content-engine/domain/SqlGenerator.rules';
+import {
+  TURNSTILE_VERIFIER,
+  type HumanCheckOutcome,
+  type TurnstileVerifier,
+} from '../../src/modules/human-check';
+import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
+import {
+  ARTICLE_DEFINITION,
+  seedRolePermissions,
+  seedSystemRoles,
+} from '../fixtures/Access.fixture';
+import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import {
+  dbEnvOf,
+  devEnv,
+  TEST_ADMIN_ORIGIN,
+  TEST_JWT_KID,
+  TEST_SECRET_32_BYTES,
+  TEST_WEB_ORIGIN,
+} from '../fixtures/Env.fixture';
+import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
+import { createTestApp } from '../fixtures/TestApp.fixture';
+
+const PASSWORD = 'correct horse battery staple';
+const API = '/api/v1';
+const REVIEWER_READ_ONLY = 'REVIEWER_READ_ONLY';
+const REVIEWER_RATE_LIMIT_PER_MINUTE = 120;
+const AGENT = 'reviewer-activity-agent';
+const REQUEST_ACTION = 'reviewer.request';
+const ROW_WAIT_MS = 5_000;
+const ROW_POLL_MS = 50;
+const QUIET_PERIOD_MS = 400;
+const IP_HMAC_PATTERN = /^[0-9a-f]{64}$/;
+
+const verifier = {
+  isConfigured: true,
+  verify: (): Promise<HumanCheckOutcome> => Promise.resolve('passed'),
+} satisfies TurnstileVerifier;
+
+interface Entered {
+  readonly ip: string;
+  readonly token: string;
+  readonly cookie: string;
+  readonly sessionId: string;
+}
+
+describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => {
+  let postgres: TestPostgres;
+  let app: NestExpressApplication;
+  let db: PrismaHandle;
+  let owner: string;
+  let ipCounter = 0;
+
+  beforeAll(async () => {
+    postgres = await startPostgres();
+    const template = await createCoreTemplate(postgres.getConnectionUri());
+    const databaseUrl = await template.fresh();
+    db = openPrisma(databaseUrl);
+    await seedSystemRoles(db.prisma);
+    await seedRolePermissions(db.prisma);
+    await db.prisma.role.update({
+      where: { slug: 'reviewer' },
+      data: { permissions: { create: [{ subject: '*', action: 'read' as const }] } },
+    });
+    const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION]);
+    const client = new Client({ connectionString: databaseUrl });
+    await client.connect();
+    await client.query(
+      planMigration(emptySnapshot(), [registry.resolve('article').definition]).statements.join(
+        '\n',
+      ),
+    );
+    await client.end();
+    app = await createTestApp(
+      devEnv({
+        ...dbEnvOf(databaseUrl),
+        JWT_ACCESS_SECRET: TEST_SECRET_32_BYTES,
+        JWT_ACCESS_KID: TEST_JWT_KID,
+        OTP_PEPPER: TEST_SECRET_32_BYTES,
+        ADMIN_ORIGIN: TEST_ADMIN_ORIGIN,
+        WEB_ORIGIN: TEST_WEB_ORIGIN,
+        TRUST_PROXY_HOPS: '1',
+        REVIEWER_FEATURE_ENABLED: 'true',
+      }),
+      [
+        { token: ContentRegistry, value: { registry: () => Promise.resolve(registry) } },
+        { token: TURNSTILE_VERIFIER, value: verifier },
+      ],
+    );
+    await db.prisma.account.create({
+      data: {
+        email: 'sa4-owner@example.test',
+        displayName: 'Owner',
+        passwordHash: await hashPassword(PASSWORD),
+        status: 'active',
+        role: { connect: { slug: 'owner' } },
+      },
+    });
+    const login = await http()
+      .post(`${API}/auth/login`)
+      .set(from())
+      .send({ email: 'sa4-owner@example.test', password: PASSWORD });
+    owner = (login.body as { accessToken: string }).accessToken;
+    const enabled = await http()
+      .put(`${API}/reviewer/settings`)
+      .set(from())
+      .set('Authorization', `Bearer ${owner}`)
+      .send({ enabled: true });
+    if (enabled.status !== 200) throw new Error(`reviewer toggle failed: ${enabled.status}`);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await db?.close();
+    await postgres?.stop();
+  });
+
+  const http = () => request(app.getHttpServer());
+  function from(): Record<string, string> {
+    ipCounter += 1;
+    return { 'X-Forwarded-For': `10.88.0.${ipCounter}` };
+  }
+
+  /** A fresh reviewer: its token, pass cookie, entry IP and session id (the account `document_id`). */
+  async function enter(): Promise<Entered> {
+    // Seats are few (RV-5); end the earlier sessions long enough ago to free them.
+    await db.prisma.reviewerSession.updateMany({
+      data: { endedAt: new Date(Date.now() - REVIEWER_SEAT_RELEASE_DELAY_MS - 1_000) },
+    });
+    const ip = from()['X-Forwarded-For'] as string;
+    const res = await http()
+      .post(`${API}/reviewer/sessions`)
+      .set({ 'X-Forwarded-For': ip, 'User-Agent': AGENT })
+      .send({ note: '<p>sa4</p>', turnstileToken: 'token' });
+    expect(res.status).toBe(201);
+    const { accessToken } = res.body as { accessToken: string };
+    const header = (res.headers['set-cookie'] as unknown as string[])[0] ?? '';
+    const payload = JSON.parse(
+      Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString(),
+    ) as { sub: string };
+    return { ip, token: accessToken, cookie: header.split(';')[0] ?? '', sessionId: payload.sub };
+  }
+
+  const asReviewer = (who: Entered) => ({
+    Authorization: `Bearer ${who.token}`,
+    'X-Forwarded-For': who.ip,
+    'User-Agent': AGENT,
+  });
+
+  const rowsOf = (sessionId: string) =>
+    db.prisma.auditLog.findMany({
+      where: {
+        action: REQUEST_ACTION,
+        metadata: { path: ['reviewerSessionId'], equals: sessionId },
+      },
+      orderBy: { id: 'asc' },
+    });
+
+  /** The row is written after the answer is sent: wait for it. */
+  async function rowsAfter(sessionId: string, count: number) {
+    const deadline = Date.now() + ROW_WAIT_MS;
+    let rows = await rowsOf(sessionId);
+    while (rows.length < count && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, ROW_POLL_MS));
+      rows = await rowsOf(sessionId);
+    }
+    return rows;
+  }
+
+  const countAllRows = () => db.prisma.auditLog.count({ where: { action: REQUEST_ACTION } });
+
+  async function expectNoNewRows(act: () => Promise<unknown>): Promise<void> {
+    const before = await countAllRows();
+    await act();
+    await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));
+    expect(await countAllRows()).toBe(before);
+  }
+
+  it('records an allowed GET with the pattern, status and IP HMAC, and no query value', async () => {
+    const who = await enter();
+    const res = await http().get(`${API}/documents/article?pageSize=7`).set(asReviewer(who));
+    expect(res.status).toBe(200);
+
+    const rows = await rowsAfter(who.sessionId, 1);
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    expect(row).toMatchObject({
+      actorType: 'account',
+      subject: 'article',
+      metadata: {
+        reviewerSessionId: who.sessionId,
+        method: 'GET',
+        routePattern: '/documents/:slug',
+        status: 200,
+      },
+    });
+    expect(row?.actorId).not.toBeNull();
+    expect(row?.ip).toMatch(IP_HMAC_PATTERN);
+    const stored = JSON.stringify(row, (_key, value: unknown) =>
+      typeof value === 'bigint' ? value.toString() : value,
+    );
+    expect(stored).not.toContain(who.ip);
+    expect(stored).not.toContain('pageSize');
+    expect(stored).not.toContain('=7');
+  });
+
+  it('records a refused POST (403 REVIEWER_READ_ONLY) and a refused query (400)', async () => {
+    const who = await enter();
+    const refusedWrite = await http()
+      .post(`${API}/documents/article`)
+      .set(asReviewer(who))
+      .send({});
+    expect((refusedWrite.body as { errorCode?: string }).errorCode).toBe(REVIEWER_READ_ONLY);
+    const refusedQuery = await http()
+      .get(`${API}/documents/article?pageSize=1000`)
+      .set(asReviewer(who));
+    expect(refusedQuery.status).toBe(400);
+
+    const rows = await rowsAfter(who.sessionId, 2);
+    expect(rows.map((row) => row.metadata)).toEqual([
+      expect.objectContaining({ method: 'POST', routePattern: '/documents/:slug', status: 403 }),
+      expect.objectContaining({ method: 'GET', routePattern: '/documents/:slug', status: 400 }),
+    ]);
+    expect(rows.map((row) => row.subject)).toEqual(['article', 'article']);
+    expect(JSON.stringify(rows.map((row) => row.metadata))).not.toContain('1000');
+  });
+
+  it('records a rate-limited call (429) and an unknown route as unmatched', async () => {
+    const who = await enter();
+    for (let count = 0; count < REVIEWER_RATE_LIMIT_PER_MINUTE; count += 1) {
+      await http().get(`${API}/content-types`).set(asReviewer(who));
+    }
+    const limited = await http().get(`${API}/content-types`).set(asReviewer(who));
+    expect(limited.status).toBe(429);
+
+    const rows = await rowsAfter(who.sessionId, REVIEWER_RATE_LIMIT_PER_MINUTE + 1);
+    expect(rows).toHaveLength(REVIEWER_RATE_LIMIT_PER_MINUTE + 1);
+    expect(rows.at(-1)?.metadata).toMatchObject({ routePattern: '/content-types', status: 429 });
+
+    const other = await enter();
+    const unknown = await http().get(`${API}/no-such-route/secret-value`).set(asReviewer(other));
+    expect(unknown.status).toBe(404);
+    const [row] = await rowsAfter(other.sessionId, 1);
+    expect(row?.metadata).toMatchObject({ routePattern: 'unmatched', status: 404 });
+    expect(JSON.stringify(row?.metadata)).not.toContain('secret-value');
+  });
+
+  it('records a public route called with the reviewer token', async () => {
+    const who = await enter();
+    const res = await http().get(`${API}/reviewer/status`).set(asReviewer(who));
+    expect(res.status).toBe(200);
+    const [row] = await rowsAfter(who.sessionId, 1);
+    expect(row?.metadata).toMatchObject({
+      routePattern: '/reviewer/status',
+      method: 'GET',
+      status: 200,
+    });
+    expect(row?.ip).toMatch(IP_HMAC_PATTERN);
+  });
+
+  it('records a pass renewal, and nothing for a refused pass', async () => {
+    const who = await enter();
+    const renew = (cookie: string) =>
+      http()
+        .post(`${API}/reviewer/pass/token`)
+        .set({ 'X-Forwarded-For': who.ip, 'User-Agent': AGENT, Origin: TEST_ADMIN_ORIGIN })
+        .set('Cookie', cookie);
+    const renewed = await renew(who.cookie);
+    expect(renewed.status).toBe(200);
+    const [row] = await rowsAfter(who.sessionId, 1);
+    expect(row).toMatchObject({
+      actorType: 'account',
+      metadata: { method: 'POST', routePattern: '/reviewer/pass/token', status: 200 },
+    });
+    expect(row?.ip).toMatch(IP_HMAC_PATTERN);
+
+    await expectNoNewRows(async () => {
+      const refused = await renew('__Secure-abyss_reviewer=not-a-pass');
+      expect(refused.status).toBe(401);
+    });
+  });
+
+  it('records nothing for the owner, an API token, a forged token or no token', async () => {
+    const created = await http()
+      .post(`${API}/api-tokens`)
+      .set({ Authorization: `Bearer ${owner}`, ...from() })
+      .send({ name: 'sa4', scope: { permissions: [{ subject: 'article', action: 'read' }] } });
+    expect(created.status).toBe(201);
+    const { token: apiToken } = created.body as { token: string };
+    const who = await enter();
+    const forged = `${who.token.slice(0, -4)}AAAA`;
+    await expectNoNewRows(async () => {
+      for (const authorization of [`Bearer ${owner}`, `Bearer ${apiToken}`, `Bearer ${forged}`]) {
+        await http()
+          .get(`${API}/documents/article`)
+          .set({ Authorization: authorization, ...from() });
+      }
+      await http().get(`${API}/reviewer/status`).set(from());
+    });
+  });
+
+  it('keeps the rows after the reviewer account is deleted, and the owner lists them', async () => {
+    const who = await enter();
+    await http().get(`${API}/documents/article`).set(asReviewer(who));
+    await rowsAfter(who.sessionId, 1);
+
+    await db.prisma.account.delete({ where: { documentId: who.sessionId } });
+
+    const [row] = await rowsOf(who.sessionId);
+    expect(row?.actorId).toBeNull();
+    expect(row?.metadata).toMatchObject({ reviewerSessionId: who.sessionId });
+
+    const listed = await http()
+      .get(`${API}/audit-logs?reviewerOnly=true&reviewerSessionId=${who.sessionId}`)
+      .set({ Authorization: `Bearer ${owner}`, ...from() });
+    expect(listed.status).toBe(200);
+    const actions = (listed.body as { data: { action: string }[] }).data.map((r) => r.action);
+    expect(actions).toEqual(expect.arrayContaining([REQUEST_ACTION, 'reviewer.session_created']));
+  });
+});

@@ -250,3 +250,13 @@ export const FIELD_ERROR_MESSAGES = {
   unknown: 'The request names a field this content type does not have.',
   invalidPayload: 'The write payload is not a valid document tree.',
 } as const;
+
+/**
+ * The `:slug` path parameter the reviewer route mark keeps as the request's subject (SA-4):
+ * only a kebab-case value of a bounded length, so an arbitrary path value is never stored.
+ */
+export const REVIEWER_ROUTE_SUBJECT_PARAM = {
+  NAME: 'slug',
+  PATTERN: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  MAX_LENGTH: 100,
+} as const;

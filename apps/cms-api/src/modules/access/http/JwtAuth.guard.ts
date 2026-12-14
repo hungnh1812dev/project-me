@@ -8,7 +8,7 @@ import { ThrottleGuard } from '../../../common/guards/Throttle.guard';
 import type { RequestWithId } from '../../../common/middleware/RequestId.middleware';
 import type { AuthenticatedAccount } from '../domain/ActorContext.entity';
 import { ACCESS_RATE_LIMIT_POLICIES } from './AccessHttp.constants';
-import { assertReviewerMayRead } from './ReviewerRoute.guard';
+import { assertReviewerMayRead, markReviewerRouteSubject } from './ReviewerRoute.guard';
 
 /** Passport strategy name of the Bearer access-token strategy (registered by identity). */
 export const JWT_STRATEGY_NAME = 'jwt';
@@ -40,6 +40,7 @@ export class JwtAuthGuard extends AuthGuard(JWT_STRATEGY_NAME) {
     const req = http.getRequest<Request & { user: AuthenticatedAccount }>();
     const { actor } = req.user;
     if (actor.kind !== 'reviewer') return true;
+    markReviewerRouteSubject(this.reflector, context);
     // Counted first, so a flood of refused requests is throttled too (memory only, no I/O).
     await this.throttle.enforce(ACCESS_RATE_LIMIT_POLICIES.REVIEWER_ACTOR, http);
     assertReviewerMayRead(this.reflector, context, actor);

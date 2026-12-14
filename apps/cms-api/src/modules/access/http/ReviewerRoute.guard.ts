@@ -10,8 +10,10 @@ import {
   REVIEWER_QUERY_MAX_BYTES,
   REVIEWER_QUERY_RULES,
   REVIEWER_READ_ONLY_MESSAGE,
+  REVIEWER_ROUTE_SUBJECT_PARAM,
 } from '../domain/Access.constants';
 import type { ActorContext } from '../domain/ActorContext.entity';
+import { PERMISSION_METADATA_KEY, type PermissionRequirement } from './Permission.guard';
 
 /** Metadata key of `@ReviewerReadable()` (read by the reviewer gate). */
 export const REVIEWER_READABLE_METADATA_KEY = 'abyss:access:reviewer-readable';
@@ -87,4 +89,38 @@ export function assertReviewerMayRead(
   const req = context.switchToHttp().getRequest<Request>();
   if (!(options.methods ?? READ_METHODS).includes(req.method)) throw readOnlyRefusal();
   assertNormalisedQuery(req, options);
+}
+
+const routeSubjects = new WeakMap<object, string | null>();
+
+function routeSubjectOf(reflector: Reflector, context: ExecutionContext): string | null {
+  const requirement = reflector.getAllAndOverride<PermissionRequirement | undefined>(
+    PERMISSION_METADATA_KEY,
+    [context.getHandler(), context.getClass()],
+  );
+  if (requirement === undefined) return null;
+  if ('subject' in requirement) return requirement.subject;
+  const param: unknown = context.switchToHttp().getRequest<Request>().params[
+    requirement.subjectParam
+  ];
+  const { PATTERN, MAX_LENGTH } = REVIEWER_ROUTE_SUBJECT_PARAM;
+  return typeof param === 'string' && param.length <= MAX_LENGTH && PATTERN.test(param)
+    ? param
+    : null;
+}
+
+/**
+ * Marks a reviewer request with the subject its handler reads (SA-4), before the gate
+ * and the rate limit, so a refused request keeps it too. Called by `JwtAuthGuard`.
+ */
+export function markReviewerRouteSubject(reflector: Reflector, context: ExecutionContext): void {
+  routeSubjects.set(
+    context.switchToHttp().getRequest<Request>(),
+    routeSubjectOf(reflector, context),
+  );
+}
+
+/** The subject `JwtAuthGuard` marked on a reviewer request; null when none (or no reviewer mark). */
+export function reviewerRouteSubjectOf(req: Request): string | null {
+  return routeSubjects.get(req) ?? null;
 }

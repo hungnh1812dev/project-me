@@ -28,6 +28,9 @@ export const accessTokenClaimsSchema = z.object({
 
 export type AccessTokenClaims = z.infer<typeof accessTokenClaimsSchema>;
 
+/** A reviewer token carries the extra `rev` claim, so it can be told apart without a database read. */
+const reviewerTokenClaimsSchema = accessTokenClaimsSchema.extend({ rev: z.literal(true) });
+
 /** 2FA temp token claims. `jti` keys the attempt counter. */
 const twoFactorTempTokenClaimsSchema = z.object({
   sub: z.uuid(),
@@ -85,7 +88,30 @@ export class AccessTokenService {
 
   /** The 15-minute access token of a reviewer pass; same claims and `typ` as any access token. */
   signReviewerSessionToken(subject: AccessTokenSubject): string {
-    return this.sign({ ...subject, typ: TOKEN_TYPES.ACCESS }, REVIEWER_ACCESS_TOKEN_TTL_SECONDS);
+    return this.sign(
+      { ...subject, typ: TOKEN_TYPES.ACCESS, rev: true },
+      REVIEWER_ACCESS_TOKEN_TTL_SECONDS,
+    );
+  }
+
+  /**
+   * The `sub` of a token this service signed as a reviewer token (HS256, kid-matched
+   * key; an expired one still counts), or undefined for a forged or any other token.
+   * Only for recording activity: it grants nothing.
+   */
+  verifySignedReviewerToken(rawToken: string): { readonly sub: string } | undefined {
+    const key = this.keyFor(rawToken);
+    if (key === undefined) return undefined;
+    try {
+      const payload = verify(rawToken, key, {
+        algorithms: [JWT_ALGORITHM],
+        ignoreExpiration: true,
+      });
+      const parsed = reviewerTokenClaimsSchema.safeParse(payload);
+      return parsed.success ? { sub: parsed.data.sub } : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /**

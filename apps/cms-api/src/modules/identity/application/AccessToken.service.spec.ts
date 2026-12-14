@@ -39,3 +39,37 @@ describe('AccessTokenService 2FA temp token remember-me claim (rm)', () => {
     expect(build().verifyTwoFactorTempToken(rawTempToken({ rm }))).toBeUndefined();
   });
 });
+
+describe('AccessTokenService.verifySignedReviewerToken', () => {
+  const rawAccessToken = (extra: Record<string, unknown>, expiresIn = 900, secret = SECRET) =>
+    sign({ ...SUBJECT, pv: 1, typ: TOKEN_TYPES.ACCESS, kid: KID, ...extra }, secret, {
+      algorithm: JWT_ALGORITHM,
+      keyid: KID,
+      expiresIn,
+    });
+
+  it('reads the sub of a reviewer token', () => {
+    const service = build();
+    const token = service.signReviewerSessionToken({ ...SUBJECT, pv: 1 });
+    expect(service.verifySignedReviewerToken(token)).toEqual({ sub: SUBJECT.sub });
+  });
+
+  it('still reads an expired reviewer token', () => {
+    expect(build().verifySignedReviewerToken(rawAccessToken({ rev: true }, -60))).toEqual({
+      sub: SUBJECT.sub,
+    });
+  });
+
+  it('refuses an ordinary access token, even one the service signed', () => {
+    const service = build();
+    expect(
+      service.verifySignedReviewerToken(service.signAccessToken({ ...SUBJECT, pv: 1 })),
+    ).toBeUndefined();
+  });
+
+  it('refuses a reviewer token signed with another key and garbage', () => {
+    const forged = rawAccessToken({ rev: true }, 900, 'b'.repeat(32));
+    expect(build().verifySignedReviewerToken(forged)).toBeUndefined();
+    expect(build().verifySignedReviewerToken('not-a-token')).toBeUndefined();
+  });
+});
