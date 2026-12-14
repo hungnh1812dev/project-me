@@ -47,6 +47,10 @@ const ROW_WAIT_MS = 5_000;
 const ROW_POLL_MS = 50;
 const QUIET_PERIOD_MS = 400;
 const EXPIRED_BY_SECONDS = 60;
+const TOKEN_LIFETIME_SECONDS = 15 * 60;
+const REFUSED_ROWS_PER_MINUTE = 10;
+/** Header `{"typ":"JWT"}`, payload `notjson`: jws JSON.parses it without a try (AL-B-security#1). */
+const TYP_JWT_NON_JSON_PAYLOAD = 'eyJ0eXAiOiJKV1QifQ.bm90anNvbg.x';
 const DOCUMENT_ID = 'c0ffee00c0ffee00c0ffee00';
 const IP_HMAC_PATTERN = /^[0-9a-f]{64}$/;
 
@@ -157,6 +161,18 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
       Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString(),
     ) as { sub: string };
     return { ip, token: accessToken, cookie: header.split(';')[0] ?? '', sessionId: payload.sub };
+  }
+
+  /** The reviewer's token re-signed with the same claims, `secondsAgo` past its expiry. */
+  function expiredTokenOf(who: Entered, secondsAgo: number): string {
+    const claims = decode(who.token, { complete: true });
+    if (claims === null || typeof claims.payload === 'string') throw new Error('bad token');
+    const { exp: _exp, iat: _iat, ...rest } = claims.payload;
+    return sign(rest, TEST_SECRET_32_BYTES, {
+      algorithm: 'HS256',
+      keyid: TEST_JWT_KID,
+      expiresIn: -secondsAgo,
+    });
   }
 
   const asReviewer = (who: Entered) => ({
@@ -322,14 +338,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
 
   it('records a call with an expired reviewer token, actor_id null', async () => {
     const who = await enter();
-    const claims = decode(who.token, { complete: true });
-    if (claims === null || typeof claims.payload === 'string') throw new Error('bad token');
-    const { exp: _exp, iat: _iat, ...rest } = claims.payload;
-    const expired = sign(rest, TEST_SECRET_32_BYTES, {
-      algorithm: 'HS256',
-      keyid: TEST_JWT_KID,
-      expiresIn: -EXPIRED_BY_SECONDS,
-    });
+    const expired = expiredTokenOf(who, EXPIRED_BY_SECONDS);
     const res = await http()
       .get(`${API}/documents/article`)
       .set({ ...asReviewer(who), Authorization: `Bearer ${expired}` });
@@ -342,6 +351,48 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
       routePattern: '/documents/:slug',
       status: 401,
     });
+  });
+
+  it('records nothing for a token more than one token lifetime past its expiry', async () => {
+    const who = await enter();
+    const stale = expiredTokenOf(who, TOKEN_LIFETIME_SECONDS + EXPIRED_BY_SECONDS);
+    await expectNoNewRows(async () => {
+      const res = await http()
+        .get(`${API}/documents/article`)
+        .set({ ...asReviewer(who), Authorization: `Bearer ${stale}` });
+      expect(res.status).toBe(401);
+    });
+    expect(await rowsOf(who.sessionId)).toHaveLength(0);
+  });
+
+  it('records at most 10 refused-token requests per reviewer session per minute', async () => {
+    const who = await enter();
+    const expired = expiredTokenOf(who, EXPIRED_BY_SECONDS);
+    for (let i = 0; i < REFUSED_ROWS_PER_MINUTE + 3; i += 1) {
+      const res = await http()
+        .get(`${API}/documents/article`)
+        .set({ ...asReviewer(who), Authorization: `Bearer ${expired}` });
+      expect(res.status).toBe(401);
+    }
+    await rowsAfter(who.sessionId, REFUSED_ROWS_PER_MINUTE);
+    await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));
+    expect(await rowsOf(who.sessionId)).toHaveLength(REFUSED_ROWS_PER_MINUTE);
+  });
+
+  it('answers a typ-JWT token with a non-JSON payload, records nothing and keeps serving', async () => {
+    await expectNoNewRows(async () => {
+      const auth = { Authorization: `Bearer ${TYP_JWT_NON_JSON_PAYLOAD}` };
+      const unknown = await http()
+        .get(`${API}/anything`)
+        .set({ ...auth, ...from() });
+      expect(unknown.status).toBe(404);
+      const guarded = await http()
+        .get(`${API}/documents/article`)
+        .set({ ...auth, ...from() });
+      expect(guarded.status).toBe(401);
+    });
+    const who = await enter();
+    expect((await http().get(`${API}/documents/article`).set(asReviewer(who))).status).toBe(200);
   });
 
   it('records nothing for the owner, an API token, a forged token or no token', async () => {

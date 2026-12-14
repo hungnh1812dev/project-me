@@ -41,3 +41,5 @@ apps/cms-api. grep the section you need; cross-cutting facts are in `conventions
 
 - Fields marked `sensitive: true` are masked for the `public`/`reviewer` roles unless a type-specific read row lists them (`SENSITIVE_MASKED_ROLE_SLUGS`, `PolicyEvaluator.fieldsFor`); new sensitive flags need a `content:generate` migration (hash only).
 - cms-api: unit conversions come only from `common/constants/Time.constants.ts`; a literal 1000 in another `*.constants.ts` fails eslint (R2-15).
+- cms-api layer guard: `application/` may not import `common/rate-limit` (pipeline role) and `http/` may not import `infrastructure/*.port.ts` (AppLogger); an http-layer class logs with Nest `new Logger(<Class>.name)` and does rate checks itself through `RATE_LIMIT_STORE`.
+- `jsonwebtoken.decode` - throws (not null) on a `typ: JWT` header with a non-JSON payload; decode raw tokens through `AccessTokenService.keyFor` / `decodeOrNull`, never bare (jsonwebtoken@9.0.3).

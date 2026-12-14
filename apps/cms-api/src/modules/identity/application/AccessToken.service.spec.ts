@@ -48,16 +48,35 @@ describe('AccessTokenService.verifySignedReviewerToken', () => {
       expiresIn,
     });
 
-  it('reads the sub of a reviewer token', () => {
+  const expMsOf = (token: string) =>
+    (JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as { exp: number })
+      .exp * 1000;
+
+  it('reads the sub and expiry of a reviewer token', () => {
     const service = build();
     const token = service.signReviewerSessionToken({ ...SUBJECT, pv: 1 });
-    expect(service.verifySignedReviewerToken(token)).toEqual({ sub: SUBJECT.sub });
+    expect(service.verifySignedReviewerToken(token)).toEqual({
+      sub: SUBJECT.sub,
+      expiresAtMs: expMsOf(token),
+    });
   });
 
   it('still reads an expired reviewer token', () => {
-    expect(build().verifySignedReviewerToken(rawAccessToken({ rev: true }, -60))).toEqual({
+    const token = rawAccessToken({ rev: true }, -60);
+    expect(build().verifySignedReviewerToken(token)).toEqual({
       sub: SUBJECT.sub,
+      expiresAtMs: expMsOf(token),
     });
+  });
+
+  // jws JSON.parses the payload of a `typ: JWT` header without a try (AL-B-security#1).
+  const TYP_JWT_NON_JSON_PAYLOAD = `${Buffer.from('{"typ":"JWT"}').toString('base64url')}.${Buffer.from('notjson').toString('base64url')}.x`;
+
+  it('refuses, without throwing, a typ-JWT token whose payload is not JSON', () => {
+    const service = build();
+    expect(() => service.verifySignedReviewerToken(TYP_JWT_NON_JSON_PAYLOAD)).not.toThrow();
+    expect(service.verifySignedReviewerToken(TYP_JWT_NON_JSON_PAYLOAD)).toBeUndefined();
+    expect(service.keyFor(TYP_JWT_NON_JSON_PAYLOAD)).toBeUndefined();
   });
 
   it('refuses an ordinary access token, even one the service signed', () => {
