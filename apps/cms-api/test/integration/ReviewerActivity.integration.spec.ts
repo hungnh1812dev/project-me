@@ -181,6 +181,13 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     'User-Agent': AGENT,
   });
 
+  async function accountIdOf(who: Entered): Promise<number> {
+    const account = await db.prisma.account.findUniqueOrThrow({
+      where: { documentId: who.sessionId },
+    });
+    return account.id;
+  }
+
   const rowsOf = (sessionId: string) =>
     db.prisma.auditLog.findMany({
       where: {
@@ -277,6 +284,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const [row] = await rowsAfter(other.sessionId, 1);
     expect(row?.metadata).toMatchObject({ routePattern: 'unmatched', status: 404 });
     expect(JSON.stringify(row?.metadata)).not.toContain('secret-value');
+    expect(row?.actorId).toBe(await accountIdOf(other));
   });
 
   it('records a public route called with the reviewer token', async () => {
@@ -290,6 +298,28 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
       status: 200,
     });
     expect(row?.ip).toMatch(IP_HMAC_PATTERN);
+    expect(row?.actorId).toBe(await accountIdOf(who));
+  });
+
+  it('shows no deleted_account row to the owner while the reviewer account exists', async () => {
+    const who = await enter();
+    await http().get(`${API}/no-such-route`).set(asReviewer(who));
+    await http()
+      .get(`${API}/documents/article`)
+      .set({
+        ...asReviewer(who),
+        Authorization: `Bearer ${expiredTokenOf(who, EXPIRED_BY_SECONDS)}`,
+      });
+    await rowsAfter(who.sessionId, 2);
+
+    const listed = await http()
+      .get(`${API}/audit-logs?reviewerOnly=true&reviewerSessionId=${who.sessionId}`)
+      .set({ Authorization: `Bearer ${owner}`, ...from() });
+    expect(listed.status).toBe(200);
+    const rows = (listed.body as { data: { action: string; actor: { type: string } }[] }).data;
+    const requestRows = rows.filter((r) => r.action === REQUEST_ACTION);
+    expect(requestRows).toHaveLength(2);
+    expect(requestRows.map((r) => r.actor.type)).toEqual(['account', 'account']);
   });
 
   it('records a pass renewal, and nothing for a refused pass', async () => {
@@ -336,7 +366,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     expect(stored).not.toContain('secret');
   });
 
-  it('records a call with an expired reviewer token, actor_id null', async () => {
+  it('records a call with an expired reviewer token under the reviewer account', async () => {
     const who = await enter();
     const expired = expiredTokenOf(who, EXPIRED_BY_SECONDS);
     const res = await http()
@@ -345,7 +375,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     expect(res.status).toBe(401);
 
     const [row] = await rowsAfter(who.sessionId, 1);
-    expect(row?.actorId).toBeNull();
+    expect(row?.actorId).toBe(await accountIdOf(who));
     expect(row?.metadata).toMatchObject({
       reviewerSessionId: who.sessionId,
       routePattern: '/documents/:slug',

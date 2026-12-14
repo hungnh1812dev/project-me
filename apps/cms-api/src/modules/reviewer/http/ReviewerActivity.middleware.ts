@@ -71,7 +71,7 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
 
   /**
    * The guard's reviewer actor; else a signed reviewer token the guard refused (expired or
-   * revoked; the account is then unknown: `actor_id` null), under the SA-4 limits; else a
+   * revoked, or on a request no guard ran for; the recorder resolves its account while it exists), under the SA-4 limits; else a
    * valid pass.
    */
   private record(req: Request, res: Response): void {

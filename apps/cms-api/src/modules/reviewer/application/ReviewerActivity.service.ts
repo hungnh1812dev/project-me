@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { APP_LOGGER, type AppLogger } from '../../../infrastructure/logging/AppLogger.port';
+import { VersionCache } from '../../access';
 import { AUDIT_ACTIONS, SecurityAuditService, selfActor } from '../../security-audit';
 import { ReviewerAccessService } from './ReviewerAccess.service';
 
@@ -31,13 +32,14 @@ export class ReviewerActivityService {
   constructor(
     private readonly audit: SecurityAuditService,
     private readonly reviewer: ReviewerAccessService,
+    private readonly versions: VersionCache,
     @Inject(APP_LOGGER) private readonly logger: AppLogger,
   ) {}
 
   async recordRequest(record: ReviewerRequestRecord): Promise<void> {
     try {
       await this.audit.recordStandalone({
-        actor: selfActor(record.reviewer.accountId),
+        actor: selfActor(await this.accountIdOf(record.reviewer)),
         action: AUDIT_ACTIONS.REVIEWER_REQUEST,
         subject: record.subject,
         metadata: {
@@ -51,6 +53,22 @@ export class ReviewerActivityService {
       });
     } catch {
       this.logger.warn('Reviewer activity row not written', LOGGER_CONTEXT);
+    }
+  }
+
+  /**
+   * The one place that resolves the row's actor (SA-2): a ref without an account id (a token
+   * the guard refused, or a request no guard ran for) is looked up by its verified session id,
+   * so a live reviewer never reads as a deleted account. A failed lookup leaves the actor null.
+   */
+  private async accountIdOf(reviewer: ReviewerRef): Promise<number | null> {
+    if (reviewer.accountId !== null) return reviewer.accountId;
+    try {
+      const account = await this.versions.getAccountVersions(reviewer.sessionId);
+      return account?.id ?? null;
+    } catch {
+      this.logger.warn('Reviewer account not resolved for the activity row', LOGGER_CONTEXT);
+      return null;
     }
   }
 }
