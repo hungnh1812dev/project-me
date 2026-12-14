@@ -7,7 +7,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 ## Must
 
 1. Reviewers are read-only: a reviewer token reaches only routes marked `@ReviewerReadable()` with a read method or a GraphQL query, else `403 REVIEWER_READ_ONLY` before the permission check, the request schema and any database read; `status=draft` → 400; never a draft value; a content type the reviewer may not read answers the unknown-slug `404`, never `403` (RV-15) (D2, D30, RV-7, RV-8, RV-15, criterion 3).
-2. A field with `sensitive: true` is not covered by a wildcard `*` grant of `public`, `guest` or `reviewer` (D2).
+2. For `public`, `guest` and `reviewer`, a read field list of `null` (on the wildcard `*` row or a type-specific row) covers every field except those with `sensitive: true`; only a field list that names the field, or a component holding it, makes it readable (D2).
 3. While `REVIEWER_FEATURE_ENABLED` is not `true`, every reviewer route, the pass routes included, answers `404 REVIEWER_FEATURE_OFF` before any Turnstile call, cookie read or DB read, and reviewer tokens get 401 (D2a, criterion 20).
 4. Keep the reviewer pass, token, seat and note values of the canonical "Reviewer session" row ([canonical-values.md](../../global/reference/canonical-values.md)): the pass is HttpOnly, Secure, SameSite=Strict, host-only, on the reviewer path only, stored only as its hash, never sliding, bound to the reviewer key; seats are counted under the advisory lock in the entry transaction; any pass refusal clears the cookie (D30, RV-3..RV-5).
 5. The reviewer role holds `read` rows only, on the subjects RV-6 lists; the seed gives it none (D2, D30).
