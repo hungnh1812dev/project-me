@@ -41,7 +41,7 @@ Constants placement (Q-A1): a constant lives next to its one owning module or fe
 ## Production config and security headers (D17)
 
 1. With `NODE_ENV=production`, config fails fast on `MAIL_PROVIDER=console`, a missing secret, or a secret under 32 bytes; the boot config summary redacts secrets (D17, criterion 15).
-2. Every app sends HSTS, CSP, `X-Content-Type-Options: nosniff` and `Referrer-Policy`, and no `X-Powered-By` (D17). Each app's CSP: `docs/apps/<app>/RULES.md`.
+2. Every app sends HSTS, CSP, `X-Content-Type-Options: nosniff` and `Referrer-Policy`, and no `X-Powered-By` (D17). web and cms-admin also send `Permissions-Policy` and `X-Frame-Options: DENY`, with the same values (D17). Each app's CSP: `docs/apps/<app>/RULES.md`.
 
 ## Client IP and rate limits (D7)
 

@@ -5,7 +5,7 @@ TURNSTILE_ORIGIN="https://challenges.cloudflare.com"
 CLOUDINARY_ORIGIN="https://res.cloudinary.com"
 # Header values the first checked response (web /) sent; every later response
 # must send the same ones, so the web, admin and 404 pages cannot drift apart.
-COMMON_HEADER_NAMES=(Strict-Transport-Security X-Content-Type-Options Referrer-Policy)
+COMMON_HEADER_NAMES=(Strict-Transport-Security X-Content-Type-Options Referrer-Policy Permissions-Policy X-Frame-Options)
 
 # header_count <name>: how many times the last response sent a header.
 header_count() {
@@ -28,11 +28,16 @@ expect_common_headers_agree() {
 }
 
 expect_common_security_headers() {
-  local label="$1"
+  local label="$1" name
   expect_common_headers_agree "$label"
   expect_header "$label sends HSTS" Strict-Transport-Security "$HSTS_VALUE"
   expect_header "$label sends nosniff" X-Content-Type-Options nosniff
   expect_header "$label sends Referrer-Policy" Referrer-Policy "$REFERRER_POLICY_VALUE"
+  expect_header "$label sends Permissions-Policy" Permissions-Policy "$PERMISSIONS_POLICY_VALUE"
+  expect_header "$label sends X-Frame-Options" X-Frame-Options "$FRAME_OPTIONS_VALUE"
+  for name in Permissions-Policy X-Frame-Options; do
+    if [[ "$(header_count "$name")" == "1" ]]; then pass "$label sends $name once"; else fail "$label $name count: $(header_count "$name")"; fi
+  done
   expect_header "$label sends no X-Powered-By" X-Powered-By ""
 }
 

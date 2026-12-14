@@ -14,6 +14,8 @@
 # Security header values (SPEC D17).
 HSTS_VALUE="max-age=63072000; includeSubDomains"
 REFERRER_POLICY_VALUE="strict-origin-when-cross-origin"
+PERMISSIONS_POLICY_VALUE="camera=(), microphone=(), geolocation=(), payment=()"
+FRAME_OPTIONS_VALUE="DENY"
 API_CSP_VALUE="default-src 'none'; frame-ancestors 'none'"
 REFRESH_COOKIE_NAME="__Secure-abyss_rt"
 
