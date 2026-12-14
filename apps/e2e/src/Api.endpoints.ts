@@ -27,6 +27,8 @@ export const API_PATHS = {
   MEDIA: '/media',
   ROLES: '/roles',
   BACKUPS: '/backups',
+  AUDIT_LOGS: '/audit-logs',
+  AUDIT_LOGS_PURGE: '/audit-logs/purge',
   REVIEWER: {
     /** Prefix shared by every reviewer route, the pass routes included. */
     PREFIX: '/reviewer/',
