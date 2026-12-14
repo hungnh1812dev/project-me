@@ -19,7 +19,7 @@ Part of the [project spec](../../../SPEC.md). Flow `reviewer`: [SPEC.md](SPEC.md
 2. The visitor writes the note and passes the human check; cms-admin sends `POST /reviewer/sessions` `{ note, turnstileToken }` (RV-2).
 3. cms-api checks the switch first (404 while off), then the attempt rate limit, then the human check, then the strict body; it sanitises the note, works out the reviewer key (RV-4) and, under the advisory lock, the seats (RV-5); it creates an ephemeral `reviewer` account and a `reviewer_sessions` row, sets the pass cookie and answers `{ accessToken, expiresAt, readableSubjects }` (RV-3, RV-10).
 4. cms-admin keeps the token in memory as a reviewer session and shows only the screens of `readableSubjects` (RV-13). Before the token expires, and after a reload, it calls `POST /reviewer/pass/token` with the cookie; a refused pass ends the reviewer session (RV-3).
-5. Each reviewer request passes the read-only gate (RV-7) and the request normalisation (RV-8), then the permission and field checks (RV-6, RV-9); the owning module answers its reviewer view with placeholder media (RV-10..RV-12).
+5. Each reviewer request passes the read-only gate (RV-7) and the request normalisation (RV-8), then the permission and field checks (RV-6, RV-9); the owning module answers its reviewer view with placeholder media (RV-10..RV-12). Once answered, allowed or refused, the request leaves one reviewer activity row (security-audit SA-4).
 6. "End review" calls `DELETE /reviewer/pass`; the seat stays held for the release delay, then frees (RV-5). A closed tab frees its seat the release delay after its last token expired.
 7. The owner reads `GET /reviewer/sessions` on `/reviewer` (RV-14); turning the toggle off ends every session and frees every seat; a cleanup job removes the accounts whose passes ended and whose seats are free.
 
@@ -60,7 +60,7 @@ sequenceDiagram
 | `apps/cms-api/src/modules/reviewer` | Entry, note sanitising, pass cookie, seats, reviewer toggle, owner log, cleanup job | [reviewer.md](../../modules/cms-api/reviewer.md) |
 | `apps/cms-api/src/modules/access` | Reviewer role read-only rows, `backups` subject, reviewer route gate, `readableSubjects`, reviewer views of roles and accounts, masking | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-api/src/modules/identity` | Reviewer access tokens (account access lifetime), `Origin` guard for the pass routes, `/auth/me` reviewer view; refuses reviewer accounts while the switch is off | [identity.md](../../modules/cms-api/identity.md) |
-| `apps/cms-api/src/modules/security-audit` | Audit row for the reviewer toggle (D15) | [security-audit.md](../../modules/cms-api/security-audit.md) |
+| `apps/cms-api/src/modules/security-audit` | Audit rows for the reviewer toggle and session start (D15), one activity row per reviewer request (SA-4) | [security-audit.md](../../modules/cms-api/security-audit.md) |
 | `apps/cms-admin/src/features/reviewer` | Reviewer entry, switch and session log client | [reviewer.md](../../modules/cms-admin/reviewer.md) |
 | `apps/cms-admin/src/views/reviewer-sessions` | Reviewer switch and reviewer session log page (`/reviewer`) | [reviewer-sessions.md](../../modules/cms-admin/reviewer-sessions.md) |
 | `apps/cms-api/src/modules/human-check` | The `reviewer-enter` human check on the entry route (D25) | [human-check.md](../../modules/cms-api/human-check.md) |

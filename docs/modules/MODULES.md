@@ -26,16 +26,16 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | database | `apps/cms-api/src/infrastructure/database` | `docs/modules/cms-api/database.md` | complete | [`content-modeling`](../flows/content-modeling/FLOW.md) | Core database access: the Prisma client, connection settings, transaction runners and after-commit callbacks |
 | logging | `apps/cms-api/src/infrastructure/logging` | `docs/modules/cms-api/logging.md` | complete | - | The `AppLogger` port and its Nest adapter, injectable anywhere |
 | mail | `apps/cms-api/src/infrastructure/mail` | `docs/modules/cms-api/mail.md` | complete | [`access-admin`](../flows/access-admin/FLOW.md), [`password`](../flows/password/FLOW.md), [`two-factor-setup`](../flows/two-factor-setup/FLOW.md) | Outgoing plain-text mail: the `MailSender` port with SMTP and console adapters |
-| scheduling | `apps/cms-api/src/infrastructure/scheduling` | `docs/modules/cms-api/scheduling.md` | complete | [`media`](../flows/media/FLOW.md) | Runs in-process recurring jobs on an interval |
+| scheduling | `apps/cms-api/src/infrastructure/scheduling` | `docs/modules/cms-api/scheduling.md` | complete | [`media`](../flows/media/FLOW.md), [`security-audit`](../flows/security-audit/FLOW.md) | Runs in-process recurring jobs on an interval |
 | common | `apps/cms-api/src/common` | `docs/modules/cms-api/common.md` | complete | - | Shared HTTP plumbing of cms-api: constants, error filter, guards, middleware, rate limit, clock, shared schemas |
-| config | `apps/cms-api/src/config` | `docs/modules/cms-api/config.md` | complete | [`schema-builder`](../flows/schema-builder/FLOW.md) | Typed app config: env schema, cross-key rules, production guards, safe boot summary |
+| config | `apps/cms-api/src/config` | `docs/modules/cms-api/config.md` | complete | [`schema-builder`](../flows/schema-builder/FLOW.md), [`security-audit`](../flows/security-audit/FLOW.md) | Typed app config: env schema, cross-key rules, production guards, safe boot summary |
 | contract | `apps/cms-api/src/contract` | `docs/modules/cms-api/contract.md` | complete | - | Builds and prints the constants shared with the frontends (`contract:print`) |
 
 ## cms-admin
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| access | `apps/cms-admin/src/features/access` | `docs/modules/cms-admin/access.md` | complete | [`access-admin`](../flows/access-admin/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md) | Accounts, roles and permission matrix client, plus the caller's own access hints (can, canWriteEveryField) |
+| access | `apps/cms-admin/src/features/access` | `docs/modules/cms-admin/access.md` | complete | [`access-admin`](../flows/access-admin/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md), [`security-audit`](../flows/security-audit/FLOW.md) | Accounts, roles and permission matrix client, plus the caller's own access hints (can, canWriteEveryField) |
 | auth | `apps/cms-admin/src/features/auth` | `docs/modules/cms-admin/auth.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md), [`media`](../flows/media/FLOW.md), [`owner-setup`](../flows/owner-setup/FLOW.md), [`password`](../flows/password/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md) | Sign-in session, access token handling, refresh interceptor, password and first-owner setup flows |
 | backups | `apps/cms-admin/src/features/backups` | `docs/modules/cms-admin/backups.md` | complete | [`backups`](../flows/backups/FLOW.md) | Backups API client: list the nightly dumps and request a short download link |
 | content | `apps/cms-admin/src/features/content` | `docs/modules/cms-admin/content.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md), [`media`](../flows/media/FLOW.md) | Content API client, queries, dynamic document form (field registry, components, richtext) and menu items |

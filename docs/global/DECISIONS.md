@@ -46,6 +46,7 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 | D28 | Untrusted input | below |
 | D29 | App-tag release | below |
 | D30 | Reviewer console access | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
+| D31 | Audit log access, retention and storage | [flows/security-audit/SPEC.md](../flows/security-audit/SPEC.md) |
 <!-- prettier-ignore-end -->
 <!-- decision-index:end -->
 
