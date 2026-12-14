@@ -110,8 +110,9 @@ function routeSubjectOf(reflector: Reflector, context: ExecutionContext): string
 }
 
 /**
- * Marks a reviewer request with the subject its handler reads (SA-4), before the gate
- * and the rate limit, so a refused request keeps it too. Called by `JwtAuthGuard`.
+ * Marks a request with the subject its handler reads (SA-4). `JwtAuthGuard` sets it for
+ * every request it handles, before authentication, so a request refused with 401 keeps
+ * it; only the reviewer recorder reads it.
  */
 export function markReviewerRouteSubject(reflector: Reflector, context: ExecutionContext): void {
   routeSubjects.set(
@@ -120,7 +121,7 @@ export function markReviewerRouteSubject(reflector: Reflector, context: Executio
   );
 }
 
-/** The subject `JwtAuthGuard` marked on a reviewer request; null when none (or no reviewer mark). */
+/** The subject `JwtAuthGuard` marked on the request; null when none (or the guard never ran). */
 export function reviewerRouteSubjectOf(req: Request): string | null {
   return routeSubjects.get(req) ?? null;
 }

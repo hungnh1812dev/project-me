@@ -381,6 +381,19 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
       routePattern: '/documents/:slug',
       status: 401,
     });
+    expect(row?.subject).toBe('article');
+  });
+
+  it('keeps the system subject of a route refused with 401', async () => {
+    const who = await enter();
+    const expired = expiredTokenOf(who, EXPIRED_BY_SECONDS);
+    const res = await http()
+      .get(`${API}/roles`)
+      .set({ ...asReviewer(who), Authorization: `Bearer ${expired}` });
+    expect(res.status).toBe(401);
+
+    const [row] = await rowsAfter(who.sessionId, 1);
+    expect(row?.subject).toBe('roles');
   });
 
   it('records nothing for a token more than one token lifetime past its expiry', async () => {

@@ -32,6 +32,8 @@ export class JwtAuthGuard extends AuthGuard(JWT_STRATEGY_NAME) {
   }
 
   override async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Before authentication, so a request the token check refuses keeps its subject too.
+    markReviewerRouteSubject(this.reflector, context);
     const result = super.canActivate(context);
     const isAuthenticated = await (isObservable(result) ? firstValueFrom(result) : result);
     if (!isAuthenticated) return false;
@@ -40,7 +42,6 @@ export class JwtAuthGuard extends AuthGuard(JWT_STRATEGY_NAME) {
     const req = http.getRequest<Request & { user: AuthenticatedAccount }>();
     const { actor } = req.user;
     if (actor.kind !== 'reviewer') return true;
-    markReviewerRouteSubject(this.reflector, context);
     // Counted first, so a flood of refused requests is throttled too (memory only, no I/O).
     await this.throttle.enforce(ACCESS_RATE_LIMIT_POLICIES.REVIEWER_ACTOR, http);
     assertReviewerMayRead(this.reflector, context, actor);

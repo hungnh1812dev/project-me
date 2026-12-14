@@ -93,8 +93,9 @@ Folders and neighbours (each file is described in [Files](#files)):
    for such actors, so the file library shows them preset files only;
    this keys on the actor kind, not on a role name. `JwtStrategy` makes an
    account whose role is `reviewer` the `reviewer` actor, so the rule
-   holds even if the owner edits the reviewer role's rows. Before the gate and
-   the reviewer rate limit, `JwtAuthGuard` marks the request with the handler's
+   holds even if the owner edits the reviewer role's rows. For every request it
+   handles, before authentication (so a token refused with 401 keeps it),
+   `JwtAuthGuard` marks the request with the handler's
    subject (the `@RequirePermission` subject, or the `:slug` path parameter when
    it is a kebab-case value of at most 100 characters; else none); the facade's
    `reviewerRouteSubjectOf(req)` reads it for the reviewer activity row (SA-4).
@@ -494,7 +495,7 @@ access/ (2 files)
     http/ (5 files)
 ```
 
-Tests: 28 files (not listed).
+Tests: 29 files (not listed).
 
 | File | Description |
 |---|---|
