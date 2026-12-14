@@ -35,7 +35,7 @@ describe('validatePermissionSet', () => {
           },
         },
         { subject: '*', action: 'delete', conditions: own },
-        { subject: 'audit_logs', action: 'read' },
+        { subject: 'backups', action: 'read' },
       ],
       catalog,
     );
@@ -81,7 +81,7 @@ describe('validatePermissionSet', () => {
     ],
     [
       'action invalid on a system subject',
-      [{ subject: 'audit_logs', action: 'delete' }],
+      [{ subject: 'backups', action: 'delete' }],
       ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,
       [0, 'action'],
     ],
@@ -248,6 +248,20 @@ describe('validatePermissionSet for the reviewer role', () => {
         path: [0, 'action'],
       }),
     ]);
+  });
+
+  it('refuses audit_logs as an unknown subject for any role (SA-1)', () => {
+    const result = validatePermissionSet(
+      [{ subject: 'audit_logs', action: 'read' }],
+      catalog,
+      'editor',
+    );
+    expect(!result.ok && result.issues[0]).toEqual(
+      expect.objectContaining({
+        code: ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT,
+        path: [0, 'subject'],
+      }),
+    );
   });
 
   it.each(['api_tokens', 'audit_logs', 'reviewer_settings'])('refuses subject %s', (subject) => {

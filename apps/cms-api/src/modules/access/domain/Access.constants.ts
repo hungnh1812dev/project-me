@@ -86,7 +86,6 @@ export const SYSTEM_SUBJECT_ACTIONS = {
     PermissionAction.update,
     PermissionAction.delete,
   ],
-  audit_logs: [PermissionAction.read],
   reviewer_settings: [PermissionAction.read, PermissionAction.update],
   backups: [PermissionAction.read],
 } as const satisfies Record<string, readonly PermissionAction[]>;

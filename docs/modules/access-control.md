@@ -43,7 +43,6 @@ Folders and neighbours (each file is described in [Files](#files)):
   | `roles`             | read, create, update, delete |
   | `api_tokens`        | read, create, update, delete |
   | `media`             | read, create, update, delete |
-  | `audit_logs`        | read                         |
   | `reviewer_settings` | read, update                 |
   | `backups`           | read                         |
 
@@ -52,9 +51,14 @@ Folders and neighbours (each file is described in [Files](#files)):
   the path (`PERMISSION_INVALID_ACTION` or `PERMISSION_INVALID_SUBJECT`) for anything else.
   `AccessPolicyService.readableSubjectsOf(actor)` lists the subject names an actor may read;
   the reviewer entry and `POST /reviewer/pass/token` answers carry it as `readableSubjects`.
+- `audit_logs` is no subject: the audit log is owner-only by a hard check
+  (SA-1), never by a grant. A role permission save naming it answers 400
+  `PERMISSION_INVALID_SUBJECT`; an API token scope naming it answers 400
+  `TOKEN_SCOPE_INVALID` (tokens reach content subjects only). Migration
+  `audit_logs_not_grantable` deleted the grants and scope entries stored earlier.
 - Any other subject is unknown and always denied, even for the owner. The
   same applies to an action a subject does not have (e.g. `delete` on
-  `audit_logs`).
+  `backups`).
 
 ## Evaluation rules
 
