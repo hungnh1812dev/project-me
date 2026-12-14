@@ -66,5 +66,14 @@ for value in "${bad_values[@]}"; do
     && check "refuses '${value}'" ok || check "refuses '${value}'" no
 done
 
+count_line() { printf '%s\n' "${header}" | grep -cFx -- "$1" || true; }
+permissions_line='add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;'
+frame_line='add_header X-Frame-Options "DENY" always;'
+
+run_script
+[ "${status}" -eq 0 ] && [ "$(count_line "${permissions_line}")" -eq 1 ] && [ "$(count_line "${frame_line}")" -eq 1 ] \
+  && check "Permissions-Policy and X-Frame-Options land once with always" ok \
+  || check "Permissions-Policy and X-Frame-Options land once with always" no
+
 echo "passed=${passed} failed=${failed}"
 [ "${failed}" -eq 0 ]

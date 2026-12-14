@@ -18,6 +18,8 @@ Endpoints: [api-contract.md](../../global/reference/api-contract.md) rows "Accou
 
 D5, D6 and the conditions DSL (§8.3), plus the decisions below. New requirements of this flow go here with ids `AA-<n>`.
 
+- **AA-1 Sensitive fields in the permission editor.** On the permission matrix of the `public`, `guest` or `reviewer` role, the readable field choice of a content type's `read` cell shows what D2 gives that role: the all-fields choice reads "All fields except sensitive" and stays stored as no field list (`null`); choosing fields starts from every non-sensitive field already ticked (a component that holds a sensitive field shows its other fields ticked), so the owner opts a sensitive field in by ticking it, and each sensitive field keeps its "Sensitive" badge. A newly granted `read` cell of these roles starts on "All fields except sensitive". Other roles, the writable field choices and the API token scope editor are unchanged.
+
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 2, 6, 7, 11.

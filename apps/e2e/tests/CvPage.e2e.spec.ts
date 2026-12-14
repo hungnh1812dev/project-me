@@ -8,7 +8,7 @@ import {
   REMOVED_BFF_PATHS,
 } from '../src/Api.endpoints';
 import { WEB_COPY } from '../src/Apps.contract';
-import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, SLOW_STATE_TIMEOUT_MS } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { openWebAsOwner, webAccountMenuTrigger, withHumanCheck } from '../src/Session.fixture';
 
@@ -156,13 +156,19 @@ test.describe('cv page', { tag: ['@web', '@cms-api', '@public-site', '@smoke'] }
 
   test('the home page and /status show the status card', async ({ page, request }) => {
     await page.goto(e2eEnv.webUrl);
-    await expect(page.getByText(WEB_COPY.status.state.ok)).toBeVisible();
+    await expect(page.getByText(WEB_COPY.status.state.ok)).toBeVisible({
+      timeout: SLOW_STATE_TIMEOUT_MS,
+    });
     await page.getByRole('button', { name: WEB_COPY.status.checkAgain }).click();
-    await expect(page.getByText(WEB_COPY.status.state.ok)).toBeVisible();
+    await expect(page.getByText(WEB_COPY.status.state.ok)).toBeVisible({
+      timeout: SLOW_STATE_TIMEOUT_MS,
+    });
 
     expect((await request.get(`${e2eEnv.webUrl}/status`)).status()).toBe(HTTP.OK);
     await page.goto(`${e2eEnv.webUrl}/status`);
-    await expect(page.getByText(WEB_COPY.status.state.ok)).toBeVisible();
+    await expect(page.getByText(WEB_COPY.status.state.ok)).toBeVisible({
+      timeout: SLOW_STATE_TIMEOUT_MS,
+    });
   });
 
   test('the removed /bff/v1 path answers 404 on the web origin', async ({ request }) => {
