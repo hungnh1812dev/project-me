@@ -1,3 +1,4 @@
+import type { ContentTypeField } from '../content-types';
 import type { FieldList, PermissionRow } from './Access.api';
 import {
   CONDITIONS_JSON_INDENT,
@@ -6,6 +7,7 @@ import {
   READABLE_FIELD_ACTIONS,
   REVIEWER_ROLE_ACTIONS,
   REVIEWER_ROLE_SLUG,
+  SENSITIVE_MASKED_ROLE_SLUGS,
   SYSTEM_SUBJECT_ACTIONS,
   SYSTEM_SUBJECTS,
   WRITABLE_FIELD_ACTIONS,
@@ -264,4 +266,34 @@ export function toggleField(list: readonly string[], path: string, selected: boo
   if (!selected) return list.filter((entry) => entry !== path);
   if (list.includes(path)) return [...list];
   return [...list.filter((entry) => !isCoveredBy(path, entry)), path];
+}
+
+/** Does a `null` read list of this role leave out sensitive fields? */
+export function masksSensitiveFields(roleSlug: string | undefined): boolean {
+  return SENSITIVE_MASKED_ROLE_SLUGS.includes(roleSlug ?? '');
+}
+
+/**
+ * Paths a masked role reads by default, in definition order: every field but
+ * the sensitive ones. A group without a sensitive field inside stays one path;
+ * a group holding one is split into its other fields (same list as cms-api
+ * `nonSensitiveFieldList`).
+ */
+export function nonSensitiveFieldPaths(fields: readonly ContentTypeField[]): string[] {
+  const holdsSensitive = (path: string) =>
+    fields.some((field) => field.sensitive === true && field.path.startsWith(`${path}.`));
+  const isInsideLeftOut = (path: string) =>
+    fields.some(
+      (group) =>
+        path.startsWith(`${group.path}.`) &&
+        (group.sensitive === true || (group.component && !holdsSensitive(group.path))),
+    );
+  return fields
+    .filter(
+      (field) =>
+        field.sensitive !== true &&
+        !isInsideLeftOut(field.path) &&
+        !(field.component && holdsSensitive(field.path)),
+    )
+    .map((field) => field.path);
 }

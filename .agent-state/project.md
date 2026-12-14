@@ -28,7 +28,7 @@ Commands:
 - e2e full suite: `pnpm e2e:spec` with no spec on a kept full stack (final run)
 - e2e shard: `pnpm e2e:spec <specs> --shard=<i>/<n> --output=test-results/shard-<i>` (run the n shards in parallel, 2 shards; each with `PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/shard-<i>`; pass specs as separate arguments); never shard a set that holds `PasswordReset.e2e.spec.ts`: run that spec alone, serially, after the shards (it resets the shared owner password and its OTP restore hits the request-otp limit, 5 per email per hour)
 - e2e fail-fast: `--max-failures=5` (a Playwright flag, applied per shard)
-- run app: dev `pnpm --filter @abyss/cms-admin dev` (5173), `pnpm --filter @abyss/web dev` (5174)
+>- run app: dev `pnpm --filter @abyss/cms-admin dev` (5173), `pnpm --filter @abyss/web dev` (5174)
 - dependency audit (before a release only, not a tier 1 check): `pnpm audit --prod --audit-level high`
 - module docs: `.claude/bin/module-index` (regenerate file tables and `docs/modules/MODULES.md`), `--check`, `--new <module folder>`; module roots in `docs/modules/module-roots.txt`
 Tier 3 also when: `docker-compose.smoke.yml`, `scripts/stack/`, `scripts/smoke*`, any `apps/*/Dockerfile`, the cms-api env schema (`apps/cms-api/src/config/`), Traefik routing, the `deploy:migrate` / `content:migrate` CLIs

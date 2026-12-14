@@ -44,6 +44,13 @@ export const REVIEWER_ROLE_SLUG = 'reviewer';
 /** The only actions the reviewer role's matrix offers. */
 export const REVIEWER_ROLE_ACTIONS: readonly PermissionAction[] = ['read'];
 
+/**
+ * Roles whose `read` grant without a field list leaves out `sensitive` fields
+ * (reviewer D2). Mirrors SENSITIVE_MASKED_ROLE_SLUGS in
+ * apps/cms-api/src/modules/access/domain/SystemRoles.entity.ts.
+ */
+export const SENSITIVE_MASKED_ROLE_SLUGS: readonly string[] = ['public', 'guest', 'reviewer'];
+
 export const ACCOUNT_STATUSES = ['invited', 'active', 'disabled'] as const;
 export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 

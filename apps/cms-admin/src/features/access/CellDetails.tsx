@@ -9,6 +9,7 @@ import {
   actionsFor,
   cellKey,
   fieldListKindOf,
+  masksSensitiveFields,
   setConditionsText,
   setFieldList,
 } from './PermissionMatrix.rules';
@@ -70,6 +71,7 @@ export function CellDetails({
                 fields={contentFields}
                 value={first[kind]}
                 disabled={!editable}
+                masksSensitiveFields={kind === 'readableFields' && masksSensitiveFields(roleSlug)}
                 emptyHint={
                   kind === 'readableFields'
                     ? copy.fields.noneSelected

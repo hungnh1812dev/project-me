@@ -280,6 +280,7 @@ export const ACCESS_COPY = {
     readable: 'Readable fields',
     writable: (action: string) => `Writable fields (${action})`,
     all: 'All fields',
+    allExceptSensitive: 'All fields except sensitive',
     some: 'Only selected fields',
     sensitive: 'Sensitive',
     component: 'Group',

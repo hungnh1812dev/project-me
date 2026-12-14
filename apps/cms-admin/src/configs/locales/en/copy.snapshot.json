@@ -557,6 +557,7 @@
       "readable": "Readable fields",
       "writable": "Writable fields (SAMPLE)",
       "all": "All fields",
+      "allExceptSensitive": "All fields except sensitive",
       "some": "Only selected fields",
       "sensitive": "Sensitive",
       "component": "Group",
