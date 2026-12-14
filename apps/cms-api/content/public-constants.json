@@ -18,14 +18,13 @@
     "LOGIN": "login",
     "TWO_FACTOR": "two-factor",
     "OWNER_SETUP": "owner-setup",
-    "PASSWORD_RESET": "password-reset"
+    "PASSWORD_RESET": "password-reset",
+    "REVIEWER_ENTER": "reviewer-enter"
   },
   "humanCheckTokenField": "turnstileToken",
-  "reviewerInputLimits": {
-    "VISITOR_ROLE_MAX_LENGTH": 64,
-    "PURPOSE_TAG_MAX_LENGTH": 40,
-    "PURPOSE_TAGS_MAX": 10,
-    "NOTES_MAX_LENGTH": 500
+  "reviewerNoteLimits": {
+    "TEXT_MAX_LENGTH": 500,
+    "HTML_MAX_LENGTH": 2000
   },
   "mediaUpload": {
     "allowedMimeTypes": [
@@ -91,10 +90,10 @@
     "reviewer": {
       "DISABLED": "REVIEWER_DISABLED",
       "UNAVAILABLE": "REVIEWER_UNAVAILABLE",
-      "TURNSTILE_FAILED": "REVIEWER_TURNSTILE_FAILED",
       "IP_LIMITED": "REVIEWER_IP_LIMITED",
       "CAPACITY_REACHED": "REVIEWER_CAPACITY_REACHED",
-      "FEATURE_OFF": "REVIEWER_FEATURE_OFF"
+      "FEATURE_OFF": "REVIEWER_FEATURE_OFF",
+      "PASS_INVALID": "REVIEWER_PASS_INVALID"
     },
     "access": {
       "PERMISSION_INVALID_CONDITION": "PERMISSION_INVALID_CONDITION",
@@ -104,7 +103,8 @@
       "TOKEN_SCOPE_INVALID": "TOKEN_SCOPE_INVALID",
       "FIELD_NOT_READABLE": "FIELD_NOT_READABLE",
       "FIELD_NOT_WRITABLE": "FIELD_NOT_WRITABLE",
-      "FIELD_UNKNOWN": "FIELD_UNKNOWN"
+      "FIELD_UNKNOWN": "FIELD_UNKNOWN",
+      "REVIEWER_READ_ONLY": "REVIEWER_READ_ONLY"
     },
     "backups": {
       "NOT_CONFIGURED": "BACKUPS_NOT_CONFIGURED",
@@ -150,6 +150,9 @@
     "reviewer_settings": [
       "read",
       "update"
+    ],
+    "backups": [
+      "read"
     ]
   },
   "richtextUrlSchemes": [

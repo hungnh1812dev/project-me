@@ -65,4 +65,19 @@ describe('MediaImagesService.findReadableLiveImage', () => {
     );
     await expect(service.findReadableLiveImage(actor, 'uuid-1')).resolves.toBeNull();
   });
+
+  it('gives a reviewer the placeholder URLs, never the stored ones (RV-12)', async () => {
+    const { service, findReadableFiles } = serviceWith({
+      id: 4,
+      url: 'https://x/a.png',
+      thumbnailUrl: 'https://x/a_t.png',
+    });
+    findReadableFiles.mockResolvedValue(new Map([['uuid-1', { id: 4, mimeType: 'image/png' }]]));
+    const reviewer = { kind: 'reviewer' } as ActorContext;
+    await expect(service.findReadableLiveImage(reviewer, 'uuid-1')).resolves.toEqual({
+      id: 4,
+      url: '/api/v1/media-placeholders/image.svg',
+      thumbnailUrl: '/api/v1/media-placeholders/image.svg',
+    });
+  });
 });

@@ -42,6 +42,11 @@ function isExpiringSoon(token: string): boolean {
   return expiryMs === null || expiryMs - Date.now() < ACCESS_TOKEN_REFRESH_MARGIN_MS;
 }
 
+/** No answer at all (offline, timeout): the pass or cookie may still be valid, so the session stays and the call fails. */
+function isNetworkFailure(error: unknown): boolean {
+  return isAxiosError(error) && error.response === undefined;
+}
+
 interface AuthRequestConfig extends InternalAxiosRequestConfig {
   /** Access token this attempt was sent with. */
   authToken?: string | null;
@@ -54,6 +59,8 @@ export interface AuthInterceptorOptions {
   getAccessToken(): string | null;
   /** Single-flight refresh: concurrent callers share one request. */
   refreshAccessToken(): Promise<string>;
+  /** True while every call must renew an expiring token first (a reviewer session has no refresh cookie to fall back on). */
+  shouldRenewEveryCall?(): boolean;
   /** The session is gone (refresh refused, or a fresh token still got 401). */
   onSessionExpired(): void;
 }
@@ -73,11 +80,13 @@ export function installAuthInterceptor(
     const authConfig = config as AuthRequestConfig;
     if (authConfig.shouldSkipAuthRefresh === true) return authConfig;
     let token = options.getAccessToken();
-    if (authConfig.shouldRefreshExpiringToken === true && token !== null && isExpiringSoon(token)) {
+    const shouldRenewExpiring =
+      authConfig.shouldRefreshExpiringToken === true || options.shouldRenewEveryCall?.() === true;
+    if (shouldRenewExpiring && token !== null && isExpiringSoon(token)) {
       try {
         token = await options.refreshAccessToken();
       } catch (error) {
-        options.onSessionExpired();
+        if (!isNetworkFailure(error)) options.onSessionExpired();
         throw error;
       }
     }
@@ -103,8 +112,8 @@ export function installAuthInterceptor(
     if (current === null || current === config.authToken) {
       try {
         await options.refreshAccessToken();
-      } catch {
-        options.onSessionExpired();
+      } catch (refreshError) {
+        if (!isNetworkFailure(refreshError)) options.onSessionExpired();
         throw error;
       }
     }

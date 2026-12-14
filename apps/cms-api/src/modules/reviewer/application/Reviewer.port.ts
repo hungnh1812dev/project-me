@@ -1,4 +1,5 @@
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
+import type { ReviewerPassSession, ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 
 /** DI token of the settings and session store. */
 export const REVIEWER_REPOSITORY = Symbol('REVIEWER_REPOSITORY');
@@ -11,30 +12,46 @@ export const REVIEWER_IP_KEY = Symbol('REVIEWER_IP_KEY');
 
 export interface NewReviewerSession {
   readonly accountId: number;
-  readonly visitorRole: string;
-  readonly purposeTags: readonly string[];
-  readonly notes: string | null;
+  readonly noteHtml: string;
   readonly ipHmac: string;
+  readonly uaHmac: string;
+  readonly reviewerKey: string;
+  /** SHA-256 hex of the pass cookie value. */
+  readonly passHash: string;
   readonly userAgent: string | null;
   readonly createdAt: Date;
   readonly expiresAt: Date;
 }
 
 /** A stored session joined with its account's public id and token version. */
-export interface ReviewerSessionRecord {
-  readonly visitorRole: string;
+export interface ReviewerSessionRecord extends Pick<
+  ReviewerSeatSession,
+  'endedAt' | 'seatReleasedAt' | 'lastActiveAt'
+> {
+  readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
   readonly notes: string | null;
+  readonly noteHtml: string | null;
   readonly userAgent: string | null;
   readonly createdAt: Date;
   readonly expiresAt: Date;
   readonly accountDocumentId: string;
-  readonly accountTokenVersion: number;
+}
+
+/** The session a pass hash belongs to, with what the renewal needs of its account. */
+export interface ReviewerPassRecord extends ReviewerPassSession {
+  readonly id: number;
+  readonly reviewerKey: string | null;
+  readonly accountId: number;
+  readonly accountDocumentId: string;
+  readonly policyVersion: number;
 }
 
 export interface ReviewerSessionRecordPage {
   readonly total: number;
   readonly rows: readonly ReviewerSessionRecord[];
+  /** Every session that may still hold a seat (not only this page), for the seat count. */
+  readonly seatCandidates: readonly ReviewerSeatSession[];
 }
 
 /** The new reviewer account and the role policy version its token carries. */
@@ -51,28 +68,32 @@ export interface ReviewerRepository {
   /** Reads the toggle under `FOR SHARE`: a concurrent switch-off waits for this commit. */
   isEnabledSharedLock(unit: UnitOfWork): Promise<boolean>;
   saveEnabled(unit: UnitOfWork, enabled: boolean, updatedByAccountId: number): Promise<void>;
-  /** Serialises session creation, so the cap and the per-IP rule are exact. */
+  /** Serialises session creation, so the seat counts are exact. */
   lockSessionCreation(unit: UnitOfWork): Promise<void>;
-  countActiveSessions(nowMs: number, unit?: UnitOfWork): Promise<number>;
-  /** When this address last started a session at or after `sinceMs`; undefined if none. */
-  findLastSessionStartOf(
-    ipHmac: string,
-    sinceMs: number,
-    unit?: UnitOfWork,
-  ): Promise<Date | undefined>;
+  /** Sessions that may still hold a seat at `nowMs` (the rules decide exactly). */
+  findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]>;
+  /** Sets `ended_at` of one session: its seat frees after the release delay. */
+  endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void>;
+  /** Owner switch-off: ends the open sessions at `at` (real end times stay) and frees every seat at `at`. */
+  releaseAllSeats(unit: UnitOfWork, at: Date): Promise<void>;
   addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void>;
-  /** Newest first. */
-  listSessions(page: number, pageSize: number): Promise<ReviewerSessionRecordPage>;
+  findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null>;
+  /** Moves `last_active_at`: the seat of an open tab stays held. */
+  markSessionActive(sessionId: number, at: Date): Promise<void>;
+  /** Newest first, with the seat candidates at `nowMs`. */
+  listSessions(page: number, pageSize: number, nowMs: number): Promise<ReviewerSessionRecordPage>;
 }
 
 /** The `reviewer` role and its ephemeral accounts. */
 export interface ReviewerAccountGateway {
   /** Returns the role id. */
   bumpRolePolicyVersion(unit: UnitOfWork): Promise<number>;
+  /** Bumps `token_version` of one account: its access token dies on the next request. */
+  revokeAccountSessions(unit: UnitOfWork, accountId: number): Promise<void>;
   /** Bumps `token_version` of every reviewer account; returns their ids. */
   revokeAllSessions(unit: UnitOfWork): Promise<number[]>;
   createAccount(unit: UnitOfWork, email: string): Promise<CreatedReviewerAccount>;
-  /** Reviewer accounts whose every session has expired, by id. */
+  /** Reviewer accounts whose every pass has ended or passed 48 h and whose seats are released, by id. */
   findExpiredAccountIds(nowMs: number, limit: number): Promise<number[]>;
   deleteAccounts(ids: readonly number[]): Promise<void>;
 }

@@ -16,7 +16,7 @@ import {
 
 const evaluator = new PolicyEvaluator(ownerOnlyTestCatalog());
 const OWNER_ONLY = 'page-cv-b';
-const ROLES_WITH_DEFAULTS: SystemRoleSlug[] = ['guest', 'reviewer', 'editor', 'admin'];
+const ROLES_WITH_DEFAULTS: SystemRoleSlug[] = ['guest', 'editor', 'admin'];
 
 describe('owner-only content types (PS-10, Q-CVS5)', () => {
   it('lists page-cv-a, page-cv-b and cv-profile', () => {
@@ -68,7 +68,11 @@ describe('owner-only content types (PS-10, Q-CVS5)', () => {
       evaluator.can(anonymousActor(systemRole('public')), PermissionAction.read, OWNER_ONLY),
     ).toBe(false);
     expect(
-      evaluator.can(reviewerActor(7, 3, systemRole('reviewer')), PermissionAction.read, OWNER_ONLY),
+      evaluator.can(
+        reviewerActor(7, 3, systemRole('reviewer', [grant('*', PermissionAction.read)])),
+        PermissionAction.read,
+        OWNER_ONLY,
+      ),
     ).toBe(false);
   });
 

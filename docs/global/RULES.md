@@ -41,7 +41,7 @@ Constants placement (Q-A1): a constant lives next to its one owning module or fe
 ## Production config and security headers (D17)
 
 1. With `NODE_ENV=production`, config fails fast on `MAIL_PROVIDER=console`, a missing secret, or a secret under 32 bytes; the boot config summary redacts secrets (D17, criterion 15).
-2. Every app sends HSTS, CSP, `X-Content-Type-Options: nosniff` and `Referrer-Policy`, and no `X-Powered-By` (D17). Each app's CSP: `docs/apps/<app>/RULES.md`.
+2. Every app sends HSTS, CSP, `X-Content-Type-Options: nosniff` and `Referrer-Policy`, and no `X-Powered-By` (D17). web and cms-admin also send `Permissions-Policy` and `X-Frame-Options: DENY`, with the same values (D17). Each app's CSP: `docs/apps/<app>/RULES.md`.
 
 ## Client IP and rate limits (D7)
 
@@ -53,7 +53,7 @@ Applies to flows: `sign-in`, `password`, `two-factor-setup`, `owner-setup`, `rev
 
 ## Human check (D25)
 
-Applies to flows: `sign-in`, `owner-setup`, `password`; `reviewer` for rule 1 only (its route keeps its own check, D2).
+Applies to flows: `sign-in`, `owner-setup`, `password`, `reviewer` (its entry route joined the D25 list, D30).
 
 1. Only cms-api holds `TURNSTILE_SECRET_KEY` and calls siteverify; no frontend env, build argument, bundle or server holds it (D25, criterion 30).
 2. Each route of the D25 list is marked with `RequireHumanCheck(<form id>)` of the cms-api `human-check` module; the check runs after the rate limit and before the request schema, any credential check or database read, and fails closed (D25, criterion 29).
@@ -69,6 +69,7 @@ Applies to flows: `sign-in`, and every flow used from cms-admin (each sends the 
 1. The refresh cookie is accepted only on `/api/v1/auth/refresh` and `/logout`, and only with `Origin` in the allowlist (D14).
 2. cms-admin keeps the access token in memory and sends it as a Bearer header; the web browser holds no token at all (D14, D21).
 3. cms-admin stays on its own subdomain, so XSS in public content cannot run in the admin origin (D14).
+4. The reviewer pass cookie (canonical "Reviewer session") is set and accepted only under `/api/v1/reviewer`, and `POST /reviewer/pass/token` and `DELETE /reviewer/pass` accept it only with `Origin` in the allowlist, checked before any database read; it is never accepted on `/auth/*`, and the refresh cookie never on `/reviewer/*`; the reviewer access token follows rule 2 (D14, D30).
 
 ## Form inputs (form-commons)
 

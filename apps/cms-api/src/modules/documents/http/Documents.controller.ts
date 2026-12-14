@@ -24,6 +24,7 @@ import {
   PermissionAction,
   PermissionGuard,
   RequirePermission,
+  ReviewerReadable,
   type SerializedRecord,
 } from '../../access';
 import { DocumentAuthGuard, type DocumentRequest } from '../../access/document-auth';
@@ -50,6 +51,7 @@ import {
   DOCUMENT_QUERY_KEYS,
   DOCUMENTS_RATE_LIMIT_POLICIES,
   DOCUMENTS_ROUTES,
+  FILTER_KEY_PREFIX,
 } from './DocumentsHttp.constants';
 
 const detailQuerySchema = z.strictObject({
@@ -77,6 +79,7 @@ export class DocumentsController {
   ) {}
 
   @Get(DOCUMENTS_ROUTES.BY_SLUG)
+  @ReviewerReadable({ listKeyPrefixes: [FILTER_KEY_PREFIX] })
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({
     action: PermissionAction.read,
@@ -92,6 +95,7 @@ export class DocumentsController {
   }
 
   @Get(DOCUMENTS_ROUTES.BY_ID)
+  @ReviewerReadable()
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({
     action: PermissionAction.read,

@@ -22,12 +22,11 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
 const REVIEWER = '/api/v1/reviewer';
-const OWNER_EMAIL = 'rvoff-owner@example.test';
+const STACK_OWNER_LOGIN_EMAIL = 'rvoff-owner@example.test';
 const GRAPHQL = '/api/v1/graphql';
 const FEATURE_OFF_CODE = 'REVIEWER_FEATURE_OFF';
 const SESSION_BODY = {
-  visitorRole: 'Recruiter',
-  purposeTags: ['hiring'],
+  note: '<p>hello</p>',
   turnstileToken: 'token',
 };
 
@@ -58,7 +57,7 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     );
     await db.prisma.account.create({
       data: {
-        email: OWNER_EMAIL,
+        email: STACK_OWNER_LOGIN_EMAIL,
         displayName: 'Owner',
         passwordHash: await hashPassword(PASSWORD),
         status: 'active',
@@ -67,7 +66,7 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     });
     const login = await http()
       .post('/api/v1/auth/login')
-      .send({ email: OWNER_EMAIL, password: PASSWORD });
+      .send({ email: STACK_OWNER_LOGIN_EMAIL, password: PASSWORD });
     ownerToken = (login.body as { accessToken: string }).accessToken;
   });
 
@@ -103,6 +102,16 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     expect(
       answerOf(await http().put(`${REVIEWER}/settings`).set(asOwner()).send({ enabled: true })),
     ).toEqual(FEATURE_OFF_ANSWER);
+  });
+
+  it('answers the pass routes 404 REVIEWER_FEATURE_OFF without a cookie or a write', async () => {
+    const token = await http().post(`${REVIEWER}/pass/token`);
+    const leave = await http().delete(`${REVIEWER}/pass`);
+    expect(answerOf(token)).toEqual(FEATURE_OFF_ANSWER);
+    expect(answerOf(leave)).toEqual(FEATURE_OFF_ANSWER);
+    expect(token.headers['set-cookie']).toBeUndefined();
+    expect(leave.headers['set-cookie']).toBeUndefined();
+    expect(await db.prisma.reviewerSession.count()).toBe(0);
   });
 
   it('writes no settings row and no reviewer session', async () => {

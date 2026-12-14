@@ -14,6 +14,8 @@
 # Security header values (SPEC D17).
 HSTS_VALUE="max-age=63072000; includeSubDomains"
 REFERRER_POLICY_VALUE="strict-origin-when-cross-origin"
+PERMISSIONS_POLICY_VALUE="camera=(), microphone=(), geolocation=(), payment=()"
+FRAME_OPTIONS_VALUE="DENY"
 API_CSP_VALUE="default-src 'none'; frame-ancestors 'none'"
 REFRESH_COOKIE_NAME="__Secure-abyss_rt"
 
@@ -25,7 +27,6 @@ CONTENT_MIGRATE_APPLIED="Applied "
 # CLI output when re-run inside the cms-api image.
 DB_MIGRATE_NOTHING="No pending migrations to apply."
 DB_SEED_NOTHING="System roles already seeded."
-OWNER_EXISTS="An owner account already exists."
 RESET_2FA_UNKNOWN="No account with this email."
 RESET_2FA_NOT_ON="Two-factor authentication is not on for this account."
 RESET_2FA_NO_TTY="No terminal for the confirmation prompt."

@@ -6,7 +6,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Both routes are owner only as a hard rule (`requireOwnerActor`) that no role grant can open; `no-store`; throttled per actor, links also per IP (D20).
+1. `POST /backups/download-links` and the full `GET /backups` list are owner only as a hard rule (`requireOwnerActor`) that no role grant can open; a non-owner actor with `backups: read` gets only the reduced list of reviewer RV-11, built from an allowlist of keys; `no-store`; throttled per actor, links also per IP (D20, D30).
 2. A link needs the current password plus a code of the active 2FA method; 2FA off → refused (D20).
 3. cms-api holds only its own read-only R2 token (list and get); `BACKUP_STORAGE_*` all set or none (none = feature off) (D20).
 4. Write `auth.reauth_failed` on failure and `backup.download_link_created` for each link (D20, D15).

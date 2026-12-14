@@ -72,11 +72,11 @@ export function CollectionListPage() {
 
   const can = (action: PermissionAction) =>
     caller.isReady && (caller.can(slug, action) || caller.can(CONTENT_WILDCARD_SUBJECT, action));
-  const canCreate = can('create');
+  const canCreate = !caller.isReadOnly && can('create');
   const allowed = {
-    publish: draftAndPublish && can('publish'),
-    unpublish: draftAndPublish && can('unpublish'),
-    delete: can('delete'),
+    publish: !caller.isReadOnly && draftAndPublish && can('publish'),
+    unpublish: !caller.isReadOnly && draftAndPublish && can('unpublish'),
+    delete: !caller.isReadOnly && can('delete'),
   };
   const selectable = allowed.publish || allowed.unpublish || allowed.delete;
 
@@ -114,7 +114,7 @@ export function CollectionListPage() {
           list.title(displayName)
         )
       }
-      description={list.description(draftAndPublish)}
+      description={caller.isReadOnly ? list.descriptionReadOnly : list.description(draftAndPublish)}
       action={
         canCreate && isCollection ? (
           <div className="flex flex-wrap gap-2">
@@ -186,7 +186,10 @@ export function CollectionListPage() {
           />
         )
       ) : rows.length === 0 && page === 1 ? (
-        <EmptyState title={list.empty} hint={canCreate ? list.emptyHint : list.emptyHintReadOnly} />
+        <EmptyState
+          title={caller.isReadOnly ? list.nothingPublished : list.empty}
+          hint={canCreate ? list.emptyHint : list.emptyHintReadOnly}
+        />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {selectable ? (

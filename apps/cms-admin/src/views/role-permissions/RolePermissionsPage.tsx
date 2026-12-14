@@ -191,6 +191,7 @@ function RoleEditor({ role, contentTypes }: { role: Role; contentTypes: readonly
         }}
         contentTypes={contentTypes}
         order={order}
+        roleSlug={role.slug}
         editable={editable && !save.isPending}
         canGrant={(subject, action) => caller.isOwner || caller.can(subject, action)}
         errors={errors}

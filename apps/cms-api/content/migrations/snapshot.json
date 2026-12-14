@@ -708,7 +708,7 @@
       }
     },
     "page-cv-b": {
-      "hash": "dda48463487c0d5fa52cdbda8dfb7e72d6fd6f8a249af805bb9095b072518f81",
+      "hash": "64a450a766f6db5c9b6b38af84677be224c23b9cdf7d2b8e858b26f1263d3268",
       "definition": {
         "slug": "page-cv-b",
         "displayName": "Page CV (Type B)",
@@ -800,8 +800,7 @@
             "fields": [
               {
                 "name": "name",
-                "type": "enumeration",
-                "options": ["Core Skills", "Soft Skills", "Main Skills", "Others"]
+                "type": "text"
               },
               {
                 "name": "items",

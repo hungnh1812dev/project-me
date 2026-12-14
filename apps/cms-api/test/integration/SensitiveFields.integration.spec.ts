@@ -191,14 +191,10 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
       .set(bearer(owner))
       .send({ enabled: true });
     expect(enabled.status).toBe(200);
-    const res = await http()
-      .post(`${API}/reviewer/sessions`)
-      .set(from())
-      .send({
-        visitorRole: 'Recruiter',
-        purposeTags: ['hiring'],
-        turnstileToken: 'token',
-      });
+    const res = await http().post(`${API}/reviewer/sessions`).set(from()).send({
+      note: '<p>hello</p>',
+      turnstileToken: 'token',
+    });
     expect(res.status).toBe(201);
     return (res.body as { accessToken: string }).accessToken;
   }
@@ -209,10 +205,10 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
       .set(token === undefined ? from() : bearer(token));
 
   describe.each([
-    ['an anonymous visitor', () => Promise.resolve(undefined)],
-    ['a reviewer session', reviewerToken],
-    ['an editor', () => signedIn('editor')],
-  ])('%s', (_label, tokenOf) => {
+    ['an anonymous visitor', () => Promise.resolve(undefined), 403],
+    ['a reviewer session', reviewerToken, 404],
+    ['an editor', () => signedIn('editor'), 403],
+  ])('%s', (_label, tokenOf, closedStatus) => {
     let token: string | undefined;
     beforeAll(async () => {
       token = await tokenOf();
@@ -222,9 +218,9 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
     it.each([
       ['cv-profile', PROFILE],
       ['page-cv-a', PAGE_CV_A],
-    ])('REST: owner-only %s is 403 with no raw value', async (_slug, url) => {
+    ])('REST: owner-only %s is closed with no raw value', async (_slug, url) => {
       const res = await http().get(`${url}?status=published`).set(authed());
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(closedStatus);
       expectNoRawValue(res.body);
     });
 
@@ -244,7 +240,7 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
         `?filter[email][eq]=${RAW.email}`,
       ]) {
         const res = await http().get(`${PROFILE}${query}`).set(authed());
-        expect(res.status).toBe(403);
+        expect(res.status).toBe(closedStatus);
         expectNoRawValue(res.body);
       }
     });

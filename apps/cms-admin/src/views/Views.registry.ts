@@ -51,7 +51,7 @@ export const PUBLIC_ROUTE_PATHS: readonly string[] = [
 
 /** Every page. Adding a page is its `views/<page>/` folder plus one entry here; the nav order follows this order. */
 export const VIEWS: readonly View[] = [
-  { path: APP_ROUTES.LOGIN, Component: LoginPage, textScreens: ['login'] },
+  { path: APP_ROUTES.LOGIN, Component: LoginPage, textScreens: ['login', 'reviewer'] },
   { path: APP_ROUTES.SETUP, Component: OwnerSetupPage, textScreens: ['setup'] },
   { path: APP_ROUTES.RESET_PASSWORD, Component: ResetPasswordPage },
   { path: APP_ROUTES.SET_PASSWORD, Component: SetPasswordPage },

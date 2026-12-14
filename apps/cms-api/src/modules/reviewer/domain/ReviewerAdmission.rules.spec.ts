@@ -1,39 +1,145 @@
+import { MS_PER_MINUTE } from '../../../common/constants/Time.constants';
 import { DOMAIN_ERROR_KINDS } from '../../../common/errors/Domain.errors';
-import { REVIEWER_ACCOUNT } from './Reviewer.constants';
 import {
-  isReviewerAtCapacity,
-  isReviewerSessionActive,
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_MAX_SEATS,
+  REVIEWER_MAX_SEATS_PER_IP,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
+} from './Reviewer.constants';
+import {
+  admitReviewerEntry,
   retryAfterSecondsOf,
-  REVIEWER_IP_WINDOW_MS,
-  REVIEWER_MAX_ACTIVE_SESSIONS,
   reviewerFeatureOff,
   reviewerIpLimited,
+  reviewerKeyOf,
+  seatReleaseAtOf,
+  seatsHeldAt,
+  type ReviewerSeatSession,
 } from './ReviewerAdmission.rules';
 
 const NOW = 1_000_000_000;
+const RELEASE = REVIEWER_SEAT_RELEASE_DELAY_MS;
+const FIVE_MINUTES = 5 * MS_PER_MINUTE;
+
+function seat(over: Partial<ReviewerSeatSession> & { id: number }): ReviewerSeatSession {
+  return {
+    ipHmac: `ip-${over.id}`,
+    reviewerKey: `key-${over.id}`,
+    endedAt: null,
+    seatReleasedAt: null,
+    lastActiveAt: new Date(NOW),
+    ...over,
+  };
+}
 
 describe('ReviewerAdmission.rules', () => {
-  it('is at capacity from the cap upward', () => {
-    expect(isReviewerAtCapacity(REVIEWER_MAX_ACTIVE_SESSIONS - 1)).toBe(false);
-    expect(isReviewerAtCapacity(REVIEWER_MAX_ACTIVE_SESSIONS)).toBe(true);
+  it('keeps the canonical seat values', () => {
+    expect([REVIEWER_MAX_SEATS, REVIEWER_MAX_SEATS_PER_IP, RELEASE]).toEqual([5, 2, FIVE_MINUTES]);
   });
 
-  it('rounds the retry delay up and never answers below 1 second', () => {
-    expect(retryAfterSecondsOf(NOW, NOW)).toBe(REVIEWER_IP_WINDOW_MS / 1000);
-    expect(retryAfterSecondsOf(NOW - REVIEWER_IP_WINDOW_MS + 1, NOW)).toBe(1);
-    expect(retryAfterSecondsOf(NOW - REVIEWER_IP_WINDOW_MS - 5000, NOW)).toBe(1);
+  it('derives one stable key per ip, browser and device id', () => {
+    const parts = { ipHmac: 'a', uaHmac: 'b', deviceId: 'c' };
+    expect(reviewerKeyOf(parts)).toMatch(/^[0-9a-f]{64}$/);
+    expect(reviewerKeyOf(parts)).toBe(reviewerKeyOf({ ...parts }));
+    expect(reviewerKeyOf({ ...parts, deviceId: 'd' })).not.toBe(reviewerKeyOf(parts));
+    expect(reviewerKeyOf({ ...parts, ipHmac: 'x' })).not.toBe(reviewerKeyOf(parts));
+    expect(reviewerKeyOf({ ...parts, uaHmac: 'x' })).not.toBe(reviewerKeyOf(parts));
   });
 
-  it('counts a session active only before expiry and with the initial token version', () => {
-    const expiresAt = new Date(NOW + 1);
-    const initial = REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION;
-    expect(isReviewerSessionActive({ expiresAt, accountTokenVersion: initial }, NOW)).toBe(true);
-    expect(
-      isReviewerSessionActive({ expiresAt: new Date(NOW), accountTokenVersion: initial }, NOW),
-    ).toBe(false);
-    expect(isReviewerSessionActive({ expiresAt, accountTokenVersion: initial + 1 }, NOW)).toBe(
-      false,
-    );
+  it('releases an ended seat 5 minutes after the end', () => {
+    const endedAt = new Date(NOW);
+    expect(seatReleaseAtOf(seat({ id: 1, endedAt }))).toBe(NOW + RELEASE);
+    expect(seatsHeldAt([seat({ id: 1, endedAt })], NOW + RELEASE - 1)).toHaveLength(1);
+    expect(seatsHeldAt([seat({ id: 1, endedAt })], NOW + RELEASE)).toHaveLength(0);
+  });
+
+  it('releases a seat of a closed tab after the last token expired plus 5 minutes', () => {
+    const open = seat({ id: 1, lastActiveAt: new Date(NOW) });
+    const releaseAt = NOW + REVIEWER_ACCESS_TOKEN_TTL_MS + RELEASE;
+    expect(seatReleaseAtOf(open)).toBe(releaseAt);
+    expect(seatsHeldAt([open], releaseAt - 1)).toHaveLength(1);
+    expect(seatsHeldAt([open], releaseAt)).toHaveLength(0);
+  });
+
+  it('frees the seat at seatReleasedAt whatever the end time says', () => {
+    const released = seat({
+      id: 1,
+      endedAt: new Date(NOW - 1_000),
+      seatReleasedAt: new Date(NOW),
+    });
+    expect(seatReleaseAtOf(released)).toBe(NOW);
+    expect(seatsHeldAt([released], NOW)).toEqual([]);
+  });
+
+  it('answers Retry-After as the first release, rounded up, never below 1 second', () => {
+    const early = seat({ id: 1, endedAt: new Date(NOW - RELEASE + 1_500) });
+    const late = seat({ id: 2, endedAt: new Date(NOW) });
+    expect(retryAfterSecondsOf([late, early], NOW)).toBe(2);
+    expect(retryAfterSecondsOf([late], NOW)).toBe(RELEASE / 1000);
+    expect(retryAfterSecondsOf([seat({ id: 3, endedAt: new Date(NOW - RELEASE) })], NOW)).toBe(1);
+  });
+
+  describe('admitReviewerEntry', () => {
+    const entry = { ipHmac: 'ip-new', reviewerKey: 'key-new', nowMs: NOW };
+
+    it('admits while seats are free', () => {
+      const sessions = [1, 2, 3, 4].map((id) => seat({ id }));
+      expect(admitReviewerEntry({ ...entry, sessions })).toEqual({ replacedSessionIds: [] });
+    });
+
+    it('refuses the third seat of one IP with 429 IP_LIMITED', () => {
+      const sessions = [1, 2].map((id) => seat({ id, ipHmac: 'ip-new' }));
+      expect(() => admitReviewerEntry({ ...entry, sessions })).toThrow(
+        expect.objectContaining({
+          errorCode: 'REVIEWER_IP_LIMITED',
+          kind: 'rate_limited',
+        }) as Error,
+      );
+    });
+
+    it('refuses the sixth seat with 429 CAPACITY_REACHED and the first release', () => {
+      const sessions = [1, 2, 3, 4, 5].map((id) =>
+        seat({ id, endedAt: new Date(NOW - id * 1_000) }),
+      );
+      const error = (() => {
+        try {
+          return admitReviewerEntry({ ...entry, sessions });
+        } catch (caught) {
+          return caught;
+        }
+      })();
+      expect(error).toMatchObject({
+        errorCode: 'REVIEWER_CAPACITY_REACHED',
+        kind: 'rate_limited',
+        retryAfterSeconds: (RELEASE - 5_000) / 1000,
+      });
+    });
+
+    it('frees a seat once its release passed', () => {
+      const sessions = [
+        seat({ id: 1, endedAt: new Date(NOW - RELEASE) }),
+        ...[2, 3, 4, 5].map((id) => seat({ id })),
+      ];
+      expect(admitReviewerEntry({ ...entry, sessions }).replacedSessionIds).toEqual([]);
+    });
+
+    it('lets the same reviewer re-enter at a full house and replaces its session', () => {
+      const sessions = [1, 2, 3, 4, 5].map((id) => seat({ id, ipHmac: 'ip-new' }));
+      const result = admitReviewerEntry({ ...entry, reviewerKey: 'key-3', sessions });
+      expect(result.replacedSessionIds).toEqual([3]);
+    });
+
+    it('lets the same reviewer take its seat back within the release delay of its end', () => {
+      const sessions = [seat({ id: 1, ipHmac: 'ip-new', endedAt: new Date(NOW - RELEASE + 1) })];
+      expect(
+        admitReviewerEntry({ ...entry, reviewerKey: 'key-1', sessions }).replacedSessionIds,
+      ).toEqual([1]);
+    });
+
+    it('treats another browser on the same IP as another reviewer', () => {
+      const sessions = [seat({ id: 1, ipHmac: 'ip-new' })];
+      expect(admitReviewerEntry({ ...entry, sessions }).replacedSessionIds).toEqual([]);
+    });
   });
 
   it('builds a rate_limited error carrying the Retry-After seconds', () => {

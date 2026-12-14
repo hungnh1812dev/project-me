@@ -7,7 +7,8 @@ import { REVIEWER_ACCOUNT_GATEWAY, type ReviewerAccountGateway } from './Reviewe
 const REVIEWER_CLEANUP_BATCH_SIZE = 100;
 
 /**
- * Deletes reviewer accounts whose every session has expired. The session row
+ * Deletes reviewer accounts whose every pass has ended or passed 48 h and whose
+ * seats are released (no seat is ever freed early by a delete). The session row
  * and refresh/OTP rows go with the account (cascade); audit rows keep their
  * text and lose only the actor link (SET NULL).
  */

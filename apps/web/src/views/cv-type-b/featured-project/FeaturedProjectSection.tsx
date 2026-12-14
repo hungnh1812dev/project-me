@@ -1,33 +1,32 @@
-import { hasText, Richtext, teamSizeText, techNamesOf, type CvCommonText } from '@/features/cv';
+import { hasText, Richtext, techNamesOf, type CvCommonText } from '@/features/cv';
 
 import type { PageCvB } from '../PageCvB.graphql';
 import {
   Chip,
   CV_B_RICHTEXT_CLASS,
-  FACT_SEPARATOR,
   KEEP_TOGETHER_CLASS,
   LinkLine,
   Section,
+  teamTextOf,
   TechTags,
 } from '../section/Section';
 
 export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvCommonText | null }) {
   const project = cv.featuredProject;
   if (!project) return null;
-  const contextLine = [project.role, project.context].filter(hasText).join(FACT_SEPARATOR);
-  const teamSize = teamSizeText(text?.teamSize, project.teamSize);
+  const teamSize = teamTextOf(text, project.teamSize);
   const hasContent =
     [
       project.name,
+      project.role,
+      project.context,
       project.period,
       teamSize,
       project.summary,
       project.impact,
       project.liveLink,
       project.repositoryLink,
-    ].some(hasText) ||
-    contextLine !== '' ||
-    techNamesOf(project.techStack).length > 0;
+    ].some(hasText) || techNamesOf(project.techStack).length > 0;
   if (!hasContent) return null;
 
   return (
@@ -39,9 +38,16 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
           <div>
             <div className="flex flex-wrap items-center gap-2">
               {hasText(project.name) ? (
-                <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-base font-bold">
+                <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-base font-bold print:text-sm">
                   {project.name}
                 </h3>
+              ) : null}
+              {hasText(project.role) ? (
+                <span
+                  className={`text-cv-b-muted text-sm ${hasText(project.name) ? 'border-cv-b-rail border-l pl-2' : ''}`}
+                >
+                  {project.role}
+                </span>
               ) : null}
               {hasText(text?.spotlight) ? (
                 <span className="font-cv-b-mono bg-cv-b-accent-tint border-cv-b-accent-edge text-cv-b-accent-ink rounded-full border px-2 py-0.5 text-xs font-semibold uppercase">
@@ -49,9 +55,9 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
                 </span>
               ) : null}
             </div>
-            {contextLine === '' ? null : (
-              <p className="text-cv-b-muted mt-0.5 text-sm">{contextLine}</p>
-            )}
+            {hasText(project.context) ? (
+              <p className="text-cv-b-muted mt-0.5 text-sm">{project.context}</p>
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {hasText(project.period) ? <Chip>{project.period}</Chip> : null}
@@ -68,8 +74,10 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
         ) : null}
         <div className="border-cv-b-line mt-3 flex flex-col gap-2.5 border-t pt-3 empty:hidden">
           <TechTags value={project.techStack} />
-          <LinkLine icon="liveLink" label={text?.webLink} href={project.liveLink} />
-          <LinkLine icon="repository" label={text?.projectLink} href={project.repositoryLink} />
+          <div className="flex flex-wrap items-center justify-between gap-2 print:justify-start print:gap-x-4">
+            <LinkLine icon="liveLink" label={text?.webLink} href={project.liveLink} />
+            <LinkLine icon="repository" label={text?.projectLink} href={project.repositoryLink} />
+          </div>
         </div>
       </article>
     </Section>

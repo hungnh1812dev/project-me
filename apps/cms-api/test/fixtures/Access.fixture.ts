@@ -1,4 +1,6 @@
 import type { PermissionAction, PrismaClient } from '../../src/generated/prisma/client';
+import { PrismaTransactionRunner } from '../../src/infrastructure/database/PrismaTransactionRunner.adapter';
+import { NestAppLogger } from '../../src/infrastructure/logging/NestAppLogger.adapter';
 import { roleSeedServiceOf } from '../../src/modules/access';
 import type {
   PermissionGrant,
@@ -12,6 +14,9 @@ import {
   type SystemRoleSlug,
 } from '../../src/modules/access/domain/SystemRoles.entity';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
+import { PrismaAccountRepository } from '../../src/modules/identity/adapters/PrismaAccount.repository';
+import { OwnerBootstrapService } from '../../src/modules/identity/application/OwnerBootstrap.service';
+import { PrismaAuditLogRepository } from '../../src/modules/security-audit';
 
 /** Two small content types: one with a nested component, one flat. */
 export const ARTICLE_DEFINITION = {
@@ -135,3 +140,13 @@ export const seedSystemRoles = (prisma: PrismaClient): Promise<string[]> =>
 
 export const seedRolePermissions = (prisma: PrismaClient): Promise<string[]> =>
   roleSeedServiceOf(prisma).seedRolePermissions();
+
+/** The owner creation use case wired on a test database, as the setup route runs it. */
+export const ownerBootstrapOf = (prisma: PrismaClient): OwnerBootstrapService => {
+  const auditLog = new PrismaAuditLogRepository(prisma);
+  return new OwnerBootstrapService(
+    new PrismaAccountRepository(prisma),
+    new PrismaTransactionRunner(prisma, new NestAppLogger()),
+    { record: (unit, entry) => auditLog.write(unit, entry) },
+  );
+};

@@ -64,8 +64,6 @@ Part of the [project spec](../../../SPEC.md). Reference: definitions and values 
 | `BACKUP_STORAGE_ENDPOINT`, `BACKUP_STORAGE_BUCKET`, `BACKUP_STORAGE_ACCESS_KEY_ID`, `BACKUP_STORAGE_SECRET_ACCESS_KEY` | Read-only backup bucket (all four or none)                                                                                    | no (none: Backups off)                 | -                        | runtime      |
 | `BACKUP_STORAGE_REGION`                                                                                                | Bucket region                                                                                                                 | no                                     | `auto`                   | runtime      |
 | `BACKUP_STORAGE_PREFIX`                                                                                                | Key prefix of the dumps                                                                                                       | no                                     | `postgres/`              | runtime      |
-| `OWNER_EMAIL`                                                                                                          | Owner email for `owner:bootstrap`                                                                                             | yes for that CLI                       | -                        | CLI          |
-| `OWNER_DISPLAY_NAME`                                                                                                   | Owner display name                                                                                                            | no                                     | the email's local part   | CLI          |
 
 ## cms-admin
 

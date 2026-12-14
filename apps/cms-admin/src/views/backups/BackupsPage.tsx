@@ -4,7 +4,12 @@ import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/Pa
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText, type ScreenText } from '@configs/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
-import type { BackupFile, BackupsList } from '@features/backups/Backups.api';
+import {
+  isOwnerBackupsList,
+  type BackupFile,
+  type BackupsList,
+  type ReviewerBackup,
+} from '@features/backups/Backups.api';
 import {
   isBackupsNotConfigured,
   isBackupsRateLimited,
@@ -40,10 +45,7 @@ function utcTextOf(iso: string, copy: BackupsCopy): string {
   return copy.utc(minutes.replace(/:\d{2}\.\d+Z$/, ''));
 }
 
-function columnsOf(
-  onDownload: (backup: BackupFile) => void,
-  copy: BackupsCopy,
-): readonly SheetColumn<BackupFile>[] {
+function readColumnsOf<Row extends ReviewerBackup>(copy: BackupsCopy): SheetColumn<Row>[] {
   return [
     {
       key: 'created',
@@ -70,6 +72,15 @@ function columnsOf(
       align: 'right',
       renderCell: (backup) => <span className="tabular-nums">{formatBytes(backup.sizeBytes)}</span>,
     },
+  ];
+}
+
+function ownerColumnsOf(
+  onDownload: (backup: BackupFile) => void,
+  copy: BackupsCopy,
+): readonly SheetColumn<BackupFile>[] {
+  return [
+    ...readColumnsOf<BackupFile>(copy),
     {
       key: 'actions',
       header: copy.columns.actions,
@@ -88,8 +99,17 @@ function columnsOf(
   ];
 }
 
-function SummaryLine({ meta }: { meta: BackupsList['meta'] }) {
+const reviewerBackupRowId = (backup: ReviewerBackup) => `${backup.createdAt}|${backup.kind}`;
+
+function SummaryLine({ meta }: { meta: BackupsList['meta'] | { count: number } }) {
   const copy = useScreenText('backups').backups;
+  if (!('totalBytes' in meta)) {
+    return (
+      <p className="m-0 text-sm text-muted-foreground tabular-nums">
+        {copy.summary.count(meta.count)}
+      </p>
+    );
+  }
   const parts = [
     copy.summary.count(meta.count),
     copy.summary.total(formatBytes(meta.totalBytes)),
@@ -98,11 +118,12 @@ function SummaryLine({ meta }: { meta: BackupsList['meta'] }) {
   return <p className="m-0 text-sm text-muted-foreground tabular-nums">{parts.join(' · ')}</p>;
 }
 
-/** `/backups` (owner): the nightly dumps and a download behind password + code. */
+/** `/backups`: the nightly dumps; the owner downloads behind password + code, a reader with only `backups: read` (a reviewer) sees kind, date and size. */
 export function BackupsPage() {
   const copy = useScreenText('backups').backups;
   const backups = useBackupsQuery();
   const caller = useCallerAccess();
+  const canRead = caller.isOwner || (caller.isReady && caller.can('backups', 'read'));
   const [chosen, setChosen] = useState<BackupFile | null>(null);
   const { rememberOpener, restoreFocus } = useRestoreFocus();
   const openDownload = (backup: BackupFile) => {
@@ -113,7 +134,7 @@ export function BackupsPage() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader title={copy.title} description={copy.description} />
-      {!caller.isOwner ? (
+      {!canRead ? (
         <Card>
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
         </Card>
@@ -158,20 +179,37 @@ export function BackupsPage() {
               {copy.check.refresh}
             </Button>
           </div>
-          {backups.data.meta.isStale ? <FormAlert tone="warning">{copy.stale}</FormAlert> : null}
-          {backups.data.data.some((backup) => backup.fileName.endsWith(ENCRYPTED_EXTENSION)) ? (
-            <FormAlert tone="info">{copy.encryptedNote}</FormAlert>
-          ) : null}
-          <Card padding="flush" className="relative overflow-x-auto shadow-card">
-            <SortableSheet
-              className="rounded-none border-0"
-              caption={copy.tableLabel}
-              columns={columnsOf(openDownload, copy)}
-              rows={backups.data.data}
-              getRowId={(backup) => backup.key}
-              getRowLabel={(backup) => backup.fileName}
-            />
-          </Card>
+          {isOwnerBackupsList(backups.data) ? (
+            <>
+              {backups.data.meta.isStale ? (
+                <FormAlert tone="warning">{copy.stale}</FormAlert>
+              ) : null}
+              {backups.data.data.some((backup) => backup.fileName.endsWith(ENCRYPTED_EXTENSION)) ? (
+                <FormAlert tone="info">{copy.encryptedNote}</FormAlert>
+              ) : null}
+              <Card padding="flush" className="relative overflow-x-auto shadow-card">
+                <SortableSheet
+                  className="rounded-none border-0"
+                  caption={copy.tableLabel}
+                  columns={ownerColumnsOf(openDownload, copy)}
+                  rows={backups.data.data}
+                  getRowId={(backup) => backup.key}
+                  getRowLabel={(backup) => backup.fileName}
+                />
+              </Card>
+            </>
+          ) : (
+            <Card padding="flush" className="relative overflow-x-auto shadow-card">
+              <SortableSheet
+                className="rounded-none border-0"
+                caption={copy.tableLabel}
+                columns={readColumnsOf<ReviewerBackup>(copy)}
+                rows={backups.data.data}
+                getRowId={reviewerBackupRowId}
+                getRowLabel={(backup) => formatDateTime(backup.createdAt)}
+              />
+            </Card>
+          )}
         </>
       )}
       {chosen === null ? null : (

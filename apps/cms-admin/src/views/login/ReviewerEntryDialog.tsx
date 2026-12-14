@@ -1,0 +1,139 @@
+import { lazy, Suspense, useState } from 'react';
+import { Button, FormAlert } from '@abyss/form-commons';
+import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
+import { HumanCheckField } from '@components/HumanCheckField';
+import { Modal, ModalActions } from '@components/Modal';
+import { useScreenText, type ScreenText } from '@configs/locales';
+import { useSession } from '@features/auth/Session.context';
+import { REVIEWER_NOTE_LIMITS, REVIEWER_NOTE_TOOLS } from '@features/reviewer/Reviewer.constants';
+import { reviewerAccessMessageOf } from '@features/reviewer/Reviewer.errors';
+import { useReviewerApi } from '@features/reviewer/ReviewerApi.context';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { FormProvider, useForm } from 'react-hook-form';
+import { z } from 'zod';
+
+// Tiptap is the heaviest dependency; load it only when the dialog opens.
+const RichtextInput = lazy(() =>
+  import('@abyss/form-commons/richtext-input').then((module) => ({
+    default: module.RichtextInput,
+  })),
+);
+
+type EntryCopy = ScreenText<'reviewer'>['reviewer']['entry'];
+
+/** Characters a reader sees, as the API counts them (after sanitising, on the text only). */
+function textLengthOf(html: string): number {
+  return (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').trim().length;
+}
+
+const entrySchemaOf = (copy: EntryCopy) =>
+  z.object({
+    note: z.string().superRefine((html, context) => {
+      const textLength = textLengthOf(html);
+      if (textLength === 0) {
+        context.addIssue({ code: 'custom', message: copy.validation.noteRequired });
+      } else if (textLength > REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH) {
+        context.addIssue({ code: 'custom', message: copy.validation.noteTooLong });
+      } else if (html.length > REVIEWER_NOTE_LIMITS.HTML_MAX_LENGTH) {
+        context.addIssue({ code: 'custom', message: copy.validation.noteMarkupTooLong });
+      }
+    }),
+  });
+
+type EntryValues = z.input<ReturnType<typeof entrySchemaOf>>;
+
+/**
+ * "Explore as a reviewer" (RV-2): a note about the visit and the human check
+ * of `reviewer-enter`. A started session turns the sign-in page into a
+ * redirect, so success needs no navigation here. Entry is not dismissed by an
+ * outside click, so a typed note is never lost.
+ */
+export function ReviewerEntryDialog({
+  onClose,
+  onCloseAutoFocus,
+}: {
+  onClose: () => void;
+  onCloseAutoFocus: (event: Event) => void;
+}) {
+  const { reviewer } = useScreenText('reviewer');
+  const copy = reviewer.entry;
+  const reviewerApi = useReviewerApi();
+  const session = useSession();
+  const turnstileToken = useTurnstile(HUMAN_CHECK_FORMS.REVIEWER_ENTER);
+  const [failureMessage, setFailureMessage] = useState<string | null>(null);
+
+  const form = useForm<EntryValues>({
+    resolver: zodResolver(entrySchemaOf(copy)),
+    defaultValues: { note: '' },
+    // Not 'onTouched': the editor blurs while the dialog's focus trap settles, which
+    // would show "required" on an untouched editor before any submit.
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  });
+
+  const enter = useMutation({
+    mutationFn: reviewerApi.enter,
+    onSettled: () => resetTurnstile(HUMAN_CHECK_FORMS.REVIEWER_ENTER),
+    onSuccess: (grant) => session.startReviewerSession(grant),
+    onError: (cause) => setFailureMessage(reviewerAccessMessageOf(cause, { reviewer })),
+  });
+
+  const onSubmit = form.handleSubmit((values) => {
+    setFailureMessage(null);
+    enter.mutate({ note: values.note, turnstileToken });
+  });
+
+  return (
+    <Modal
+      title={copy.title}
+      description={copy.description}
+      onClose={onClose}
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
+      <FormProvider {...form}>
+        <form noValidate onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
+          {failureMessage === null ? null : <FormAlert tone="error">{failureMessage}</FormAlert>}
+          <Suspense
+            fallback={
+              <div
+                aria-busy="true"
+                aria-live="polite"
+                className="max-h-60 min-h-32 animate-pulse rounded-md bg-muted"
+              >
+                <span className="sr-only">{copy.noteLoading}</span>
+              </div>
+            }
+          >
+            <RichtextInput
+              name="note"
+              label={copy.noteLabel}
+              description={copy.noteHint}
+              labels={copy.richtext}
+              tools={REVIEWER_NOTE_TOOLS}
+              required
+            />
+          </Suspense>
+          <HumanCheckField
+            formId={HUMAN_CHECK_FORMS.REVIEWER_ENTER}
+            text={copy.humanCheck}
+            isTokenMissing={false}
+          />
+          <ModalActions>
+            <Button type="button" onClick={onClose}>
+              {copy.cancel}
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={enter.isPending}
+              disabled={turnstileToken === ''}
+            >
+              {copy.submit}
+            </Button>
+          </ModalActions>
+        </form>
+      </FormProvider>
+    </Modal>
+  );
+}

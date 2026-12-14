@@ -33,13 +33,14 @@ describe('CvBSection', () => {
     expect(screen.getByRole('region', { name: 'Skills' })).toBeInTheDocument();
   });
 
-  it('keeps its icon out of the text and the accessibility tree', () => {
+  it('keeps its icon out of the text, the accessibility tree and the print', () => {
     const { container } = render(
       <Section title="Skills" icon="skills">
         x
       </Section>,
     );
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('svg')?.parentElement).toHaveClass('print:hidden');
     expect(container).toHaveTextContent('Skillsx');
   });
 
@@ -90,14 +91,14 @@ describe('SkillsSection', () => {
     },
   ];
 
-  it('writes an h3 per group and one pill per skill, the experience in brackets after the name', () => {
+  it('writes an h3 per group and the skills separated by commas, the experience in brackets after the name', () => {
     render(<SkillsSection cv={cvOf({ skills })} text={TEXT} />);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Core skills',
       'Soft skills',
     ]);
-    const pills = screen.getAllByRole('listitem');
-    expect(pills.map((pill) => pill.textContent)).toEqual(['CSS (5 years)', 'React', 'Mentoring']);
+    const items = screen.getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual(['CSS (5 y), ', 'React', 'Mentoring']);
   });
 
   it('writes the number alone when the years label is blank, and the name alone for 0', () => {
@@ -117,19 +118,10 @@ describe('SkillsSection', () => {
         text={{ ...TEXT, years: ' ' }}
       />,
     );
-    expect(screen.getAllByRole('listitem').map((pill) => pill.textContent)).toEqual([
-      'CSS (5)',
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'CSS (5), ',
       'Git',
     ]);
-  });
-
-  it('shows a dot before each name only in a group where no skill has an experience', () => {
-    const { container } = render(<SkillsSection cv={cvOf({ skills })} text={TEXT} />);
-    const lists = container.querySelectorAll('ul');
-    const core = lists.item(0);
-    const soft = lists.item(1);
-    expect(core.querySelector('[aria-hidden="true"]')).toBeNull();
-    expect(soft.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
   });
 
   it('writes no h3 for the skills without a group', () => {
@@ -231,12 +223,12 @@ describe('EducationsSection', () => {
 });
 
 describe('LanguagesSection', () => {
-  it('writes each language as a pill "language · level"', () => {
+  it('writes each language as a pill "language (level)"', () => {
     render(<LanguagesSection cv={cvOf()} text={TEXT} />);
-    expect(screen.getByRole('listitem')).toHaveTextContent('English · Intermediate');
+    expect(screen.getByRole('listitem')).toHaveTextContent('English (Intermediate)');
   });
 
-  it('leaves the level and the dot out when the level is blank', () => {
+  it('leaves the level and the brackets out when the level is blank', () => {
     render(
       <LanguagesSection
         cv={cvOf({ languages: [{ language: 'French', level: ' ' }] })}

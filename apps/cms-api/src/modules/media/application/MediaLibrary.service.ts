@@ -23,6 +23,7 @@ import {
   type MediaPage,
   type MediaRecord,
 } from '../domain/Media.entity';
+import { withPlaceholderUrls } from '../domain/MediaPlaceholders.rules';
 import {
   escapeLikePattern,
   mimeTypesOfFilter,
@@ -68,8 +69,9 @@ export class MediaLibraryService {
   ) {}
 
   /**
-   * Newest first. Read-only actors (reviewer) only get preset rows, whatever
-   * their role is called. Soft-deleted rows are never listed. `search`,
+   * Newest first. Anonymous actors only get preset rows; a reviewer's rows
+   * are decided by its `media: read` grant alone and carry placeholder URLs
+   * (RV-12). Soft-deleted rows are never listed. `search`,
    * `mimeType` and `kind` narrow the set the row condition already allows; a
    * `mimeType` and `kind` that share no type give an empty page.
    */
@@ -80,13 +82,15 @@ export class MediaLibraryService {
     if (mimeTypes?.length === 0) {
       return { data: [], meta: { page, pageSize, total: 0 } };
     }
-    return this.repository.list({
+    const result = await this.repository.list({
       rowCondition,
       page,
       pageSize,
       escapedSearch: search === undefined ? undefined : escapeLikePattern(search),
       mimeTypes,
     });
+    if (actor.kind !== 'reviewer') return result;
+    return { ...result, data: result.data.map(withPlaceholderUrls) };
   }
 
   /** A public file of the active storage; `null` when it has none by that name or does not serve files. */

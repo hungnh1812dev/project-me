@@ -29,6 +29,7 @@ import {
   PermissionAction,
   PermissionGuard,
   RequirePermission,
+  ReviewerReadable,
 } from '../../access';
 import {
   HUMAN_CHECK_FORMS,
@@ -41,6 +42,7 @@ import {
   AuthService,
   type AccountProfile,
   type CurrentAccountProfile,
+  type ReviewerProfile,
 } from '../application/Auth.service';
 import {
   AUTH_ERROR_CODES,
@@ -199,10 +201,18 @@ export class AuthController {
   }
 
   @Get(AUTH_ROUTES.ME)
+  @ReviewerReadable()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @UseGuards(JwtAuthGuard)
-  async me(@Req() req: AuthenticatedRequest): Promise<CurrentAccountProfile> {
-    return this.withPermissions(await this.auth.me(req.user.accountId), req);
+  async me(@Req() req: AuthenticatedRequest): Promise<CurrentAccountProfile | ReviewerProfile> {
+    switch (req.user.actor.kind) {
+      case 'reviewer':
+        return this.auth.reviewerMe(req.user.accountId);
+      case 'account':
+        return this.withPermissions(await this.auth.me(req.user.accountId), req);
+      default:
+        throw new DomainError({ kind: DOMAIN_ERROR_KINDS.FORBIDDEN });
+    }
   }
 
   @Patch(AUTH_ROUTES.ME)

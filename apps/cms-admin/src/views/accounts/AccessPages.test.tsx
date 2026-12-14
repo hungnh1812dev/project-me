@@ -9,6 +9,8 @@ import {
   createTestServices,
   findToast,
   renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
   TEST_USER,
   toastToneOf,
 } from '@test/RenderApp.fixture';
@@ -635,6 +637,47 @@ describe('AccountsPage enable, resend and paging', () => {
     );
     expect(await screen.findByText('Linh Pham')).toBeInTheDocument();
     expect(screen.queryByText(copy.accounts.empty)).not.toBeInTheDocument();
+  });
+});
+
+describe('AccountsPage for a reviewer', () => {
+  it('lists name, role, status and date with no e-mail and no action, and never asks for roles', async () => {
+    const { services, api } = createTestServices({
+      ...reviewerPassHandlers(['accounts']),
+      [`GET ${ACCOUNTS.LIST}`]: () => ({
+        status: 200,
+        data: {
+          data: [
+            {
+              displayName: 'Linh Pham',
+              roleName: 'Editor',
+              status: 'active',
+              createdAt: '2026-09-01T08:00:00.000Z',
+            },
+            {
+              displayName: 'Minh Tran',
+              roleName: 'Admin',
+              status: 'disabled',
+              createdAt: '2026-09-02T08:00:00.000Z',
+            },
+          ],
+          meta: { page: 1, pageSize: 20, total: 2 },
+        },
+      }),
+    });
+    startReviewerSession(services, ['accounts']);
+    renderApp(services, APP_ROUTES.ACCOUNTS);
+
+    const table = await screen.findByRole('table', { name: copy.accounts.tableLabel });
+    expect(within(table).getByText('Linh Pham')).toBeInTheDocument();
+    expect(within(table).getByText('Editor')).toBeInTheDocument();
+    expect(within(table).getByText(copy.accounts.status.disabled)).toBeInTheDocument();
+    expect(
+      within(table).queryByRole('columnheader', { name: copy.accounts.columns.twoFactor }),
+    ).not.toBeInTheDocument();
+    expect(within(table).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: copy.accounts.invite })).not.toBeInTheDocument();
+    expect(api.callsTo(`GET ${ROLES.LIST}`)).toHaveLength(0);
   });
 });
 

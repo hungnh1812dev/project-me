@@ -4,6 +4,7 @@ import {
   PermissionAction,
   SYSTEM_SUBJECT_ACTIONS,
 } from './Access.constants';
+import type { FieldList } from './FieldPaths.rules';
 
 export interface DefaultPermission {
   subject: string;
@@ -53,10 +54,8 @@ export const SYSTEM_ROLES = [
     name: 'Reviewer',
     rank: 20,
     assignable: false,
-    defaultPermissions: [
-      { subject: CONTENT_WILDCARD_SUBJECT, actions: [PermissionAction.read] },
-      { subject: 'media', actions: [PermissionAction.read] },
-    ],
+    // Starts empty: the Owner grants what reviewers may read (RV-6).
+    defaultPermissions: [],
   },
   {
     slug: 'editor',
@@ -115,19 +114,42 @@ export const GUEST_ROLE_SLUG = 'guest' satisfies SystemRoleSlug;
 /** The role of ephemeral reviewer accounts (D2). */
 export const REVIEWER_ROLE_SLUG = 'reviewer' satisfies SystemRoleSlug;
 
+/** System subjects the Owner may let the reviewer role read; everything else is refused at save (RV-6). */
+export const REVIEWER_READABLE_SYSTEM_SUBJECTS: readonly string[] = [
+  'media',
+  'roles',
+  'accounts',
+  'backups',
+];
+
 /** The role of requests without credentials (SPEC §1). */
 export const PUBLIC_ROLE_SLUG = 'public' satisfies SystemRoleSlug;
 
 /**
- * System roles whose wildcard `*` content grant does not cover fields marked
- * `sensitive` (SPEC D2). A type-specific grant for the role decides alone,
- * so the Owner can unmask a field in the role editor.
+ * System roles whose `read` grant without a field list (wildcard `*` or
+ * type-specific) does not cover fields marked `sensitive` (SPEC D2). Only a
+ * field list naming the field unmasks it, so the Owner unmasks in the role editor.
  */
 export const SENSITIVE_MASKED_ROLE_SLUGS: readonly SystemRoleSlug[] = [
   PUBLIC_ROLE_SLUG,
   GUEST_ROLE_SLUG,
   REVIEWER_ROLE_SLUG,
 ];
+
+export function masksSensitiveFields(roleSlug: string | undefined): boolean {
+  return (SENSITIVE_MASKED_ROLE_SLUGS as readonly string[]).includes(roleSlug ?? '');
+}
+
+/** A `null` read list of a masked role means "all but sensitive"; anything else is returned as is. */
+export function readableFieldsForRole(
+  roleSlug: string | undefined,
+  readableFields: FieldList,
+  nonSensitiveFields: FieldList,
+): FieldList {
+  return readableFields === null && masksSensitiveFields(roleSlug)
+    ? nonSensitiveFields
+    : readableFields;
+}
 
 /**
  * Signed-in system roles that, like anonymous visitors and reviewers, never

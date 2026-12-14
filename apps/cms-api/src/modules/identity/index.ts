@@ -7,13 +7,14 @@ export {
   OWNER_SETUP_ERROR_CODES,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
-  REVIEWER_SESSION_TTL_SECONDS,
+  REVIEWER_ACCESS_TOKEN_TTL_SECONDS,
   SETUP_TOKEN_MAX_LENGTH,
   TOTP,
   TwoFaMethod,
   USER_AGENT_MAX_LENGTH,
 } from './domain/Identity.constants';
 export { REFRESH_COOKIE } from './http/IdentityHttp.constants';
+export { AllowedOriginGuard } from './http/AllowedOrigin.guard';
 export { AccessTokenService } from './application/AccessToken.service';
 export { IdentityModule } from './Identity.module';
 export { JwtAuthGuard, type AuthenticatedRequest } from '../access';

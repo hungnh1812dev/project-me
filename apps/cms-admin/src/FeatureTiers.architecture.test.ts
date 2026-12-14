@@ -64,6 +64,7 @@ const FACADE_EXPORTS: Record<string, string[]> = {
     'passwordsMatch',
     'useCurrentUser',
     'useEmailCode',
+    'useReviewerSession',
     'useSession',
   ],
   media: [
@@ -105,6 +106,7 @@ describe('auth feature boundary', () => {
       'passwordsMatch',
       'useCurrentUser',
       'useEmailCode',
+      'useReviewerSession',
       'useSession',
     ]);
   });
@@ -117,6 +119,7 @@ describe('auth feature boundary', () => {
       'createAuthApi',
       'createSession',
       'installAuthInterceptor',
+      'sessionKindOf',
     ]);
   });
 });

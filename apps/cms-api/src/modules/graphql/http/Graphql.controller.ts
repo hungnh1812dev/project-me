@@ -14,10 +14,11 @@ import type { Response } from 'express';
 import { z } from 'zod';
 
 import { ERROR_CODES } from '../../../common/constants/Error.constants';
-import { NO_STORE_HEADER } from '../../../common/constants/Http.constants';
+import { HTTP_METHODS, NO_STORE_HEADER } from '../../../common/constants/Http.constants';
 import { Throttle } from '../../../common/guards/Throttle.guard';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import type { RequestWithId } from '../../../common/middleware/RequestId.middleware';
+import { ReviewerReadable } from '../../access';
 import { DocumentAuthGuard, type DocumentRequest } from '../../access/document-auth';
 import { DOCUMENTS_RATE_LIMIT_POLICIES } from '../../documents';
 import {
@@ -47,6 +48,7 @@ export class GraphqlController {
   constructor(private readonly executor: GraphqlExecutor) {}
 
   @Post()
+  @ReviewerReadable({ methods: [HTTP_METHODS.POST] })
   @HttpCode(HttpStatus.OK)
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)

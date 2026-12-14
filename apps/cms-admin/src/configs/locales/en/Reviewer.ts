@@ -1,8 +1,46 @@
+import { REVIEWER_NOTE_LIMITS } from '@features/reviewer/Reviewer.constants';
+
+import { HUMAN_CHECK_COPY, RICHTEXT_COPY } from './Common';
+
 export const REVIEWER_COPY = {
+  entry: {
+    open: 'Explore as a reviewer',
+    title: 'Explore as a reviewer',
+    description: 'Look around the console read-only. Tell us a little about your visit first.',
+    noteLabel: 'About your visit',
+    noteHint: 'Who you are and what you want to look at. Optional formatting only.',
+    noteLoading: 'Loading the text editor...',
+    richtext: RICHTEXT_COPY,
+    humanCheck: HUMAN_CHECK_COPY,
+    validation: {
+      noteRequired: 'Write a few words about your visit.',
+      noteTooLong: `Keep the note to ${REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH} characters or fewer.`,
+      noteMarkupTooLong: 'The note has too much formatting. Remove some of it.',
+    },
+    cancel: 'Cancel',
+    submit: 'Start reviewing',
+  },
   banner: {
     title: 'Reviewer mode',
     message:
       'You are looking around as a guest. Everything here is read-only and shows published content only.',
+  },
+  access: {
+    errors: {
+      humanCheckFailed: 'The human check did not pass. Try it again.',
+      humanCheckUnavailable: 'The human check is not available right now. Try again in a moment.',
+      capacityReached: 'All reviewer places are taken right now. Try again later.',
+      capacityReachedIn: (minutes: number) =>
+        `All reviewer places are taken right now. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+      ipLimited: 'This address already has a reviewer session. Try again later.',
+      ipLimitedIn: (minutes: number) =>
+        `This address already has a reviewer session. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+      disabled: 'Reviewer access is switched off.',
+      featureOff: 'Reviewer access is not offered on this server.',
+      invalidNote: 'Your note could not be accepted. Check it and try again.',
+      network: 'Could not reach the server. Check your connection, then try again.',
+      unexpected: 'Something went wrong. Try again.',
+    },
   },
   title: 'Reviewer access',
   description: 'Let visitors look around read-only for 24 hours. See who asked for access and why.',
@@ -32,18 +70,24 @@ export const REVIEWER_COPY = {
   },
   tableLabel: 'Reviewer sessions',
   columns: {
-    visitor: 'Visitor',
-    purposes: 'Purposes',
-    notes: 'Notes',
+    note: 'Visitor note',
     browser: 'Browser',
     started: 'Started',
-    status: 'Status',
+    ended: 'Ended',
+    seat: 'Seat',
   },
-  status: { active: 'Active', ended: 'Ended' },
-  noPurposes: 'None given',
-  noNotes: 'No notes',
+  seats: (inUse: number, max: number) => `${inUse} of ${max} seats in use`,
+  seat: { held: 'Holds a seat', released: 'Seat free' },
+  noNote: 'No note',
   noBrowser: 'Unknown',
+  stillOpen: 'Still open',
   until: (date: string) => `until ${date}`,
+  legacy: {
+    role: 'Role',
+    purposes: 'Purposes',
+    notes: 'Notes',
+  },
+  noteLabel: 'Note from the visitor',
   empty: 'No reviewer sessions yet',
   emptyHint: 'Sessions appear here when a visitor starts one from the public site.',
   pagination: {

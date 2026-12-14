@@ -8,6 +8,8 @@ import {
   OTP_DIGITS,
   OTP_IN_MAIL,
   REFRESH_COOKIE_NAME,
+  REVIEWER_ERROR_CODES,
+  REVIEWER_READABLE_SYSTEM_SUBJECTS,
   TOTP_PERIOD_SECONDS,
 } from '../src/E2e.constants';
 
@@ -15,7 +17,12 @@ interface PublicConstants {
   otp: { digits: number };
   totp: { periodSeconds: number };
   refreshCookieName: string;
-  reviewerInputLimits: { NOTES_MAX_LENGTH: number };
+  reviewerNoteLimits: { TEXT_MAX_LENGTH: number };
+  errorCodes: {
+    reviewer: { PASS_INVALID: string };
+    access: { REVIEWER_READ_ONLY: string };
+  };
+  systemSubjects: Record<string, string[]>;
 }
 
 const PUBLIC_CONSTANTS_PATH = '../cms-api/content/public-constants.json';
@@ -31,7 +38,19 @@ test.describe('e2e constants match the cms-api public constants', () => {
   });
 
   test('reviewer notes limit', () => {
-    expect(NOTES_MAX_LENGTH).toBe(published.reviewerInputLimits.NOTES_MAX_LENGTH);
+    expect(NOTES_MAX_LENGTH).toBe(published.reviewerNoteLimits.TEXT_MAX_LENGTH);
+  });
+
+  test('reviewer error codes', () => {
+    expect(REVIEWER_ERROR_CODES.PASS_INVALID).toBe(published.errorCodes.reviewer.PASS_INVALID);
+    expect(REVIEWER_ERROR_CODES.READ_ONLY).toBe(published.errorCodes.access.REVIEWER_READ_ONLY);
+  });
+
+  test('backups is a read-only system subject and every reviewer-readable subject is published', () => {
+    expect(published.systemSubjects.backups).toEqual(['read']);
+    for (const subject of REVIEWER_READABLE_SYSTEM_SUBJECTS) {
+      expect(published.systemSubjects[subject]).toContain('read');
+    }
   });
 
   test('TOTP period', () => {

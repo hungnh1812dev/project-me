@@ -9,6 +9,7 @@ import {
   RichtextInput,
   type RichtextImage,
   type RichtextLabels,
+  type RichtextTool,
 } from '.';
 import { TestForm } from '../../../../test/TestForm.fixture';
 
@@ -512,5 +513,51 @@ describe('RichtextInput', () => {
     expect(document.querySelector('[data-slot="richtext"]')).not.toHaveClass(
       'max-h-(--richtext-input-max-height)',
     );
+  });
+});
+
+describe('RichtextInput tools', () => {
+  const TOOLS: readonly RichtextTool[] = ['bold', 'italic', 'bulletList', 'orderedList'];
+
+  function renderWithTools(tools?: readonly RichtextTool[]) {
+    render(
+      <TestForm<{ body: string }> options={{ defaultValues: { body: '' } }}>
+        <RichtextInput name="body" label="Summary" labels={LABELS} tools={tools} />
+      </TestForm>,
+    );
+    return screen.findByRole('textbox', { name: 'Summary' });
+  }
+
+  it('shows only the listed tools', async () => {
+    await renderWithTools(TOOLS);
+    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
+    const names = within(toolbar)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names).toEqual(['Bold', 'Italic', 'Bullet list', 'Numbered list']);
+  });
+
+  it('keeps the full toolbar when tools is unset', async () => {
+    await renderWithTools();
+    expect(within(screen.getByRole('toolbar')).getAllByRole('button').length).toBeGreaterThan(
+      TOOLS.length,
+    );
+  });
+
+  it('drops a link, image and heading but keeps the text and listed marks', async () => {
+    const textbox = await renderWithTools(TOOLS);
+    const editor = editorOf(textbox);
+    act(() => {
+      editor.commands.insertContent(
+        '<h1>Title</h1><p><a href="https://example.com">site</a> <strong>kept</strong></p><p><img src="https://example.com/a.png" alt="x"></p>',
+      );
+    });
+    const html = editor.getHTML();
+    expect(html).not.toMatch(/<a[ >]/);
+    expect(html).not.toMatch(/<img/);
+    expect(html).not.toMatch(/<h1/);
+    expect(html).toContain('Title');
+    expect(html).toContain('site');
+    expect(html).toContain('<strong>kept</strong>');
   });
 });

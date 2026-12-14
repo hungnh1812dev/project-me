@@ -71,8 +71,8 @@ export const DOMAIN_CROSS_MODULE_HELPERS: readonly string[] = [
   'EDITOR_ROLE_SLUG',
   'GUEST_ROLE_SLUG',
   'LOGIN_FAILURE_REASONS',
-  // identity: the session lifetime the reviewer session row ends with
-  'REVIEWER_SESSION_TTL_SECONDS',
+  // identity: the lifetime of a reviewer access token
+  'REVIEWER_ACCESS_TOKEN_TTL_SECONDS',
 ];
 
 export interface BannedText {

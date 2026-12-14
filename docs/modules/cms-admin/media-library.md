@@ -47,7 +47,7 @@ Tests: 1 file (not listed).
 |---|---|
 | `DeleteMediaDialog.tsx` | `DeleteMediaDialog`: confirm and delete one file, refresh the list |
 | `EditAltDialog.tsx` | `EditAltDialog`: edit a file's alt text |
-| `MediaLibraryPage.tsx` | `MediaLibraryPage`: filters, grid, paging, upload/replace/alt/delete actions, loading/empty/error states |
+| `MediaLibraryPage.tsx` | `MediaLibraryPage`: filters, grid, paging, upload/replace/alt/delete actions (none for a reviewer session, which sees placeholders and the hidden-preview note), loading/empty/error states |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -35,6 +35,18 @@ if (typeof globalThis.ResizeObserver !== 'function') {
   };
 }
 
+// jsdom has no layout APIs; ProseMirror (Tiptap) calls them when the selection changes.
+if (typeof Range.prototype.getClientRects !== 'function') {
+  Range.prototype.getClientRects = () => ({
+    length: 0,
+    item: () => null,
+    [Symbol.iterator]: [][Symbol.iterator],
+  });
+}
+if (typeof Range.prototype.getBoundingClientRect !== 'function') {
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+}
+
 // The 1000 ms default for findBy / waitFor is too short when the monorepo's tests run in parallel.
 const ASYNC_UTIL_TIMEOUT_MS = 5000;
 configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });

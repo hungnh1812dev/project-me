@@ -58,7 +58,7 @@ export class DocumentsController {
 
 Applies to flows: `content-editing`, `public-site`, `reviewer`, `access-admin`.
 
-1. Apply field-level reads when the query is built: no `read` on a subject → `403`; unreadable columns are never selected; filter, sort or search on them → `400 FIELD_NOT_READABLE` (D3).
+1. Apply field-level reads when the query is built: no `read` on a subject → `403` (a reviewer on a content type: the unknown-slug `404`, reviewer RV-15); unreadable columns are never selected; filter, sort or search on them → `400 FIELD_NOT_READABLE` (D3).
 2. Every payload carrying record data (list, detail, 409 conflict, bulk conflicts, audit metadata view, error details) goes through the one serializer (D3).
 3. Writable fields come from policy per request; a resent mask is dropped silently; any other non-writable or unknown key → `400`; client-sent `_maskedFields` is ignored (D4).
 4. No answer carries a raw value of a field the caller cannot read, the 409 body included (D3, criterion 4).

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AxiosResponse } from 'axios';
@@ -301,6 +303,24 @@ describe('PageCvClient', () => {
       );
       await screen.findByRole('status');
       expect(screen.queryByRole('button', { name: TEXT.print })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('print margins', () => {
+    it('pins the header band and content wrapper margins to the print tokens', async () => {
+      answerWith(SERVER_DATA);
+      render(
+        <Wrapper api={fakeApi()}>
+          <PageCvClient documentId={DOCUMENT_ID} text={TEXT} notFoundText={null} />
+        </Wrapper>,
+      );
+      const header = (await screen.findByRole('heading', { level: 1 })).closest('header');
+      expect(header).toHaveClass('print:px-cv-page');
+      expect(header?.nextElementSibling).toHaveClass('print:px-cv-page', 'print:py-cv-page-y');
+
+      const css = readFileSync('src/assets/styles/app.css', 'utf8');
+      expect(css).toMatch(/--spacing-cv-page:\s*8mm;/);
+      expect(css).toMatch(/--spacing-cv-page-y:\s*10mm;/);
     });
   });
 });

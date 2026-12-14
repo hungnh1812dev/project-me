@@ -9,6 +9,7 @@ import { createAuthTestStore } from './AuthStore.fixture';
 import { createSession } from './Session';
 
 const { LOGIN, REFRESH, LOGOUT, ME } = API_ENDPOINTS.AUTH;
+const { PASS_TOKEN, PASS } = API_ENDPOINTS.REVIEWER;
 const { VERIFY } = API_ENDPOINTS.TWO_FACTOR;
 
 const meOk = () => ({ status: 200, data: TEST_USER });
@@ -22,6 +23,8 @@ describe('session', () => {
     await services.session.restore();
     expect(services.store.getState().auth).toEqual({
       status: 'authenticated',
+      sessionKind: 'account',
+      readableSubjects: [],
       accessToken: 't1',
       user: TEST_USER,
       endNotice: null,
@@ -53,7 +56,7 @@ describe('session', () => {
     });
     await services.session.restore();
     expect(services.store.getState().auth.status).toBe('anonymous');
-    expect(api.calls).toHaveLength(1);
+    expect(api.calls.map((call) => call.url)).toEqual([REFRESH, PASS_TOKEN]);
   });
 
   it('shares one refresh between app start and a protected 401', async () => {
@@ -160,6 +163,8 @@ describe('session', () => {
     });
     expect(services.store.getState().auth).toEqual({
       status: 'anonymous',
+      sessionKind: 'account',
+      readableSubjects: [],
       accessToken: null,
       user: null,
       endNotice: null,
@@ -189,6 +194,7 @@ describe('session across tabs', () => {
       const session = createSession({
         dispatch: store.dispatch,
         authApi: createAuthApi(client),
+        getSessionKind: () => 'account',
         crossTab: { locks, channel: bus.channel(), lockName: 'test:refresh' },
       });
       return { store, session };
@@ -201,5 +207,141 @@ describe('session across tabs', () => {
     for (const { store } of tabs) {
       expect(store.getState().auth.accessToken).toBe('t1');
     }
+  });
+});
+
+describe('reviewer session', () => {
+  const grant = {
+    accessToken: 'r1',
+    expiresAt: '2026-12-12T10:00:00Z',
+    readableSubjects: ['media'],
+  };
+  const renewOk = () => ({ status: 200, data: { ...grant, accessToken: 'r2' } });
+
+  it('starts from an entry answer without calling /auth/me', () => {
+    const { api, services } = createTestServices();
+    services.session.startReviewerSession(grant);
+    expect(services.store.getState().auth).toEqual({
+      status: 'authenticated',
+      sessionKind: 'reviewer',
+      readableSubjects: ['media'],
+      accessToken: 'r1',
+      user: null,
+      endNotice: null,
+    });
+    expect(api.callsTo(`GET ${ME}`)).toHaveLength(0);
+  });
+
+  it('restores from the pass after the account refresh is refused', async () => {
+    const { api, services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 401 }),
+      [`POST ${PASS_TOKEN}`]: renewOk,
+    });
+    await services.session.restore();
+    const state = services.store.getState().auth;
+    expect([state.status, state.sessionKind, state.accessToken]).toEqual([
+      'authenticated',
+      'reviewer',
+      'r2',
+    ]);
+    expect(api.callsTo(`POST ${REFRESH}`)).toHaveLength(1);
+  });
+
+  it('stays anonymous without a notice when neither the refresh cookie nor the pass is valid', async () => {
+    const { services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 401 }),
+      [`POST ${PASS_TOKEN}`]: () => ({ status: 401 }),
+    });
+    await services.session.restore();
+    const state = services.store.getState().auth;
+    expect([state.status, state.endNotice]).toEqual(['anonymous', null]);
+  });
+
+  it('renews on a 401 through the pass with one request and never calls /auth/refresh', async () => {
+    const gate = deferred<void>();
+    const { api, client, services } = createTestServices({
+      [`POST ${PASS_TOKEN}`]: async () => {
+        await gate.promise;
+        return renewOk();
+      },
+      'GET /documents': (config) =>
+        config.headers.get('Authorization') === 'Bearer r2'
+          ? { status: 200, data: { ok: true } }
+          : { status: 401 },
+    });
+    services.session.startReviewerSession(grant);
+    const calls = Promise.all([client.get('/documents'), client.get('/documents')]);
+    gate.resolve();
+    await calls;
+    expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+    expect(api.callsTo(`POST ${REFRESH}`)).toHaveLength(0);
+    expect(services.store.getState().auth.accessToken).toBe('r2');
+  });
+
+  it('ends with the reviewer notice when the pass renewal is refused', async () => {
+    const { client, services } = createTestServices({
+      [`POST ${PASS_TOKEN}`]: () => ({ status: 401 }),
+      'GET /documents': () => ({ status: 401 }),
+    });
+    services.session.startReviewerSession(grant);
+    await expect(client.get('/documents')).rejects.toBeDefined();
+    const state = services.store.getState().auth;
+    expect([state.status, state.endNotice]).toEqual(['anonymous', 'reviewer-session-ended']);
+  });
+
+  it('makes no further pass request after a refused renewal and leaves no retry timer', async () => {
+    vi.useFakeTimers();
+    try {
+      const { api, client, services } = createTestServices({
+        [`POST ${PASS_TOKEN}`]: () => ({ status: 401 }),
+        'GET /documents': () => ({ status: 401 }),
+      });
+      services.session.startReviewerSession(grant);
+      await expect(client.get('/documents')).rejects.toBeDefined();
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shares one pass request between two simultaneous refused calls', async () => {
+    const { api, client, services } = createTestServices({
+      [`POST ${PASS_TOKEN}`]: () => ({ status: 401 }),
+      'GET /documents': () => ({ status: 401 }),
+    });
+    services.session.startReviewerSession(grant);
+    await Promise.allSettled([client.get('/documents'), client.get('/documents')]);
+    expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+  });
+
+  it('keeps a still-valid pass signed in when the renewal has no answer, without retrying', async () => {
+    const { api, client, services } = createTestServices({
+      [`POST ${PASS_TOKEN}`]: () => 'network-error',
+      'GET /documents': () => ({ status: 401 }),
+    });
+    services.session.startReviewerSession(grant);
+    await expect(client.get('/documents')).rejects.toBeDefined();
+    expect(services.store.getState().auth.status).toBe('authenticated');
+    expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+  });
+
+  it('leaves through the pass only on sign-out, never through /auth/logout', async () => {
+    const { api, services } = createTestServices({
+      [`DELETE ${PASS}`]: () => ({ status: 204 }),
+    });
+    services.session.startReviewerSession(grant);
+    await services.session.signOut();
+    expect(api.callsTo(`DELETE ${PASS}`)).toHaveLength(1);
+    expect(api.callsTo(`POST ${LOGOUT}`)).toHaveLength(0);
+    expect(services.store.getState().auth.status).toBe('anonymous');
+  });
+
+  it('still ends the local session when leaving fails', async () => {
+    const { services } = createTestServices({ [`DELETE ${PASS}`]: () => ({ status: 500 }) });
+    services.session.startReviewerSession(grant);
+    await services.session.signOut();
+    expect(services.store.getState().auth.status).toBe('anonymous');
   });
 });

@@ -16,6 +16,11 @@ export function requireAccountActor(actor: ActorContext): AccountActor {
   return actor;
 }
 
+/** True for a signed-in owner account, false for every other actor. */
+export function isOwnerActor(actor: ActorContext): boolean {
+  return actor.kind === 'account' && isOwnerRole(actor.role);
+}
+
 /**
  * Owner-only actions (D20): a hard check on the role, so no grant of any
  * other role can open it.

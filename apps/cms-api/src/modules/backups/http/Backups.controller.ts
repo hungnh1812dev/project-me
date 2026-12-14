@@ -8,17 +8,28 @@ import {
   TEN_MINUTES_MS,
   type RateLimitRule,
 } from '../../../common/constants/Limits.constants';
+import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import { Throttle } from '../../../common/guards/Throttle.guard';
 import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
-import { requireOwnerActor } from '../../access';
+import {
+  isOwnerActor,
+  PermissionAction,
+  PermissionGuard,
+  requireOwnerActor,
+  RequirePermission,
+  ReviewerReadable,
+} from '../../access';
 import { JwtAuthGuard, PASSWORD_MAX_LENGTH, TOTP, type AuthenticatedRequest } from '../../identity';
 import {
   BackupsService,
   type BackupListing,
   type DownloadLinkView,
+  type ReviewerBackupListing,
 } from '../application/Backups.service';
 import { BACKUP_KEY_MAX_LENGTH } from '../domain/Backups.constants';
+
+const BACKUPS_SUBJECT = 'backups';
 
 const BACKUPS_ROUTES = {
   ROOT: 'backups',
@@ -62,7 +73,11 @@ const downloadLinkSchema = z.object({
     .max(TOTP.DIGITS * 2),
 });
 
-/** SPEC §9 "Backups" (D20). Owner only, a hard role check no grant can open. */
+/**
+ * SPEC §9 "Backups" (D20). The list is the owner's full view, or kind, date and
+ * size for a non-owner with `backups: read` (RV-11); links stay owner only, a hard
+ * role check no grant can open.
+ */
 @Controller(BACKUPS_ROUTES.ROOT)
 export class BackupsController {
   constructor(
@@ -73,10 +88,16 @@ export class BackupsController {
   @Get()
   @Throttle(BACKUPS_RATE_LIMIT_POLICIES.BACKUPS_LIST)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
-  @UseGuards(JwtAuthGuard)
-  list(@Req() req: AuthenticatedRequest): Promise<BackupListing> {
-    requireOwnerActor(req.user.actor);
-    return this.backups.list();
+  @ReviewerReadable()
+  @RequirePermission({ action: PermissionAction.read, subject: BACKUPS_SUBJECT })
+  @UseGuards(JwtAuthGuard, PermissionGuard)
+  list(@Req() req: AuthenticatedRequest): Promise<BackupListing | ReviewerBackupListing> {
+    const { actor } = req.user;
+    if (isOwnerActor(actor)) return this.backups.list();
+    if (actor.kind === 'account' || actor.kind === 'reviewer') {
+      return this.backups.listForReviewer();
+    }
+    throw new DomainError({ kind: DOMAIN_ERROR_KINDS.FORBIDDEN });
   }
 
   /** 201 with a presigned URL valid for a fixed 60 s; the URL is never stored or logged. */

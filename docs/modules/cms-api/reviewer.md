@@ -14,11 +14,11 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md), [`security-audit`](../../flow
 
 ## Purpose
 
-Lets a visitor (for example a recruiter) start a 24 h read-only session after a Turnstile check, and lets the owner switch reviewer access on or off and read the session log. Everything answers `404 REVIEWER_FEATURE_OFF` while the deploy switch `REVIEWER_FEATURE_ENABLED` is off ([reviewer flow](../../flows/reviewer/SPEC.md)).
+Lets a visitor (for example a recruiter) start a read-only session (a 48 h pass cookie that renews 15-minute access tokens) by leaving a short rich text note after a human check, and lets the owner switch reviewer access on or off and read the session log. Everything answers `404 REVIEWER_FEATURE_OFF` while the deploy switch `REVIEWER_FEATURE_ENABLED` is off ([reviewer flow](../../flows/reviewer/SPEC.md)).
 
 ## Techniques
 
-Admission rules are pure (`domain/ReviewerAdmission.rules.ts`: 1 session per IP per 10 min, 200 active at most, `Retry-After`). Session creation runs in one core transaction under an advisory lock, so the cap and the per-IP rule hold under concurrency. The visitor IP is stored only as a keyed HMAC derived from `OTP_PEPPER`. Each session gets an ephemeral `reviewer` account and a 24 h access token with no refresh token; switching the toggle off bumps the reviewer role's `policy_version` and every reviewer account's `token_version`, so live sessions get 401. An in-process interval job deletes accounts whose sessions have all expired. Turnstile fails closed: the verifier (`TURNSTILE_VERIFIER`) comes from the `human-check` module, and without a secret its unconfigured form refuses every token. The reviewer route sends no action, so its check compares only the hostname list.
+The entry body is `{ note, turnstileToken }`: the human check is `@RequireHumanCheck('reviewer-enter')` on the route (after the IP rate limit and the deploy switch guard `ReviewerFeatureGuard`), and the note is sanitised by `sanitizeReviewerNote` (`sanitize-html`, tags `p br strong em ul ol li`, no attribute, text 1..500, markup at most 2,000) inside the request schema and stored in `reviewer_sessions.note_html`. `GET /reviewer/status` answers `{ enabled, isOpen }`. The table also holds `pass_hash`, `reviewer_key`, `ua_hmac` and `ended_at`, all written at entry or on leave. The pass (RV-3): entry sets cookie `__Secure-abyss_reviewer` (32 random bytes base64url, HttpOnly, Secure, SameSite=Strict, host-only, `Path=/api/v1/reviewer`, `Max-Age` 48 h from the entry, never sliding) and stores only its SHA-256; `expires_at` is the pass end. `POST /reviewer/pass/token` gives a new 15-minute token while the pass is usable (not ended, not past 48 h, same IP and user agent HMACs, account `token_version` unchanged, toggle on) and moves `last_active_at`; `DELETE /reviewer/pass` ends the session and bumps that account's `token_version`. Both routes run the IP rate limit, the deploy switch and identity's `AllowedOriginGuard` before any cookie or database read; every pass refusal is `401 REVIEWER_PASS_INVALID` with the cookie cleared. An entry that arrives with a usable pass takes the reviewer key from the stored session (the device id never comes from the client), so the old session ends and keeps its seat. Seats (RV-5) are pure rules (`domain/ReviewerAdmission.rules.ts`): 5 at once, 2 per IP HMAC; a seat frees 5 min after `ended_at`, or after `last_active_at` + the 15-minute token lifetime + 5 min; the reviewer key is a hash of the IP HMAC, the user agent HMAC and a device id (fresh 128-bit random per entry without a usable pass), and the same key with a held seat ends its old session and keeps the seat; refusals are `429 REVIEWER_IP_LIMITED` / `REVIEWER_CAPACITY_REACHED` with `Retry-After` = first release. Session creation runs in one core transaction under an advisory lock, so the seat counts hold under concurrency; switching off ends every session with an `ended_at` already past the release. `GET /reviewer/sessions` (owner) lists `id`, `note` (the sanitised HTML), `userAgent`, `createdAt`, `expiresAt`, `endedAt` and `holdsSeat` (the seat rule at the request time), plus `notes`, `visitorRole` and `purposeTags` of old rows; `meta` adds `seatsInUse` (over every session, not the page) and `maxSeats`; never the IP, the user agent HMAC, the reviewer key or the pass hash. The visitor IP is stored only as a keyed HMAC derived from `OTP_PEPPER`. Each session gets an ephemeral `reviewer` account and a 15-minute access token with no refresh token; switching the toggle off bumps the reviewer role's `policy_version` and every reviewer account's `token_version`, so live sessions get 401. An in-process interval job deletes accounts whose passes have all ended or passed 48 h and whose seats are released. Turnstile fails closed in the `human-check` module; this module reads `TURNSTILE_VERIFIER.isConfigured` only, for `isOpen` and the 503.
 
 ## Technologies
 
@@ -26,11 +26,11 @@ NestJS; Prisma; the `human-check` module (Cloudflare Turnstile verifier); the id
 
 ## Entry points
 
-`GET /reviewer/status`, `POST /reviewer/sessions` (public, Turnstile), `GET /reviewer/sessions`, `PUT /reviewer/settings` (owner); job `ReviewerCleanupJob`; exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_INPUT_LIMITS`.
+`GET /reviewer/status`, `POST /reviewer/sessions` (public, Turnstile, sets the pass cookie), `POST /reviewer/pass/token` and `DELETE /reviewer/pass` (the pass cookie and an allowed `Origin`), `GET /reviewer/sessions`, `PUT /reviewer/settings` (owner); job `ReviewerCleanupJob`; exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_NOTE_LIMITS`.
 
 ## Where to change what
 
-Admission limits: `domain/ReviewerAdmission.rules.ts` and `domain/Reviewer.constants.ts` (keep them equal to the canonical values). A new session field: `http/Reviewer.requests.ts`, the repository and the `reviewer_sessions` table. Never store reviewer data in content tables, and keep every route behind the deploy switch check (D2, D2a).
+Seat limits and delays: `domain/Reviewer.constants.ts` (keep them equal to the canonical "Reviewer session" row); seat and admission rules: `domain/ReviewerAdmission.rules.ts`. A new session field: `http/Reviewer.requests.ts`, the repository and the `reviewer_sessions` table. The note rules: `domain/ReviewerNote.rules.ts`. Never store reviewer data in content tables, and keep every route behind the deploy switch check (D2, D2a).
 
 ## Files
 
@@ -41,26 +41,28 @@ Admission limits: `domain/ReviewerAdmission.rules.ts` and `domain/Reviewer.const
 reviewer/ (2 files)
   adapters/ (2 files)
   application/ (3 files)
-  domain/ (2 files)
-  http/ (2 files)
+  domain/ (3 files)
+  http/ (3 files)
   jobs/ (1 file)
 ```
 
-Tests: 5 files (not listed).
+Tests: 7 files (not listed).
 
 | File | Description |
 |---|---|
 | `Reviewer.module.ts` | Nest wiring: ports, `HumanCheckModule` import, cleanup job (exports `ReviewerModule`) |
-| `index.ts` | Public exports (exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_INPUT_LIMITS`) |
-| `adapters/PrismaReviewer.repository.ts` | Toggle in `app_settings`, sessions, the creation advisory lock (exports `PrismaReviewerRepository`) |
+| `index.ts` | Public exports (exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_NOTE_LIMITS`) |
+| `adapters/PrismaReviewer.repository.ts` | Toggle in `app_settings`, sessions, the owner log page with its seat candidates, ending sessions, the creation advisory lock (exports `PrismaReviewerRepository`) |
 | `adapters/PrismaReviewerAccount.adapter.ts` | Creates and revokes the ephemeral reviewer accounts (exports `PrismaReviewerAccountAdapter`) |
 | `application/Reviewer.port.ts` | Ports and DI tokens of the module (exports `REVIEWER_REPOSITORY`, `REVIEWER_ACCOUNT_GATEWAY`, `IS_REVIEWER_FEATURE_ENABLED` +9) |
-| `application/ReviewerAccess.service.ts` | Status, owner settings, session creation and the session log; IP key derivation (exports `CreateReviewerSessionInput`, `ReviewerSettingsInput`, `deriveReviewerIpKey`, `ReviewerAccessService`) |
-| `application/ReviewerCleanup.service.ts` | Deletes reviewer accounts whose sessions all expired (exports `ReviewerCleanupService`) |
-| `domain/Reviewer.constants.ts` | Session TTL, input limits and the reviewer account values (exports `REVIEWER_SESSION_TTL_MS`, `REVIEWER_INPUT_LIMITS`, `REVIEWER_ACCOUNT` +2) |
-| `domain/ReviewerAdmission.rules.ts` | Admission rules, the views and the module's errors (exports `REVIEWER_IP_WINDOW_MS`, `REVIEWER_MAX_ACTIVE_SESSIONS`, `ReviewerStatusView`, `CreatedReviewerSessionView` +11) |
-| `http/Reviewer.controller.ts` | The four reviewer routes and their rate limits (exports `REVIEWER_RATE_LIMIT_POLICIES`, `ReviewerController`) |
+| `application/ReviewerAccess.service.ts` | Status, owner settings, entry with the pass, token renewal and leave, and the session log; IP key derivation (exports `CreateReviewerSessionInput`, `ReviewerSettingsInput`, `deriveReviewerIpKey`, `ReviewerAccessService`) |
+| `application/ReviewerCleanup.service.ts` | Deletes reviewer accounts whose passes ended or passed 48 h and whose seats are released (exports `ReviewerCleanupService`) |
+| `domain/Reviewer.constants.ts` | Access token and pass lifetimes, pass cookie, seat limits and release delay, device id size, note limits and the reviewer account values (exports `REVIEWER_SESSION_TTL_MS`, `REVIEWER_NOTE_LIMITS`, `REVIEWER_ACCOUNT` +2) |
+| `domain/ReviewerAdmission.rules.ts` | Seat and admission rules, the owner log views and the module's errors (exports `admitReviewerEntry`, `reviewerKeyOf`, `seatReleaseAtOf`, `ReviewerStatusView` +13) |
+| `domain/ReviewerNote.rules.ts` | Entry note allowlist sanitiser: tags `p br strong em ul ol li`, no attribute; text and markup limits (exports `REVIEWER_NOTE_ISSUES`, `SanitizedReviewerNote`, `sanitizeReviewerNote`) |
+| `http/Reviewer.controller.ts` | The four owner and entry routes, the pass cookie helpers, their rate limits and the deploy switch guard (exports `REVIEWER_RATE_LIMIT_POLICIES`, `ReviewerController`) |
 | `http/Reviewer.requests.ts` | Zod schemas of the session and settings bodies (exports `createReviewerSessionSchema`, `CreateReviewerSessionRequest`, `reviewerSettingsSchema`, `ReviewerSettingsRequest`) |
+| `http/ReviewerPass.controller.ts` | `POST /reviewer/pass/token` and `DELETE /reviewer/pass`: the guards, the pass cookie clear on a refusal (exports `ReviewerPassController`) |
 | `jobs/ReviewerCleanup.job.ts` | Runs the cleanup on an interval (off while the deploy switch is off) (exports `ReviewerCleanupJob`) |
 
 <!-- prettier-ignore-end -->

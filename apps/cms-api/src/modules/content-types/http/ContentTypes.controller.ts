@@ -21,7 +21,7 @@ import {
 } from '../../../common/constants/Limits.constants';
 import { Throttle } from '../../../common/guards/Throttle.guard';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
-import { requireOwnerActor } from '../../access';
+import { requireOwnerActor, ReviewerReadable } from '../../access';
 import {
   CHANGE_TARGET_PATTERN,
   DESTRUCTIVE_SAVE_ACTIONS,
@@ -125,6 +125,7 @@ export class ContentTypesController {
   ) {}
 
   @Get()
+  @ReviewerReadable()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   async list(@Req() req: AuthenticatedRequest): Promise<{ data: ContentTypeView[] }> {
     return { data: await this.contentTypes.list(req.user.actor) };
@@ -161,6 +162,7 @@ export class ContentTypesController {
   }
 
   @Get(CONTENT_TYPES_ROUTES.BY_SLUG)
+  @ReviewerReadable()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   get(@Req() req: AuthenticatedRequest, @Param(SLUG_PARAM) slug: string): Promise<ContentTypeView> {
     return this.contentTypes.get(req.user.actor, slug);

@@ -1,4 +1,3 @@
-import { Archivo, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { render, screen } from '@testing-library/react';
 
@@ -9,11 +8,8 @@ import { fakeApi, Wrapper } from '@/features/session/Session.fixture';
 import PageCvB from './PageCvB';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next/font/google', () => ({
-  Archivo: vi.fn<() => void>(),
-  Space_Grotesk: vi.fn<() => void>(),
-  JetBrains_Mono: vi.fn<() => void>(),
-}));
+const fontLoader = vi.hoisted(() => vi.fn<() => { variable: string }>());
+vi.mock('next/font/google', () => ({ Inter: fontLoader }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn<() => void>() }),
   notFound: vi.fn<() => never>(() => {
@@ -55,9 +51,7 @@ describe('PageCvB for the owner', () => {
     const wrapper = container.querySelector('[data-wide-page]');
     expect(wrapper).toBeInTheDocument();
     expect(wrapper).not.toHaveAttribute('class');
-    expect(Archivo).not.toHaveBeenCalled();
-    expect(Space_Grotesk).not.toHaveBeenCalled();
-    expect(JetBrains_Mono).not.toHaveBeenCalled();
+    expect(fontLoader).not.toHaveBeenCalled();
   });
 });
 

@@ -45,7 +45,13 @@ Folders and neighbours (each file is described in [Files](#files)):
   | `media`             | read, create, update, delete |
   | `audit_logs`        | read                         |
   | `reviewer_settings` | read, update                 |
+  | `backups`           | read                         |
 
+- The `reviewer` role takes only `read` rows, and only on `*` or a content type, `media`,
+  `roles`, `accounts` and `backups` (RV-6): `validatePermissionSet` answers 400 with
+  the path (`PERMISSION_INVALID_ACTION` or `PERMISSION_INVALID_SUBJECT`) for anything else.
+  `AccessPolicyService.readableSubjectsOf(actor)` lists the subject names an actor may read;
+  the reviewer entry and `POST /reviewer/pass/token` answers carry it as `readableSubjects`.
 - Any other subject is unknown and always denied, even for the owner. The
   same applies to an action a subject does not have (e.g. `delete` on
   `audit_logs`).
@@ -137,9 +143,13 @@ its allowed children). The field is then masked (`***`/`null` plus
 `_maskedFields`), and a filter or sort on it is `FIELD_NOT_READABLE` (D3), over
 REST and GraphQL alike.
 
-Override: a type-specific `read` row for the role (an Owner edit in the role
-editor) decides on its own, so adding the field to that row, or leaving
-`readable_fields` null on it, unmasks it. Other roles and API tokens are
+Override: a `read` row without a field list (`readable_fields` null), wildcard
+or type-specific, never unmasks; only a field list naming the field (or the
+component holding it) does, and a type-specific row still replaces the `*` row.
+Row conditions of these roles may compare only the readable fields: save answers
+400 (`PERMISSION_INVALID_CONDITION`), and a stored row comparing another field
+grants nothing.
+Stored null type rows are not migrated. Other roles and API tokens are
 unchanged; the rule is code, so existing role rows need no migration.
 
 ### Content types API
@@ -330,7 +340,9 @@ exclude the row, never gets raw or unreadable values back; the 200/201 bodies us
   - the system fields `createdBy`, `updatedBy` and `documentId`;
   - root-level scalar fields of the subject that the same permission set
     makes readable. These are mapped to columns by the content engine's
-    table plan (`naming.ts`).
+    table plan (`naming.ts`). For `public`, `guest` and `reviewer` a
+    sensitive field counts only when a field list names it (see "Sensitive
+    fields (SPEC D2)").
 
   Component fields, nested paths and `json` fields are not allowed. On `*`,
   only the system fields are allowed.
@@ -360,14 +372,18 @@ A role without the marker (for example `guest` on a database from before it
 had defaults) is seeded on the next `db:migrate`. All
 fields are allowed and there are no conditions.
 
-| Role       | Content (`*`)                            | System subjects                                               |
-| ---------- | ---------------------------------------- | ------------------------------------------------------------- |
-| `owner`    | everything (evaluator, no rows)          | everything valid (no rows)                                    |
-| `admin`    | all 6 actions                            | accounts, roles, api_tokens, media: read/create/update/delete |
-| `editor`   | read, create, update, publish, unpublish | media: read, create, update                                   |
-| `guest`    | read (published only)                    | none                                                          |
-| `reviewer` | read (published only)                    | media: read                                                   |
-| `public`   | read (published only)                    | none                                                          |
+| Role       | Content (`*`)                              | System subjects                                               |
+| ---------- | ------------------------------------------ | ------------------------------------------------------------- |
+| `owner`    | everything (evaluator, no rows)            | everything valid (no rows)                                    |
+| `admin`    | all 6 actions                              | accounts, roles, api_tokens, media: read/create/update/delete |
+| `editor`   | read, create, update, publish, unpublish   | media: read, create, update                                   |
+| `guest`    | read (published only)                      | none                                                          |
+| `reviewer` | none (starts empty, the Owner grants read) | none                                                          |
+| `public`   | read (published only)                      | none                                                          |
+
+The migration `20261212090000_reviewer_role_empty` deletes the old `reviewer` rows
+(`*` and `media` read) and bumps the role's `policy_version`; the role keeps its
+seeded marker, so the seed never refills it.
 
 The `*` rows never cover an owner-only type (`page-cv-a`, `page-cv-b`, `cv-profile`; see "Evaluation
 rules"): no role has a row for it, so only the owner reads it. The seed
@@ -395,6 +411,28 @@ rows are unchanged.
    - `can()` false → 403 `FORBIDDEN`.
 
    Usage: `@UseGuards(JwtAuthGuard, PermissionGuard)`.
+
+4. **Reviewer gate (D30, RV-7, RV-8).** Right after the strategy builds a
+   `reviewer` actor, `JwtAuthGuard` (so `DocumentAuthGuard` too, which
+   delegates to it) counts the actor rate limit `reviewer:actor` (120 per
+   minute per reviewer account, `ACCESS_RATE_LIMIT_POLICIES.REVIEWER_ACTOR`,
+   through `ThrottleGuard.enforce` and `ActorThrottleSubjectResolver`) and
+   calls `assertReviewerMayRead` (`http/ReviewerRoute.guard.ts`): the handler
+   must carry `@ReviewerReadable()` and the method must be `GET`/`HEAD` (or
+   the methods the decorator names, `POST` for GraphQL), else `403
+REVIEWER_READ_ONLY`. Then the query rules: query string over
+   `REVIEWER_QUERY_MAX_BYTES`, a repeated key outside the route's
+   `listKeyPrefixes`, `pageSize` over `REVIEWER_PAGE_SIZE_MAX`, `status=draft`
+   -> 400 naming the parameter. Nothing else runs before it. Open a route to
+   reviewers with one `@ReviewerReadable()` line; the walk in
+   `test/integration/ReviewerRoutes.integration.spec.ts` lists the opened
+   routes, and `test/integration/ReviewerResponses.integration.spec.ts` calls each of them and fails on an id key, e-mail, secret-like key or storage name in the answer. Open today: documents list and item, content types list and item,
+   GraphQL, media list, `GET /auth/me`, `GET /roles`, `GET /accounts`. The last
+   three answer a reviewer a reduced view (RV-10): `{ displayName, role: { slug,
+name } }`; per role `{ name, slug, rank, isSystem }`; per account
+   `{ displayName, roleName, status, createdAt }` with paging meta only,
+   reviewer accounts left out. The other roles and accounts routes keep
+   `requireAccountActor`.
 
 **Invalidation.** Every write in the process calls `VersionCache` **after**
 its commit:
@@ -440,7 +478,7 @@ access/ (2 files)
   document-auth/ (2 files)
     http/ (1 file)
   domain/ (18 files)
-  http/ (5 files)
+  http/ (6 files)
   management/ (2 files)
     adapters/ (3 files)
     application/ (5 files)
@@ -448,7 +486,7 @@ access/ (2 files)
     http/ (5 files)
 ```
 
-Tests: 26 files (not listed).
+Tests: 28 files (not listed).
 
 | File | Description |
 |---|---|
@@ -486,10 +524,11 @@ Tests: 26 files (not listed).
 | `domain/TokenScope.rules.ts` | Save-time check of an API token scope (`validateTokenScope`) and the D5 subset check (`scopeEntriesBeyondCreator`) |
 | `domain/WriteAllowlist.rules.ts` | `WriteAllowlist`: client tree -> writable tree, drops masks, 400 otherwise (D4) |
 | `http/AccessHttp.constants.ts` | Account, role and API token routes; `ACCESS_RATE_LIMIT_POLICIES` |
-| `http/ActorThrottleSubject.resolver.ts` | Throttle subject read off the actor an earlier guard set |
+| `http/ActorThrottleSubject.resolver.ts` | Throttle subject (account id of an account or reviewer actor) read off the actor an earlier guard set |
 | `http/ApiToken.guard.ts` | `ApiTokenAuthenticator` (bearer header, writes `request.user`) and `ApiTokenGuard` |
-| `http/JwtAuth.guard.ts` | `JwtAuthGuard` (passport `jwt` strategy name `JWT_STRATEGY_NAME`; the strategy itself lives in identity) and `AuthenticatedRequest`; used by identity, media, content-types and access management |
-| `http/Permission.guard.ts` | `@RequirePermission()` with `PERMISSION_METADATA_KEY`, and `PermissionGuard`, which enforces it with the evaluator |
+| `http/JwtAuth.guard.ts` | `JwtAuthGuard` (passport `jwt` strategy name `JWT_STRATEGY_NAME`; the strategy itself lives in identity) and `AuthenticatedRequest`; used by identity, media, content-types and access management; for a reviewer actor it counts `reviewer:actor` and runs the read-only gate |
+| `http/Permission.guard.ts` | `@RequirePermission()` with `PERMISSION_METADATA_KEY`, and `PermissionGuard`, which enforces it with the evaluator (a denied reviewer on a content type gets 404, as for an unknown slug) |
+| `http/ReviewerRoute.guard.ts` | `@ReviewerReadable()` decorator and `assertReviewerMayRead`: the deny-by-default read-only gate and the reviewer query rules (D30, RV-7, RV-8) |
 | `management/AccessManagement.module.ts` | Nest wiring of accounts, roles and API tokens (exports `AccessManagementModule`) |
 | `management/index.ts` | Public facade of access management (exports `AccessManagementModule`) |
 | `management/adapters/PrismaAccount.repository.ts` | the Prisma implementations of the three ports |

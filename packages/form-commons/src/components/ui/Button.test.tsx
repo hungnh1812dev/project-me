@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -87,5 +90,10 @@ describe('Button styling hooks', () => {
       'motion-reduce:active:scale-100',
       'disabled:shadow-none',
     );
+  });
+
+  it('keeps the focus ring visible on primary: no shadow token is `none`', () => {
+    const tokens = readFileSync(resolve(process.cwd(), 'src/styles/tokens.css'), 'utf8');
+    expect(tokens).not.toMatch(/--shadow-[a-z-]+:\s*none/);
   });
 });

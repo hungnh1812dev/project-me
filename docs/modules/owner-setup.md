@@ -10,7 +10,7 @@ The user does not want to create the owner with `kubectl exec` or a one-shot Job
 
 1. **Open only while all hold:** `OWNER_SETUP_TOKEN` is set, and no live owner exists (`accounts.role_slug = 'owner' AND deleted_at IS NULL`). Otherwise the setup is **closed**.
 2. **Closed means gone:** `POST /setup/owner` answers `404 NOT_FOUND` (the same body as an unknown route), with or without a token. `GET /setup/status` answers `{ "open": false }`.
-3. **One owner, one code path:** the route and the `owner:bootstrap` CLI both call `OwnerBootstrapService.bootstrap()` (advisory lock, owner-exists check, email-taken check, system role check, Argon2id). The partial unique index `accounts_single_owner_uq` stays the last line of defence. A request that loses a race to another request or to the CLI gets the closed answer (404).
+3. **One owner, one code path:** the route is the only path and calls `OwnerBootstrapService.bootstrap()` (advisory lock, owner-exists check, email-taken check, system role check, Argon2id). The partial unique index `accounts_single_owner_uq` stays the last line of defence. A request that loses a race to another request gets the closed answer (404).
 4. **The token gates everything else:** the route checks the token before it parses the body or hashes a password, so a wrong token costs no Argon2 time and reveals no validation rules.
 5. **No session from setup:** a successful setup returns `201 { email }` and no tokens or cookies. The owner then signs in on the normal login page (normal throttles, `auth.login_succeeded` audit, then 2FA setup).
 6. **Every attempt is audited** (D15), with no token, password or email value in metadata beyond what existing rows already allow.
@@ -63,7 +63,7 @@ The token has 256 bits, so the submit limit is not what stops guessing; it bound
 
 New actions in `AUDIT_ACTIONS`:
 
-- `owner.created`: actor = the new owner account, metadata `{ channel: 'setup_page' | 'cli' }`. Written in the same transaction as the insert. The CLI path gets it too (actor type system for the CLI, as `owner:reset-2fa` does), so both ways of creating the owner leave a row.
+- `owner.created`: actor = the new owner account, metadata `{ channel: 'setup_page' }`. Written in the same transaction as the insert.
 - `owner.setup_rejected`: anonymous actor, client IP as on other anonymous rows, metadata `{ reason: 'bad_token' | 'closed' }`. Written standalone (`recordStandalone`). `closed` is recorded only for submits that carry a non-empty token field; a submit to a closed route with no token field gets 404 and no row, so scanners do not fill the log.
 
 No row ever holds the token, the password or (for rejected attempts) the email.
@@ -83,15 +83,13 @@ No row ever holds the token, the password or (for rejected attempts) the email.
 - The page never puts the token in the URL, local storage or the Redux store; it lives in form state only.
 - Visual direction: the project `ui-direction` skill (soft enterprise tone, primary button for the one main action).
 
-## Interaction with `owner:bootstrap`
+## Removed owner CLI
 
-- The CLI stays as the fallback (no token needed; shell access is its own proof). It works whether or not `OWNER_SETUP_TOKEN` is set, and closes the setup page (an owner exists).
-- Both paths share `OwnerBootstrapService.bootstrap()`, the advisory lock and the single-owner index, so a page submit and a CLI run at the same moment produce exactly one owner; the loser gets 404 (page) or `owner.exists` (CLI).
-- `owner:reset-2fa` is unchanged and remains CLI-only (break-glass; no HTTP route).
+The `owner:bootstrap` CLI and the `OWNER_EMAIL` / `OWNER_DISPLAY_NAME` keys were removed by OS-1 (setup route only). A lost owner is recreated through `/setup`. `owner:reset-2fa` is unchanged and remains CLI-only (break-glass; no HTTP route).
 
 ## Code
 
-- `OwnerBootstrapService.bootstrap(input, options?)` (`application/OwnerBootstrap.service.ts`; the CLI builds it in `cli/IdentityCli.setup.ts`): optional `options` `{ channel, ip }` so the `owner.created` row is written inside its transaction. The CLI passes `channel: 'cli'`. Existing behaviour and error codes stay.
+- `OwnerBootstrapService.bootstrap(input, options?)` (`application/OwnerBootstrap.service.ts`): optional `options` `{ channel, ip }` so the `owner.created` row is written inside its transaction. The setup route passes `channel: 'setup_page'`. Existing behaviour and error codes stay.
 - New in `apps/cms-api/src/modules/identity`: `http/OwnerSetup.controller.ts` (checks the setup token through `OwnerSetupService.admit` before it parses the body, maps the closed answer to the unknown-route 404), `application/OwnerSetup.service.ts` (latch, token compare, audit, error mapping to `DomainError`), `domain/SetupToken.rules.ts` (hash + timing-safe compare, pure, unit-tested). Constants in `domain/Identity.constants.ts` (`SETUP_TOKEN_MAX_LENGTH`, setup channels), route constants and policies in `http/IdentityHttp.constants.ts`, env in `Env.schema.ts` / `AppConfig.setup.ts` / `.env.example`.
 - No DB schema change: there is no "setup completed" table; the owner row is the state.
 

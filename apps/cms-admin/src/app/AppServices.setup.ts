@@ -5,8 +5,10 @@ import {
   createAuthApi,
   createSession,
   installAuthInterceptor,
+  sessionKindOf,
 } from '@features/auth/AuthWiring.setup';
 import { FEATURE_LIST } from '@features/Features.registry';
+import { createReviewerApi } from '@features/reviewer/Reviewer.api';
 import type { QueryClient } from '@tanstack/react-query';
 import type { AxiosInstance } from 'axios';
 
@@ -15,15 +17,19 @@ import { createAppStore } from './App.store';
 /** Wires store, session, every feature API and the client's auth interceptor. */
 export function createAppServices(client: AxiosInstance, queryClient: QueryClient) {
   const store = createAppStore();
+  const reviewerApi = createReviewerApi(client);
   const session = createSession({
     dispatch: store.dispatch,
     authApi: createAuthApi(client),
+    getSessionKind: () => sessionKindOf(store.getState()),
+    getReviewerPass: () => reviewerApi,
     onSessionEnded: () => queryClient.clear(),
     crossTab: browserCrossTabOptions(REFRESH_LOCK_NAME, SESSION_CHANNEL_NAME),
   });
   const removeInterceptor = installAuthInterceptor(client, {
     getAccessToken: () => accessTokenOf(store.getState()),
     refreshAccessToken: session.refreshAccessToken,
+    shouldRenewEveryCall: () => sessionKindOf(store.getState()) === 'reviewer',
     onSessionExpired: () => session.expire(),
   });
   const apiProviders = FEATURE_LIST.flatMap((feature) => feature.apiServices ?? []).map((service) =>

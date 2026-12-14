@@ -13,11 +13,10 @@ to the content engine (D10). Tables follow SPEC §8.1.
 | `pnpm --filter @abyss/cms-api db:migrate`      | `prisma migrate deploy`, then the system roles + default permissions seed (needs a build)                           |
 | `pnpm --filter @abyss/cms-api db:seed`         | The seed alone (idempotent)                                                                                         |
 | `pnpm --filter @abyss/cms-api db:migrate:dev`  | Development only: create a migration from schema changes (`--create-only` to edit it first)                         |
-| `pnpm --filter @abyss/cms-api owner:bootstrap` | One-time owner creation (below)                                                                                     |
 | `pnpm --filter @abyss/cms-api owner:reset-2fa` | Break-glass: turn 2FA off for one account and end its sessions (below)                                              |
 
 Deploy order: `db:migrate`, then `content:migrate`, then start the API.
-In the image (no pnpm): `npm run db:migrate`, `npm run owner:bootstrap`,
+In the image (no pnpm): `npm run db:migrate`,
 `npm run owner:reset-2fa -- --email <address> --yes`.
 
 ## Hand-written SQL in the first migration
@@ -85,25 +84,9 @@ permission rows (default matrix in [access-control.md](access-control.md)) into
 each system role that has **no** rows yet, under an advisory lock. A role the
 Owner already configured is never touched.
 
-## owner:bootstrap (D1)
+## Owner creation (D1)
 
-```bash
-OWNER_EMAIL=me@example.com pnpm --filter @abyss/cms-api owner:bootstrap
-# no terminal (container, CI):
-printf '%s\n' "$PASSWORD" | OWNER_EMAIL=me@example.com npm run owner:bootstrap -- --password-stdin
-```
-
-- Email from `OWNER_EMAIL`, optional `OWNER_DISPLAY_NAME` (default: the
-  email's local part). The password is read from a hidden prompt (typed
-  twice) or from stdin with `--password-stdin`, never from argv or env, and
-  never printed.
-- Password: 12–128 characters. Hash: Argon2id, 64 MiB, t=3, p=4
-  (`ARGON2_OPTIONS`).
-- One transaction under `pg_advisory_xact_lock`: refuses if a live owner
-  exists (`owner.exists`), if the `owner` role is not seeded
-  (`owner.role_missing`), or if the email already has an account
-  (`owner.email_taken`; accounts are never promoted). Creates an `active`
-  owner. The partial unique index backs this up.
+No CLI creates the owner. The one owner is created through the token-guarded setup route; see [owner-setup.md](owner-setup.md).
 
 ## owner:reset-2fa (break-glass)
 

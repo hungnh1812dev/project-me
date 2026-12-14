@@ -71,7 +71,7 @@ const MATRIX: Record<
     system: { media: [read, create, update] },
   },
   guest: { content: [read], system: {} },
-  reviewer: { content: [read], system: { media: [read] } },
+  reviewer: { content: [], system: {} },
   public: { content: [read], system: {} },
 };
 
@@ -454,11 +454,11 @@ describe('rowFilter', () => {
       return db.selectFrom('file_library').selectAll().where(filter.where).compile();
     };
 
-    it('restricts the reviewer to preset rows through the policy, not the role name', () => {
-      const renamed = { ...systemRole('reviewer'), slug: 'renamed-reviewer' };
-      const compiled = presetSql(evaluator.rowFilter(reviewerActor(7, 3, renamed), read, MEDIA));
-      expect(compiled).toMatchObject({
-        sql: 'select * from "file_library" where "is_reviewer_preset" = true',
+    it('does not restrict the reviewer to preset rows (RV-12): its grant alone decides', () => {
+      const renamed = { ...systemRole('reviewer', [grant(MEDIA, read)]), slug: 'renamed-reviewer' };
+      expect(evaluator.rowFilter(reviewerActor(7, 3, renamed), read, MEDIA)).toEqual({
+        allowed: true,
+        where: null,
       });
     });
 
@@ -482,7 +482,11 @@ describe('rowFilter', () => {
 
     it('does not touch content subjects for the reviewer', () => {
       expect(
-        evaluator.rowFilter(reviewerActor(7, 3, systemRole('reviewer')), read, CONTENT),
+        evaluator.rowFilter(
+          reviewerActor(7, 3, systemRole('reviewer', [grant('*', read)])),
+          read,
+          CONTENT,
+        ),
       ).toEqual({ allowed: true, where: null });
     });
   });
@@ -512,8 +516,8 @@ describe('PolicyEvaluator.effectivePermissions (T33a)', () => {
 
   it('gives reader actors read permissions only', () => {
     const actors: ActorContext[] = [
-      account(systemRole('reviewer')),
-      reviewerActor(7, 3, systemRole('reviewer')),
+      account(systemRole('reviewer', [grant('*', read)])),
+      reviewerActor(7, 3, systemRole('reviewer', [grant('*', read)])),
       anonymousActor(systemRole('public')),
     ];
     for (const actor of actors) {
@@ -531,5 +535,26 @@ describe('PolicyEvaluator.effectivePermissions (T33a)', () => {
     expect(evaluator.effectivePermissions(account(customRole(20, [])))).toEqual([]);
     const list = evaluator.effectivePermissions(account(systemRole('owner')));
     expect(list).toEqual([...list].sort());
+  });
+});
+
+describe('backups subject', () => {
+  const rows = [grant('backups', read), grant('backups', create)];
+
+  it('takes read only, so a create row on it never validates as an action', () => {
+    expect(SYSTEM_SUBJECT_ACTIONS.backups).toEqual([read]);
+  });
+
+  it('is read by a role holding the row, never written, and the owner reads it', () => {
+    const reader = account(systemRole('guest', rows));
+    expect(evaluator.can(reader, read, 'backups')).toBe(true);
+    expect(evaluator.can(reader, create, 'backups')).toBe(false);
+    expect(evaluator.can(account(systemRole('owner')), read, 'backups')).toBe(true);
+    expect(evaluator.can(account(systemRole('editor')), read, 'backups')).toBe(false);
+  });
+
+  it('is readable by a reviewer role that holds the row', () => {
+    const reviewer = reviewerActor(5, 9, systemRole('reviewer', [grant('backups', read)]));
+    expect(evaluator.can(reviewer, read, 'backups')).toBe(true);
   });
 });

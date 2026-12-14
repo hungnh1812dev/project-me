@@ -27,7 +27,7 @@ import { PurgeDeletedMediaService } from './application/PurgeDeletedMedia.servic
 import { ReplaceMediaFileService } from './application/ReplaceMediaFile.service';
 import { UploadMediaService } from './application/UploadMedia.service';
 import { MediaController } from './http/Media.controller';
-import { MediaFilesController } from './http/MediaFiles.controller';
+import { MediaFilesController, MediaPlaceholdersController } from './http/MediaFiles.controller';
 import { MediaPurgeJob } from './jobs/MediaPurge.job';
 
 type MediaProvider = IAppConfig['media']['provider'];
@@ -91,7 +91,7 @@ export function createMediaStorage(config: IAppConfig): MediaStorage {
 /** File library: upload pipeline, storage for the configured MEDIA_PROVIDER, library use cases and purge job. */
 @Module({
   imports: [AccessModule, ContentEngineModule, DatabaseModule, SecurityAuditModule],
-  controllers: [MediaController, MediaFilesController],
+  controllers: [MediaController, MediaFilesController, MediaPlaceholdersController],
   providers: [
     MediaLibraryService,
     MediaImagesService,

@@ -2,13 +2,14 @@ import { FormAlert } from '@abyss/form-commons';
 import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { contentEditPath, contentNewPath } from '@configs/App.routes';
 import { useScreenText } from '@configs/locales';
-import { isForbidden } from '@features/access';
+import { isForbidden, useCallerAccess } from '@features/access';
 import { useDocumentListQuery } from '@features/content/Content.queries';
 import { Navigate } from 'react-router';
 
 /**
  * `/content/:slug` of a single type: sends the caller to the one document's
- * edit form, or to the create form when none exists yet.
+ * edit form, or to the create form when none exists yet (a reviewer, who
+ * has no create form, sees that nothing is published).
  */
 export function SingleTypeRedirect({
   slug,
@@ -20,6 +21,7 @@ export function SingleTypeRedirect({
   draftAndPublish: boolean;
 }) {
   const list = useScreenText('content').content.collection;
+  const { isReadOnly } = useCallerAccess();
   const documents = useDocumentListQuery(slug, 1, undefined, draftAndPublish, true);
 
   const hasFreshList =
@@ -30,6 +32,14 @@ export function SingleTypeRedirect({
 
   if (hasFreshList) {
     const [only] = documents.data.data;
+    if (only === undefined && isReadOnly) {
+      return (
+        <div className="grid gap-6">
+          <PageHeader title={list.title(displayName)} description={list.descriptionReadOnly} />
+          <FormAlert tone="info">{list.nothingPublished}</FormAlert>
+        </div>
+      );
+    }
     return (
       <Navigate
         replace

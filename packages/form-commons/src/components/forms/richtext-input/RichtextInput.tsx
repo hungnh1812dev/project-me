@@ -29,7 +29,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
 import { readCspNonce } from '@/constants/Security.constants';
 
-import { normalizeRichtextHtml, richtextExtensions } from './Richtext.setup';
+import {
+  buildRichtextExtensions,
+  normalizeRichtextHtml,
+  type RichtextTool,
+} from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
 import type { RichtextToolbarColors } from './RichtextTextColor';
 import {
@@ -40,7 +44,7 @@ import {
   type RichtextToolbarOptions,
 } from './RichtextToolbar';
 
-export type { RichtextImage, RichtextLabels };
+export type { RichtextImage, RichtextLabels, RichtextTool };
 
 export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValues> {
   name: FieldPath<TFieldValues>;
@@ -57,6 +61,8 @@ export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValu
   className?: string | undefined;
   /** Shows the image button; call `insert` with a File Library image to add it at the cursor. */
   onRequestImage?: RichtextToolbarOptions['onRequestImage'];
+  /** Narrows the toolbar to these tools and the editor to their content (pasted links, images, headings of other tools are dropped); unset keeps all. Read once, when the editor is created. */
+  tools?: readonly RichtextTool[] | undefined;
 }
 
 function ColorControl({
@@ -200,6 +206,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   fieldClassName,
   className,
   onRequestImage,
+  tools,
 }: RichtextInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
   const { field, fieldState } = useController({
@@ -212,7 +219,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
 
   const { onChange, onBlur } = field;
   const editor = useEditor({
-    extensions: richtextExtensions,
+    extensions: React.useMemo(() => buildRichtextExtensions(tools), [tools]),
     content: value,
     editable: !disabled,
     immediatelyRender: false,
@@ -267,14 +274,16 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
               aria-label={labels.toolbar}
               className="border-input bg-card sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b p-1"
             >
-              {buildRichtextToolbar(editor, labels, { onRequestImage }).map((group, index) => (
-                <React.Fragment key={group.key}>
-                  {index > 0 && <Toolbar.Separator className="bg-border mx-1 h-5 w-px" />}
-                  {group.controls.map((item) => (
-                    <ToolbarControl key={item.key} control={item} disabled={disabled} />
-                  ))}
-                </React.Fragment>
-              ))}
+              {buildRichtextToolbar(editor, labels, { onRequestImage, tools }).map(
+                (group, index) => (
+                  <React.Fragment key={group.key}>
+                    {index > 0 && <Toolbar.Separator className="bg-border mx-1 h-5 w-px" />}
+                    {group.controls.map((item) => (
+                      <ToolbarControl key={item.key} control={item} disabled={disabled} />
+                    ))}
+                  </React.Fragment>
+                ),
+              )}
             </Toolbar.Root>
           )}
           <EditorContent editor={editor} id={control.id} className={RICHTEXT_CONTENT_CLASS} />

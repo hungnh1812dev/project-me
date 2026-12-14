@@ -28,7 +28,7 @@ React, browser `localStorage`, `matchMedia`, `MutationObserver`. No theme librar
 
 ## Entry points
 
-`ThemeButton` (client), `useSiteTheme`, and from `SiteTheme.rules.ts`: `THEME_BOOT_SCRIPT`, `DEFAULT_THEME_ATTRIBUTE`, `parseStoredTheme`, `resolveSiteTheme`. The button name is `SITE_CONTROL_TEXT.darkTheme` in `configs/LastResort.constants.ts`. Fonts are loaded once by `libs/SiteFonts.ts` (not part of this module).
+`ThemeButton` (client), `useSiteTheme`, and from `SiteTheme.rules.ts`: `THEME_BOOT_SCRIPT`, `DEFAULT_THEME_ATTRIBUTE`, `parseStoredTheme`, `resolveSiteTheme`. The button name is `SITE_CONTROL_TEXT.darkTheme` in `configs/LastResort.constants.ts`. Fonts are loaded once by `libs/SiteFonts.ts` (not part of this module), including Inter as `--font-face-print` (`preload: false`, used by the printed CV-B only).
 
 ## Where to change what
 

@@ -12,7 +12,7 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_ERROR_MESSAGES,
   JWT_ALGORITHM,
-  REVIEWER_SESSION_TTL_SECONDS,
+  REVIEWER_ACCESS_TOKEN_TTL_SECONDS,
   TOKEN_TYPES,
   TWO_FACTOR_TEMP_TOKEN_TTL_SECONDS,
 } from '../domain/Identity.constants';
@@ -83,9 +83,9 @@ export class AccessTokenService {
     return this.sign({ ...subject, typ: TOKEN_TYPES.ACCESS }, ACCESS_TOKEN_TTL_SECONDS);
   }
 
-  /** The 24 h access token of a reviewer session; same claims and `typ` as any access token. */
+  /** The 15-minute access token of a reviewer pass; same claims and `typ` as any access token. */
   signReviewerSessionToken(subject: AccessTokenSubject): string {
-    return this.sign({ ...subject, typ: TOKEN_TYPES.ACCESS }, REVIEWER_SESSION_TTL_SECONDS);
+    return this.sign({ ...subject, typ: TOKEN_TYPES.ACCESS }, REVIEWER_ACCESS_TOKEN_TTL_SECONDS);
   }
 
   /**

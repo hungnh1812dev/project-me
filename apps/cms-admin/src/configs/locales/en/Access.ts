@@ -258,6 +258,7 @@ export const ACCESS_COPY = {
       media: 'Media',
       audit_logs: 'Audit logs',
       reviewer_settings: 'Reviewer settings',
+      backups: 'Backups',
     },
     actions: {
       read: 'Read',
@@ -279,6 +280,7 @@ export const ACCESS_COPY = {
     readable: 'Readable fields',
     writable: (action: string) => `Writable fields (${action})`,
     all: 'All fields',
+    allExceptSensitive: 'All fields except sensitive',
     some: 'Only selected fields',
     sensitive: 'Sensitive',
     component: 'Group',

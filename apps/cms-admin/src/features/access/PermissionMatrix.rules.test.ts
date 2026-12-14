@@ -1,9 +1,13 @@
+import type { ContentTypeField } from '../content-types';
 import type { PermissionRow } from './Access.api';
 import {
+  actionsFor,
   cellIssues,
   cellsAt,
   fieldListKindOf,
+  masksSensitiveFields,
   matrixFromRows,
+  nonSensitiveFieldPaths,
   parseConditions,
   sameMatrix,
   serializeMatrix,
@@ -105,5 +109,66 @@ describe('permission matrix model', () => {
   it('a component path covers its subtree', () => {
     expect(toggleField(['a.b', 'c'], 'a', true)).toEqual(['c', 'a']);
     expect(toggleField(['a'], 'a', false)).toEqual([]);
+  });
+});
+
+describe('actionsFor the reviewer role', () => {
+  it('offers only read on content, media, roles, accounts and backups', () => {
+    for (const subject of ['*', 'article', 'media', 'roles', 'accounts', 'backups']) {
+      expect(actionsFor(subject, 'reviewer')).toEqual(['read']);
+    }
+  });
+  it('keeps every action for another role', () => {
+    expect(actionsFor('media', 'admin')).toEqual(['read', 'create', 'update', 'delete']);
+    expect(actionsFor('article')).toContain('create');
+  });
+  it('knows the backups subject as read only', () => {
+    expect(actionsFor('backups')).toEqual(['read']);
+  });
+});
+
+const field = (path: string, extra: Partial<ContentTypeField> = {}) =>
+  ({
+    path,
+    type: 'text',
+    system: false,
+    component: false,
+    sensitive: false,
+    ...extra,
+  }) as ContentTypeField;
+
+describe('masksSensitiveFields', () => {
+  it('is true for public, guest and reviewer only', () => {
+    expect(['public', 'guest', 'reviewer'].every(masksSensitiveFields)).toBe(true);
+    expect(masksSensitiveFields('editor')).toBe(false);
+    expect(masksSensitiveFields(undefined)).toBe(false);
+  });
+});
+
+describe('nonSensitiveFieldPaths', () => {
+  it('drops sensitive fields of a flat type, in order', () => {
+    const fields = [field('name'), field('phone', { sensitive: true }), field('summary')];
+    expect(nonSensitiveFieldPaths(fields)).toEqual(['name', 'summary']);
+  });
+
+  it('splits a group holding a sensitive child and keeps a clean group whole', () => {
+    const fields = [
+      field('title'),
+      field('reference', { component: true }),
+      field('reference.name'),
+      field('reference.phone', { sensitive: true }),
+      field('links', { component: true }),
+      field('links.url'),
+    ];
+    expect(nonSensitiveFieldPaths(fields)).toEqual(['title', 'reference.name', 'links']);
+  });
+
+  it('drops a sensitive group with everything inside', () => {
+    const fields = [field('secret', { component: true, sensitive: true }), field('secret.a')];
+    expect(nonSensitiveFieldPaths(fields)).toEqual([]);
+  });
+
+  it('lists every top-level path when nothing is sensitive', () => {
+    expect(nonSensitiveFieldPaths([field('a'), field('b')])).toEqual(['a', 'b']);
   });
 });

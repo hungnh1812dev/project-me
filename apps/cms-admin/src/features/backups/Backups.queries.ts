@@ -57,13 +57,13 @@ export function useBackupsQuery() {
 }
 
 /**
- * `backupsFeature.useNavItems`: the item shows for the owner only and needs
- * no request; the page reports a missing backup storage after its refresh (D20).
+ * `backupsFeature.useNavItems`: the item shows for the owner and for a
+ * reviewer that may read `backups`, and needs no request; the page reports a missing backup storage after its refresh (D20).
  */
 export function useBackupsNavItems(): NavItemsState {
   const caller = useCallerAccess();
   return {
-    items: caller.isOwner ? [BACKUPS_NAV_ITEM] : [],
+    items: caller.can(BACKUPS_NAV_ITEM.subject, BACKUPS_NAV_ITEM.action) ? [BACKUPS_NAV_ITEM] : [],
     isLoading: false,
     hasFailed: false,
     retry: () => undefined,

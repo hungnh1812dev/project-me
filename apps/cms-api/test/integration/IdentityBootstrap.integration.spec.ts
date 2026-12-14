@@ -12,9 +12,8 @@ import {
   type OwnerBootstrapOptions,
 } from '../../src/modules/identity/application/OwnerBootstrap.service';
 import { verifyPassword } from '../../src/modules/identity/application/Password.service';
-import { identityUseCasesOf } from '../../src/modules/identity/cli/IdentityCli.setup';
 import { OWNER_BOOTSTRAP_ERRORS } from '../../src/modules/identity/domain/Identity.constants';
-import { seedSystemRoles } from '../fixtures/Access.fixture';
+import { ownerBootstrapOf, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 
@@ -23,7 +22,7 @@ function bootstrapOwner(
   input: OwnerBootstrapInput,
   options?: OwnerBootstrapOptions,
 ) {
-  return identityUseCasesOf(prisma).ownerBootstrap.bootstrap(input, options);
+  return ownerBootstrapOf(prisma).bootstrap(input, options);
 }
 
 const PASSWORD = 'correct horse battery staple';
@@ -36,7 +35,7 @@ function owner(email: string) {
   return { email, password: PASSWORD };
 }
 
-describe('core schema, system roles and owner:bootstrap (Postgres 17 via Testcontainers)', () => {
+describe('core schema, system roles and OwnerBootstrapService (Postgres 17 via Testcontainers)', () => {
   let postgres: TestPostgres;
   let template: Awaited<ReturnType<typeof createCoreTemplate>>;
   const handles: PrismaHandle[] = [];
@@ -131,7 +130,7 @@ describe('core schema, system roles and owner:bootstrap (Postgres 17 via Testcon
     });
   });
 
-  describe('owner:bootstrap', () => {
+  describe('OwnerBootstrapService', () => {
     it('creates an active owner with an Argon2id hash, then refuses a second run', async () => {
       const { prisma } = await database();
       const created = await bootstrapOwner(prisma, {

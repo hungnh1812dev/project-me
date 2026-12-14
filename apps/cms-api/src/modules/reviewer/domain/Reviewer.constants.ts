@@ -1,15 +1,37 @@
-import { MS_PER_SECOND } from '../../../common/constants/Time.constants';
-import { REVIEWER_SESSION_TTL_SECONDS } from '../../identity';
+import {
+  MS_PER_HOUR,
+  MS_PER_MINUTE,
+  MS_PER_SECOND,
+} from '../../../common/constants/Time.constants';
+import { REVIEWER_ACCESS_TOKEN_TTL_SECONDS } from '../../identity';
 
-/** The session row ends when the access token does; identity owns the lifetime. */
-export const REVIEWER_SESSION_TTL_MS = REVIEWER_SESSION_TTL_SECONDS * MS_PER_SECOND;
+/** The reviewer access token lifetime; identity owns it. A seat outlives the last token by the release delay. */
+export const REVIEWER_ACCESS_TOKEN_TTL_MS = REVIEWER_ACCESS_TOKEN_TTL_SECONDS * MS_PER_SECOND;
 
-/** Limits of the visitor's input (SPEC §8.1: notes at most 500 characters, plain text). */
-export const REVIEWER_INPUT_LIMITS = {
-  VISITOR_ROLE_MAX_LENGTH: 64,
-  PURPOSE_TAG_MAX_LENGTH: 40,
-  PURPOSE_TAGS_MAX: 10,
-  NOTES_MAX_LENGTH: 500,
+/** The pass lasts 48 h from the entry and never slides (canonical "Reviewer session", RV-3). */
+export const REVIEWER_PASS_TTL_MS = 48 * MS_PER_HOUR;
+/** The pass value: 32 random bytes, base64url; only its SHA-256 hex is stored. */
+export const REVIEWER_PASS_BYTES = 32;
+/** Host-only, on the reviewer routes only (D14, D30). `Path` is built from the API prefix by the http layer. */
+export const REVIEWER_PASS_COOKIE = {
+  NAME: '__Secure-abyss_reviewer',
+  HTTP_ONLY: true,
+  SECURE: true,
+  SAME_SITE: 'strict',
+} as const;
+
+/** Reviewer seats (RV-5, canonical "Reviewer session" row): at once, and per IP HMAC. */
+export const REVIEWER_MAX_SEATS = 5;
+export const REVIEWER_MAX_SEATS_PER_IP = 2;
+/** A seat frees this long after its session ended or its last access token expired. */
+export const REVIEWER_SEAT_RELEASE_DELAY_MS = 5 * MS_PER_MINUTE;
+/** The device id inside the pass: 128 random bits per entry without a live pass (RV-4). */
+export const REVIEWER_DEVICE_ID_BYTES = 16;
+
+/** Limits of the entry note (RV-1): visible text after sanitising, and the stored HTML. */
+export const REVIEWER_NOTE_LIMITS = {
+  TEXT_MAX_LENGTH: 500,
+  HTML_MAX_LENGTH: 2_000,
 } as const;
 
 /** Ephemeral reviewer accounts get an address nobody can receive mail on (RFC 6761). */
@@ -27,20 +49,21 @@ export const REVIEWER_ACCOUNT = {
 export const REVIEWER_ERROR_CODES = {
   /** Reviewer access is switched off by the owner. */
   DISABLED: 'REVIEWER_DISABLED',
-  /** Turnstile or the IP key is not configured, or Turnstile could not be reached. */
+  /** Turnstile or the IP key is not configured. */
   UNAVAILABLE: 'REVIEWER_UNAVAILABLE',
-  TURNSTILE_FAILED: 'REVIEWER_TURNSTILE_FAILED',
   IP_LIMITED: 'REVIEWER_IP_LIMITED',
   CAPACITY_REACHED: 'REVIEWER_CAPACITY_REACHED',
   /** The deploy switch REVIEWER_FEATURE_ENABLED is off (ADR 0014); no owner toggle can change it. */
   FEATURE_OFF: 'REVIEWER_FEATURE_OFF',
+  /** Pass missing, unknown, ended, past 48 h, from another IP or browser, or access switched off. */
+  PASS_INVALID: 'REVIEWER_PASS_INVALID',
 } as const;
 
 export const REVIEWER_ERROR_MESSAGES = {
   DISABLED: 'Reviewer access is not enabled.',
   UNAVAILABLE: 'Reviewer access is temporarily unavailable.',
-  TURNSTILE_FAILED: 'The verification check failed. Try again.',
   IP_LIMITED: 'A reviewer session was already started from this address.',
   CAPACITY_REACHED: 'Too many reviewer sessions are active. Try again later.',
   FEATURE_OFF: 'Reviewer access is turned off on this server.',
+  PASS_INVALID: 'The reviewer pass is not valid.',
 } as const;

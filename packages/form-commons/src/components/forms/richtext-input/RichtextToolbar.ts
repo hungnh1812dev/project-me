@@ -1,32 +1,22 @@
 import type { Editor } from '@tiptap/react';
-import {
-  AlignCenter,
-  AlignJustify,
-  AlignLeft,
-  AlignRight,
-  Bold,
-  Code,
-  Code2,
-  ImagePlus,
-  Italic,
-  Link,
-  Link2Off,
-  List,
-  ListOrdered,
-  Minus,
-  Quote,
-  Redo2,
-  Strikethrough,
-  Underline,
-  Undo2,
-  type LucideIcon,
-} from 'lucide-react';
+import { Link, Link2Off, Minus, Redo2, Undo2, type LucideIcon } from 'lucide-react';
 
+import type { RichtextTool } from './Richtext.setup';
 import {
   buildColorControl,
   type RichtextColorLabels,
   type RichtextToolbarColors,
 } from './RichtextTextColor';
+import {
+  BLOCKS,
+  buildAlignmentButtons,
+  buildBlockTypeMenu,
+  buildImageButton,
+  MARKS,
+  plainButton,
+  promptForLink,
+  toggleButton,
+} from './RichtextToolbarControls';
 
 const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 type HeadingLabelKey = `heading${(typeof HEADING_LEVELS)[number]}`;
@@ -98,6 +88,8 @@ export interface RichtextImage {
 export interface RichtextToolbarOptions {
   /** Shows the image button; it hands the host an `insert` function. */
   onRequestImage?: ((insert: (image: RichtextImage) => void) => void) | undefined;
+  /** Shows only these tools; unset shows all. */
+  tools?: readonly RichtextTool[] | undefined;
 }
 
 export interface RichtextToolbarGroup {
@@ -105,172 +97,66 @@ export interface RichtextToolbarGroup {
   controls: RichtextToolbarControl[];
 }
 
-type Chain = ReturnType<Editor['chain']>;
-type ChainCommand = (chain: ReturnType<Chain['focus']>) => ReturnType<Chain['focus']>;
-
-const ALIGNMENTS = [
-  { value: 'left', labelKey: 'alignLeft', icon: AlignLeft },
-  { value: 'center', labelKey: 'alignCenter', icon: AlignCenter },
-  { value: 'right', labelKey: 'alignRight', icon: AlignRight },
-  { value: 'justify', labelKey: 'alignJustify', icon: AlignJustify },
-] as const;
-
-interface MarkDefinition {
-  key: 'bold' | 'italic' | 'underline' | 'strike' | 'code';
-  icon: LucideIcon;
-  toggle: ChainCommand;
-}
-
-const MARKS: readonly MarkDefinition[] = [
-  { key: 'bold', icon: Bold, toggle: (chain) => chain.toggleBold() },
-  { key: 'italic', icon: Italic, toggle: (chain) => chain.toggleItalic() },
-  { key: 'underline', icon: Underline, toggle: (chain) => chain.toggleUnderline() },
-  { key: 'strike', icon: Strikethrough, toggle: (chain) => chain.toggleStrike() },
-  { key: 'code', icon: Code, toggle: (chain) => chain.toggleCode() },
+type ToolEntry = readonly [
+  tool: RichtextTool,
+  group: string,
+  build: () => RichtextToolbarControl[],
 ];
 
-interface BlockDefinition {
-  key: 'bulletList' | 'orderedList' | 'blockquote' | 'codeBlock';
-  icon: LucideIcon;
-  toggle: ChainCommand;
-}
-
-const BLOCKS: readonly BlockDefinition[] = [
-  { key: 'bulletList', icon: List, toggle: (chain) => chain.toggleBulletList() },
-  { key: 'orderedList', icon: ListOrdered, toggle: (chain) => chain.toggleOrderedList() },
-  { key: 'blockquote', icon: Quote, toggle: (chain) => chain.toggleBlockquote() },
-  { key: 'codeBlock', icon: Code2, toggle: (chain) => chain.toggleCodeBlock() },
-];
-
-function toggleButton(
-  editor: Editor,
-  labels: RichtextLabels,
-  { key, icon, toggle }: MarkDefinition | BlockDefinition,
-): RichtextToolbarButton {
-  return {
-    kind: 'button',
-    key,
-    label: labels[key],
-    icon,
-    isActive: editor.isActive(key),
-    isDisabled: false,
-    run: () => void toggle(editor.chain().focus()).run(),
-  };
-}
-
-function promptForLink(editor: Editor, labels: RichtextLabels): void {
-  const href = window.prompt(labels.linkPrompt);
-  if (href === null) return;
-  const linkChain = editor.chain().focus().extendMarkRange('link');
-  if (href.trim() === '') {
-    void linkChain.unsetLink().run();
-    return;
-  }
-  void linkChain.setLink({ href: href.trim() }).run();
-}
-
-function buildBlockTypeMenu(editor: Editor, labels: RichtextLabels): RichtextToolbarMenu {
-  const paragraph: RichtextToolbarMenuItem = {
-    key: 'paragraph',
-    label: labels.paragraph,
-    isActive: editor.isActive('paragraph'),
-    run: () => void editor.chain().focus().setParagraph().run(),
-  };
-  const headings = HEADING_LEVELS.map((level): RichtextToolbarMenuItem => ({
-    key: `heading${level}`,
-    label: labels[`heading${level}`],
-    isActive: editor.isActive('heading', { level }),
-    run: () => void editor.chain().focus().setHeading({ level }).run(),
-  }));
-  const items = [paragraph, ...headings];
-  return {
-    kind: 'menu',
-    key: 'blockType',
-    label: labels.blockType,
-    currentLabel: (items.find((item) => item.isActive) ?? paragraph).label,
-    items,
-  };
-}
-
-function buildAlignmentButtons(editor: Editor, labels: RichtextLabels): RichtextToolbarButton[] {
-  const canAlign = editor.isActive('paragraph') || editor.isActive('heading');
-  return ALIGNMENTS.map(({ value, labelKey, icon }) => ({
-    kind: 'button',
-    key: labelKey,
-    label: labels[labelKey],
-    icon,
-    isActive: editor.isActive({ textAlign: value }),
-    isDisabled: !canAlign,
-    run: () => void editor.chain().focus().setTextAlign(value).run(),
-  }));
-}
-
-function buildImageButton(
-  editor: Editor,
-  labels: RichtextLabels,
-  onRequestImage: NonNullable<RichtextToolbarOptions['onRequestImage']>,
-): RichtextToolbarButton {
-  const insert = ({ src, alt, mediaId }: RichtextImage) =>
-    void editor
-      .chain()
-      .focus()
-      .insertContent({ type: 'image', attrs: { src, alt, mediaId } })
-      .run();
-  return {
-    kind: 'button',
-    key: 'image',
-    label: labels.insertImage,
-    icon: ImagePlus,
-    isActive: false,
-    isDisabled: false,
-    run: () => onRequestImage(insert),
-  };
-}
-
-function plainButton(
-  key: string,
-  label: string,
-  icon: LucideIcon,
-  isDisabled: boolean,
-  run: () => unknown,
-): RichtextToolbarButton {
-  return { kind: 'button', key, label, icon, isActive: false, isDisabled, run: () => void run() };
-}
-
-/** One entry per control; a new control is one more entry in its group. */
+/**
+ * One entry per tool, in toolbar order; a new control is one more entry. A control is built
+ * only when its tool is shown, because a tool left out has no editor command to query.
+ */
 export function buildRichtextToolbar(
   editor: Editor,
   labels: RichtextLabels,
-  { onRequestImage }: RichtextToolbarOptions = {},
+  { onRequestImage, tools }: RichtextToolbarOptions = {},
 ): RichtextToolbarGroup[] {
-  return [
-    {
-      key: 'history',
-      controls: [
+  const entries: ToolEntry[] = [
+    [
+      'undo',
+      'history',
+      () => [
         plainButton('undo', labels.undo, Undo2, !editor.can().undo(), () =>
           editor.chain().focus().undo().run(),
         ),
+      ],
+    ],
+    [
+      'redo',
+      'history',
+      () => [
         plainButton('redo', labels.redo, Redo2, !editor.can().redo(), () =>
           editor.chain().focus().redo().run(),
         ),
       ],
-    },
-    { key: 'blockType', controls: [buildBlockTypeMenu(editor, labels)] },
-    { key: 'marks', controls: MARKS.map((mark) => toggleButton(editor, labels, mark)) },
-    { key: 'color', controls: [buildColorControl(editor, labels)] },
-    { key: 'alignment', controls: buildAlignmentButtons(editor, labels) },
-    {
-      key: 'blocks',
-      controls: [
-        ...BLOCKS.map((block) => toggleButton(editor, labels, block)),
+    ],
+    ['blockType', 'blockType', () => [buildBlockTypeMenu(editor, labels)]],
+    ...MARKS.map((mark): ToolEntry => [
+      mark.key,
+      'marks',
+      () => [toggleButton(editor, labels, mark)],
+    ]),
+    ['color', 'color', () => [buildColorControl(editor, labels)]],
+    ['alignment', 'alignment', () => buildAlignmentButtons(editor, labels)],
+    ...BLOCKS.map((block): ToolEntry => [
+      block.key,
+      'blocks',
+      () => [toggleButton(editor, labels, block)],
+    ]),
+    [
+      'horizontalRule',
+      'blocks',
+      () => [
         plainButton('horizontalRule', labels.horizontalRule, Minus, false, () =>
           editor.chain().focus().setHorizontalRule().run(),
         ),
       ],
-    },
-    {
-      key: 'link',
-      controls: [
+    ],
+    [
+      'link',
+      'link',
+      () => [
         {
           kind: 'button',
           key: 'link',
@@ -284,9 +170,17 @@ export function buildRichtextToolbar(
           editor.chain().focus().extendMarkRange('link').unsetLink().run(),
         ),
       ],
-    },
+    ],
     ...(onRequestImage
-      ? [{ key: 'image', controls: [buildImageButton(editor, labels, onRequestImage)] }]
+      ? [['image', 'image', () => [buildImageButton(editor, labels, onRequestImage)]] as ToolEntry]
       : []),
   ];
+  const groups: RichtextToolbarGroup[] = [];
+  for (const [tool, groupKey, build] of entries) {
+    if (tools && !tools.includes(tool)) continue;
+    const group = groups.find((candidate) => candidate.key === groupKey);
+    if (group) group.controls.push(...build());
+    else groups.push({ key: groupKey, controls: build() });
+  }
+  return groups;
 }

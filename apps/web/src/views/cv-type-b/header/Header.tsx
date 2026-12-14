@@ -4,6 +4,7 @@ import {
   hasText,
   ProfilePhoto,
   type ContactField,
+  type CvCommonText,
   type CvProfile,
 } from '@/features/cv';
 
@@ -61,12 +62,14 @@ function ContactValue({ field, value }: { field: ContactField; value: string }) 
   );
 }
 
-/** The present contact values, each after its icon; every link shows its full address. */
+/** The present contact values, each after its icon on screen; in print the `cvCommonText` label of the field replaces the icon (an ATS reads no icon), and a field with no label keeps its icon; every link shows its full address. */
 function ContactList({
   profile,
+  text,
   style,
 }: {
   profile: CvProfile | null;
+  text: CvCommonText | null;
   style: (typeof HEADER_STYLES)[HeaderStyle];
 }) {
   const items = CONTACT_FIELDS.flatMap((field) => {
@@ -76,19 +79,28 @@ function ContactList({
   if (items.length === 0) return null;
   return (
     <ul
-      className={`${style.contact} flex flex-wrap gap-x-4 gap-y-1.5 text-sm md:flex-col md:items-end print:flex-col print:items-end`}
+      className={`${style.contact} flex flex-wrap gap-x-4 gap-y-1.5 text-sm md:flex-col md:items-end print:col-start-2 print:flex-row print:items-center print:gap-x-7 print:gap-y-2`}
     >
-      {items.map(({ field, value }) => (
-        <li
-          key={field}
-          className="flex min-w-0 items-center gap-2 wrap-break-word print:shrink-0 print:break-normal print:whitespace-nowrap"
-        >
-          <CvBIcon name={field} className={`${style.icon} size-4 shrink-0`} />
-          <span className="min-w-0">
-            <ContactValue field={field} value={value} />
-          </span>
-        </li>
-      ))}
+      {items.map(({ field, value }) => {
+        const label = text?.[field];
+        return (
+          <li
+            key={field}
+            className="flex min-w-0 items-center gap-2 wrap-break-word print:shrink-0 print:break-normal print:whitespace-nowrap"
+          >
+            <CvBIcon
+              name={field}
+              className={`${style.icon} size-4 shrink-0 ${hasText(label) ? 'print:hidden' : ''}`}
+            />
+            <span className="min-w-0">
+              {hasText(label) ? (
+                <span className="hidden font-semibold print:inline">{label}: </span>
+              ) : null}
+              <ContactValue field={field} value={value} />
+            </span>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -97,11 +109,13 @@ function ContactList({
 export function Header({
   cv,
   profile,
+  text,
   isPhotoShown,
   headerStyle,
 }: {
   cv: PageCvB;
   profile: CvProfile | null;
+  text: CvCommonText | null;
   isPhotoShown: boolean;
   headerStyle: HeaderStyle;
 }) {
@@ -109,16 +123,16 @@ export function Header({
   const avatar = profile?.avatar;
   return (
     <header
-      className={`${style.band} flex flex-col gap-4 px-5 py-5 sm:rounded-t-xl sm:px-8 md:flex-row md:items-center md:justify-between print:flex-row print:items-center print:justify-between print:rounded-none`}
+      className={`${style.band} flex flex-col gap-4 px-5 py-5 sm:rounded-t-xl sm:px-8 md:flex-row md:items-center md:justify-between print:grid print:grid-cols-[auto_minmax(0,1fr)] print:content-center print:gap-x-0 print:gap-y-2 print:rounded-none`}
     >
-      <div className="flex min-w-0 items-center gap-4 print:flex-1">
+      <div className="flex min-w-0 items-center gap-4 print:contents">
         {isPhotoShown && avatar ? (
           <ProfilePhoto
             avatar={{ url: avatar.url, alt: cv.name }}
-            className={`${style.photoFrame} size-20 shrink-0 rounded-xl border-2 object-cover sm:size-[88px]`}
+            className={`${style.photoFrame} size-20 shrink-0 rounded-xl border-2 object-cover sm:size-[88px] print:row-span-2 print:mr-5 print:self-center`}
           />
         ) : null}
-        <div className="min-w-0">
+        <div className="min-w-0 print:col-start-2">
           {hasText(profile?.name) ? (
             <h1 className={`${style.name} font-cv-b-display text-2xl font-bold sm:text-3xl`}>
               {profile?.name}
@@ -131,7 +145,7 @@ export function Header({
           ) : null}
         </div>
       </div>
-      <ContactList profile={profile} style={style} />
+      <ContactList profile={profile} text={text} style={style} />
     </header>
   );
 }

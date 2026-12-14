@@ -24,7 +24,8 @@ import { requireAccountActor } from '../../domain/Rank.rules';
 import { ROLES_ROUTES } from '../../http/AccessHttp.constants';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../http/JwtAuth.guard';
 import { PermissionGuard, RequirePermission } from '../../http/Permission.guard';
-import { RolesService, type RoleView } from '../application/Roles.service';
+import { ReviewerReadable } from '../../http/ReviewerRoute.guard';
+import { RolesService, type ReviewerRoleView, type RoleView } from '../application/Roles.service';
 import {
   createRoleSchema,
   replacePermissionsSchema,
@@ -46,9 +47,13 @@ export class RolesController {
   ) {}
 
   @Get()
+  @ReviewerReadable()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @RequirePermission({ action: PermissionAction.read, subject: SUBJECT })
-  async list(@Req() req: AuthenticatedRequest): Promise<{ data: RoleView[] }> {
+  async list(
+    @Req() req: AuthenticatedRequest,
+  ): Promise<{ data: RoleView[] } | { data: ReviewerRoleView[] }> {
+    if (req.user.actor.kind === 'reviewer') return { data: await this.roles.listForReviewer() };
     return { data: await this.roles.list(requireAccountActor(req.user.actor)) };
   }
 

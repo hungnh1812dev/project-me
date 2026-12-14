@@ -79,6 +79,7 @@ App-specific facts: `conventions-backend.md` (apps/cms-api), `conventions-fronte
 - Schema open copy (2026-11-30, user, feature schema-open): the refusal toast keeps its current text; SCHEMA_READ_FAILED reworded per DR1 (commit 4032e6d4).
 - Root typecheck (2026-11-30, user): leave it; APP_ENV is needed only for production.
 - CV-B mockup (2026-11-30, user, feature cv-b-redesign, Q-CVR8): never commit `uiux/cv-type-b-preview.html`; the untracked `uiux/` folder stays outside the format gate.
+- Reviewer console (2026-12-13, user, feature reviewer-console): a second reviewer entry within about 2 minutes from the same address is refused by design (per-address cooldown); a reviewer reads a route only where it carries `@ReviewerReadable()`; a hidden content type answers 404 to a reviewer, as an unknown one does; a malformed or oversized body on a closed reviewer route may answer 400 or 413 before the 403; an actor with an unknown or missing kind is denied; a reviewer is also blocked from `/settings/profile`; the public placeholder-media route is `GET /media-placeholders/<kind>.svg`, sent with `default-src 'none'`.
 
 ## Gotchas
 - base-config `abyss/file-names` is opt-in: `baseEslint({ fileNames: {...} })` (options in packages/base-config/README.md); lint paths are relative to the lint cwd, so it only checks `src`, `test`, `tests` by default. Rebuild base-config (`build`) before a consumer lints.

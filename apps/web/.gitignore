@@ -1,3 +1,5 @@
 # Next.js output and generated types
 .next/
 next-env.d.ts
+
+tier3-ca.crt

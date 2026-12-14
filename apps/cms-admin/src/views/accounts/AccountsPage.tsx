@@ -5,13 +5,18 @@ import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText } from '@configs/locales';
-import type { Account, InvitedAccount } from '@features/access/Access.api';
+import {
+  isReviewerAccountRows,
+  type Account,
+  type InvitedAccount,
+  type ReviewerAccount,
+} from '@features/access/Access.api';
 import { isForbidden } from '@features/access/Access.errors';
 import { useAccountsQuery, useRolesQuery } from '@features/access/Access.queries';
 import { useCallerAccess } from '@features/access/useCallerAccess';
 import { useCurrentUser } from '@features/auth';
 
-import { accountColumns } from './Account.columns';
+import { accountColumns, reviewerAccountColumns } from './Account.columns';
 import { DisableAccountDialog, type DisableOutcome } from './DisableAccountDialog';
 import { InviteDialog } from './InviteDialog';
 
@@ -20,14 +25,18 @@ const ACCOUNT_TOAST_KEY = {
   disabled: 'account-disabled',
 } as const;
 
+/** A reviewer row has no id; name, role and date tell rows apart well enough for the sheet. */
+const reviewerAccountRowId = (account: ReviewerAccount) =>
+  `${account.createdAt}|${account.displayName}|${account.roleName}`;
+
 /** `/accounts`: who can sign in; invite and disable. */
 export function AccountsPage() {
   const text = useScreenText('access');
   const copy = text.access.accounts;
   const [page, setPage] = useState(1);
   const accounts = useAccountsQuery(page);
-  const roles = useRolesQuery();
   const caller = useCallerAccess();
+  const roles = useRolesQuery({ enabled: !caller.isReadOnly });
   const me = useCurrentUser();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [disabling, setDisabling] = useState<Account | null>(null);
@@ -35,8 +44,8 @@ export function AccountsPage() {
   const headingRef = useRef<HTMLDivElement>(null);
   const { rememberOpener, restoreFocus } = useRestoreFocus(headingRef);
 
-  const canInvite = caller.isReady && caller.can('accounts', 'create');
-  const canDisable = caller.isReady && caller.can('accounts', 'update');
+  const canInvite = !caller.isReadOnly && caller.isReady && caller.can('accounts', 'create');
+  const canDisable = !caller.isReadOnly && caller.isReady && caller.can('accounts', 'update');
   const showActions = canDisable || canInvite;
 
   const meta = accounts.data?.meta;
@@ -116,14 +125,25 @@ export function AccountsPage() {
         <EmptyState title={copy.empty} hint={copy.emptyHint} />
       ) : (
         <Card padding="flush" className="relative overflow-x-auto shadow-card">
-          <SortableSheet
-            className="rounded-none border-0"
-            caption={copy.tableLabel}
-            columns={columns}
-            rows={accounts.data.data}
-            getRowId={(account) => account.id}
-            getRowLabel={(account) => account.displayName}
-          />
+          {isReviewerAccountRows(accounts.data.data) ? (
+            <SortableSheet
+              className="rounded-none border-0"
+              caption={copy.tableLabel}
+              columns={reviewerAccountColumns(text)}
+              rows={accounts.data.data}
+              getRowId={reviewerAccountRowId}
+              getRowLabel={(account) => account.displayName}
+            />
+          ) : (
+            <SortableSheet
+              className="rounded-none border-0"
+              caption={copy.tableLabel}
+              columns={columns}
+              rows={accounts.data.data}
+              getRowId={(account) => account.id}
+              getRowLabel={(account) => account.displayName}
+            />
+          )}
           <Pagination
             meta={accounts.data.meta}
             count={accounts.data.data.length}
@@ -132,19 +152,23 @@ export function AccountsPage() {
           />
         </Card>
       )}
-      <InviteDialog
-        open={inviteOpen}
-        onOpenChange={setInviteOpen}
-        roles={roles.data}
-        onInvited={onInvited}
-        onCloseAutoFocus={restoreFocus}
-      />
-      <DisableAccountDialog
-        account={disabling}
-        onClose={() => setDisabling(null)}
-        onDone={onDisabled}
-        onCloseAutoFocus={restoreFocus}
-      />
+      {caller.isReadOnly ? null : (
+        <>
+          <InviteDialog
+            open={inviteOpen}
+            onOpenChange={setInviteOpen}
+            roles={roles.data}
+            onInvited={onInvited}
+            onCloseAutoFocus={restoreFocus}
+          />
+          <DisableAccountDialog
+            account={disabling}
+            onClose={() => setDisabling(null)}
+            onDone={onDisabled}
+            onCloseAutoFocus={restoreFocus}
+          />
+        </>
+      )}
     </div>
   );
 }

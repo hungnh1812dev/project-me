@@ -17,6 +17,9 @@ export const DOCUMENT_STATUS = {
   PUBLISHED: 'published',
 } as const;
 
+/** Which row of a document a caller reads: its draft, or the published one. */
+export type DocumentReadMode = (typeof DOCUMENT_STATUS)[keyof typeof DOCUMENT_STATUS];
+
 /** `publishState` values cms-api derives for draft readers (SPEC §16.2). */
 export const PUBLISH_STATE = {
   DRAFT: 'draft',

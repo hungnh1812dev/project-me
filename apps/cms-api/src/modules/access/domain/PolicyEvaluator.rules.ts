@@ -19,7 +19,11 @@ import {
   type FieldList,
 } from './FieldPaths.rules';
 import type { SubjectCatalog } from './SubjectCatalog.rules';
-import { isCoveredByWildcard, SENSITIVE_MASKED_ROLE_SLUGS } from './SystemRoles.entity';
+import {
+  isCoveredByWildcard,
+  masksSensitiveFields,
+  readableFieldsForRole,
+} from './SystemRoles.entity';
 
 /** Fields of one subject an actor may read and write (SPEC D3/D4). */
 export class FieldSelection {
@@ -136,10 +140,8 @@ export class PolicyEvaluator {
     writeAction: FieldWriteAction = PermissionAction.update,
   ): FieldAccess {
     const policy = this.policyOf(actor);
-    const read = this.withSensitiveMasked(
-      actor,
-      subject,
-      this.fieldListFor(policy, PermissionAction.read, subject, (grant) => grant.readableFields),
+    const read = this.fieldListFor(policy, PermissionAction.read, subject, (grant) =>
+      this.readableFieldsOf(actor, subject, grant),
     );
     const write = this.fieldListFor(policy, writeAction, subject, (grant) => grant.writableFields);
     if (read === undefined && write === undefined) return NO_ACCESS;
@@ -163,8 +165,8 @@ export class PolicyEvaluator {
     const filter = this.conditionRowFilter(actor, action, subject, table);
     if (!filter.allowed) return filter;
     const policy = this.policyOf(actor);
-    if (subject !== MEDIA_SUBJECT || !policy.readOnly) return filter;
-    // Read-only actors (reviewer, anonymous) only see preset media.
+    // A reviewer's media rows follow its grant alone (RV-12); anonymous visitors only see preset media.
+    if (subject !== MEDIA_SUBJECT || !policy.readOnly || actor.kind === 'reviewer') return filter;
     const column = table === undefined ? 'is_reviewer_preset' : `${table}.is_reviewer_preset`;
     const preset = sql<SqlBool>`${sql.ref(column)} = true`;
     return {
@@ -187,7 +189,10 @@ export class PolicyEvaluator {
     if (grants.some((grant) => grant.conditions === null)) {
       return { allowed: true, where: null };
     }
-    const catalog = this.subjects.conditionFields(subject, null);
+    const catalog = this.subjects.conditionFields(
+      subject,
+      this.conditionReadableFields(actor, subject, policy),
+    );
     const conditionActor = this.conditionActor(actor);
     const filters: Expression<SqlBool>[] = [];
     for (const grant of grants) {
@@ -202,6 +207,20 @@ export class PolicyEvaluator {
       allowed: true,
       where: sql<SqlBool>`(${sql.join(filters, sql` or `)})`,
     };
+  }
+
+  /** Masked system roles may compare only the fields they can read; every other actor any field. */
+  private conditionReadableFields(
+    actor: ActorContext,
+    subject: string,
+    policy: EffectivePolicy,
+  ): FieldList {
+    if (!actor.role.isSystem || !masksSensitiveFields(actor.role.slug)) return null;
+    return (
+      this.fieldListFor(policy, PermissionAction.read, subject, (grant) =>
+        this.readableFieldsOf(actor, subject, grant),
+      ) ?? []
+    );
   }
 
   private policyOf(actor: ActorContext): EffectivePolicy {
@@ -251,24 +270,21 @@ export class PolicyEvaluator {
   }
 
   /**
-   * SPEC D2: for `public` and `reviewer`, readable "all fields" that comes
-   * from the `*` row leaves out the `sensitive` fields. A type-specific row
-   * keeps its own list.
+   * SPEC D2: for `public`, `guest` and `reviewer`, a `read` row without a field
+   * list (`null`, wildcard or type-specific) leaves out the `sensitive` fields;
+   * only a list naming a field unmasks it.
    */
-  private withSensitiveMasked(
+  private readableFieldsOf(
     actor: ActorContext,
     subject: string,
-    readable: FieldList | undefined,
-  ): FieldList | undefined {
-    if (readable !== null) return readable;
-    const isMaskedRole =
-      actor.role.isSystem &&
-      (SENSITIVE_MASKED_ROLE_SLUGS as readonly string[]).includes(actor.role.slug);
-    if (!isMaskedRole) return readable;
-    const hasOwnRow = actor.role.permissions.some(
-      (grant) => grant.subject === subject && grant.action === PermissionAction.read,
+    grant: PermissionGrant,
+  ): FieldList {
+    if (!actor.role.isSystem) return grant.readableFields;
+    return readableFieldsForRole(
+      actor.role.slug,
+      grant.readableFields,
+      this.subjects.nonSensitiveFields(subject),
     );
-    return hasOwnRow ? readable : this.subjects.nonSensitiveFields(subject);
   }
 
   /** `undefined` = no permission; otherwise the union of the rows' lists. */

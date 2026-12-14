@@ -1,6 +1,6 @@
 {
   "name": "@abyss/cms-api",
-  "version": "0.9.3",
+  "version": "0.10.0",
   "private": true,
   "description": "Abyss headless CMS REST API (NestJS on Express)",
   "main": "dist/main.js",
@@ -25,7 +25,6 @@
     "db:migrate": "prisma migrate deploy && node dist/modules/identity/cli/Seed.command.js",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "node dist/modules/identity/cli/Seed.command.js",
-    "owner:bootstrap": "node dist/modules/identity/cli/OwnerBootstrap.command.js",
     "owner:reset-2fa": "node dist/modules/identity/cli/OwnerReset2fa.command.js",
     "seed:account": "node dist/modules/identity/cli/SeedAccount.command.js"
   },

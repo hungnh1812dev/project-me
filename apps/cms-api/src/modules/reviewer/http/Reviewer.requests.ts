@@ -1,46 +1,32 @@
 import { z } from 'zod';
 
 import { turnstileTokenSchema } from '../../human-check';
-import { REVIEWER_INPUT_LIMITS } from '../domain/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS } from '../domain/Reviewer.constants';
+import { sanitizeReviewerNote } from '../domain/ReviewerNote.rules';
 
-const TAB = 9;
-const NEWLINE = 10;
-const SPACE = 32;
-const DELETE = 127;
+/* eslint-disable no-control-regex -- NUL is exactly what is refused */
+const UNSTORABLE_CHARACTERS =
+  /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+/* eslint-enable no-control-regex */
 
-/** Plain text: no control characters other than tab and newline. */
-function isPlainText(value: string): boolean {
-  for (const char of value) {
-    const code = char.codePointAt(0) ?? SPACE;
-    if (code === TAB || code === NEWLINE) continue;
-    if (code < SPACE || code === DELETE) return false;
-  }
-  return true;
-}
-
-const label = (max: number) =>
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(max)
-    .refine((value) => isPlainText(value) && !value.includes('\n'), {
-      message: 'must be a single line of plain text',
-    });
+/** The entry note: capped before sanitising, then stored only as sanitised HTML. */
+const reviewerNoteSchema = z
+  .string()
+  .max(REVIEWER_NOTE_LIMITS.HTML_MAX_LENGTH)
+  // Postgres text cannot hold NUL and a lone surrogate is not valid UTF-8: both would fail the insert.
+  .refine((raw) => !UNSTORABLE_CHARACTERS.test(raw), {
+    message: 'The note holds characters that cannot be stored.',
+  })
+  .transform((raw, ctx) => {
+    const note = sanitizeReviewerNote(raw);
+    if (note.isValid) return note.html;
+    ctx.addIssue({ code: 'custom', message: note.issue });
+    return z.NEVER;
+  });
 
 /** `POST /reviewer/sessions`. Strict: unknown keys are rejected. */
 export const createReviewerSessionSchema = z.strictObject({
-  visitorRole: label(REVIEWER_INPUT_LIMITS.VISITOR_ROLE_MAX_LENGTH),
-  purposeTags: z
-    .array(label(REVIEWER_INPUT_LIMITS.PURPOSE_TAG_MAX_LENGTH))
-    .max(REVIEWER_INPUT_LIMITS.PURPOSE_TAGS_MAX)
-    .default([]),
-  notes: z
-    .string()
-    .trim()
-    .max(REVIEWER_INPUT_LIMITS.NOTES_MAX_LENGTH)
-    .refine(isPlainText, { message: 'must be plain text' })
-    .optional(),
+  note: reviewerNoteSchema,
   turnstileToken: turnstileTokenSchema,
 });
 

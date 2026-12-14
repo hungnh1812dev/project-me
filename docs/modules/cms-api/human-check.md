@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/human-check
 app: cms-api
-summary: Verifies the Cloudflare Turnstile human check of public auth forms and reviewer sessions; fails closed
+summary: Verifies the Cloudflare Turnstile human check of public auth forms and the reviewer entry; fails closed
 ---
 
 # Human check (cms-api)
@@ -14,7 +14,7 @@ Flows: [`owner-setup`](../../flows/owner-setup/FLOW.md), [`password`](../../flow
 
 ## Purpose
 
-Owns "did a person pass the check for this form" (D25, ADR 0027). cms-api is the only verifier: it holds `TURNSTILE_SECRET_KEY`, calls Cloudflare siteverify and refuses with `400 HUMAN_CHECK_FAILED` or `503 HUMAN_CHECK_UNAVAILABLE` (fail closed). Routes opt in with `@RequireHumanCheck(<form id>)`; `reviewer` takes the verifier (`TURNSTILE_VERIFIER`) from here, and `identity` puts the decorator on its six public auth routes (HC-3). Depends on `platform` only.
+Owns "did a person pass the check for this form" (D25, ADR 0027). cms-api is the only verifier: it holds `TURNSTILE_SECRET_KEY`, calls Cloudflare siteverify and refuses with `400 HUMAN_CHECK_FAILED` or `503 HUMAN_CHECK_UNAVAILABLE` (fail closed). Routes opt in with `@RequireHumanCheck(<form id>)`; `identity` puts the decorator on its six public auth routes (HC-3) and `reviewer` on `POST /reviewer/sessions` (form `reviewer-enter`); `reviewer` also reads `TURNSTILE_VERIFIER.isConfigured` for its status. Depends on `platform` only.
 
 ## Techniques
 

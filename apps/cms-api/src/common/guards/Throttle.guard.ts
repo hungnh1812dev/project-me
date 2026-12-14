@@ -11,6 +11,7 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import type { HttpArgumentsHost } from '@nestjs/common/interfaces';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 
@@ -131,7 +132,16 @@ export class ThrottleGuard implements CanActivate {
     );
     if (rules === undefined) return true;
 
-    const http = context.switchToHttp();
+    await this.enforce(rules, context.switchToHttp());
+    return true;
+  }
+
+  /**
+   * Counts one hit per rule and answers 429 on the first rule over its limit.
+   * Public so a guard that throttles on its own condition (not a route's
+   * `@Throttle`) reuses the same counting and answer.
+   */
+  async enforce(rules: readonly RateLimitRule[], http: HttpArgumentsHost): Promise<void> {
     const req = http.getRequest<Request>();
     for (const rule of rules) {
       if (!this.isCounted(rule)) continue;
@@ -144,7 +154,6 @@ export class ThrottleGuard implements CanActivate {
         this.reject(http.getResponse<Response>(), hit.resetAt);
       }
     }
-    return true;
   }
 
   /** Whether this guard counts the rule; the split guards below narrow it. */

@@ -1,4 +1,6 @@
-import { MS_PER_MINUTE, MS_PER_SECOND } from '../../../common/constants/Time.constants';
+import { createHash } from 'node:crypto';
+
+import { MS_PER_SECOND } from '../../../common/constants/Time.constants';
 import {
   DOMAIN_ERROR_KINDS,
   DomainError,
@@ -6,68 +8,171 @@ import {
 } from '../../../common/errors/Domain.errors';
 import type { PageMeta } from '../../../common/validation/SharedSchemas.rules';
 import {
+  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
   REVIEWER_ERROR_CODES,
   REVIEWER_ERROR_MESSAGES,
+  REVIEWER_MAX_SEATS,
+  REVIEWER_MAX_SEATS_PER_IP,
+  REVIEWER_SEAT_RELEASE_DELAY_MS,
 } from './Reviewer.constants';
 
-/** SPEC §6: 1 session per IP per 10 min, 200 active sessions at most. */
-export const REVIEWER_IP_WINDOW_MS = 10 * MS_PER_MINUTE;
-export const REVIEWER_MAX_ACTIVE_SESSIONS = 200;
+/** What the seat rules read of a stored session. */
+export interface ReviewerSeatSession {
+  readonly id: number;
+  readonly ipHmac: string;
+  readonly reviewerKey: string | null;
+  readonly endedAt: Date | null;
+  readonly seatReleasedAt: Date | null;
+  readonly lastActiveAt: Date;
+}
+
+/** Outcome of an admitted entry: the held sessions of the same reviewer, which the new one replaces. */
+export interface ReviewerAdmission {
+  readonly replacedSessionIds: readonly number[];
+}
 
 export interface ReviewerStatusView {
   readonly enabled: boolean;
 }
 
-/** 201 body: the 24 h access token (no refresh token, no cookie). */
+/** `GET /reviewer/status`: `isOpen` is true when an entry can succeed now (toggle on, Turnstile and IP key configured). */
+export interface ReviewerEntryStatusView extends ReviewerStatusView {
+  readonly isOpen: boolean;
+}
+
+/** Body of the entry and of a renewal: the 15-minute access token (no refresh token). */
 export interface CreatedReviewerSessionView {
   readonly accessToken: string;
   readonly expiresAt: string;
+  /** Names of the subjects the reviewer role may read, so the console shows only those views (RV-6). */
+  readonly readableSubjects: readonly string[];
 }
 
-/** `GET /reviewer/sessions` item. The IP (even hashed) is never returned. */
+/** An entry's result: the body, and the pass value the controller puts in the cookie (never in the body). */
+export interface CreatedReviewerSession extends CreatedReviewerSessionView {
+  readonly passValue: string;
+}
+
+/** What the pass rules read of the session a pass belongs to. */
+export interface ReviewerPassSession {
+  readonly endedAt: Date | null;
+  readonly expiresAt: Date;
+  readonly ipHmac: string;
+  readonly uaHmac: string | null;
+  readonly accountTokenVersion: number;
+}
+
+/** `GET /reviewer/sessions` item. Never the IP (even hashed), the user agent HMAC, the reviewer key or the pass hash. */
 export interface ReviewerSessionView {
   /** The ephemeral reviewer account's `document_id`. */
   readonly id: string;
-  readonly visitorRole: string;
+  /** Sanitised rich text: render through the read-only rich text, never as raw HTML. Null on old rows. */
+  readonly note: string | null;
+  /** Rows of the old entry form only. */
+  readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
-  /** Plain text: render as text, never as HTML. */
+  /** Plain text of old rows: render as text, never as HTML. */
   readonly notes: string | null;
   readonly userAgent: string | null;
   readonly createdAt: string;
+  /** The pass end (48 h from the entry). */
   readonly expiresAt: string;
-  readonly active: boolean;
+  readonly endedAt: string | null;
+  readonly holdsSeat: boolean;
+}
+
+/** `meta` of the owner log: the seats held now, over every session, out of the maximum. */
+export interface ReviewerSessionPageMeta extends PageMeta {
+  readonly seatsInUse: number;
+  readonly maxSeats: number;
 }
 
 export interface ReviewerSessionPage {
   readonly data: ReviewerSessionView[];
-  readonly meta: PageMeta;
+  readonly meta: ReviewerSessionPageMeta;
 }
 
-export function isReviewerAtCapacity(activeSessions: number): boolean {
-  return activeSessions >= REVIEWER_MAX_ACTIVE_SESSIONS;
+/** One reviewer: the IP, the browser and the device id kept in the pass (RV-4). */
+export function reviewerKeyOf(parts: { ipHmac: string; uaHmac: string; deviceId: string }): string {
+  return createHash('sha256')
+    .update(JSON.stringify([parts.ipHmac, parts.uaHmac, parts.deviceId]))
+    .digest('hex');
 }
 
-/** At least 1 s, so the `Retry-After` header is never 0. */
-export function retryAfterSecondsOf(lastSessionCreatedAtMs: number, nowMs: number): number {
-  const seconds = Math.ceil(
-    (lastSessionCreatedAtMs + REVIEWER_IP_WINDOW_MS - nowMs) / MS_PER_SECOND,
-  );
-  return Math.max(1, seconds);
+/** When the seat frees: at `seatReleasedAt` when set, else after the end plus the delay, or after the last access token expired plus the delay. */
+export function seatReleaseAtOf(
+  session: Pick<ReviewerSeatSession, 'endedAt' | 'seatReleasedAt' | 'lastActiveAt'>,
+): number {
+  if (session.seatReleasedAt !== null) return session.seatReleasedAt.getTime();
+  return session.endedAt !== null
+    ? session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS
+    : session.lastActiveAt.getTime() +
+        REVIEWER_ACCESS_TOKEN_TTL_MS +
+        REVIEWER_SEAT_RELEASE_DELAY_MS;
 }
 
-/** Not expired, and not revoked by a switch-off (`token_version` bumped). */
-export function isReviewerSessionActive(
-  session: { expiresAt: Date; accountTokenVersion: number },
+export function seatsHeldAt<T extends ReviewerSeatSession>(
+  sessions: readonly T[],
+  nowMs: number,
+): T[] {
+  return sessions.filter((session) => seatReleaseAtOf(session) > nowMs);
+}
+
+export function seatsHeldByIp<T extends ReviewerSeatSession>(
+  held: readonly T[],
+  ipHmac: string,
+): T[] {
+  return held.filter((session) => session.ipHmac === ipHmac);
+}
+
+/** Seconds until the first of these seats frees; at least 1, so `Retry-After` is never 0. */
+export function retryAfterSecondsOf(held: readonly ReviewerSeatSession[], nowMs: number): number {
+  const firstReleaseAt = Math.min(...held.map(seatReleaseAtOf));
+  return Math.max(1, Math.ceil((firstReleaseAt - nowMs) / MS_PER_SECOND));
+}
+
+/**
+ * Admits an entry or refuses it with a 429. The same reviewer key with a held
+ * seat keeps its seat (the old session ends); else the per-IP cap, then the
+ * total cap.
+ */
+export function admitReviewerEntry(input: {
+  sessions: readonly ReviewerSeatSession[];
+  ipHmac: string;
+  reviewerKey: string;
+  nowMs: number;
+}): ReviewerAdmission {
+  const held = seatsHeldAt(input.sessions, input.nowMs);
+  const replaced = held.filter((session) => session.reviewerKey === input.reviewerKey);
+  if (replaced.length > 0) return { replacedSessionIds: replaced.map((session) => session.id) };
+
+  const sameIp = seatsHeldByIp(held, input.ipHmac);
+  if (sameIp.length >= REVIEWER_MAX_SEATS_PER_IP) {
+    throw reviewerIpLimited(retryAfterSecondsOf(sameIp, input.nowMs));
+  }
+  if (held.length >= REVIEWER_MAX_SEATS) {
+    throw reviewerCapacityReached(retryAfterSecondsOf(held, input.nowMs));
+  }
+  return { replacedSessionIds: [] };
+}
+
+/** A pass works while its session is not ended, not past 48 h, not revoked, and the IP and browser are the entry's. */
+export function isReviewerPassUsable(
+  session: ReviewerPassSession,
+  caller: { ipHmac: string; uaHmac: string },
   nowMs: number,
 ): boolean {
   return (
+    session.endedAt === null &&
     session.expiresAt.getTime() > nowMs &&
-    session.accountTokenVersion === REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION
+    session.accountTokenVersion === REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION &&
+    session.ipHmac === caller.ipHmac &&
+    session.uaHmac === caller.uaHmac
   );
 }
 
-/** 429 with the seconds until the visitor's address may start another session. */
+/** 429 with the seconds until a seat of the visitor's address frees. */
 export function reviewerIpLimited(retryAfterSeconds: number): DomainError {
   return new DomainError({
     kind: DOMAIN_ERROR_KINDS.RATE_LIMITED,
@@ -93,14 +198,20 @@ export const reviewerDisabled = (): DomainError =>
 export const reviewerFeatureOff = (): DomainError =>
   refusal(DOMAIN_ERROR_KINDS.NOT_FOUND, 'FEATURE_OFF');
 
-/** 503: Turnstile or the IP key is not configured, or Turnstile could not be reached. */
+/** 503: Turnstile or the IP key is not configured. */
 export const reviewerUnavailable = (): DomainError =>
   refusal(DOMAIN_ERROR_KINDS.UNAVAILABLE, 'UNAVAILABLE');
 
-/** 400: Cloudflare refused the visitor's token. */
-export const reviewerTurnstileFailed = (): DomainError =>
-  refusal(DOMAIN_ERROR_KINDS.INVALID_INPUT, 'TURNSTILE_FAILED');
+/** 401: every pass refusal looks the same, so a probe learns nothing; the caller clears the cookie. */
+export const reviewerPassInvalid = (): DomainError =>
+  refusal(DOMAIN_ERROR_KINDS.UNAUTHENTICATED, 'PASS_INVALID');
 
-/** 503: the global cap of active sessions is reached. */
-export const reviewerCapacityReached = (): DomainError =>
-  refusal(DOMAIN_ERROR_KINDS.UNAVAILABLE, 'CAPACITY_REACHED');
+/** 429 with the seconds until the first seat frees. */
+export function reviewerCapacityReached(retryAfterSeconds: number): DomainError {
+  return new DomainError({
+    kind: DOMAIN_ERROR_KINDS.RATE_LIMITED,
+    errorCode: REVIEWER_ERROR_CODES.CAPACITY_REACHED,
+    message: REVIEWER_ERROR_MESSAGES.CAPACITY_REACHED,
+    retryAfterSeconds,
+  });
+}

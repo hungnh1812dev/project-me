@@ -34,7 +34,7 @@ const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
 const DOCUMENTS = `${API}/documents/probe`;
 const GRAPHQL = `${API}/graphql`;
-const OWNER_EMAIL = 'field-types-owner@example.test';
+const STACK_OWNER_LOGIN_EMAIL = 'field-types-owner@example.test';
 const OCTET_RANGE = 250;
 const PAST_2_POW_53 = '9007199254740993';
 
@@ -112,7 +112,7 @@ describe('new content field types over REST and GraphQL (SBF-2; Postgres 17 via 
     );
     await db.prisma.account.create({
       data: {
-        email: OWNER_EMAIL,
+        email: STACK_OWNER_LOGIN_EMAIL,
         displayName: 'Owner',
         passwordHash: await hashPassword(PASSWORD),
         status: 'active',
@@ -122,7 +122,7 @@ describe('new content field types over REST and GraphQL (SBF-2; Postgres 17 via 
     const login = await http()
       .post(`${API}/auth/login`)
       .set({ 'X-Forwarded-For': nextIp() })
-      .send({ email: OWNER_EMAIL, password: PASSWORD });
+      .send({ email: STACK_OWNER_LOGIN_EMAIL, password: PASSWORD });
     owner = (login.body as { accessToken: string }).accessToken;
 
     const roles = await db.prisma.role.findMany({ select: { slug: true, documentId: true } });

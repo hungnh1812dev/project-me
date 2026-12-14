@@ -33,7 +33,7 @@ import {
   UNKNOWN_DOCUMENT_ID,
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { hasPdfTools, pdfInfo, pdfText } from '../src/PdfTools.client';
+import { hasPdfTools, pdfFonts, pdfInfo, pdfPageInk, pdfText } from '../src/PdfTools.client';
 import {
   openWebAsOwner,
   signInOnWebAsOwner,
@@ -68,7 +68,17 @@ const SECTION_LABELS = Object.values(SECTION);
 const PROFILE_PHONE = '+1 555 0188';
 const PROFILE_EMAIL = 'cv-b-secret@example.com';
 const PROFILE_LINKEDIN = 'https://www.linkedin.com/in/e2e-cv-b';
-const CONTACT_ITEMS = [PROFILE_EMAIL, PROFILE_PHONE, PROFILE_LINKEDIN];
+// The print-only field label (`cvCommonText`, hidden on screen) is part of the item text.
+const REPEATED_SECTION_COPIES = 6;
+const MM_TO_PT = 72 / 25.4;
+// `--spacing-cv-b-page-y` (6mm) in `app.css`.
+const PAGE_GAP_PT = 6 * MM_TO_PT;
+const MARGIN_TOLERANCE_PT = 2;
+const CONTACT_ITEMS = [
+  PROFILE_EMAIL,
+  new RegExp(`^(\\w+: )?${PROFILE_PHONE.replace('+', '\\+')}$`),
+  PROFILE_LINKEDIN,
+];
 
 /**
  * apps/web `/cv/b/<documentId>` (CV-B, PS-9, PS-10): the owner's page in the PS-9 order with the ATS
@@ -228,7 +238,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
 
       for (const { group, pills } of CV_B_SKILL_GROUPS) {
         await expect(
-          page.getByRole('heading', { level: 3, name: group, exact: true }),
+          page.getByRole('heading', { level: 3, name: `${group}:`, exact: true }),
         ).toBeVisible();
         for (const pill of pills) {
           await expect(page.getByRole('listitem').filter({ hasText: pill }).first()).toHaveText(
@@ -283,7 +293,12 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       await expect(page.locator('main section')).toHaveCount(SECTION_LABELS.length);
       // Featured project, the role and its two projects.
       await expect(page.locator('main article')).toHaveCount(4);
-      await expect(page.locator('main table, main img')).toHaveCount(0);
+      await expect(page.locator('main img')).toHaveCount(0);
+      // The print page-gap table is layout only: one `role=presentation` table, no table, row or cell for assistive technology.
+      await expect(page.locator('main table')).toHaveCount(1);
+      await expect(page.locator('main table[role="presentation"]')).toHaveCount(1);
+      await expect(page.getByRole('table')).toHaveCount(0);
+      await expect(page.getByRole('cell')).toHaveCount(0);
       // Every icon is decorative: hidden from assistive technology and carries no text.
       await expect(page.locator('main svg:not([aria-hidden="true"])')).toHaveCount(0);
       await expect(page.locator('main svg:has(title), main svg:has(text)')).toHaveCount(0);
@@ -518,6 +533,50 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       expect(content).not.toContain(CV_PRINT_LABEL);
       expect(content).not.toContain(cvId);
       expect(content).not.toContain(e2eEnv.webUrl);
+      // A skill group name outside the old options prints as written.
+      expect(content).toContain('Ways of working');
+      // The CV-B print uses Inter, loaded with the site fonts.
+      expect(pdfFonts(path)).toMatch(/Inter/i);
     });
+  });
+
+  test.describe('the A4 PDF over several pages', () => {
+    test.skip(!hasPdfTools, 'poppler (pdftotext, pdfinfo) is not installed');
+
+    test('every page keeps the top and bottom gap, and the first page has no doubled gap', async ({
+      page,
+    }, testInfo) => {
+      await openWebAsOwner(page);
+      await page.goto(webUrl(cvBPath(cvId)));
+      await expect(cvHeading(page)).toBeVisible();
+      // Repeat the work section so the CV runs over several pages.
+      await page.evaluate((times) => {
+        document.querySelectorAll('nextjs-portal').forEach((node) => node.remove());
+        const section = document.querySelector('main section:last-of-type');
+        for (let copy = 0; copy < times; copy += 1) {
+          section?.parentElement?.appendChild(section.cloneNode(true));
+        }
+      }, REPEATED_SECTION_COPIES);
+      const path = testInfo.outputPath('cv-b-pages.pdf');
+      writeFileSync(
+        path,
+        await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true }),
+      );
+      expect(Number(pdfInfo(path)['Pages'])).toBeGreaterThan(1);
+      const pages = pdfPageInk(path, testInfo.outputPath('.'));
+      for (const { ink } of pages.slice(1)) {
+        expect(ink.top).toBeGreaterThanOrEqual(PAGE_GAP_PT - MARGIN_TOLERANCE_PT);
+        expect(ink.bottom).toBeLessThanOrEqual(A4_HEIGHT_PT - PAGE_GAP_PT + MARGIN_TOLERANCE_PT);
+      }
+    });
+  });
+
+  test('the home page requests no Inter font file', async ({ page }) => {
+    await page.goto(webUrl('/'));
+    await page.evaluate(() => document.fonts.ready);
+    const loadedFamilies = await page.evaluate(() =>
+      [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family),
+    );
+    expect(loadedFamilies.some((family) => family.includes('Inter'))).toBe(false);
   });
 });

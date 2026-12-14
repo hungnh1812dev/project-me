@@ -99,9 +99,10 @@ export function MediaLibraryPage() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<readonly File[]>();
 
-  const canCreate = caller.isReady && caller.can(MEDIA_SUBJECT, 'create');
-  const canUpdate = caller.isReady && caller.can(MEDIA_SUBJECT, 'update');
-  const canDelete = caller.isReady && caller.can(MEDIA_SUBJECT, 'delete');
+  const { isReadOnly } = caller;
+  const canCreate = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'create');
+  const canUpdate = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'update');
+  const canDelete = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'delete');
 
   const showQuery = (next: LibraryQuery, options: { replace: boolean }) =>
     setSearchParams(writeQuery(next), options);
@@ -183,6 +184,7 @@ export function MediaLibraryPage() {
           </Button>
         ) : null}
       </div>
+      {isReadOnly ? <FormAlert tone="info">{copy.previewHiddenForReviewers}</FormAlert> : null}
       <div
         className="grid gap-4"
         onDragOver={(event) => {
@@ -192,6 +194,7 @@ export function MediaLibraryPage() {
       >
         <MediaGrid
           mode="manage"
+          isPreviewHidden={isReadOnly}
           files={rows}
           isLoading={media.isPending}
           error={loadError}

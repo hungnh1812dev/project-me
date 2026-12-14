@@ -18,7 +18,7 @@ The one writer of the security audit log: every security action (login success/f
 
 ## Techniques
 
-Port + adapter: `SecurityAuditService` writes through `AuditLogWriter` inside the caller's transaction (`TransactionRunner`). Action names and reason enums are constants. CLIs build the service by hand (no Nest).
+Port + adapter: `SecurityAuditService` writes through `AuditLogWriter` inside the caller's transaction (`TransactionRunner`). Action names and reason enums are constants. CLIs build the service by hand (no Nest). The `owner.created` row names channel `setup_page` only (actor: the new owner); rows stored earlier may still show `cli`.
 
 ## Technologies
 

@@ -18,12 +18,13 @@ import {
 import { deriveReviewerIpKey, ReviewerAccessService } from './application/ReviewerAccess.service';
 import { ReviewerCleanupService } from './application/ReviewerCleanup.service';
 import { ReviewerController } from './http/Reviewer.controller';
+import { ReviewerPassController } from './http/ReviewerPass.controller';
 import { ReviewerCleanupJob } from './jobs/ReviewerCleanup.job';
 
 /** Reviewer toggle, sessions, Turnstile check and cleanup (D2). */
 @Module({
   imports: [AccessModule, DatabaseModule, HumanCheckModule, IdentityModule, SecurityAuditModule],
-  controllers: [ReviewerController],
+  controllers: [ReviewerController, ReviewerPassController],
   providers: [
     ReviewerAccessService,
     ReviewerCleanupService,

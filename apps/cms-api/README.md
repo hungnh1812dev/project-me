@@ -203,8 +203,9 @@ AUTH_INVALID_REQUEST`.
 
 ### Owner setup (ADR 0005, `src/modules/identity`)
 
-The one owner is created either by the `owner:bootstrap` CLI (fallback) or by a
-one-time setup request guarded by a setup token. Design:
+The one owner is created only by a one-time setup request guarded by a setup
+token (no CLI creates an owner). A lost owner is recreated the same way: set
+`OWNER_SETUP_TOKEN` again, use `/setup`, remove the token. Design:
 [docs/modules/owner-setup.md](../../docs/modules/owner-setup.md).
 
 | Method | Path                   | Auth              | Body                                            | Response                                                                                                                      |
@@ -260,7 +261,7 @@ docker compose exec cms-api npm run owner:reset-2fa -- --email someone@example.c
   with the password and can set up 2FA again.
 - Exit 1, nothing changed: unknown or deleted email (`No account with this
 email.`), 2FA already off, invalid email, missing `--email`, unknown
-  options, or no confirmation. Loads the full config like `owner:bootstrap`,
+  options, or no confirmation. Loads the full config like the API,
   so pass the same env as the API. Prints no secrets.
 - Audited in the same transaction: `two_factor.reset_by_operator` with
   `actor_type: system`, no actor id, no IP, metadata `{ previousMethod }`.
@@ -727,14 +728,14 @@ cms-api is the only verifier of Cloudflare Turnstile (siteverify). `HumanCheckMo
 
 ### Reviewer (D2, `src/modules/reviewer`)
 
-| Route                                    | Who                                | Result                                                                                                         |
-| ---------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `GET /reviewer/status`                   | public (120/min/IP)                | `{ enabled }`, the owner's toggle (`app_settings` key `reviewer.enabled`, default off)                         |
-| `POST /reviewer/sessions`                | public                             | 201 `{ accessToken, expiresAt }`: ephemeral `reviewer` account, 24 h access token, no refresh token, no cookie |
-| `GET /reviewer/sessions?page=&pageSize=` | owner (`reviewer_settings` read)   | `{ data, meta }`, newest first; `notes` is plain text (render as text); the IP is never returned               |
-| `PUT /reviewer/settings`                 | owner (`reviewer_settings` update) | body `{ enabled }`; 200 `{ enabled }`                                                                          |
+| Route                                    | Who                                | Result                                                                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /reviewer/status`                   | public (120/min/IP)                | `{ enabled, isOpen }`: the owner's toggle (`app_settings` key `reviewer.enabled`, default off); `isOpen` = on and Turnstile and the IP key configured                                                                                                                                                                                                                              |
+| `POST /reviewer/sessions`                | public                             | 201 `{ accessToken, expiresAt }`: ephemeral `reviewer` account, 24 h access token, no refresh token, no cookie                                                                                                                                                                                                                                                                     |
+| `GET /reviewer/sessions?page=&pageSize=` | owner (`reviewer_settings` read)   | `{ data, meta }`, newest first; item: `id`, `note` (sanitised rich text: render through a read-only rich text, never raw HTML), `userAgent`, `createdAt`, `expiresAt` (pass end), `endedAt`, `holdsSeat`; `notes`, `visitorRole` and `purposeTags` only on old rows; `meta` adds `seatsInUse` and `maxSeats`; never the IP, the user agent HMAC, the reviewer key or the pass hash |
+| `PUT /reviewer/settings`                 | owner (`reviewer_settings` update) | body `{ enabled }`; 200 `{ enabled }`                                                                                                                                                                                                                                                                                                                                              |
 
-`POST /reviewer/sessions` body (strict): `visitorRole` (1-64 chars, one line), `purposeTags` (at most 10 labels of 1-40 chars, default none), `notes` (optional, at most 500 characters, plain text: no control characters other than tab and newline), `turnstileToken` (the widget response). Deploy switch (ADR 0014): with `REVIEWER_FEATURE_ENABLED=false` (the default) all four reviewer routes answer 404 `REVIEWER_FEATURE_OFF` as soon as the request passes the guards, throttles and body validation (no Turnstile call, no DB access), and the cleanup job does not start, and identity refuses every reviewer-role token with 401 (`ACCEPTS_REVIEWER_TOKENS`, REST and GraphQL, no DB write); the owner routes still answer 401/403 to a caller without rights first. Order of checks with the switch on: body 400, then enabled (403 `REVIEWER_DISABLED`), global cap of 200 active sessions (503 `REVIEWER_CAPACITY_REACHED`), 1 session per IP per 10 min (429 `REVIEWER_IP_LIMITED` with `Retry-After`), then Turnstile server-side (400 `REVIEWER_TURNSTILE_FAILED`; 503 `REVIEWER_UNAVAILABLE` when Cloudflare cannot be reached). The cap and the IP rule are re-checked under an advisory lock in the creating transaction. The IP is stored only as an HMAC-SHA256 (key derived from `OTP_PEPPER` with HKDF). `TURNSTILE_SECRET_KEY` (or `OTP_PEPPER`) unset: 503 `REVIEWER_UNAVAILABLE`, never a bypass. `TURNSTILE_EXPECTED_HOSTNAME` (optional list, see Human check) makes a passing verification also have to report one of those hostnames; the reviewer route sends no action, so its check does not compare one. The audit row stores the IP HMAC, never the raw IP. Reviewer accounts never appear in `GET /accounts` and answer 404 on every account management route; reviewer tokens get 403 on the self-service 2FA and password routes. An extra in-memory limit of 20 attempts per IP per 10 min bounds Turnstile calls.
+`POST /reviewer/sessions` body (strict): `note` (rich text, at most 2,000 characters of markup; sanitised with the allowlist `p br strong em ul ol li`, no attribute or link; 1..500 characters of text after sanitising, else 400 on `note`), `turnstileToken` (the widget response, form id `reviewer-enter`). Deploy switch (ADR 0014): with `REVIEWER_FEATURE_ENABLED=false` (the default) all four reviewer routes answer 404 `REVIEWER_FEATURE_OFF` as soon as the request passes the IP throttle (no Turnstile call, no DB access), and the cleanup job does not start, and identity refuses every reviewer-role token with 401 (`ACCEPTS_REVIEWER_TOKENS`, REST and GraphQL, no DB write); the owner routes still answer 401/403 to a caller without rights first. Order of checks with the switch on: IP throttle, deploy switch, human check (`@RequireHumanCheck('reviewer-enter')`: 400 `HUMAN_CHECK_FAILED`, 503 `HUMAN_CHECK_UNAVAILABLE`), body 400, then enabled (403 `REVIEWER_DISABLED`), global cap of 200 active sessions (503 `REVIEWER_CAPACITY_REACHED`), 1 session per IP per 10 min (429 `REVIEWER_IP_LIMITED` with `Retry-After`). The cap and the IP rule are re-checked under an advisory lock in the creating transaction. The IP is stored only as an HMAC-SHA256 (key derived from `OTP_PEPPER` with HKDF). `TURNSTILE_SECRET_KEY` (or `OTP_PEPPER`) unset: 503, never a bypass. `TURNSTILE_EXPECTED_HOSTNAME` (optional list, see Human check) makes a passing verification also have to report one of those hostnames. The audit row stores the IP HMAC, never the raw IP. Reviewer accounts never appear in `GET /accounts` and answer 404 on every account management route; reviewer tokens get 403 on the self-service 2FA and password routes. An extra in-memory limit of 20 attempts per IP per 10 min bounds Turnstile calls.
 
 Layout: `application/ReviewerAccess.service.ts` (status, toggle, create session, list) and `ReviewerCleanup.service.ts` over the ports in `application/Reviewer.port.ts` (`ReviewerRepository`, `ReviewerAccountGateway`); Prisma adapters `adapters/PrismaReviewer.repository.ts` and `PrismaReviewerAccount.adapter.ts` (the only reviewer file that writes `token_version`). The Turnstile verifier comes from `HumanCheckModule` (`TURNSTILE_VERIFIER`); `Reviewer.module.ts` derives the IP HMAC key once. Refusals are `DomainError`s built in `domain/ReviewerAdmission.rules.ts`.
 
@@ -776,7 +777,7 @@ live in schema `public`, managed by Prisma 7 with `@prisma/adapter-pg`
 (`prisma/schema.prisma`, `prisma.config.ts`). The client is generated into
 `src/generated/prisma` (gitignored); turbo runs `db:generate` before build,
 lint, typecheck and test. `db:migrate` applies migrations and seeds the six
-system roles and their default permissions; `owner:bootstrap` creates the single owner once. Decisions and
+system roles and their default permissions; the single owner is created through the setup route. Decisions and
 usage: [docs/modules/core-schema.md](../../docs/modules/core-schema.md).
 
 ## Access control
@@ -892,7 +893,6 @@ every message. No environment serves a playground; use the committed SDL
 | `db:migrate`                     | Apply core Prisma migrations, then seed system roles + default permissions (needs a build)                                                                                                                           |
 | `db:migrate:dev`                 | Development: create a core migration from schema changes                                                                                                                                                             |
 | `db:seed`                        | Seed system roles + default permissions only (idempotent)                                                                                                                                                            |
-| `owner:bootstrap`                | Create the single owner (`OWNER_EMAIL`, hidden password prompt or `--password-stdin`); fallback to the setup route                                                                                                   |
 | `owner:reset-2fa`                | Break-glass: turn 2FA off for one account and end its sessions (`--email`, `--yes`)                                                                                                                                  |
 | `seed:account`                   | Smoke stacks only: create one active test account (`--email`, `--role admin\|editor\|guest`, `--email-2fa`, `--password-stdin`); in production needs `ALLOW_ACCOUNT_SEED=smoke` on that one command, never in config |
 
@@ -956,8 +956,8 @@ project). Same image, different command; no second Dockerfile.
   migrate lock; the content runner takes `pg_advisory_xact_lock`).
 - Applies committed migrations only. It never runs `content:generate` (no
   schema parsing or merging at deploy time; CI checks that the committed
-  migrations are current) and never runs `owner:bootstrap` (a manual,
-  one-time step).
+  migrations are current) and never creates the owner (that is the
+  setup route).
 - Env: the full API config, same as the main container (the CLIs load it):
   `DB_*`, `JWT_*`, `OTP_PEPPER`, `TOTP_ENC_*`, `ADMIN_ORIGIN`, `WEB_ORIGIN`,
   `MAIL_*`, `MEDIA_*` (see `.env.example`).
@@ -969,8 +969,6 @@ docker run --rm --env-file api.env abyss-cms-api npm run deploy:migrate   # init
 # or the two steps separately:
 docker run --rm --env-file api.env abyss-cms-api npm run db:migrate
 docker run --rm --env-file api.env abyss-cms-api node dist/modules/content-engine/cli/ContentMigrate.command.js
-# once, on first deploy:
-docker run --rm -it --env-file api.env -e OWNER_EMAIL=me@example.com abyss-cms-api npm run owner:bootstrap
 # break-glass only, lost authenticator (see "Break-glass 2FA reset"):
 docker run --rm --env-file api.env abyss-cms-api npm run owner:reset-2fa -- --email someone@example.com --yes
 ```

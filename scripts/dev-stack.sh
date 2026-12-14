@@ -66,7 +66,6 @@ compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 pass() { echo "  ok   $1"; }
 fail() { echo "  FAIL $1" >&2; FAILURES=$((FAILURES + 1)); }
 FAILURES=0
-OWNER_EXISTS_MESSAGE="An owner account already exists"
 
 # api_exec [-e VAR=value ...] -- <command...>: runs in apps/cms-api on the host
 # (the smoke stack runs it in the container); stdin passes through.
@@ -149,8 +148,11 @@ export_api_env() {
   export TURNSTILE_EXPECTED_HOSTNAME=""
   # Reviewer features stay on in the dev stack (ADR 0014).
   export REVIEWER_FEATURE_ENABLED=true
-  # Unset: dev defaults for the key ids; the setup route stays closed.
-  unset JWT_ACCESS_KID TOTP_ENC_KID OWNER_SETUP_TOKEN
+  # The shared test token opens the setup route for the stack owner (OS-2); a later start on kept data finds it closed.
+  OWNER_SETUP_TOKEN="$(stack_setup_token)"
+  export OWNER_SETUP_TOKEN
+  # Unset: dev defaults for the key ids.
+  unset JWT_ACCESS_KID TOTP_ENC_KID
 }
 
 kill_tree() {
@@ -227,19 +229,10 @@ build_prerequisites() {
   pnpm --dir "$ROOT_DIR" --filter @abyss/cms-api build
 }
 
-# owner:bootstrap refuses a second owner, so a restart on kept data is not a failure.
-bootstrap_owner_once() {
-  local out_file="$STATE_DIR/owner-bootstrap.out" status=0
-  printf '%s\n' "$STACK_OWNER_PASSWORD" | api_exec -e OWNER_EMAIL="$STACK_OWNER_EMAIL" -- "${OWNER_BOOTSTRAP_CMD[@]}" >"$out_file" 2>&1 || status=$?
-  cat "$out_file" >>"$STATE_DIR/migrate.log"
-  ((status == 0)) || grep -q "$OWNER_EXISTS_MESSAGE" "$out_file" || { echo "owner:bootstrap failed (see $STATE_DIR/migrate.log)." >&2; exit 1; }
-}
-
 prepare_data() {
   echo "Migrating and seeding..."
   api_exec -- npm run --silent db:migrate >>"$STATE_DIR/migrate.log" 2>&1
   api_exec -- node dist/modules/content-engine/cli/ContentMigrate.command.js >>"$STATE_DIR/migrate.log" 2>&1
-  bootstrap_owner_once
   stack_seed_extra_accounts
   ((FAILURES == 0)) || { echo "Seeding failed." >&2; exit 1; }
 }
@@ -251,8 +244,9 @@ start_apps() {
     DEV_API_PROXY_TARGET="http://$LOOPBACK:$API_PORT" \
     start_app cms-admin pnpm --dir "$ROOT_DIR" --filter @abyss/cms-admin dev
   wait_until "cms-api ($API_READY_PATH)" cms-api api_is_ready
-  # The web server needs the reader-account API token, which needs cms-api up.
   STACK_API_URL="http://$LOOPBACK:$API_PORT$API_PREFIX"
+  stack_create_owner
+  # The web server needs the reader-account API token, which needs the owner and cms-api up.
   stack_mint_content_token "$COMPOSE_PROJECT" "$LOCAL_ENV_FILE"
   # web reads APP_API_URL and WEB_REVALIDATE_SECONDS=0 (no data cache); APP_ENV=development keeps the mock fallback on.
   DEV_SERVER_PORT="$WEB_PORT_DEV" APP_API_TOKEN="$STACK_APP_API_TOKEN" \

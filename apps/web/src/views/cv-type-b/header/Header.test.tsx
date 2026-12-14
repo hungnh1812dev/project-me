@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
 
+import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import type { CvProfile } from '@/features/cv';
 
 import type { PageCvB } from '../PageCvB.graphql';
 import { HeaderStyle } from '../toolbar/Toolbar';
 import { Header } from './Header';
+
+const TEXT = PAGE_CV_MOCK.cvCommonText.text;
 
 const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
   ...PAGE_CV_B_MOCK.pageCvB,
@@ -35,6 +38,7 @@ const renderHeader = (
 ) =>
   render(
     <Header
+      text={TEXT}
       cv={props.cv ?? cvOf()}
       profile={props.profile === undefined ? profileOf() : props.profile}
       isPhotoShown={props.isPhotoShown ?? true}
@@ -43,6 +47,14 @@ const renderHeader = (
   );
 
 describe('CvBHeader', () => {
+  it('prints no label and keeps the icon of a contact when `cvCommonText` has no label', () => {
+    const { container } = render(
+      <Header cv={cvOf()} profile={profileOf()} text={null} isPhotoShown headerStyle="light" />,
+    );
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent(/^alex@example\.com$/);
+    expect(container.querySelector('li svg')).not.toHaveClass('print:hidden');
+  });
+
   it('has the name as the one h1 and the headline', () => {
     renderHeader();
     expect(screen.getByRole('heading', { level: 1, name: 'Alex Morgan' })).toBeInTheDocument();
@@ -53,11 +65,11 @@ describe('CvBHeader', () => {
     renderHeader();
     const items = screen.getAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual([
-      'alex@example.com',
-      '+1 555 0100',
-      'Springfield',
-      'https://linkedin.com/in/alex',
-      'https://github.com/alex',
+      'Email: alex@example.com',
+      'Phone: +1 555 0100',
+      'Location: Springfield',
+      'LinkedIn: https://linkedin.com/in/alex',
+      'GitHub: https://github.com/alex',
     ]);
     for (const item of items) {
       expect(item.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
@@ -98,10 +110,19 @@ describe('CvBHeader', () => {
   it('shows the photo with the name as alt only when it is switched on and safe', () => {
     const { rerender } = renderHeader();
     expect(screen.getByRole('img', { name: 'Alex Morgan' })).toBeInTheDocument();
-    rerender(<Header cv={cvOf()} profile={profileOf()} isPhotoShown={false} headerStyle="light" />);
+    rerender(
+      <Header
+        text={TEXT}
+        cv={cvOf()}
+        profile={profileOf()}
+        isPhotoShown={false}
+        headerStyle="light"
+      />,
+    );
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     rerender(
       <Header
+        text={TEXT}
         cv={cvOf()}
         profile={profileOf({ avatar: { url: 'javascript:alert(1)', alt: null } })}
         isPhotoShown

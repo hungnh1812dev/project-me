@@ -69,6 +69,8 @@ const PINNED_POLICIES: Record<string, readonly PinnedRule[]> = {
   SETUP_STATUS: [['setup-status:ip', IP, 30, 60_000]],
   REVIEWER_STATUS: [['reviewer-status:ip', IP, 120, 60_000]],
   REVIEWER_SESSION_ATTEMPTS: [['reviewer-session:ip', IP, 20, 600_000]],
+  REVIEWER_ACTOR: [['reviewer:actor', ACTOR, 120, 60_000]],
+  REVIEWER_PASS: [['reviewer-pass:ip', IP, 60, 60_000]],
   REFRESH: [['refresh:ip', IP, 30, 60_000]],
   BACKUPS_LIST: [['backups-list:actor', ACTOR, 30, 60_000]],
   BACKUP_LINK: [

@@ -70,7 +70,7 @@ async function confirm(email: string): Promise<boolean> {
  * Turns 2FA off for one account (any role, the owner included) and ends all
  * its sessions. Asks for confirmation on a terminal; elsewhere `--yes` is
  * required. Prints no secrets. Exit 1 on any refusal (unknown account, 2FA
- * already off, no confirmation), like owner:bootstrap.
+ * already off, no confirmation).
  */
 async function main(): Promise<void> {
   const config = loadAppConfig(process.env);

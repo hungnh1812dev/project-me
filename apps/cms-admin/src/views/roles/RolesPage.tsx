@@ -11,6 +11,7 @@ import { useScreenText, type ScreenText } from '@configs/locales';
 import type { Role } from '@features/access/Access.api';
 import { isForbidden } from '@features/access/Access.errors';
 import { useRolesQuery } from '@features/access/Access.queries';
+import { useCallerAccess } from '@features/access/useCallerAccess';
 import { Link } from 'react-router';
 
 type RolesCopy = ScreenText<'access'>['access']['roles'];
@@ -19,6 +20,7 @@ type RolesCopy = ScreenText<'access'>['access']['roles'];
 export function RolesPage() {
   const copy = useScreenText('access').access.roles;
   const roles = useRolesQuery();
+  const { isReadOnly } = useCallerAccess();
 
   return (
     <div className="grid gap-6">
@@ -42,9 +44,9 @@ export function RolesPage() {
           <SortableSheet
             className="rounded-none border-0"
             caption={copy.tableLabel}
-            columns={roleColumnsOf(copy)}
+            columns={roleColumnsOf(copy, isReadOnly)}
             rows={roles.data}
-            getRowId={(role) => role.id}
+            getRowId={(role) => role.slug}
             getRowLabel={(role) => role.name}
           />
         </Card>
@@ -53,20 +55,24 @@ export function RolesPage() {
   );
 }
 
-const roleColumnsOf = (copy: RolesCopy): readonly SheetColumn<Role>[] => [
+const roleColumnsOf = (copy: RolesCopy, isReadOnly: boolean): readonly SheetColumn<Role>[] => [
   {
     key: 'name',
     header: copy.columns.name,
     rowHeader: true,
     renderCell: (role) => (
       <>
-        <Link
-          to={rolePermissionsPath(role.id)}
-          aria-label={copy.open(role.name)}
-          className={`rounded-item font-medium text-primary underline-offset-4 hover:underline ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
-        >
-          {role.name}
-        </Link>
+        {isReadOnly ? (
+          <span className="font-medium">{role.name}</span>
+        ) : (
+          <Link
+            to={rolePermissionsPath(role.id)}
+            aria-label={copy.open(role.name)}
+            className={`rounded-item font-medium text-primary underline-offset-4 hover:underline ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
+          >
+            {role.name}
+          </Link>
+        )}
         <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
           {role.slug}
         </span>
@@ -79,12 +85,16 @@ const roleColumnsOf = (copy: RolesCopy): readonly SheetColumn<Role>[] => [
     align: 'right',
     renderCell: (role) => role.rank,
   },
-  {
-    key: 'accounts',
-    header: copy.columns.accounts,
-    align: 'right',
-    renderCell: (role) => role.accountCount,
-  },
+  ...(isReadOnly
+    ? []
+    : [
+        {
+          key: 'accounts',
+          header: copy.columns.accounts,
+          align: 'right',
+          renderCell: (role: Role) => role.accountCount,
+        } satisfies SheetColumn<Role>,
+      ]),
   {
     key: 'type',
     header: copy.columns.type,
