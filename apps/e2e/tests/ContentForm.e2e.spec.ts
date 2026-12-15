@@ -119,9 +119,10 @@ function recordConsole(page: Page) {
 const bodyOf = (request: Request) =>
   JSON.parse(request.postData() ?? '{}') as Record<string, unknown>;
 
+// @serial (ADR 0034 decision 1, last resort): the draft save of the edit test misses its PUT under the parallel load of 6 workers (3 full runs), and passes alone.
 test.describe.serial(
   'owner: dynamic document form (page-cv-a)',
-  { tag: ['@cms-admin', '@cms-api', '@content-editing', '@smoke'] },
+  { tag: ['@cms-admin', '@cms-api', '@content-editing', '@smoke', '@serial'] },
   () => {
     let context: BrowserContext;
     let page: Page;

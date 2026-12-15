@@ -42,7 +42,7 @@ const avatarOf = async (request: APIRequestContext, token: string) =>
   ((await (await request.get(accountMe, { headers: bearer(token) })).json()) as { avatar: unknown })
     .avatar;
 
-test.describe('account avatar API', { tag: ['@cms-api', '@group-owner-avatar'] }, () => {
+test.describe('account avatar API', { tag: ['@cms-api', '@group-published-cv'] }, () => {
   test('set, protect, replace and remove the own avatar; refuse bad bodies and targets', async ({
     request,
   }) => {
@@ -105,7 +105,7 @@ const menuButton = (page: Page) => page.getByRole('button', { name: /^Account me
 
 test.describe(
   'account avatar screens',
-  { tag: ['@cms-admin', '@cms-api', '@group-owner-avatar'] },
+  { tag: ['@cms-admin', '@cms-api', '@group-published-cv'] },
   () => {
     test('profile: pick shows the image in the page and the menu; a broken image falls back to initials; remove restores them', async ({
       page,

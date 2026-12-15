@@ -56,7 +56,7 @@ const triggerImage = (page: Page) => webAccountMenuTrigger(page).locator('img');
 
 test.describe(
   'web header account menu',
-  { tag: ['@web', '@cms-api', '@group-owner-avatar'] },
+  { tag: ['@web', '@cms-api', '@group-published-cv'] },
   () => {
     test.describe.configure({ mode: 'serial' });
     let avatar: { mediaId: string; token: string };
