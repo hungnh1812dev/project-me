@@ -93,9 +93,34 @@ Groups after the trial: `reviewer-role`, `published-cv` (now also the owner-avat
 `ContentListPaging` (page 2 of the shared list moves), `ContentForm` (last resort: its
 draft save races under parallel load).
 
+Members (spec files, `.e2e.spec.ts` omitted):
+
+- `@serial` (10): AuditLogs, ContentForm, ContentListPaging, PasswordReset, RememberModes,
+  SchemaDestructiveSave, SchemaOpenReopen, SensitiveFieldDefault, TwoFactor, WebSession.
+- `@group-media-library`: MediaAttach, MediaLibrary, MediaLibraryEdges, MediaLibraryState.
+- `@group-published-cv`: AccountAvatar, AvatarAcrossApps, CvB, CvPage, CvPrint, CvPrivateLink,
+  DocumentLifecycle, SiteFooterFloating, WebAccountMenu.
+- `@group-reviewer-role`: ReviewerActivityLog, ReviewerApiLock, ReviewerConsole,
+  SensitiveFieldDefaultEditor.
+- `@group-site-header`: MobileNavDrawer, SiteHeaderNav, SiteRichtextFields, SiteTheme.
+
+Rerun of the group and serial specs on the kept stack (2026-12-15, 4 workers, 226 tests;
+pass 1 3.1 min, pass 2 4.9 min; not the 6-worker green run). `docker stats --no-stream`
+mid-pass (cms-api / web / postgres, CPU and memory):
+
+- pass 1: 16% 281 MiB / 11% 279 MiB / 1% 63 MiB
+- pass 2: 3% 169 MiB / 5% 157 MiB / 3% 51 MiB
+
+The 15 slowest spec files of that rerun by summed test time: AuditLogs 189 s, WebSession
+131 s, TwoFactor 90 s, CvB 83 s, CvPrint 66 s, DocumentLifecycle 29 s, WebAccountMenu 24 s,
+MediaLibraryState 22 s, MediaAttach 17 s, ContentForm 16 s, ReviewerConsole 16 s,
+PasswordReset 13 s, CvPrivateLink 13 s, AccountAvatar 11 s, AvatarAcrossApps 9 s.
+
 `PasswordReset.e2e.spec.ts` changes the owner password (and puts it back at the
 end), so it is `@serial`. Codes are read from Mailpit's API through a browser
-tab (Chromium resolves `*.localhost` itself).
+tab (Chromium resolves `*.localhost` itself). Its restore step uses the request-otp
+route (5 per email per hour): a third run within the hour can get 429 and leave the
+owner password changed, so the owner login fails (401) until the stack is restarted.
 
 ## Run single specs against a kept stack
 
