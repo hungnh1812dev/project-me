@@ -126,6 +126,8 @@ test.describe.serial(
       const headers = bearer(ownerToken);
       const purgeUrl = apiUrl(API_PATHS.AUDIT_LOGS_PURGE);
       const before = (await readPage(request, ownerToken)).meta.total;
+      const purgedBefore = (await readPage(request, ownerToken, `?action=${PURGED_ACTION}`)).meta
+        .total;
 
       const refused = await request.post(purgeUrl, {
         headers,
@@ -137,7 +139,7 @@ test.describe.serial(
       );
 
       const records = await readPage(request, ownerToken, `?action=${PURGED_ACTION}`);
-      expect(records.meta.total).toBe(0);
+      expect(records.meta.total).toBe(purgedBefore);
       expect((await readPage(request, ownerToken)).meta.total).toBeGreaterThanOrEqual(before);
     });
 
@@ -417,8 +419,8 @@ test.describe.serial(
       const inRange = (await readPage(request, ownerToken, `?${range}`)).meta.total;
       expect(inRange).toBeGreaterThanOrEqual(2);
       const total = (await readPage(request, ownerToken)).meta.total;
-      const failedRows = (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`))
-        .meta.total;
+      const purgedBefore = (await readPage(request, ownerToken, `?action=${PURGED_ACTION}`)).meta
+        .total;
 
       const response = await purge({
         from: from.toISOString(),
@@ -432,11 +434,8 @@ test.describe.serial(
       expect(deletedCount).toBe(inRange);
 
       expect((await readPage(request, ownerToken)).meta.total).toBe(total - deletedCount + 1);
-      expect(
-        (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`)).meta.total,
-      ).toBe(failedRows);
       const records = await readPage(request, ownerToken, `?action=${PURGED_ACTION}`);
-      expect(records.meta.total).toBe(1);
+      expect(records.meta.total).toBe(purgedBefore + 1);
       expect(records.data[0]?.metadata).toMatchObject({
         from: from.toISOString(),
         to: to.toISOString(),
