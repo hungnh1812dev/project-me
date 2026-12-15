@@ -14,7 +14,7 @@
 # `parallel` and `group-*` projects, pass 2 the `serial` project. Pass 2 runs even
 # when pass 1 failed; the exit status is the first non-zero one. Reports go to
 # playwright-report/{parallel,serial}. Callers pass no --output or --project.
-# Workers come from the run's test count (`playwright test --list`), the tier table
+# Workers come from the run's test count (`playwright test --list` per pass, summed), the tier table
 # below as maxima: 0-99 tests 1 worker, 100-200 2, 201-400 4, over 400 6; on the dev
 # stack at most DEV_STACK_MAX_WORKERS. A caller-set E2E_WORKERS wins over the table.
 # --max-failures, -g and spec paths apply to the count and to each pass.
@@ -73,9 +73,13 @@ if ! curl -sS --max-time 5 --resolve "$api_host:$api_port:127.0.0.1,[::1]" \
   exit 1
 fi
 
+# Lists one pass the way run_pass runs it: the projects, then `--`, then the caller's
+# arguments (--no-deps for the serial pass, else its dependency projects are listed too).
 count_tests() {
-  local listing count
-  listing="$(pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test --list --pass-with-no-tests "$@" 2>&1)" || {
+  local listing count project_args=()
+  while [[ "$1" != "--" ]]; do project_args+=("$1"); shift; done
+  shift
+  listing="$(pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test --list --pass-with-no-tests "${project_args[@]}" "$@" 2>&1)" || {
     echo "e2e:spec: could not list the tests to count them." >&2
     echo "$listing" | tail -n 20 >&2
     exit 1
@@ -100,7 +104,9 @@ if [[ -n "${E2E_WORKERS:-}" ]]; then
   workers_note="set by E2E_WORKERS"
   test_count="?"
 else
-  test_count="$(count_tests "$@")"
+  test_count=$(( \
+    $(count_tests "--project=$PARALLEL_PROJECT" "--project=$GROUP_PROJECT_PATTERN" -- "$@") + \
+    $(count_tests "--project=$SERIAL_PROJECT" --no-deps -- "$@") ))
   E2E_WORKERS="$(workers_for_count "$test_count")"
   if [[ "$stack" == "dev" ]] && (( E2E_WORKERS > DEV_STACK_MAX_WORKERS )); then
     E2E_WORKERS="$DEV_STACK_MAX_WORKERS"
