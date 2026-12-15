@@ -336,7 +336,8 @@ test.describe.serial(
     let request: APIRequestContext;
     let ownerToken: string;
     let secret = '';
-    // Each valid code waits for the next 30 s TOTP step: hooks and tests need room.
+    // Each valid code waits for the next 30 s TOTP step: tests need room, and hooks take the
+    // project timeout, so each hook sets its own.
     test.describe.configure({ timeout: TOTP_STEP_TIMEOUT_MS });
     let usedStep: number | undefined;
 
@@ -350,6 +351,7 @@ test.describe.serial(
       request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), { headers: bearer(ownerToken), data });
 
     test.beforeAll(async ({ playwright }) => {
+      test.setTimeout(TOTP_STEP_TIMEOUT_MS);
       request = await playwright.request.newContext();
       ownerToken = await ownerApiToken(request);
       const setup = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_TOTP_SETUP), {
@@ -365,6 +367,7 @@ test.describe.serial(
     });
 
     test.afterAll(async () => {
+      test.setTimeout(TOTP_STEP_TIMEOUT_MS);
       const disabled = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_DISABLE), {
         headers: bearer(ownerToken),
         data: { password: e2eEnv.ownerPassword, code: await nextCode() },

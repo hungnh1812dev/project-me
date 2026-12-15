@@ -137,6 +137,8 @@ test.describe(
       page.on('request', (req) => {
         const { pathname } = new URL(req.url());
         if (pathname === bffCvPath) cvCalls.push(pathname);
+        // The shell may load the owner's avatar from the media origin; images carry no CV data.
+        if (req.resourceType() === 'image') return;
         if (isCmsApiRequest(req.url()) || isGraphqlRequest(req.url())) strayCalls.push(pathname);
       });
       await page.goto(cvUrl);
