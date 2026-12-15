@@ -20,7 +20,7 @@ The owner reads the audit log newest first with filters and paging, and deletes 
 
 - Owner only: `JwtAuthGuard` then `requireOwnerActor` in the handler; no `@RequirePermission`, no `@ReviewerReadable` (a reviewer gets 403).
 - Purge order: re-authentication (purpose `audit_log_purge`, D20), then range check (400 naming `from` or `to`), then `purgeRange` (delete and the `audit_log.purged` row in one transaction).
-- `Cache-Control: no-store` on both routes; own throttle policies (`audit-log-list:actor`, `audit-log-purge:ip|actor`, same limits as the backup link).
+- `Cache-Control: no-store` on both routes; own throttle policies (`audit-log-list:actor`, `audit-log-purge:ip|actor`, same limits as the backup link; test stacks only may raise the two purge rules through `AUDIT_LOG_PURGE_RATE_LIMIT_IP` / `_ACTOR`, same production opt-in as the other overrides).
 
 ## Technologies
 

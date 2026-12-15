@@ -44,19 +44,24 @@ export const AUDIT_LOG_RATE_LIMIT_POLICIES = {
       windowMs: ONE_MINUTE_MS,
     },
   ],
-  /** Each try may test a password and a code: same limits as the backup link. */
+  /**
+   * Each try may test a password and a code: same limits as the backup link.
+   * Test stacks may raise them through the two override keys.
+   */
   AUDIT_LOG_PURGE: [
     {
       name: 'audit-log-purge:ip',
       keySource: RATE_LIMIT_KEY_SOURCES.IP,
       maxHits: 10,
       windowMs: TEN_MINUTES_MS,
+      limitOverrideEnvKey: 'AUDIT_LOG_PURGE_RATE_LIMIT_IP',
     },
     {
       name: 'audit-log-purge:actor',
       keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
       maxHits: 5,
       windowMs: TEN_MINUTES_MS,
+      limitOverrideEnvKey: 'AUDIT_LOG_PURGE_RATE_LIMIT_ACTOR',
     },
   ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;

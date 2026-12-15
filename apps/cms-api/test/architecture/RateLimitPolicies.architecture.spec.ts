@@ -16,6 +16,7 @@ import {
   RATE_LIMIT_OVERRIDE_ENV_KEYS,
 } from '../../src/config/Config.constants';
 import { ACCESS_RATE_LIMIT_POLICIES } from '../../src/modules/access/http/AccessHttp.constants';
+import { AUDIT_LOG_RATE_LIMIT_POLICIES } from '../../src/modules/audit-log-admin/http/AuditLogs.controller';
 import { BACKUPS_RATE_LIMIT_POLICIES } from '../../src/modules/backups/http/Backups.controller';
 import { DOCUMENTS_RATE_LIMIT_POLICIES } from '../../src/modules/documents/http/DocumentsHttp.constants';
 import {
@@ -60,6 +61,11 @@ const PINNED_POLICIES: Record<string, readonly PinnedRule[]> = {
     ['account-invite:ip', IP, 20, 3_600_000],
     ['account-invite:actor', ACTOR, 10, 3_600_000],
   ],
+  AUDIT_LOG_LIST: [['audit-log-list:actor', ACTOR, 30, 60_000]],
+  AUDIT_LOG_PURGE: [
+    ['audit-log-purge:ip', IP, 10, 600_000],
+    ['audit-log-purge:actor', ACTOR, 5, 600_000],
+  ],
   DOCUMENT_READ_ANONYMOUS: [['document-read:anonymous-ip', ANONYMOUS_IP, 120, 60_000]],
   MEDIA_UPLOAD: [
     ['media-upload:ip', IP, 120, 3_600_000],
@@ -86,6 +92,7 @@ const POLICIES_BY_MODULE: Record<string, Record<string, readonly RateLimitRule[]
   media: MEDIA_RATE_LIMIT_POLICIES,
   reviewer: REVIEWER_RATE_LIMIT_POLICIES,
   backups: BACKUPS_RATE_LIMIT_POLICIES,
+  'audit-log-admin': AUDIT_LOG_RATE_LIMIT_POLICIES,
 };
 
 const allPolicies = Object.values(POLICIES_BY_MODULE).flatMap((policies) =>
@@ -143,13 +150,16 @@ describe('rate-limit override bindings', () => {
     });
   });
 
-  it('binds every env key exactly once, in identity and access only (the OTP cap key binds no rule)', () => {
+  it('binds every env key exactly once, in identity, access and audit-log-admin only (the OTP cap key binds no rule)', () => {
     const keyed = allRules.filter((rule) => rule.limitOverrideEnvKey !== undefined);
     expect(keyed.map((rule) => rule.limitOverrideEnvKey).sort()).toEqual(
       RATE_LIMIT_OVERRIDE_ENV_KEYS.filter((key) => key !== OTP_ISSUE_LIMIT_OVERRIDE_ENV_KEY).sort(),
     );
     const outsideIdentity = Object.entries(POLICIES_BY_MODULE)
-      .filter(([moduleName]) => moduleName !== 'identity' && moduleName !== 'access')
+      .filter(
+        ([moduleName]) =>
+          moduleName !== 'identity' && moduleName !== 'access' && moduleName !== 'audit-log-admin',
+      )
       .flatMap(([, policies]) => Object.values(policies).flat())
       .filter((rule) => rule.limitOverrideEnvKey !== undefined);
     expect(outsideIdentity).toEqual([]);

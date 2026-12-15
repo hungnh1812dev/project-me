@@ -115,6 +115,8 @@ export const RATE_LIMIT_OVERRIDE_ENV_KEYS = [
   'OTP_ISSUE_RATE_LIMIT_ACCOUNT',
   'PASSWORD_SUBMIT_RATE_LIMIT_IP',
   'PASSWORD_CHANGE_RATE_LIMIT_IP',
+  'AUDIT_LOG_PURGE_RATE_LIMIT_IP',
+  'AUDIT_LOG_PURGE_RATE_LIMIT_ACTOR',
 ] as const;
 
 /** The one override key no throttle rule binds: it replaces the per-account code cap in OtpService. */

@@ -79,6 +79,8 @@ const FORMATTED_SENTINELS: Readonly<Record<string, string>> = {
   PASSWORD_SUBMIT_RATE_LIMIT_IP: '3114',
   PASSWORD_CHANGE_RATE_LIMIT_IP: '3115',
   AUDIT_LOG_RETENTION_DAYS: '3116',
+  AUDIT_LOG_PURGE_RATE_LIMIT_IP: '3117',
+  AUDIT_LOG_PURGE_RATE_LIMIT_ACTOR: '3118',
 };
 
 /** Keys with one or two valid values cannot be unique. */
