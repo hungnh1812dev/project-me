@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- Feature(web): an optional `BFF_READ_RATE_LIMIT_IP` key raises the read limit per address on the smoke and dev test stacks; production refuses it unless `ALLOW_BFF_RATE_LIMIT_OVERRIDE=smoke` - branch: feature/smoke-read-rate-limit
+
 ## 0.11.0 (2026-12-14)
 
 | App / package | Version |
