@@ -39,6 +39,8 @@ export interface SignedReviewerToken {
   readonly sub: string;
   /** Epoch ms of the token's `exp`. */
   readonly expiresAtMs: number;
+  /** The verified claims, for the account checks of `AccessSessionService.isReviewerTokenCurrent`. */
+  readonly claims: AccessTokenClaims;
 }
 
 /** 2FA temp token claims. `jti` keys the attempt counter. */
@@ -131,7 +133,11 @@ export class AccessTokenService {
       });
       const parsed = reviewerTokenClaimsSchema.safeParse(payload);
       return parsed.success
-        ? { sub: parsed.data.sub, expiresAtMs: parsed.data.exp * MS_PER_SECOND }
+        ? {
+            sub: parsed.data.sub,
+            expiresAtMs: parsed.data.exp * MS_PER_SECOND,
+            claims: parsed.data,
+          }
         : undefined;
     } catch {
       return undefined;

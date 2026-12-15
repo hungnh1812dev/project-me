@@ -6,17 +6,26 @@ import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.re
 import { RATE_LIMIT_STORE, type RateLimitStore } from '../../../common/rate-limit/RateLimit.store';
 import { Clock } from '../../../common/time/Clock.service';
 import { reviewerRouteSubjectOf, type AuthenticatedAccount } from '../../access';
-import { AccessTokenService, type SignedReviewerToken } from '../../identity';
+import { AccessSessionService, AccessTokenService, type SignedReviewerToken } from '../../identity';
 import {
   ReviewerActivityService,
   type ReviewerRef,
   type ReviewerRequestRecord,
 } from '../application/ReviewerActivity.service';
-import { REVIEWER_REFUSED_TOKEN_RECORDING } from '../domain/Reviewer.constants';
+import {
+  REVIEWER_REFUSED_TOKEN_RECORDING,
+  REVIEWER_VALID_ACTIVITY_RECORDING,
+} from '../domain/Reviewer.constants';
 
 const UNMATCHED_ROUTE_PATTERN = 'unmatched';
 const BEARER_PREFIX = 'Bearer ';
 const API_PATH_PREFIX = `/${API_PREFIX}`;
+
+interface RecordingLimit {
+  readonly LIMIT_NAME: string;
+  readonly MAX_HITS: number;
+  readonly WINDOW_MS: number;
+}
 
 const validPassReviewers = new WeakMap<object, ReviewerRef>();
 
@@ -51,6 +60,7 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
 
   constructor(
     private readonly tokens: AccessTokenService,
+    private readonly sessions: AccessSessionService,
     private readonly activity: ReviewerActivityService,
     private readonly clientIp: ClientIpResolver,
     @Inject(RATE_LIMIT_STORE) private readonly rateLimits: RateLimitStore,
@@ -70,9 +80,12 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
   }
 
   /**
-   * The guard's reviewer actor; else a signed reviewer token the guard refused (expired or
-   * revoked, or on a request no guard ran for; the recorder resolves its account while it exists), under the SA-4 limits; else a
-   * valid pass.
+   * One row per request of a reviewer, under two per-session limits (SA-4):
+   * - valid-token rows (the guard's reviewer actor, a signed token the account checks still
+   *   accept on a request no guard ran for, and a valid pass): `REVIEWER_VALID_ACTIVITY_RECORDING`;
+   * - refused-token rows (a signed token that is expired or revoked; the recorder resolves
+   *   its account while it exists): `REVIEWER_REFUSED_TOKEN_RECORDING` and an age limit.
+   * A row over its limit is dropped; the answer never changes.
    */
   private record(req: Request, res: Response): void {
     const recordOf = (reviewer: ReviewerRef): ReviewerRequestRecord => ({
@@ -87,47 +100,64 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
     if (user !== undefined) {
       const { actor } = user;
       if (actor.kind !== 'reviewer') return;
-      void this.activity.recordRequest(
+      void this.recordWithinLimit(
+        REVIEWER_VALID_ACTIVITY_RECORDING,
+        user.accountId,
         recordOf({ sessionId: user.accountId, accountId: actor.accountId }),
       );
       return;
     }
     const token = bearerTokenOf(req);
-    const refused = token === undefined ? undefined : this.tokens.verifySignedReviewerToken(token);
-    if (refused !== undefined) {
-      void this.recordRefusedToken(refused, recordOf({ sessionId: refused.sub, accountId: null }));
+    const signed = token === undefined ? undefined : this.tokens.verifySignedReviewerToken(token);
+    if (signed !== undefined) {
+      void this.recordSignedToken(signed, recordOf({ sessionId: signed.sub, accountId: null }));
       return;
     }
     const passReviewer = validPassReviewers.get(req);
-    if (passReviewer !== undefined) void this.activity.recordRequest(recordOf(passReviewer));
+    if (passReviewer !== undefined) {
+      void this.recordWithinLimit(
+        REVIEWER_VALID_ACTIVITY_RECORDING,
+        passReviewer.sessionId,
+        recordOf(passReviewer),
+      );
+    }
   }
 
-  private async recordRefusedToken(
+  private async recordSignedToken(
     token: SignedReviewerToken,
     record: ReviewerRequestRecord,
   ): Promise<void> {
     try {
-      if (!this.isWithinRefusedTokenAge(token) || !(await this.isUnderRefusedTokenRate(token.sub)))
+      const nowMs = this.clock.now();
+      if (await this.sessions.isReviewerTokenCurrent(token, nowMs)) {
+        await this.recordWithinLimit(REVIEWER_VALID_ACTIVITY_RECORDING, token.sub, record);
         return;
+      }
+      if (nowMs > token.expiresAtMs + REVIEWER_REFUSED_TOKEN_RECORDING.MAX_AGE_PAST_EXPIRY_MS) {
+        return;
+      }
+      await this.recordWithinLimit(REVIEWER_REFUSED_TOKEN_RECORDING, token.sub, record);
+    } catch {
+      this.logger.warn('Reviewer activity not recorded');
+    }
+  }
+
+  private async recordWithinLimit(
+    limit: RecordingLimit,
+    sessionId: string,
+    record: ReviewerRequestRecord,
+  ): Promise<void> {
+    try {
+      if (!(await this.isUnderLimit(limit, sessionId))) return;
       await this.activity.recordRequest(record);
     } catch {
       this.logger.warn('Reviewer activity not recorded');
     }
   }
 
-  private isWithinRefusedTokenAge(token: SignedReviewerToken): boolean {
-    return (
-      this.clock.now() <=
-      token.expiresAtMs + REVIEWER_REFUSED_TOKEN_RECORDING.MAX_AGE_PAST_EXPIRY_MS
-    );
-  }
-
   /** A store at capacity refuses the hit; that counts as over the limit (SA-4). */
-  private async isUnderRefusedTokenRate(sessionId: string): Promise<boolean> {
-    const hit = await this.rateLimits.hit(
-      `${REVIEWER_REFUSED_TOKEN_RECORDING.LIMIT_NAME}:${sessionId}`,
-      REVIEWER_REFUSED_TOKEN_RECORDING.WINDOW_MS,
-    );
-    return hit.isRefused !== true && hit.count <= REVIEWER_REFUSED_TOKEN_RECORDING.MAX_HITS;
+  private async isUnderLimit(limit: RecordingLimit, sessionId: string): Promise<boolean> {
+    const hit = await this.rateLimits.hit(`${limit.LIMIT_NAME}:${sessionId}`, limit.WINDOW_MS);
+    return hit.isRefused !== true && hit.count <= limit.MAX_HITS;
   }
 }

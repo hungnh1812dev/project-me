@@ -55,17 +55,19 @@ describe('AccessTokenService.verifySignedReviewerToken', () => {
   it('reads the sub and expiry of a reviewer token', () => {
     const service = build();
     const token = service.signReviewerSessionToken({ ...SUBJECT, pv: 1 });
-    expect(service.verifySignedReviewerToken(token)).toEqual({
+    expect(service.verifySignedReviewerToken(token)).toMatchObject({
       sub: SUBJECT.sub,
       expiresAtMs: expMsOf(token),
+      claims: { sub: SUBJECT.sub, tv: SUBJECT.tv, pv: 1 },
     });
   });
 
   it('still reads an expired reviewer token', () => {
     const token = rawAccessToken({ rev: true }, -60);
-    expect(build().verifySignedReviewerToken(token)).toEqual({
+    expect(build().verifySignedReviewerToken(token)).toMatchObject({
       sub: SUBJECT.sub,
       expiresAtMs: expMsOf(token),
+      claims: { sub: SUBJECT.sub, tv: SUBJECT.tv, pv: 1 },
     });
   });
 

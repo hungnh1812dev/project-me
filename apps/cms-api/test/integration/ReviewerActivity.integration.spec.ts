@@ -49,6 +49,9 @@ const QUIET_PERIOD_MS = 400;
 const EXPIRED_BY_SECONDS = 60;
 const TOKEN_LIFETIME_SECONDS = 15 * 60;
 const REFUSED_ROWS_PER_MINUTE = 10;
+const VALID_ROWS_PER_MINUTE = 150;
+const CALLS_PER_UNGUARDED_ROUTE = 25;
+const CALLS_OVER_VALID_LIMIT = 160;
 /** Header `{"typ":"JWT"}`, payload `notjson`: jws JSON.parses it without a try (AL-B-security#1). */
 const TYP_JWT_NON_JSON_PAYLOAD = 'eyJ0eXAiOiJKV1QifQ.bm90anNvbg.x';
 const DOCUMENT_ID = 'c0ffee00c0ffee00c0ffee00';
@@ -416,6 +419,47 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
         .get(`${API}/documents/article`)
         .set({ ...asReviewer(who), Authorization: `Bearer ${expired}` });
       expect(res.status).toBe(401);
+    }
+    await rowsAfter(who.sessionId, REFUSED_ROWS_PER_MINUTE);
+    await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));
+    expect(await rowsOf(who.sessionId)).toHaveLength(REFUSED_ROWS_PER_MINUTE);
+  });
+
+  it('records every valid-token call on unknown and unguarded routes, one row each', async () => {
+    const who = await enter();
+    for (let i = 0; i < CALLS_PER_UNGUARDED_ROUTE; i += 1) {
+      expect((await http().get(`${API}/no-such-route`).set(asReviewer(who))).status).toBe(404);
+      expect((await http().get(`${API}/reviewer/status`).set(asReviewer(who))).status).toBe(200);
+    }
+    const rows = await rowsAfter(who.sessionId, CALLS_PER_UNGUARDED_ROUTE * 2);
+    await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));
+    expect(await rowsOf(who.sessionId)).toHaveLength(CALLS_PER_UNGUARDED_ROUTE * 2);
+    expect(rows.length).toBe(CALLS_PER_UNGUARDED_ROUTE * 2);
+  });
+
+  it('caps valid-token rows at 150 per session per minute without changing the answers', async () => {
+    const who = await enter();
+    const statuses: number[] = [];
+    for (let i = 0; i < CALLS_OVER_VALID_LIMIT; i += 1) {
+      statuses.push((await http().get(`${API}/documents/article`).set(asReviewer(who))).status);
+    }
+    expect(statuses.slice(0, REVIEWER_RATE_LIMIT_PER_MINUTE).every((code) => code === 200)).toBe(
+      true,
+    );
+    expect(statuses.slice(REVIEWER_RATE_LIMIT_PER_MINUTE).every((code) => code === 429)).toBe(true);
+    await rowsAfter(who.sessionId, VALID_ROWS_PER_MINUTE);
+    await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));
+    expect(await rowsOf(who.sessionId)).toHaveLength(VALID_ROWS_PER_MINUTE);
+  });
+
+  it('keeps the refused-token limit for a revoked token that has not expired, on an unguarded route', async () => {
+    const who = await enter();
+    await db.prisma.account.update({
+      where: { documentId: who.sessionId },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    for (let i = 0; i < REFUSED_ROWS_PER_MINUTE + 5; i += 1) {
+      expect((await http().get(`${API}/no-such-route`).set(asReviewer(who))).status).toBe(404);
     }
     await rowsAfter(who.sessionId, REFUSED_ROWS_PER_MINUTE);
     await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));
