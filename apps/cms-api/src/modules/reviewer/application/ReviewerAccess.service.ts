@@ -67,6 +67,12 @@ export interface ReviewerSettingsInput {
   readonly enabled: boolean;
 }
 
+/** A renewed token and the reviewer it belongs to (what the activity rows name; never sent to the client). */
+export type RenewedReviewerToken = CreatedReviewerSessionView & {
+  readonly reviewerSessionId: string;
+  readonly reviewerAccountId: number;
+};
+
 /** Keyed HMAC of the visitor IP (`reviewer_sessions.ip_hmac`), derived from OTP_PEPPER. */
 const REVIEWER_IP_HMAC = {
   HKDF_DIGEST: 'sha256',
@@ -206,10 +212,23 @@ export class ReviewerAccessService {
     passValue: string | undefined,
     ip: string | undefined,
     userAgent: string | undefined,
-  ): Promise<CreatedReviewerSessionView> {
+  ): Promise<RenewedReviewerToken> {
     const pass = await this.requireUsablePass(passValue, ip, userAgent);
     await this.reviewers.markSessionActive(pass.id, new Date(this.clock.now()));
-    return this.signToken(pass.accountDocumentId, pass.accountTokenVersion, pass.policyVersion);
+    return {
+      ...(await this.signToken(
+        pass.accountDocumentId,
+        pass.accountTokenVersion,
+        pass.policyVersion,
+      )),
+      reviewerSessionId: pass.accountDocumentId,
+      reviewerAccountId: pass.accountId,
+    };
+  }
+
+  /** Keyed HMAC (RV-4) of a client IP, as stored in `reviewer_sessions` and the activity rows; null without the key. */
+  ipHmacOf(ip: string | undefined): string | null {
+    return this.ipKey === undefined ? null : this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, this.ipKey);
   }
 
   /** `DELETE /reviewer/pass`: ends the session and kills its access token at once; its seat frees after the delay. */

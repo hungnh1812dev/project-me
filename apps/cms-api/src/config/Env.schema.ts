@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 import {
   ALLOWED_ORIGIN_PROTOCOLS,
+  AUDIT_LOG_RETENTION_DAYS_MAX,
+  AUDIT_LOG_RETENTION_DAYS_MIN,
   BACKUP_STORAGE_PREFIX_PATTERN,
   CONFIG_DEFAULTS,
   DB_SSL_MODES,
@@ -225,6 +227,15 @@ export const envSchema = z
     OWNER_SETUP_TOKEN: optionalSecret,
     REVIEWER_FEATURE_ENABLED: envBoolean(CONFIG_DEFAULTS.REVIEWER_FEATURE_ENABLED),
     SCHEMA_SAVE_ENABLED: envBoolean(CONFIG_DEFAULTS.SCHEMA_SAVE_ENABLED),
+    AUDIT_LOG_RETENTION_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce
+        .number()
+        .int()
+        .min(AUDIT_LOG_RETENTION_DAYS_MIN)
+        .max(AUDIT_LOG_RETENTION_DAYS_MAX)
+        .default(CONFIG_DEFAULTS.AUDIT_LOG_RETENTION_DAYS),
+    ),
     TURNSTILE_SECRET_KEY: optionalSecret,
     TURNSTILE_EXPECTED_HOSTNAME: z.preprocess(emptyToUndefined, hostnameList.optional()),
     ALLOW_TURNSTILE_TEST_SECRET: z.preprocess(

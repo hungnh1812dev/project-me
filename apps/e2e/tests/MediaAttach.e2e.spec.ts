@@ -46,7 +46,7 @@ const isWrite = (request: Request) =>
 
 test.describe.serial(
   'owner: attach media to a profile',
-  { tag: ['@cms-admin', '@cms-api', '@media', '@content-editing'] },
+  { tag: ['@cms-admin', '@cms-api', '@media', '@content-editing', '@group-media-library'] },
   () => {
     let context: BrowserContext;
     let page: Page;
@@ -324,6 +324,8 @@ test.describe.serial(
     });
 
     test('uploading in the field attaches the new file; the console stayed clean', async () => {
+      // Upload, reload and search in one test: triple the budget under the parallel run.
+      test.slow();
       // Real uploads cannot succeed on the smoke stack (dummy Cloudinary), so the
       // POST answers with the seeded third file; the attach and save are real.
       // The list body is read inside the route handler: reading it from a
@@ -339,13 +341,15 @@ test.describe.serial(
           if (method === 'GET') {
             const response = await route.fetch().catch(() => undefined);
             if (response === undefined) return route.fallback();
+            // A search refetch still in flight when the page navigates away has its
+            // response disposed: read the body once, then fulfil from that text.
+            const text = await response.text().catch(() => undefined);
+            if (text === undefined) return route.fallback();
             if (response.ok()) {
-              // A search refetch still in flight when the page navigates away has its
-              // response disposed; the seeded file was already read by an earlier one.
-              const body = (await response.json().catch(() => undefined)) as Listed | undefined;
+              const body = JSON.parse(text) as Listed | undefined;
               third = body?.data.find((f) => f.fileName === THIRD_FILE_NAME) ?? third;
             }
-            return route.fulfill({ response });
+            return route.fulfill({ response, body: text });
           }
           if (method !== 'POST') return route.fallback();
           return route.fulfill({

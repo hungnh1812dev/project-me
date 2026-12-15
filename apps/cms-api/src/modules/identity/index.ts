@@ -15,7 +15,8 @@ export {
 } from './domain/Identity.constants';
 export { REFRESH_COOKIE } from './http/IdentityHttp.constants';
 export { AllowedOriginGuard } from './http/AllowedOrigin.guard';
-export { AccessTokenService } from './application/AccessToken.service';
+export { AccessSessionService } from './application/AccessSession.service';
+export { AccessTokenService, type SignedReviewerToken } from './application/AccessToken.service';
 export { IdentityModule } from './Identity.module';
 export { JwtAuthGuard, type AuthenticatedRequest } from '../access';
 export { buildOtpMail, OtpService } from './application/Otp.service';

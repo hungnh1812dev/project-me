@@ -12,9 +12,10 @@ const names = Array.from(
   (_, index) => `Page-${RUN_ID}-${String(index).padStart(2, '0')}`,
 );
 
+// @serial (ADR 0034 decision 1): page 2 of the page-cv-a list moves when any other spec adds or removes a document there.
 test.describe(
   'content list paging',
-  { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
+  { tag: ['@cms-admin', '@cms-api', '@content-editing', '@serial'] },
   () => {
     test('sorting on page 2 returns to page 1 and clears the selection; a failed load recovers with Try again', async ({
       page,

@@ -327,39 +327,47 @@ describe('parseServerEnv', () => {
     };
     const WITH_HOSTNAME = { ...PRODUCTION, ...PRODUCTION_HOSTNAME };
 
-    it.each([undefined, '', ' '])('has no override when the key is %j', (value) => {
-      expect(
-        parseServerEnv({ ...VALID, BFF_AUTH_RATE_LIMIT_IP: value }).bffRateLimitOverrides,
-      ).toEqual({});
-    });
+    const BUCKET_KEYS = [
+      ['auth', 'BFF_AUTH_RATE_LIMIT_IP'],
+      ['read', 'BFF_READ_RATE_LIMIT_IP'],
+    ] as const;
 
-    it('reads a valid override outside production without the opt-in', () => {
-      expect(
-        parseServerEnv({ ...VALID, BFF_AUTH_RATE_LIMIT_IP: '10000' }).bffRateLimitOverrides,
-      ).toEqual({
-        auth: 10000,
+    describe.each(BUCKET_KEYS)('the %s bucket key %s', (bucket, key) => {
+      it.each([undefined, '', ' '])('has no override when the key is %j', (value) => {
+        expect(parseServerEnv({ ...VALID, [key]: value }).bffRateLimitOverrides).toEqual({});
+      });
+
+      it('reads a valid override outside production without the opt-in', () => {
+        expect(parseServerEnv({ ...VALID, [key]: '10000' }).bffRateLimitOverrides).toEqual({
+          [bucket]: 10000,
+        });
+      });
+
+      it.each(['0', '-1', '1.5', 'abc'])('fails on the value %s', (value) => {
+        expect(() => parseServerEnv({ ...VALID, [key]: value })).toThrow(new RegExp(key));
+      });
+
+      it('refuses the override in production without the opt-in, naming the key', () => {
+        expect(() => parseServerEnv({ ...WITH_HOSTNAME, [key]: '100' })).toThrow(new RegExp(key));
+      });
+
+      it('allows the override in production with the smoke opt-in', () => {
+        const env = parseServerEnv({
+          ...WITH_HOSTNAME,
+          [key]: '100',
+          ALLOW_BFF_RATE_LIMIT_OVERRIDE: SMOKE_STACK_OPT_IN,
+        });
+        expect(env.bffRateLimitOverrides).toEqual({ [bucket]: 100 });
       });
     });
 
-    it.each(['0', '-1', '1.5', 'abc'])('fails on BFF_AUTH_RATE_LIMIT_IP=%s', (value) => {
-      expect(() => parseServerEnv({ ...VALID, BFF_AUTH_RATE_LIMIT_IP: value })).toThrow(
-        /BFF_AUTH_RATE_LIMIT_IP/,
-      );
-    });
-
-    it('refuses the override in production without the opt-in, naming the key', () => {
-      expect(() => parseServerEnv({ ...WITH_HOSTNAME, BFF_AUTH_RATE_LIMIT_IP: '100' })).toThrow(
-        /BFF_AUTH_RATE_LIMIT_IP/,
-      );
-    });
-
-    it('allows the override in production with the smoke opt-in', () => {
+    it('reads both overrides when both keys are set', () => {
       const env = parseServerEnv({
-        ...WITH_HOSTNAME,
-        BFF_AUTH_RATE_LIMIT_IP: '100',
-        ALLOW_BFF_RATE_LIMIT_OVERRIDE: SMOKE_STACK_OPT_IN,
+        ...VALID,
+        BFF_AUTH_RATE_LIMIT_IP: '10000',
+        BFF_READ_RATE_LIMIT_IP: '20000',
       });
-      expect(env.bffRateLimitOverrides).toEqual({ auth: 100 });
+      expect(env.bffRateLimitOverrides).toEqual({ auth: 10000, read: 20000 });
     });
 
     it('starts in production with neither key', () => {

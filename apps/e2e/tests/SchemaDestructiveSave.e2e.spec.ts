@@ -107,7 +107,7 @@ const snapshotText = () => readFileSync(new URL('snapshot.json', MIGRATIONS), 'u
 // Writes into the repository schema folder, so it runs only on a stack with the save switch on (dev stack).
 test.describe(
   'schema builder: destructive save dialog',
-  { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
+  { tag: ['@cms-admin', '@cms-api', '@schema-builder', '@serial'] },
   () => {
     test.describe.configure({ mode: 'serial' });
     const slugs: string[] = [];

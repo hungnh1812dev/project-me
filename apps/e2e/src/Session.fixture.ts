@@ -60,7 +60,13 @@ export async function ownerApiToken(request: APIRequestContext): Promise<string>
     data: withHumanCheck({ email: e2eEnv.ownerEmail, password: e2eEnv.ownerPassword }),
   });
   expect(response.status()).toBe(HTTP.OK);
-  return ((await response.json()) as { accessToken: string }).accessToken;
+  const body = (await response.json()) as { accessToken?: string; requires2FA?: boolean };
+  if (body.requires2FA || !body.accessToken) {
+    throw new Error(
+      'The owner login asked for 2FA: the owner has 2FA on, and only @serial specs may change owner credentials.',
+    );
+  }
+  return body.accessToken;
 }
 
 export const bearer = (token: string): { Authorization: string } => ({

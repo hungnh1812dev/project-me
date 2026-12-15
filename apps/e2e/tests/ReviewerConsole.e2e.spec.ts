@@ -50,87 +50,93 @@ const isForbiddenRequest = (request: Request): boolean => {
 test.describe.configure({ mode: 'serial' });
 
 // One session: a reviewer session starts only once per address in a few minutes, so every step shares it.
-test.describe('reviewer console', { tag: ['@cms-admin', '@cms-api', '@reviewer'] }, () => {
-  let page: Page;
-  const forbiddenRequests: string[] = [];
+test.describe(
+  'reviewer console',
+  { tag: ['@cms-admin', '@cms-api', '@reviewer', '@group-reviewer-role'] },
+  () => {
+    let page: Page;
+    const forbiddenRequests: string[] = [];
 
-  test.beforeAll(async ({ browser, playwright }) => {
-    const api = await playwright.request.newContext();
-    await setReviewerAccess(api, false);
-    await setReviewerRoleRows(api, READ_ROWS);
-    await api.dispose();
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    page = await context.newPage();
-  });
-
-  test.afterAll(async ({ playwright }) => {
-    const api = await playwright.request.newContext();
-    await setReviewerAccess(api, false);
-    await setReviewerRoleRows(api, []);
-    await api.dispose();
-    await page.context().close();
-  });
-
-  test('the entry is hidden while access is off and shown while it is on', async ({ request }) => {
-    await page.goto('/login');
-    await expect(
-      page.getByRole('heading', { level: 1, name: ADMIN_COPY.login.title }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: reviewerCopy.entry.open })).toHaveCount(0);
-
-    await setReviewerAccess(request, true);
-    await page.reload();
-    await expect(page.getByRole('button', { name: reviewerCopy.entry.open })).toBeVisible();
-  });
-
-  test('a visit with a note opens a read-only console that sends no write, presence, draft or storage request', async () => {
-    await startReviewerSession(page, NOTE);
-    page.on('request', (request) => {
-      if (isForbiddenRequest(request))
-        forbiddenRequests.push(`${request.method()} ${request.url()}`);
+    test.beforeAll(async ({ browser, playwright }) => {
+      const api = await playwright.request.newContext();
+      await setReviewerAccess(api, false);
+      await setReviewerRoleRows(api, READ_ROWS);
+      await api.dispose();
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      page = await context.newPage();
     });
 
-    for (const screen of SCREENS) {
-      await page.goto(screen.route);
-      await expect(page.getByText(screen.shows, { exact: true }).first()).toBeVisible();
-    }
-    expect(forbiddenRequests).toEqual([]);
-  });
+    test.afterAll(async ({ playwright }) => {
+      const api = await playwright.request.newContext();
+      await setReviewerAccess(api, false);
+      await setReviewerRoleRows(api, []);
+      await api.dispose();
+      await page.context().close();
+    });
 
-  test('the roles list is read only and every owner-only route sends the reviewer home', async () => {
-    await page.goto(APP_ROUTES.ROLES);
-    await expect(
-      page.getByRole('heading', { level: 1, name: ADMIN_COPY.access.roles.title }),
-    ).toBeVisible();
-    await expect(page.getByRole('link', { name: /^Open / })).toHaveCount(0);
+    test('the entry is hidden while access is off and shown while it is on', async ({
+      request,
+    }) => {
+      await page.goto('/login');
+      await expect(
+        page.getByRole('heading', { level: 1, name: ADMIN_COPY.login.title }),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: reviewerCopy.entry.open })).toHaveCount(0);
 
-    for (const route of OWNER_ONLY_ROUTES) {
-      await page.goto(route);
-      await expect(page).not.toHaveURL(new RegExp(`${route}$`));
+      await setReviewerAccess(request, true);
+      await page.reload();
+      await expect(page.getByRole('button', { name: reviewerCopy.entry.open })).toBeVisible();
+    });
+
+    test('a visit with a note opens a read-only console that sends no write, presence, draft or storage request', async () => {
+      await startReviewerSession(page, NOTE);
+      page.on('request', (request) => {
+        if (isForbiddenRequest(request))
+          forbiddenRequests.push(`${request.method()} ${request.url()}`);
+      });
+
+      for (const screen of SCREENS) {
+        await page.goto(screen.route);
+        await expect(page.getByText(screen.shows, { exact: true }).first()).toBeVisible();
+      }
+      expect(forbiddenRequests).toEqual([]);
+    });
+
+    test('the roles list is read only and every owner-only route sends the reviewer home', async () => {
+      await page.goto(APP_ROUTES.ROLES);
+      await expect(
+        page.getByRole('heading', { level: 1, name: ADMIN_COPY.access.roles.title }),
+      ).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Open / })).toHaveCount(0);
+
+      for (const route of OWNER_ONLY_ROUTES) {
+        await page.goto(route);
+        await expect(page).not.toHaveURL(new RegExp(`${route}$`));
+        await expect(reviewerMenuTrigger(page)).toBeVisible();
+      }
+      expect(forbiddenRequests).toEqual([]);
+    });
+
+    test('a reload keeps the session, and End review returns to the sign-in page', async () => {
+      await page.goto(APP_ROUTES.MEDIA);
+      await page.reload();
       await expect(reviewerMenuTrigger(page)).toBeVisible();
-    }
-    expect(forbiddenRequests).toEqual([]);
-  });
+      await endReview(page);
+    });
 
-  test('a reload keeps the session, and End review returns to the sign-in page', async () => {
-    await page.goto(APP_ROUTES.MEDIA);
-    await page.reload();
-    await expect(reviewerMenuTrigger(page)).toBeVisible();
-    await endReview(page);
-  });
+    test('the owner log shows the ended visit with its note, and switching access off frees the seat', async ({
+      request,
+    }) => {
+      await signInAsOwner(page);
+      await page.goto(APP_ROUTES.REVIEWER_SESSIONS);
+      const row = page.getByRole('row').filter({ hasText: NOTE });
+      await expect(row).toBeVisible();
+      await expect(row).not.toContainText(reviewerCopy.stillOpen);
 
-  test('the owner log shows the ended visit with its note, and switching access off frees the seat', async ({
-    request,
-  }) => {
-    await signInAsOwner(page);
-    await page.goto(APP_ROUTES.REVIEWER_SESSIONS);
-    const row = page.getByRole('row').filter({ hasText: NOTE });
-    await expect(row).toBeVisible();
-    await expect(row).not.toContainText(reviewerCopy.stillOpen);
-
-    await setReviewerAccess(request, false);
-    await page.reload();
-    await expect(row).toContainText(reviewerCopy.seat.released);
-    await expect(page.getByRole('switch', { name: reviewerCopy.switch.label })).not.toBeChecked();
-  });
-});
+      await setReviewerAccess(request, false);
+      await page.reload();
+      await expect(row).toContainText(reviewerCopy.seat.released);
+      await expect(page.getByRole('switch', { name: reviewerCopy.switch.label })).not.toBeChecked();
+    });
+  },
+);

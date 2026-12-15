@@ -8,7 +8,7 @@ import {
   type AuthenticatedAccount,
 } from '../../access';
 import { notSignedIn } from '../domain/Identity.errors';
-import type { AccessTokenClaims } from './AccessToken.service';
+import type { AccessTokenClaims, SignedReviewerToken } from './AccessToken.service';
 import { ACCEPTS_REVIEWER_TOKENS } from './Identity.port';
 
 /**
@@ -30,6 +30,26 @@ export class AccessSessionService {
   ) {}
 
   async authenticate(claims: AccessTokenClaims): Promise<AuthenticatedAccount> {
+    return this.resolveAccount(claims);
+  }
+
+  /**
+   * Whether a signed reviewer token would still authenticate as a reviewer at `nowMs`: not
+   * expired and the account checks of `authenticate` pass. Writes nothing, never throws,
+   * and calls no reviewer session gate; it only tells the activity recorder which rows
+   * count as valid-token rows.
+   */
+  async isReviewerTokenCurrent(token: SignedReviewerToken, nowMs: number): Promise<boolean> {
+    if (token.expiresAtMs <= nowMs) return false;
+    try {
+      const account = await this.resolveAccount(token.claims);
+      return account.actor.kind === 'reviewer';
+    } catch {
+      return false;
+    }
+  }
+
+  private async resolveAccount(claims: AccessTokenClaims): Promise<AuthenticatedAccount> {
     const account = await this.versions.getAccountVersions(claims.sub, claims.tv);
     if (
       account === null ||

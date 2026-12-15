@@ -28,13 +28,13 @@ const COMPANY = 'Split Company';
 const REFERENCE_PHONE = '555-0199';
 const NON_SENSITIVE_PROFILE_FIELDS = ['name', 'linkedin', 'avatar'];
 
-interface PermissionRow {
+type PermissionRow = {
   readonly subject: string;
   readonly action: string;
   readonly readableFields?: readonly string[] | null;
   readonly writableFields?: readonly string[] | null;
   readonly conditions?: unknown;
-}
+};
 
 interface DocumentRead {
   readonly values: Record<string, unknown>;
@@ -129,7 +129,7 @@ test.describe.configure({ mode: 'serial' });
 // SPEC D2: a type-specific read row without a field list keeps the sensitive fields masked; only a field list naming one unmasks it.
 test.describe(
   'sensitive fields stay masked on a type row without a field list',
-  { tag: ['@cms-api', '@reviewer', '@access'] },
+  { tag: ['@cms-api', '@reviewer', '@access-admin', '@serial'] },
   () => {
     let api: APIRequestContext;
     let reviewer: Reader;

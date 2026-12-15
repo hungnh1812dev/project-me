@@ -247,6 +247,31 @@ describe('loadAppConfig', () => {
     });
   });
 
+  describe('AUDIT_LOG_RETENTION_DAYS (SA-5)', () => {
+    it('is 30 when unset or empty', () => {
+      expect(loadAppConfig(devEnv()).auditLog.retentionDays).toBe(30);
+      expect(loadAppConfig(devEnv({ AUDIT_LOG_RETENTION_DAYS: '' })).auditLog.retentionDays).toBe(
+        30,
+      );
+    });
+
+    it.each(['1', '3650'])('accepts %s', (value) => {
+      const config = loadAppConfig(devEnv({ AUDIT_LOG_RETENTION_DAYS: value }));
+      expect(config.auditLog.retentionDays).toBe(Number(value));
+    });
+
+    it.each(['0', 'abc', '3651', '1.5'])('refuses %s, naming the key', (value) => {
+      expect(
+        configErrorOf(devEnv({ AUDIT_LOG_RETENTION_DAYS: value })).issues.join('\n'),
+      ).toContain('AUDIT_LOG_RETENTION_DAYS');
+    });
+
+    it('shows the retention in the start-up summary', () => {
+      const config = loadAppConfig(devEnv({ AUDIT_LOG_RETENTION_DAYS: '90' }));
+      expect(summarizeConfig(config)).toMatchObject({ auditLog: { retentionDays: 90 } });
+    });
+  });
+
   describe.each([
     ['REVIEWER_FEATURE_ENABLED', false],
     ['SCHEMA_SAVE_ENABLED', false],
@@ -931,6 +956,39 @@ describe('refresh rate-limit override (T18c)', () => {
     },
   );
 });
+
+describe.each(['AUDIT_LOG_PURGE_RATE_LIMIT_IP', 'AUDIT_LOG_PURGE_RATE_LIMIT_ACTOR'])(
+  'audit log purge override %s',
+  (key) => {
+    it.each([undefined, ''])('gives no override when the value is %j', (value) => {
+      const env = value === undefined ? devEnv() : devEnv({ [key]: value });
+      expect(loadAppConfig(env).rateLimit.limitOverrides).toEqual({});
+    });
+
+    it('is read outside production', () => {
+      expect(loadAppConfig(devEnv({ [key]: '500' })).rateLimit.limitOverrides).toEqual({
+        [key]: 500,
+      });
+    });
+
+    it('is refused in production without the opt-in', () => {
+      const error = configErrorOf(productionEnv({ [key]: '500' }));
+      expect(error.issues[0]).toMatch(new RegExp(`^${key}: .*not allowed in production`));
+    });
+
+    it('is read in production with ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke', () => {
+      const config = loadAppConfig(
+        productionEnv({ ALLOW_LOGIN_RATE_LIMIT_OVERRIDE: 'smoke', [key]: '500' }),
+      );
+      expect(config.rateLimit.limitOverrides).toEqual({ [key]: 500 });
+    });
+
+    it.each(['0', '-1', '1.5', 'abc', '1000001'])('fails the start for %s', (value) => {
+      const error = configErrorOf(devEnv({ [key]: value }));
+      expect(error.issues[0]).toMatch(new RegExp(`^${key}:`));
+    });
+  },
+);
 
 describe('TOTP key config (T13)', () => {
   it('defaults the key id and issuer outside production', () => {

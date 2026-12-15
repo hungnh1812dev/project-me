@@ -8,6 +8,23 @@ const access = ADMIN_COPY.access;
 export const accountRow = (page: Page, email: string): Locator =>
   page.getByRole('row').filter({ hasText: email });
 
+/**
+ * The accounts list is paginated and a kept stack keeps every account earlier
+ * runs invited, so a new row can sit on a later page: walks Next until it shows.
+ */
+export async function revealAccountRow(page: Page, email: string): Promise<Locator> {
+  const row = accountRow(page, email);
+  const pagination = page.getByRole('navigation', { name: access.accounts.pagination.label });
+  const next = pagination.getByRole('button', { name: access.accounts.pagination.next });
+  while ((await row.count()) === 0 && (await next.isEnabled())) {
+    const before = await pagination.textContent();
+    await next.click();
+    // The next page loads asynchronously: wait for the range to change before looking again.
+    await expect.poll(() => pagination.textContent()).not.toBe(before);
+  }
+  return row;
+}
+
 export async function openRole(page: Page, name: string): Promise<void> {
   await page.goto('/roles');
   await page.getByRole('link', { name: access.roles.open(name) }).click();

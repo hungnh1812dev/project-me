@@ -27,10 +27,100 @@ owner specs). It reads the setup key from the dialog and computes codes with
 `otplib`; since cms-api rejects a reused time step, it waits for the next
 30 s step between codes, so it runs for up to about a minute.
 
-Specs run in one worker: `PasswordReset.e2e.spec.ts` changes the owner password
-(and puts it back at the end), so it must not overlap other specs. Codes are
-read from Mailpit's API through a browser tab (Chromium resolves
-`*.localhost` itself).
+## Parallel runs
+
+A spec is one of three kinds (ADR 0034 decision 1; pick by the rules there):
+parallel (no tag), a shared-state group (`@group-<name>`) or `@serial`. Put the
+tag in the spec's tag option.
+
+Playwright projects (`E2e.constants.ts`: `E2E_PROJECTS`, `SPEC_GROUPS`):
+
+- `parallel`: every spec with neither `@serial` nor a group tag; spec files run
+  side by side (the tests of one file keep their order on one worker).
+- `group-<name>`: one project per entry of `SPEC_GROUPS`, built from the registry;
+  it runs the specs tagged `@group-<name>` with the `workers` of the entry (1:
+  one at a time), side by side with the other groups and `parallel`.
+- `serial`: only specs tagged `@serial`, one at a time, after `parallel` and every
+  group project.
+
+A new group is one entry in `SPEC_GROUPS` (key: kebab-case name, value
+`{ workers: 1 }`, a doc comment naming the shared state) plus the tag on its
+specs (at least 2 files); `SpecTags.contract.test.ts` rejects an unknown group
+tag, two group tags, a group tag next to `@serial`, or a spec that names a
+credential-changing `API_PATHS.AUTH` route (2FA, password reset, request-otp) without `@serial`.
+
+A spec in `parallel` creates its own data with a per-run unique name or email
+(`RUN_ID`, `randomUUID()`), finds it by that name and never asserts a global
+count (ADR 0033 decision 3). Every group and `@serial` spec restores what it
+changed before it ends.
+
+`E2E_WORKERS` (a positive integer) sets the workers of the `parallel` project;
+unset, a run uses one worker, as before. `pnpm e2e:spec` sets it and runs the
+projects as passes (worker tiers: `scripts/e2e-spec.sh`), each with its own
+report (ADR 0033 decision 5).
+
+### Trial record (EP-7, 2026-12-15, kept full stack, 633 tests)
+
+Green run on a fresh kept stack at HEAD 699fffe4 (after the smoke read and purge rate-limit
+overrides): 633 tests, 6 workers, 609 passed, 24 skipped, 0 failed, 0 flaky, no 429 from the
+BFF or purge limits. Earlier runs of the trial (pass 1 =
+`parallel` + groups, pass 2 = `serial`; `docker stats --no-stream` taken during the pass,
+cms-api / web / db):
+
+| Workers   | Pass 1  | Pass 2  | Total    | Passed / flaky / failed | Stack sample, pass 1                       | Stack sample, pass 2                      |
+| --------- | ------- | ------- | -------- | ----------------------- | ------------------------------------------ | ----------------------------------------- |
+| 6 (green) | 6.5 min | 4.6 min | 11.1 min | 558+51 / 0 / 0          | not sampled                                | not sampled                               |
+| 6 (tier)  | 6.5 min | 4.2 min | 10.7 min | 549+28 / 0 / 2+2        | 4.6% 273 MiB / 0.04% 189 MiB / 5.4% 54 MiB | 14.9% 269 MiB / 12% 165 MiB / 2.4% 44 MiB |
+| 4         | 7.5 min | 4.2 min | 11.7 min | 536+49 / 0 / 3+1        | 33.8% 241 MiB / 2.4% 110 MiB / 2.3% 58 MiB | 1.8% 190 MiB / 3% 184 MiB / 0.8% 54 MiB   |
+
+No container restart, OOM or request timeout of the stack at 6 workers; 4 workers are
+only about one minute slower. Spec files over 30 s (`reportSlowTests`, threshold
+`SLOW_SPEC_THRESHOLD_MS`, 4 workers): SchemaBuilder 4.3 min, ContentPresence 1.5 min,
+DocumentLifecycle 41.5 s, UserMenu 41.2 s, ApiTokens 38.1 s, BackupsCard 36.8 s,
+ContentSingleType 35 s, AdminToastWalk 32 s, SideMenu 31.3 s, AdminCardScreens 30.4 s;
+serial pass: TwoFactor 1.3 min, WebSession 1.1 min. `SchemaBuilder` is the longest single
+file of the parallel pass.
+
+Limits a kept stack keeps counting (a repeat run inside the window fails on them, not on
+the specs): media upload 60 per hour per owner (a full run uses about 24); audit-log purge
+5 tries per actor and 10 per address in 10 minutes; the web BFF per-address rate limit
+(`BFF_RATE_LIMITED`, 429 on `/api/v1/cv`, `/session`, `/health`) trips the `published-cv`
+group at both 6 and 4 workers.
+
+Groups after the trial: `reviewer-role`, `published-cv` (now also the owner-avatar specs),
+`media-library`, `site-header` (`SiteHeaderNav`, `MobileNavDrawer`, `SiteRichtextFields`,
+`SiteTheme`). Moved to `@serial`: `AuditLogs` (turns TOTP on for the owner),
+`ContentListPaging` (page 2 of the shared list moves), `ContentForm` (last resort: its
+draft save races under parallel load).
+
+Members (spec files, `.e2e.spec.ts` omitted):
+
+- `@serial` (10): AuditLogs, ContentForm, ContentListPaging, PasswordReset, RememberModes,
+  SchemaDestructiveSave, SchemaOpenReopen, SensitiveFieldDefault, TwoFactor, WebSession.
+- `@group-media-library`: MediaAttach, MediaLibrary, MediaLibraryEdges, MediaLibraryState.
+- `@group-published-cv`: AccountAvatar, AvatarAcrossApps, CvB, CvPage, CvPrint, CvPrivateLink,
+  DocumentLifecycle, SiteFooterFloating, WebAccountMenu.
+- `@group-reviewer-role`: ReviewerActivityLog, ReviewerApiLock, ReviewerConsole,
+  SensitiveFieldDefaultEditor.
+- `@group-site-header`: MobileNavDrawer, SiteHeaderNav, SiteRichtextFields, SiteTheme.
+
+Rerun of the group and serial specs on the kept stack (2026-12-15, 4 workers, 226 tests;
+pass 1 3.1 min, pass 2 4.9 min; not the 6-worker green run). `docker stats --no-stream`
+mid-pass (cms-api / web / postgres, CPU and memory):
+
+- pass 1: 16% 281 MiB / 11% 279 MiB / 1% 63 MiB
+- pass 2: 3% 169 MiB / 5% 157 MiB / 3% 51 MiB
+
+The 15 slowest spec files of that rerun by summed test time: AuditLogs 189 s, WebSession
+131 s, TwoFactor 90 s, CvB 83 s, CvPrint 66 s, DocumentLifecycle 29 s, WebAccountMenu 24 s,
+MediaLibraryState 22 s, MediaAttach 17 s, ContentForm 16 s, ReviewerConsole 16 s,
+PasswordReset 13 s, CvPrivateLink 13 s, AccountAvatar 11 s, AvatarAcrossApps 9 s.
+
+`PasswordReset.e2e.spec.ts` changes the owner password (and puts it back at the
+end), so it is `@serial`. Codes are read from Mailpit's API through a browser
+tab (Chromium resolves `*.localhost` itself). Its restore step uses the request-otp
+route (5 per email per hour): a third run within the hour can get 429 and leave the
+owner password changed, so the owner login fails (401) until the stack is restarted.
 
 ## Run single specs against a kept stack
 

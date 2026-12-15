@@ -30,7 +30,7 @@ React 19, TanStack Query, axios (through the shared API client).
 
 ## Where to change what
 
-`useCallerAccess` answers a reviewer session (`useReviewerSession`) from its `readableSubjects`: `can(subject, 'read')` only, `isReadOnly: true`, and no `GET /roles` (`useRolesQuery({ enabled: false })`). The permission matrix of the reviewer role (`roleSlug` prop, `actionsFor(subject, roleSlug)`) offers `read` cells only; `backups` is a system subject with `read`.
+`useCallerAccess` answers a reviewer session (`useReviewerSession`) from its `readableSubjects`: `can(subject, 'read')` only, `isReadOnly: true`, and no `GET /roles` (`useRolesQuery({ enabled: false })`). The permission matrix of the reviewer role (`roleSlug` prop, `actionsFor(subject, roleSlug)`) offers `read` cells only; `backups` is a system subject with `read`. The audit log is not a matrix subject: its page is owner-only (security-audit SA-1), so the matrix and the API token scope editor list no `audit_logs` row.
 
 A new caller check goes on `CallerAccess` in `useCallerAccess.ts` (additive). Keep `Access.constants.ts` in sync with cms-api's access constants. For the masked roles (`SENSITIVE_MASKED_ROLE_SLUGS`: public, guest, reviewer; reviewer D2) the readable `FieldPicker` labels `null` "All fields except sensitive" and starts "Only selected fields" from `nonSensitiveFieldPaths`; writable pickers and the token editor are unchanged.
 
