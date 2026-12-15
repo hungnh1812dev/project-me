@@ -8,6 +8,12 @@
 # Arguments go to `playwright test`; spec paths are relative to apps/e2e:
 #   pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts
 #   E2E_STACK=dev pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts -g "starts a review"
+# Two passes run one after the other: the `parallel` project (specs without @serial,
+# E2E_WORKERS workers) then the `serial` project (@serial specs, one worker). Pass 2
+# runs even when pass 1 failed; the exit status is the first non-zero one. Reports
+# go to playwright-report/{parallel,serial}. Callers pass no --output or --project;
+# --max-failures, -g and spec paths apply to each pass. Unless E2E_WORKERS is set it
+# defaults to 4 on the smoke stack and 2 on the dev stack.
 # A kept stack keeps its data between runs, and rate limits keep counting.
 set -euo pipefail
 
@@ -16,6 +22,11 @@ DEV_VARS_FILE="$ROOT_DIR/.dev-stack/e2e-vars.sh"
 SMOKE_VARS_FILE="$ROOT_DIR/.smoke/e2e-vars.sh"
 PUBLIC_HEALTH_PATH="/health"
 HEALTH_OK_BODY='"status":"ok"'
+FULL_STACK_WORKERS=4
+DEV_STACK_WORKERS=2
+# Project names of E2E_PROJECTS in apps/e2e/src/E2e.constants.ts.
+PARALLEL_PROJECT="parallel"
+SERIAL_PROJECT="serial"
 
 stack="${E2E_STACK:-}"
 if [[ -z "$stack" ]]; then
@@ -52,4 +63,20 @@ if ! curl -sS --max-time 5 --resolve "$api_host:$api_port:127.0.0.1,[::1]" \
   exit 1
 fi
 
-exec pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test "$@"
+if [[ -z "${E2E_WORKERS:-}" ]]; then
+  if [[ "$stack" == "dev" ]]; then E2E_WORKERS="$DEV_STACK_WORKERS"; else E2E_WORKERS="$FULL_STACK_WORKERS"; fi
+  export E2E_WORKERS
+fi
+
+run_pass() {
+  local project="$1"; shift
+  PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report/$project" \
+    pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test \
+    --project="$project" --pass-with-no-tests --output="test-results/$project" "$@"
+}
+
+status=0
+run_pass "$PARALLEL_PROJECT" "$@" || status=$?
+serial_status=0
+run_pass "$SERIAL_PROJECT" --no-deps "$@" || serial_status=$?
+exit $(( status != 0 ? status : serial_status ))
