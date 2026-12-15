@@ -175,7 +175,10 @@ test.describe.serial(
           headers: bearer(ownerToken),
         });
         expect(response.status(), name).toBe(HTTP.BAD_REQUEST);
-        const body = await response.text();
+        const { requestId: _randomRequestId, ...problem } = (await response.json()) as {
+          requestId?: string;
+        };
+        const body = JSON.stringify(problem);
         expect(body, name).toContain(`"${name}"`);
         expect(body, name).not.toContain(value);
       }
