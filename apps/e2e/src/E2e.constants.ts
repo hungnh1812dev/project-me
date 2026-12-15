@@ -45,8 +45,18 @@ export const REVIEWER_READABLE_SYSTEM_SUBJECTS = ['media', 'roles', 'accounts', 
 /** Host of the media storage provider; a reviewer session never loads from it (RV-10). */
 export const MEDIA_STORAGE_HOST_PATTERN = /cloudinary\.com$/;
 
-/** Only one worker: the reset spec changes the owner password other specs use. */
-export const WORKERS = 1;
+/** One worker at a time: for specs that change shared state, and the default when `E2E_WORKERS` is unset (ADR 0033). */
+export const SERIAL_WORKERS = 1;
+
+/** Playwright projects: `parallel` runs the untagged specs, `serial` the `@serial` ones after it (ADR 0033). */
+export const E2E_PROJECTS = { PARALLEL: 'parallel', SERIAL: 'serial' } as const;
+
+/** Tag of a spec that changes shared state and runs in the `serial` project (ADR 0033 decision 2). */
+export const SERIAL_TAG = '@serial';
+
+/** The slowest spec files listed at the end of a run, and the time above which a spec file is listed. */
+export const SLOW_SPEC_COUNT = 15;
+export const SLOW_SPEC_THRESHOLD_MS = 30_000;
 
 /** TOTP time step of cms-api (D8): codes change every 30 s. */
 export const TOTP_PERIOD_SECONDS = 30;

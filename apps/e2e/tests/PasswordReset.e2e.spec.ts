@@ -28,7 +28,7 @@ async function postFromAdmin(page: Page, path: string, body: unknown): Promise<n
 
 test.describe(
   'password reset',
-  { tag: ['@cms-admin', '@cms-api', '@password', '@sign-in'] },
+  { tag: ['@cms-admin', '@cms-api', '@password', '@sign-in', '@serial'] },
   () => {
     test('the owner resets a forgotten password with an emailed code', async ({
       page,

@@ -39,7 +39,7 @@ import { freshTotpCode } from '../src/Totp.fixture';
  */
 test.describe(
   'two factor',
-  { tag: ['@cms-admin', '@cms-api', '@two-factor-setup', '@sign-in'] },
+  { tag: ['@cms-admin', '@cms-api', '@two-factor-setup', '@sign-in', '@serial'] },
   () => {
     test.describe.configure({ mode: 'serial', retries: 0 });
 

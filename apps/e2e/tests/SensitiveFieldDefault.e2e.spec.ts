@@ -129,7 +129,7 @@ test.describe.configure({ mode: 'serial' });
 // SPEC D2: a type-specific read row without a field list keeps the sensitive fields masked; only a field list naming one unmasks it.
 test.describe(
   'sensitive fields stay masked on a type row without a field list',
-  { tag: ['@cms-api', '@reviewer', '@access'] },
+  { tag: ['@cms-api', '@reviewer', '@access-admin', '@serial'] },
   () => {
     let api: APIRequestContext;
     let reviewer: Reader;

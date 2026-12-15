@@ -53,260 +53,273 @@ async function readPage(
   return (await response.json()) as AuditLogPage;
 }
 
-test.describe.serial('owner: audit log API', { tag: ['@cms-api', '@security-audit'] }, () => {
-  let request: APIRequestContext;
-  let ownerToken: string;
+test.describe.serial(
+  'owner: audit log API',
+  { tag: ['@cms-api', '@security-audit', '@serial'] },
+  () => {
+    let request: APIRequestContext;
+    let ownerToken: string;
 
-  test.beforeAll(async ({ playwright }) => {
-    request = await playwright.request.newContext();
-    ownerToken = await ownerApiToken(request);
-  });
-
-  test.afterAll(async () => {
-    await request.dispose();
-  });
-
-  test('both routes refuse a request with no session', async () => {
-    const read = await request.get(listUrl());
-    expect(read.status()).toBe(HTTP.UNAUTHORIZED);
-    const purge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
-      data: { ...EMPTY_RANGE, password: e2eEnv.ownerPassword, code: NO_SECOND_FACTOR },
+    test.beforeAll(async ({ playwright }) => {
+      request = await playwright.request.newContext();
+      ownerToken = await ownerApiToken(request);
     });
-    expect(purge.status()).toBe(HTTP.UNAUTHORIZED);
-  });
 
-  test('a non-owner account gets 403 on both routes', async () => {
-    const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
-      data: withHumanCheck({ email: e2eEnv.readerEmail, password: e2eEnv.readerPassword }),
+    test.afterAll(async () => {
+      await request.dispose();
     });
-    expect(login.status()).toBe(HTTP.OK);
-    const { accessToken } = (await login.json()) as { accessToken: string };
-    const read = await request.get(listUrl(), { headers: bearer(accessToken) });
-    expect(read.status()).toBe(HTTP.FORBIDDEN);
-    const purge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
-      headers: bearer(accessToken),
-      data: { ...EMPTY_RANGE, password: e2eEnv.readerPassword, code: NO_SECOND_FACTOR },
-    });
-    expect(purge.status()).toBe(HTTP.FORBIDDEN);
-  });
 
-  test('the owner reads a page, newest first, never cached, with the owner login in it', async () => {
-    const response = await request.get(listUrl(), { headers: bearer(ownerToken) });
-    expect(response.status()).toBe(HTTP.OK);
-    expect(response.headers()['cache-control']).toContain(NO_STORE);
-    const page = (await response.json()) as AuditLogPage;
-    expect(page.meta.page).toBe(1);
-    expect(page.meta.total).toBeGreaterThan(0);
-    expect(page.meta.oldestAt).not.toBeNull();
-    const times = page.data.map((row) => Date.parse(row.createdAt));
-    expect(times).toEqual([...times].sort((a, b) => b - a));
-
-    const logins = await readPage(request, ownerToken, `?action=${LOGIN_ACTION}`);
-    expect(logins.data.length).toBeGreaterThan(0);
-    expect(logins.data.every((row) => row.action === LOGIN_ACTION)).toBe(true);
-  });
-
-  test('a bad filter is a 400 that does not echo the value', async () => {
-    const badAction = 'definitely-not-an-action';
-    const response = await request.get(listUrl(`?action=${badAction}`), {
-      headers: bearer(ownerToken),
-    });
-    expect(response.status()).toBe(HTTP.BAD_REQUEST);
-    expect(await response.text()).not.toContain(badAction);
-    const badDate = await request.get(listUrl('?from=yesterday'), { headers: bearer(ownerToken) });
-    expect(badDate.status()).toBe(HTTP.BAD_REQUEST);
-  });
-
-  test('purge: an owner without 2FA is refused with 403 AUTH_2FA_NOT_ENABLED and nothing is deleted', async () => {
-    const headers = bearer(ownerToken);
-    const purgeUrl = apiUrl(API_PATHS.AUDIT_LOGS_PURGE);
-    const before = (await readPage(request, ownerToken)).meta.total;
-
-    const refused = await request.post(purgeUrl, {
-      headers,
-      data: { ...EMPTY_RANGE, password: e2eEnv.ownerPassword, code: NO_SECOND_FACTOR },
-    });
-    expect(refused.status()).toBe(HTTP.FORBIDDEN);
-    expect(((await refused.json()) as { errorCode: string }).errorCode).toBe(
-      'AUTH_2FA_NOT_ENABLED',
-    );
-
-    const records = await readPage(request, ownerToken, `?action=${PURGED_ACTION}`);
-    expect(records.meta.total).toBe(0);
-    expect((await readPage(request, ownerToken)).meta.total).toBeGreaterThanOrEqual(before);
-  });
-
-  test('each filter narrows the list and a page is cut by page and pageSize', async () => {
-    const all = await readPage(request, ownerToken);
-    const total = all.meta.total;
-    const newest = all.data[0]!;
-    const narrowed = [
-      `?action=${LOGIN_ACTION}`,
-      '?actorType=system',
-      `?from=${encodeURIComponent(new Date(Date.parse(newest.createdAt) + 1).toISOString())}`,
-      `?to=${encodeURIComponent(new Date(Date.parse(all.meta.oldestAt ?? newest.createdAt) + 1).toISOString())}`,
-    ];
-    for (const query of narrowed) {
-      const page = await readPage(request, ownerToken, query);
-      expect(page.meta.total, query).toBeLessThan(total);
-      expect(page.meta.oldestAt, query).toBe(all.meta.oldestAt);
-    }
-    const accounts = await readPage(request, ownerToken, '?actorType=account');
-    expect(accounts.data.every((row) => row.actor.type === 'account')).toBe(true);
-    const second = await readPage(request, ownerToken, '?page=2&pageSize=1');
-    expect(second.meta).toMatchObject({ page: 2, pageSize: 1, total });
-    expect(second.data).toHaveLength(1);
-    expect(second.data[0]?.id).toBe(all.data[1]?.id);
-  });
-
-  test('a bad actorType, date or pageSize is a 400 that names the parameter, not the value', async () => {
-    for (const [name, value] of [
-      ['actorType', 'x-spec-value'],
-      ['from', 'abc-spec-value'],
-      ['pageSize', '101'],
-    ] as const) {
-      const response = await request.get(listUrl(`?${name}=${value}`), {
-        headers: bearer(ownerToken),
-      });
-      expect(response.status(), name).toBe(HTTP.BAD_REQUEST);
-      const body = await response.text();
-      expect(body, name).toContain(`"${name}"`);
-      expect(body, name).not.toContain(value);
-    }
-  });
-
-  test('an admin, a reviewer session and an owner API token get 403 on both routes', async ({
-    playwright,
-  }) => {
-    const adminLogin = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
-      data: withHumanCheck({ email: e2eEnv.twoFactorEmail, password: e2eEnv.twoFactorPassword }),
-    });
-    expect(adminLogin.status()).toBe(HTTP.OK);
-    const adminToken = ((await adminLogin.json()) as { accessToken: string }).accessToken;
-
-    const created = await request.post(apiUrl(API_PATHS.API_TOKENS), {
-      headers: bearer(ownerToken),
-      data: {
-        name: `audit owner token ${RUN_ID}`,
-        scope: { permissions: [{ subject: '*', action: 'read' }] },
-      },
-    });
-    expect(created.status()).toBe(HTTP.CREATED);
-    const apiToken = (await created.json()) as { id: string; token: string };
-
-    await setReviewerAccess(request, false);
-    await setReviewerAccess(request, true);
-    const reviewerClient = await playwright.request.newContext();
-    const entry = await reviewerClient.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-      data: withHumanCheck({ note: `<p>Audit log spec ${RUN_ID}</p>` }),
-    });
-    expect(entry.status()).toBe(HTTP.CREATED);
-    const reviewerToken = ((await entry.json()) as { accessToken: string }).accessToken;
-    await reviewerClient.dispose();
-
-    try {
-      for (const [actor, token] of [
-        ['admin', adminToken],
-        ['api token', apiToken.token],
-        ['reviewer', reviewerToken],
-      ] as const) {
-        const read = await request.get(listUrl(), { headers: bearer(token) });
-        // An API token never authenticates on an owner route: 401 here, as on /roles.
-        expect(read.status(), `${actor} read`).toBe(
-          actor === 'api token' ? HTTP.UNAUTHORIZED : HTTP.FORBIDDEN,
-        );
-        if (actor === 'reviewer') {
-          expect(((await read.json()) as { errorCode: string }).errorCode).toBe(
-            REVIEWER_ERROR_CODES.READ_ONLY,
-          );
-        }
-        expect(await read.text(), actor).not.toContain('"data"');
-      }
-      for (const [actor, token] of [
-        ['admin', adminToken],
-        ['api token', apiToken.token],
-      ] as const) {
-        const purge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
-          headers: bearer(token),
-          data: { ...EMPTY_RANGE, password: e2eEnv.ownerPassword, code: NO_SECOND_FACTOR },
-        });
-        expect(purge.status(), `${actor} purge`).toBe(
-          actor === 'api token' ? HTTP.UNAUTHORIZED : HTTP.FORBIDDEN,
-        );
-      }
-      const reviewerPurge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
-        headers: bearer(reviewerToken),
+    test('both routes refuse a request with no session', async () => {
+      const read = await request.get(listUrl());
+      expect(read.status()).toBe(HTTP.UNAUTHORIZED);
+      const purge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
         data: { ...EMPTY_RANGE, password: e2eEnv.ownerPassword, code: NO_SECOND_FACTOR },
       });
-      expect(reviewerPurge.status()).toBe(HTTP.FORBIDDEN);
+      expect(purge.status()).toBe(HTTP.UNAUTHORIZED);
+    });
 
-      const reviewerRows = await readPage(request, ownerToken, '?reviewerOnly=true');
-      const everything = await readPage(request, ownerToken);
-      expect(reviewerRows.meta.total).toBeGreaterThan(0);
-      expect(reviewerRows.meta.total).toBeLessThan(everything.meta.total);
-    } finally {
-      await setReviewerAccess(request, false);
-      const revoked = await request.post(apiUrl(`${API_PATHS.API_TOKENS}/${apiToken.id}/revoke`), {
+    test('a non-owner account gets 403 on both routes', async () => {
+      const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+        data: withHumanCheck({ email: e2eEnv.readerEmail, password: e2eEnv.readerPassword }),
+      });
+      expect(login.status()).toBe(HTTP.OK);
+      const { accessToken } = (await login.json()) as { accessToken: string };
+      const read = await request.get(listUrl(), { headers: bearer(accessToken) });
+      expect(read.status()).toBe(HTTP.FORBIDDEN);
+      const purge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
+        headers: bearer(accessToken),
+        data: { ...EMPTY_RANGE, password: e2eEnv.readerPassword, code: NO_SECOND_FACTOR },
+      });
+      expect(purge.status()).toBe(HTTP.FORBIDDEN);
+    });
+
+    test('the owner reads a page, newest first, never cached, with the owner login in it', async () => {
+      const response = await request.get(listUrl(), { headers: bearer(ownerToken) });
+      expect(response.status()).toBe(HTTP.OK);
+      expect(response.headers()['cache-control']).toContain(NO_STORE);
+      const page = (await response.json()) as AuditLogPage;
+      expect(page.meta.page).toBe(1);
+      expect(page.meta.total).toBeGreaterThan(0);
+      expect(page.meta.oldestAt).not.toBeNull();
+      const times = page.data.map((row) => Date.parse(row.createdAt));
+      expect(times).toEqual([...times].sort((a, b) => b - a));
+
+      const logins = await readPage(request, ownerToken, `?action=${LOGIN_ACTION}`);
+      expect(logins.data.length).toBeGreaterThan(0);
+      expect(logins.data.every((row) => row.action === LOGIN_ACTION)).toBe(true);
+    });
+
+    test('a bad filter is a 400 that does not echo the value', async () => {
+      const badAction = 'definitely-not-an-action';
+      const response = await request.get(listUrl(`?action=${badAction}`), {
         headers: bearer(ownerToken),
       });
-      expect(revoked.status()).toBeLessThan(HTTP.BAD_REQUEST);
-    }
-  });
-
-  test('a role or token scope that names audit_logs is a 400 and leaves the role and token as they were', async () => {
-    const roleId = await createRoleWithRows(
-      request,
-      ownerToken,
-      { slug: `e2e-audit-${RUN_ID}`, name: `E2E audit ${RUN_ID}`, rank: SPEC_ROLE_RANK },
-      [{ subject: '*', action: 'read' }],
-    );
-    try {
-      const saved = await request.put(apiUrl(`${API_PATHS.ROLES}/${roleId}/permissions`), {
+      expect(response.status()).toBe(HTTP.BAD_REQUEST);
+      expect(await response.text()).not.toContain(badAction);
+      const badDate = await request.get(listUrl('?from=yesterday'), {
         headers: bearer(ownerToken),
-        data: { permissions: [{ subject: AUDIT_LOGS_SUBJECT, action: 'read' }] },
       });
-      expect(saved.status()).toBe(HTTP.BAD_REQUEST);
-      expect(((await saved.json()) as { errorCode: string }).errorCode).toBe(
-        PERMISSION_INVALID_SUBJECT,
+      expect(badDate.status()).toBe(HTTP.BAD_REQUEST);
+    });
+
+    test('purge: an owner without 2FA is refused with 403 AUTH_2FA_NOT_ENABLED and nothing is deleted', async () => {
+      const headers = bearer(ownerToken);
+      const purgeUrl = apiUrl(API_PATHS.AUDIT_LOGS_PURGE);
+      const before = (await readPage(request, ownerToken)).meta.total;
+
+      const refused = await request.post(purgeUrl, {
+        headers,
+        data: { ...EMPTY_RANGE, password: e2eEnv.ownerPassword, code: NO_SECOND_FACTOR },
+      });
+      expect(refused.status()).toBe(HTTP.FORBIDDEN);
+      expect(((await refused.json()) as { errorCode: string }).errorCode).toBe(
+        'AUTH_2FA_NOT_ENABLED',
       );
-      const reread = await request.get(apiUrl(`${API_PATHS.ROLES}/${roleId}`), {
-        headers: bearer(ownerToken),
-      });
-      expect(JSON.stringify(await reread.json())).not.toContain(AUDIT_LOGS_SUBJECT);
 
-      const refused = await request.post(apiUrl(API_PATHS.API_TOKENS), {
-        headers: bearer(ownerToken),
-        data: {
-          name: `audit scope ${RUN_ID}`,
-          scope: { permissions: [{ subject: AUDIT_LOGS_SUBJECT, action: 'read' }] },
-        },
+      const records = await readPage(request, ownerToken, `?action=${PURGED_ACTION}`);
+      expect(records.meta.total).toBe(0);
+      expect((await readPage(request, ownerToken)).meta.total).toBeGreaterThanOrEqual(before);
+    });
+
+    test('each filter narrows the list and a page is cut by page and pageSize', async () => {
+      const all = await readPage(request, ownerToken);
+      const total = all.meta.total;
+      const newest = all.data[0]!;
+      const narrowed = [
+        `?action=${LOGIN_ACTION}`,
+        '?actorType=system',
+        `?from=${encodeURIComponent(new Date(Date.parse(newest.createdAt) + 1).toISOString())}`,
+        `?to=${encodeURIComponent(new Date(Date.parse(all.meta.oldestAt ?? newest.createdAt) + 1).toISOString())}`,
+      ];
+      for (const query of narrowed) {
+        const page = await readPage(request, ownerToken, query);
+        expect(page.meta.total, query).toBeLessThan(total);
+        expect(page.meta.oldestAt, query).toBe(all.meta.oldestAt);
+      }
+      const accounts = await readPage(request, ownerToken, '?actorType=account');
+      expect(accounts.data.every((row) => row.actor.type === 'account')).toBe(true);
+      const second = await readPage(request, ownerToken, '?page=2&pageSize=1');
+      expect(second.meta).toMatchObject({ page: 2, pageSize: 1, total });
+      expect(second.data).toHaveLength(1);
+      expect(second.data[0]?.id).toBe(all.data[1]?.id);
+    });
+
+    test('a bad actorType, date or pageSize is a 400 that names the parameter, not the value', async () => {
+      for (const [name, value] of [
+        ['actorType', 'x-spec-value'],
+        ['from', 'abc-spec-value'],
+        ['pageSize', '101'],
+      ] as const) {
+        const response = await request.get(listUrl(`?${name}=${value}`), {
+          headers: bearer(ownerToken),
+        });
+        expect(response.status(), name).toBe(HTTP.BAD_REQUEST);
+        const body = await response.text();
+        expect(body, name).toContain(`"${name}"`);
+        expect(body, name).not.toContain(value);
+      }
+    });
+
+    test('an admin, a reviewer session and an owner API token get 403 on both routes', async ({
+      playwright,
+    }) => {
+      const adminLogin = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+        data: withHumanCheck({ email: e2eEnv.twoFactorEmail, password: e2eEnv.twoFactorPassword }),
       });
-      expect(refused.status()).toBe(HTTP.BAD_REQUEST);
-      expect(((await refused.json()) as { errorCode: string }).errorCode).toBe(TOKEN_SCOPE_INVALID);
+      expect(adminLogin.status()).toBe(HTTP.OK);
+      const adminToken = ((await adminLogin.json()) as { accessToken: string }).accessToken;
 
       const created = await request.post(apiUrl(API_PATHS.API_TOKENS), {
         headers: bearer(ownerToken),
         data: {
-          name: `audit scope edit ${RUN_ID}`,
+          name: `audit owner token ${RUN_ID}`,
           scope: { permissions: [{ subject: '*', action: 'read' }] },
         },
       });
       expect(created.status()).toBe(HTTP.CREATED);
-      const token = (await created.json()) as { id: string };
-      const edited = await request.patch(apiUrl(`${API_PATHS.API_TOKENS}/${token.id}`), {
-        headers: bearer(ownerToken),
-        data: { scope: { permissions: [{ subject: AUDIT_LOGS_SUBJECT, action: 'read' }] } },
+      const apiToken = (await created.json()) as { id: string; token: string };
+
+      await setReviewerAccess(request, false);
+      await setReviewerAccess(request, true);
+      const reviewerClient = await playwright.request.newContext();
+      const entry = await reviewerClient.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
+        data: withHumanCheck({ note: `<p>Audit log spec ${RUN_ID}</p>` }),
       });
-      expect(edited.status()).toBe(HTTP.BAD_REQUEST);
-      expect(((await edited.json()) as { errorCode: string }).errorCode).toBe(TOKEN_SCOPE_INVALID);
-      await request.post(apiUrl(`${API_PATHS.API_TOKENS}/${token.id}/revoke`), {
-        headers: bearer(ownerToken),
-      });
-    } finally {
-      await deleteRole(request, ownerToken, roleId);
-    }
-  });
-});
+      expect(entry.status()).toBe(HTTP.CREATED);
+      const reviewerToken = ((await entry.json()) as { accessToken: string }).accessToken;
+      await reviewerClient.dispose();
+
+      try {
+        for (const [actor, token] of [
+          ['admin', adminToken],
+          ['api token', apiToken.token],
+          ['reviewer', reviewerToken],
+        ] as const) {
+          const read = await request.get(listUrl(), { headers: bearer(token) });
+          // An API token never authenticates on an owner route: 401 here, as on /roles.
+          expect(read.status(), `${actor} read`).toBe(
+            actor === 'api token' ? HTTP.UNAUTHORIZED : HTTP.FORBIDDEN,
+          );
+          if (actor === 'reviewer') {
+            expect(((await read.json()) as { errorCode: string }).errorCode).toBe(
+              REVIEWER_ERROR_CODES.READ_ONLY,
+            );
+          }
+          expect(await read.text(), actor).not.toContain('"data"');
+        }
+        for (const [actor, token] of [
+          ['admin', adminToken],
+          ['api token', apiToken.token],
+        ] as const) {
+          const purge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
+            headers: bearer(token),
+            data: { ...EMPTY_RANGE, password: e2eEnv.ownerPassword, code: NO_SECOND_FACTOR },
+          });
+          expect(purge.status(), `${actor} purge`).toBe(
+            actor === 'api token' ? HTTP.UNAUTHORIZED : HTTP.FORBIDDEN,
+          );
+        }
+        const reviewerPurge = await request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), {
+          headers: bearer(reviewerToken),
+          data: { ...EMPTY_RANGE, password: e2eEnv.ownerPassword, code: NO_SECOND_FACTOR },
+        });
+        expect(reviewerPurge.status()).toBe(HTTP.FORBIDDEN);
+
+        const reviewerRows = await readPage(request, ownerToken, '?reviewerOnly=true');
+        const everything = await readPage(request, ownerToken);
+        expect(reviewerRows.meta.total).toBeGreaterThan(0);
+        expect(reviewerRows.meta.total).toBeLessThan(everything.meta.total);
+      } finally {
+        await setReviewerAccess(request, false);
+        const revoked = await request.post(
+          apiUrl(`${API_PATHS.API_TOKENS}/${apiToken.id}/revoke`),
+          {
+            headers: bearer(ownerToken),
+          },
+        );
+        expect(revoked.status()).toBeLessThan(HTTP.BAD_REQUEST);
+      }
+    });
+
+    test('a role or token scope that names audit_logs is a 400 and leaves the role and token as they were', async () => {
+      const roleId = await createRoleWithRows(
+        request,
+        ownerToken,
+        { slug: `e2e-audit-${RUN_ID}`, name: `E2E audit ${RUN_ID}`, rank: SPEC_ROLE_RANK },
+        [{ subject: '*', action: 'read' }],
+      );
+      try {
+        const saved = await request.put(apiUrl(`${API_PATHS.ROLES}/${roleId}/permissions`), {
+          headers: bearer(ownerToken),
+          data: { permissions: [{ subject: AUDIT_LOGS_SUBJECT, action: 'read' }] },
+        });
+        expect(saved.status()).toBe(HTTP.BAD_REQUEST);
+        expect(((await saved.json()) as { errorCode: string }).errorCode).toBe(
+          PERMISSION_INVALID_SUBJECT,
+        );
+        const reread = await request.get(apiUrl(`${API_PATHS.ROLES}/${roleId}`), {
+          headers: bearer(ownerToken),
+        });
+        expect(JSON.stringify(await reread.json())).not.toContain(AUDIT_LOGS_SUBJECT);
+
+        const refused = await request.post(apiUrl(API_PATHS.API_TOKENS), {
+          headers: bearer(ownerToken),
+          data: {
+            name: `audit scope ${RUN_ID}`,
+            scope: { permissions: [{ subject: AUDIT_LOGS_SUBJECT, action: 'read' }] },
+          },
+        });
+        expect(refused.status()).toBe(HTTP.BAD_REQUEST);
+        expect(((await refused.json()) as { errorCode: string }).errorCode).toBe(
+          TOKEN_SCOPE_INVALID,
+        );
+
+        const created = await request.post(apiUrl(API_PATHS.API_TOKENS), {
+          headers: bearer(ownerToken),
+          data: {
+            name: `audit scope edit ${RUN_ID}`,
+            scope: { permissions: [{ subject: '*', action: 'read' }] },
+          },
+        });
+        expect(created.status()).toBe(HTTP.CREATED);
+        const token = (await created.json()) as { id: string };
+        const edited = await request.patch(apiUrl(`${API_PATHS.API_TOKENS}/${token.id}`), {
+          headers: bearer(ownerToken),
+          data: { scope: { permissions: [{ subject: AUDIT_LOGS_SUBJECT, action: 'read' }] } },
+        });
+        expect(edited.status()).toBe(HTTP.BAD_REQUEST);
+        expect(((await edited.json()) as { errorCode: string }).errorCode).toBe(
+          TOKEN_SCOPE_INVALID,
+        );
+        await request.post(apiUrl(`${API_PATHS.API_TOKENS}/${token.id}/revoke`), {
+          headers: bearer(ownerToken),
+        });
+      } finally {
+        await deleteRole(request, ownerToken, roleId);
+      }
+    });
+  },
+);
 
 /**
  * The purge asks for the owner's second factor, and the stack owner has none.
@@ -315,139 +328,143 @@ test.describe.serial('owner: audit log API', { tag: ['@cms-api', '@security-audi
  * minutes, so the cases here are the only owner purge tries besides the one
  * above: a second run on the same stack within 10 minutes gets 429.
  */
-test.describe.serial('owner: audit log purge', { tag: ['@cms-api', '@security-audit'] }, () => {
-  let request: APIRequestContext;
-  let ownerToken: string;
-  let secret = '';
-  // Each valid code waits for the next 30 s TOTP step: hooks and tests need room.
-  test.describe.configure({ timeout: TOTP_STEP_TIMEOUT_MS });
-  let usedStep: number | undefined;
+test.describe.serial(
+  'owner: audit log purge',
+  { tag: ['@cms-api', '@security-audit', '@serial'] },
+  () => {
+    let request: APIRequestContext;
+    let ownerToken: string;
+    let secret = '';
+    // Each valid code waits for the next 30 s TOTP step: hooks and tests need room.
+    test.describe.configure({ timeout: TOTP_STEP_TIMEOUT_MS });
+    let usedStep: number | undefined;
 
-  const nextCode = async (): Promise<string> => {
-    const { code, step } = await freshTotpCode(secret, usedStep);
-    usedStep = step;
-    return code;
-  };
+    const nextCode = async (): Promise<string> => {
+      const { code, step } = await freshTotpCode(secret, usedStep);
+      usedStep = step;
+      return code;
+    };
 
-  const purge = (data: object) =>
-    request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), { headers: bearer(ownerToken), data });
+    const purge = (data: object) =>
+      request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), { headers: bearer(ownerToken), data });
 
-  test.beforeAll(async ({ playwright }) => {
-    request = await playwright.request.newContext();
-    ownerToken = await ownerApiToken(request);
-    const setup = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_TOTP_SETUP), {
-      headers: bearer(ownerToken),
-    });
-    expect(setup.status()).toBe(HTTP.OK);
-    secret = ((await setup.json()) as { secret: string }).secret;
-    const enabled = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_ENABLE), {
-      headers: bearer(ownerToken),
-      data: { method: 'totp', password: e2eEnv.ownerPassword, code: await nextCode() },
-    });
-    expect(enabled.status()).toBe(HTTP.NO_CONTENT);
-  });
-
-  test.afterAll(async () => {
-    const disabled = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_DISABLE), {
-      headers: bearer(ownerToken),
-      data: { password: e2eEnv.ownerPassword, code: await nextCode() },
-    });
-    expect(disabled.status()).toBe(HTTP.NO_CONTENT);
-    await request.dispose();
-  });
-
-  test('a wrong code and a wrong password purge nothing, answer alike and each leave one reauth_failed row', async () => {
-    const before = (await readPage(request, ownerToken)).meta.total;
-    const failedBefore = (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`))
-      .meta.total;
-    const wrongCode = await purge({
-      ...EMPTY_RANGE,
-      password: e2eEnv.ownerPassword,
-      code: '000000',
-    });
-    const wrongPassword = await purge({
-      ...EMPTY_RANGE,
-      password: `${e2eEnv.ownerPassword}-wrong`,
-      code: await nextCode(),
-    });
-    expect(wrongCode.status()).toBe(HTTP.FORBIDDEN);
-    expect(wrongPassword.status()).toBe(HTTP.FORBIDDEN);
-    expect(((await wrongCode.json()) as { errorCode: string }).errorCode).toBe(
-      'AUTH_INVALID_2FA_CODE',
-    );
-    expect(((await wrongPassword.json()) as { errorCode: string }).errorCode).toBe(
-      'AUTH_INVALID_CREDENTIALS',
-    );
-
-    const failed = await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`);
-    expect(failed.meta.total).toBe(failedBefore + 2);
-    const serialised = JSON.stringify(failed.data.slice(0, 2));
-    expect(serialised).not.toContain(e2eEnv.ownerPassword);
-    expect(serialised).not.toContain('000000');
-    expect((await readPage(request, ownerToken)).meta.total).toBe(before + 2);
-  });
-
-  test('a valid purge deletes only its range and leaves one audit_log.purged row', async () => {
-    // Two rows of the range: reader sign-ins the owner can tell apart by time.
-    const from = new Date();
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
-        data: withHumanCheck({ email: e2eEnv.readerEmail, password: e2eEnv.readerPassword }),
+    test.beforeAll(async ({ playwright }) => {
+      request = await playwright.request.newContext();
+      ownerToken = await ownerApiToken(request);
+      const setup = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_TOTP_SETUP), {
+        headers: bearer(ownerToken),
       });
-      expect(login.status()).toBe(HTTP.OK);
-    }
-    const to = new Date();
-    const range = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
-    const inRange = (await readPage(request, ownerToken, `?${range}`)).meta.total;
-    expect(inRange).toBeGreaterThanOrEqual(2);
-    const total = (await readPage(request, ownerToken)).meta.total;
-    const failedRows = (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`)).meta
-      .total;
-
-    const response = await purge({
-      from: from.toISOString(),
-      to: to.toISOString(),
-      password: e2eEnv.ownerPassword,
-      code: await nextCode(),
+      expect(setup.status()).toBe(HTTP.OK);
+      secret = ((await setup.json()) as { secret: string }).secret;
+      const enabled = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_ENABLE), {
+        headers: bearer(ownerToken),
+        data: { method: 'totp', password: e2eEnv.ownerPassword, code: await nextCode() },
+      });
+      expect(enabled.status()).toBe(HTTP.NO_CONTENT);
     });
-    expect(response.status()).toBe(HTTP.OK);
-    expect(response.headers()['cache-control']).toContain(NO_STORE);
-    const { deletedCount } = (await response.json()) as { deletedCount: number };
-    expect(deletedCount).toBe(inRange);
 
-    expect((await readPage(request, ownerToken)).meta.total).toBe(total - deletedCount + 1);
-    expect(
-      (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`)).meta.total,
-    ).toBe(failedRows);
-    const records = await readPage(request, ownerToken, `?action=${PURGED_ACTION}`);
-    expect(records.meta.total).toBe(1);
-    expect(records.data[0]?.metadata).toMatchObject({
-      from: from.toISOString(),
-      to: to.toISOString(),
-      deletedCount,
+    test.afterAll(async () => {
+      const disabled = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_DISABLE), {
+        headers: bearer(ownerToken),
+        data: { password: e2eEnv.ownerPassword, code: await nextCode() },
+      });
+      expect(disabled.status()).toBe(HTTP.NO_CONTENT);
+      await request.dispose();
     });
-  });
 
-  test('a range with from after to and to in the future is a 400 naming both fields and deletes nothing', async () => {
-    const total = (await readPage(request, ownerToken)).meta.total;
-    const now = Date.now();
-    const response = await purge({
-      from: new Date(now + 2 * DAY_MS).toISOString(),
-      to: new Date(now + DAY_MS).toISOString(),
-      password: e2eEnv.ownerPassword,
-      code: await nextCode(),
+    test('a wrong code and a wrong password purge nothing, answer alike and each leave one reauth_failed row', async () => {
+      const before = (await readPage(request, ownerToken)).meta.total;
+      const failedBefore = (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`))
+        .meta.total;
+      const wrongCode = await purge({
+        ...EMPTY_RANGE,
+        password: e2eEnv.ownerPassword,
+        code: '000000',
+      });
+      const wrongPassword = await purge({
+        ...EMPTY_RANGE,
+        password: `${e2eEnv.ownerPassword}-wrong`,
+        code: await nextCode(),
+      });
+      expect(wrongCode.status()).toBe(HTTP.FORBIDDEN);
+      expect(wrongPassword.status()).toBe(HTTP.FORBIDDEN);
+      expect(((await wrongCode.json()) as { errorCode: string }).errorCode).toBe(
+        'AUTH_INVALID_2FA_CODE',
+      );
+      expect(((await wrongPassword.json()) as { errorCode: string }).errorCode).toBe(
+        'AUTH_INVALID_CREDENTIALS',
+      );
+
+      const failed = await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`);
+      expect(failed.meta.total).toBe(failedBefore + 2);
+      const serialised = JSON.stringify(failed.data.slice(0, 2));
+      expect(serialised).not.toContain(e2eEnv.ownerPassword);
+      expect(serialised).not.toContain('000000');
+      expect((await readPage(request, ownerToken)).meta.total).toBe(before + 2);
     });
-    expect(response.status()).toBe(HTTP.BAD_REQUEST);
-    const body = await response.text();
-    expect(body).toContain('"to"');
-    expect(body).toContain('"from"');
-    expect((await readPage(request, ownerToken)).meta.total).toBe(total);
-  });
-});
+
+    test('a valid purge deletes only its range and leaves one audit_log.purged row', async () => {
+      // Two rows of the range: reader sign-ins the owner can tell apart by time.
+      const from = new Date();
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+          data: withHumanCheck({ email: e2eEnv.readerEmail, password: e2eEnv.readerPassword }),
+        });
+        expect(login.status()).toBe(HTTP.OK);
+      }
+      const to = new Date();
+      const range = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
+      const inRange = (await readPage(request, ownerToken, `?${range}`)).meta.total;
+      expect(inRange).toBeGreaterThanOrEqual(2);
+      const total = (await readPage(request, ownerToken)).meta.total;
+      const failedRows = (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`))
+        .meta.total;
+
+      const response = await purge({
+        from: from.toISOString(),
+        to: to.toISOString(),
+        password: e2eEnv.ownerPassword,
+        code: await nextCode(),
+      });
+      expect(response.status()).toBe(HTTP.OK);
+      expect(response.headers()['cache-control']).toContain(NO_STORE);
+      const { deletedCount } = (await response.json()) as { deletedCount: number };
+      expect(deletedCount).toBe(inRange);
+
+      expect((await readPage(request, ownerToken)).meta.total).toBe(total - deletedCount + 1);
+      expect(
+        (await readPage(request, ownerToken, `?action=${REAUTH_FAILED_ACTION}`)).meta.total,
+      ).toBe(failedRows);
+      const records = await readPage(request, ownerToken, `?action=${PURGED_ACTION}`);
+      expect(records.meta.total).toBe(1);
+      expect(records.data[0]?.metadata).toMatchObject({
+        from: from.toISOString(),
+        to: to.toISOString(),
+        deletedCount,
+      });
+    });
+
+    test('a range with from after to and to in the future is a 400 naming both fields and deletes nothing', async () => {
+      const total = (await readPage(request, ownerToken)).meta.total;
+      const now = Date.now();
+      const response = await purge({
+        from: new Date(now + 2 * DAY_MS).toISOString(),
+        to: new Date(now + DAY_MS).toISOString(),
+        password: e2eEnv.ownerPassword,
+        code: await nextCode(),
+      });
+      expect(response.status()).toBe(HTTP.BAD_REQUEST);
+      const body = await response.text();
+      expect(body).toContain('"to"');
+      expect(body).toContain('"from"');
+      expect((await readPage(request, ownerToken)).meta.total).toBe(total);
+    });
+  },
+);
 
 test.describe(
   'audit log is not a grantable subject in the admin app',
-  { tag: ['@cms-admin', '@security-audit'] },
+  { tag: ['@cms-admin', '@security-audit', '@serial'] },
   () => {
     const AUDIT_LABEL = /audit[ _]?logs?/i;
 

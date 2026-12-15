@@ -46,7 +46,7 @@ const isWrite = (request: Request) =>
 
 test.describe.serial(
   'owner: attach media to a profile',
-  { tag: ['@cms-admin', '@cms-api', '@media', '@content-editing'] },
+  { tag: ['@cms-admin', '@cms-api', '@media', '@content-editing', '@serial'] },
   () => {
     let context: BrowserContext;
     let page: Page;

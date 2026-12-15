@@ -27,10 +27,29 @@ owner specs). It reads the setup key from the dialog and computes codes with
 `otplib`; since cms-api rejects a reused time step, it waits for the next
 30 s step between codes, so it runs for up to about a minute.
 
-Specs run in one worker: `PasswordReset.e2e.spec.ts` changes the owner password
-(and puts it back at the end), so it must not overlap other specs. Codes are
-read from Mailpit's API through a browser tab (Chromium resolves
-`*.localhost` itself).
+## Parallel runs
+
+Playwright has two projects (`E2e.constants.ts`: `E2E_PROJECTS`):
+
+- `parallel`: every spec without the `@serial` tag; spec files run side by side
+  (the tests of one file keep their order on one worker).
+- `serial`: only specs tagged `@serial`, one at a time, after `parallel`. A spec
+  is `@serial` when it meets a rule of ADR 0033 decision 2 (it changes a stored
+  stack account, a seeded or system role, site-wide settings or a content type,
+  asserts a global list or total, or waits on a shared clock or mailbox);
+  add `'@serial'` to its tag option.
+
+A spec in `parallel` creates its own data with a per-run unique name or email
+(`RUN_ID`, `randomUUID()`), finds it by that name and never asserts a global
+count (ADR 0033 decision 3). Every `@serial` spec restores what it changed
+before it ends.
+
+`E2E_WORKERS` (a positive integer) sets the workers of the `parallel` project;
+unset, a run uses one worker, as before. `pnpm e2e:spec` sets it and runs the
+two projects as two passes, each with its own report (ADR 0033 decision 5).
+`PasswordReset.e2e.spec.ts` changes the owner password (and puts it back at the
+end), so it is `@serial`. Codes are read from Mailpit's API through a browser
+tab (Chromium resolves `*.localhost` itself).
 
 ## Run single specs against a kept stack
 

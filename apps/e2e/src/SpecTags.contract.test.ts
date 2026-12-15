@@ -3,13 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { parseSpecTags } from './AffectedSpecs.rules.ts';
+import { SERIAL_TAG } from './E2e.constants.ts';
 
 const TESTS_DIR = new URL('../tests/', import.meta.url);
 const FLOWS_DIR = new URL('../../../docs/flows/', import.meta.url);
 const APPS_DIR = new URL('../../../docs/apps/', import.meta.url);
 const SPEC_FILE_SUFFIX = '.e2e.spec.ts';
 /** Tags that name a run set, not a docs folder. */
-const SUITE_TAGS = ['smoke'];
+const SUITE_TAGS = ['smoke', SERIAL_TAG.slice(1)];
 function folderNames(dir: URL): string[] {
   return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

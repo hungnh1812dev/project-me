@@ -80,7 +80,7 @@ const sortedKeys = (value: unknown): string[] => Object.keys(value as object).so
 test.describe.configure({ mode: 'serial' });
 
 // One entry feeds every check; the per-address limit test comes last because it takes the two seats of this address.
-test.describe('reviewer API lock', { tag: ['@cms-api', '@reviewer'] }, () => {
+test.describe('reviewer API lock', { tag: ['@cms-api', '@reviewer', '@serial'] }, () => {
   let entry: Entry;
   let accessToken: string;
   let pass: string;
