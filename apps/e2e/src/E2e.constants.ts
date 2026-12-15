@@ -48,11 +48,32 @@ export const MEDIA_STORAGE_HOST_PATTERN = /cloudinary\.com$/;
 /** One worker at a time: for specs that change shared state, and the default when `E2E_WORKERS` is unset (ADR 0033). */
 export const SERIAL_WORKERS = 1;
 
-/** Playwright projects: `parallel` runs the untagged specs, `serial` the `@serial` ones after it (ADR 0033). */
+/** Playwright projects: `parallel` runs the untagged specs, `group-<name>` one shared-state group each, `serial` the `@serial` ones last (ADR 0033, ADR 0034). */
 export const E2E_PROJECTS = { PARALLEL: 'parallel', SERIAL: 'serial' } as const;
 
-/** Tag of a spec that changes shared state and runs in the `serial` project (ADR 0033 decision 2). */
+/** Tag of a spec that changes state shared outside one group read; it runs alone in the `serial` project (ADR 0034 decision 1). */
 export const SERIAL_TAG = '@serial';
+
+/** A spec of a shared-state group carries `@group-<name>`; `<name>` is a `SPEC_GROUPS` key (ADR 0034 decision 2). */
+export const GROUP_TAG_PREFIX = '@group-';
+
+/** Playwright project of a group is `group-<name>`. */
+export const GROUP_PROJECT_PREFIX = 'group-';
+
+/**
+ * Shared-state groups: specs that change the same state run one at a time inside their group, while groups and
+ * untagged specs run side by side. Key: kebab-case name; add a group here and tag its specs, nothing else (ADR 0034).
+ */
+export const SPEC_GROUPS = {
+  /** The reviewer role, its grants and its pass sessions (the single reviewer account and its activity rows). */
+  'reviewer-role': { workers: 1 },
+  /** The published CV documents and the public pages that render them. */
+  'published-cv': { workers: 1 },
+  /** The media library: its assets, folders and the files attached to documents. */
+  'media-library': { workers: 1 },
+  /** The owner account's avatar and the menus that show it. */
+  'owner-avatar': { workers: 1 },
+} as const;
 
 /** The slowest spec files listed at the end of a run, and the time above which a spec file is listed. */
 export const SLOW_SPEC_COUNT = 15;

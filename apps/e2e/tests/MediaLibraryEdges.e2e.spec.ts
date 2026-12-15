@@ -44,7 +44,7 @@ const searchBox = (page: Page) => page.getByLabel(copy.filters.search);
 
 test.describe.serial(
   'owner: file library edge states with the real API',
-  { tag: ['@cms-admin', '@cms-api', '@media', '@serial'] },
+  { tag: ['@cms-admin', '@cms-api', '@media', '@group-media-library'] },
   () => {
     let page: Page;
     const problems: string[] = [];
@@ -185,7 +185,7 @@ const LIMITED_PASSWORD = process.env.E2E_MEDIA_LIMITED_PASSWORD;
 
 test.describe(
   'owner-like account with media:read only',
-  { tag: ['@cms-admin', '@cms-api', '@media', '@serial'] },
+  { tag: ['@cms-admin', '@cms-api', '@media', '@group-media-library'] },
   () => {
     test.skip(
       LIMITED_EMAIL === undefined || LIMITED_PASSWORD === undefined,

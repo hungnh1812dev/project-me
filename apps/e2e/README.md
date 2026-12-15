@@ -29,24 +29,34 @@ owner specs). It reads the setup key from the dialog and computes codes with
 
 ## Parallel runs
 
-Playwright has two projects (`E2e.constants.ts`: `E2E_PROJECTS`):
+A spec is one of three kinds (ADR 0034 decision 1; pick by the rules there):
+parallel (no tag), a shared-state group (`@group-<name>`) or `@serial`. Put the
+tag in the spec's tag option.
 
-- `parallel`: every spec without the `@serial` tag; spec files run side by side
-  (the tests of one file keep their order on one worker).
-- `serial`: only specs tagged `@serial`, one at a time, after `parallel`. A spec
-  is `@serial` when it meets a rule of ADR 0033 decision 2 (it changes a stored
-  stack account, a seeded or system role, site-wide settings or a content type,
-  asserts a global list or total, or waits on a shared clock or mailbox);
-  add `'@serial'` to its tag option.
+Playwright projects (`E2e.constants.ts`: `E2E_PROJECTS`, `SPEC_GROUPS`):
+
+- `parallel`: every spec with neither `@serial` nor a group tag; spec files run
+  side by side (the tests of one file keep their order on one worker).
+- `group-<name>`: one project per entry of `SPEC_GROUPS`, built from the registry;
+  it runs the specs tagged `@group-<name>` with the `workers` of the entry (1:
+  one at a time), side by side with the other groups and `parallel`.
+- `serial`: only specs tagged `@serial`, one at a time, after `parallel` and every
+  group project.
+
+A new group is one entry in `SPEC_GROUPS` (key: kebab-case name, value
+`{ workers: 1 }`, a doc comment naming the shared state) plus the tag on its
+specs (at least 2 files); `SpecTags.contract.test.ts` rejects an unknown group
+tag, two group tags, or a group tag next to `@serial`.
 
 A spec in `parallel` creates its own data with a per-run unique name or email
 (`RUN_ID`, `randomUUID()`), finds it by that name and never asserts a global
-count (ADR 0033 decision 3). Every `@serial` spec restores what it changed
-before it ends.
+count (ADR 0033 decision 3). Every group and `@serial` spec restores what it
+changed before it ends.
 
 `E2E_WORKERS` (a positive integer) sets the workers of the `parallel` project;
 unset, a run uses one worker, as before. `pnpm e2e:spec` sets it and runs the
-two projects as two passes, each with its own report (ADR 0033 decision 5).
+projects as passes (worker tiers: `scripts/e2e-spec.sh`), each with its own
+report (ADR 0033 decision 5).
 `PasswordReset.e2e.spec.ts` changes the owner password (and puts it back at the
 end), so it is `@serial`. Codes are read from Mailpit's API through a browser
 tab (Chromium resolves `*.localhost` itself).

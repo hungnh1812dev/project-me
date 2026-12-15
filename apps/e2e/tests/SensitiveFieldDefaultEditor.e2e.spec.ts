@@ -40,7 +40,7 @@ async function saveAndCapture(page: Page): Promise<SavedRow[]> {
 
 test.describe.serial(
   'permission editor shows the sensitive default of a masked role',
-  { tag: ['@cms-admin', '@access-admin', '@serial'] },
+  { tag: ['@cms-admin', '@access-admin', '@group-reviewer-role'] },
   () => {
     let page: Page;
 

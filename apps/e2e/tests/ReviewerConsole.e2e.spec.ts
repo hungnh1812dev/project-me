@@ -52,7 +52,7 @@ test.describe.configure({ mode: 'serial' });
 // One session: a reviewer session starts only once per address in a few minutes, so every step shares it.
 test.describe(
   'reviewer console',
-  { tag: ['@cms-admin', '@cms-api', '@reviewer', '@serial'] },
+  { tag: ['@cms-admin', '@cms-api', '@reviewer', '@group-reviewer-role'] },
   () => {
     let page: Page;
     const forbiddenRequests: string[] = [];

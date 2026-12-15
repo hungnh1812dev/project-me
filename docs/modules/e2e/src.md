@@ -32,6 +32,8 @@ Imported by the specs in `apps/e2e/tests/*.e2e.spec.ts`; run with `pnpm e2e:spec
 
 A new spec in `tests/*.e2e.spec.ts` carries `{ tag: [...] }` on its top-level `test.describe` (a file of bare tests is wrapped in one): an app tag for every app it exercises (`@cms-admin`, `@web`, `@cms-api`; `@cms-api` on every spec that sends a request to cms-api, through a page or directly) and one `@<flow>` per flow in `docs/flows/` it walks (an app-wide spec has no flow tag). `SpecTags.contract.test.ts` (tier 1, in `test:unit`) fails, naming the file and tag, when a tag option has no app tag or a tag names no folder of `docs/apps/` or `docs/flows/`. `*.contract.spec.ts` files get no tag. `@smoke` marks the specs of the smoke set that every phase checkpoint runs; keep that set small. Select by tag with `pnpm e2e:spec --grep @<flow>`.
 
+A new spec picks its run kind by ADR 0034 decision 1: no tag (parallel), `@group-<name>` (state shared with a group; `<name>` is a `SPEC_GROUPS` key) or `@serial` (state shared outside one group read). A new group is one `SPEC_GROUPS` entry plus the tag on at least 2 spec files; the contract test checks both.
+
 The affected-specs selector (`pnpm e2e:affected`, flow `affected-e2e`) is four `AffectedSpecs.*` source files: `constants` (rule table), `rules` (parsers, edges, walk), `selection` (mapping, summary), `command` (git, graphify, run). A new path rule is one `CONFIG_RULES` entry in `AffectedSpecs.constants.ts` plus its AE-7 row in the flow spec.
 
 A new spec is parallel unless it meets a rule of ADR 0033 decision 2 (shared stored accounts, roles, site settings, global lists, shared clocks); then it adds `'@serial'` to its tag option (the `serial` project runs it alone, after the `parallel` project; `E2E_WORKERS` sets the workers).
@@ -61,7 +63,7 @@ Tests: 5 files (not listed).
 | `Apps.contract.ts` | Re-exports the apps' routes, copy, error codes and limits for the tests, and the web mock text (page-cv-a, page-status, footer, sign-in, header) |
 | `CspWatch.fixture.ts` | `watchCsp`, `expectNoViolation`: fail on CSP console violations |
 | `CvPrint.fixture.ts` | Long CV data (`commonTextValues`, `cvPayload`) and the print label and secret values (`CV_PRINT_*`) so the printed CV spans several A4 pages; the CV-B data: `cvBPayload`, `CV_B_FEATURED_LABEL`, `CV_B_LIVE_LINK`, `CV_B_SKILL_LINES` |
-| `E2e.constants.ts` | Timeouts, retries, the `parallel` and `serial` projects (`E2E_PROJECTS`), `SERIAL_TAG`, `SERIAL_WORKERS`, slow-spec report limits, cookie name, Mailpit and OTP settings, the page-cv-a, page-cv-b (`PAGE_CV_B_SLUG`, `PAGE_CV_B_NAME`) and cv-profile, footer, page-not-found and page-status slugs and the display names of the content types |
+| `E2e.constants.ts` | Timeouts, retries, the `parallel` and `serial` projects (`E2E_PROJECTS`), `SERIAL_TAG`, `SERIAL_WORKERS`, `SPEC_GROUPS` (shared-state groups, one project each), `GROUP_TAG_PREFIX`, `GROUP_PROJECT_PREFIX`, slow-spec report limits, cookie name, Mailpit and OTP settings, the page-cv-a, page-cv-b (`PAGE_CV_B_SLUG`, `PAGE_CV_B_NAME`) and cv-profile, footer, page-not-found and page-status slugs and the display names of the content types |
 | `E2e.env.ts` | `e2eEnv`: admin/web/API URLs and credentials from the environment, and `workers` from `E2E_WORKERS` |
 | `FakeMediaApi.fixture.ts` | `fakeMediaApi`, `PNG_BASE64`: routes media API calls to a fake |
 | `Locators.fixture.ts` | Common locators: field by label, list item, content save button |

@@ -55,7 +55,7 @@ async function readPage(
 
 test.describe.serial(
   'owner: audit log API',
-  { tag: ['@cms-api', '@security-audit', '@serial'] },
+  { tag: ['@cms-api', '@security-audit', '@group-reviewer-role'] },
   () => {
     let request: APIRequestContext;
     let ownerToken: string;
@@ -330,7 +330,7 @@ test.describe.serial(
  */
 test.describe.serial(
   'owner: audit log purge',
-  { tag: ['@cms-api', '@security-audit', '@serial'] },
+  { tag: ['@cms-api', '@security-audit', '@group-reviewer-role'] },
   () => {
     let request: APIRequestContext;
     let ownerToken: string;
@@ -464,7 +464,7 @@ test.describe.serial(
 
 test.describe(
   'audit log is not a grantable subject in the admin app',
-  { tag: ['@cms-admin', '@security-audit', '@serial'] },
+  { tag: ['@cms-admin', '@security-audit', '@group-reviewer-role'] },
   () => {
     const AUDIT_LABEL = /audit[ _]?logs?/i;
 

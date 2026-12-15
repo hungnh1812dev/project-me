@@ -30,7 +30,7 @@ const chooseFile = async (page: Page, name: string, mimeType: string, body: Buff
 
 test.describe.serial(
   'owner: media library',
-  { tag: ['@cms-admin', '@cms-api', '@media', '@serial'] },
+  { tag: ['@cms-admin', '@cms-api', '@media', '@group-media-library'] },
   () => {
     const inUse = new Set<string>();
     let page: Page;

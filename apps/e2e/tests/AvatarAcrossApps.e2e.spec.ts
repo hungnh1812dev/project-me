@@ -68,7 +68,7 @@ async function pickAvatarInAdmin(page: Page, seed: number): Promise<void> {
 
 test.describe(
   'avatar across cms-admin and web',
-  { tag: ['@cms-admin', '@web', '@cms-api', '@serial'] },
+  { tag: ['@cms-admin', '@web', '@cms-api', '@group-owner-avatar'] },
   () => {
     test('owner: set in admin shows on web, replace keeps it, delete is refused, remove falls back to initials', async ({
       browser,

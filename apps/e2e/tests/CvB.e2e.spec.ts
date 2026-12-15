@@ -87,7 +87,7 @@ const CONTACT_ITEMS = [
  * The spec publishes its own CV-B, profile and CV labels (newest wins) and removes them afterwards;
  * each test signs in as the owner in its own browser context, so no session outlives a test.
  */
-test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
+test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site', '@group-published-cv'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
   const CV_NAME = `E2E CV B ${Date.now()}`;

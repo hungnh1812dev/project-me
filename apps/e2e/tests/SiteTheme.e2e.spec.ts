@@ -27,7 +27,7 @@ const readBackground = (page: Page): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 /** apps/web site theme: first paint, switch, header at four widths in both themes, motion and print. */
-test.describe('site theme and header', { tag: ['@web', '@public-site', '@serial'] }, () => {
+test.describe('site theme and header', { tag: ['@web', '@public-site'] }, () => {
   test.describe('device setting and stored choice', () => {
     test.use({ colorScheme: 'dark' });
 
