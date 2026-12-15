@@ -12,6 +12,14 @@ const SPEC_FILE_SUFFIX = '.e2e.spec.ts';
 /** Tags that name a run set, not a docs folder. */
 const SUITE_TAGS = ['smoke', SERIAL_TAG.slice(1)];
 const MIN_SPECS_PER_GROUP = 2;
+/** `API_PATHS.AUTH` keys that change a stored account's credentials; a spec naming one carries `@serial`. */
+const CREDENTIAL_AUTH_KEYS = [
+  'TWO_FACTOR_TOTP_SETUP',
+  'TWO_FACTOR_ENABLE',
+  'TWO_FACTOR_DISABLE',
+  'PASSWORD_RESET',
+  'REQUEST_OTP',
+];
 
 function isGroupTag(tag: string): boolean {
   return tag.startsWith(GROUP_TAG_PREFIX);
@@ -76,6 +84,17 @@ await describe('e2e spec tags', () => {
           `${file}: tag ${tag} names no SPEC_GROUPS key (${Object.keys(SPEC_GROUPS).join(', ')})`,
         );
         assert.ok(!tags.includes(SERIAL_TAG), `${file}: tag ${tag} next to ${SERIAL_TAG}`);
+      }
+    });
+    void it(`${file} carries ${SERIAL_TAG} when it uses a credential-changing auth route`, () => {
+      const source = readFileSync(new URL(file, TESTS_DIR), 'utf8');
+      for (const key of CREDENTIAL_AUTH_KEYS) {
+        if (source.includes(`API_PATHS.AUTH.${key}`)) {
+          assert.ok(
+            tags.includes(SERIAL_TAG),
+            `${file}: uses API_PATHS.AUTH.${key} without ${SERIAL_TAG}`,
+          );
+        }
       }
     });
     for (const tag of groupTags) {

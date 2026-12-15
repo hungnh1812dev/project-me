@@ -46,7 +46,8 @@ Playwright projects (`E2e.constants.ts`: `E2E_PROJECTS`, `SPEC_GROUPS`):
 A new group is one entry in `SPEC_GROUPS` (key: kebab-case name, value
 `{ workers: 1 }`, a doc comment naming the shared state) plus the tag on its
 specs (at least 2 files); `SpecTags.contract.test.ts` rejects an unknown group
-tag, two group tags, or a group tag next to `@serial`.
+tag, two group tags, a group tag next to `@serial`, or a spec that names a
+credential-changing `API_PATHS.AUTH` route (2FA, password reset, request-otp) without `@serial`.
 
 A spec in `parallel` creates its own data with a per-run unique name or email
 (`RUN_ID`, `randomUUID()`), finds it by that name and never asserts a global

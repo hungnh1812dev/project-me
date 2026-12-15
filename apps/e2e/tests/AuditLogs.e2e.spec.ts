@@ -53,9 +53,10 @@ async function readPage(
   return (await response.json()) as AuditLogPage;
 }
 
+// The purge cases turn TOTP on for the owner, a stored account's credentials every spec reads (ADR 0034 decision 1).
 test.describe.serial(
   'owner: audit log API',
-  { tag: ['@cms-api', '@security-audit', '@group-reviewer-role'] },
+  { tag: ['@cms-api', '@security-audit', '@serial'] },
   () => {
     let request: APIRequestContext;
     let ownerToken: string;
@@ -330,7 +331,7 @@ test.describe.serial(
  */
 test.describe.serial(
   'owner: audit log purge',
-  { tag: ['@cms-api', '@security-audit', '@group-reviewer-role'] },
+  { tag: ['@cms-api', '@security-audit', '@serial'] },
   () => {
     let request: APIRequestContext;
     let ownerToken: string;
@@ -464,7 +465,7 @@ test.describe.serial(
 
 test.describe(
   'audit log is not a grantable subject in the admin app',
-  { tag: ['@cms-admin', '@security-audit', '@group-reviewer-role'] },
+  { tag: ['@cms-admin', '@security-audit', '@serial'] },
   () => {
     const AUDIT_LABEL = /audit[ _]?logs?/i;
 
