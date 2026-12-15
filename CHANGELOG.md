@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ### New features
 
 - Feature(web): an optional `BFF_READ_RATE_LIMIT_IP` key raises the read limit per address on the smoke and dev test stacks; production refuses it unless `ALLOW_BFF_RATE_LIMIT_OVERRIDE=smoke` - branch: feature/smoke-read-rate-limit
+- Feature(cms-api): optional `AUDIT_LOG_PURGE_RATE_LIMIT_IP` and `AUDIT_LOG_PURGE_RATE_LIMIT_ACTOR` keys raise the two audit-log purge limits on the smoke stack; production refuses them unless `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke` - branch: feature/smoke-purge-rate-limit
 
 ## 0.11.0 (2026-12-14)
 
