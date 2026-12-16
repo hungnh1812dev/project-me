@@ -100,13 +100,13 @@ export interface ReviewerSessionTimes {
   readonly idleEndedBy: string | null;
 }
 
-/** Reads a reviewer session's times (epoch seconds), `end_reason` and its `reviewer.idle_end` rows, found by its internal id. */
+/** Reads a reviewer session's times (epoch seconds), `end_reason` and its `reviewer.idle_end` rows (their `reviewerSessionId` is the account document id), found by that id. */
 export function readReviewerSession(sessionDocumentId: string): ReviewerSessionTimes {
   if (!SAFE_DOCUMENT_ID.test(sessionDocumentId)) {
     throw new Error(`unsafe session id: ${sessionDocumentId}`);
   }
   const row = querySql(
-    `SELECT row_to_json(t) FROM (SELECT extract(epoch FROM s.last_active_at)::float8 AS "lastActiveAt", extract(epoch FROM s.ended_at)::float8 AS "endedAt", extract(epoch FROM s.seat_released_at)::float8 AS "seatReleasedAt", s.end_reason AS "endReason", (SELECT count(*) FROM audit_logs l WHERE l.action = 'reviewer.idle_end' AND (l.metadata->>'reviewerSessionId') = s.id::text)::int AS "idleEndRows", (SELECT l.metadata->>'endedBy' FROM audit_logs l WHERE l.action = 'reviewer.idle_end' AND (l.metadata->>'reviewerSessionId') = s.id::text LIMIT 1) AS "idleEndedBy" FROM reviewer_sessions s WHERE s.account_id = (SELECT id FROM accounts WHERE document_id = '${sessionDocumentId}')) t;`,
+    `SELECT row_to_json(t) FROM (SELECT extract(epoch FROM s.last_active_at)::float8 AS "lastActiveAt", extract(epoch FROM s.ended_at)::float8 AS "endedAt", extract(epoch FROM s.seat_released_at)::float8 AS "seatReleasedAt", s.end_reason AS "endReason", (SELECT count(*) FROM audit_logs l WHERE l.action = 'reviewer.idle_end' AND (l.metadata->>'reviewerSessionId') = '${sessionDocumentId}')::int AS "idleEndRows", (SELECT l.metadata->>'endedBy' FROM audit_logs l WHERE l.action = 'reviewer.idle_end' AND (l.metadata->>'reviewerSessionId') = '${sessionDocumentId}' LIMIT 1) AS "idleEndedBy" FROM reviewer_sessions s WHERE s.account_id = (SELECT id FROM accounts WHERE document_id = '${sessionDocumentId}')) t;`,
   );
   return JSON.parse(row.trim()) as ReviewerSessionTimes;
 }
