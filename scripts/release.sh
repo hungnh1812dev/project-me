@@ -3,6 +3,7 @@
 # deterministic work and never pushes. A release is a set of app tags <app>@<x.y.z>; no repo tag exists (D29).
 # Usage:
 #   release.sh changes
+#   release.sh spec                 asks the level per app, bumps, rolls CHANGELOG.md (Unreleased -> version)
 #   release.sh bump --repo <major|minor|patch> [--app <app>=<major|minor|patch>]...
 #   release.sh tag
 # changes: JSON on stdout: repo_version, apps.<app>.{version, previous_tag, has_changes, commits}, repo_commits.
@@ -25,7 +26,7 @@ release_push_limit=3
 semver_pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
 levels=(major minor patch)
 deployed_apps=(cms-api cms-admin web)
-apps=("${deployed_apps[@]}" e2e)
+apps=("${deployed_apps[@]}")
 
 # Source paths whose commits belong to an app: the app folder plus the shared packages it uses
 paths_of_app() {
@@ -187,9 +188,75 @@ cmd_tag() {
   done
 }
 
+# ---- spec --------------------------------------------------------------------------------------------------------------
+
+# spec: asks a level for the repo (major, minor, patch) and for each app (none, patch, minor, major; an app without
+# commits defaults to none), bumps the versions with bump, then rolls CHANGELOG.md: "## Unreleased" becomes
+# "## <repo version> (<date>)" with the versions table, and a new empty "## Unreleased" goes above it. Nothing is committed.
+ask_level() { # <label> <default> <allowed...>: prints the answer
+  local label="$1" default="$2" answer
+  shift 2
+  read -r -p "${label} [$(IFS=/; echo "$*")], default ${default}: " answer </dev/tty || fail "no answer for ${label}"
+  answer="${answer:-${default}}"
+  is_in "${answer}" "$@" || fail "'${answer}' is not one of: $*"
+  echo "${answer}"
+}
+
+roll_changelog() { # <repo version> <date>: moves the Unreleased entries under the new version heading
+  python3 - "$1" "$2" <<'PY'
+import json, re, sys
+
+version, date = sys.argv[1], sys.argv[2]
+apps = ["cms-api", "cms-admin", "web"]
+rows = [("repo", version)] + [(app, json.load(open(f"apps/{app}/package.json"))["version"]) for app in apps]
+table = "| App / package | Version |\n| ------------- | ------- |\n" + "".join(f"| {name} | {ver} |\n" for name, ver in rows)
+
+text = open("CHANGELOG.md").read()
+head = re.search(r"^## Unreleased\n", text, re.M)
+if head is None:
+    sys.exit("CHANGELOG.md has no '## Unreleased' heading")
+start = head.end()
+next_heading = re.search(r"^## ", text[start:], re.M)
+end = start + next_heading.start() if next_heading else len(text)
+body = text[start:end].strip("\n")
+if not re.search(r"^- ", body, re.M):
+    sys.exit("CHANGELOG.md '## Unreleased' has no entries")
+rolled = (
+    text[: head.start()]
+    + "## Unreleased\n\n"
+    + f"## {version} ({date})\n\n{table}\n{body}\n\n"
+    + text[end:]
+)
+open("CHANGELOG.md", "w").write(rolled)
+PY
+}
+
+cmd_spec() {
+  [ "$#" -eq 0 ] || fail "spec takes no arguments; it asks for each level"
+  [ -e /dev/tty ] || fail "spec asks for levels: run it in a terminal"
+  [ "$(git rev-parse --abbrev-ref HEAD)" = develop ] || fail "spec runs on develop (the release commit is made there)"
+  require_clean_tree
+
+  local changes app default level repo_level root_version args=()
+  changes="$(cmd_changes)"
+  repo_level="$(ask_level "repo level" patch "${levels[@]}")"
+  args=(--repo "${repo_level}")
+  for app in "${apps[@]}"; do
+    if [ "$(jq -r --arg app "${app}" '.apps[$app].has_changes' <<<"${changes}")" = true ]; then default=patch; else default=none; fi
+    level="$(ask_level "${app}" "${default}" none "${levels[@]}")"
+    [ "${level}" = none ] || args+=(--app "${app}=${level}")
+  done
+
+  cmd_bump "${args[@]}" >/dev/null
+  root_version="$(jq -r .version package.json)"
+  roll_changelog "${root_version}" "$(date +%F)"
+  echo "Bumped to ${root_version}; CHANGELOG.md rolled. Review with git diff, then commit chore(root): release ${root_version} after your yes."
+}
+
 case "${1:-}" in
   changes) shift; cmd_changes "$@" ;;
   bump) shift; cmd_bump "$@" ;;
+  spec) shift; cmd_spec "$@" ;;
   tag) shift; cmd_tag "$@" ;;
-  *) fail "usage: release.sh changes | bump --repo <level> [--app <app>=<level>]... | tag" ;;
+  *) fail "usage: release.sh changes | spec | bump --repo <level> [--app <app>=<level>]... | tag" ;;
 esac
