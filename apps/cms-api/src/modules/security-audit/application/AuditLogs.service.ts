@@ -11,6 +11,7 @@ import {
 import type { AuditActor } from '../domain/AuditActor.rules';
 import type { AuditLogFilter, AuditLogRange } from '../domain/AuditLogQuery.rules';
 import {
+  ANONYMOUS_ACTOR_ACTIONS,
   AUDIT_ACTIONS,
   AUDIT_LOG_RETENTION_BATCH_SIZE,
   LOGIN_FAILURE_REASONS,
@@ -39,6 +40,8 @@ export type AuditLogActorView =
   | { readonly type: 'deleted_account' }
   /** A failed sign-in for an email no account has: there never was an actor row. */
   | { readonly type: 'unknown_email' }
+  /** A caller with no account (a rejected owner setup): there never was an actor row. */
+  | { readonly type: 'anonymous' }
   | { readonly type: 'api_token'; readonly name: string | null }
   | { readonly type: 'system' };
 
@@ -93,7 +96,11 @@ function actorViewOf(record: AuditLogRecord): AuditLogActorView {
       return { type: 'api_token', name: record.tokenName };
     case 'account':
       if (record.account !== null) return { type: 'account', ...record.account };
-      return isUnknownEmailLogin(record) ? { type: 'unknown_email' } : { type: 'deleted_account' };
+      if (isUnknownEmailLogin(record)) return { type: 'unknown_email' };
+      if (ANONYMOUS_ACTOR_ACTIONS.some((action) => action === record.action)) {
+        return { type: 'anonymous' };
+      }
+      return { type: 'deleted_account' };
   }
 }
 

@@ -207,6 +207,7 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
           createdAt: day(4),
         },
         { actorType: 'system', action: 'x.system', createdAt: day(5) },
+        { actorType: 'account', action: AUDIT_ACTIONS.OWNER_SETUP_REJECTED, createdAt: day(6) },
       ],
     });
     await db.prisma.account.delete({ where: { id: gone.id } });
@@ -217,6 +218,7 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
       'x.token': { type: 'api_token', name: 'CI token' },
       'x.gone_token': { type: 'api_token', name: null },
       'x.system': { type: 'system' },
+      [AUDIT_ACTIONS.OWNER_SETUP_REJECTED]: { type: 'anonymous' },
     });
   });
 

@@ -97,6 +97,8 @@ describe('AuditLogsService.listPage (SA-2)', () => {
         account: null,
         metadata: { reason: 'bad_password' },
       }),
+      record({ action: 'owner.setup_rejected', account: null }),
+      record({ action: 'x.deleted', account: null }),
     ]);
     const { data } = await service.listPage(FILTER);
     expect(data.map((row) => row.actor)).toEqual([
@@ -106,6 +108,8 @@ describe('AuditLogsService.listPage (SA-2)', () => {
       { type: 'api_token', name: null },
       { type: 'system' },
       { type: 'unknown_email' },
+      { type: 'deleted_account' },
+      { type: 'anonymous' },
       { type: 'deleted_account' },
     ]);
   });

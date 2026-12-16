@@ -71,6 +71,12 @@ export const AUDIT_ACTIONS = {
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
 
+/**
+ * Actions written with no actor at all, shown as `anonymous` (SA-2); a future
+ * action written for an anonymous caller is added here.
+ */
+export const ANONYMOUS_ACTOR_ACTIONS: readonly AuditAction[] = [AUDIT_ACTIONS.OWNER_SETUP_REJECTED];
+
 /** `auth.login_failed` metadata `reason`: a fixed set, nothing else. */
 export const LOGIN_FAILURE_REASONS = {
   /** No account with this email: actor_id null, email only as a keyed HMAC. */
