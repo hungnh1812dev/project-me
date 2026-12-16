@@ -12,6 +12,11 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- e2e (smoke stack): `scripts/e2e-spec.sh` restarts the `cms-api` container after each rate-limited spec, the same list and split as on the dev stack; a full run on the smoke stack splits by file.
+- e2e (dev stack): `PasswordReset` joins `RATE_LIMITED_SPECS`, so cms-api restarts after it and the request-otp budget (5 per email per hour) is reset between reruns.
+- docs: `affected-e2e` FLOW and RULES follow the rewritten SPEC (graphify, rule table, shards and `--retest` removed).
+- docs: `affected-e2e` SPEC rewritten to the current selector and runner (AE-19 to AE-22 added; AE-4, AE-7, AE-10 and AE-12 retired; acceptance criteria renumbered 1 to 39).
+- docs: `affected-e2e` flow and `test-tiers` describe the one-worker runner; the flaky-warning list, parallel passes and worker measurement are retired (AE-13 to AE-17).
 - dev stack: `pnpm dev:stack` publishes one `page-cv-b` document (the body of the smoke stack), so `PageCvBAdmin` has a CV-B to read.
 - e2e (dev stack): `scripts/e2e-spec.sh` restarts cms-api after each spec that uses the real rate limits (`AuditLogs`, `AuditLogsPage`, `ReviewerApiLock`), so the next file starts with full limits. `dev-stack.sh api-restart` does the restart.
 - e2e: one Playwright project and one worker, in file order. The `@serial` and `@group-*` tags, the `parallel`, `group-*` and `serial` projects, the worker tiers of `scripts/e2e-spec.sh`, `E2E_WORKERS` and the spec tag contract test are removed. `pnpm e2e:affected` now selects the specs from the changed files (`scripts/e2e-affected`, data in `apps/e2e/affected`).

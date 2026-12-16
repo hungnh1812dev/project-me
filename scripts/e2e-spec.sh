@@ -47,20 +47,24 @@ api_port="$(echo "$E2E_API_BASE_URL" | sed -nE 's#^https?://[^/:]+:([0-9]+).*#\1
 api_port="${api_port:-80}"
 api_origin="$(echo "$E2E_API_BASE_URL" | sed -E 's#^(https?://[^/]+).*#\1#')"
 api_health_url="$api_origin$PUBLIC_HEALTH_PATH"
-if ! curl -sS --max-time 5 --resolve "$api_host:$api_port:127.0.0.1,[::1]" \
-  "$api_health_url" 2>/dev/null | grep -q "$HEALTH_OK_BODY"; then
+api_health_ok() {
+  curl -sS --max-time 5 --resolve "$api_host:$api_port:127.0.0.1,[::1]" \
+    "$api_health_url" 2>/dev/null | grep -q "$HEALTH_OK_BODY"
+}
+if ! api_health_ok; then
   echo "The kept $stack stack is not answering ($api_health_url)." >&2
   echo "Start a new one with '$START_HINT'." >&2
   exit 1
 fi
 
-# Specs that call the API's real rate limits. The API counts them in memory, so on the
-# dev stack the runner restarts cms-api after each one finishes: the next file starts
-# with a full allowance, and no file is cut in half.
+# Specs that call the API's real rate limits. The API counts them in memory, so the runner
+# restarts cms-api after each one finishes (dev: dev-stack.sh api-restart; smoke: the
+# cms-api container): the next file starts with a full allowance, and no file is cut in half.
 RATE_LIMITED_SPECS=(
   "tests/AuditLogs.e2e.spec.ts"
   "tests/AuditLogsPage.e2e.spec.ts"
   "tests/ReviewerApiLock.e2e.spec.ts"
+  "tests/PasswordReset.e2e.spec.ts"
 )
 
 run_playwright() {
@@ -89,13 +93,30 @@ else
 fi
 
 echo "e2e:spec: $stack stack"
-if [[ "$stack" != "dev" || "$split_mode" == "0" ]] || ((${#specs[@]} == 0)); then
+if [[ "$split_mode" == "0" ]] || ((${#specs[@]} == 0)); then
   run_playwright "$@"
   exit $?
 fi
 
 failed=0
 batch=()
+restart_api() {
+  if [[ "$stack" == "dev" ]]; then
+    bash "$ROOT_DIR/scripts/dev-stack.sh" api-restart
+    return
+  fi
+  # Found by the Compose labels: `docker compose` would need the variables smoke.sh exports.
+  local container
+  container="$(docker ps -q --filter label=com.docker.compose.project=abyss-smoke --filter label=com.docker.compose.service=cms-api)"
+  [[ -n "$container" ]] || { echo "No running cms-api container in the abyss-smoke project." >&2; return 1; }
+  docker restart "$container" >/dev/null || return 1
+  for _ in $(seq 1 60); do
+    if api_health_ok; then echo "cms-api restarted: rate-limit counters reset."; return 0; fi
+    sleep 2
+  done
+  echo "cms-api did not answer after the restart ($api_health_url)." >&2
+  return 1
+}
 flush_batch() {
   if ((${#batch[@]} > 0)); then
     run_playwright "${batch[@]}" || failed=1
@@ -107,7 +128,7 @@ for spec in "${specs[@]}"; do
     flush_batch
     run_playwright "$spec" || failed=1
     echo "e2e:spec: $spec finished, restarting cms-api to reset its rate limits"
-    bash "$ROOT_DIR/scripts/dev-stack.sh" api-restart
+    restart_api || failed=1
   else
     batch+=("$spec")
   fi
