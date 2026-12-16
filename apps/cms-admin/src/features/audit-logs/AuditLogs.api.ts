@@ -42,10 +42,22 @@ export interface AuditLogListParams {
   reviewerOnly?: true;
 }
 
+/** Body of `POST /audit-logs/purge`: the ISO range to delete and the owner's re-authentication. */
+export interface PurgeAuditLogsInput {
+  from: string;
+  to: string;
+  password: string;
+  code: string;
+}
+
 export function createAuditLogsApi(client: AxiosInstance) {
   return {
     list: async (params: AuditLogListParams): Promise<AuditLogsPage> => {
       const { data } = await client.get<AuditLogsPage>(AUDIT_LOGS.LIST, { params });
+      return data;
+    },
+    purge: async (input: PurgeAuditLogsInput): Promise<{ deletedCount: number }> => {
+      const { data } = await client.post<{ deletedCount: number }>(AUDIT_LOGS.PURGE, input);
       return data;
     },
   };

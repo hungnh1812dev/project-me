@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/audit-logs
 app: cms-admin
-summary: The owner's /audit-logs page: filtered, paged table of audit events with a row detail.
+summary: The owner's /audit-logs page: filtered, paged table of audit events with a row detail and the Clean audit logs dialog.
 ---
 
 # Audit logs (cms-admin)
@@ -14,7 +14,7 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 ## Purpose
 
-The `/audit-logs` page (SA-3), owner only. A table of time, action, actor, subject, target and IP, newest first, with a time range, an action select and a Reviewer activity switch, paging of 20, and a row detail dialog showing the stored metadata.
+The `/audit-logs` page (SA-3), owner only. A table of time, action, actor, subject, target and IP, newest first, with a time range, an action select and a Reviewer activity switch, paging of 20, and a row detail dialog showing the stored metadata. A destructive "Clean audit logs" button in the page header (disabled while `meta.oldestAt` is null) opens the purge dialog.
 
 ## Techniques
 
@@ -30,7 +30,7 @@ Route `/audit-logs` (`APP_ROUTES.AUDIT_LOGS`), screen text `auditLogs`, register
 
 ## Where to change what
 
-A new column: add it to `columnsOf` and the copy. A new action label: add it to `actions` in `configs/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is a separate task.
+A new column: add it to `columnsOf` and the copy. A new action label: add it to `actions` in `configs/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
 
 ## Files
 
@@ -38,14 +38,15 @@ A new column: add it to `columnsOf` and the copy. A new action label: add it to 
 <!-- prettier-ignore-start -->
 
 ```
-audit-logs/ (1 file)
+audit-logs/ (2 files)
 ```
 
-Tests: 1 file (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogsPage.tsx` | Page, filter bar, table columns and row detail dialog (exports `AuditLogsPage`) |
+| `AuditLogsPage.tsx` | Page, filter bar, table columns, row detail dialog and the Clean audit logs button (exports `AuditLogsPage`) |
+| `PurgeAuditLogsDialog.tsx` | Owner purge dialog (SA-6): editable range, row count of the range, password and 2FA code, inline 400 field errors, toast with the deleted count (exports `PurgeAuditLogsDialog`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

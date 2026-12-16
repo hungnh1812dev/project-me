@@ -234,4 +234,27 @@ describe('AuditLogsPage', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(api.callsTo(LIST)).toHaveLength(0);
   });
+
+  it('disables Clean audit logs while the log is empty', async () => {
+    await open(TEST_USER);
+    expect(await screen.findByRole('button', { name: copy.purge.button })).toBeDisabled();
+  });
+
+  it('enables Clean audit logs when the log holds events', async () => {
+    await open(TEST_USER, () => ({
+      status: 200,
+      data: {
+        data: [row()],
+        meta: { page: 1, pageSize: 20, total: 1, oldestAt: '2026-12-01T08:30:00.000Z' },
+      },
+    }));
+    const button = await screen.findByRole('button', { name: copy.purge.button });
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it('shows another account no Clean audit logs button', async () => {
+    await open(admin);
+    await screen.findByText(copy.forbidden);
+    expect(screen.queryByRole('button', { name: copy.purge.button })).toBeNull();
+  });
 });

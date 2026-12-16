@@ -62,6 +62,32 @@ export const AUDIT_LOGS_COPY = {
     previous: 'Previous',
     next: 'Next',
   },
+  purge: {
+    button: 'Clean audit logs',
+    title: 'Clean audit logs',
+    description:
+      'Deletes every event in the range below for good. One event, "Audit log cleaned", records who did it.',
+    from: 'From',
+    to: 'To',
+    count: (total: number) =>
+      total === 1 ? '1 event will be deleted.' : `${total} events will be deleted.`,
+    countLoading: 'Counting events in this range',
+    countFailed: 'Could not count the events in this range.',
+    emailCodeSent: 'We sent a code to your email.',
+    submit: (total: number | null) =>
+      total === null ? 'Delete events' : total === 1 ? 'Delete 1 event' : `Delete ${total} events`,
+    cancel: 'Cancel',
+    close: 'Close',
+    twoFactorOff:
+      'Cleaning the audit log needs two-factor sign-in. Turn it on in your security settings first.',
+    openSecurity: 'Open security settings',
+    rangeInvalid: {
+      from: 'Pick a start that is not after the end.',
+      to: 'Pick an end that is not in the future.',
+    },
+    done: (deletedCount: number) =>
+      deletedCount === 1 ? '1 audit event deleted' : `${deletedCount} audit events deleted`,
+  },
   /** Known actions of the log (D15, SA-4 to SA-6); an action missing here shows as stored. */
   actions: {
     'auth.login_succeeded': 'Signed in',

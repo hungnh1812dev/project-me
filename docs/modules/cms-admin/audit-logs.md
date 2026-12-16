@@ -14,7 +14,7 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 ## Purpose
 
-Reads `GET /audit-logs` for the owner (SA-2, SA-3) and gives the System settings menu item to the owner only. The page that shows it is [views-audit-logs](views-audit-logs.md).
+Reads `GET /audit-logs` and purges a range with `POST /audit-logs/purge` for the owner (SA-2, SA-3, SA-6) and gives the System settings menu item to the owner only. The page that shows it is [views-audit-logs](views-audit-logs.md).
 
 ## Techniques
 
@@ -26,11 +26,11 @@ TanStack Query, axios (through the shared API client).
 
 ## Entry points
 
-`auditLogsFeature` (registered in `Features.registry.ts`), `useAuditLogs(filter)`, `useAuditLogsNavItems()` (wired in `views/Views.registry.ts`), `auditLogParamsOf`.
+`auditLogsFeature` (registered in `Features.registry.ts`), `useAuditLogs(filter)`, `useAuditLogRangeCount(range)`, `usePurgeAuditLogs()` (invalidates every audit-log query), `useAuditLogsNavItems()` (wired in `views/Views.registry.ts`), `auditLogParamsOf`.
 
 ## Where to change what
 
-A new filter: add it to `AuditLogFilter` and `auditLogParamsOf`, then to the page's URL reader and filter bar. The purge (SA-6) is a separate task and adds its call to `AuditLogs.api.ts`.
+A new filter: add it to `AuditLogFilter` and `auditLogParamsOf`, then to the page's URL reader and filter bar. The purge call and its mutation are `purge` in `AuditLogs.api.ts` and `usePurgeAuditLogs`.
 
 ## Files
 
@@ -45,9 +45,9 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogs.api.ts` | Row, actor and page types of `GET /audit-logs` and the `list` call (page size 20) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
+| `AuditLogs.api.ts` | Row, actor and page types of `GET /audit-logs` and the `list` and `purge` calls (page size 20) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
 | `AuditLogs.feature.ts` | Registers the API service of the feature (exports `auditLogsFeature`) |
-| `AuditLogs.queries.ts` | The filter, its request parameters, the owner-only list query and the owner-only menu item (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
+| `AuditLogs.queries.ts` | The filter, its request parameters, the owner-only list query, the range count, the purge mutation and the owner-only menu item (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
 | `AuditLogsApi.context.tsx` | API provider and hook of the feature |
 
 <!-- prettier-ignore-end -->

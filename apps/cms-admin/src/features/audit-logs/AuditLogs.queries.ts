@@ -1,10 +1,14 @@
 import { APP_ROUTES } from '@configs/App.routes';
 import { COMMON_TEXT } from '@configs/locales';
 import type { NavItem, NavItemsState } from '@configs/NavSections.constants';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCallerAccess } from '../access';
-import { AUDIT_LOGS_PAGE_SIZE, type AuditLogListParams } from './AuditLogs.api';
+import {
+  AUDIT_LOGS_PAGE_SIZE,
+  type AuditLogListParams,
+  type PurgeAuditLogsInput,
+} from './AuditLogs.api';
 import { useAuditLogsApi } from './AuditLogsApi.context';
 
 export const AUDIT_LOGS_QUERY_KEY = ['audit-logs'] as const;
@@ -17,6 +21,8 @@ export interface AuditLogFilter {
   action: string;
   reviewerOnly: boolean;
 }
+
+const EMPTY_FILTER: AuditLogFilter = { page: 1, from: '', to: '', action: '', reviewerOnly: false };
 
 /** The owner-only rule has no permission subject; this names the link for the shell's check. */
 const AUDIT_LOGS_NAV_ITEM: NavItem = {
@@ -58,6 +64,30 @@ export function useAuditLogs(filter: AuditLogFilter) {
     queryFn: () => api.list(params),
     placeholderData: keepPreviousData,
     enabled: caller.isOwner,
+  });
+}
+
+/** Rows a purge of `from`..`to` would delete (the list's `meta.total` of a one-row page); off while the range is unset. */
+export function useAuditLogRangeCount(range: { from: string; to: string }) {
+  const api = useAuditLogsApi();
+  const params = auditLogParamsOf({ ...EMPTY_FILTER, ...range });
+  const isRangeSet = params.from !== undefined && params.to !== undefined;
+  return useQuery({
+    queryKey: [...AUDIT_LOGS_QUERY_KEY, 'range-count', params.from, params.to],
+    queryFn: () => api.list({ ...params, page: 1, pageSize: 1 }),
+    select: (page) => page.meta.total,
+    placeholderData: keepPreviousData,
+    enabled: isRangeSet,
+  });
+}
+
+/** Owner purge (SA-6): on success the list and every count are fetched again. */
+export function usePurgeAuditLogs() {
+  const api = useAuditLogsApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: PurgeAuditLogsInput) => api.purge(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: AUDIT_LOGS_QUERY_KEY }),
   });
 }
 

@@ -31,7 +31,9 @@ function setup(list: AuditLogsApi['list'], filter: AuditLogFilter = NO_FILTER) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <AuditLogsApiProvider api={{ list }}>{children}</AuditLogsApiProvider>
+      <AuditLogsApiProvider api={{ list, purge: vi.fn<AuditLogsApi['purge']>() }}>
+        {children}
+      </AuditLogsApiProvider>
     </QueryClientProvider>
   );
   return renderHook(() => useAuditLogs(filter), { wrapper });

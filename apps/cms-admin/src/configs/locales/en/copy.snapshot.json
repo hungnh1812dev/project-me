@@ -1582,6 +1582,27 @@
       "backup.download_link_created": "Backup link created",
       "audit_log.purged": "Audit log cleaned",
       "audit_log.retention_purged": "Old audit rows removed"
+    },
+    "purge": {
+      "button": "Clean audit logs",
+      "title": "Clean audit logs",
+      "description": "Deletes every event in the range below for good. One event, \"Audit log cleaned\", records who did it.",
+      "from": "From",
+      "to": "To",
+      "count": "SAMPLE events will be deleted.",
+      "countLoading": "Counting events in this range",
+      "countFailed": "Could not count the events in this range.",
+      "emailCodeSent": "We sent a code to your email.",
+      "submit": "Delete SAMPLE events",
+      "cancel": "Cancel",
+      "close": "Close",
+      "twoFactorOff": "Cleaning the audit log needs two-factor sign-in. Turn it on in your security settings first.",
+      "openSecurity": "Open security settings",
+      "rangeInvalid": {
+        "from": "Pick a start that is not after the end.",
+        "to": "Pick an end that is not in the future."
+      },
+      "done": "SAMPLE audit events deleted"
     }
   }
 }

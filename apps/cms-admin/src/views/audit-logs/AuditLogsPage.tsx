@@ -19,6 +19,7 @@ import {
 } from '@abyss/form-commons';
 import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
+import { useRestoreFocus } from '@components/useRestoreFocus';
 import { APP_ROUTES } from '@configs/App.routes';
 import { useScreenText, type ScreenText } from '@configs/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
@@ -28,6 +29,8 @@ import { REVIEWER_SETTINGS_SUBJECT } from '@features/reviewer/Reviewer.constants
 import { formatDateTime } from '@utils/DateFormat.rules';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router';
+
+import { PurgeAuditLogsDialog } from './PurgeAuditLogsDialog';
 
 type AuditLogsCopy = ScreenText<'auditLogs'>['auditLogs'];
 
@@ -111,6 +114,9 @@ export function AuditLogsPage() {
   );
   const logs = useAuditLogs(filter);
   const [opened, setOpened] = useState<AuditLogRow | null>(null);
+  const [isPurging, setIsPurging] = useState(false);
+  const { rememberOpener, restoreFocus } = useRestoreFocus();
+  const oldestAt = logs.data?.meta.oldestAt ?? null;
 
   const change = (patch: Partial<AuditLogFilter>) =>
     setSearchParams(writeFilter({ ...filter, page: FIRST_PAGE, ...patch }));
@@ -118,7 +124,25 @@ export function AuditLogsPage() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <PageHeader title={copy.title} description={copy.description} />
+      <PageHeader
+        title={copy.title}
+        description={copy.description}
+        action={
+          caller.isOwner ? (
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={oldestAt === null}
+              onClick={(event) => {
+                rememberOpener(event.currentTarget);
+                setIsPurging(true);
+              }}
+            >
+              {copy.purge.button}
+            </Button>
+          ) : undefined
+        }
+      />
       {caller.isOwner ? (
         <>
           <Filters filter={filter} knownActions={knownActions} copy={copy} onChange={change} />
@@ -165,6 +189,13 @@ export function AuditLogsPage() {
       ) : (
         <FormAlert tone="info">{copy.forbidden}</FormAlert>
       )}
+      {isPurging && oldestAt !== null ? (
+        <PurgeAuditLogsDialog
+          oldestAt={oldestAt}
+          onClose={() => setIsPurging(false)}
+          onCloseAutoFocus={restoreFocus}
+        />
+      ) : null}
       <RowDetail row={opened} copy={copy} onClose={() => setOpened(null)} />
     </div>
   );
