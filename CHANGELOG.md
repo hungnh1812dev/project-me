@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - docs: `AGENTS-SETUP.md` at the repo root holds the paths the agents use (`status_dir`, `docs_dir`, `e2e_dir`, `local_env`); a `null` key turns its feature off.
 - docs: the full e2e suite runs once per feature, at feature close, and at most once per qc session; there is no run before a release.
+- test(e2e): a module with no flow runs its own spec; backend modules with no UI are answered `noE2e`; new `WebHome` spec for the web home.
 - docs: `AGENTS-SETUP.md` also holds `code_graph` and `module_index`; `null` turns graphify or the module index off.
 - docs: release docs (`release.md` section 3, `ci-cd.md`, `run-checks-locally.md`) use `scripts/release.sh spec` and `tag` by hand; the `release-tag` skill is removed.
 - e2e: `AdminHomeStatus` spec covers the admin home status card; the cms-admin `features/status` and `views/status` modules map to the `admin-shell` shell (answers.json), so they no longer select the full suite.

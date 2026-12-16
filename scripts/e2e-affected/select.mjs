@@ -5,7 +5,7 @@
 //   1. an answer already stored in apps/e2e/affected/answers.json
 //   2. a spec file itself                                  -> that spec
 //   3. e2e fixtures and runner config                       -> full suite
-//   4. a file in a module (MODULES.md)                      -> the module (full if the module has no flow)
+//   4. a file in a module (MODULES.md)                      -> the module (no flow: its own spec, or none if answered noE2e; else full)
 //   5. a package manifest (package.json)                    -> the packages whose version changed -> their users
 //   6. a config file of a package (config-packages.json)    -> that package's users (full if nothing imports it)
 //   7. any other source file                                -> walk up the importers until a module is reached
@@ -58,8 +58,12 @@ for (const spec of Object.keys(specFlows)) {
   if (!onDisk.includes(spec))
     errors.push(`spec-flows.json names ${spec}, which is not in apps/e2e/tests`);
   for (const flow of specFlows[spec]) {
-    if (!flowModules[flow] && !SHELLS.has(flow))
+    if (flow.startsWith('module:')) {
+      if (!modules.some((m) => m.module === flow.slice('module:'.length)))
+        errors.push(`spec ${spec} names unknown module ${flow}`);
+    } else if (!flowModules[flow] && !SHELLS.has(flow)) {
       errors.push(`spec ${spec} names unknown flow ${flow}`);
+    }
   }
 }
 if (errors.length) {
@@ -124,13 +128,29 @@ const acc = {
 };
 const seen = new Set();
 
+// A module with no flow runs its own spec, named in spec-flows.json as `module:<path>`. A module
+// answered `noE2e` in answers.json (key `module:<path>`) has no e2e spec by design. Any other
+// module with no flow is unknown, so it runs the full suite.
 function useModule(mod, file) {
-  if (!byFolder[mod].flows.length) {
-    acc.full = true;
-    acc.reasons.push(`${file}: module ${mod} has no flow, so its impact is unknown -> full suite`);
-  } else {
+  if (byFolder[mod].flows.length) {
     acc.modules.add(mod);
+    return;
   }
+  const own = Object.keys(specFlows).filter((spec) => specFlows[spec].includes(`module:${mod}`));
+  if (own.length) {
+    for (const spec of own) acc.specs.add(spec);
+    acc.reasons.push(`${file}: module ${mod} has no flow; its own spec ${own.join(', ')}`);
+    return;
+  }
+  const noE2e = answers[`module:${mod}`];
+  if (noE2e?.noE2e) {
+    acc.reasons.push(
+      `${file}: module ${mod} has no e2e spec by design (${noE2e.note ?? 'answered'})`,
+    );
+    return;
+  }
+  acc.full = true;
+  acc.reasons.push(`${file}: module ${mod} has no flow and no own spec -> full suite`);
 }
 
 // Config files (eslint.config.mjs, vite.config.ts, ...) are tooling, not app code.

@@ -89,7 +89,11 @@
   "SideMenu.e2e.spec.ts": ["admin-shell"],
   "SiteConsentLayout.e2e.spec.ts": ["public-site", "web-shell"],
   "SiteFooterFloating.e2e.spec.ts": ["public-site", "web-shell"],
-  "SiteHeaderNav.e2e.spec.ts": ["public-site", "web-shell"],
+  "SiteHeaderNav.e2e.spec.ts": [
+    "public-site",
+    "web-shell",
+    "module:apps/web/src/features/not-found"
+  ],
   "SiteRichtextFields.e2e.spec.ts": ["public-site"],
   "SiteTheme.e2e.spec.ts": ["public-site", "web-shell"],
   "StatusCard.e2e.spec.ts": ["public-site"],
@@ -98,5 +102,10 @@
   "UserMenu.e2e.spec.ts": ["account-profile", "password", "admin-shell"],
   "WebAccountMenu.e2e.spec.ts": ["account-profile", "web-shell"],
   "WebSession.e2e.spec.ts": ["sign-in", "web-shell"],
-  "AdminHomeStatus.e2e.spec.ts": ["admin-shell"]
+  "AdminHomeStatus.e2e.spec.ts": [
+    "admin-shell",
+    "module:apps/cms-admin/src/features/status",
+    "module:apps/cms-admin/src/views/status"
+  ],
+  "WebHome.e2e.spec.ts": ["module:apps/web/src/views/home"]
 }

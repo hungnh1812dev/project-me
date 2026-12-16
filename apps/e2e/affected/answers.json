@@ -59,28 +59,20 @@
     "ignore": true,
     "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
   },
-  "apps/cms-admin/src/features/status/Health.api.ts": {
-    "shells": ["admin-shell"],
-    "note": "user 2026-12-16: the admin home status card (AdminHomeStatus spec) belongs to the admin shell; module status has no flow"
+  "module:apps/cms-api/src/infrastructure/logging": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
   },
-  "apps/cms-admin/src/features/status/HealthApi.context.tsx": {
-    "shells": ["admin-shell"],
-    "note": "user 2026-12-16: the admin home status card (AdminHomeStatus spec) belongs to the admin shell; module status has no flow"
+  "module:apps/cms-api/src/common": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
   },
-  "apps/cms-admin/src/features/status/Status.feature.ts": {
-    "shells": ["admin-shell"],
-    "note": "user 2026-12-16: the admin home status card (AdminHomeStatus spec) belongs to the admin shell; module status has no flow"
+  "module:apps/cms-api/src/contract": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
   },
-  "apps/cms-admin/src/views/status/StatusCard.tsx": {
-    "shells": ["admin-shell"],
-    "note": "user 2026-12-16: the admin home status card (AdminHomeStatus spec) belongs to the admin shell; module status has no flow"
-  },
-  "apps/cms-admin/src/views/status/StatusPage.tsx": {
-    "shells": ["admin-shell"],
-    "note": "user 2026-12-16: the admin home status card (AdminHomeStatus spec) belongs to the admin shell; module status has no flow"
-  },
-  "apps/cms-admin/src/views/status/useLiveHealth.ts": {
-    "shells": ["admin-shell"],
-    "note": "user 2026-12-16: the admin home status card (AdminHomeStatus spec) belongs to the admin shell; module status has no flow"
+  "module:packages/base-config/src": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
   }
 }

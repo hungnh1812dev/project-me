@@ -6,7 +6,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Widen when unsure, never narrow: an unknown file selects the full suite (AE-6 point 11), and a module no flow names selects the full suite (AE-6 point 6, Q-AE17).
+1. Widen when unsure, never narrow: an unknown file selects the full suite (AE-6 point 11), and a module no flow names selects its own spec, or none when answered `noE2e`; any other such module selects the full suite (AE-6 point 6, Q-AE17).
 2. Stop the importer walk at the first module file, and keep it within the 2000-file cap (AE-5 point 1).
 3. Select every changed spec and every spec whose `spec-flows.json` entry names a selected flow or shell (AE-6, AE-21).
 4. Read module and flow membership from the owning files (`MODULES.md`, `FLOW.md` `modules:`) through `build-lists.mjs` (AE-19); keep spec-to-flow in `spec-flows.json` (AE-21), checked against the spec files on disk.
