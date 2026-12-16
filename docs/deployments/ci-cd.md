@@ -25,7 +25,7 @@ How deep a run goes depends on the event (one table in `.github/scripts/pipeline
 | push `main`              | yes    | yes     | built and guarded only | -                      | `production` |
 | push tag `<app>@<x.y.z>` | yes    | yes     | yes                    | yes                    | `production` |
 
-Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`, `web`) made by the `release-tag` skill in two sittings (on `develop`: versions, `CHANGELOG.md`, release commit; on `main` after the merge: the app tags), see [release.md](release.md) section 3, [ADR 0016](../adr/0016-tag-driven-release-ci.md) and D29 ([ADR 0031](../adr/0031-app-tag-release.md)). There is no repo tag. Each pushed app tag starts its own run that releases that one app; an `e2e@<x.y.z>` tag starts no run.
+Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`, `web`) made by `scripts/release.sh` (`spec` on `develop`: versions and `CHANGELOG.md`; `tag` on `main` after the merge), see [release.md](release.md) section 3, [ADR 0016](../adr/0016-tag-driven-release-ci.md) and D29 ([ADR 0031](../adr/0031-app-tag-release.md)). There is no repo tag. Each pushed app tag starts its own run that releases that one app. e2e is not deployed and has no release tag.
 
 - The app flows never depend on each other, so one failing app does not skip or block another.
 - Docker compose is local-test only (`docker-compose.smoke.yml`); no CI workflow or script runs it.
@@ -134,7 +134,7 @@ These are baked into public bundles, so they are variables, never secrets. A mis
 2. Require status checks: only `Repo checks` for now; after the first green run, add the per-app names that run shows (`<app> / Checks`, `<app> / Build`).
 3. Block force pushes and deletion.
 
-**5b. Tag ruleset for `*@*`** (`Settings > Rules > Rulesets > New tag ruleset`): target pattern `*@*`; restrict creations to the repo owner (bypass list: the owner only), and enable `Restrict updates` and `Restrict deletions`. An app tag is then made only by the owner (through the `release-tag` skill) and is never moved or removed. The old `v*` tags are history; a ruleset on them is optional.
+**5b. Tag ruleset for `*@*`** (`Settings > Rules > Rulesets > New tag ruleset`): target pattern `*@*`; restrict creations to the repo owner (bypass list: the owner only), and enable `Restrict updates` and `Restrict deletions`. An app tag is then made only by the owner (through `scripts/release.sh tag`) and is never moved or removed. The old `v*` tags are history; a ruleset on them is optional.
 
 **6. Deploy repo prerequisites** (in `<owner>/<deploy-repo>`):
 
@@ -149,7 +149,7 @@ These are baked into public bundles, so they are variables, never secrets. A mis
 1. Push to `develop`. The `CI` run is green: `Repo checks`, each affected app's `Checks`; every `Build` and `publish` job is skipped.
 2. Push to `staging`. `Checks` and `Build` are green; no `publish` job builds an image.
 3. Push to `main` (after the merge). `Checks`, `Build` and each `publish <app> / Image` (environment `production`) are green; GHCR gets no new tag and the deploy repo gets no commit.
-4. Make the first release: the `release-tag` skill, both sittings ([release.md](release.md) section 3); push the app tags (at most three per push, deployed apps first). The run is green, `docker buildx imagetools inspect ghcr.io/hungnh1812dev/project-me/<app>:<app version>` shows `linux/amd64` for each released app, and the deploy repo `main` has one bump commit per released app changing only `APP_IMAGE_TAG`.
+4. Make the first release: `scripts/release.sh spec` on `develop`, then `scripts/release.sh tag` on `main` ([release.md](release.md) section 3); push the app tags (at most three per push, deployed apps first). The run is green, `docker buildx imagetools inspect ghcr.io/hungnh1812dev/project-me/<app>:<app version>` shows `linux/amd64` for each released app, and the deploy repo `main` has one bump commit per released app changing only `APP_IMAGE_TAG`.
 5. On a node, `node -e "require('sharp')"` loads inside the cms-api image.
 6. Return to step 5.2 (per-app checks) and step 7 (package access).
 
