@@ -20,20 +20,21 @@ New requirements of this flow go here with ids `AE-<n>`. Retired ids are never r
 
 - **AE-1 Commands that run the full suite (2026-11-28, user request: "default run full test"; amended 2026-12-16).** `pnpm e2e` (one `playwright test` run of every spec), `pnpm e2e:spec` with no argument (every spec, through the runner, AE-22) and `SMOKE_E2E=1 pnpm smoke` keep running every spec when called. The selector never calls them. When each is used: AE-11.
 - **AE-2 Command and options (amended 2026-12-16).** `node scripts/e2e-affected/select.mjs [--base <git ref>] [--files a,b,c] [--run]`. Without `--run` it prints the selection (AE-8), writes the spec paths, one per line as `tests/<spec>`, to `apps/e2e/affected/selected.txt`, and runs nothing; no stack is needed. With `--run` it then runs `bash scripts/e2e-spec.sh <spec paths>` and exits with the runner's code; an empty selection prints `nothing to run` and exits 0. `pnpm e2e:affected` is this script with `--run` already set (root `package.json`), so it always runs the selection and needs a kept stack (Q-AE19).
-- **AE-11 Where the selector and the full suite are used (2026-11-28, user: one full run at the feature end; amended 2026-12-05 and 2026-12-16, user: "phương án 1"; status 2026-12-16: decided, not built, see Q-AE20).**
+- **AE-11 Where the selector and the full suite are used (2026-11-28, user: one full run at the feature end; amended 2026-12-05 and 2026-12-16, user: "phương án 1", then "bỏ phần trước mỗi release"; status 2026-12-16: decided, agent texts updated, see Q-AE20).**
   1. **Phase checkpoint:** the gate set is the smoke set, plus the selection of `<phase base>` (`--base <phase base>`, without `--run`), plus the planner's focus specs (at most 8).
-  2. **Feature run:** once per feature, after its last phase checkpoint and before the feature checks, qc runs the smoke set plus the selection of `<feature base>` on the full stack of the feature's `HEAD`; result row "Feature e2e run green on the full stack (effective scope)", `Note` naming the commit and `specs <n> of <total>`.
-  3. **Release run:** before the release commit (`release-tag` sitting 1), the full suite on a fresh full stack of the release candidate on `develop`; the release waits for it to be green. This is the only full-suite run.
-  4. **No periodic run (Q-AE10):** no full run is offered or run by time or between releases.
-  5. A failed run is re-checked by the re-test rounds of `test-tiers`, never by the whole selection or suite a second time.
+  2. **Feature close:** once per feature, after its last phase checkpoint and before the feature checks, qc runs the full suite on the full stack of the feature's `HEAD`; result row "Full e2e suite green on the full stack (final run)" (`T3 cli`), `Note` naming the commit and `<passed>/<total>`. This is the only full-suite run.
+  3. **No release run and no periodic run (Q-AE10):** no full run is started before a release, by time, or between features.
+  3a. **Limit:** at most one full-suite run per feature and at most one per qc session; a re-test round never runs it, and security-qc never runs an e2e spec (`test-tiers` "Full suite limit").
+  4. A failed run is re-checked by the re-test rounds of `test-tiers`, never by the whole selection or suite a second time.
 
-  Where and on which commit the release run happens: AE-18.
-- **AE-18 Where the full suite runs (2026-12-16, Q-AE13; amended 2026-12-16; status: decided, not built, see Q-AE20).**
+  Where and on which commit the feature-close run happens: AE-18.
+- **AE-18 Where the full suite runs (2026-12-16, Q-AE13; amended 2026-12-16: feature close only, no release run; status: decided).**
   1. **Machine:** only the developer machine of the session, on the local full stack (`SMOKE_KEEP=1 pnpm smoke`, port 8080). CI runs no e2e (user 2026-12-15); there is no shared or remote test environment.
-  2. **Who:** qc, dispatched by the manager from `release-tag` sitting 1; the user may run the same commands and report the result. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` after the run reached every spec (a record; it triggers nothing).
-  3. **Commit and stack:** `develop` `HEAD` with a clean tree, before the release commit, on a fresh full stack built from that commit; a kept stack of another commit is stopped first. Every release runs it.
+  2. **Who:** qc, dispatched by the manager at feature close (AE-11 point 2); the user may run the same commands and report the result. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` after the run reached every spec (a record; it triggers nothing).
+  3. **Commit and stack:** the feature's `HEAD` with a clean tree, after its last phase checkpoint has passed, on a fresh full stack built from that commit; a kept stack of another commit is stopped first.
   4. **What the machine needs:** Docker with room for the stack, port 8080 free, Node and pnpm of the repo (`pnpm install` done), Chromium for Playwright (`pnpm --filter @abyss/e2e browsers:install`), `.localEnv.agent` with the stack logins (`pnpm smoke` generates missing ones, ADR 0020). The run is `pnpm e2e:spec` with no argument on that stack: one run, one worker, file order (AE-22).
-  5. **Failures:** fixed and re-tested before the release commit; the release waits until every spec has passed in some round.
+  5. **Failures:** fixed and re-tested before the feature checks; the feature waits until every spec has passed in some round.
+  6. **Infrastructure failures:** a stack or machine failure during the run is not a spec failure and not a flaky finding; the run resumes the unreached specs on a fresh stack of the same commit (`test-tiers` "Infrastructure failure in a run"). It does not start a second full run.
 
 ### Changed files (F0)
 
@@ -114,7 +115,7 @@ Criteria marked **(static)** are checked by reading files or `grep`. Criteria ma
 20. to 24. Retired 2026-12-16 with AE-13 to AE-17.
 25. Retired 2026-12-16 with AE-17 (no `waitForTimeout` lint rule exists).
 26. Retired 2026-12-16 (parallel measurement in `apps/e2e/README.md`).
-27. **(checklist)** `release-tag` runs the full suite in sitting 1 as AE-18 says, and no text offers a periodic run or adds a CI or scheduled e2e job. Not met while Q-AE20 is open.
+27. **(checklist)** The feature checklist's final run is the full suite (AE-11 point 2), and no text offers a release run, a periodic run or a CI or scheduled e2e job.
 28. **(select)** An `apps/<app>/package.json` with one re-pinned dependency: a reason line `package <name> -> <n> importing files` and those files classified; a `package.json` change with no dependency change: listed as unknown, full suite.
 29. **(select)** `apps/cms-admin/vite.config.ts`: reason `config of vite`, then the users of `vite` without config files; `tsconfig.json` of an app: `typescript` has no importers, full suite.
 30. **(select)** A source file in no module that `file-importers.json` links to a module file: reason `not in a module, reached <module> through its importers`.
@@ -158,17 +159,17 @@ Answered by the user on 2026-11-28:
 
 Answered by the user on 2026-12-16 ("có", feature audit-logs handoff "User request 2026-12-16"):
 
-- **Q-AE6** The full suite moves to a release run; it is not dropped (AE-11, Q-AE10).
+- **Q-AE6** The full suite runs once per feature, at feature close; it is not dropped (AE-11, Q-AE10).
 - **Q-AE7** Shared surfaces widen the scope and untagged specs always run. Superseded 2026-12-16: AE-7, AE-10 and AE-12 retired; widening is to the full suite (AE-6, D26).
 - **Q-AE8** (retired 2026-12-16) The flaky list and its exit rule are removed with the parallel runs.
 - **Q-AE9** (retired 2026-12-16) The worker count and the re-test rounds belonged to the parallel runs.
 
 Answered by the user on 2026-12-16 (design e2e-full-suite-location):
 
-- **Q-AE10** No periodic full run: the full suite runs once, before each release tag (AE-11 points 3 and 4; "phương án 1").
+- **Q-AE10** No periodic full run and no release run: the full suite runs once per feature, at feature close (AE-11 points 2 to 4; "phương án 1", then 2026-12-16 "bỏ phần trước mỗi release").
 - **Q-AE13** Full runs happen only on the developer machine; no CI job and no scheduled job (AE-18 point 1).
 - **Q-AE14** No longer applies (no periodic run; AE-18 point 3).
-- **Q-AE15** No longer applies (only the release run; AE-18 point 5).
+- **Q-AE15** No longer applies (the feature-close run is the only one; AE-18 point 5).
 
 Closed 2026-12-16 without a user answer:
 
@@ -181,4 +182,4 @@ Closed 2026-12-16 without a user answer:
 - **Q-AE17 Modules with no flow, and flows with no spec.** A change to a module that no flow names selects the full suite (AE-6 point 6). As of 2026-12-16 that is 8 modules: cms-api `infrastructure/logging`, `common`, `contract`; cms-admin `features/status`, `views/status`; web `features/not-found`, `views/home`; `packages/base-config/src`. Flow `affected-e2e` (module `apps/e2e/src`) has no spec, which is covered by AE-6 point 4. Recommended: name the cms-admin and web modules in a flow or a shell (they are small UI parts) so they select their specs; keep the cms-api ones and `base-config` on the full suite (shared by every flow). Trade-off: a wrong flow name narrows a run that should be wide.
 - **Q-AE18 Review of the `answers.json` ignore list (AE-20).** Recommended: keep the selector's own files; keep the three Dockerfiles ignored only because the tier 3 stack checks build the images; keep `apps/cms-api/src/main.ts` only while the Bootstrap integration tests cover the startup pipeline; add a `note` naming that covering check to each entry. Also decide whether paths that fall to unknown today and have no e2e impact (`.claude/**` files that are not Markdown, `scripts/e2e-spec.sh`) get `ignore` answers. Trade-off: each ignore is a path no e2e run will ever see.
 - **Q-AE19 `pnpm e2e:affected` always runs.** The root script line already holds `--run` (AE-2), so the selection alone needs `node scripts/e2e-affected/select.mjs`. Recommended: drop `--run` from the script line, so `pnpm e2e:affected --base <ref>` prints and `--run` runs (a `Chore` change of `package.json`). Trade-off: callers that expect it to run must add `--run`.
-- **Q-AE20 AE-11 and AE-18 against the current agent texts.** `test-tiers` and the qc text still make the gate set the smoke, changed and focus specs ("never an affected-specs command") and run the full suite once per feature; `release-tag` has no full run. Recommended: keep AE-11 and AE-18 (the user's 2026-12-16 decision) and plan a `Chore` to update `test-tiers`, the qc and manager texts and `release-tag`. Alternative: retire AE-11 points 1 to 3 and AE-18 and keep the per-feature full run. Trade-off: the per-feature full run costs one full suite per feature; the selector-based run may miss a regression until the release.
+- **Q-AE20 AE-11 and AE-18 against the agent texts (resolved 2026-12-16).** The user chose "bỏ phần trước mỗi release": the full suite runs once per feature, at feature close, and no release run exists. `test-tiers` (final run), `qc.md` (no full suite in an on-request audit) and this flow's `FLOW.md` and `RULES.md` now say the same.

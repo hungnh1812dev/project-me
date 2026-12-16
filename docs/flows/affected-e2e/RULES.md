@@ -15,7 +15,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must never
 
-1. Change what `pnpm e2e`, `pnpm e2e:spec` with no spec, or `SMOKE_E2E=1 pnpm smoke` run, or call them from the selector or any run but the release run (AE-1, AE-11).
+1. Change what `pnpm e2e`, `pnpm e2e:spec` with no spec, or `SMOKE_E2E=1 pnpm smoke` run, or call them from the selector or any run but the feature-close run (AE-1, AE-11).
 2. Walk past a module file, or let an agent change the selector's spec list by hand (AE-5, AE-9).
 3. Write anything but the lists, `selected.txt` and the summary from the scripts; never edit specs or docs from a script.
 4. Retry a test to make a run green, or mark a test flaky: there is no flaky list (AE-13 to AE-17 retired).
