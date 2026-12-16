@@ -97,8 +97,10 @@ async function shownTotal(page: Page): Promise<number> {
  * test. The purge dialog asks for a second factor, so the block turns TOTP on
  * for the stack owner after the first tests and off again at the end, as
  * `AuditLogs.e2e.spec.ts` does. The purge route allows 5 tries per actor in
- * 10 minutes and that spec uses them; the wrong-code try here is answered by a
- * stub so only the one valid purge counts.
+ * 10 minutes. This spec sends one real purge try (the valid one); the
+ * wrong-code try is answered by a stub and never reaches the API. The runner
+ * restarts cms-api after each audit spec, so this file starts with a full
+ * allowance.
  */
 test.describe.serial(
   'owner: audit log page',
@@ -163,6 +165,8 @@ test.describe.serial(
     });
 
     test.afterAll(async () => {
+      // A hook does not take the describe timeout; it waits for a TOTP step.
+      test.setTimeout(TWO_FACTOR_TEST_TIMEOUT_MS);
       if (isTotpOn) {
         const disabled = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_DISABLE), {
           headers: bearer(ownerToken),

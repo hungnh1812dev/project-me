@@ -365,8 +365,11 @@ test.describe.serial('owner: audit log API', { tag: ['@cms-api', '@security-audi
  * The purge asks for the owner's second factor, and the stack owner has none.
  * This block turns TOTP on for the owner, runs the purge cases and turns it off
  * again. The purge route allows 5 tries per actor and 10 per address in 10
- * minutes, so the cases here are the only owner purge tries besides the one
- * above: a second run on the same stack within 10 minutes gets 429.
+ * minutes. This spec sends 5 owner purge tries (the 2FA-off refusal above, a
+ * wrong code, a wrong password, one valid purge and one bad range) and stays
+ * inside the limit on its own. The runner restarts cms-api after the file, so
+ * the next spec starts with a full allowance; a second run of this file on a
+ * stack the runner did not restart within 10 minutes gets 429.
  */
 test.describe.serial('owner: audit log purge', { tag: ['@cms-api', '@security-audit'] }, () => {
   let request: APIRequestContext;
@@ -386,6 +389,8 @@ test.describe.serial('owner: audit log purge', { tag: ['@cms-api', '@security-au
     request.post(apiUrl(API_PATHS.AUDIT_LOGS_PURGE), { headers: bearer(ownerToken), data });
 
   test.beforeAll(async ({ playwright }) => {
+    // A hook does not take the describe timeout; it waits for a TOTP step too.
+    test.setTimeout(TOTP_STEP_TIMEOUT_MS);
     request = await playwright.request.newContext();
     ownerToken = await ownerApiToken(request);
     const setup = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_TOTP_SETUP), {
@@ -401,6 +406,7 @@ test.describe.serial('owner: audit log purge', { tag: ['@cms-api', '@security-au
   });
 
   test.afterAll(async () => {
+    test.setTimeout(TOTP_STEP_TIMEOUT_MS);
     const disabled = await request.post(apiUrl(API_PATHS.AUTH.TWO_FACTOR_DISABLE), {
       headers: bearer(ownerToken),
       data: { password: e2eEnv.ownerPassword, code: await nextCode() },
