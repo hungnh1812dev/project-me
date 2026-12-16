@@ -18,6 +18,15 @@ DEV_VARS_FILE="$ROOT_DIR/.dev-stack/e2e-vars.sh"
 SMOKE_VARS_FILE="$ROOT_DIR/.smoke/e2e-vars.sh"
 PUBLIC_HEALTH_PATH="/health"
 HEALTH_OK_BODY='"status":"ok"'
+# After a restart `/health` answers before the proxy routes /api/v1 (POST login gets 405 for ~3 s).
+# A GET route is ready earlier than the POST routes (measured: setup/status 200 while POST login
+# still 405), so the probe is a POST of the route the specs use first, with an empty body and no
+# credentials: ready when it answers anything but 404/405 (400 from validation). The 405 comes from
+# the proxy and is not counted by the API; only the final answer counts once against the login limit.
+PUBLIC_API_PROBE_PATH="/api/v1/auth/login"
+PROBE_NOT_READY_STATUSES=("404" "405" "000")
+RESTART_WAIT_ATTEMPTS=60
+RESTART_WAIT_INTERVAL_S=2
 
 stack="${E2E_STACK:-}"
 if [[ -z "$stack" ]]; then
@@ -50,6 +59,11 @@ api_health_url="$api_origin$PUBLIC_HEALTH_PATH"
 api_health_ok() {
   curl -sS --max-time 5 --resolve "$api_host:$api_port:127.0.0.1,[::1]" \
     "$api_health_url" 2>/dev/null | grep -q "$HEALTH_OK_BODY"
+}
+api_probe_url="$api_origin$PUBLIC_API_PROBE_PATH"
+api_probe_status() {
+  curl -sS -X POST -H 'Content-Type: application/json' -d '{}' -o /dev/null -w '%{http_code}' --max-time 5 --resolve "$api_host:$api_port:127.0.0.1,[::1]" \
+    "$api_probe_url" 2>/dev/null || true
 }
 if ! api_health_ok; then
   echo "The kept $stack stack is not answering ($api_health_url)." >&2
@@ -100,22 +114,36 @@ fi
 
 failed=0
 batch=()
+wait_for_api_routes() {
+  local status="" not_ready
+  for _ in $(seq 1 "$RESTART_WAIT_ATTEMPTS"); do
+    if api_health_ok; then
+      status="$(api_probe_status)"
+      not_ready=0
+      for code in "${PROBE_NOT_READY_STATUSES[@]}"; do
+        [[ "$status" == "$code" ]] && not_ready=1
+      done
+      if [[ -n "$status" && "$not_ready" == "0" ]]; then
+        echo "cms-api restarted: rate-limit counters reset."
+        return 0
+      fi
+    fi
+    sleep "$RESTART_WAIT_INTERVAL_S"
+  done
+  echo "cms-api did not answer after the restart ($api_health_url, then $api_probe_url: last status '${status:-none}')." >&2
+  return 1
+}
 restart_api() {
   if [[ "$stack" == "dev" ]]; then
-    bash "$ROOT_DIR/scripts/dev-stack.sh" api-restart
-    return
+    bash "$ROOT_DIR/scripts/dev-stack.sh" api-restart || return 1
+  else
+    # Found by the Compose labels: `docker compose` would need the variables smoke.sh exports.
+    local container
+    container="$(docker ps -q --filter label=com.docker.compose.project=abyss-smoke --filter label=com.docker.compose.service=cms-api)"
+    [[ -n "$container" ]] || { echo "No running cms-api container in the abyss-smoke project." >&2; return 1; }
+    docker restart "$container" >/dev/null || return 1
   fi
-  # Found by the Compose labels: `docker compose` would need the variables smoke.sh exports.
-  local container
-  container="$(docker ps -q --filter label=com.docker.compose.project=abyss-smoke --filter label=com.docker.compose.service=cms-api)"
-  [[ -n "$container" ]] || { echo "No running cms-api container in the abyss-smoke project." >&2; return 1; }
-  docker restart "$container" >/dev/null || return 1
-  for _ in $(seq 1 60); do
-    if api_health_ok; then echo "cms-api restarted: rate-limit counters reset."; return 0; fi
-    sleep 2
-  done
-  echo "cms-api did not answer after the restart ($api_health_url)." >&2
-  return 1
+  wait_for_api_routes
 }
 flush_batch() {
   if ((${#batch[@]} > 0)); then
