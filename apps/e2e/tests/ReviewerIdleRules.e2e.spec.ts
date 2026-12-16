@@ -2,12 +2,7 @@ import { expect, test, type APIRequestContext, type APIResponse } from '@playwri
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { API_ERROR_CODES } from '../src/Apps.contract';
-import {
-  HTTP,
-  REVIEWER_IDLE_TIMEOUT_SECONDS,
-  REVIEWER_PASS_COOKIE,
-  RUN_ID,
-} from '../src/E2e.constants';
+import { HTTP, REVIEWER_IDLE_TIMEOUT_SECONDS, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import {
   bearer,
@@ -88,7 +83,9 @@ test.describe('reviewer idle rules', { tag: ['@cms-api', '@reviewer'] }, () => {
       (await api.get(apiUrl(API_PATHS.REVIEWER.STATUS), { headers: bearer(entry.token) })).status(),
     ).toBe(HTTP.OK);
     expect(
-      (await api.get(apiUrl('/reviewer/unknown-route'), { headers: bearer(entry.token) })).status(),
+      (
+        await api.get(apiUrl(API_PATHS.REVIEWER.UNKNOWN_ROUTE), { headers: bearer(entry.token) })
+      ).status(),
     ).toBe(HTTP.NOT_FOUND);
     const renewal = await api.post(apiUrl(API_PATHS.REVIEWER.PASS_TOKEN), { headers: passOrigin });
     expect(renewal.status()).toBeLessThan(HTTP.BAD_REQUEST);
@@ -106,7 +103,7 @@ test.describe('reviewer idle rules', { tag: ['@cms-api', '@reviewer'] }, () => {
     expect(replaced.status()).toBe(HTTP.UNAUTHORIZED);
     expect(await errorCodeOf(replaced)).not.toBe(API_ERROR_CODES.REVIEWER_SESSION_IDLE);
 
-    const end = await browser.delete(apiUrl('/reviewer/pass'), { headers: passOrigin });
+    const end = await browser.delete(apiUrl(API_PATHS.REVIEWER.PASS), { headers: passOrigin });
     expect(end.status()).toBeLessThan(HTTP.BAD_REQUEST);
     await browser.dispose();
 

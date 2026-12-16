@@ -38,7 +38,10 @@ export const API_PATHS = {
     SETTINGS: '/reviewer/settings',
     SESSIONS: '/reviewer/sessions',
     STATUS: '/reviewer/status',
+    PASS: '/reviewer/pass',
     PASS_TOKEN: '/reviewer/pass/token',
+    /** A reviewer path no route serves, to prove the reviewer recorder keeps the 404 a row. */
+    UNKNOWN_ROUTE: '/reviewer/unknown-route',
   },
   documents: (slug: string) => `/documents/${slug}`,
   document: (slug: string, id: string) => `/documents/${slug}/${id}`,
