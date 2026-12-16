@@ -1,4 +1,5 @@
 import { ACCESS_COPY } from './Access';
+import { AUDIT_LOGS_COPY } from './AuditLogs';
 import { BACKUPS_COPY } from './Backups';
 import { APP_COPY, COMMON_COPY, NAV_COPY, PASSWORD_COPY, SESSION_COPY } from './Common';
 import { CONTENT_COPY } from './Content';
@@ -26,5 +27,6 @@ export const EN_TEXT = {
   media: MEDIA_COPY,
   content: CONTENT_COPY,
   backups: BACKUPS_COPY,
+  auditLogs: AUDIT_LOGS_COPY,
   schemaBuilder: SCHEMA_BUILDER_COPY,
 } as const;

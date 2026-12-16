@@ -1,6 +1,6 @@
 ---
 flow: security-audit
-modules: apps/cms-api/src/modules/security-audit, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/access, apps/cms-api/src/modules/media, apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/backups, apps/cms-api/src/modules/audit-log-admin, apps/cms-api/src/infrastructure/scheduling, apps/cms-api/src/config, apps/cms-admin/src/features/access
+modules: apps/cms-api/src/modules/security-audit, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/access, apps/cms-api/src/modules/media, apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/backups, apps/cms-api/src/modules/audit-log-admin, apps/cms-api/src/infrastructure/scheduling, apps/cms-api/src/config, apps/cms-admin/src/features/access, apps/cms-admin/src/features/audit-logs, apps/cms-admin/src/views/audit-logs
 ---
 
 # Security audit: flow
@@ -55,6 +55,8 @@ The cms-admin audit log page and its client (SA-3, SA-6) join this table when th
 | `apps/cms-api/src/infrastructure/scheduling` | Runs the hourly retention job (SA-5) | [scheduling.md](../../modules/cms-api/scheduling.md) |
 | `apps/cms-api/src/config` | Reads and checks `AUDIT_LOG_RETENTION_DAYS` (SA-5) | [config.md](../../modules/cms-api/config.md) |
 | `apps/cms-admin/src/features/access` | Permission matrix without the `audit_logs` row (SA-1) | [access.md](../../modules/cms-admin/access.md) |
+| `apps/cms-admin/src/features/audit-logs` | Reads the audit log for the owner and gives the owner-only menu item (SA-2, SA-3) | [audit-logs.md](../../modules/cms-admin/audit-logs.md) |
+| `apps/cms-admin/src/views/audit-logs` | The `/audit-logs` page: filters, paging and row detail (SA-3) | [views-audit-logs.md](../../modules/cms-admin/views-audit-logs.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->
