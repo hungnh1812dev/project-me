@@ -39,6 +39,9 @@ export const REVIEWER_ERROR_CODES = {
   READ_ONLY: 'REVIEWER_READ_ONLY',
 } as const;
 
+/** The reviewer idle length in seconds (RV-16, D32); mirrors cms-api, which sends it as `idleTimeoutSeconds`. */
+export const REVIEWER_IDLE_TIMEOUT_SECONDS = 300;
+
 /** Subjects the owner may grant the reviewer role `read` on, besides content types (RV-6); each is a published system subject. */
 export const REVIEWER_READABLE_SYSTEM_SUBJECTS = ['media', 'roles', 'accounts', 'backups'] as const;
 

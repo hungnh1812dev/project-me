@@ -76,6 +76,41 @@ export function clearReviewerSessions(): void {
   runSql('DELETE FROM reviewer_sessions');
 }
 
+const SAFE_DOCUMENT_ID = /^[0-9a-f-]{36}$/i;
+
+/** Moves a reviewer session's last activity into the past, so its idle length (RV-16) has run out without a real wait. */
+export function shiftReviewerSessionActivity(sessionDocumentId: string, secondsBack: number): void {
+  if (!SAFE_DOCUMENT_ID.test(sessionDocumentId)) {
+    throw new Error(`unsafe session id: ${sessionDocumentId}`);
+  }
+  if (!Number.isInteger(secondsBack) || secondsBack < 0) {
+    throw new Error(`unsafe shift: ${secondsBack}`);
+  }
+  runSql(
+    `UPDATE reviewer_sessions SET last_active_at = now() - interval '${secondsBack} seconds' WHERE account_id = (SELECT id FROM accounts WHERE document_id = '${sessionDocumentId}');`,
+  );
+}
+
+export interface ReviewerSessionTimes {
+  readonly lastActiveAt: number;
+  readonly endedAt: number | null;
+  readonly seatReleasedAt: number | null;
+  readonly endReason: string | null;
+  readonly idleEndRows: number;
+  readonly idleEndedBy: string | null;
+}
+
+/** Reads a reviewer session's times (epoch seconds), `end_reason` and its `reviewer.idle_end` rows, found by its internal id. */
+export function readReviewerSession(sessionDocumentId: string): ReviewerSessionTimes {
+  if (!SAFE_DOCUMENT_ID.test(sessionDocumentId)) {
+    throw new Error(`unsafe session id: ${sessionDocumentId}`);
+  }
+  const row = querySql(
+    `SELECT row_to_json(t) FROM (SELECT extract(epoch FROM s.last_active_at)::float8 AS "lastActiveAt", extract(epoch FROM s.ended_at)::float8 AS "endedAt", extract(epoch FROM s.seat_released_at)::float8 AS "seatReleasedAt", s.end_reason AS "endReason", (SELECT count(*) FROM audit_logs l WHERE l.action = 'reviewer.idle_end' AND (l.metadata->>'reviewerSessionId') = s.id::text)::int AS "idleEndRows", (SELECT l.metadata->>'endedBy' FROM audit_logs l WHERE l.action = 'reviewer.idle_end' AND (l.metadata->>'reviewerSessionId') = s.id::text LIMIT 1) AS "idleEndedBy" FROM reviewer_sessions s WHERE s.account_id = (SELECT id FROM accounts WHERE document_id = '${sessionDocumentId}')) t;`,
+  );
+  return JSON.parse(row.trim()) as ReviewerSessionTimes;
+}
+
 /**
  * Inserts library rows straight into the smoke database. The smoke stack runs
  * cms-api with dummy Cloudinary credentials, so real uploads cannot succeed
