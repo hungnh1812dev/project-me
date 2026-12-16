@@ -138,7 +138,7 @@ export const VIEWS: readonly View[] = [
   {
     path: APP_ROUTES.AUDIT_LOGS,
     Component: AuditLogsPage,
-    textScreens: ['auditLogs'],
+    textScreens: ['auditLogs', 'security'],
     useNavItems: useAuditLogsNavItems,
   },
   {

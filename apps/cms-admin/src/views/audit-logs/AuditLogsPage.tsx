@@ -116,6 +116,7 @@ export function AuditLogsPage() {
   const [opened, setOpened] = useState<AuditLogRow | null>(null);
   const [isPurging, setIsPurging] = useState(false);
   const { rememberOpener, restoreFocus } = useRestoreFocus();
+  const detailFocus = useRestoreFocus();
   const oldestAt = logs.data?.meta.oldestAt ?? null;
 
   const change = (patch: Partial<AuditLogFilter>) =>
@@ -172,7 +173,10 @@ export function AuditLogsPage() {
               <SortableSheet
                 className="rounded-none border-0"
                 caption={copy.tableLabel}
-                columns={columnsOf(copy, setOpened)}
+                columns={columnsOf(copy, (row, opener) => {
+                  detailFocus.rememberOpener(opener);
+                  setOpened(row);
+                })}
                 rows={rows}
                 getRowId={(row) => row.id}
                 getRowLabel={(row) => formatDateTime(row.createdAt)}
@@ -196,7 +200,12 @@ export function AuditLogsPage() {
           onCloseAutoFocus={restoreFocus}
         />
       ) : null}
-      <RowDetail row={opened} copy={copy} onClose={() => setOpened(null)} />
+      <RowDetail
+        row={opened}
+        copy={copy}
+        onClose={() => setOpened(null)}
+        onCloseAutoFocus={detailFocus.restoreFocus}
+      />
     </div>
   );
 }
@@ -270,7 +279,7 @@ function Filters({
 
 function columnsOf(
   copy: AuditLogsCopy,
-  onOpen: (row: AuditLogRow) => void,
+  onOpen: (row: AuditLogRow, opener: HTMLElement) => void,
 ): readonly SheetColumn<AuditLogRow>[] {
   const valueOf = (value: string | null) => value ?? copy.noValue;
   return [
@@ -318,7 +327,7 @@ function columnsOf(
           variant="ghost"
           size="sm"
           aria-label={copy.detail.openLabel(formatDateTime(row.createdAt))}
-          onClick={() => onOpen(row)}
+          onClick={(event) => onOpen(row, event.currentTarget)}
         >
           {copy.detail.open}
         </Button>
@@ -332,10 +341,12 @@ function RowDetail({
   row,
   copy,
   onClose,
+  onCloseAutoFocus,
 }: {
   row: AuditLogRow | null;
   copy: AuditLogsCopy;
   onClose: () => void;
+  onCloseAutoFocus: (event: Event) => void;
 }) {
   const caller = useCallerAccess();
   const labels = copy.detail;
@@ -356,7 +367,7 @@ function RowDetail({
 
   return (
     <Dialog open={row !== null} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{labels.title}</DialogTitle>
           <DialogDescription>{row === null ? '' : row.action}</DialogDescription>

@@ -171,6 +171,15 @@ describe('AuditLogsPage', () => {
     expect(dialog.querySelector('img')).toBeNull();
   });
 
+  it('returns focus to the Details button when the detail closes', async () => {
+    await open(TEST_USER, () => pageOf([row({})]));
+    const opener = await screen.findByRole('button', { name: /Details of the event/ });
+    await userEvent.click(opener);
+    await screen.findByRole('dialog', { name: copy.detail.title });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
   it('links a reviewer row to its session in the reviewer log for the owner', async () => {
     await open(TEST_USER, () =>
       pageOf([
