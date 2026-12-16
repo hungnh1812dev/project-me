@@ -13,7 +13,8 @@
 #                          and write the e2e env to .smoke/e2e-vars.sh, so
 #                          `pnpm e2e:spec <spec>` can run single specs against it
 #   SMOKE_E2E=1            also run the Playwright suite (@abyss/e2e) against the
-#                          stack as the stack owner
+#                          stack as the stack owner, through scripts/e2e-spec.sh
+#                          (cms-api restarts after each rate-limited spec)
 #   SMOKE_NO_BUILD=1       reuse the images from the last build (only when no
 #                          product code changed since, e.g. e2e-only edits; never
 #                          together with a changed SMOKE_WEB_PRODUCTION)
@@ -69,7 +70,7 @@ WEB_REMOVED_BFF_HEALTH_PATH="/bff/v1/health"
 BFF_CACHE_CONTROL="no-store"
 JWT_ACCESS_KID="smoke"
 TOTP_ENC_KID="smoke-totp"
-# Written only with SMOKE_KEEP=1 (gitignored, mode 600): the e2e env of the kept
+# Written with SMOKE_KEEP=1 or SMOKE_E2E=1 (gitignored, mode 600): the e2e env of the kept
 # stack, read by scripts/e2e-spec.sh. Removed when the stack is torn down here.
 E2E_VARS_FILE="$ROOT_DIR/.smoke/e2e-vars.sh"
 
@@ -299,7 +300,7 @@ check_mail
 stack_resolve_db_identity
 stack_export_e2e_env "$ADMIN_ORIGIN" "$SMOKE_API_BASE_URL" "$MAILPIT_URL" "$WEB_ORIGIN"
 
-if [[ "${SMOKE_KEEP:-}" == "1" ]]; then
+if [[ "${SMOKE_KEEP:-}" == "1" || "${SMOKE_E2E:-}" == "1" ]]; then
   mkdir -p "$(dirname "$E2E_VARS_FILE")"
   (
     umask 077
@@ -310,7 +311,8 @@ fi
 
 if [[ "${SMOKE_E2E:-}" == "1" ]]; then
   echo "Playwright e2e (@abyss/e2e)"
-  if pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test; then
+  # Through the spec runner, which restarts cms-api after each rate-limited spec.
+  if E2E_STACK=smoke bash "$ROOT_DIR/scripts/e2e-spec.sh"; then
     pass "e2e suite"
   else
     fail "e2e suite"
