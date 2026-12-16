@@ -13,9 +13,18 @@ import { useRestoreFocus } from '@components/useRestoreFocus';
 import { APP_ROUTES } from '@configs/App.routes';
 import { useScreenText, type ScreenText } from '@configs/locales';
 import type { TwoFactorChallenge } from '@features/auth/Auth.api';
-import { selectEndNotice, selectSessionStatus } from '@features/auth/Auth.slice';
+import {
+  selectEndNotice,
+  selectEndNoticeIdleSeconds,
+  selectSessionStatus,
+} from '@features/auth/Auth.slice';
 import { toLoginError, type LoginError } from '@features/auth/Login.errors';
-import { loginEmailOf, loginNoticeOf, type LoginNotice } from '@features/auth/LoginNotice.rules';
+import {
+  idleMinutesOf,
+  loginEmailOf,
+  loginNoticeOf,
+  type LoginNotice,
+} from '@features/auth/LoginNotice.rules';
 import type { LoginLocationState } from '@features/auth/ProtectedRoute';
 import { useSession } from '@features/auth/Session.context';
 import { SessionLoading } from '@features/auth/SessionLoading';
@@ -55,13 +64,17 @@ const ALERT_TONE: Record<LoginError['kind'], string> = {
   unexpected: 'bg-destructive-soft text-destructive-strong',
 };
 
-const noticeCopyOf = (copy: LoginCopy): Record<LoginNotice, string> => ({
+const noticeCopyOf = (
+  copy: LoginCopy,
+  idleMinutes: number | undefined,
+): Record<LoginNotice, string> => ({
   'password-reset': copy.notices.passwordReset,
   'password-set': copy.notices.passwordSet,
   'password-changed': copy.notices.passwordChanged,
   'owner-created': copy.notices.ownerCreated,
   'setup-complete': copy.notices.setupComplete,
   'reviewer-session-ended': copy.notices.reviewerSessionEnded,
+  'reviewer-session-idle': copy.notices.reviewerSessionIdle(idleMinutes),
 });
 
 const NOTICE_TONE: Record<LoginNotice, FormAlertTone> = {
@@ -71,6 +84,7 @@ const NOTICE_TONE: Record<LoginNotice, FormAlertTone> = {
   'owner-created': 'success',
   'setup-complete': 'info',
   'reviewer-session-ended': 'info',
+  'reviewer-session-idle': 'info',
 };
 
 /** Only same-app paths, so router state can never redirect off-site. */
@@ -87,6 +101,7 @@ export function LoginPage() {
   const copy = text.login;
   const status = useAuthSelector(selectSessionStatus);
   const endNotice = useAuthSelector(selectEndNotice);
+  const endNoticeIdleSeconds = useAuthSelector(selectEndNoticeIdleSeconds);
   const location = useLocation();
   const session = useSession();
   // A failed status call shows nothing extra: setup is never the default.
@@ -181,7 +196,9 @@ export function LoginPage() {
       <FormProvider {...form}>
         <form noValidate onSubmit={(event) => void onSubmit(event)} className="mt-6 grid gap-4">
           {notice !== undefined ? (
-            <FormAlert tone={NOTICE_TONE[notice]}>{noticeCopyOf(copy)[notice]}</FormAlert>
+            <FormAlert tone={NOTICE_TONE[notice]}>
+              {noticeCopyOf(copy, idleMinutesOf(endNoticeIdleSeconds))[notice]}
+            </FormAlert>
           ) : null}
           {challengeExpired ? <FormAlert tone="info">{copy.twoFactor.expired}</FormAlert> : null}
           {error !== null ? (

@@ -44,7 +44,8 @@
       "passwordChanged": "Your password was changed and every session was signed out. Sign in with the new password.",
       "ownerCreated": "Owner account created. Sign in, then turn on two-factor in Security settings.",
       "setupComplete": "Setup is already complete. Sign in.",
-      "reviewerSessionEnded": "Your review session has ended. Enter again to continue."
+      "reviewerSessionEnded": "Your review session has ended. Enter again to continue.",
+      "reviewerSessionIdle": "Your review session ended after SAMPLE minutes without activity. Enter again to continue."
     },
     "setupPrompt": {
       "message": "This console has no owner yet.",
@@ -1579,6 +1580,7 @@
       "reviewer.settings_changed": "Reviewer access switched",
       "reviewer.session_created": "Reviewer session started",
       "reviewer.request": "Reviewer request",
+      "reviewer.idle_end": "Reviewer session ended after inactivity",
       "backup.download_link_created": "Backup link created",
       "audit_log.purged": "Audit log cleaned",
       "audit_log.retention_purged": "Old audit rows removed"

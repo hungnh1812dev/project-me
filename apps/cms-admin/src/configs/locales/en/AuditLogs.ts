@@ -127,6 +127,7 @@ export const AUDIT_LOGS_COPY = {
     'reviewer.settings_changed': 'Reviewer access switched',
     'reviewer.session_created': 'Reviewer session started',
     'reviewer.request': 'Reviewer request',
+    'reviewer.idle_end': 'Reviewer session ended after inactivity',
     'backup.download_link_created': 'Backup link created',
     'audit_log.purged': 'Audit log cleaned',
     'audit_log.retention_purged': 'Old audit rows removed',

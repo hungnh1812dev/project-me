@@ -30,7 +30,8 @@ export function createAppServices(client: AxiosInstance, queryClient: QueryClien
     getAccessToken: () => accessTokenOf(store.getState()),
     refreshAccessToken: session.refreshAccessToken,
     shouldRenewEveryCall: () => sessionKindOf(store.getState()) === 'reviewer',
-    onSessionExpired: () => session.expire(),
+    onSessionExpired: session.expire,
+    onRequestSent: session.markRequest,
   });
   const apiProviders = FEATURE_LIST.flatMap((feature) => feature.apiServices ?? []).map((service) =>
     service.provideFor(client),

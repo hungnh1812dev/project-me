@@ -294,4 +294,25 @@ describe('LoginPage', () => {
       expect(submit()).toBeInTheDocument();
     });
   });
+
+  describe('reviewer idle notice (RV-16)', () => {
+    const GRANT = { accessToken: 'r1', readableSubjects: ['media'] };
+
+    it('says how many minutes of no activity ended the review, from the granted length', async () => {
+      const { services } = createTestServices();
+      services.session.startReviewerSession({ ...GRANT, idleTimeoutSeconds: 300 });
+      services.session.expire('reviewer-session-idle');
+      renderApp(services, APP_ROUTES.LOGIN);
+      expect(await screen.findByText(EN_TEXT.login.notices.reviewerSessionIdle(5))).toBeVisible();
+    });
+
+    it('says it without a length when the length is unknown', async () => {
+      const { services } = createTestServices();
+      services.session.expire('reviewer-session-idle');
+      renderApp(services, APP_ROUTES.LOGIN);
+      expect(
+        await screen.findByText(EN_TEXT.login.notices.reviewerSessionIdle(undefined)),
+      ).toBeVisible();
+    });
+  });
 });
