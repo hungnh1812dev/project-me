@@ -30,7 +30,7 @@ NestJS; Prisma; the `human-check` module (Cloudflare Turnstile verifier); the id
 
 ## Where to change what
 
-Seat limits, delays and the idle length and sweep interval (`REVIEWER_IDLE_TIMEOUT_MS`, `REVIEWER_IDLE_SWEEP_INTERVAL_MS`): `domain/Reviewer.constants.ts` (keep them equal to the canonical "Reviewer session" row); the idle end (RV-16, D32): `application/ReviewerIdle.service.ts` (`endIfIdle` for a request, `sweep` for the job), the conditional update in `PrismaReviewer.repository.endSessionIfIdle`, the idle moment and seat release in `ReviewerAdmission.rules.ts`; another end reason is one more `REVIEWER_END_REASONS` value; seat and admission rules: `domain/ReviewerAdmission.rules.ts`. A new session field: `http/Reviewer.requests.ts`, the repository and the `reviewer_sessions` table. The note rules: `domain/ReviewerNote.rules.ts`. Never store reviewer data in content tables, and keep every route behind the deploy switch check (D2, D2a).
+Seat limits, delays and the idle length and sweep interval (`REVIEWER_IDLE_TIMEOUT_MS`, `REVIEWER_IDLE_SWEEP_INTERVAL_MS`): `domain/Reviewer.constants.ts` (keep them equal to the canonical "Reviewer session" row); the idle end (RV-16, D32): `application/ReviewerIdle.service.ts` (`admitRequest` is the gate identity asks on each reviewer token, `endIfIdle` ends one session, `sweep` is the job), the conditional update in `PrismaReviewer.repository.endSessionIfIdle`, the idle moment and seat release in `ReviewerAdmission.rules.ts`; another end reason is one more `REVIEWER_END_REASONS` value; seat and admission rules: `domain/ReviewerAdmission.rules.ts`. A new session field: `http/Reviewer.requests.ts`, the repository and the `reviewer_sessions` table. The note rules: `domain/ReviewerNote.rules.ts`. Never store reviewer data in content tables, and keep every route behind the deploy switch check (D2, D2a).
 
 ## Files
 
@@ -50,15 +50,15 @@ Tests: 11 files (not listed).
 
 | File | Description |
 |---|---|
-| `Reviewer.module.ts` | Nest wiring: ports, `HumanCheckModule` import, cleanup job (exports `ReviewerModule`) |
+| `Reviewer.module.ts` | Nest wiring: ports, `HumanCheckModule` import, cleanup job; registers `ReviewerIdleService` as identity's reviewer session gate at start (exports `ReviewerModule`) |
 | `index.ts` | Public exports (exports `ReviewerModule`, `REVIEWER_ERROR_CODES`, `REVIEWER_NOTE_LIMITS`) |
-| `adapters/PrismaReviewer.repository.ts` | Toggle in `app_settings`, sessions, the owner log page with its seat candidates, ending sessions, the creation advisory lock (exports `PrismaReviewerRepository`) |
+| `adapters/PrismaReviewer.repository.ts` | Toggle in `app_settings`, sessions, the owner log page with its seat candidates, ending sessions, `touchOpenSession` (one conditional update with the idle rule), the creation advisory lock (exports `PrismaReviewerRepository`) |
 | `adapters/PrismaReviewerAccount.adapter.ts` | Creates and revokes the ephemeral reviewer accounts (exports `PrismaReviewerAccountAdapter`) |
 | `application/Reviewer.port.ts` | Ports and DI tokens of the module (exports `REVIEWER_REPOSITORY`, `REVIEWER_ACCOUNT_GATEWAY`, `IS_REVIEWER_FEATURE_ENABLED` +9) |
 | `application/ReviewerAccess.service.ts` | Status, owner settings, entry with the pass, token renewal and leave, and the session log; IP key derivation (exports `CreateReviewerSessionInput`, `ReviewerSettingsInput`, `deriveReviewerIpKey`, `ReviewerAccessService`) |
 | `application/ReviewerActivity.service.ts` | Writes one standalone `reviewer.request` row per reviewer request, resolving the actor account from the session id when the ref has none; logs a failed write without the row content (exports `ReviewerRef`, `ReviewerRequestRecord`, `ReviewerActivityService`) |
 | `application/ReviewerCleanup.service.ts` | Deletes reviewer accounts whose passes ended or passed 48 h and whose seats are released (exports `ReviewerCleanupService`) |
-| `application/ReviewerIdle.service.ts` | Ends an idle session (RV-16): one conditional update, the account token bump and the `reviewer.idle_end` row in one transaction; the job's sweep (exports `ReviewerIdleService`) |
+| `application/ReviewerIdle.service.ts` | Ends an idle session (RV-16): one conditional update, the account token bump and the `reviewer.idle_end` row in one transaction; `admitRequest`, the gate identity calls per reviewer request (activity or idle end or closed); the job's sweep (exports `ReviewerIdleService`) |
 | `domain/Reviewer.constants.ts` | Access token and pass lifetimes, pass cookie, seat limits and release delay, device id size, note limits and the reviewer account values (exports `REVIEWER_SESSION_TTL_MS`, `REVIEWER_NOTE_LIMITS`, `REVIEWER_ACCOUNT` +2) |
 | `domain/ReviewerAdmission.rules.ts` | Seat and admission rules, the owner log views and the module's errors (exports `admitReviewerEntry`, `reviewerKeyOf`, `seatReleaseAtOf`, `ReviewerStatusView` +13) |
 | `domain/ReviewerNote.rules.ts` | Entry note allowlist sanitiser: tags `p br strong em ul ol li`, no attribute; text and markup limits (exports `REVIEWER_NOTE_ISSUES`, `SanitizedReviewerNote`, `sanitizeReviewerNote`) |

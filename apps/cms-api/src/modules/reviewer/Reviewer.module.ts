@@ -1,11 +1,16 @@
-import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
+import {
+  Module,
+  type MiddlewareConsumer,
+  type NestModule,
+  type OnModuleInit,
+} from '@nestjs/common';
 
 import { type IAppConfig } from '../../config/AppConfig.setup';
 import { APP_CONFIG } from '../../config/Config.constants';
 import { DatabaseModule } from '../../infrastructure/database/Database.module';
 import { AccessModule } from '../access';
 import { HumanCheckModule } from '../human-check';
-import { IdentityModule } from '../identity';
+import { AccessSessionService, IdentityModule } from '../identity';
 import { SecurityAuditModule } from '../security-audit';
 import { PrismaReviewerRepository } from './adapters/PrismaReviewer.repository';
 import { PrismaReviewerAccountAdapter } from './adapters/PrismaReviewerAccount.adapter';
@@ -56,7 +61,17 @@ const ACTIVITY_ROUTES = '{*path}';
     },
   ],
 })
-export class ReviewerModule implements NestModule {
+export class ReviewerModule implements NestModule, OnModuleInit {
+  constructor(
+    private readonly sessions: AccessSessionService,
+    private readonly idle: ReviewerIdleService,
+  ) {}
+
+  /** Identity asks this module on each reviewer token (RV-16); until then it refuses them all. */
+  onModuleInit(): void {
+    this.sessions.registerReviewerSessionGate(this.idle);
+  }
+
   /** Every route, so refused and unknown-route requests are recorded too (SA-4). */
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(ReviewerActivityMiddleware).forRoutes(ACTIVITY_ROUTES);

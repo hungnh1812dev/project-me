@@ -143,6 +143,18 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     });
   }
 
+  async touchOpenSession(sessionId: number, nowMs: number): Promise<boolean> {
+    const { count } = await this.prisma.reviewerSession.updateMany({
+      where: {
+        id: sessionId,
+        endedAt: null,
+        lastActiveAt: { gt: new Date(nowMs - REVIEWER_IDLE_TIMEOUT_MS) },
+      },
+      data: { lastActiveAt: new Date(nowMs) },
+    });
+    return count === 1;
+  }
+
   async endSessionIfIdle(
     unit: UnitOfWork,
     sessionId: number,

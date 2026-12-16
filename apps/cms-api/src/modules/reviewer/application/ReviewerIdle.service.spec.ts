@@ -13,16 +13,18 @@ const NOW_MS = 9_000_000;
 function idleServiceOver(options: {
   ended?: { id: number; accountId: number } | null;
   idleIds?: number[];
+  touched?: boolean;
 }) {
   const afterCommit: (() => void)[] = [];
   const unit: UnitOfWork = { afterCommit: (callback) => afterCommit.push(callback) };
   const endSessionIfIdle = jest.fn(() => Promise.resolve(options.ended ?? null));
+  const touchOpenSession = jest.fn(() => Promise.resolve(options.touched ?? false));
   const findIdleSessionIds = jest.fn(() => Promise.resolve(options.idleIds ?? []));
   const revokeAccountSessions = jest.fn(() => Promise.resolve());
   const record = jest.fn(() => Promise.resolve());
   const invalidateAccount = jest.fn();
   const service = new ReviewerIdleService(
-    { endSessionIfIdle, findIdleSessionIds } as unknown as ReviewerRepository,
+    { endSessionIfIdle, findIdleSessionIds, touchOpenSession } as unknown as ReviewerRepository,
     { revokeAccountSessions } as unknown as ReviewerAccountGateway,
     {
       run: async (work) => {
@@ -39,6 +41,7 @@ function idleServiceOver(options: {
     service,
     endSessionIfIdle,
     findIdleSessionIds,
+    touchOpenSession,
     revokeAccountSessions,
     record,
     invalidateAccount,
@@ -95,5 +98,37 @@ describe('ReviewerIdleService (RV-16, D32)', () => {
 
     await expect(t.service.sweep()).resolves.toBe(0);
     expect(t.endSessionIfIdle).not.toHaveBeenCalled();
+  });
+
+  describe('admitRequest (the gate identity asks on each reviewer token)', () => {
+    it('counts a request on an open session as activity and ends nothing', async () => {
+      const t = idleServiceOver({ touched: true });
+
+      await expect(t.service.admitRequest(7)).resolves.toBe('open');
+
+      expect(t.touchOpenSession).toHaveBeenCalledWith(7, NOW_MS);
+      expect(t.endSessionIfIdle).not.toHaveBeenCalled();
+      expect(t.record).not.toHaveBeenCalled();
+    });
+
+    it('ends a session past its idle moment as `request` and says idle', async () => {
+      const t = idleServiceOver({ touched: false, ended: { id: 7, accountId: 3 } });
+
+      await expect(t.service.admitRequest(7)).resolves.toBe('idle');
+
+      expect(t.record).toHaveBeenCalledTimes(1);
+      const [, entry] = t.record.mock.calls[0] as unknown as [
+        unknown,
+        { metadata: { endedBy: string } },
+      ];
+      expect(entry.metadata.endedBy).toBe('request');
+    });
+
+    it('says closed, with no row, for a session that already ended', async () => {
+      const t = idleServiceOver({ touched: false, ended: null });
+
+      await expect(t.service.admitRequest(7)).resolves.toBe('closed');
+      expect(t.record).not.toHaveBeenCalled();
+    });
   });
 });

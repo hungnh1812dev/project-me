@@ -13,6 +13,7 @@ export {
   TwoFaMethod,
   USER_AGENT_MAX_LENGTH,
 } from './domain/Identity.constants';
+export type { ReviewerRequestVerdict, ReviewerSessionGate } from './application/Identity.port';
 export { REFRESH_COOKIE } from './http/IdentityHttp.constants';
 export { AllowedOriginGuard } from './http/AllowedOrigin.guard';
 export { AccessSessionService } from './application/AccessSession.service';

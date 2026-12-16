@@ -137,6 +137,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       .set({ ...from(), 'User-Agent': AGENT })
       .send({ note: '<p>idle</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
+    const { accessToken } = res.body as { accessToken: string };
     const session = await db.prisma.reviewerSession.findFirstOrThrow({
       orderBy: { id: 'desc' },
       include: { account: true },
@@ -145,8 +146,12 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       where: { id: session.id },
       data: { lastActiveAt },
     });
-    return session;
+    return { ...session, accessToken };
   }
+
+  /** A guarded request with the reviewer token. */
+  const callWith = (accessToken: string) =>
+    http().get(`${API}/auth/me`).set(from()).set('Authorization', `Bearer ${accessToken}`);
 
   const idleRowsOf = (sessionId: number) =>
     db.prisma.auditLog.findMany({
@@ -276,5 +281,77 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
 
     expect((await reload(session.id)).endedAt).toBeNull();
     expect(await idleRowsOf(session.id)).toHaveLength(0);
+  });
+
+  describe('the per-request check (RV-16)', () => {
+    it('a request just under the idle length keeps the session and restarts the idle length', async () => {
+      const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+      const session = await enterActiveAt(lastActiveAt);
+      const justUnderMs = lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS - 1;
+      freezeClockAt(justUnderMs);
+
+      const res = await callWith(session.accessToken);
+
+      expect(res.status).toBe(200);
+      const after = await reload(session.id);
+      expect(after.lastActiveAt.getTime()).toBe(justUnderMs);
+      expect(after.endedAt).toBeNull();
+      expect(await idleRowsOf(session.id)).toHaveLength(0);
+
+      freezeClockAt(justUnderMs + REVIEWER_IDLE_TIMEOUT_MS - 1);
+      expect((await callWith(session.accessToken)).status).toBe(200);
+    });
+
+    it('a request just over ends it at the idle moment with REVIEWER_SESSION_IDLE; the token is dead after', async () => {
+      const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+      const session = await enterActiveAt(lastActiveAt);
+      const idleMomentMs = lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS;
+      freezeClockAt(idleMomentMs);
+
+      const res = await callWith(session.accessToken);
+
+      expect(res.status).toBe(401);
+      expect((res.body as { errorCode?: string }).errorCode).toBe('REVIEWER_SESSION_IDLE');
+      const ended = await reload(session.id);
+      expect(ended.endedAt?.getTime()).toBe(idleMomentMs);
+      expect(ended.endReason).toBe(REVIEWER_END_REASONS.IDLE);
+      expect(await idleRowsOf(session.id)).toHaveLength(1);
+
+      const again = await callWith(session.accessToken);
+      expect(again.status).toBe(401);
+      expect((again.body as { errorCode?: string }).errorCode).not.toBe('REVIEWER_SESSION_IDLE');
+      expect(await idleRowsOf(session.id)).toHaveLength(1);
+    });
+
+    it('answers the plain 401 and writes no row for a token of a session that already ended', async () => {
+      const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+      const session = await enterActiveAt(lastActiveAt);
+      await db.prisma.reviewerSession.update({
+        where: { id: session.id },
+        data: { endedAt: new Date(lastActiveAt.getTime() + ONE_SECOND_MS) },
+      });
+      freezeClockAt(lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS + ONE_SECOND_MS);
+
+      const res = await callWith(session.accessToken);
+
+      expect(res.status).toBe(401);
+      expect((res.body as { errorCode?: string }).errorCode).not.toBe('REVIEWER_SESSION_IDLE');
+      expect((await reload(session.id)).endReason).toBeNull();
+      expect(await idleRowsOf(session.id)).toHaveLength(0);
+    });
+
+    it('requests racing the job leave one row', async () => {
+      const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+      const session = await enterActiveAt(lastActiveAt);
+      freezeClockAt(lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS + ONE_SECOND_MS);
+
+      await Promise.all([
+        callWith(session.accessToken),
+        callWith(session.accessToken),
+        idle.sweep(),
+      ]);
+
+      expect(await idleRowsOf(session.id)).toHaveLength(1);
+    });
   });
 });

@@ -87,6 +87,11 @@ export interface ReviewerRepository {
   /** Moves `last_active_at`: the seat of an open tab stays held. */
   markSessionActive(sessionId: number, at: Date): Promise<void>;
   /**
+   * Moves `last_active_at` to `nowMs` only while the session is open and not past its idle
+   * moment. One conditional update, so it and `endSessionIfIdle` never both succeed.
+   */
+  touchOpenSession(sessionId: number, nowMs: number): Promise<boolean>;
+  /**
    * Ends one session idle with a single conditional update: `ended_at` still empty, the idle
    * moment (`last_active_at` plus the idle length) passed at `nowMs`, and the pass not expired
    * first. `ended_at` becomes the idle moment, `end_reason` `idle`. Null when the condition no

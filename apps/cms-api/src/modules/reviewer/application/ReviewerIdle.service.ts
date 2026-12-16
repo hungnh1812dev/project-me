@@ -6,6 +6,7 @@ import {
   type TransactionRunner,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import { VersionCache } from '../../access';
+import type { ReviewerRequestVerdict, ReviewerSessionGate } from '../../identity';
 import { AUDIT_ACTIONS, SecurityAuditService } from '../../security-audit';
 import {
   REVIEWER_IDLE_ENDED_BY,
@@ -27,7 +28,7 @@ import {
  * idle moment because `ended_at` is set to it (`seatReleaseAtOf`).
  */
 @Injectable()
-export class ReviewerIdleService {
+export class ReviewerIdleService implements ReviewerSessionGate {
   private isSweeping = false;
 
   constructor(
@@ -38,6 +39,16 @@ export class ReviewerIdleService {
     private readonly clock: Clock,
     private readonly versions: VersionCache,
   ) {}
+
+  /**
+   * The gate `identity` asks on every valid reviewer token (RV-16): an open session counts the
+   * request as activity; one past its idle moment is ended here (`endedBy` request) and the
+   * caller answers `REVIEWER_SESSION_IDLE`; any other session is closed.
+   */
+  async admitRequest(sessionId: number): Promise<ReviewerRequestVerdict> {
+    if (await this.reviewers.touchOpenSession(sessionId, this.clock.now())) return 'open';
+    return (await this.endIfIdle(sessionId, REVIEWER_IDLE_ENDED_BY.REQUEST)) ? 'idle' : 'closed';
+  }
 
   /** True when this call ended the session; false when it was not idle or another caller ended it first. */
   async endIfIdle(sessionId: number, endedBy: ReviewerIdleEndedBy): Promise<boolean> {

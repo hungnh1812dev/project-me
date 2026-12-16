@@ -258,6 +258,8 @@ export const AUTH_ERROR_CODES = {
   TWO_FACTOR_SETUP_REQUIRED: 'AUTH_2FA_SETUP_REQUIRED',
   /** `PATCH /auth/me`: the media id is not a live image the caller may read. */
   AVATAR_NOT_AN_IMAGE: 'AVATAR_NOT_AN_IMAGE',
+  /** A valid reviewer token of a session that sat idle past the idle length; the session ended (RV-16, D32). */
+  REVIEWER_SESSION_IDLE: 'REVIEWER_SESSION_IDLE',
 } as const;
 
 /** Client-facing messages. Identical for every login failure (no enumeration). */
@@ -279,4 +281,5 @@ export const AUTH_ERROR_MESSAGES = {
   TWO_FACTOR_NOT_ENABLED: 'Two-factor authentication is off',
   TWO_FACTOR_SETUP_REQUIRED: 'Set up the authenticator app first',
   AVATAR_NOT_AN_IMAGE: 'The avatar must be an image from the File Library',
+  REVIEWER_SESSION_IDLE: 'The reviewer session ended after being idle',
 } as const;
