@@ -3,6 +3,7 @@ import { decode, sign } from 'jsonwebtoken';
 import { Client } from 'pg';
 import request from 'supertest';
 
+import { Clock } from '../../src/common/time/Clock.service';
 import {
   openPrisma,
   type PrismaHandle,
@@ -271,11 +272,18 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
 
   it('records a rate-limited call (429) and an unknown route as unmatched', async () => {
     const who = await enter();
-    for (let count = 0; count < REVIEWER_RATE_LIMIT_PER_MINUTE; count += 1) {
-      await http().get(`${API}/content-types`).set(asReviewer(who));
+    // Freeze the limiter clock so the fixed window cannot roll over mid-burst (AL-B-qc#1).
+    const frozenAt = Date.now();
+    const frozenClock = jest.spyOn(app.get(Clock), 'now').mockReturnValue(frozenAt);
+    try {
+      for (let count = 0; count < REVIEWER_RATE_LIMIT_PER_MINUTE; count += 1) {
+        await http().get(`${API}/content-types`).set(asReviewer(who));
+      }
+      const limited = await http().get(`${API}/content-types`).set(asReviewer(who));
+      expect(limited.status).toBe(429);
+    } finally {
+      frozenClock.mockRestore();
     }
-    const limited = await http().get(`${API}/content-types`).set(asReviewer(who));
-    expect(limited.status).toBe(429);
 
     const rows = await rowsAfter(who.sessionId, REVIEWER_RATE_LIMIT_PER_MINUTE + 1);
     expect(rows).toHaveLength(REVIEWER_RATE_LIMIT_PER_MINUTE + 1);
