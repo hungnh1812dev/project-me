@@ -153,11 +153,11 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
   const callWith = (accessToken: string) =>
     http().get(`${API}/auth/me`).set(from()).set('Authorization', `Bearer ${accessToken}`);
 
-  const idleRowsOf = (sessionId: number) =>
+  const idleRowsOf = (reviewerSessionId: string) =>
     db.prisma.auditLog.findMany({
       where: {
         action: IDLE_END_ACTION,
-        metadata: { path: ['reviewerSessionId'], equals: sessionId },
+        metadata: { path: ['reviewerSessionId'], equals: reviewerSessionId },
       },
     });
 
@@ -172,7 +172,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
     freezeClockAt(idleMomentMs - 1);
     await expect(idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(false);
     expect((await reload(session.id)).endedAt).toBeNull();
-    expect(await idleRowsOf(session.id)).toHaveLength(0);
+    expect(await idleRowsOf(session.account.documentId)).toHaveLength(0);
 
     freezeClockAt(idleMomentMs);
     await expect(idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(true);
@@ -181,18 +181,28 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
     expect(ended.endedAt?.getTime()).toBe(idleMomentMs);
     expect(ended.endReason).toBe(REVIEWER_END_REASONS.IDLE);
     expect(ended.account.tokenVersion).toBe(session.account.tokenVersion + 1);
-    const rows = await idleRowsOf(session.id);
+    const rows = await idleRowsOf(session.account.documentId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       actorType: 'system',
       actorId: null,
       ip: null,
       metadata: {
-        reviewerSessionId: session.id,
+        reviewerSessionId: session.account.documentId,
         idleTimeoutSeconds: REVIEWER_IDLE_TIMEOUT_SECONDS,
         endedBy: REVIEWER_IDLE_ENDED_BY.REQUEST,
       },
     });
+
+    const listed = await http()
+      .get(`${API}/audit-logs`)
+      .query({ reviewerOnly: true, reviewerSessionId: session.account.documentId })
+      .set(from())
+      .set('Authorization', `Bearer ${owner}`);
+    expect(listed.status).toBe(200);
+    expect(
+      (listed.body as { data: { action: string }[] }).data.map((item) => item.action),
+    ).toContain(IDLE_END_ACTION);
   });
 
   it('frees the seat at the idle moment: the owner log shows no held seat and a full house admits a new reviewer', async () => {
@@ -236,7 +246,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
     ]);
 
     expect(results.filter(Boolean)).toHaveLength(1);
-    expect(await idleRowsOf(session.id)).toHaveLength(1);
+    expect(await idleRowsOf(session.account.documentId)).toHaveLength(1);
     expect((await reload(session.id)).account.tokenVersion).toBe(session.account.tokenVersion + 1);
   });
 
@@ -248,7 +258,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
     await expect(idle.sweep()).resolves.toBe(1);
     await expect(idle.sweep()).resolves.toBe(0);
 
-    expect(await idleRowsOf(session.id)).toHaveLength(1);
+    expect(await idleRowsOf(session.account.documentId)).toHaveLength(1);
     expect((await reload(session.id)).endReason).toBe(REVIEWER_END_REASONS.IDLE);
   });
 
@@ -265,7 +275,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
     const after = await reload(session.id);
     expect(after.endedAt).toEqual(endedAt);
     expect(after.endReason).toBeNull();
-    expect(await idleRowsOf(session.id)).toHaveLength(0);
+    expect(await idleRowsOf(session.account.documentId)).toHaveLength(0);
   });
 
   it('does not end idle a session whose pass expired before its idle moment', async () => {
@@ -280,7 +290,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
     await expect(idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(false);
 
     expect((await reload(session.id)).endedAt).toBeNull();
-    expect(await idleRowsOf(session.id)).toHaveLength(0);
+    expect(await idleRowsOf(session.account.documentId)).toHaveLength(0);
   });
 
   describe('the per-request check (RV-16)', () => {
@@ -296,7 +306,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       const after = await reload(session.id);
       expect(after.lastActiveAt.getTime()).toBe(justUnderMs);
       expect(after.endedAt).toBeNull();
-      expect(await idleRowsOf(session.id)).toHaveLength(0);
+      expect(await idleRowsOf(session.account.documentId)).toHaveLength(0);
 
       freezeClockAt(justUnderMs + REVIEWER_IDLE_TIMEOUT_MS - 1);
       expect((await callWith(session.accessToken)).status).toBe(200);
@@ -315,12 +325,12 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       const ended = await reload(session.id);
       expect(ended.endedAt?.getTime()).toBe(idleMomentMs);
       expect(ended.endReason).toBe(REVIEWER_END_REASONS.IDLE);
-      expect(await idleRowsOf(session.id)).toHaveLength(1);
+      expect(await idleRowsOf(session.account.documentId)).toHaveLength(1);
 
       const again = await callWith(session.accessToken);
       expect(again.status).toBe(401);
       expect((again.body as { errorCode?: string }).errorCode).not.toBe('REVIEWER_SESSION_IDLE');
-      expect(await idleRowsOf(session.id)).toHaveLength(1);
+      expect(await idleRowsOf(session.account.documentId)).toHaveLength(1);
     });
 
     it('answers the plain 401 and writes no row for a token of a session that already ended', async () => {
@@ -337,7 +347,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       expect(res.status).toBe(401);
       expect((res.body as { errorCode?: string }).errorCode).not.toBe('REVIEWER_SESSION_IDLE');
       expect((await reload(session.id)).endReason).toBeNull();
-      expect(await idleRowsOf(session.id)).toHaveLength(0);
+      expect(await idleRowsOf(session.account.documentId)).toHaveLength(0);
     });
 
     it('requests racing the job leave one row', async () => {
@@ -351,7 +361,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
         idle.sweep(),
       ]);
 
-      expect(await idleRowsOf(session.id)).toHaveLength(1);
+      expect(await idleRowsOf(session.account.documentId)).toHaveLength(1);
     });
   });
 
@@ -425,7 +435,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       const again = await renew(cookie, ip);
       expect(again.status).toBe(401);
       expect((again.body as { errorCode: string }).errorCode).toBe('REVIEWER_SESSION_IDLE');
-      const rows = await idleRowsOf(session.id);
+      const rows = await idleRowsOf((await reload(session.id)).account.documentId);
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ metadata: { endedBy: REVIEWER_IDLE_ENDED_BY.REQUEST } });
     });
@@ -440,7 +450,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
 
       expect(res.status).toBe(401);
       expect((res.body as { errorCode: string }).errorCode).toBe('REVIEWER_SESSION_IDLE');
-      const rows = await idleRowsOf(session.id);
+      const rows = await idleRowsOf((await reload(session.id)).account.documentId);
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ metadata: { endedBy: REVIEWER_IDLE_ENDED_BY.JOB } });
     });

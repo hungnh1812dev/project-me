@@ -60,7 +60,7 @@ export class ReviewerIdleService implements ReviewerSessionGate {
         actor: { type: 'system' },
         action: AUDIT_ACTIONS.REVIEWER_IDLE_END,
         metadata: {
-          reviewerSessionId: ended.id,
+          reviewerSessionId: ended.accountDocumentId,
           idleTimeoutSeconds: REVIEWER_IDLE_TIMEOUT_SECONDS,
           endedBy,
         },

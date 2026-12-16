@@ -64,7 +64,8 @@ export interface CreatedReviewerAccount {
 
 /** A session the idle end just closed, with the account whose tokens must die. */
 export interface EndedIdleSession {
-  readonly id: number;
+  /** The audit rows name a session by its account's document id, like `reviewer.request` (SA-4). */
+  readonly accountDocumentId: string;
   readonly accountId: number;
 }
 

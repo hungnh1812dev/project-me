@@ -11,7 +11,7 @@ import { ReviewerIdleService } from './ReviewerIdle.service';
 const NOW_MS = 9_000_000;
 
 function idleServiceOver(options: {
-  ended?: { id: number; accountId: number } | null;
+  ended?: { accountDocumentId: string; accountId: number } | null;
   idleIds?: number[];
   touched?: boolean;
 }) {
@@ -50,7 +50,7 @@ function idleServiceOver(options: {
 
 describe('ReviewerIdleService (RV-16, D32)', () => {
   it('ends an idle session: revokes its account, writes one system row without an IP, drops the cache entry', async () => {
-    const t = idleServiceOver({ ended: { id: 7, accountId: 3 } });
+    const t = idleServiceOver({ ended: { accountDocumentId: 'doc-7', accountId: 3 } });
 
     await expect(t.service.endIfIdle(7, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(true);
 
@@ -61,7 +61,7 @@ describe('ReviewerIdleService (RV-16, D32)', () => {
       actor: { type: 'system' },
       action: 'reviewer.idle_end',
       metadata: {
-        reviewerSessionId: 7,
+        reviewerSessionId: 'doc-7',
         idleTimeoutSeconds: REVIEWER_IDLE_TIMEOUT_SECONDS,
         endedBy: 'request',
       },
@@ -80,8 +80,13 @@ describe('ReviewerIdleService (RV-16, D32)', () => {
   });
 
   it('the job sweep ends each idle session as `job` and counts only those it ended', async () => {
-    const t = idleServiceOver({ ended: { id: 1, accountId: 1 }, idleIds: [1, 2] });
-    t.endSessionIfIdle.mockResolvedValueOnce({ id: 1, accountId: 1 }).mockResolvedValueOnce(null);
+    const t = idleServiceOver({
+      ended: { accountDocumentId: 'doc-1', accountId: 1 },
+      idleIds: [1, 2],
+    });
+    t.endSessionIfIdle
+      .mockResolvedValueOnce({ accountDocumentId: 'doc-1', accountId: 1 })
+      .mockResolvedValueOnce(null);
 
     await expect(t.service.sweep()).resolves.toBe(1);
 
@@ -112,7 +117,10 @@ describe('ReviewerIdleService (RV-16, D32)', () => {
     });
 
     it('ends a session past its idle moment as `request` and says idle', async () => {
-      const t = idleServiceOver({ touched: false, ended: { id: 7, accountId: 3 } });
+      const t = idleServiceOver({
+        touched: false,
+        ended: { accountDocumentId: 'doc-7', accountId: 3 },
+      });
 
       await expect(t.service.admitRequest(7)).resolves.toBe('idle');
 

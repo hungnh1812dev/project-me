@@ -157,7 +157,8 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     sessionId: number,
     nowMs: number,
   ): Promise<EndedIdleSession | null> {
-    const rows = await prismaTxOf(unit).$queryRaw<{ id: number; accountId: number }[]>`
+    const rows = await prismaTxOf(unit).$queryRaw<EndedIdleSession[]>`
+      WITH ended AS (
       UPDATE reviewer_sessions
       SET ended_at = last_active_at + ${REVIEWER_IDLE_TIMEOUT_MS}::double precision * interval '1 millisecond',
           end_reason = ${REVIEWER_END_REASONS.IDLE},
@@ -166,7 +167,10 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         AND ended_at IS NULL
         AND last_active_at + ${REVIEWER_IDLE_TIMEOUT_MS}::double precision * interval '1 millisecond' <= ${new Date(nowMs)}::timestamptz
         AND expires_at > last_active_at + ${REVIEWER_IDLE_TIMEOUT_MS}::double precision * interval '1 millisecond'
-      RETURNING id, account_id AS "accountId"`;
+      RETURNING account_id
+      )
+      SELECT accounts.document_id::text AS "accountDocumentId", ended.account_id AS "accountId"
+      FROM ended JOIN accounts ON accounts.id = ended.account_id`;
     return rows[0] ?? null;
   }
 
