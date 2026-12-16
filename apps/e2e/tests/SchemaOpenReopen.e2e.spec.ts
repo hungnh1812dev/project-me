@@ -18,7 +18,7 @@ const NEW_NAME = `Module Status ${Date.now().toString(36)}`;
 // Writes into the repository schema folder, so it runs only on a stack with the save switch on (dev stack).
 test.describe(
   'schema builder: open, change, save, reopen',
-  { tag: ['@cms-admin', '@cms-api', '@schema-builder', '@serial'] },
+  { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
   () => {
     test('a reopened saved type shows the saved change with a read only slug', async ({
       page,

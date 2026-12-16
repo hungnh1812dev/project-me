@@ -6,18 +6,10 @@
 # E2E_STACK=dev|smoke picks one; without it the one whose vars file exists is
 # used, and with both present the script stops and asks for E2E_STACK.
 # Arguments go to `playwright test`; spec paths are relative to apps/e2e:
-#   pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts
-#   E2E_STACK=dev pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts -g "starts a review"
-# Three kinds of spec (ADR 0034): parallel (no tag, spread over workers), group
-# (@group-<name>, one project per group, its specs share one worker) and @serial
-# (the serial project, one worker). Two passes run one after the other: pass 1 the
-# `parallel` and `group-*` projects, pass 2 the `serial` project. Pass 2 runs even
-# when pass 1 failed; the exit status is the first non-zero one. Reports go to
-# playwright-report/{parallel,serial}. Callers pass no --output or --project.
-# Workers come from the run's test count (`playwright test --list`), the tier table
-# below as maxima: 0-99 tests 1 worker, 100-200 2, 201-400 4, over 400 6; on the dev
-# stack at most DEV_STACK_MAX_WORKERS. A caller-set E2E_WORKERS wins over the table.
-# --max-failures, -g and spec paths apply to the count and to each pass.
+#   pnpm e2e:spec tests/ReviewerConsole.e2e.spec.ts
+#   E2E_STACK=dev pnpm e2e:spec tests/ReviewerConsole.e2e.spec.ts -g "starts a review"
+# One run, one worker, in file order. Which specs a change needs is chosen by
+# scripts/e2e-affected/select.mjs (`pnpm e2e:affected`).
 # A kept stack keeps its data between runs, and rate limits keep counting.
 set -euo pipefail
 
@@ -26,17 +18,6 @@ DEV_VARS_FILE="$ROOT_DIR/.dev-stack/e2e-vars.sh"
 SMOKE_VARS_FILE="$ROOT_DIR/.smoke/e2e-vars.sh"
 PUBLIC_HEALTH_PATH="/health"
 HEALTH_OK_BODY='"status":"ok"'
-# Tier i holds runs of up to TIER_MAX_TESTS[i] tests and uses TIER_WORKERS[i] workers.
-TIER_MAX_TESTS=(99 200 400)
-TIER_WORKERS=(1 2 4)
-TOP_TIER_WORKERS=6
-DEV_STACK_MAX_WORKERS=2
-TEST_COUNT_PATTERN='^Total: ([0-9]+) test'
-# Project names of E2E_PROJECTS in apps/e2e/src/E2e.constants.ts; the group projects
-# are named GROUP_PROJECT_PREFIX plus the group (a Playwright glob selects them all).
-PARALLEL_PROJECT="parallel"
-SERIAL_PROJECT="serial"
-GROUP_PROJECT_PATTERN="group-*"
 
 stack="${E2E_STACK:-}"
 if [[ -z "$stack" ]]; then
@@ -73,59 +54,63 @@ if ! curl -sS --max-time 5 --resolve "$api_host:$api_port:127.0.0.1,[::1]" \
   exit 1
 fi
 
-count_tests() {
-  local listing count
-  listing="$(pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test --list --pass-with-no-tests "$@" 2>&1)" || {
-    echo "e2e:spec: could not list the tests to count them." >&2
-    echo "$listing" | tail -n 20 >&2
-    exit 1
-  }
-  count="$(echo "$listing" | sed -nE "s/$TEST_COUNT_PATTERN.*/\\1/p" | tail -n 1)"
-  if [[ -z "$count" ]]; then
-    echo "e2e:spec: no 'Total: <n> test' line in the test listing; cannot pick the worker count." >&2
-    exit 1
-  fi
-  echo "$count"
+# Specs that call the API's real rate limits. The API counts them in memory, so on the
+# dev stack the runner restarts cms-api after each one finishes: the next file starts
+# with a full allowance, and no file is cut in half.
+RATE_LIMITED_SPECS=(
+  "tests/AuditLogs.e2e.spec.ts"
+  "tests/AuditLogsPage.e2e.spec.ts"
+  "tests/ReviewerApiLock.e2e.spec.ts"
+)
+
+run_playwright() {
+  PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report" \
+    pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test --output="test-results" "$@"
 }
 
-workers_for_count() {
-  local count="$1" i
-  for i in "${!TIER_MAX_TESTS[@]}"; do
-    if (( count <= TIER_MAX_TESTS[i] )); then echo "${TIER_WORKERS[i]}"; return; fi
+is_rate_limited() {
+  local spec
+  for spec in "${RATE_LIMITED_SPECS[@]}"; do
+    [[ "$1" == "$spec" ]] && return 0
   done
-  echo "$TOP_TIER_WORKERS"
+  return 1
 }
 
-if [[ -n "${E2E_WORKERS:-}" ]]; then
-  workers_note="set by E2E_WORKERS"
-  test_count="?"
+# Files only, no other flags: the runner can split the run per file. Any flag (-g, --grep, ...)
+# keeps the single run as before.
+split_mode=1
+specs=()
+if (($# == 0)); then
+  while IFS= read -r spec; do specs+=("$spec"); done < <(cd "$ROOT_DIR/apps/e2e" && ls tests/*.spec.ts | LC_ALL=C sort)
 else
-  test_count="$(count_tests "$@")"
-  E2E_WORKERS="$(workers_for_count "$test_count")"
-  if [[ "$stack" == "dev" ]] && (( E2E_WORKERS > DEV_STACK_MAX_WORKERS )); then
-    E2E_WORKERS="$DEV_STACK_MAX_WORKERS"
+  for arg in "$@"; do
+    if [[ "$arg" == *.spec.ts ]]; then specs+=("$arg"); else split_mode=0; fi
+  done
+fi
+
+echo "e2e:spec: $stack stack"
+if [[ "$stack" != "dev" || "$split_mode" == "0" ]] || ((${#specs[@]} == 0)); then
+  run_playwright "$@"
+  exit $?
+fi
+
+failed=0
+batch=()
+flush_batch() {
+  if ((${#batch[@]} > 0)); then
+    run_playwright "${batch[@]}" || failed=1
+    batch=()
   fi
-  workers_note="$stack stack"
-  export E2E_WORKERS
-fi
-if [[ "$test_count" == "?" ]]; then
-  echo "e2e:spec: $E2E_WORKERS workers ($workers_note)"
-else
-  echo "e2e:spec: $test_count tests, $E2E_WORKERS workers ($workers_note)"
-fi
-
-run_pass() {
-  local report="$1"; shift
-  local project_args=()
-  while [[ "$1" != "--" ]]; do project_args+=("--project=$1"); shift; done
-  shift
-  PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report/$report" \
-    pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test \
-    "${project_args[@]}" --pass-with-no-tests --output="test-results/$report" "$@"
 }
-
-status=0
-run_pass "$PARALLEL_PROJECT" "$PARALLEL_PROJECT" "$GROUP_PROJECT_PATTERN" -- "$@" || status=$?
-serial_status=0
-run_pass "$SERIAL_PROJECT" "$SERIAL_PROJECT" -- --no-deps "$@" || serial_status=$?
-exit $(( status != 0 ? status : serial_status ))
+for spec in "${specs[@]}"; do
+  if is_rate_limited "$spec"; then
+    flush_batch
+    run_playwright "$spec" || failed=1
+    echo "e2e:spec: $spec finished, restarting cms-api to reset its rate limits"
+    bash "$ROOT_DIR/scripts/dev-stack.sh" api-restart
+  else
+    batch+=("$spec")
+  fi
+done
+flush_batch
+exit "$failed"

@@ -9,39 +9,54 @@ Part of the [project spec](../../../SPEC.md). Flow `affected-e2e`: [SPEC.md](SPE
 
 ## Actors
 
-- **Developer or qc**: runs `pnpm e2e:affected` against a kept dev or smoke stack (AE-2).
+- **Developer or qc**: runs `pnpm e2e:affected` against a kept dev or smoke stack (AE-2); qc takes the scope of a phase gate set and of the feature run from it (AE-11).
 - **Selector script** (e2e support module, D26): computes the spec list; no agent repeats its steps.
-- **graphify**: updates and holds the code graph the walk reads (AE-4).
-- **Playwright** through `pnpm e2e:spec`: runs the list on Chromium.
+- **graphify**: updates and holds the code graph the one-hop walk reads (AE-4, AE-5).
+- **Playwright** through `pnpm e2e:spec`: runs the list on Chromium in its passes (parallel and groups, serial, `flaky-warning`), classifies failures and reruns what did not pass (AE-14, AE-16).
 
-The steps below are one affected run (a phase checkpoint or a re-test round). At the end of each feature, after its last task and last phase checkpoint and before the feature checks, qc runs the full suite once instead (AE-11).
+The steps below are one effective-scope run (a phase checkpoint, the feature run or a re-test round). Before a release tag, qc runs the full suite instead (AE-11), as "Full-suite run" below.
 
 ## Steps
 
-1. The selector collects F0 from git: base..`HEAD` plus the working tree (AE-3). Empty F0: full suite, go to step 7.
-2. It matches each F0 file against the rule table (AE-7). A `full` row ends the selection: full suite, go to step 7. Only `none` rows: `scope empty`, stop (AE-8).
-3. It runs `graphify update .` and reads the graph; no graph: app scope of each app F0 touches, go to step 6 (AE-4).
-4. It walks the reverse import edges round by round, with one seen set, until a round adds no file or every spec is selected; each round's new files are mapped at once (AE-5, AE-6).
-5. It adds the changed files the walk could not place: their app scope (AE-6 rule 4); then, for every cms-api file in the scope, the cms-admin and web specs it reaches (AE-10).
-6. It reads the spec tags and turns flows and apps into spec paths, without repeats.
-7. It prints the summary (AE-8); with `--list` it prints the paths and stops, else it runs `pnpm e2e:spec` with the paths (none for the full suite).
+1. The selector collects F0 from git: base..`HEAD` plus the working tree (AE-3). Empty F0: the smoke set, go to step 6.
+2. It matches each F0 file against the rule table, shared surfaces included (AE-7). A `smoke` row adds the smoke set (never the full suite). Only `none` rows: `scope empty`, stop (AE-8).
+3. It places each remaining file in its module (`module-roots.txt`) and takes the specs of the flows that name the module (AE-6 rule 3); a module no flow names takes its app scope.
+4. It runs `graphify update .` and walks the importers of each changed file inside its module and through files of no module, stopping at the first file of another module (one hop, AE-5); each module reached adds its flows' specs. No graph: files that needed the walk take their app scope (AE-4).
+5. It keeps each flow's specs by the app of the module that reached it (AE-10): all apps for a cms-api module, only that app's specs for a cms-admin or web module.
+6. It adds the untagged specs (AE-12) and turns flows, apps and the smoke scope into spec paths, without repeats.
+7. It prints the summary (AE-8); with `--list` it prints the paths and stops.
+8. It runs `pnpm e2e:spec` with the paths (always a list; the full suite runs only in "Full-suite run" below): pass 1 parallel and group projects, pass 2 serial, pass 3 `flaky-warning` (AE-14). A failed pass 1 test is rerun alone twice and printed `flaky-warning candidate` or `fails alone`; qc lists candidates through a reviewed commit and opens a finding for each (AE-13). A re-test round runs `pnpm e2e:spec --retest` (AE-16).
 
 ```mermaid
 flowchart TD
-  A[git: base..HEAD + working tree = F0] -->|empty| FULL[full suite]
-  A --> B{rule table AE-7}
-  B -->|full row| FULL
+  A[git: base..HEAD + working tree = F0] -->|empty| SMOKE[smoke set]
+  A --> B{rule table + shared surfaces AE-7}
+  B -->|smoke row| SMOKE
   B -->|only none rows| EMPTY[scope empty: stop]
-  B --> C[graphify update + read graph]
-  C -->|no graph| APPS[app scope of touched apps]
-  C --> D[round n: importers of F n-1 not seen yet]
-  D -->|new files| M[map to specs: spec, module flows, app]
-  M --> D
-  D -->|no new file or all specs| S[spec list without repeats]
-  APPS --> S
-  S --> OUT[summary; --list prints paths, else pnpm e2e:spec]
-  FULL --> OUT
+  B -->|app rows| APPS[app scopes]
+  B --> M[module of each file: flows' specs AE-6]
+  M --> H[one hop: modules importing the change AE-5]
+  H --> E[keep specs by app AE-10]
+  APPS --> S[spec list + untagged specs AE-12]
+  E --> S
+  S --> OUT[summary; --list prints paths]
+  SMOKE --> S
+  OUT --> RUN[pnpm e2e:spec: parallel+groups, serial, flaky-warning]
+  RUN -->|failed test| C{passes alone twice?}
+  C -->|yes| L[flaky-warning candidate: qc lists it + finding]
+  C -->|no| BUG[fails alone: finding]
 ```
+
+## Full-suite run
+
+The release run, the only full-suite run, on the developer machine's local full stack (AE-11 points 3 and 4, AE-18).
+
+1. The trigger: `release-tag` sitting 1 reaches the step before the release commit. Nothing else starts a full run (no periodic run).
+2. The manager dispatches qc with the release candidate, `develop` `HEAD` (AE-18 point 3).
+3. qc checks the machine (AE-18 point 4: Docker, port 8080, Chromium, `.localEnv.agent`), then stops any kept stack and starts a fresh one of that commit (`SMOKE_KEEP=1 pnpm smoke`).
+4. qc runs every spec with the `e2e shard` and `e2e fail-fast` commands of `project.md`, then the password-reset spec alone; the runner's passes and failure classing are those of step 8 above.
+5. A failure is fixed and re-checked with `--retest` (AE-16) until every spec has passed in some round; the release commit waits for it (AE-18 point 5).
+6. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` once the run has reached every spec.
 
 ## Modules in this flow
 
@@ -50,7 +65,7 @@ flowchart TD
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/e2e/src` | Owns the selector (F0, rule table, walk, mapping, summary) and the spec tags it reads (D26) | [src.md](../../modules/e2e/src.md) |
+| `apps/e2e/src` | Owns the selector (F0, rule table with shared surfaces, one-hop walk, mapping by module and app, summary), the spec tags it reads, the `flaky-warning` list and the run projects (D26, AE-13) | [src.md](../../modules/e2e/src.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

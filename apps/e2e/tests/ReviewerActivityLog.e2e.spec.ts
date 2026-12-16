@@ -52,7 +52,7 @@ test.describe.configure({ mode: 'serial' });
 // The recorder writes after the response finishes, so every read of the rows polls.
 test.describe(
   'reviewer activity rows',
-  { tag: ['@cms-api', '@reviewer', '@security-audit', '@group-reviewer-role'] },
+  { tag: ['@cms-api', '@reviewer', '@security-audit'] },
   () => {
     let ownerToken: string;
     let reviewerToken: string;

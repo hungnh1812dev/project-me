@@ -31,6 +31,8 @@ const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 /** Length of `YYYY-MM-DDTHH:mm`, the value of a `datetime-local` input. */
 const LOCAL_MINUTE_LENGTH = 16;
 const LIST_RETRIES = 3;
+const LIST_RETRY_NAME = /^retry$/i;
+const RATE_WINDOW_WAIT_MS = 20 * MS_PER_SECOND;
 const SEEDED_ADMIN_ROLE = 'admin';
 const SEEDED_READER_LOGINS = 2;
 const RANGE_SETTLE_MS = 1_000;
@@ -70,7 +72,19 @@ const cellsOf = (page: Page, column: number): Locator =>
 const ACTION_COLUMN = 2;
 const rangeText = (page: Page): Locator => page.getByText(/\d+\s*[–-]\s*\d+ of \d+/);
 
+/** The list route allows 30 reads per actor per minute: a refused read shows the retry state, so wait and retry it. */
+async function waitForRange(page: Page): Promise<void> {
+  const retry = page.getByRole('button', { name: LIST_RETRY_NAME });
+  for (let attempt = 0; attempt < LIST_RETRIES; attempt += 1) {
+    await expect(rangeText(page).first().or(retry)).toBeVisible();
+    if (await rangeText(page).first().isVisible()) return;
+    await page.waitForTimeout(RATE_WINDOW_WAIT_MS);
+    await retry.click();
+  }
+}
+
 async function shownTotal(page: Page): Promise<number> {
+  await waitForRange(page);
   const text = (await rangeText(page).first().innerText()).trim();
   const match = /of (\d+)$/.exec(text);
   expect(match, `range text "${text}"`).not.toBeNull();
@@ -88,7 +102,7 @@ async function shownTotal(page: Page): Promise<number> {
  */
 test.describe.serial(
   'owner: audit log page',
-  { tag: ['@cms-admin', '@cms-api', '@security-audit', '@group-reviewer-role'] },
+  { tag: ['@cms-admin', '@cms-api', '@security-audit'] },
   () => {
     test.describe.configure({ timeout: TWO_FACTOR_TEST_TIMEOUT_MS });
     let page: Page;

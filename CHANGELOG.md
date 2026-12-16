@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### Bug fixes
+
+- cms-admin (dev): the dev API proxy matches `/api` as a whole segment, so `/api-tokens` is served by the admin app instead of the API. e2e: the nav order in `FeatureRegistry` lists the Audit log item.
+
+### Changes
+
+- dev stack: `pnpm dev:stack` publishes one `page-cv-b` document (the body of the smoke stack), so `PageCvBAdmin` has a CV-B to read.
+- e2e (dev stack): `scripts/e2e-spec.sh` restarts cms-api after each spec that uses the real rate limits (`AuditLogs`, `AuditLogsPage`, `ReviewerApiLock`), so the next file starts with full limits. `dev-stack.sh api-restart` does the restart.
+- e2e: one Playwright project and one worker, in file order. The `@serial` and `@group-*` tags, the `parallel`, `group-*` and `serial` projects, the worker tiers of `scripts/e2e-spec.sh`, `E2E_WORKERS` and the spec tag contract test are removed. `pnpm e2e:affected` now selects the specs from the changed files (`scripts/e2e-affected`, data in `apps/e2e/affected`).
+
 ## 0.11.0 (2026-12-14)
 
 | App / package | Version |

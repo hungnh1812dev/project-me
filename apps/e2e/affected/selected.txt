@@ -1,0 +1,12 @@
+tests/AuditLogs.e2e.spec.ts
+tests/AuditLogsPage.e2e.spec.ts
+tests/Backups.e2e.spec.ts
+tests/BackupsCard.e2e.spec.ts
+tests/BackupsProduction.e2e.spec.ts
+tests/HumanCheckGuard.e2e.spec.ts
+tests/ReviewerActivityLog.e2e.spec.ts
+tests/ReviewerApiLock.e2e.spec.ts
+tests/ReviewerConsole.e2e.spec.ts
+tests/ReviewerShell.e2e.spec.ts
+tests/SensitiveFieldDefault.e2e.spec.ts
+tests/SensitiveFieldDefaultEditor.e2e.spec.ts
