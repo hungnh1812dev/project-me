@@ -169,14 +169,22 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
           createdAt: day(4),
         },
         { actorType: 'system', action: 'role.created', createdAt: day(5) },
+        {
+          actorType: 'system',
+          action: 'reviewer.idle_end',
+          metadata: { reviewerSessionId: 's1', idleTimeoutSeconds: 300, endedBy: 'job' },
+          createdAt: day(6),
+        },
       ],
     });
-    expect((await list({ reviewerOnly: true })).meta.total).toBe(4);
+    expect((await list({ reviewerOnly: true })).meta.total).toBe(5);
     const session = await list({ reviewerSessionId: 's1' });
     expect(session.data.map((row) => row.action)).toEqual([
+      'reviewer.idle_end',
       'reviewer.session_created',
       'reviewer.request',
     ]);
+    expect((await list({ action: 'reviewer.idle_end' })).meta.total).toBe(1);
   });
 
   it('labels the actor: account, deleted account, token, gone token and system', async () => {

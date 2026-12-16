@@ -5,10 +5,17 @@ import { AUDIT_ACTIONS, AUDIT_LOG_PAGE } from './SecurityAudit.constants';
 
 export const AUDIT_LOG_ACTOR_TYPES = ['account', 'api_token', 'system'] as const;
 
-/** Actions of the "reviewer activity" view: SA-4 requests and session starts. */
+/** Actions of the "reviewer activity" view: SA-4 requests, session starts and idle ends (RV-16). */
 export const REVIEWER_ACTIVITY_ACTIONS: readonly string[] = [
   AUDIT_ACTIONS.REVIEWER_REQUEST,
   AUDIT_ACTIONS.REVIEWER_SESSION_CREATED,
+  AUDIT_ACTIONS.REVIEWER_IDLE_END,
+];
+
+/** Actions that name their reviewer session in `metadata.reviewerSessionId`. */
+export const REVIEWER_SESSION_METADATA_ACTIONS: readonly string[] = [
+  AUDIT_ACTIONS.REVIEWER_REQUEST,
+  AUDIT_ACTIONS.REVIEWER_IDLE_END,
 ];
 
 export interface AuditLogFilter {

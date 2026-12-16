@@ -59,7 +59,7 @@ Tests: 6 files (not listed).
 | `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`), range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
 | `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` port: records one audit entry |
 | `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry`, `auditActorOf`, `selfActor`: who did it and the entry shape |
-| `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`: list filter and purge range rules |
+| `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`, `REVIEWER_ACTIVITY_ACTIONS` (session start, requests and `reviewer.idle_end`), `REVIEWER_SESSION_METADATA_ACTIONS` (rows found by `metadata.reviewerSessionId`): list filter and purge range rules |
 | `domain/SecurityAudit.constants.ts` | `AUDIT_ACTIONS`, the reason enums (login failure, setup rejection, reauth failure, ...), `REAUTH_PURPOSES`, `AUDIT_LOG_PAGE`, retention batch size and interval |
 | `jobs/AuditLogRetention.job.ts` | `AuditLogRetentionJob`: hourly sweep calling `AuditLogsService.purgeExpired`, logs errors without row content |
 

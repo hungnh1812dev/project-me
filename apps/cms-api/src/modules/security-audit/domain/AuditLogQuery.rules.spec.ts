@@ -1,4 +1,9 @@
-import { auditLogFilterSchema, auditLogPurgeRangeSchema } from './AuditLogQuery.rules';
+import {
+  auditLogFilterSchema,
+  auditLogPurgeRangeSchema,
+  REVIEWER_ACTIVITY_ACTIONS,
+  REVIEWER_SESSION_METADATA_ACTIONS,
+} from './AuditLogQuery.rules';
 
 const NOW = new Date('2026-12-14T12:00:00.000Z');
 
@@ -49,6 +54,19 @@ describe('auditLogFilterSchema (SA-2)', () => {
     const issue = result.error.issues[0];
     expect(issue?.path.length ? issue.path[0] : issue?.code).toBeDefined();
     expect(JSON.stringify(result.error.issues)).not.toContain(value);
+  });
+});
+
+describe('reviewer activity actions (SA-2, RV-16)', () => {
+  it('lists the idle end with reviewer activity and finds it by its session metadata', () => {
+    expect(REVIEWER_ACTIVITY_ACTIONS).toContain('reviewer.idle_end');
+    expect(REVIEWER_SESSION_METADATA_ACTIONS).toEqual(['reviewer.request', 'reviewer.idle_end']);
+  });
+
+  it('accepts the idle end as an action filter', () => {
+    expect(auditLogFilterSchema.parse({ action: 'reviewer.idle_end' }).action).toBe(
+      'reviewer.idle_end',
+    );
   });
 });
 

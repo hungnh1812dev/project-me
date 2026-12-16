@@ -51,6 +51,12 @@ export const AUDIT_ACTIONS = {
   REVIEWER_SETTINGS_CHANGED: 'reviewer.settings_changed',
   /** A visitor started a reviewer session; actor = the new reviewer account. */
   REVIEWER_SESSION_CREATED: 'reviewer.session_created',
+  /**
+   * A reviewer session ended idle (reviewer RV-16; actor type system, same
+   * transaction as the end). `metadata`: `reviewerSessionId`,
+   * `idleTimeoutSeconds`, `endedBy` (`request` or `job`); no IP.
+   */
+  REVIEWER_IDLE_END: 'reviewer.idle_end',
   /** Wrong password or code at a re-authentication (`purpose`, `reason`; ADR 0013). */
   AUTH_REAUTH_FAILED: 'auth.reauth_failed',
   /** The owner got a backup download link (`targetId` = file name; the URL is never stored). */

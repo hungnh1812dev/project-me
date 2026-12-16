@@ -10,6 +10,7 @@ import type { AuditLogWriter } from '../application/SecurityAudit.service';
 import type { AuditActor, AuditEntry, AuditMetadataValue } from '../domain/AuditActor.rules';
 import {
   REVIEWER_ACTIVITY_ACTIONS,
+  REVIEWER_SESSION_METADATA_ACTIONS,
   type AuditLogFilter,
   type AuditLogRange,
 } from '../domain/AuditLogQuery.rules';
@@ -47,7 +48,7 @@ function whereOf(filter: AuditLogFilter): Prisma.AuditLogWhereInput {
     and.push({
       OR: [
         {
-          action: AUDIT_ACTIONS.REVIEWER_REQUEST,
+          action: { in: [...REVIEWER_SESSION_METADATA_ACTIONS] },
           metadata: { path: ['reviewerSessionId'], equals: filter.reviewerSessionId },
         },
         { action: AUDIT_ACTIONS.REVIEWER_SESSION_CREATED, targetId: filter.reviewerSessionId },
