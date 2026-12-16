@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- e2e: `AdminHomeStatus` spec covers the admin home status card; the cms-admin `features/status` and `views/status` modules map to the `admin-shell` shell (answers.json), so they no longer select the full suite.
 - e2e (smoke stack): `scripts/e2e-spec.sh` restarts the `cms-api` container after each rate-limited spec, the same list and split as on the dev stack; a full run on the smoke stack splits by file.
 - e2e (dev stack): `PasswordReset` joins `RATE_LIMITED_SPECS`, so cms-api restarts after it and the request-otp budget (5 per email per hour) is reset between reruns.
 - docs: `affected-e2e` FLOW and RULES follow the rewritten SPEC (graphify, rule table, shards and `--retest` removed).

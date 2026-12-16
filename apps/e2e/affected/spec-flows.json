@@ -97,5 +97,6 @@
   "UptimeCheck.e2e.spec.ts": ["public-site"],
   "UserMenu.e2e.spec.ts": ["account-profile", "password", "admin-shell"],
   "WebAccountMenu.e2e.spec.ts": ["account-profile", "web-shell"],
-  "WebSession.e2e.spec.ts": ["sign-in", "web-shell"]
+  "WebSession.e2e.spec.ts": ["sign-in", "web-shell"],
+  "AdminHomeStatus.e2e.spec.ts": ["admin-shell"]
 }
