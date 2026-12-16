@@ -18,9 +18,12 @@ const QUERY_MARKER = `secret-${RUN_ID}`;
 const IPV4_LITERAL = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
 const IPV6_LITERAL = /(?:[0-9a-f]{0,4}:){2,}[0-9a-f]{0,4}/i;
 const POLL_TIMEOUT_MS = 15_000;
+const UNMATCHED_PATTERN = 'unmatched';
 
 interface AuditRow {
   action: string;
+  actor: { type: string; displayName?: string; roleName?: string };
+  subject: string | null;
   ip: string | null;
   metadata: Record<string, unknown> | null;
 }
@@ -180,6 +183,43 @@ test.describe(
       // A grace period for a late write, then the count must not have moved.
       await new Promise((resolve) => setTimeout(resolve, 1500));
       expect((await requestRows()).length).toBe(before);
+    });
+
+    test('the rows of a live reviewer name the account and the route subject, refused or not', async ({
+      request,
+    }) => {
+      const unknown = await request.get(apiUrl(`/no-such-route-${RUN_ID}`), {
+        headers: bearer(reviewerToken),
+      });
+      expect(unknown.status()).toBe(HTTP.NOT_FOUND);
+      const status = await request.get(apiUrl(API_PATHS.REVIEWER.STATUS), {
+        headers: bearer(reviewerToken),
+      });
+      expect(status.status()).toBe(HTTP.OK);
+      const read = await request.get(`${apiUrl(API_PATHS.documents(READABLE_SLUG))}?pageSize=5`, {
+        headers: bearer(reviewerToken),
+      });
+      expect(read.status()).toBe(HTTP.OK);
+
+      const rowsOf = async (pattern: string): Promise<AuditRow[]> =>
+        (await requestRows()).filter((row) => row.metadata?.routePattern === pattern);
+      await expect
+        .poll(async () => (await rowsOf(UNMATCHED_PATTERN)).length, { timeout: POLL_TIMEOUT_MS })
+        .toBeGreaterThan(0);
+      await expect
+        .poll(async () => (await rowsOf(API_PATHS.REVIEWER.STATUS)).length, {
+          timeout: POLL_TIMEOUT_MS,
+        })
+        .toBeGreaterThan(0);
+      const unmatched = (await rowsOf(UNMATCHED_PATTERN))[0];
+      expect(unmatched?.metadata?.status).toBe(HTTP.NOT_FOUND);
+      for (const row of [unmatched, (await rowsOf(API_PATHS.REVIEWER.STATUS))[0]]) {
+        expect(row?.actor.type).toBe('account');
+        expect(row?.actor.displayName).toEqual(expect.any(String));
+        expect(row?.actor.roleName).toEqual(expect.any(String));
+      }
+      const documentRows = await rowsOf(API_PATHS.documents(':slug'));
+      expect(documentRows.some((row) => row.subject === READABLE_SLUG)).toBe(true);
     });
   },
 );
