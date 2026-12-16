@@ -85,6 +85,7 @@ Every global doc, app and flow, with what it holds and the parts of the old sing
 | [`reference/data-model.md`](docs/global/reference/data-model.md) | Core tables, generated content tables, conditions DSL | §8, §8.1, §8.2, §8.3 |
 | [`reference/env-vars.md`](docs/global/reference/env-vars.md) | Environment variables of every app: purpose, required at start, default, scope | - |
 | [`reference/input-inventory.md`](docs/global/reference/input-inventory.md) | Every form and input field of cms-admin and web, the routes it reaches, its request schema, caps and sinks (D28 point 6) | - |
+| [`reference/permission-matrix.md`](docs/global/reference/permission-matrix.md) | Roles, ranks and the seeded permission grants per subject and action | - |
 | [`reference/project-structure.md`](docs/global/reference/project-structure.md) | Project tree and the file-name word vocabulary | §5 tree, §5 Words in use |
 | [`reference/stack-and-commands.md`](docs/global/reference/stack-and-commands.md) | Tech stack per area and the main commands | §3, §4 |
 
