@@ -10,6 +10,8 @@ import {
 import {
   admitReviewerEntry,
   idleMomentOf,
+  isReviewerPassIdle,
+  isReviewerPassUsable,
   isReviewerSessionIdle,
   retryAfterSecondsOf,
   reviewerFeatureOff,
@@ -17,6 +19,7 @@ import {
   reviewerKeyOf,
   seatReleaseAtOf,
   seatsHeldAt,
+  type ReviewerPassSession,
   type ReviewerSeatSession,
 } from './ReviewerAdmission.rules';
 
@@ -78,6 +81,47 @@ describe('ReviewerAdmission.rules', () => {
     expect(isReviewerSessionIdle({ endedAt: null, lastActiveAt }, idleMoment - 1)).toBe(false);
     expect(isReviewerSessionIdle({ endedAt: null, lastActiveAt }, idleMoment)).toBe(true);
     expect(isReviewerSessionIdle({ endedAt: new Date(NOW), lastActiveAt }, idleMoment)).toBe(false);
+  });
+
+  describe('pass states (RV-16)', () => {
+    const caller = { ipHmac: 'ip', uaHmac: 'ua' };
+    const idleMoment = NOW + REVIEWER_IDLE_TIMEOUT_MS;
+    const pass = (patch: Partial<ReviewerPassSession> = {}): ReviewerPassSession => ({
+      endedAt: null,
+      endReason: null,
+      lastActiveAt: new Date(NOW),
+      expiresAt: new Date(idleMoment + FIVE_MINUTES),
+      ipHmac: 'ip',
+      uaHmac: 'ua',
+      accountTokenVersion: 1,
+      ...patch,
+    });
+
+    it('a pass is usable just under its idle moment and neither usable nor idle-refused to a stranger past it', () => {
+      expect(isReviewerPassUsable(pass(), caller, idleMoment - 1)).toBe(true);
+      expect(isReviewerPassIdle(pass(), caller, idleMoment - 1)).toBe(false);
+      expect(isReviewerPassUsable(pass(), caller, idleMoment)).toBe(false);
+      expect(isReviewerPassIdle(pass(), caller, idleMoment)).toBe(true);
+      expect(isReviewerPassIdle(pass(), { ...caller, ipHmac: 'other' }, idleMoment)).toBe(false);
+      expect(isReviewerPassIdle(pass(), { ...caller, uaHmac: 'other' }, idleMoment)).toBe(false);
+    });
+
+    it('a session ended idle is idle, never usable; one ended any other way is neither', () => {
+      const endedIdle = pass({
+        endedAt: new Date(idleMoment),
+        endReason: REVIEWER_END_REASONS.IDLE,
+      });
+      expect(isReviewerPassIdle(endedIdle, caller, idleMoment + 1)).toBe(true);
+      expect(isReviewerPassUsable(endedIdle, caller, idleMoment + 1)).toBe(false);
+      const left = pass({ endedAt: new Date(NOW + 1) });
+      expect(isReviewerPassIdle(left, caller, NOW + 2)).toBe(false);
+      expect(isReviewerPassUsable(left, caller, NOW + 2)).toBe(false);
+    });
+
+    it('a pass past its 48 h is never idle-answered', () => {
+      const expired = pass({ expiresAt: new Date(idleMoment) });
+      expect(isReviewerPassIdle(expired, caller, idleMoment)).toBe(false);
+    });
   });
 
   it('frees the seat at seatReleasedAt whatever the end time says', () => {

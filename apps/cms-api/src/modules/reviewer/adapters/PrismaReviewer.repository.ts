@@ -110,6 +110,8 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         ipHmac: true,
         uaHmac: true,
         endedAt: true,
+        endReason: true,
+        lastActiveAt: true,
         expiresAt: true,
         account: {
           select: {
@@ -128,19 +130,14 @@ export class PrismaReviewerRepository implements ReviewerRepository {
       ipHmac: row.ipHmac,
       uaHmac: row.uaHmac,
       endedAt: row.endedAt,
+      endReason: row.endReason,
+      lastActiveAt: row.lastActiveAt,
       expiresAt: row.expiresAt,
       accountId: row.account.id,
       accountDocumentId: row.account.documentId,
       accountTokenVersion: row.account.tokenVersion,
       policyVersion: row.account.role.policyVersion,
     };
-  }
-
-  async markSessionActive(sessionId: number, at: Date): Promise<void> {
-    await this.prisma.reviewerSession.update({
-      where: { id: sessionId },
-      data: { lastActiveAt: at },
-    });
   }
 
   async touchOpenSession(sessionId: number, nowMs: number): Promise<boolean> {

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { ClientIpResolver } from '../../../common/http/ClientIp.resolver';
+import { reviewerSessionIdle } from '../../identity';
 import type { ReviewerAccessService } from '../application/ReviewerAccess.service';
 import { REVIEWER_PASS_COOKIE, REVIEWER_PASS_TTL_MS } from '../domain/Reviewer.constants';
 import { reviewerPassInvalid } from '../domain/ReviewerAdmission.rules';
@@ -72,6 +73,16 @@ describe('ReviewerPassController', () => {
     });
     expect(clearCookie).toHaveBeenCalledWith('__Secure-abyss_reviewer', EXPECTED_OPTIONS);
     expect(renewToken).toHaveBeenCalledWith(undefined, '203.0.113.9', 'agent');
+  });
+
+  it('clears the cookie on an idle pass and rethrows REVIEWER_SESSION_IDLE', async () => {
+    const renewToken = jest.fn().mockRejectedValue(reviewerSessionIdle());
+    const { res, clearCookie } = responseSpy();
+
+    await expect(
+      controllerOver({ renewToken }).renewToken(request('v'), res),
+    ).rejects.toMatchObject({ errorCode: 'REVIEWER_SESSION_IDLE' });
+    expect(clearCookie).toHaveBeenCalledWith('__Secure-abyss_reviewer', EXPECTED_OPTIONS);
   });
 
   it('does not clear the cookie on another failure', async () => {

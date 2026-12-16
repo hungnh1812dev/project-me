@@ -84,8 +84,6 @@ export interface ReviewerRepository {
   releaseAllSeats(unit: UnitOfWork, at: Date): Promise<void>;
   addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void>;
   findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null>;
-  /** Moves `last_active_at`: the seat of an open tab stays held. */
-  markSessionActive(sessionId: number, at: Date): Promise<void>;
   /**
    * Moves `last_active_at` to `nowMs` only while the session is open and not past its idle
    * moment. One conditional update, so it and `endSessionIfIdle` never both succeed.

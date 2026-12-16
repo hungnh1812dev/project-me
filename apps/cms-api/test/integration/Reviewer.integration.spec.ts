@@ -621,6 +621,10 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     const entered = await enter();
     const oneMinuteMs = 60_000;
     clockOffset += REVIEWER_PASS_TTL_MS - oneMinuteMs;
+    // A renewal is no activity (D32): a reviewer who kept working would have moved this.
+    await db.prisma.reviewerSession.updateMany({
+      data: { lastActiveAt: new Date(Date.now() + clockOffset) },
+    });
     expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
     expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
     clockOffset += oneMinuteMs + 1_000;

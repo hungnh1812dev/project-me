@@ -49,6 +49,8 @@ export interface CreatedReviewerSessionView {
   readonly expiresAt: string;
   /** Names of the subjects the reviewer role may read, so the console shows only those views (RV-6). */
   readonly readableSubjects: readonly string[];
+  /** The idle length in seconds (RV-16): the console counts its own check against it; the value lives here only. */
+  readonly idleTimeoutSeconds: number;
 }
 
 /** An entry's result: the body, and the pass value the controller puts in the cookie (never in the body). */
@@ -59,6 +61,8 @@ export interface CreatedReviewerSession extends CreatedReviewerSessionView {
 /** What the pass rules read of the session a pass belongs to. */
 export interface ReviewerPassSession {
   readonly endedAt: Date | null;
+  readonly endReason: string | null;
+  readonly lastActiveAt: Date;
   readonly expiresAt: Date;
   readonly ipHmac: string;
   readonly uaHmac: string | null;
@@ -174,7 +178,7 @@ export function admitReviewerEntry(input: {
   return { replacedSessionIds: [] };
 }
 
-/** A pass works while its session is not ended, not past 48 h, not revoked, and the IP and browser are the entry's. */
+/** A pass works while its session is not ended, not idle, not past 48 h, not revoked, and the IP and browser are the entry's. */
 export function isReviewerPassUsable(
   session: ReviewerPassSession,
   caller: { ipHmac: string; uaHmac: string },
@@ -182,8 +186,28 @@ export function isReviewerPassUsable(
 ): boolean {
   return (
     session.endedAt === null &&
+    !isReviewerSessionIdle(session, nowMs) &&
     session.expiresAt.getTime() > nowMs &&
     session.accountTokenVersion === REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION &&
+    session.ipHmac === caller.ipHmac &&
+    session.uaHmac === caller.uaHmac
+  );
+}
+
+/**
+ * A pass of this IP and browser, inside its 48 h, whose session ended idle or sits past its
+ * idle moment (RV-16): the renewal answers `REVIEWER_SESSION_IDLE` instead of the plain refusal.
+ */
+export function isReviewerPassIdle(
+  session: ReviewerPassSession,
+  caller: { ipHmac: string; uaHmac: string },
+  nowMs: number,
+): boolean {
+  const isIdle =
+    session.endReason === REVIEWER_END_REASONS.IDLE || isReviewerSessionIdle(session, nowMs);
+  return (
+    isIdle &&
+    session.expiresAt.getTime() > nowMs &&
     session.ipHmac === caller.ipHmac &&
     session.uaHmac === caller.uaHmac
   );
