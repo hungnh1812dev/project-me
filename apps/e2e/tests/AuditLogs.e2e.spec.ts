@@ -25,6 +25,11 @@ const AUDIT_LOGS_SUBJECT = 'audit_logs';
 const PERMISSION_INVALID_SUBJECT = 'PERMISSION_INVALID_SUBJECT';
 const TOKEN_SCOPE_INVALID = 'TOKEN_SCOPE_INVALID';
 const REAUTH_FAILED_ACTION = 'auth.reauth_failed';
+const SETUP_REJECTED_ACTION = 'owner.setup_rejected';
+const ANONYMOUS_ACTOR = 'anonymous';
+/** Actor kinds a row stored with actor type `account` can read as. */
+const ACCOUNT_STORED_ACTORS = ['account', 'deleted_account', 'unknown_email', ANONYMOUS_ACTOR];
+const UNUSED_SETUP_TOKEN = 'e2e-audit-token-that-is-not-the-setup-token';
 const DAY_MS = 86_400_000;
 const TOTP_STEP_TIMEOUT_MS = 90_000;
 /** Custom role ranks are 11 to 39; this one is used by this spec only. */
@@ -39,6 +44,18 @@ interface AuditLogPage {
     metadata: unknown;
   }[];
   meta: { page: number; pageSize: number; total: number; oldestAt: string | null };
+}
+
+/** A closed setup submit that names a token writes one `owner.setup_rejected` row (no actor). */
+async function rejectOwnerSetup(request: APIRequestContext): Promise<void> {
+  const response = await request.post(apiUrl(API_PATHS.SETUP.OWNER), {
+    data: withHumanCheck({
+      email: `setup-audit@${new URL(e2eEnv.webUrl).hostname}`,
+      password: 'a-long-unused-password-for-e2e',
+      setupToken: UNUSED_SETUP_TOKEN,
+    }),
+  });
+  expect(response.status()).toBe(HTTP.NOT_FOUND);
 }
 
 const listUrl = (query = ''): string => `${apiUrl(API_PATHS.AUDIT_LOGS)}${query}`;
@@ -143,7 +160,30 @@ test.describe.serial(
       expect((await readPage(request, ownerToken)).meta.total).toBeGreaterThanOrEqual(before);
     });
 
+    test('a rejected owner setup reads as the anonymous actor and the account filter keeps it', async () => {
+      await rejectOwnerSetup(request);
+      const rows = await readPage(request, ownerToken, `?action=${SETUP_REJECTED_ACTION}`);
+      expect(rows.meta.total).toBeGreaterThan(0);
+      expect(rows.data.every((row) => row.actor.type === ANONYMOUS_ACTOR)).toBe(true);
+      expect(rows.data[0]?.metadata).toEqual({ reason: 'closed' });
+
+      const accounts = await readPage(request, ownerToken, `?actorType=account&pageSize=100`);
+      expect(accounts.data.map((row) => row.id)).toContain(rows.data[0]?.id);
+      expect(
+        accounts.data.every((row) => ACCOUNT_STORED_ACTORS.includes(row.actor.type)),
+        'account filter',
+      ).toBe(true);
+      for (const other of ['system', 'api_token']) {
+        const page = await readPage(request, ownerToken, `?actorType=${other}&pageSize=100`);
+        expect(
+          page.data.some((row) => row.actor.type === ANONYMOUS_ACTOR),
+          other,
+        ).toBe(false);
+      }
+    });
+
     test('each filter narrows the list and a page is cut by page and pageSize', async () => {
+      await rejectOwnerSetup(request);
       const all = await readPage(request, ownerToken);
       const total = all.meta.total;
       const newest = all.data[0]!;
@@ -159,7 +199,9 @@ test.describe.serial(
         expect(page.meta.oldestAt, query).toBe(all.meta.oldestAt);
       }
       const accounts = await readPage(request, ownerToken, '?actorType=account');
-      expect(accounts.data.every((row) => row.actor.type === 'account')).toBe(true);
+      expect(accounts.data.every((row) => ACCOUNT_STORED_ACTORS.includes(row.actor.type))).toBe(
+        true,
+      );
       const second = await readPage(request, ownerToken, '?page=2&pageSize=1');
       expect(second.meta).toMatchObject({ page: 2, pageSize: 1, total });
       expect(second.data).toHaveLength(1);
