@@ -26,7 +26,6 @@ import {
   ReviewerFeatureGuard,
   reviewerPassOf,
 } from './Reviewer.controller';
-import { markValidReviewerPass } from './ReviewerActivity.middleware';
 
 /**
  * The pass routes (RV-3): they read the pass cookie, so each runs the IP rate
@@ -51,12 +50,9 @@ export class ReviewerPassController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<CreatedReviewerSessionView> {
     const meta = clientMetaOf(this.clientIp, req);
-    const { reviewerSessionId, reviewerAccountId, ...view } = await this.clearingPassOnRefusal(
-      res,
-      () => this.reviewer.renewToken(reviewerPassOf(req), meta.ip, meta.userAgent),
+    return this.clearingPassOnRefusal(res, () =>
+      this.reviewer.renewToken(reviewerPassOf(req), meta.ip, meta.userAgent),
     );
-    markValidReviewerPass(req, { sessionId: reviewerSessionId, accountId: reviewerAccountId });
-    return view;
   }
 
   @Delete(REVIEWER_ROUTES.PASS)

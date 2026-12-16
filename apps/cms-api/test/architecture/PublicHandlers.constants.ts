@@ -37,7 +37,6 @@ export const PUBLIC_HANDLERS: readonly PublicHandler[] = [
   ...publicHandlers('ReviewerController', 'public', ['status', 'createSession']),
   ...publicHandlers('ReviewerPassController', 'public', ['renewToken', 'leave']),
   ...publicHandlers('BackupsController', 'authenticated-only', ['createDownloadLink']),
-  ...publicHandlers('AuditLogsController', 'authenticated-only', ['list', 'purge']),
   ...publicHandlers('ContentTypesController', 'authenticated-only', [
     'list',
     'get',

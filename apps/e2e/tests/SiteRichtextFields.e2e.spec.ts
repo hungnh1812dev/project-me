@@ -40,7 +40,7 @@ const FORMATTED =
 
 test.describe(
   'formatted values of footer, not-found and consent',
-  { tag: ['@web', '@cms-api', '@public-site', '@group-site-header'] },
+  { tag: ['@web', '@cms-api', '@public-site'] },
   () => {
     const created: { slug: string; documentId: string }[] = [];
     let headers: { authorization: string };

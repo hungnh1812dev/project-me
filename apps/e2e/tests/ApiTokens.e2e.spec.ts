@@ -20,8 +20,6 @@ const REVOKE_ONLY_NAME = `E2E revoke ${RUN_ID}`;
 const EXPIRING_NAME = `E2E expiring ${RUN_ID}`;
 /** Long enough to open Edit before expiry, short enough to wait out. */
 const EXPIRY_WINDOW_MS = 8000;
-/** The API reads its own clock, so wait past the expiry on the host clock too. */
-const EXPIRY_CLOCK_MARGIN_MS = 1500;
 const RAW_TOKEN = /ak_live_[A-Za-z0-9_-]{43}/;
 const PAST_DATE = '2000-01-01';
 const FUTURE_DATE = '2999-12-31';
@@ -416,7 +414,7 @@ test.describe.serial(
 
       // Let it expire, then save.
       await expect
-        .poll(() => Date.now() > expiresAt.getTime() + EXPIRY_CLOCK_MARGIN_MS, {
+        .poll(() => Date.now() > expiresAt.getTime(), {
           timeout: EXPIRY_WINDOW_MS * 2,
         })
         .toBe(true);

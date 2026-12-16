@@ -88,7 +88,7 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
   `WEB_STATUS_PAGE_ENABLED` and the BFF keys (`WEB_ORIGIN`,
   `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`,
   `CLIENT_IP_HEADER`, `WEB_GTM_ID` (optional Google Tag Manager container ID; unset = no tag and no banner; never on `/cv`; needs the published `module-consent` text; the root layout renders `ConsentGate` only when the request carries the matching `x-tag-manager-id` and a nonce; `@next/third-parties` is pinned to the same version as `next`), `WEB_MEDIA_ORIGIN` (optional, one `https://host[:port]` media origin
-  added to the CSP `img-src`, the richtext image check and the header icon check), and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP`, `BFF_READ_RATE_LIMIT_IP` and
+  added to the CSP `img-src`, the richtext image check and the header icon check), and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP` and
   `ALLOW_BFF_RATE_LIMIT_OVERRIDE`) at runtime. An invalid value stops the server at
   start (`src/instrumentation.ts`). It is not run during `next build`.
 - Every key is documented in [`.env.example`](.env.example).
@@ -186,7 +186,7 @@ standalone server (`.next/standalone`, `.next/static`, `public/`) on Node as
 the non-root `node` user. The build fails without `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and without a valid `APP_ENV` build arg.
 Runtime env: `APP_ENV` (must equal the build value), `APP_API_URL`, `APP_API_TOKEN` (required in production), `WEB_REVALIDATE_SECONDS` (optional), `WEB_STATUS_PAGE_ENABLED`,
 `WEB_ORIGIN`, `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`, `CLIENT_IP_HEADER`
-(smoke and dev stacks only, never deploy config: `BFF_AUTH_RATE_LIMIT_IP`, `BFF_READ_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`)
+(smoke and dev stacks only, never deploy config: `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`)
 (`/status` is served only when `true`), `WEB_PORT` (default 8080). `HEALTHCHECK` requests `/health`. The server also answers `/health/live` (this server alone) and `/health/ready` (also cms-api's live check, 503 when it fails or takes over 2 s), both `no-store` and outside the CSP. Telemetry is off (`NEXT_TELEMETRY_DISABLED=1`).
 
 ## Scripts

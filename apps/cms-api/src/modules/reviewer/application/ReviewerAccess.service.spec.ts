@@ -352,8 +352,6 @@ describe('ReviewerAccessService pass routes', () => {
       accessToken: 'jwt',
       expiresAt: new Date(NOW_MS + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
       readableSubjects: ['article', 'media'],
-      reviewerSessionId: 'doc-9',
-      reviewerAccountId: 9,
     });
     expect(markSessionActive).toHaveBeenCalledWith(5, new Date(NOW_MS));
     expect(signed).toHaveBeenCalledWith({ sub: 'doc-9', tv: 1, pv: 4 });

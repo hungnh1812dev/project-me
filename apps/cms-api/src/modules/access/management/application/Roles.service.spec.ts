@@ -220,7 +220,7 @@ describe('RolesService', () => {
       const { service, rolePermissions } = build();
       const rows = [
         { subject: 'article', action: 'read' },
-        { subject: 'backups', action: 'read' },
+        { subject: 'audit_logs', action: 'read' },
       ];
       await expect(
         service.replacePermissions(actorWithRole('admin'), CUSTOM.documentId, rows, META),

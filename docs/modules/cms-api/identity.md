@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/identity
 app: cms-api
-summary: Sign-in, sessions, refresh tokens, passwords, OTP, two-factor (TOTP/email), owner setup (`owner:reset-2fa` and `seed:account` CLIs)
+summary: Sign-in, sessions, refresh tokens, passwords, OTP, two-factor (TOTP/email), owner setup and bootstrap CLIs
 ---
 
 # Identity (cms-api)
@@ -61,8 +61,8 @@ Tests: 25 files (not listed).
 | `adapters/PrismaOtpCode.repository.ts` | `PrismaOtpCodeRepository`: one-time code rows |
 | `adapters/PrismaRefreshToken.repository.ts` | `PrismaRefreshTokenRepository`: refresh token rows, rotation under a row lock |
 | `adapters/PrismaSessionRevocation.repository.ts` | `PrismaSessionRevocationRepository`: ends every session of an account |
-| `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only); `isReviewerTokenCurrent(token, nowMs)` answers whether a signed reviewer token would still authenticate (same account checks as `authenticate` through one private helper, never throws, writes nothing, no reviewer session gate) |
-| `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`); `verifySignedReviewerToken` gives `sub`, `expiresAtMs` and the verified `claims` for activity rows; `keyFor` never throws on a malformed token |
+| `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only) |
+| `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`) |
 | `application/AccountAvatar.service.ts` | `AccountAvatarService`: `setAvatar` for `PATCH /auth/me`; own account only, reviewer refused, image checked through media |
 | `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
 | `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases |

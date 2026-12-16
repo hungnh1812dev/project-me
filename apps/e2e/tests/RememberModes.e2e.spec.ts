@@ -17,7 +17,7 @@ import { newestRefreshTokenMode } from '../src/SmokeDatabase.client';
  * keeps its own cookie mode and its own refresh_tokens row mode. The steps change nothing
  * but sessions, so no retries.
  */
-test.describe('remember modes', { tag: ['@web', '@cms-api', '@sign-in', '@serial'] }, () => {
+test.describe('remember modes', { tag: ['@web', '@cms-api', '@sign-in'] }, () => {
   test.describe.configure({ retries: 0 });
 
   const REMEMBERED_SECONDS = 2_592_000;

@@ -102,8 +102,8 @@ test.describe('top bar user menu', { tag: ['@cms-admin', '@cms-api'] }, () => {
     const name = await displayNameOf(page);
     expect(name.length).toBeGreaterThan(0);
     await expect(trigger).toHaveAccessibleName(session.accountMenu(name));
-    await expect(trigger).toHaveText(/\S/);
     const initials = (await trigger.innerText()).trim();
+    expect(initials.length).toBeGreaterThan(0);
     expect(initials).toBe(initials.toUpperCase());
 
     const menu = await openUserMenu(page);

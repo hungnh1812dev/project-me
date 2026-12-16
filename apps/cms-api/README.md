@@ -422,10 +422,6 @@ any other `*.constants.ts`:
   replace the `account-invite:ip` (20) and `account-invite:actor` (10) limits per hour.
   Same validation and production opt-in flag; the e2e suite invites more than 10
   accounts per hour as one owner from one IP.
-- Optional override: `AUDIT_LOG_PURGE_RATE_LIMIT_IP` / `AUDIT_LOG_PURGE_RATE_LIMIT_ACTOR`
-  replace the `audit-log-purge:ip` (10) and `audit-log-purge:actor` (5) limits per
-  10 minutes. Same validation and production opt-in flag; the e2e purge spec uses the
-  whole actor budget in one run.
 - Optional override: `OTP_ISSUE_RATE_LIMIT_ACCOUNT` replaces the cap of 5 one-time
   codes per account per hour (the `OtpService` count, not a throttle rule). Same
   validation and production opt-in flag; the e2e suite signs one email-code account

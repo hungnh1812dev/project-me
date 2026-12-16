@@ -87,7 +87,7 @@ const CONTACT_ITEMS = [
  * The spec publishes its own CV-B, profile and CV labels (newest wins) and removes them afterwards;
  * each test signs in as the owner in its own browser context, so no session outlives a test.
  */
-test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site', '@group-published-cv'] }, () => {
+test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
   const CV_NAME = `E2E CV B ${Date.now()}`;
@@ -153,18 +153,10 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site', '@group-publis
   });
 
   test.afterAll(async ({ request }) => {
-    const remove = (slug: string, documentId: string) =>
-      request.delete(apiUrl(API_PATHS.document(slug, documentId)), { headers: ownerHeaders() });
     for (const [slug, documentId] of created) {
-      let removed = await remove(slug, documentId);
-      if (removed.status() === HTTP.UNAUTHORIZED) {
-        // Another parallel spec may have revoked the owner session: log in once more and retry.
-        const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
-          data: withHumanCheck({ email: e2eEnv.ownerEmail, password: e2eEnv.ownerPassword }),
-        });
-        ownerToken = ((await login.json()) as { accessToken: string }).accessToken;
-        removed = await remove(slug, documentId);
-      }
+      const removed = await request.delete(apiUrl(API_PATHS.document(slug, documentId)), {
+        headers: ownerHeaders(),
+      });
       expect(removed.status()).toBe(HTTP.NO_CONTENT);
     }
   });

@@ -285,22 +285,6 @@ describe('API tokens (T19, D5, §12-6; Postgres 17 via Testcontainers)', () => {
       ]);
     });
 
-    it('rejects a scope naming audit_logs on create and update (400, SA-1)', async () => {
-      const admin = await signedIn('admin');
-      const naming = { permissions: [{ subject: 'audit_logs', action: 'read' }] };
-      const create = await createToken(admin, naming);
-      const token = await createdToken(admin);
-      const update = await http()
-        .patch(`${TOKENS}/${token.id}`)
-        .set(bearer(admin.token))
-        .send({ scope: naming });
-      expect([create.status, update.status]).toEqual([400, 400]);
-      expect([errorCodeOf(create), errorCodeOf(update)]).toEqual([
-        ACCESS_ERROR_CODES.TOKEN_SCOPE_INVALID,
-        ACCESS_ERROR_CODES.TOKEN_SCOPE_INVALID,
-      ]);
-    });
-
     it('rejects a scope over the entry cap on create and update (400)', async () => {
       const admin = await signedIn('admin');
       const token = await createdToken(admin);

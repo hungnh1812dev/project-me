@@ -47,12 +47,7 @@ describe('reviewer pass cookie', () => {
 
 describe('ReviewerPassController', () => {
   it('renewToken passes the cookie value on and sets no cookie', async () => {
-    const renewToken = jest.fn().mockResolvedValue({
-      accessToken: 'jwt',
-      expiresAt: 'x',
-      reviewerSessionId: 'session-1',
-      reviewerAccountId: 7,
-    });
+    const renewToken = jest.fn().mockResolvedValue({ accessToken: 'jwt', expiresAt: 'x' });
     const { res, cookie, clearCookie } = responseSpy();
 
     await expect(controllerOver({ renewToken }).renewToken(request('value'), res)).resolves.toEqual(

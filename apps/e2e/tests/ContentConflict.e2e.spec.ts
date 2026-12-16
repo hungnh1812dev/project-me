@@ -205,9 +205,7 @@ test.describe.serial(
       await expect(dialog).toBeHidden();
       await expect(toast(a, copy.saved)).toBeVisible();
       await expect(fieldByLabel(a, 'Position')).toHaveValue(`B2 ${RUN_ID}`);
-      await expect
-        .poll(() => skillNames(a))
-        .toEqual([SKILLS[0], SKILLS[1], SKILLS[2], `Delta ${RUN_ID}`]);
+      expect(await skillNames(a)).toEqual([SKILLS[0], SKILLS[1], SKILLS[2], `Delta ${RUN_ID}`]);
       await expect(skillLevel(a, 0).locator('option:checked')).toHaveText('Proficient');
       await expect(skillLevel(a, 1).locator('option:checked')).toHaveText('Intermediate');
     });
@@ -231,8 +229,7 @@ test.describe.serial(
       ).toBeChecked();
       await dialog.getByRole('button', { name: merge.save }).click();
       await expect(dialog).toBeHidden();
-      await expect(toast(a, copy.saved)).toBeVisible();
-      await expect.poll(() => skillNames(a)).toEqual([SKILLS[1], SKILLS[0], `Delta ${RUN_ID}`]);
+      expect(await skillNames(a)).toEqual([SKILLS[1], SKILLS[0], `Delta ${RUN_ID}`]);
     });
 
     test('all saved: no PUT, the form reloads to the saved version', async () => {

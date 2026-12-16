@@ -58,7 +58,7 @@ export function assertOutranks(actor: ActorContext, ...targetRanks: readonly num
 
 /**
  * System subject grants the actor does not hold itself, as indexes into
- * `grants`. Without this check an admin could hand `reviewer_settings` (owner only)
+ * `grants`. Without this check an admin could hand `audit_logs` (owner only)
  * to a lower custom role and read it through a second account. Content
  * subjects are bounded by the rank rule alone (field-level subsets are not
  * compared). The owner holds everything.

@@ -68,7 +68,7 @@ Applies to flows: `sign-in`, `public-site`.
 5. The BFF never verifies Turnstile and holds no Turnstile secret: the login, email-code and verify bodies require `turnstileToken` (length capped) and pass it to cms-api, which verifies it; cms-api's `HUMAN_CHECK_FAILED` / `HUMAN_CHECK_UNAVAILABLE` become `BFF_HUMAN_CHECK_FAILED` / `BFF_HUMAN_CHECK_UNAVAILABLE` (D25, criteria 24, 30; global RULES "Human check (D25)").
 6. Logs hold the route and error code of refused requests, never bodies, tokens, codes, cookies, emails or passwords (D21).
 7. No reviewer mode on web (D21).
-8. A production server never starts with `BFF_AUTH_RATE_LIMIT_IP` or `BFF_READ_RATE_LIMIT_IP` set unless `ALLOW_BFF_RATE_LIMIT_OVERRIDE=smoke` (smoke stack only); deploy config sets none of the three keys, so production keeps the `auth` and `read` limits of the pipeline (ADR 0018 §2.7).
+8. A production server never starts with `BFF_AUTH_RATE_LIMIT_IP` set unless `ALLOW_BFF_RATE_LIMIT_OVERRIDE=smoke` (smoke stack only); deploy config sets neither key, so production keeps the `auth` limit of the pipeline (ADR 0018 §2.7).
 
 ## CSP (D17)
 

@@ -22,7 +22,6 @@ App-specific facts: `conventions-backend.md` (apps/cms-api), `conventions-fronte
 - Manual DevTools checks on a kept smoke stack: the owner password is never printed; set a known one (argon2 hash via `node -e` in the cms-api container, psql update in the db container) - only in the abyss-smoke stack.
 - Component preview without an app: render with react-dom/server into scratchpad HTML + dist/styles.css, open via chrome-devtools MCP.
 - CI has no e2e job (user decision, T37g): e2e runs locally only (`pnpm smoke`, `pnpm e2e:spec`). CI checks and publish run from `.github/`. Static cms-api env is `scripts/stack/cms-api.env` (add new static cms-api settings there, not in the compose file). Lint workflows: `docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest`.
-- e2e hook timeout: `test.setTimeout(ms)` as the first line inside a `beforeAll`/`afterAll`; `describe.configure({ timeout })` does not apply to hooks, they take the project timeout (`@playwright/test@1.64.0`).
 
 ## User decisions in force
 - cv-b (user 2026-11-29, Q-CVB-R1..R3): keep the generic 403 FORBIDDEN for no-read actors on the CV APIs; the e2e suite uses a real invited account with a custom role for the read-only case; invited test accounts are disabled after each run (accounts cannot be deleted); carried results of CFCVB-10/11 accepted for the cv-b close.

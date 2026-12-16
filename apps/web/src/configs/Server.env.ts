@@ -15,10 +15,9 @@ export const DEFAULT_TRUST_PROXY_HOPS = 1;
 /** The only value of the test-stack opt-ins (ALLOW_BFF_RATE_LIMIT_OVERRIDE, ALLOW_HTTP_MEDIA_ORIGIN): the smoke stack's production build may use a test-only setting. */
 export const SMOKE_STACK_OPT_IN = 'smoke';
 
-/** Env key that raises a BFF bucket's limit per visitor IP (`auth`: sign-in routes, `read`: cv, session and health routes); test stacks only (ADR 0018 section 2.7). */
+/** Env key that raises a BFF bucket's limit per visitor IP; test stacks only (ADR 0018 section 2.7). */
 export const BFF_RATE_LIMIT_OVERRIDE_ENV_KEYS = {
   auth: 'BFF_AUTH_RATE_LIMIT_IP',
-  read: 'BFF_READ_RATE_LIMIT_IP',
 } as const satisfies Partial<Record<keyof typeof BFF_RATE_LIMITS, string>>;
 
 /** cms-api API token (D5): `ak_live_` + base64url. */
@@ -48,7 +47,7 @@ export interface ServerEnv {
   trustProxyHops: number;
   /** Header a trusted CDN sets to the visitor IP (e.g. `CF-Connecting-IP`); wins over `X-Forwarded-For`. */
   clientIpHeader: string | undefined;
-  /** Test stacks only: the `auth` and `read` buckets' limit per visitor IP in place of `BFF_RATE_LIMITS`. */
+  /** Test stacks only: a bucket's limit per visitor IP in place of `BFF_RATE_LIMITS`. */
   bffRateLimitOverrides: Partial<Record<keyof typeof BFF_RATE_LIMITS, number>>;
   /** Origin of the media bucket or CDN (`WEB_MEDIA_ORIGIN`) whose images the CSP and the richtext sanitizer accept besides Cloudinary; unset when the key is. */
   mediaImageOrigin: string | undefined;

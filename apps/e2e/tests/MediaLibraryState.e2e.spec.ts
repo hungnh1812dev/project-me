@@ -26,7 +26,7 @@ const isMediaList = (response: Response) =>
 
 test.describe.serial(
   'owner: file library with the real API',
-  { tag: ['@cms-admin', '@cms-api', '@media', '@group-media-library'] },
+  { tag: ['@cms-admin', '@cms-api', '@media'] },
   () => {
     test.beforeAll(() => {
       insertLibraryFiles(NAMES);

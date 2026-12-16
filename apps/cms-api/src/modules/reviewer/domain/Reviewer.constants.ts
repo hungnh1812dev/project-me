@@ -8,29 +8,6 @@ import { REVIEWER_ACCESS_TOKEN_TTL_SECONDS } from '../../identity';
 /** The reviewer access token lifetime; identity owns it. A seat outlives the last token by the release delay. */
 export const REVIEWER_ACCESS_TOKEN_TTL_MS = REVIEWER_ACCESS_TOKEN_TTL_SECONDS * MS_PER_SECOND;
 
-/**
- * A request with a signed but refused reviewer token (expired or revoked) is recorded
- * (SA-4) only up to one token lifetime past its expiry, and at most `maxHits` rows per
- * reviewer session per window.
- */
-export const REVIEWER_REFUSED_TOKEN_RECORDING = {
-  MAX_AGE_PAST_EXPIRY_MS: REVIEWER_ACCESS_TOKEN_TTL_MS,
-  LIMIT_NAME: 'reviewer:refused-token',
-  MAX_HITS: 10,
-  WINDOW_MS: MS_PER_MINUTE,
-} as const;
-
-/**
- * Rows of a valid reviewer request (a guard reviewer actor, a signed token the account checks
- * still accept, a valid pass; SA-4): at most `MAX_HITS` per reviewer session per window.
- * The refused-token limit above is separate and lower.
- */
-export const REVIEWER_VALID_ACTIVITY_RECORDING = {
-  LIMIT_NAME: 'reviewer:valid-activity',
-  MAX_HITS: 150,
-  WINDOW_MS: MS_PER_MINUTE,
-} as const;
-
 /** The pass lasts 48 h from the entry and never slides (canonical "Reviewer session", RV-3). */
 export const REVIEWER_PASS_TTL_MS = 48 * MS_PER_HOUR;
 /** The pass value: 32 random bytes, base64url; only its SHA-256 hex is stored. */

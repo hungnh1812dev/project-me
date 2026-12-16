@@ -42,7 +42,7 @@ const avatarOf = async (request: APIRequestContext, token: string) =>
   ((await (await request.get(accountMe, { headers: bearer(token) })).json()) as { avatar: unknown })
     .avatar;
 
-test.describe('account avatar API', { tag: ['@cms-api', '@group-published-cv'] }, () => {
+test.describe('account avatar API', { tag: ['@cms-api'] }, () => {
   test('set, protect, replace and remove the own avatar; refuse bad bodies and targets', async ({
     request,
   }) => {
@@ -103,89 +103,83 @@ test.describe('account avatar API', { tag: ['@cms-api', '@group-published-cv'] }
 
 const menuButton = (page: Page) => page.getByRole('button', { name: /^Account menu for / });
 
-test.describe(
-  'account avatar screens',
-  { tag: ['@cms-admin', '@cms-api', '@group-published-cv'] },
-  () => {
-    test('profile: pick shows the image in the page and the menu; a broken image falls back to initials; remove restores them', async ({
-      page,
-      request,
-    }) => {
-      const token = await ownerApiToken(request);
-      const fileName = `avatar-ui-${RUN_ID}.png`;
-      const imageId = await upload(request, token, {
-        name: fileName,
-        mimeType: IMAGE_MIME,
-        buffer: pngOf(SEED_BASE + 1),
-      });
-      try {
-        await signInAsOwner(page);
-        await page.goto(APP_ROUTES.PROFILE);
-        await expect(page.getByRole('button', { name: profile.avatar.remove })).toHaveCount(0);
-
-        await page.getByRole('button', { name: profile.avatar.change }).click();
-        const dialog = page.getByRole('dialog');
-        await expect(
-          dialog.getByRole('button', { name: new RegExp(`^Select .*\\.pdf$`) }),
-        ).toHaveCount(0);
-        await dialog
-          .getByRole('button', { name: new RegExp(`^Select avatar-ui-${RUN_ID}`) })
-          .click();
-
-        await expect(page.getByText(profile.avatar.changed).first()).toBeVisible();
-        await expect(menuButton(page).locator('img')).toHaveAttribute('alt', '');
-        await expect(menuButton(page).locator('img')).toBeVisible();
-        await expect(page.getByRole('button', { name: profile.avatar.remove })).toBeVisible();
-
-        await page.reload();
-        await expect(menuButton(page).locator('img')).toBeVisible();
-
-        await page.route(MEDIA_FILES_PATH, (route) => route.abort());
-        await page.reload();
-        await expect(page.getByRole('button', { name: profile.avatar.remove })).toBeVisible();
-        await expect(menuButton(page).locator('img')).toHaveCount(0);
-        await expect(menuButton(page)).not.toHaveText('');
-        await page.unroute(MEDIA_FILES_PATH);
-
-        await page.reload();
-        await page.getByRole('button', { name: profile.avatar.remove }).click();
-        await expect(page.getByRole('button', { name: profile.avatar.remove })).toHaveCount(0);
-        await expect(menuButton(page).locator('img')).toHaveCount(0);
-      } finally {
-        await setAvatar(request, token, { avatarMediaId: null });
-        await request.delete(`${apiUrl(API_PATHS.MEDIA)}/${imageId}`, { headers: bearer(token) });
-      }
+test.describe('account avatar screens', { tag: ['@cms-admin', '@cms-api'] }, () => {
+  test('profile: pick shows the image in the page and the menu; a broken image falls back to initials; remove restores them', async ({
+    page,
+    request,
+  }) => {
+    const token = await ownerApiToken(request);
+    const fileName = `avatar-ui-${RUN_ID}.png`;
+    const imageId = await upload(request, token, {
+      name: fileName,
+      mimeType: IMAGE_MIME,
+      buffer: pngOf(SEED_BASE + 1),
     });
+    try {
+      await signInAsOwner(page);
+      await page.goto(APP_ROUTES.PROFILE);
+      await expect(page.getByRole('button', { name: profile.avatar.remove })).toHaveCount(0);
 
-    test('a set avatar loads in the menu and on the profile page with no CSP violation or console error', async ({
-      page,
-      request,
-    }) => {
-      const token = await ownerApiToken(request);
-      const imageId = await upload(request, token, {
-        name: `avatar-csp-${RUN_ID}.png`,
-        mimeType: IMAGE_MIME,
-        buffer: pngOf(SEED_BASE + 2),
-      });
-      try {
-        expect((await setAvatar(request, token, { avatarMediaId: imageId })).ok()).toBe(true);
-        const readViolations = await watchCsp(page);
-        await signInAsOwner(page);
-        const consoleErrors: string[] = [];
-        page.on('console', (message) => {
-          if (message.type() === 'error') consoleErrors.push(message.text());
-        });
-        await page.goto(APP_ROUTES.PROFILE);
-        await expect(menuButton(page).locator('img')).toBeVisible();
-        await page.reload();
-        await expect(menuButton(page).locator('img')).toBeVisible();
-        await expect(page.getByRole('button', { name: profile.avatar.remove })).toBeVisible();
-        await expectNoViolation(readViolations, 'the profile page with an avatar');
-        expect(consoleErrors).toEqual([]);
-      } finally {
-        await setAvatar(request, token, { avatarMediaId: null });
-        await request.delete(`${apiUrl(API_PATHS.MEDIA)}/${imageId}`, { headers: bearer(token) });
-      }
+      await page.getByRole('button', { name: profile.avatar.change }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(
+        dialog.getByRole('button', { name: new RegExp(`^Select .*\\.pdf$`) }),
+      ).toHaveCount(0);
+      await dialog.getByRole('button', { name: new RegExp(`^Select avatar-ui-${RUN_ID}`) }).click();
+
+      await expect(page.getByText(profile.avatar.changed).first()).toBeVisible();
+      await expect(menuButton(page).locator('img')).toHaveAttribute('alt', '');
+      await expect(menuButton(page).locator('img')).toBeVisible();
+      await expect(page.getByRole('button', { name: profile.avatar.remove })).toBeVisible();
+
+      await page.reload();
+      await expect(menuButton(page).locator('img')).toBeVisible();
+
+      await page.route(MEDIA_FILES_PATH, (route) => route.abort());
+      await page.reload();
+      await expect(page.getByRole('button', { name: profile.avatar.remove })).toBeVisible();
+      await expect(menuButton(page).locator('img')).toHaveCount(0);
+      await expect(menuButton(page)).not.toHaveText('');
+      await page.unroute(MEDIA_FILES_PATH);
+
+      await page.reload();
+      await page.getByRole('button', { name: profile.avatar.remove }).click();
+      await expect(page.getByRole('button', { name: profile.avatar.remove })).toHaveCount(0);
+      await expect(menuButton(page).locator('img')).toHaveCount(0);
+    } finally {
+      await setAvatar(request, token, { avatarMediaId: null });
+      await request.delete(`${apiUrl(API_PATHS.MEDIA)}/${imageId}`, { headers: bearer(token) });
+    }
+  });
+
+  test('a set avatar loads in the menu and on the profile page with no CSP violation or console error', async ({
+    page,
+    request,
+  }) => {
+    const token = await ownerApiToken(request);
+    const imageId = await upload(request, token, {
+      name: `avatar-csp-${RUN_ID}.png`,
+      mimeType: IMAGE_MIME,
+      buffer: pngOf(SEED_BASE + 2),
     });
-  },
-);
+    try {
+      expect((await setAvatar(request, token, { avatarMediaId: imageId })).ok()).toBe(true);
+      const readViolations = await watchCsp(page);
+      await signInAsOwner(page);
+      const consoleErrors: string[] = [];
+      page.on('console', (message) => {
+        if (message.type() === 'error') consoleErrors.push(message.text());
+      });
+      await page.goto(APP_ROUTES.PROFILE);
+      await expect(menuButton(page).locator('img')).toBeVisible();
+      await page.reload();
+      await expect(menuButton(page).locator('img')).toBeVisible();
+      await expect(page.getByRole('button', { name: profile.avatar.remove })).toBeVisible();
+      await expectNoViolation(readViolations, 'the profile page with an avatar');
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      await setAvatar(request, token, { avatarMediaId: null });
+      await request.delete(`${apiUrl(API_PATHS.MEDIA)}/${imageId}`, { headers: bearer(token) });
+    }
+  });
+});

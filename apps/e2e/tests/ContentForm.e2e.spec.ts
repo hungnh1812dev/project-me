@@ -9,13 +9,7 @@ import {
 
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, API_ERROR_CODES, contentNewPath } from '../src/Apps.contract';
-import {
-  HTTP,
-  PAGE_CV_A_NAME,
-  PAGE_CV_A_SLUG,
-  RUN_ID,
-  SLOW_STATE_TEST_TIMEOUT_MS,
-} from '../src/E2e.constants';
+import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton, fieldByLabel, listItem, toast } from '../src/Locators.fixture';
 import { signInAs } from '../src/Session.fixture';
@@ -119,10 +113,9 @@ function recordConsole(page: Page) {
 const bodyOf = (request: Request) =>
   JSON.parse(request.postData() ?? '{}') as Record<string, unknown>;
 
-// @serial (ADR 0034 decision 1, last resort): the draft save of the edit test misses its PUT under the parallel load of 6 workers (3 full runs), and passes alone.
 test.describe.serial(
   'owner: dynamic document form (page-cv-a)',
-  { tag: ['@cms-admin', '@cms-api', '@content-editing', '@smoke', '@serial'] },
+  { tag: ['@cms-admin', '@cms-api', '@content-editing', '@smoke'] },
   () => {
     let context: BrowserContext;
     let page: Page;
@@ -229,8 +222,6 @@ test.describe.serial(
     });
 
     test('editing sends only changed top-level fields, keeps the uid, and survives reload', async () => {
-      // Two saves and a reload: slow when the gate run loads the stack with parallel specs.
-      test.setTimeout(SLOW_STATE_TEST_TIMEOUT_MS);
       // Add two more skills, save, then edit.
       for (const name of SKILL_NAMES.slice(1)) {
         await addButton(page, 'Skills').click();

@@ -101,9 +101,6 @@ export function summarizeConfig(config: IAppConfig): Record<string, unknown> {
     reviewer: {
       isFeatureEnabled: config.reviewer.isFeatureEnabled,
     },
-    auditLog: {
-      retentionDays: config.auditLog.retentionDays,
-    },
     humanCheck: {
       expectedHostnames: [...config.humanCheck.expectedHostnames],
       isTestSecretAllowed: config.humanCheck.isTestSecretAllowed,

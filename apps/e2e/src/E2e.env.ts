@@ -1,5 +1,3 @@
-import { SERIAL_WORKERS } from './E2e.constants';
-
 function requireEnv(name: string): string {
   const value = process.env[name];
   if (value === undefined || value.trim() === '') {
@@ -8,16 +6,6 @@ function requireEnv(name: string): string {
     );
   }
   return value;
-}
-
-function readWorkers(): number {
-  const raw = process.env['E2E_WORKERS']?.trim();
-  if (raw === undefined || raw === '') return SERIAL_WORKERS;
-  const count = Number(raw);
-  if (!Number.isInteger(count) || count < 1) {
-    throw new Error(`E2E_WORKERS must be a positive integer, got "${raw}".`);
-  }
-  return count;
 }
 
 /** The only reader of `process.env` in the e2e suite. See `.env.example`. */
@@ -56,8 +44,6 @@ export const e2eEnv = Object.freeze({
   dbName: requireEnv('E2E_DB_NAME'),
   /** True when the run targets the dev stack (`E2E_STACK=dev`); the full stack is the strict one. */
   isDevStack: process.env['E2E_STACK'] === 'dev',
-  /** Worker count of the run (`E2E_WORKERS`, a positive integer); unset means one worker. */
-  workers: readWorkers(),
   /** Set in CI to forbid `test.only` and retry once. */
   ci: process.env['CI'] !== undefined && process.env['CI'] !== '',
 });

@@ -21,7 +21,7 @@ const DEV_INLINE_STYLE_CSP_NOISE =
  */
 test.describe(
   'site header and not-found page',
-  { tag: ['@web', '@cms-api', '@public-site', '@group-site-header'] },
+  { tag: ['@web', '@cms-api', '@public-site'] },
   () => {
     test.describe.configure({ mode: 'serial', retries: 0 });
 
