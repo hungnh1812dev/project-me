@@ -1,13 +1,16 @@
 import { MS_PER_MINUTE } from '../../../common/constants/Time.constants';
 import { DOMAIN_ERROR_KINDS } from '../../../common/errors/Domain.errors';
 import {
-  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_END_REASONS,
+  REVIEWER_IDLE_TIMEOUT_MS,
   REVIEWER_MAX_SEATS,
   REVIEWER_MAX_SEATS_PER_IP,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
 } from './Reviewer.constants';
 import {
   admitReviewerEntry,
+  idleMomentOf,
+  isReviewerSessionIdle,
   retryAfterSecondsOf,
   reviewerFeatureOff,
   reviewerIpLimited,
@@ -26,6 +29,7 @@ function seat(over: Partial<ReviewerSeatSession> & { id: number }): ReviewerSeat
     ipHmac: `ip-${over.id}`,
     reviewerKey: `key-${over.id}`,
     endedAt: null,
+    endReason: null,
     seatReleasedAt: null,
     lastActiveAt: new Date(NOW),
     ...over,
@@ -53,12 +57,27 @@ describe('ReviewerAdmission.rules', () => {
     expect(seatsHeldAt([seat({ id: 1, endedAt })], NOW + RELEASE)).toHaveLength(0);
   });
 
-  it('releases a seat of a closed tab after the last token expired plus 5 minutes', () => {
+  it('releases the seat of a session with no request at its idle moment, not later', () => {
     const open = seat({ id: 1, lastActiveAt: new Date(NOW) });
-    const releaseAt = NOW + REVIEWER_ACCESS_TOKEN_TTL_MS + RELEASE;
-    expect(seatReleaseAtOf(open)).toBe(releaseAt);
-    expect(seatsHeldAt([open], releaseAt - 1)).toHaveLength(1);
-    expect(seatsHeldAt([open], releaseAt)).toHaveLength(0);
+    const idleMoment = NOW + REVIEWER_IDLE_TIMEOUT_MS;
+    expect(idleMomentOf(open.lastActiveAt)).toBe(idleMoment);
+    expect(seatReleaseAtOf(open)).toBe(idleMoment);
+    expect(seatsHeldAt([open], idleMoment - 1)).toHaveLength(1);
+    expect(seatsHeldAt([open], idleMoment)).toHaveLength(0);
+  });
+
+  it('releases an idle-ended seat at its end (the idle moment), with no release delay', () => {
+    const ended = seat({ id: 1, endedAt: new Date(NOW), endReason: REVIEWER_END_REASONS.IDLE });
+    expect(seatReleaseAtOf(ended)).toBe(NOW);
+    expect(seatsHeldAt([ended], NOW)).toHaveLength(0);
+  });
+
+  it('tells an open session past its idle moment from one just under it or already ended', () => {
+    const lastActiveAt = new Date(NOW);
+    const idleMoment = NOW + REVIEWER_IDLE_TIMEOUT_MS;
+    expect(isReviewerSessionIdle({ endedAt: null, lastActiveAt }, idleMoment - 1)).toBe(false);
+    expect(isReviewerSessionIdle({ endedAt: null, lastActiveAt }, idleMoment)).toBe(true);
+    expect(isReviewerSessionIdle({ endedAt: new Date(NOW), lastActiveAt }, idleMoment)).toBe(false);
   });
 
   it('frees the seat at seatReleasedAt whatever the end time says', () => {

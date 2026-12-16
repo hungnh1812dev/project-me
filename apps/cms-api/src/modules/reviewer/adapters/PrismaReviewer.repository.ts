@@ -4,13 +4,15 @@ import { PrismaService } from '../../../infrastructure/database/Prisma.service';
 import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import type {
+  EndedIdleSession,
   NewReviewerSession,
   ReviewerPassRecord,
   ReviewerRepository,
   ReviewerSessionRecordPage,
 } from '../application/Reviewer.port';
 import {
-  REVIEWER_ACCESS_TOKEN_TTL_MS,
+  REVIEWER_END_REASONS,
+  REVIEWER_IDLE_TIMEOUT_MS,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
 } from '../domain/Reviewer.constants';
 import type { ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
@@ -141,6 +143,38 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     });
   }
 
+  async endSessionIfIdle(
+    unit: UnitOfWork,
+    sessionId: number,
+    nowMs: number,
+  ): Promise<EndedIdleSession | null> {
+    const rows = await prismaTxOf(unit).$queryRaw<{ id: number; accountId: number }[]>`
+      UPDATE reviewer_sessions
+      SET ended_at = last_active_at + ${REVIEWER_IDLE_TIMEOUT_MS}::double precision * interval '1 millisecond',
+          end_reason = ${REVIEWER_END_REASONS.IDLE},
+          updated_at = ${new Date(nowMs)}::timestamptz
+      WHERE id = ${sessionId}
+        AND ended_at IS NULL
+        AND last_active_at + ${REVIEWER_IDLE_TIMEOUT_MS}::double precision * interval '1 millisecond' <= ${new Date(nowMs)}::timestamptz
+        AND expires_at > last_active_at + ${REVIEWER_IDLE_TIMEOUT_MS}::double precision * interval '1 millisecond'
+      RETURNING id, account_id AS "accountId"`;
+    return rows[0] ?? null;
+  }
+
+  async findIdleSessionIds(nowMs: number, limit: number): Promise<number[]> {
+    const rows = await this.prisma.reviewerSession.findMany({
+      where: {
+        endedAt: null,
+        lastActiveAt: { lte: new Date(nowMs - REVIEWER_IDLE_TIMEOUT_MS) },
+        expiresAt: { gt: new Date(nowMs) },
+      },
+      orderBy: { lastActiveAt: 'asc' },
+      take: limit,
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
   async listSessions(
     page: number,
     pageSize: number,
@@ -161,6 +195,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
           createdAt: true,
           expiresAt: true,
           endedAt: true,
+          endReason: true,
           seatReleasedAt: true,
           lastActiveAt: true,
           account: { select: { documentId: true } },
@@ -182,6 +217,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
         createdAt: row.createdAt,
         expiresAt: row.expiresAt,
         endedAt: row.endedAt,
+        endReason: row.endReason,
         seatReleasedAt: row.seatReleasedAt,
         lastActiveAt: row.lastActiveAt,
         accountDocumentId: row.account.documentId,
@@ -206,7 +242,7 @@ function seatCandidatesAt(
           seatReleasedAt: null,
           endedAt: null,
           lastActiveAt: {
-            gt: new Date(nowMs - REVIEWER_ACCESS_TOKEN_TTL_MS - REVIEWER_SEAT_RELEASE_DELAY_MS),
+            gt: new Date(nowMs - REVIEWER_IDLE_TIMEOUT_MS),
           },
         },
       ],
@@ -216,6 +252,7 @@ function seatCandidatesAt(
       ipHmac: true,
       reviewerKey: true,
       endedAt: true,
+      endReason: true,
       seatReleasedAt: true,
       lastActiveAt: true,
     },

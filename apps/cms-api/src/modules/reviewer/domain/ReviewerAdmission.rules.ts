@@ -8,10 +8,11 @@ import {
 } from '../../../common/errors/Domain.errors';
 import type { PageMeta } from '../../../common/validation/SharedSchemas.rules';
 import {
-  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
+  REVIEWER_END_REASONS,
   REVIEWER_ERROR_CODES,
   REVIEWER_ERROR_MESSAGES,
+  REVIEWER_IDLE_TIMEOUT_MS,
   REVIEWER_MAX_SEATS,
   REVIEWER_MAX_SEATS_PER_IP,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
@@ -23,6 +24,7 @@ export interface ReviewerSeatSession {
   readonly ipHmac: string;
   readonly reviewerKey: string | null;
   readonly endedAt: Date | null;
+  readonly endReason: string | null;
   readonly seatReleasedAt: Date | null;
   readonly lastActiveAt: Date;
 }
@@ -100,16 +102,31 @@ export function reviewerKeyOf(parts: { ipHmac: string; uaHmac: string; deviceId:
     .digest('hex');
 }
 
-/** When the seat frees: at `seatReleasedAt` when set, else after the end plus the delay, or after the last access token expired plus the delay. */
+/** The moment a session with no request since `lastActiveAt` ends idle (RV-16). */
+export function idleMomentOf(lastActiveAt: Date): number {
+  return lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS;
+}
+
+/** Is the session still open but past its idle moment (the end has not been written yet)? */
+export function isReviewerSessionIdle(
+  session: Pick<ReviewerSeatSession, 'endedAt' | 'lastActiveAt'>,
+  nowMs: number,
+): boolean {
+  return session.endedAt === null && idleMomentOf(session.lastActiveAt) <= nowMs;
+}
+
+/**
+ * When the seat frees: at `seatReleasedAt` when set; at the idle moment for an idle end or a
+ * session still open (an idle pass cannot come back, RV-5); else the end plus the release delay.
+ */
 export function seatReleaseAtOf(
-  session: Pick<ReviewerSeatSession, 'endedAt' | 'seatReleasedAt' | 'lastActiveAt'>,
+  session: Pick<ReviewerSeatSession, 'endedAt' | 'endReason' | 'seatReleasedAt' | 'lastActiveAt'>,
 ): number {
   if (session.seatReleasedAt !== null) return session.seatReleasedAt.getTime();
-  return session.endedAt !== null
-    ? session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS
-    : session.lastActiveAt.getTime() +
-        REVIEWER_ACCESS_TOKEN_TTL_MS +
-        REVIEWER_SEAT_RELEASE_DELAY_MS;
+  if (session.endedAt === null) return idleMomentOf(session.lastActiveAt);
+  return session.endReason === REVIEWER_END_REASONS.IDLE
+    ? session.endedAt.getTime()
+    : session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS;
 }
 
 export function seatsHeldAt<T extends ReviewerSeatSession>(

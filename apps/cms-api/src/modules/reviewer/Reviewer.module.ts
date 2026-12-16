@@ -18,10 +18,12 @@ import {
 import { deriveReviewerIpKey, ReviewerAccessService } from './application/ReviewerAccess.service';
 import { ReviewerActivityService } from './application/ReviewerActivity.service';
 import { ReviewerCleanupService } from './application/ReviewerCleanup.service';
+import { ReviewerIdleService } from './application/ReviewerIdle.service';
 import { ReviewerController } from './http/Reviewer.controller';
 import { ReviewerActivityMiddleware } from './http/ReviewerActivity.middleware';
 import { ReviewerPassController } from './http/ReviewerPass.controller';
 import { ReviewerCleanupJob } from './jobs/ReviewerCleanup.job';
+import { ReviewerIdleJob } from './jobs/ReviewerIdle.job';
 
 /** Path-to-regexp v8 wildcard matching every path. */
 const ACTIVITY_ROUTES = '{*path}';
@@ -35,6 +37,8 @@ const ACTIVITY_ROUTES = '{*path}';
     ReviewerActivityService,
     ReviewerCleanupService,
     ReviewerCleanupJob,
+    ReviewerIdleService,
+    ReviewerIdleJob,
     { provide: REVIEWER_REPOSITORY, useClass: PrismaReviewerRepository },
     {
       provide: REVIEWER_ACCOUNT_GATEWAY,

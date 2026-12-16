@@ -1,0 +1,280 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Client } from 'pg';
+import request from 'supertest';
+
+import { Clock } from '../../src/common/time/Clock.service';
+import {
+  openPrisma,
+  type PrismaHandle,
+} from '../../src/infrastructure/database/PrismaClient.adapter';
+import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
+import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
+import {
+  emptySnapshot,
+  planMigration,
+} from '../../src/modules/content-engine/domain/SqlGenerator.rules';
+import {
+  TURNSTILE_VERIFIER,
+  type HumanCheckOutcome,
+  type TurnstileVerifier,
+} from '../../src/modules/human-check';
+import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { ReviewerIdleService } from '../../src/modules/reviewer/application/ReviewerIdle.service';
+import {
+  REVIEWER_END_REASONS,
+  REVIEWER_IDLE_ENDED_BY,
+  REVIEWER_IDLE_TIMEOUT_MS,
+  REVIEWER_IDLE_TIMEOUT_SECONDS,
+  REVIEWER_MAX_SEATS,
+} from '../../src/modules/reviewer/domain/Reviewer.constants';
+import { ARTICLE_DEFINITION, seedSystemRoles } from '../fixtures/Access.fixture';
+import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import {
+  dbEnvOf,
+  devEnv,
+  TEST_ADMIN_ORIGIN,
+  TEST_JWT_KID,
+  TEST_SECRET_32_BYTES,
+  TEST_WEB_ORIGIN,
+} from '../fixtures/Env.fixture';
+import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
+import { createTestApp } from '../fixtures/TestApp.fixture';
+
+const PASSWORD = 'correct horse battery staple';
+const API = '/api/v1';
+const AGENT = 'reviewer-idle-agent';
+const IDLE_END_ACTION = 'reviewer.idle_end';
+const ONE_SECOND_MS = 1_000;
+
+const verifier = {
+  isConfigured: true,
+  verify: (): Promise<HumanCheckOutcome> => Promise.resolve('passed'),
+} satisfies TurnstileVerifier;
+
+describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () => {
+  let postgres: TestPostgres;
+  let app: NestExpressApplication;
+  let db: PrismaHandle;
+  let owner: string;
+  let idle: ReviewerIdleService;
+  let ipCounter = 0;
+
+  beforeAll(async () => {
+    postgres = await startPostgres();
+    const template = await createCoreTemplate(postgres.getConnectionUri());
+    const databaseUrl = await template.fresh();
+    db = openPrisma(databaseUrl);
+    await seedSystemRoles(db.prisma);
+    const registry = ContentTypeRegistry.fromDefinitions([ARTICLE_DEFINITION]);
+    const client = new Client({ connectionString: databaseUrl });
+    await client.connect();
+    await client.query(
+      planMigration(emptySnapshot(), [registry.resolve('article').definition]).statements.join(
+        '\n',
+      ),
+    );
+    await client.end();
+    app = await createTestApp(
+      devEnv({
+        ...dbEnvOf(databaseUrl),
+        JWT_ACCESS_SECRET: TEST_SECRET_32_BYTES,
+        JWT_ACCESS_KID: TEST_JWT_KID,
+        OTP_PEPPER: TEST_SECRET_32_BYTES,
+        ADMIN_ORIGIN: TEST_ADMIN_ORIGIN,
+        WEB_ORIGIN: TEST_WEB_ORIGIN,
+        TRUST_PROXY_HOPS: '1',
+        REVIEWER_FEATURE_ENABLED: 'true',
+      }),
+      [
+        { token: ContentRegistry, value: { registry: () => Promise.resolve(registry) } },
+        { token: TURNSTILE_VERIFIER, value: verifier },
+      ],
+    );
+    idle = app.get(ReviewerIdleService);
+    await db.prisma.account.create({
+      data: {
+        email: 'idle-owner@example.test',
+        displayName: 'Owner',
+        passwordHash: await hashPassword(PASSWORD),
+        status: 'active',
+        role: { connect: { slug: 'owner' } },
+      },
+    });
+    const login = await http()
+      .post(`${API}/auth/login`)
+      .set(from())
+      .send({ email: 'idle-owner@example.test', password: PASSWORD });
+    owner = (login.body as { accessToken: string }).accessToken;
+    const enabled = await http()
+      .put(`${API}/reviewer/settings`)
+      .set(from())
+      .set('Authorization', `Bearer ${owner}`)
+      .send({ enabled: true });
+    if (enabled.status !== 200) throw new Error(`reviewer toggle failed: ${enabled.status}`);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await db?.close();
+    await postgres?.stop();
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  const http = () => request(app.getHttpServer());
+  function from(): Record<string, string> {
+    ipCounter += 1;
+    return { 'X-Forwarded-For': `10.77.0.${ipCounter}` };
+  }
+
+  const freezeClockAt = (ms: number) => jest.spyOn(app.get(Clock), 'now').mockReturnValue(ms);
+
+  /** A fresh session through the entry route, its last activity set to `lastActiveAt`. */
+  async function enterActiveAt(lastActiveAt: Date) {
+    await db.prisma.reviewerSession.deleteMany();
+    const res = await http()
+      .post(`${API}/reviewer/sessions`)
+      .set({ ...from(), 'User-Agent': AGENT })
+      .send({ note: '<p>idle</p>', turnstileToken: 'token' });
+    expect(res.status).toBe(201);
+    const session = await db.prisma.reviewerSession.findFirstOrThrow({
+      orderBy: { id: 'desc' },
+      include: { account: true },
+    });
+    await db.prisma.reviewerSession.update({
+      where: { id: session.id },
+      data: { lastActiveAt },
+    });
+    return session;
+  }
+
+  const idleRowsOf = (sessionId: number) =>
+    db.prisma.auditLog.findMany({
+      where: {
+        action: IDLE_END_ACTION,
+        metadata: { path: ['reviewerSessionId'], equals: sessionId },
+      },
+    });
+
+  const reload = (id: number) =>
+    db.prisma.reviewerSession.findUniqueOrThrow({ where: { id }, include: { account: true } });
+
+  it('keeps a session just under the idle length and ends one just over, at its idle moment', async () => {
+    const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+    const session = await enterActiveAt(lastActiveAt);
+    const idleMomentMs = lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS;
+
+    freezeClockAt(idleMomentMs - 1);
+    await expect(idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(false);
+    expect((await reload(session.id)).endedAt).toBeNull();
+    expect(await idleRowsOf(session.id)).toHaveLength(0);
+
+    freezeClockAt(idleMomentMs);
+    await expect(idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(true);
+
+    const ended = await reload(session.id);
+    expect(ended.endedAt?.getTime()).toBe(idleMomentMs);
+    expect(ended.endReason).toBe(REVIEWER_END_REASONS.IDLE);
+    expect(ended.account.tokenVersion).toBe(session.account.tokenVersion + 1);
+    const rows = await idleRowsOf(session.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      actorType: 'system',
+      actorId: null,
+      ip: null,
+      metadata: {
+        reviewerSessionId: session.id,
+        idleTimeoutSeconds: REVIEWER_IDLE_TIMEOUT_SECONDS,
+        endedBy: REVIEWER_IDLE_ENDED_BY.REQUEST,
+      },
+    });
+  });
+
+  it('frees the seat at the idle moment: the owner log shows no held seat and a full house admits a new reviewer', async () => {
+    const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+    const session = await enterActiveAt(lastActiveAt);
+    const idleMomentMs = lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS;
+    const seatsInUse = async () => {
+      const res = await http()
+        .get(`${API}/reviewer/sessions`)
+        .set(from())
+        .set('Authorization', `Bearer ${owner}`);
+      return (res.body as { meta: { seatsInUse: number } }).meta.seatsInUse;
+    };
+
+    freezeClockAt(idleMomentMs - 1);
+    expect(await seatsInUse()).toBe(1);
+    freezeClockAt(idleMomentMs);
+    expect(await seatsInUse()).toBe(0);
+
+    await idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.JOB);
+    expect(await seatsInUse()).toBe(0);
+
+    for (let seat = 0; seat < REVIEWER_MAX_SEATS; seat += 1) {
+      const res = await http()
+        .post(`${API}/reviewer/sessions`)
+        .set({ ...from(), 'User-Agent': `${AGENT}-${seat}` })
+        .send({ note: '<p>seat</p>', turnstileToken: 'token' });
+      expect(res.status).toBe(201);
+    }
+  });
+
+  it('leaves exactly one row when requests and the job end one session at once', async () => {
+    const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+    const session = await enterActiveAt(lastActiveAt);
+    freezeClockAt(lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS + ONE_SECOND_MS);
+
+    const results = await Promise.all([
+      idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST),
+      idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST),
+      idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.JOB),
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(await idleRowsOf(session.id)).toHaveLength(1);
+    expect((await reload(session.id)).account.tokenVersion).toBe(session.account.tokenVersion + 1);
+  });
+
+  it('the job ends only the idle sessions it finds and a second run ends none', async () => {
+    const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+    const session = await enterActiveAt(lastActiveAt);
+    freezeClockAt(lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS + ONE_SECOND_MS);
+
+    await expect(idle.sweep()).resolves.toBe(1);
+    await expect(idle.sweep()).resolves.toBe(0);
+
+    expect(await idleRowsOf(session.id)).toHaveLength(1);
+    expect((await reload(session.id)).endReason).toBe(REVIEWER_END_REASONS.IDLE);
+  });
+
+  it('writes no row for a session already ended by leave, replacement or switch-off', async () => {
+    const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+    const session = await enterActiveAt(lastActiveAt);
+    const endedAt = new Date(lastActiveAt.getTime() + ONE_SECOND_MS);
+    await db.prisma.reviewerSession.update({ where: { id: session.id }, data: { endedAt } });
+    freezeClockAt(lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS + ONE_SECOND_MS);
+
+    await expect(idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(false);
+    await expect(idle.sweep()).resolves.toBe(0);
+
+    const after = await reload(session.id);
+    expect(after.endedAt).toEqual(endedAt);
+    expect(after.endReason).toBeNull();
+    expect(await idleRowsOf(session.id)).toHaveLength(0);
+  });
+
+  it('does not end idle a session whose pass expired before its idle moment', async () => {
+    const lastActiveAt = new Date(Date.now() - 60 * ONE_SECOND_MS);
+    const session = await enterActiveAt(lastActiveAt);
+    await db.prisma.reviewerSession.update({
+      where: { id: session.id },
+      data: { expiresAt: new Date(lastActiveAt.getTime() + ONE_SECOND_MS) },
+    });
+    freezeClockAt(lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS + ONE_SECOND_MS);
+
+    await expect(idle.endIfIdle(session.id, REVIEWER_IDLE_ENDED_BY.REQUEST)).resolves.toBe(false);
+
+    expect((await reload(session.id)).endedAt).toBeNull();
+    expect(await idleRowsOf(session.id)).toHaveLength(0);
+  });
+});

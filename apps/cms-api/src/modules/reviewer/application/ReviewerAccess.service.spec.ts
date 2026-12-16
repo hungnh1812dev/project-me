@@ -199,6 +199,7 @@ describe('ReviewerAccessService.createSession', () => {
     ipHmac,
     reviewerKey: `key-${id}`,
     endedAt: null,
+    endReason: null,
     seatReleasedAt: null,
     lastActiveAt: new Date(NOW_MS),
   });
@@ -480,6 +481,7 @@ describe('ReviewerAccessService.listSessions', () => {
     createdAt: at(-1000),
     expiresAt: at(1000),
     endedAt: null,
+    endReason: null,
     seatReleasedAt: null,
     lastActiveAt: at(0),
     accountDocumentId: 'doc-1',
@@ -492,6 +494,7 @@ describe('ReviewerAccessService.listSessions', () => {
       ipHmac: 'ip',
       reviewerKey: 'key',
       endedAt: null,
+      endReason: null,
       seatReleasedAt: null,
       lastActiveAt: at(0),
     });

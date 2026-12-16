@@ -46,8 +46,26 @@ export const REVIEWER_PASS_COOKIE = {
 /** Reviewer seats (RV-5, canonical "Reviewer session" row): at once, and per IP HMAC. */
 export const REVIEWER_MAX_SEATS = 5;
 export const REVIEWER_MAX_SEATS_PER_IP = 2;
-/** A seat frees this long after its session ended or its last access token expired. */
+/** A seat frees this long after its session ended (not idle: an idle end frees it at the idle moment). */
 export const REVIEWER_SEAT_RELEASE_DELAY_MS = 5 * MS_PER_MINUTE;
+/** A reviewer session with no request for this long ends idle (RV-16, D32); the idle moment is `last_active_at` plus this. */
+export const REVIEWER_IDLE_TIMEOUT_MS = 5 * MS_PER_MINUTE;
+/** What cms-admin is told as `idleTimeoutSeconds` (entry and pass renewal answers). */
+export const REVIEWER_IDLE_TIMEOUT_SECONDS = REVIEWER_IDLE_TIMEOUT_MS / MS_PER_SECOND;
+/** How often the idle job ends the sessions past their idle moment. */
+export const REVIEWER_IDLE_SWEEP_INTERVAL_MS = MS_PER_MINUTE;
+/** At most this many sessions are ended idle per job run; the next run takes the rest. */
+export const REVIEWER_IDLE_SWEEP_BATCH_SIZE = 100;
+
+/** `reviewer_sessions.end_reason` values; null means any other end (leave, replaced, switch-off). */
+export const REVIEWER_END_REASONS = { IDLE: 'idle' } as const;
+export type ReviewerEndReason = (typeof REVIEWER_END_REASONS)[keyof typeof REVIEWER_END_REASONS];
+
+/** What ended an idle session, kept in the `reviewer.idle_end` row (RV-16). */
+export const REVIEWER_IDLE_ENDED_BY = { REQUEST: 'request', JOB: 'job' } as const;
+export type ReviewerIdleEndedBy =
+  (typeof REVIEWER_IDLE_ENDED_BY)[keyof typeof REVIEWER_IDLE_ENDED_BY];
+
 /** The device id inside the pass: 128 random bits per entry without a live pass (RV-4). */
 export const REVIEWER_DEVICE_ID_BYTES = 16;
 

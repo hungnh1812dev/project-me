@@ -26,7 +26,7 @@ export interface NewReviewerSession {
 /** A stored session joined with its account's public id and token version. */
 export interface ReviewerSessionRecord extends Pick<
   ReviewerSeatSession,
-  'endedAt' | 'seatReleasedAt' | 'lastActiveAt'
+  'endedAt' | 'endReason' | 'seatReleasedAt' | 'lastActiveAt'
 > {
   readonly visitorRole: string | null;
   readonly purposeTags: readonly string[];
@@ -62,6 +62,12 @@ export interface CreatedReviewerAccount {
   readonly policyVersion: number;
 }
 
+/** A session the idle end just closed, with the account whose tokens must die. */
+export interface EndedIdleSession {
+  readonly id: number;
+  readonly accountId: number;
+}
+
 /** Reviewer settings (the owner's toggle) and visitor sessions. A `unit` joins the caller's transaction. */
 export interface ReviewerRepository {
   isEnabled(): Promise<boolean>;
@@ -80,6 +86,19 @@ export interface ReviewerRepository {
   findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null>;
   /** Moves `last_active_at`: the seat of an open tab stays held. */
   markSessionActive(sessionId: number, at: Date): Promise<void>;
+  /**
+   * Ends one session idle with a single conditional update: `ended_at` still empty, the idle
+   * moment (`last_active_at` plus the idle length) passed at `nowMs`, and the pass not expired
+   * first. `ended_at` becomes the idle moment, `end_reason` `idle`. Null when the condition no
+   * longer holds (another request, the job or another replica ended it first).
+   */
+  endSessionIfIdle(
+    unit: UnitOfWork,
+    sessionId: number,
+    nowMs: number,
+  ): Promise<EndedIdleSession | null>;
+  /** Ids of open sessions past their idle moment at `nowMs`, oldest activity first. */
+  findIdleSessionIds(nowMs: number, limit: number): Promise<number[]>;
   /** Newest first, with the seat candidates at `nowMs`. */
   listSessions(page: number, pageSize: number, nowMs: number): Promise<ReviewerSessionRecordPage>;
 }
