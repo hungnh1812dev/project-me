@@ -14,6 +14,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 6. Each module that owns a reviewer-readable route answers reviewers a view built from an allowlist of keys, with placeholder media; opening a route to reviewers adds it to the reviewer response walk test (D30, RV-10..RV-12; ADR 0032 extension path).
 7. Store the note only after the allowlist sanitiser; render it in cms-admin only through the read-only rich text, never as raw HTML (D13, RV-2, RV-14).
 8. Audit the reviewer toggle (D15).
+9. Move `last_active_at` only on the entry and on a request with a valid reviewer access token, never on the pass renewal; end an idle session with one conditional update (`ended_at` still empty, idle moment passed) and its `reviewer.idle_end` row in the same transaction, the token version bumped and the seat free at the idle moment; never end idle a session that already ended or whose pass expired first; take the idle length only from the named constant of the canonical row (D32, RV-16).
 
 ## Must never
 
