@@ -72,7 +72,20 @@ if (errors.length) {
 }
 
 const folders = modules.map((m) => m.module).sort((a, b) => b.length - a.length);
-const moduleOf = (file) => folders.find((f) => file === f || file.startsWith(`${f}/`));
+// A file in a module folder belongs to that folder's module. A file outside every folder (a locale
+// file, see build-lists.mjs) belongs to every module that lists it in its `files`.
+const folderOf = (file) => folders.find((f) => file === f || file.startsWith(`${f}/`));
+const listedOwners = new Map();
+for (const m of modules) {
+  for (const file of m.files ?? []) {
+    if (folderOf(file)) continue;
+    listedOwners.set(file, [...(listedOwners.get(file) ?? []), m.module]);
+  }
+}
+const modulesOf = (file) => {
+  const folder = folderOf(file);
+  return folder ? [folder] : (listedOwners.get(file) ?? []);
+};
 const byFolder = Object.fromEntries(modules.map((m) => [m.module, m]));
 
 function changedFiles() {
@@ -193,8 +206,8 @@ function walkUp(file) {
     for (const importer of importersOf[current] ?? []) {
       if (visited.has(importer)) continue;
       visited.add(importer);
-      const mod = moduleOf(importer);
-      if (mod) found.add(mod);
+      const mods = modulesOf(importer);
+      if (mods.length) for (const mod of mods) found.add(mod);
       else queue.push(importer);
     }
   }
@@ -220,8 +233,11 @@ function classify(file, origin = null) {
   }
   if (TEST_FILE.test(file) && !file.startsWith('apps/e2e/')) return; // unit tests do not run in the e2e suite
 
-  const mod = moduleOf(file);
-  if (mod) return useModule(mod, label);
+  const mods = modulesOf(file);
+  if (mods.length) {
+    for (const mod of mods) useModule(mod, label);
+    return;
+  }
 
   const name = basename(file);
   if (name === 'package.json') {

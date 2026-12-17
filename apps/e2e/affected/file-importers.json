@@ -129,6 +129,7 @@
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
     "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx"
   ],
@@ -226,6 +227,7 @@
     "apps/cms-admin/src/features/auth/Auth.interceptor.ts",
     "apps/cms-admin/src/features/auth/Login.errors.ts",
     "apps/cms-admin/src/features/auth/Password.errors.ts",
+    "apps/cms-admin/src/features/auth/ReviewerIdleTimer.ts",
     "apps/cms-admin/src/features/auth/Setup.errors.ts",
     "apps/cms-admin/src/features/auth/useEmailCode.ts",
     "apps/cms-admin/src/features/backups/Backups.queries.ts",
@@ -536,7 +538,8 @@
     "apps/cms-admin/src/features/Features.registry.ts"
   ],
   "apps/cms-admin/src/features/auth/Auth.interceptor.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts"
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/Session.ts"
   ],
   "apps/cms-admin/src/features/auth/Auth.slice.ts": [
     "apps/cms-admin/src/features/auth/AuthStore.fixture.ts",
@@ -603,6 +606,10 @@
   ],
   "apps/cms-admin/src/features/auth/ProtectedRoute.tsx": [
     "apps/cms-admin/src/app/AppRoutes.setup.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/ReviewerIdleTimer.ts": [
+    "apps/cms-admin/src/features/auth/Auth.interceptor.ts",
+    "apps/cms-admin/src/features/auth/Session.ts"
   ],
   "apps/cms-admin/src/features/auth/Session.context.tsx": [
     "apps/cms-admin/src/app/AppProviders.tsx",
@@ -1435,7 +1442,8 @@
   "apps/cms-api/src/common/rate-limit/RateLimit.store.ts": [
     "apps/cms-api/src/common/guards/Throttle.guard.ts",
     "apps/cms-api/src/common/rate-limit/RateLimit.module.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts"
+    "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
+    "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts"
   ],
   "apps/cms-api/src/common/rate-limit/ThrottleSubject.port.ts": [
     "apps/cms-api/src/common/guards/Throttle.guard.ts",
@@ -1469,6 +1477,7 @@
     "apps/cms-api/src/modules/media/application/UploadMedia.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerCleanup.service.ts",
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
     "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
   ],
@@ -1658,6 +1667,7 @@
     "apps/cms-api/src/modules/media/application/MediaLibrary.service.ts",
     "apps/cms-api/src/modules/media/application/ReplaceMediaFile.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
     "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts"
   ],
   "apps/cms-api/src/infrastructure/logging/AppLogger.port.ts": [
@@ -1711,6 +1721,7 @@
   "apps/cms-api/src/infrastructure/scheduling/IntervalJob.adapter.ts": [
     "apps/cms-api/src/modules/media/jobs/MediaPurge.job.ts",
     "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts",
+    "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts",
     "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
   ],
   "apps/cms-api/src/modules/access/Access.module.ts": [
@@ -2005,8 +2016,11 @@
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerActivity.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerCleanup.service.ts",
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts"
+    "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
+    "apps/cms-api/src/modules/test-support/TestSupport.module.ts",
+    "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts"
   ],
   "apps/cms-api/src/modules/access/management/AccessManagement.module.ts": [
     "apps/cms-api/src/modules/access/management/index.ts"
@@ -2747,7 +2761,8 @@
   ],
   "apps/cms-api/src/modules/identity/application/TwoFactorChallenge.store.ts": [
     "apps/cms-api/src/modules/identity/Identity.module.ts",
-    "apps/cms-api/src/modules/identity/application/TwoFactorLogin.service.ts"
+    "apps/cms-api/src/modules/identity/application/TwoFactorLogin.service.ts",
+    "apps/cms-api/src/modules/identity/index.ts"
   ],
   "apps/cms-api/src/modules/identity/application/TwoFactorEmailCode.service.ts": [
     "apps/cms-api/src/modules/identity/Identity.module.ts",
@@ -2823,7 +2838,8 @@
     "apps/cms-api/src/modules/identity/application/TwoFactorEmailCode.service.ts",
     "apps/cms-api/src/modules/identity/application/TwoFactorLogin.service.ts",
     "apps/cms-api/src/modules/identity/application/TwoFactorManagement.service.ts",
-    "apps/cms-api/src/modules/identity/http/Auth.controller.ts"
+    "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
+    "apps/cms-api/src/modules/identity/index.ts"
   ],
   "apps/cms-api/src/modules/identity/domain/SetupToken.rules.ts": [
     "apps/cms-api/src/modules/identity/application/OwnerSetup.service.ts"
@@ -2889,7 +2905,9 @@
     "apps/cms-api/src/modules/reviewer/domain/Reviewer.constants.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts"
+    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts",
+    "apps/cms-api/src/modules/test-support/TestSupport.module.ts",
+    "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts"
   ],
   "apps/cms-api/src/modules/media/adapters/Cloudinary.adapter.ts": [
     "apps/cms-api/src/modules/media/Media.module.ts"
@@ -3033,7 +3051,9 @@
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerCleanup.service.ts",
-    "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts"
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
+    "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts",
+    "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts"
   ],
   "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts": [
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
@@ -3049,17 +3069,24 @@
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
     "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts"
   ],
+  "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts": [
+    "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
+    "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
+    "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts"
+  ],
   "apps/cms-api/src/modules/reviewer/domain/Reviewer.constants.ts": [
     "apps/cms-api/src/modules/reviewer/adapters/PrismaReviewer.repository.ts",
     "apps/cms-api/src/modules/reviewer/adapters/PrismaReviewerAccount.adapter.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
     "apps/cms-api/src/modules/reviewer/domain/ReviewerAdmission.rules.ts",
     "apps/cms-api/src/modules/reviewer/domain/ReviewerNote.rules.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.requests.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts",
-    "apps/cms-api/src/modules/reviewer/index.ts"
+    "apps/cms-api/src/modules/reviewer/index.ts",
+    "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts"
   ],
   "apps/cms-api/src/modules/reviewer/domain/ReviewerAdmission.rules.ts": [
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts"
@@ -3086,6 +3113,9 @@
     "apps/cms-api/src/contract/PublicConstants.contract.ts"
   ],
   "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts": [
+    "apps/cms-api/src/modules/reviewer/Reviewer.module.ts"
+  ],
+  "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts": [
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts"
   ],
   "apps/cms-api/src/modules/reviewer/Reviewer.module.ts": [
@@ -3150,7 +3180,8 @@
     "apps/cms-api/src/modules/media/application/ReplaceMediaFile.service.ts",
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
-    "apps/cms-api/src/modules/reviewer/application/ReviewerActivity.service.ts"
+    "apps/cms-api/src/modules/reviewer/application/ReviewerActivity.service.ts",
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts"
   ],
   "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts": [
     "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts"
@@ -3158,10 +3189,18 @@
   "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts": [
     "apps/cms-api/src/modules/security-audit/index.ts"
   ],
+  "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts": [
+    "apps/cms-api/src/modules/test-support/TestSupport.module.ts"
+  ],
+  "apps/cms-api/src/modules/test-support/index.ts": ["apps/cms-api/src/App.module.ts"],
+  "apps/cms-api/src/modules/test-support/TestSupport.module.ts": [
+    "apps/cms-api/src/modules/test-support/index.ts"
+  ],
   "apps/e2e/src/Api.endpoints.ts": [
     "apps/e2e/src/Accounts.fixture.ts",
     "apps/e2e/src/RichtextDocument.fixture.ts",
-    "apps/e2e/src/Session.fixture.ts"
+    "apps/e2e/src/Session.fixture.ts",
+    "apps/e2e/src/SpecState.client.ts"
   ],
   "apps/e2e/src/Apps.contract.ts": [
     "apps/e2e/src/AccessPages.fixture.ts",
@@ -3178,6 +3217,7 @@
     "apps/e2e/src/Mailpit.client.ts",
     "apps/e2e/src/RichtextDocument.fixture.ts",
     "apps/e2e/src/Session.fixture.ts",
+    "apps/e2e/src/SpecState.client.ts",
     "apps/e2e/src/Totp.fixture.ts"
   ],
   "apps/e2e/src/E2e.env.ts": [
@@ -3191,6 +3231,8 @@
   "apps/e2e/src/Locators.fixture.ts": ["apps/e2e/src/Accounts.fixture.ts"],
   "apps/e2e/src/Mailpit.client.ts": ["apps/e2e/src/Accounts.fixture.ts"],
   "apps/e2e/src/Session.fixture.ts": ["apps/e2e/src/RichtextDocument.fixture.ts"],
+  "apps/e2e/src/SmokeDatabase.client.ts": ["apps/e2e/src/SpecState.client.ts"],
+  "apps/e2e/src/SpecState.client.ts": ["apps/e2e/src/SpecSetup.fixture.ts"],
   "apps/web/src/apis/client/Api.client.ts": [
     "apps/web/src/features/cv/useOwnerCvRead.ts",
     "apps/web/src/features/session/Session.fixture.tsx",

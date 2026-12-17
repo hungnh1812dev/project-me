@@ -1,15 +1,47 @@
 {
+  ".prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-admin/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
   "apps/cms-admin/Dockerfile": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact"
+  },
+  "apps/cms-admin/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-admin/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-api/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
   "apps/cms-api/Dockerfile": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact"
   },
+  "apps/cms-api/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-api/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
   "apps/cms-api/src/main.ts": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact; startup is covered by tier-1 Bootstrap integration tests"
+  },
+  "apps/e2e/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
   "apps/e2e/affected/answers.json": {
     "ignore": true,
@@ -47,21 +79,37 @@
     "ignore": true,
     "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
   },
+  "apps/e2e/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/e2e/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/web/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
   "apps/web/Dockerfile": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact"
   },
-  "scripts/e2e-affected/build-lists.mjs": {
+  "apps/web/eslint.config.mjs": {
     "ignore": true,
-    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
-  "scripts/e2e-affected/select.mjs": {
+  "apps/web/oxlint.config.ts": {
     "ignore": true,
-    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
-  "module:apps/cms-api/src/infrastructure/logging": {
-    "noE2e": true,
-    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  "apps/web/src/Jsdom.d.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/web/vitest.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
   "module:apps/cms-api/src/common": {
     "noE2e": true,
@@ -71,8 +119,48 @@
     "noE2e": true,
     "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
   },
+  "module:apps/cms-api/src/infrastructure/logging": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  },
   "module:packages/base-config/src": {
     "noE2e": true,
     "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  },
+  "packages/base-config/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/base-config/eslint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/base-config/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/vitest.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "scripts/e2e-affected/build-lists.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "scripts/e2e-affected/select.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
   }
 }

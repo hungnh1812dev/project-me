@@ -197,6 +197,74 @@ for (const file of tracked) {
   if (mod) (filesOf[mod] ??= []).push(file);
 }
 
+// Locale files (configs/locales/en/<Screen>.ts) sit outside every module folder. A screen belongs
+// to each module whose code reads it: `useScreenText('<screen>')` or `ScreenText<'<screen>'>` or
+// `loadScreenText('<screen>')` in the module's files, or the module of a view whose `textScreens`
+// lists it in Views.registry.ts. A screen read by no module stays unowned.
+const LOCALE_INDEX = 'apps/cms-admin/src/configs/locales/index.ts';
+const REGISTRY = 'apps/cms-admin/src/views/Views.registry.ts';
+const screenConsumers = {};
+const addConsumer = (screen, mod) => (screenConsumers[screen] ??= new Set()).add(mod);
+
+for (const file of tracked) {
+  const mod = owner(file);
+  if (!mod || !SOURCE.test(file) || TEST_FILE.test(file)) continue;
+  const source = readFileSync(join(ROOT, file), 'utf8');
+  for (const m of source.matchAll(
+    /(?:useScreenText|loadScreenText)\(\s*'(\w+)'|ScreenText<\s*'(\w+)'/g,
+  )) {
+    addConsumer(m[1] ?? m[2], mod);
+  }
+}
+
+if (existsSync(join(ROOT, REGISTRY))) {
+  const registry = read(REGISTRY);
+  const importedAs = new Map();
+  for (const m of registry.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'/g)) {
+    const target = toTrackedFile(resolveSpecifier(REGISTRY, m[2]));
+    if (!target) continue;
+    for (const name of m[1]
+      .split(',')
+      .map((n) => n.trim())
+      .filter(Boolean)) {
+      importedAs.set(name, target);
+    }
+  }
+  let entries = 0;
+  for (const m of registry.matchAll(/Component:\s*(\w+)[^{}]*?textScreens:\s*\[([^\]]*)\]/g)) {
+    entries += 1;
+    const mod = importedAs.get(m[1]) && owner(importedAs.get(m[1]));
+    if (!mod) {
+      errors.push(`Views.registry: the component ${m[1]} is in no module`);
+      continue;
+    }
+    for (const s of m[2].matchAll(/'(\w+)'/g)) addConsumer(s[1], mod);
+  }
+  const declared = registry.match(/textScreens:/g)?.length ?? 0;
+  if (entries !== declared) {
+    errors.push(
+      `Views.registry: ${declared - entries} textScreens entry(ies) not read; fix the pattern`,
+    );
+  }
+}
+
+const localeFiles = {};
+if (existsSync(join(ROOT, LOCALE_INDEX))) {
+  for (const m of read(LOCALE_INDEX).matchAll(/(\w+):\s*\(\)\s*=>\s*import\('\.\/en\/(\w+)'\)/g)) {
+    localeFiles[m[1]] = `apps/cms-admin/src/configs/locales/en/${m[2]}.ts`;
+  }
+}
+for (const [screen, file] of Object.entries(localeFiles)) {
+  if (!tracked.includes(file))
+    errors.push(`locale file ${file} of screen ${screen} is not tracked`);
+  for (const mod of [...(screenConsumers[screen] ?? [])].sort()) (filesOf[mod] ??= []).push(file);
+}
+const screenFilesOwned = new Set(
+  Object.entries(localeFiles)
+    .filter(([screen]) => screenConsumers[screen]?.size)
+    .map(([, file]) => file),
+);
+
 const modulesOut = modules.map((m) => ({
   module: m.folder,
   name: m.name,
@@ -224,7 +292,7 @@ write('file-importers.json', sortedSets(importersOf));
 write('package-users.json', sortedSets(packageUsers));
 
 const unownedSource = unowned.filter(
-  (f) => !f.startsWith('docs/') && !f.startsWith('.agent-state/'),
+  (f) => !f.startsWith('docs/') && !f.startsWith('.agent-state/') && !screenFilesOwned.has(f),
 );
 console.log(
   `modules: ${modules.length} · flows: ${Object.keys(flowModules).length} · tracked source files without a module: ${unownedSource.length}`,

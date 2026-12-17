@@ -293,15 +293,19 @@
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerActivity.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerCleanup.service.ts",
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts",
     "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts",
+    "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts",
     "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts",
     "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts",
     "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
     "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts",
-    "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
+    "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts",
+    "apps/cms-api/src/modules/test-support/TestSupport.module.ts",
+    "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts"
   ],
   "@nestjs/core": [
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -324,7 +328,8 @@
     "apps/e2e/src/CspWatch.fixture.ts",
     "apps/e2e/src/Mailpit.client.ts",
     "apps/e2e/src/RichtextDocument.fixture.ts",
-    "apps/e2e/src/Session.fixture.ts"
+    "apps/e2e/src/Session.fixture.ts",
+    "apps/e2e/src/SpecSetup.fixture.ts"
   ],
   "@prisma/adapter-pg": ["apps/cms-api/src/infrastructure/database/PrismaClient.adapter.ts"],
   "@reduxjs/toolkit": [
@@ -407,6 +412,7 @@
     "apps/cms-admin/src/features/auth/Auth.interceptor.ts",
     "apps/cms-admin/src/features/auth/Login.errors.ts",
     "apps/cms-admin/src/features/auth/Password.errors.ts",
+    "apps/cms-admin/src/features/auth/ReviewerIdleTimer.ts",
     "apps/cms-admin/src/features/content/Content.errors.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
     "apps/cms-admin/src/views/collection-list/Bulk.rules.ts",
@@ -543,7 +549,12 @@
     "apps/web/src/views/cv-type-b/PageCvB.tsx",
     "apps/web/src/views/cv/PageCv.tsx"
   ],
-  "node:child_process": ["apps/e2e/src/PdfTools.client.ts", "apps/e2e/src/SmokeDatabase.client.ts"],
+  "node:child_process": [
+    "apps/e2e/src/PdfTools.client.ts",
+    "apps/e2e/src/SmokeDatabase.client.ts",
+    "scripts/e2e-affected/build-lists.mjs",
+    "scripts/e2e-affected/select.mjs"
+  ],
   "node:crypto": [
     "apps/cms-api/src/common/guards/Throttle.guard.ts",
     "apps/cms-api/src/common/middleware/RequestId.middleware.ts",
@@ -583,6 +594,8 @@
     "apps/e2e/src/PdfTools.client.ts",
     "apps/web/src/apis/server/graphql/ContentQuery.fixture.ts",
     "packages/form-commons/tsup.config.ts",
+    "scripts/e2e-affected/build-lists.mjs",
+    "scripts/e2e-affected/select.mjs",
     "scripts/smoke/SeedContent.mjs"
   ],
   "node:module": [
@@ -606,6 +619,8 @@
     "apps/web/src/apis/server/graphql/ContentQuery.fixture.ts",
     "apps/web/vitest.config.ts",
     "packages/base-config/src/FileNames.eslint.ts",
+    "scripts/e2e-affected/build-lists.mjs",
+    "scripts/e2e-affected/select.mjs",
     "scripts/smoke/SeedContent.mjs"
   ],
   "node:readline": ["apps/cms-api/src/modules/identity/cli/OwnerReset2fa.command.ts"],
@@ -613,7 +628,12 @@
     "apps/cms-api/src/modules/media/adapters/Local.adapter.ts",
     "apps/cms-api/src/modules/media/adapters/UploadProcessing.adapter.ts"
   ],
-  "node:url": ["packages/form-commons/vitest.config.ts"],
+  "node:url": [
+    "apps/e2e/src/SmokeDatabase.client.ts",
+    "packages/form-commons/vitest.config.ts",
+    "scripts/e2e-affected/build-lists.mjs",
+    "scripts/e2e-affected/select.mjs"
+  ],
   "node:util": [
     "apps/cms-api/src/contract/PrintPublicConstants.command.ts",
     "apps/cms-api/src/modules/content-engine/cli/ContentGenerate.command.ts",

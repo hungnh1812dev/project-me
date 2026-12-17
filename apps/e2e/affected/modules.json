@@ -510,6 +510,8 @@
       "apps/cms-api/src/modules/reviewer/application/ReviewerActivity.service.ts",
       "apps/cms-api/src/modules/reviewer/application/ReviewerCleanup.service.spec.ts",
       "apps/cms-api/src/modules/reviewer/application/ReviewerCleanup.service.ts",
+      "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.spec.ts",
+      "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
       "apps/cms-api/src/modules/reviewer/domain/Reviewer.constants.ts",
       "apps/cms-api/src/modules/reviewer/domain/ReviewerAdmission.rules.spec.ts",
       "apps/cms-api/src/modules/reviewer/domain/ReviewerAdmission.rules.ts",
@@ -524,7 +526,9 @@
       "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts",
       "apps/cms-api/src/modules/reviewer/index.ts",
       "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.spec.ts",
-      "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts"
+      "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts",
+      "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.spec.ts",
+      "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts"
     ]
   },
   {
@@ -560,6 +564,19 @@
       "apps/cms-api/src/modules/security-audit/index.ts",
       "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.spec.ts",
       "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
+    ]
+  },
+  {
+    "module": "apps/cms-api/src/modules/test-support",
+    "name": "test-support",
+    "app": "cms-api",
+    "doc": "docs/modules/cms-api/test-support.md",
+    "status": "complete",
+    "flows": [],
+    "files": [
+      "apps/cms-api/src/modules/test-support/TestSupport.module.ts",
+      "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts",
+      "apps/cms-api/src/modules/test-support/index.ts"
     ]
   },
   {
@@ -708,6 +725,7 @@
     "status": "complete",
     "flows": ["access-admin", "reviewer", "security-audit"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
       "apps/cms-admin/src/features/access/Access.api.ts",
       "apps/cms-admin/src/features/access/Access.constants.ts",
       "apps/cms-admin/src/features/access/Access.errors.ts",
@@ -748,6 +766,8 @@
     "status": "complete",
     "flows": ["account-profile", "media", "owner-setup", "password", "reviewer", "sign-in"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Login.ts",
+      "apps/cms-admin/src/configs/locales/en/Setup.ts",
       "apps/cms-admin/src/features/auth/Auth.api.test.ts",
       "apps/cms-admin/src/features/auth/Auth.api.ts",
       "apps/cms-admin/src/features/auth/Auth.feature.ts",
@@ -770,6 +790,8 @@
       "apps/cms-admin/src/features/auth/Password.form.ts",
       "apps/cms-admin/src/features/auth/PasswordApi.context.tsx",
       "apps/cms-admin/src/features/auth/ProtectedRoute.tsx",
+      "apps/cms-admin/src/features/auth/ReviewerIdleTimer.test.ts",
+      "apps/cms-admin/src/features/auth/ReviewerIdleTimer.ts",
       "apps/cms-admin/src/features/auth/Session.context.tsx",
       "apps/cms-admin/src/features/auth/Session.test.ts",
       "apps/cms-admin/src/features/auth/Session.ts",
@@ -812,6 +834,7 @@
     "status": "complete",
     "flows": ["content-editing", "media"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Content.ts",
       "apps/cms-admin/src/features/content/ComponentList.test.tsx",
       "apps/cms-admin/src/features/content/ComponentList.tsx",
       "apps/cms-admin/src/features/content/Content.api.ts",
@@ -874,6 +897,8 @@
     "status": "complete",
     "flows": ["account-profile", "media"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
+      "apps/cms-admin/src/configs/locales/en/Media.ts",
       "apps/cms-admin/src/features/media/ImageInsertDialog.test.tsx",
       "apps/cms-admin/src/features/media/ImageInsertDialog.tsx",
       "apps/cms-admin/src/features/media/Media.api.test.ts",
@@ -909,6 +934,7 @@
     "status": "complete",
     "flows": ["reviewer"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Reviewer.ts",
       "apps/cms-admin/src/features/reviewer/Reviewer.api.test.ts",
       "apps/cms-admin/src/features/reviewer/Reviewer.api.ts",
       "apps/cms-admin/src/features/reviewer/Reviewer.constants.ts",
@@ -930,6 +956,7 @@
     "status": "complete",
     "flows": ["two-factor-setup"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Security.ts",
       "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
       "apps/cms-admin/src/features/security/Security.api.ts",
       "apps/cms-admin/src/features/security/Security.errors.ts",
@@ -959,6 +986,7 @@
     "status": "complete",
     "flows": ["access-admin"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
       "apps/cms-admin/src/views/accounts/AccessPages.test.tsx",
       "apps/cms-admin/src/views/accounts/Account.columns.tsx",
       "apps/cms-admin/src/views/accounts/AccountRowActions.tsx",
@@ -975,6 +1003,7 @@
     "status": "complete",
     "flows": ["access-admin"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
       "apps/cms-admin/src/views/api-tokens/ApiToken.columns.tsx",
       "apps/cms-admin/src/views/api-tokens/ApiTokensPage.test.tsx",
       "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
@@ -997,6 +1026,8 @@
     "status": "complete",
     "flows": ["security-audit"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/AuditLogs.ts",
+      "apps/cms-admin/src/configs/locales/en/Security.ts",
       "apps/cms-admin/src/views/audit-logs/AuditLogsPage.test.tsx",
       "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
       "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.test.tsx",
@@ -1011,6 +1042,8 @@
     "status": "complete",
     "flows": ["backups"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Backups.ts",
+      "apps/cms-admin/src/configs/locales/en/Security.ts",
       "apps/cms-admin/src/views/backups/BackupsPage.test.tsx",
       "apps/cms-admin/src/views/backups/BackupsPage.tsx",
       "apps/cms-admin/src/views/backups/DownloadBackupDialog.test.tsx",
@@ -1025,6 +1058,7 @@
     "status": "complete",
     "flows": ["password"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Security.ts",
       "apps/cms-admin/src/views/change-password/ChangePasswordPage.test.tsx",
       "apps/cms-admin/src/views/change-password/ChangePasswordPage.tsx",
       "apps/cms-admin/src/views/change-password/ChangePasswordSection.tsx"
@@ -1038,6 +1072,7 @@
     "status": "complete",
     "flows": ["content-editing"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Content.ts",
       "apps/cms-admin/src/views/collection-list/Bulk.rules.test.ts",
       "apps/cms-admin/src/views/collection-list/Bulk.rules.ts",
       "apps/cms-admin/src/views/collection-list/BulkBanner.rules.ts",
@@ -1061,6 +1096,9 @@
     "status": "complete",
     "flows": ["content-editing"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
+      "apps/cms-admin/src/configs/locales/en/Content.ts",
+      "apps/cms-admin/src/configs/locales/en/Media.ts",
       "apps/cms-admin/src/views/document-edit/Conflict.rules.ts",
       "apps/cms-admin/src/views/document-edit/ConflictMergeModal.tsx",
       "apps/cms-admin/src/views/document-edit/DiffViewerBlock.test.tsx",
@@ -1088,6 +1126,8 @@
     "status": "complete",
     "flows": ["reviewer", "sign-in"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Login.ts",
+      "apps/cms-admin/src/configs/locales/en/Reviewer.ts",
       "apps/cms-admin/src/views/login/LoginPage.test.tsx",
       "apps/cms-admin/src/views/login/LoginPage.tsx",
       "apps/cms-admin/src/views/login/ReviewerEntryDialog.test.tsx",
@@ -1104,6 +1144,8 @@
     "status": "complete",
     "flows": ["media"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
+      "apps/cms-admin/src/configs/locales/en/Media.ts",
       "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
       "apps/cms-admin/src/views/media-library/EditAltDialog.tsx",
       "apps/cms-admin/src/views/media-library/MediaLibraryPage.test.tsx",
@@ -1118,6 +1160,7 @@
     "status": "complete",
     "flows": ["owner-setup"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Setup.ts",
       "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.test.tsx",
       "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx"
     ]
@@ -1130,6 +1173,8 @@
     "status": "complete",
     "flows": ["account-profile"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Media.ts",
+      "apps/cms-admin/src/configs/locales/en/Security.ts",
       "apps/cms-admin/src/views/profile/ProfilePage.test.tsx",
       "apps/cms-admin/src/views/profile/ProfilePage.tsx"
     ]
@@ -1154,6 +1199,8 @@
     "status": "complete",
     "flows": ["reviewer"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
+      "apps/cms-admin/src/configs/locales/en/Reviewer.ts",
       "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.test.tsx",
       "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx"
     ]
@@ -1165,7 +1212,10 @@
     "doc": "docs/modules/cms-admin/role-permissions.md",
     "status": "complete",
     "flows": ["access-admin"],
-    "files": ["apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx"]
+    "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
+      "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx"
+    ]
   },
   {
     "module": "apps/cms-admin/src/views/roles",
@@ -1175,6 +1225,7 @@
     "status": "complete",
     "flows": ["access-admin"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Access.ts",
       "apps/cms-admin/src/views/roles/RolesPage.test.tsx",
       "apps/cms-admin/src/views/roles/RolesPage.tsx"
     ]
@@ -1187,6 +1238,8 @@
     "status": "complete",
     "flows": ["media", "schema-builder"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Content.ts",
+      "apps/cms-admin/src/configs/locales/en/SchemaBuilder.ts",
       "apps/cms-admin/src/views/schema-builder/AllowedKindsCheckboxes.tsx",
       "apps/cms-admin/src/views/schema-builder/DestructiveSaveDialog.test.tsx",
       "apps/cms-admin/src/views/schema-builder/DestructiveSaveDialog.tsx",
@@ -1230,6 +1283,7 @@
     "status": "complete",
     "flows": ["two-factor-setup"],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Security.ts",
       "apps/cms-admin/src/views/security-settings/SecuritySettingsPage.test.tsx",
       "apps/cms-admin/src/views/security-settings/SecuritySettingsPage.tsx",
       "apps/cms-admin/src/views/security-settings/TwoFactorDialogs.tsx",
@@ -1256,6 +1310,7 @@
     "status": "complete",
     "flows": [],
     "files": [
+      "apps/cms-admin/src/configs/locales/en/Status.ts",
       "apps/cms-admin/src/views/status/StatusCard.tsx",
       "apps/cms-admin/src/views/status/StatusPage.tsx",
       "apps/cms-admin/src/views/status/useLiveHealth.ts"
@@ -1741,7 +1796,7 @@
     "name": "src",
     "app": "e2e",
     "doc": "docs/modules/e2e/src.md",
-    "status": "draft",
+    "status": "complete",
     "flows": ["affected-e2e"],
     "files": [
       "apps/e2e/src/AccessPages.fixture.ts",
@@ -1761,6 +1816,9 @@
       "apps/e2e/src/RichtextDocument.fixture.ts",
       "apps/e2e/src/Session.fixture.ts",
       "apps/e2e/src/SmokeDatabase.client.ts",
+      "apps/e2e/src/SpecSetup.contract.test.ts",
+      "apps/e2e/src/SpecSetup.fixture.ts",
+      "apps/e2e/src/SpecState.client.ts",
       "apps/e2e/src/Totp.fixture.ts"
     ]
   }
