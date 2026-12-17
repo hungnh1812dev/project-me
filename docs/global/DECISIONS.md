@@ -48,6 +48,8 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 | D30 | Reviewer console access | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
 | D31 | Audit log access, retention and storage | [flows/security-audit/SPEC.md](../flows/security-audit/SPEC.md) |
 | D32 | Reviewer idle end | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
+| D33 | Reviewer read cache | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
+| D34 | One HTML renderer | below |
 <!-- prettier-ignore-end -->
 <!-- decision-index:end -->
 
@@ -79,6 +81,13 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 4. **Each sink keeps its own guard.** SQL: values only as bound parameters; identifiers only from the content type registry or the code (global RULES "Boundaries", cms-api RULES "Field-level reads and writes"); search terms for `like` / `ilike` through one shared escape function. HTML: only richtext, sanitized as D13 says; every other value is rendered as text. Links: a link built from stored content or user input is rendered only after the shared safe-link check of its app (`http`, `https`, `mailto`, `tel`), else as text. Email: an address is parsed as an email by cms-api before any mail is sent, so a line break can never reach a mail header. Logs: never a raw input value, only the field path and the error code. Objects: an input object is never merged into another object, so `__proto__`, `constructor` and `prototype` keys cannot change one; a `json` value is stored as sent.
 5. **Refusals.** A refused input answers `400` (`413` for a body over its cap) in the shared error shape ([api-contract.md](reference/api-contract.md)) with the code the route already uses; its details name the field path and the broken rule and never echo the value. No input, however malformed, makes cms-api or the web BFF answer `500` or show a stack trace.
 6. **Inventory and probe set.** [input-inventory.md](reference/input-inventory.md) lists every form and input field of cms-admin and web with the route it reaches (BFF and cms-api), its request schema, its caps (by constant name) and the sinks it reaches (SQL, HTML, link, email, log, file). An automated probe set sends a fixed list of hostile values (SQL meta-characters and comment markers, `%` and `_` in search terms, over-cap strings and bodies, wrong types, U+0000, `__proto__` keys, HTML and script payloads, `javascript:` and `data:` links, CR/LF in emails and names) to every cms-api write route and every BFF route, and each answer must be a `4xx` refusal or a literal, harmless store (criterion 32). A new form or route adds its row to the inventory and its route to the probe set.
+
+**D34 One HTML renderer (added 2026-12-17, user request; amends D13 (render part) and D28 point 4 (HTML); requirement WEB-15).** Source request (user 2026-12-17, verbatim): "remove hết tất cả các use dangerousInnerHTML đang dùng thay vào đó dùng HTMLParser (viết mới trong lib) dùng html-react-parser và DOMPurify để sanitify thay vì sanitify tùm lum như hiện tại. từ giờ trở đi chỉ có 2 cách để hiển thị text trên UI là `{...}` native của React và <HTMLParser content={...} component="..." /> với component default là div".
+
+- **Two ways to show text.** In cms-admin, web and form-commons, text reaches the screen only as a React expression `{...}` or through `<HTMLParser content={...} component="..." />` (`component`: the wrapping element, `div` by default). `dangerouslySetInnerHTML` is not used anywhere, for any value.
+- **One owner.** `HTMLParser` is the web's one HTML renderer, in the web lib folder (WEB-15). It sanitizes the content with DOMPurify and the D13 render allowlist, then turns the result into React elements with `html-react-parser`, wherever it renders (server render and browser). It is the only module that imports either library; its module also owns the empty-text check that loaders use to drop a field with no text. Nothing else sanitizes HTML for display: the per-loader and per-route sanitizing of the web goes. D13's write-side sanitizing in cms-api (`sanitize-html`) is unchanged and stays the first guard.
+- **Kept out of scope.** cms-admin and form-commons show no HTML today, so they get no renderer now; when one needs it, `HTMLParser` moves to a package both apps use, with no change to its props.
+- **Checked by lint.** `pnpm lint` fails on `dangerouslySetInnerHTML` in every TypeScript package and on any import of DOMPurify or `html-react-parser` outside the `HTMLParser` module.
 
 ## Other decisions that cover several apps
 
