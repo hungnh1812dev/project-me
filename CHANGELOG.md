@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- Audit logs: only the owner reads, filters and cleans the audit log (`GET /audit-logs`, `POST /audit-logs/purge`, cms-admin `/audit-logs`); `audit_logs` is no grantable subject; rows past `AUDIT_LOG_RETENTION_DAYS` (default 30) are deleted hourly; reviewer activity rows per request and a reviewer idle end after 5 minutes.
+
 ### Bug fixes
 
 - cms-admin (dev): the dev API proxy matches `/api` as a whole segment, so `/api-tokens` is served by the admin app instead of the API. e2e: the nav order in `FeatureRegistry` lists the Audit log item.
