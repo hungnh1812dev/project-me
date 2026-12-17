@@ -1,5 +1,6 @@
 import { test } from '@playwright/test';
 
+import { declareBrowserCoverage } from './Coverage.fixture';
 import { resetRateLimits, restoreRunSnapshot } from './SpecState.client';
 
 export interface SpecSetup {
@@ -39,6 +40,7 @@ async function runOwned(scope: OwnedScope): Promise<void> {
  * needs them. Data a test creates is registered with `ownData`.
  */
 export function declareSpecSetup(setup: SpecSetup): void {
+  declareBrowserCoverage();
   test.beforeAll(async () => {
     await restoreRunSnapshot();
     if (setup.limited) await resetRateLimits();

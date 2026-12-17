@@ -542,7 +542,6 @@
     "apps/cms-admin/src/features/auth/Session.ts"
   ],
   "apps/cms-admin/src/features/auth/Auth.slice.ts": [
-    "apps/cms-admin/src/features/auth/AuthStore.fixture.ts",
     "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
     "apps/cms-admin/src/features/auth/ProtectedRoute.tsx",
     "apps/cms-admin/src/features/auth/Session.ts",
@@ -3235,7 +3234,6 @@
   "apps/e2e/src/SpecState.client.ts": ["apps/e2e/src/SpecSetup.fixture.ts"],
   "apps/web/src/apis/client/Api.client.ts": [
     "apps/web/src/features/cv/useOwnerCvRead.ts",
-    "apps/web/src/features/session/Session.fixture.tsx",
     "apps/web/src/features/session/WebSession.context.tsx",
     "apps/web/src/features/status/Health.api.ts"
   ],
@@ -3245,7 +3243,6 @@
     "apps/web/src/features/auth/useEmailCode.ts"
   ],
   "apps/web/src/apis/GraphqlResponse.rules.ts": [
-    "apps/web/src/apis/server/graphql/ContentQuery.fixture.ts",
     "apps/web/src/apis/server/graphql/Graphql.server.ts"
   ],
   "apps/web/src/apis/server/bff/Bff.errors.ts": [
@@ -3581,7 +3578,6 @@
     "apps/web/src/app/api/v1/auth/two-factor/verify/route.ts"
   ],
   "apps/web/src/features/session/WebSession.context.tsx": [
-    "apps/web/src/features/session/Session.fixture.tsx",
     "apps/web/src/features/session/index.ts"
   ],
   "apps/web/src/features/session/WebSession.server.ts": [

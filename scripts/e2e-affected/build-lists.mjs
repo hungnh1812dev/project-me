@@ -14,7 +14,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'apps/e2e/affected');
 const SOURCE = /\.(ts|tsx|mjs|cjs|js)$/;
 // Test files do not ship: an import from a test does not make the importer affected.
-const TEST_FILE = /\.(spec|test)\.[mc]?[jt]sx?$|\/test\//;
+const TEST_FILE =
+  /\.(spec|test)\.[mc]?[jt]sx?$|\/test\/|^(?!apps\/e2e\/).*\.fixture\.[mc]?[jt]sx?$/;
 const errors = [];
 
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');

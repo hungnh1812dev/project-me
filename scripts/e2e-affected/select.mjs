@@ -29,7 +29,8 @@ const DATA = join(E2E, 'affected');
 const SHELLS = new Set(['admin-shell', 'web-shell']);
 const IGNORED = /^(docs\/|\.agent-state\/)|\.md$/;
 const SOURCE = /\.(ts|tsx|mjs|cjs|js)$/;
-const TEST_FILE = /\.(spec|test)\.[mc]?[jt]sx?$|\/test\//;
+const TEST_FILE =
+  /\.(spec|test)\.[mc]?[jt]sx?$|\/test\/|^(?!apps\/e2e\/).*\.fixture\.[mc]?[jt]sx?$/;
 const MAX_WALK = 2000;
 
 const load = (name) => JSON.parse(readFileSync(join(DATA, name), 'utf8'));
@@ -49,6 +50,7 @@ const answersPath = join(DATA, 'answers.json');
 const answers = existsSync(answersPath) ? load('answers.json') : {};
 delete specFlows._comment;
 delete configPackages._comment;
+const channels = load('hidden-channels.json').channels;
 
 const errors = [];
 const onDisk = readdirSync(join(E2E, 'tests')).filter((f) => f.endsWith('.e2e.spec.ts'));
@@ -64,6 +66,46 @@ for (const spec of Object.keys(specFlows)) {
     } else if (!flowModules[flow] && !SHELLS.has(flow)) {
       errors.push(`spec ${spec} names unknown flow ${flow}`);
     }
+  }
+}
+// hidden-channels.json: every participant exists, every flow is known, and a file that uses the
+// literal key of a channel is listed as one of its participants.
+const CHANNEL_KINDS = new Set(['storage-key', 'broadcast-channel', 'graphql-field', 'env-var']);
+const channelIds = new Set();
+for (const channel of channels) {
+  if (channelIds.has(channel.id)) errors.push(`channel ${channel.id} is listed twice`);
+  channelIds.add(channel.id);
+  if (!CHANNEL_KINDS.has(channel.kind))
+    errors.push(`channel ${channel.id} has unknown kind ${channel.kind}`);
+  if (channel.participants.length < 2)
+    errors.push(`channel ${channel.id} needs at least two participants`);
+  for (const file of channel.participants)
+    if (!existsSync(join(ROOT, file)))
+      errors.push(`channel ${channel.id} names ${file}, which does not exist`);
+  for (const flow of channel.flows)
+    if (!flowModules[flow] && !SHELLS.has(flow))
+      errors.push(`channel ${channel.id} names unknown flow ${flow}`);
+  if (!channel.full && channel.flows.length === 0)
+    errors.push(`channel ${channel.id} has no flow and is not full`);
+  for (const spec of channel.specs ?? [])
+    if (!onDisk.includes(spec))
+      errors.push(`channel ${channel.id} names spec ${spec}, which is not in apps/e2e/tests`);
+}
+const keyedChannels = channels.filter((channel) => channel.key);
+if (keyedChannels.length) {
+  const sourceFiles = execFileSync('git', ['ls-files', 'apps', 'packages'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((file) => SOURCE.test(file) && !TEST_FILE.test(file));
+  for (const file of sourceFiles) {
+    const text = readFileSync(join(ROOT, file), 'utf8');
+    for (const channel of keyedChannels)
+      if (!channel.participants.includes(file) && text.includes(channel.key))
+        errors.push(
+          `${file} uses the key of channel ${channel.id} but is not listed in hidden-channels.json`,
+        );
   }
 }
 if (errors.length) {
@@ -292,6 +334,28 @@ function classify(file, origin = null) {
 const changed = changedFiles();
 for (const file of changed) classify(file);
 
+// A hidden channel: a changed participant selects the other source participants (not e2e code,
+// which its specs reach through their own flows) and the channel's flows.
+const channelFlows = new Set();
+for (const channel of channels) {
+  const touched = channel.participants.filter((file) => changed.includes(file));
+  if (!touched.length) continue;
+  if (channel.full) {
+    acc.full = true;
+    acc.reasons.push(`${touched[0]}: hidden channel ${channel.id} -> full suite`);
+    continue;
+  }
+  for (const flow of channel.flows) channelFlows.add(flow);
+  for (const spec of channel.specs ?? []) acc.specs.add(spec);
+  for (const file of channel.participants) {
+    if (changed.includes(file) || !SOURCE.test(file) || file.startsWith('apps/e2e/')) continue;
+    classify(file, `hidden channel ${channel.id}`);
+  }
+  acc.reasons.push(
+    `${touched[0]}: hidden channel ${channel.id} -> flows ${channel.flows.join(', ') || '-'}`,
+  );
+}
+
 // Modules that import a selected module are affected too (transitive).
 const closure = new Set(acc.modules);
 const queue = [...acc.modules];
@@ -308,6 +372,7 @@ while (queue.length) {
 const flows = new Set();
 for (const mod of closure) for (const flow of byFolder[mod].flows) flows.add(flow);
 for (const shell of acc.shells) flows.add(shell);
+for (const flow of channelFlows) flows.add(flow);
 
 const specs = new Set(acc.specs);
 if (acc.full || acc.unknown.length) for (const spec of onDisk) specs.add(spec);
@@ -317,6 +382,12 @@ else
   }
 
 const selected = [...specs].sort().map((s) => `tests/${s}`);
+// --json: the machine form for build-spec-source.mjs. Writes nothing; full means every spec runs.
+if (flag('--json')) {
+  const full = acc.full || acc.unknown.length > 0;
+  console.log(JSON.stringify({ specs: full ? onDisk.sort() : [...specs].sort(), full }));
+  process.exit(0);
+}
 writeFileSync(join(DATA, 'selected.txt'), `${selected.join('\n')}\n`);
 
 console.log(`modules selected: ${[...acc.modules].sort().join(', ') || '-'}`);

@@ -334,8 +334,7 @@
   "@prisma/adapter-pg": ["apps/cms-api/src/infrastructure/database/PrismaClient.adapter.ts"],
   "@reduxjs/toolkit": [
     "apps/cms-admin/src/app/App.store.ts",
-    "apps/cms-admin/src/features/auth/Auth.slice.ts",
-    "apps/cms-admin/src/features/auth/AuthStore.fixture.ts"
+    "apps/cms-admin/src/features/auth/Auth.slice.ts"
   ],
   "@tailwindcss/vite": ["apps/cms-admin/vite.config.ts"],
   "@tanstack/react-query": [
@@ -384,7 +383,6 @@
     "apps/web/src/features/auth/useEmailCode.ts",
     "apps/web/src/features/cv/CvSessionReload.tsx",
     "apps/web/src/features/cv/useOwnerCvRead.ts",
-    "apps/web/src/features/session/Session.fixture.tsx",
     "apps/web/src/features/status/useLiveHealth.ts",
     "apps/web/src/libs/QueryClient.setup.ts"
   ],
@@ -419,8 +417,7 @@
     "apps/cms-admin/src/views/document-edit/Conflict.rules.ts",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
     "apps/web/src/apis/client/Api.client.ts",
-    "apps/web/src/apis/server/restful/ServerApi.client.ts",
-    "apps/web/src/features/session/Session.fixture.tsx"
+    "apps/web/src/apis/server/restful/ServerApi.client.ts"
   ],
   "busboy": ["apps/cms-api/src/modules/media/adapters/UploadProcessing.adapter.ts"],
   "class-variance-authority": [
@@ -490,8 +487,7 @@
     "apps/cms-api/src/modules/graphql/http/schema/FilterInputs.rules.ts",
     "apps/cms-api/src/modules/graphql/http/schema/Scalars.rules.ts",
     "apps/cms-api/src/modules/graphql/http/schema/SchemaBuilder.rules.ts",
-    "apps/cms-api/src/modules/graphql/http/schema/SharedTypes.entity.ts",
-    "apps/web/src/apis/server/graphql/ContentQuery.fixture.ts"
+    "apps/cms-api/src/modules/graphql/http/schema/SharedTypes.entity.ts"
   ],
   "jest": ["apps/cms-api/jest.config.cjs"],
   "jsdom": ["apps/web/src/libs/SafeRichtext.server.ts"],
@@ -592,7 +588,6 @@
     "apps/cms-api/src/modules/media/adapters/SharpImageReencoder.adapter.ts",
     "apps/cms-api/src/modules/media/adapters/UploadProcessing.adapter.ts",
     "apps/e2e/src/PdfTools.client.ts",
-    "apps/web/src/apis/server/graphql/ContentQuery.fixture.ts",
     "packages/form-commons/tsup.config.ts",
     "scripts/e2e-affected/build-lists.mjs",
     "scripts/e2e-affected/select.mjs",
@@ -616,7 +611,6 @@
     "apps/cms-api/src/modules/media/adapters/Local.adapter.ts",
     "apps/cms-api/src/modules/media/adapters/UploadProcessing.adapter.ts",
     "apps/web/next.config.ts",
-    "apps/web/src/apis/server/graphql/ContentQuery.fixture.ts",
     "apps/web/vitest.config.ts",
     "packages/base-config/src/FileNames.eslint.ts",
     "scripts/e2e-affected/build-lists.mjs",
@@ -756,7 +750,6 @@
     "apps/web/src/components/layouts/FloatingButtons.tsx",
     "apps/web/src/components/layouts/MobileNavDrawer.tsx",
     "apps/web/src/components/layouts/SiteNav.tsx",
-    "apps/web/src/features/auth/HumanCheck.fixture.tsx",
     "apps/web/src/features/auth/SignIn.server.ts",
     "apps/web/src/features/auth/TwoFactorStep.tsx",
     "apps/web/src/features/auth/WebLoginDialog.tsx",

@@ -1,0 +1,65 @@
+{
+  "_comment": "Hand-written. Each hidden channel is a way two files affect each other without an import: a storage key, a BroadcastChannel name, a GraphQL field list written by hand, or an env var. Each entry names the writer and reader files, the flows it touches, and (when there is a literal) the key. A changed participant selects the other source participants and the channel's flows. full: true runs the full suite. select.mjs checks that every participant exists, every flow is known, and that no other source file holds the literal key.",
+  "channels": [
+    {
+      "id": "abyss_consent",
+      "kind": "storage-key",
+      "key": "abyss_consent",
+      "participants": [
+        "apps/web/src/features/consent/useConsentChoice.ts",
+        "apps/e2e/src/E2e.constants.ts",
+        "apps/e2e/tests/CvB.e2e.spec.ts"
+      ],
+      "specs": ["CvB.e2e.spec.ts"],
+      "flows": ["public-site"]
+    },
+    {
+      "id": "abyss_theme",
+      "kind": "storage-key",
+      "key": "abyss_theme",
+      "participants": [
+        "apps/web/src/features/site-theme/SiteTheme.rules.ts",
+        "apps/web/src/features/site-theme/useSiteTheme.ts",
+        "apps/web/src/app/layout.tsx"
+      ],
+      "flows": ["public-site"]
+    },
+    {
+      "id": "abyss-admin:session",
+      "kind": "broadcast-channel",
+      "key": "abyss-admin:session",
+      "participants": [
+        "apps/cms-admin/src/configs/Auth.constants.ts",
+        "apps/cms-admin/src/features/auth/CrossTabRefresh.ts",
+        "apps/cms-admin/src/features/auth/Session.ts",
+        "apps/e2e/tests/AdminTabs.e2e.spec.ts"
+      ],
+      "specs": ["AdminTabs.e2e.spec.ts"],
+      "flows": ["sign-in"]
+    },
+    {
+      "id": "CvProfile fields",
+      "kind": "graphql-field",
+      "participants": [
+        "apps/cms-api/content/schema.graphql",
+        "apps/web/src/features/cv/Cv.graphql.ts",
+        "apps/web/src/features/cv/CvSheet.tsx",
+        "apps/web/src/views/cv-type-b/header/Header.tsx",
+        "apps/web/src/views/cv/ContactCard.tsx",
+        "apps/e2e/tests/SensitiveFieldDefault.e2e.spec.ts"
+      ],
+      "specs": ["SensitiveFieldDefault.e2e.spec.ts"],
+      "flows": ["public-site"]
+    },
+    {
+      "id": "env keys",
+      "kind": "env-var",
+      "participants": [
+        "apps/cms-api/src/config/Config.constants.ts",
+        "apps/cms-api/src/config/Env.rules.ts"
+      ],
+      "flows": [],
+      "full": true
+    }
+  ]
+}
