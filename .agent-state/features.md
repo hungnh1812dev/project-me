@@ -53,7 +53,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 75 | admin-security-headers | done | features/admin-security-headers/ | apps/cms-admin (nginx security-headers template), scripts/smoke, docs/global (D17 spec amendment) | Base: edb5bc340009cbb8ddaafae1b32f81eb45879fde | features/admin-security-headers/SUMMARY.md |
 | 77 | audit-logs | done | features/audit-logs/ | apps/cms-api (security-audit, audit-log-admin, access, reviewer, identity docs, prisma migration), apps/cms-admin (audit-logs page, access matrix, token scopes), apps/e2e (qc), docs | Base: 9ddf1937 · Done 2026-12-17 · Summary: .agent-state/features/audit-logs/SUMMARY.md | - |
 | 78 | restore-audit-logs | done (Type BugFixed, branch fixed/restore-audit-log-constants; restores the audit-log work lost in merge 86fe6a6d; replaces fixes FX12 and FX13) | features/restore-audit-logs/ | apps/cms-api, apps/cms-admin, apps/e2e (qc), docs | Base: 86fe6a6d | features/restore-audit-logs/SUMMARY.md |
-| 79 | backups-list | todo (Type Feature; planner PLAN 2026-12-17, plan draft `plan-backups-cache-html`; order 1 of 3) | features/backups-list/ | apps/cms-admin, apps/e2e (qc) | - | - |
+| 79 | backups-list | done (Type Feature; branch feature/backups-list; order 1 of 3) | features/backups-list/SUMMARY.md | apps/cms-admin, apps/e2e (qc) | 21f6fb5c83f6a301747a5bfea221104bdecf8396 | - |
 | 80 | reviewer-read-cache | todo (Type Feature; planner PLAN 2026-12-17; after backups-list; order 2 of 3) | features/reviewer-read-cache/ | apps/cms-admin, apps/e2e (qc) | - | - |
 | 81 | html-parser | todo (Type Feature; planner PLAN 2026-12-17; built last; order 3 of 3) | features/html-parser/ | apps/web, packages/base-config, docs/modules | - | - |
 | 10 | launch-gate | todo (stopped by user 2026-11-16; not resumed until the user asks; resume: ask for TOTP secret CLG-15/16, CLG-56 stage 2 data, Q2/Q3) | features/launch-gate/ | whole project | 9d6a334 | - |
@@ -83,6 +83,8 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
 ## Follow-ups
+- backups-list (qc observation): `GET /media-files/...` returns 404 in AdminCardScreens on a kept stack (not a backups path) -> unscheduled.
+- backups-list: apps/cms-api/.gitignore was untracked during the feature (not this feature; state unchecked at close) -> user decides, unscheduled.
 - audit-logs: security observations AL-B-12 (open): (a) live reviewer `reviewer.request` rows show actor `deleted_account` on valid-token rows while the session shows the reviewer; (b) `/documents/:slug` rows have `subject` null; SA-4 wants the content type slug -> unscheduled.
 - audit-logs: AL-4 `unknown_email` actor is rendered; other anonymous rows (owner.setup_rejected) may still show `deleted_account` in older rows -> unscheduled.
 - audit-logs: qc notes: run 5 failed once in the shared login fixture (`clickAfterHumanCheck`) and passed on rerun; rapid `/audit-logs` loads can show "Could not load the audit log." from the 30-per-minute list limit -> unscheduled.
