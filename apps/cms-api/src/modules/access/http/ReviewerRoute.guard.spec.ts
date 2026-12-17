@@ -2,9 +2,12 @@ import { BadRequestException, ForbiddenException, type ExecutionContext } from '
 import { Reflector } from '@nestjs/core';
 
 import type { ActorContext } from '../domain/ActorContext.entity';
+import { RequirePermission } from './Permission.guard';
 import {
   assertReviewerMayRead,
+  markReviewerRouteSubject,
   ReviewerReadable,
+  reviewerRouteSubjectOf,
   type ReviewerReadableOptions,
 } from './ReviewerRoute.guard';
 
@@ -139,5 +142,41 @@ describe('assertReviewerMayRead', () => {
       handlers.openPost,
     );
     expect(options?.methods).toEqual(['POST']);
+  });
+});
+
+describe('reviewer route subject mark (SA-4)', () => {
+  function permissionHandler(requirement: Parameters<typeof RequirePermission>[0]): () => void {
+    const handler = (): void => undefined;
+    RequirePermission(requirement)({}, 'handler', { value: handler });
+    return handler;
+  }
+
+  function markedSubject(handler: () => void, params: Record<string, unknown> = {}) {
+    const context = contextOf(handler, { params } as never);
+    markReviewerRouteSubject(reflector, context);
+    return reviewerRouteSubjectOf(context.switchToHttp().getRequest());
+  }
+
+  it('marks the system subject of the handler', () => {
+    expect(markedSubject(permissionHandler({ action: 'read', subject: 'roles' }))).toBe('roles');
+  });
+
+  it('marks the :slug parameter of a content route when it is a slug', () => {
+    const handler = permissionHandler({ action: 'read', subjectParam: 'slug' });
+    expect(markedSubject(handler, { slug: 'blog-post' })).toBe('blog-post');
+  });
+
+  it.each([['Not A Slug!'], ['x'.repeat(101)], [42], [undefined]])(
+    'marks no subject for a :slug of %p',
+    (slug) => {
+      const handler = permissionHandler({ action: 'read', subjectParam: 'slug' });
+      expect(markedSubject(handler, { slug })).toBeNull();
+    },
+  );
+
+  it('marks no subject for a handler without a permission, and reads null without a mark', () => {
+    expect(markedSubject(handlers.open)).toBeNull();
+    expect(reviewerRouteSubjectOf({} as never)).toBeNull();
   });
 });

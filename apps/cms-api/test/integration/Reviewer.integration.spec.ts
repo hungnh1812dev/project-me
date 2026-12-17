@@ -228,11 +228,15 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     };
   }
 
-  /** Ends every session long enough ago that its seat is released (no clock move: tokens stay valid). */
+  /**
+   * Releases every seat long enough ago, but leaves the sessions open: a valid token of an ended
+   * session is a 401 (D32), and these tests keep using their tokens.
+   */
   async function freeSeats(): Promise<void> {
     await db.prisma.reviewerSession.updateMany({
+      where: { endedAt: null },
       data: {
-        endedAt: new Date(Date.now() + clockOffset - REVIEWER_SEAT_RELEASE_DELAY_MS - 1_000),
+        seatReleasedAt: new Date(Date.now() + clockOffset - REVIEWER_SEAT_RELEASE_DELAY_MS - 1_000),
       },
     });
   }
@@ -617,6 +621,10 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     const entered = await enter();
     const oneMinuteMs = 60_000;
     clockOffset += REVIEWER_PASS_TTL_MS - oneMinuteMs;
+    // A renewal is no activity (D32): a reviewer who kept working would have moved this.
+    await db.prisma.reviewerSession.updateMany({
+      data: { lastActiveAt: new Date(Date.now() + clockOffset) },
+    });
     expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
     expect((await passRequests.renew(entered.cookie, entered.ip)).status).toBe(200);
     clockOffset += oneMinuteMs + 1_000;
@@ -675,7 +683,9 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(second.cookie).not.toBe(first.cookie);
     expect((await passRequests.renew(first.cookie, first.ip)).status).toBe(401);
     expect((await passRequests.renew(second.cookie, second.ip)).status).toBe(200);
-    const live = await db.prisma.reviewerSession.findMany({ where: { endedAt: null } });
+    const live = await db.prisma.reviewerSession.findMany({
+      where: { endedAt: null, seatReleasedAt: null },
+    });
     expect(live).toHaveLength(1);
     await freeSeats();
   });

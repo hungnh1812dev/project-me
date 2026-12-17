@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/identity
 app: cms-api
-summary: Sign-in, sessions, refresh tokens, passwords, OTP, two-factor (TOTP/email), owner setup and bootstrap CLIs
+summary: Sign-in, sessions, refresh tokens, passwords, OTP, two-factor (TOTP/email), owner setup (`owner:reset-2fa` and `seed:account` CLIs)
 ---
 
 # Identity (cms-api)
@@ -61,11 +61,11 @@ Tests: 25 files (not listed).
 | `adapters/PrismaOtpCode.repository.ts` | `PrismaOtpCodeRepository`: one-time code rows |
 | `adapters/PrismaRefreshToken.repository.ts` | `PrismaRefreshTokenRepository`: refresh token rows, rotation under a row lock |
 | `adapters/PrismaSessionRevocation.repository.ts` | `PrismaSessionRevocationRepository`: ends every session of an account |
-| `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only) |
-| `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`) |
+| `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only); `isReviewerTokenCurrent(token, nowMs)` answers whether a signed reviewer token would still authenticate (same account checks as `authenticate` through one private helper, never throws, writes nothing, no reviewer session gate); `authenticate` asks the registered reviewer session gate for every reviewer token (RV-16): `open` counts the request as activity, `idle` answers `401 REVIEWER_SESSION_IDLE`, `closed` the plain 401, and no gate registered refuses every reviewer token; `registerReviewerSessionGate` is called once by the reviewer module |
+| `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`); `verifySignedReviewerToken` gives `sub`, `expiresAtMs` and the verified `claims` for activity rows; `keyFor` never throws on a malformed token |
 | `application/AccountAvatar.service.ts` | `AccountAvatarService`: `setAvatar` for `PATCH /auth/me`; own account only, reviewer refused, image checked through media |
 | `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
-| `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases |
+| `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases; the `ReviewerSessionGate` port the reviewer module provides (RV-16) |
 | `application/Otp.service.ts` | `OtpService`: issues, mails and checks one-time codes (HMAC-stored) |
 | `application/OwnerBootstrap.service.ts` | `OwnerBootstrapService`: creates the owner (called by the setup route) |
 | `application/OwnerSetup.service.ts` | `OwnerSetupService`: one-time `/setup` owner creation with the setup token |
@@ -87,8 +87,8 @@ Tests: 25 files (not listed).
 | `cli/Seed.command.ts` | `db:seed`: idempotent system roles seed, then default permissions of roles that have none |
 | `cli/SeedAccount.command.ts` | Seed account CLI |
 | `domain/Authentication.rules.ts` | Login failure reasons, password acceptance, refresh grace rule, refresh TTL per remember_me mode |
-| `domain/Identity.constants.ts` | Password, OTP, TOTP, two-factor, setup token, refresh TTLs (30 days remembered, 12 hours not) and cipher settings; error lists |
-| `domain/Identity.errors.ts` | Identity domain errors (invalid credentials, weak password, invalid OTP, avatar not an image, ...) |
+| `domain/Identity.constants.ts` | Password, OTP, TOTP, two-factor, setup token, refresh TTLs (30 days remembered, 12 hours not) and cipher settings; error lists (`REVIEWER_SESSION_IDLE` is shared with the reviewer pass) |
+| `domain/Identity.errors.ts` | Identity domain errors (invalid credentials, weak password, invalid OTP, avatar not an image, reviewer session idle, ...) |
 | `domain/SetupToken.rules.ts` | `isSetupTokenValid`: constant-time setup token check |
 | `http/AllowedOrigin.guard.ts` | `AllowedOriginGuard`: refuses cookie requests from other origins |
 | `http/Auth.controller.ts` | `AuthController` (login behind the human check): login, refresh, logout, me, update own avatar (`PATCH /auth/me`); sets the refresh cookie (persistent 30-day `Max-Age` when remembered, browser-session cookie otherwise) |

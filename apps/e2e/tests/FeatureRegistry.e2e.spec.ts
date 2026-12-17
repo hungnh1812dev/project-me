@@ -42,6 +42,7 @@ const EXPECTED_OWNER_NAV = [
   nav.roles,
   nav.apiTokens,
   nav.reviewer,
+  nav.auditLogs,
 ];
 
 test.describe('anonymous', { tag: ['@cms-admin', '@cms-api'] }, () => {

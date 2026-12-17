@@ -6,6 +6,32 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- Audit logs: only the owner reads, filters and cleans the audit log (`GET /audit-logs`, `POST /audit-logs/purge`, cms-admin `/audit-logs`); `audit_logs` is no grantable subject; rows past `AUDIT_LOG_RETENTION_DAYS` (default 30) are deleted hourly; reviewer activity rows per request and a reviewer idle end after 5 minutes.
+
+### Bug fixes
+
+- cms-admin (dev): the dev API proxy matches `/api` as a whole segment, so `/api-tokens` is served by the admin app instead of the API. e2e: the nav order in `FeatureRegistry` lists the Audit log item.
+- BugFixed(cms-api, cms-admin, e2e): the audit-log code lost in merge 86fe6a6d is restored (retention config, security-audit store and job, `audit_logs` not grantable, reviewer activity and token, admin routes, permission matrix) - branch: fixed/restore-audit-log-constants
+
+### Changes
+
+- docs: `AGENTS-SETUP.md` at the repo root holds the paths the agents use (`status_dir`, `docs_dir`, `e2e_dir`, `local_env`); a `null` key turns its feature off.
+- docs: the full e2e suite runs once per feature, at feature close, and at most once per qc session; there is no run before a release.
+- test(e2e): a module with no flow runs its own spec; backend modules with no UI are answered `noE2e`; new `WebHome` spec for the web home.
+- docs: `AGENTS-SETUP.md` also holds `code_graph` and `module_index`; `null` turns graphify or the module index off.
+- docs: release docs (`release.md` section 3, `ci-cd.md`, `run-checks-locally.md`) use `scripts/release.sh spec` and `tag` by hand; the `release-tag` skill is removed.
+- e2e: `AdminHomeStatus` spec covers the admin home status card; the cms-admin `features/status` and `views/status` modules map to the `admin-shell` shell (answers.json), so they no longer select the full suite.
+- e2e (smoke stack): `scripts/e2e-spec.sh` restarts the `cms-api` container after each rate-limited spec, the same list and split as on the dev stack; a full run on the smoke stack splits by file.
+- e2e (dev stack): `PasswordReset` joins `RATE_LIMITED_SPECS`, so cms-api restarts after it and the request-otp budget (5 per email per hour) is reset between reruns.
+- docs: `affected-e2e` FLOW and RULES follow the rewritten SPEC (graphify, rule table, shards and `--retest` removed).
+- docs: `affected-e2e` SPEC rewritten to the current selector and runner (AE-19 to AE-22 added; AE-4, AE-7, AE-10 and AE-12 retired; acceptance criteria renumbered 1 to 39).
+- docs: `affected-e2e` flow and `test-tiers` describe the one-worker runner; the flaky-warning list, parallel passes and worker measurement are retired (AE-13 to AE-17).
+- dev stack: `pnpm dev:stack` publishes one `page-cv-b` document (the body of the smoke stack), so `PageCvBAdmin` has a CV-B to read.
+- e2e (dev stack): `scripts/e2e-spec.sh` restarts cms-api after each spec that uses the real rate limits (`AuditLogs`, `AuditLogsPage`, `ReviewerApiLock`), so the next file starts with full limits. `dev-stack.sh api-restart` does the restart.
+- e2e: one Playwright project and one worker, in file order. The `@serial` and `@group-*` tags, the `parallel`, `group-*` and `serial` projects, the worker tiers of `scripts/e2e-spec.sh`, `E2E_WORKERS` and the spec tag contract test are removed. `pnpm e2e:affected` now selects the specs from the changed files (`scripts/e2e-affected`, data in `apps/e2e/affected`).
+
 ## 0.11.0 (2026-12-14)
 
 | App / package | Version |

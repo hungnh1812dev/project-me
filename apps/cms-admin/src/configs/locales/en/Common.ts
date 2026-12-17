@@ -154,6 +154,7 @@ export const NAV_COPY = {
   reviewer: 'Reviewers',
   backups: 'Backups',
   schemaBuilder: 'Schema builder',
+  auditLogs: 'Audit log',
   content: 'Content',
   singleTypes: 'Single types',
   collectionTypes: 'Collection types',

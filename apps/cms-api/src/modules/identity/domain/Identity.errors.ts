@@ -24,6 +24,14 @@ export const notSignedIn = (): DomainError =>
 export const mailNotDelivered = (): DomainError =>
   new DomainError({ kind: DOMAIN_ERROR_KINDS.UNAVAILABLE });
 
+/** A reviewer token of a session that ended idle: 401 with its own code so cms-admin can say why (RV-16). */
+export const reviewerSessionIdle = (): DomainError =>
+  refusal(
+    DOMAIN_ERROR_KINDS.UNAUTHENTICATED,
+    AUTH_ERROR_CODES.REVIEWER_SESSION_IDLE,
+    AUTH_ERROR_MESSAGES.REVIEWER_SESSION_IDLE,
+  );
+
 export const invalidCredentials = (): DomainError =>
   refusal(
     DOMAIN_ERROR_KINDS.UNAUTHENTICATED,

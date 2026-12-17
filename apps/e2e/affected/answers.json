@@ -1,0 +1,78 @@
+{
+  "apps/cms-admin/Dockerfile": {
+    "ignore": true,
+    "note": "user 2026-12-16: no e2e impact"
+  },
+  "apps/cms-api/Dockerfile": {
+    "ignore": true,
+    "note": "user 2026-12-16: no e2e impact"
+  },
+  "apps/cms-api/src/main.ts": {
+    "ignore": true,
+    "note": "user 2026-12-16: no e2e impact; startup is covered by tier-1 Bootstrap integration tests"
+  },
+  "apps/e2e/affected/answers.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/config-packages.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/file-importers.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/flow-modules.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/module-deps.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/modules.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/package-users.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/selected.txt": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/e2e/affected/spec-flows.json": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "apps/web/Dockerfile": {
+    "ignore": true,
+    "note": "user 2026-12-16: no e2e impact"
+  },
+  "scripts/e2e-affected/build-lists.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "scripts/e2e-affected/select.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "module:apps/cms-api/src/infrastructure/logging": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  },
+  "module:apps/cms-api/src/common": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  },
+  "module:apps/cms-api/src/contract": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  },
+  "module:packages/base-config/src": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  }
+}

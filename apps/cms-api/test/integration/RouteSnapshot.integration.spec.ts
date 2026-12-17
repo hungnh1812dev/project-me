@@ -92,6 +92,8 @@ const EXPECTED_ROUTES: string[] = [
   'DELETE /api/v1/reviewer/pass',
   'GET /api/v1/backups',
   'POST /api/v1/backups/download-links',
+  'GET /api/v1/audit-logs',
+  'POST /api/v1/audit-logs/purge',
 ];
 
 describe('route snapshot (R2-10)', () => {

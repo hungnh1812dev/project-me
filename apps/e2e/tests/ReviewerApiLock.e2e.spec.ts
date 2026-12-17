@@ -175,7 +175,9 @@ test.describe('reviewer API lock', { tag: ['@cms-api', '@reviewer'] }, () => {
   });
 
   test('the backups view lists kind, date and size only', async ({ request }) => {
-    const response = await request.get(apiUrl(API_PATHS.BACKUPS), { headers: bearer(accessToken) });
+    const response = await request.get(apiUrl(API_PATHS.BACKUPS), {
+      headers: bearer(accessToken),
+    });
     // The dev and smoke stacks have no backup bucket: the route is then closed with its own code.
     if (response.status() === HTTP.NOT_FOUND) {
       expect(((await response.json()) as { errorCode: string }).errorCode).toBe(

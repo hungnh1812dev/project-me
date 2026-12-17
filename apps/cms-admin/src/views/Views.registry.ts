@@ -2,12 +2,14 @@ import type { ComponentType } from 'react';
 import { APP_ROUTES } from '@configs/App.routes';
 import { COMMON_TEXT, type ScreenName } from '@configs/locales';
 import type { NavItem, NavItemsState, NavSource } from '@configs/NavSections.constants';
+import { useAuditLogsNavItems } from '@features/audit-logs/AuditLogs.queries';
 import { useBackupsNavItems } from '@features/backups/Backups.queries';
 import { useContentNavItems } from '@features/content/useContentNavItems';
 import { REVIEWER_SETTINGS_SUBJECT } from '@features/reviewer/Reviewer.constants';
 
 import { AccountsPage } from './accounts/AccountsPage';
 import { ApiTokensPage } from './api-tokens/ApiTokensPage';
+import { AuditLogsPage } from './audit-logs/AuditLogsPage';
 import { BackupsPage } from './backups/BackupsPage';
 import { ChangePasswordPage } from './change-password/ChangePasswordPage';
 import { CollectionListPage } from './collection-list/CollectionListPage';
@@ -132,6 +134,12 @@ export const VIEWS: readonly View[] = [
     Component: BackupsPage,
     textScreens: ['backups', 'security'],
     useNavItems: useBackupsNavItems,
+  },
+  {
+    path: APP_ROUTES.AUDIT_LOGS,
+    Component: AuditLogsPage,
+    textScreens: ['auditLogs', 'security'],
+    useNavItems: useAuditLogsNavItems,
   },
   {
     path: APP_ROUTES.SCHEMA_BUILDER,

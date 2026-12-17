@@ -77,7 +77,8 @@
       "TWO_FACTOR_ALREADY_ENABLED": "AUTH_2FA_ALREADY_ENABLED",
       "TWO_FACTOR_NOT_ENABLED": "AUTH_2FA_NOT_ENABLED",
       "TWO_FACTOR_SETUP_REQUIRED": "AUTH_2FA_SETUP_REQUIRED",
-      "AVATAR_NOT_AN_IMAGE": "AVATAR_NOT_AN_IMAGE"
+      "AVATAR_NOT_AN_IMAGE": "AVATAR_NOT_AN_IMAGE",
+      "REVIEWER_SESSION_IDLE": "REVIEWER_SESSION_IDLE"
     },
     "ownerSetup": {
       "TOKEN_INVALID": "SETUP_TOKEN_INVALID",
@@ -143,9 +144,6 @@
       "create",
       "update",
       "delete"
-    ],
-    "audit_logs": [
-      "read"
     ],
     "reviewer_settings": [
       "read",

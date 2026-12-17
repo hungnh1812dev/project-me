@@ -1,7 +1,7 @@
 ---
 flow: affected-e2e
 replaces: 
-summary: Runs only the Chromium e2e specs a change can affect, chosen by a script that walks the code graph from the changed files until no new file appears; the full suite stays the default and the fallback, and runs once at the end of each feature
+summary: A script picks the Chromium e2e specs a change can affect from the module map, the import lists and a hand-written spec-to-flow map, and widens to the full suite when it cannot place a file; the runner runs specs on one worker in file order and, on the dev stack, runs each rate-limited spec alone with a cms-api restart after it
 ---
 
 # Affected e2e runs: spec
@@ -10,118 +10,176 @@ Part of the [project spec](../../../SPEC.md). Flow `affected-e2e`: [SPEC.md](SPE
 
 ## Behaviour
 
-A developer or qc runs `pnpm e2e:affected` against a kept stack. A script, not an agent, takes the changed files, walks the graphify code graph backwards (who imports them, then who imports those) until a round finds no new file, maps every file it found to the e2e specs that cover it, and runs only those specs on Chromium. Config-level changes widen the run to every spec of an app, or to the full suite, by one rule table. Whatever the script cannot decide runs the full suite. The full suite stays what `pnpm e2e` and `SMOKE_E2E=1 pnpm smoke` run, and it runs once at the end of each feature, after its last task, to catch what the affected runs missed (AE-11). The full decision is D26 in Decisions below.
+A developer or qc runs the selector (`scripts/e2e-affected/select.mjs`, AE-2). A script, not an agent, takes the changed files (AE-3), classifies each one in a fixed order (AE-6) using lists built from the repo (AE-19) and stored answers (AE-20), adds every module that imports a selected module (AE-5), and turns the modules' flows into specs through the hand-written spec-to-flow map (AE-21). A file it cannot place selects the full suite and is listed for the user to answer. It prints the selection, writes it to a file and, with `--run`, hands it to the runner, which runs one Chromium project on one worker in file order and resets cms-api rate limits between files on the dev stack (AE-22). The decision is D26 below.
 
 ## Requirements
 
-New requirements of this flow go here with ids `AE-<n>`.
+New requirements of this flow go here with ids `AE-<n>`. Retired ids are never reused.
 
 ### Run modes
 
-- **AE-1 Full suite is the default (2026-11-28, user request: "default run full test").** `pnpm e2e`, `pnpm e2e:spec` with no spec and `SMOKE_E2E=1 pnpm smoke` keep running every spec. An affected run happens only through `pnpm e2e:affected`. Every case AE-7 names runs the full suite.
-- **AE-2 Command and options.** `pnpm e2e:affected [--base <git ref>] [--list]`. Without `--list` it prints the summary (AE-8) and runs the selected specs through `pnpm e2e:spec <spec paths>`, so the stack choice (`E2E_STACK`), the stack health check and the Chromium project are those of `pnpm e2e:spec`; a full-suite result runs `pnpm e2e:spec` with no spec. With `--list` it prints the summary and the spec paths (relative to `apps/e2e`, one per line) and runs nothing, so qc can copy them into the `Test scope` line of a checklist. The exit code of a run is Playwright's.
-- **AE-11 One full-suite run at the end of each feature (2026-11-28, user request: "run the full test suite once after all tasks of the feature are done, so hidden bugs not covered by the affected runs are caught"; clarified the same day: "at the end of the feature only (after its last task), not after every task or phase ... before the feature checks").** Phase checkpoints run the gate set of `test-tiers` (amended 2026-12-05, user: the affected list selected almost every spec), not the affected list, and no task or phase checkpoint runs the full suite. Once per feature, after its last task is committed and its last phase checkpoint has passed, and before the feature checks run, qc runs every spec once on the full stack of the feature's `HEAD`. A failed spec is fixed and re-checked by a re-test round that runs the failed specs and the specs the fix commits add or change (plus the smoke set for a `stack` or `app` fix), never the whole suite a second time. The feature closes only when this run is green; its result is one row of the feature checklist.
+- **AE-1 Commands that run the full suite (2026-11-28, user request: "default run full test"; amended 2026-12-16).** `pnpm e2e` (one `playwright test` run of every spec), `pnpm e2e:spec` with no argument (every spec, through the runner, AE-22) and `SMOKE_E2E=1 pnpm smoke` keep running every spec when called. The selector never calls them. When each is used: AE-11.
+- **AE-2 Command and options (amended 2026-12-16).** `node scripts/e2e-affected/select.mjs [--base <git ref>] [--files a,b,c] [--run]`. Without `--run` it prints the selection (AE-8), writes the spec paths, one per line as `tests/<spec>`, to `apps/e2e/affected/selected.txt`, and runs nothing; no stack is needed. With `--run` it then runs `bash scripts/e2e-spec.sh <spec paths>` and exits with the runner's code; an empty selection prints `nothing to run` and exits 0. `pnpm e2e:affected` is this script with `--run` already set (root `package.json`), so it always runs the selection and needs a kept stack (Q-AE19).
+- **AE-11 Where the selector and the full suite are used (2026-11-28, user: one full run at the feature end; amended 2026-12-05 and 2026-12-16, user: "phương án 1", then "bỏ phần trước mỗi release"; status 2026-12-16: decided, agent texts updated, see Q-AE20).**
+  1. **Phase checkpoint:** the gate set is the smoke set, plus the selection of `<phase base>` (`--base <phase base>`, without `--run`), plus the planner's focus specs (at most 8).
+  2. **Feature close:** once per feature, after its last phase checkpoint and before the feature checks, qc runs the full suite on the full stack of the feature's `HEAD`; result row "Full e2e suite green on the full stack (final run)" (`T3 cli`), `Note` naming the commit and `<passed>/<total>`. This is the only full-suite run.
+  3. **No release run and no periodic run (Q-AE10):** no full run is started before a release, by time, or between features.
+  3a. **Limit:** at most one full-suite run per feature and at most one per qc session; a re-test round never runs it, and security-qc never runs an e2e spec (`test-tiers` "Full suite limit").
+  4. A failed run is re-checked by the re-test rounds of `test-tiers`, never by the whole selection or suite a second time.
+
+  Where and on which commit the feature-close run happens: AE-18.
+- **AE-18 Where the full suite runs (2026-12-16, Q-AE13; amended 2026-12-16: feature close only, no release run; status: decided).**
+  1. **Machine:** only the developer machine of the session, on the local full stack (`SMOKE_KEEP=1 pnpm smoke`, port 8080). CI runs no e2e (user 2026-12-15); there is no shared or remote test environment.
+  2. **Who:** qc, dispatched by the manager at feature close (AE-11 point 2); the user may run the same commands and report the result. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` after the run reached every spec (a record; it triggers nothing).
+  3. **Commit and stack:** the feature's `HEAD` with a clean tree, after its last phase checkpoint has passed, on a fresh full stack built from that commit; a kept stack of another commit is stopped first.
+  4. **What the machine needs:** Docker with room for the stack, port 8080 free, Node and pnpm of the repo (`pnpm install` done), Chromium for Playwright (`pnpm --filter @abyss/e2e browsers:install`), `.localEnv.agent` with the stack logins (`pnpm smoke` generates missing ones, ADR 0020). The run is `pnpm e2e:spec` with no argument on that stack: one run, one worker, file order (AE-22).
+  5. **Failures:** fixed and re-tested before the feature checks; the feature waits until every spec has passed in some round.
+  6. **Infrastructure failures:** a stack or machine failure during the run is not a spec failure and not a flaky finding; the run resumes the unreached specs on a fresh stack of the same commit (`test-tiers` "Infrastructure failure in a run"). It does not start a second full run.
 
 ### Changed files (F0)
 
-- **AE-3 What counts as changed.** F0 is the union, without repeats, of: the files changed between the base and `HEAD` (renames give both the old and the new path; deleted files included), and the staged, unstaged and untracked files of the working tree (files git ignores excluded). The base is `--base`, else the merge-base of `HEAD` and `develop`. An unknown base stops the command with an error and runs nothing. An empty F0 runs the full suite (AE-1).
+- **AE-3 What counts as changed (amended 2026-12-16).** F0 is, without repeats:
+  1. with `--files a,b,c`: exactly those repo paths (git is not read for F0);
+  2. with `--base <ref>`: the files of `git diff --name-only <ref>` (committed and uncommitted changes since `<ref>`, deleted files included) plus the untracked files git does not ignore;
+  3. otherwise: the files of `git diff --name-only HEAD` plus the untracked files git does not ignore.
+
+  An unknown `<ref>` stops the script with git's error and a non-zero exit before anything is written. An empty F0 selects nothing (AE-8).
 
 ### The walk
 
-- **AE-4 Graph is current first.** Before the walk the command runs `graphify update .`, so the graph holds the working tree, uncommitted and untracked files included. When `graphify` is not installed, the update fails or `graphify-out/graph.json` cannot be read, there is no walk: the scope is every spec of each app F0 touches (`test-tiers` "Missing commands": no code graph), and the summary says why.
-- **AE-5 Recursive walk with one seen set.** The script reads `graphify-out/graph.json` and turns the edges `imports`, `imports_from`, `re_exports` and `dynamic_import` into file-level edges (each end is the `source_file` of its node). Round 1 finds F1, the files that import a file of F0; round n finds Fn, the files that import a file of F(n-1). One seen set covers F0 and every round, so a file enters the walk once however many paths reach it; the script removes repeats, never an agent. The walk stops when a round adds no new file, or when every spec is already selected. There is no depth limit. Each round's new files are mapped to specs as soon as the round ends (AE-6), and the summary shows each round's count of new files and new specs.
+- **AE-4** Retired 2026-12-16: the selector no longer reads graphify; it reads the lists of AE-19.
+- **AE-5 Importer walk and module closure (amended 2026-12-16: was a one-hop walk over the graphify graph; Q-AE12).**
+  1. A source file (`.ts`, `.tsx`, `.mjs`, `.cjs`, `.js`) in no module is walked up its importers (`file-importers.json`): an importer inside a module adds that module and is not followed further; an importer in no module is followed. One visited set per walk; the walk stops after 2000 files.
+  2. Every module the classification selects (AE-6) adds, transitively, every module that imports it (`module-deps.json` `usedBy`), each once. The flows of all these modules are the selected flows.
+- **AE-19 Lists built from the repo (added 2026-12-16).** `node scripts/e2e-affected/build-lists.mjs` writes `modules.json` (each module's folder, app, tracked files and flows, from `docs/modules/MODULES.md` and the `FLOW.md` `modules:` lines), `flow-modules.json` (flow → its modules), `module-deps.json` (module → `uses` and `usedBy`, from relative imports, the tsconfig path aliases and `@abyss/form-commons`; imports from test files do not count), `file-importers.json` (file → the files that import it) and `package-users.json` (package → the files that import it) under `apps/e2e/affected/`. It exits 1 when the sources disagree (for example a flow names a module not in `MODULES.md`). It never touches `spec-flows.json`, `config-packages.json` or `answers.json`. Nothing runs it automatically: it is rerun after a change to the module map, a flow's `modules:` or the imports.
 
 ### Files to specs
 
-- **AE-6 Mapping, first match decides**, for each file of F0 and of every round:
-  1. A changed file (F0) that matches a row of the rule table (AE-7) takes that row's scope. A file found by the walk takes only a `none` row; `app` and `full` rows apply to changed files only (a config or entry file the walk reaches, such as a route table that imports every page, adds no scope).
-  2. A spec file `apps/e2e/tests/*.e2e.spec.ts`: that spec.
-  3. A file inside a module folder (`docs/modules/module-roots.txt`) whose module a flow names in its `FLOW.md` `modules:`: every spec tagged with one of those flows (`@<flow>`, ADR 0022 decision 3).
-  4. A changed file in an app or package folder that rules 1 to 3 do not place (no module, or a module no flow names): nothing, when the walk from it reached a file that rule 2 or 3 places; otherwise every spec of its app (`@<app>`; a `packages/form-commons` file: every spec of `cms-admin` and `web`; an unplaced `apps/e2e` file whose walk reaches no placed file: the full suite (no `@e2e` tag exists)).
-  5. Any other file found by the walk (an app entry or route file, a unit test): nothing.
+- **AE-6 Classification order, first match decides (amended 2026-12-16: was a rule table with app scopes).** For each file of F0, and each file reached through a package (point 6), at most once:
+  1. **Stored answer** in `answers.json` (AE-20): its `full`, `modules`, `specs` and `shells` are added; an `ignore` answer adds nothing.
+  2. **Ignored:** a path under `docs/` or `.agent-state/`, or any `*.md` file: nothing.
+  3. **Spec file** `apps/e2e/tests/*.e2e.spec.ts`: that spec.
+  4. **E2e fixtures and runner config:** `apps/e2e/src/**`, `apps/e2e/playwright.config*`, `apps/e2e/package.json`, `apps/e2e/tsconfig*`: the full suite.
+  5. **Unit and integration tests** outside `apps/e2e` (`*.spec.*`, `*.test.*`, any `/test/` folder): nothing.
+  6. **Module file** (a folder of `MODULES.md`, the most specific wins): that module's flows. A module that no flow names runs its own spec (`module:<path>` in `spec-flows.json`); a module answered `noE2e` in `answers.json` (key `module:<path>`) has no e2e spec by design and its tests run at tier 1; any other such module selects the full suite (Q-AE17).
+  7. **Package manifest** `package.json`: each package whose declared version changed against the base (added, removed or re-pinned, in any dependency section) classifies every file that imports it (`package-users.json`, config files left out); a package nothing imports selects the full suite; a manifest with no dependency change is unknown (point 11).
+  8. **Config file** whose name starts with a key of `config-packages.json` (for example `vite.config.ts` → `vite`, `tsconfig.json` → `typescript`): the users of that package, as in point 7.
+  9. **Other source file:** the walk of AE-5 point 1; each module reached is taken as in point 6.
+  10. **Shell:** nothing reached and the file is under `apps/cms-admin/` → flow `admin-shell`; under `apps/web/` → `web-shell`; under `packages/form-commons/` → both.
+  11. **Unknown:** anything else: the full suite, and the file is listed with its reason for the user to answer in `answers.json`.
 
-  A cms-api file also adds the cms-admin and web specs it reaches (AE-10). The scope is the union of what every file adds. An app scope adds every spec tagged `@<app>`; a full scope is the whole suite.
-- **AE-7 Config rule table (2026-11-28, user request: "config-level changes test by app scope or full, by their reach").** Rows are checked top to bottom; the first match decides. Paths are from the repo root; `<app>` is `cms-api`, `cms-admin` or `web`.
-
-  | # | Changed path | Scope |
-  |---|---|---|
-  | 1 | The selector's own files in `apps/e2e/src` and the `e2e:affected` script line of the root `package.json` | full |
-  | 2 | `**/*.md`, `docs/**`, `.claude/**`, `.agent-state/**`, `tasks/**`, `graphify-out/**`, `demo/**`, `.github/**`, `.husky/**`, `LICENSE`, `NOTICE`, `abyssdev.code-workspace`, `**/.env.example` | none |
-  | 3 | Lint and format config: `**/eslint.config.*`, `**/oxlint.config.*`, `**/.prettierrc*`, `.prettierignore`, `packages/base-config/**` | none |
-  | 4 | Unit and integration tests: `apps/{cms-api,cms-admin,web}/test/**`, `packages/*/test/**`, `**/*.test.ts(x)` and `apps/cms-api/**/*.spec.ts` outside `apps/e2e/tests`, `**/vitest.config.*`, `apps/cms-api/jest.config.*` | none |
-  | 5 | Release and registry scripts: `scripts/release*`, `scripts/local-registry-push*`, `scripts/lib/demo-seed.sh` | none |
-  | 6 | Workspace and build: root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`, `.nvmrc`, `.dockerignore` | full |
-  | 7 | Stacks: `docker-compose.*.yml`, `scripts/smoke*`, `scripts/smoke/**`, `scripts/stack/**`, `scripts/db/**`, `scripts/lib/stack-seed.sh`, `scripts/lib/expected-output.sh`, `scripts/dev-stack.sh`, `scripts/e2e-spec.sh` | full |
-  | 8 | The e2e runner: `apps/e2e/playwright.config.ts`, `apps/e2e/package.json`, `apps/e2e/tsconfig.json` | full |
-  | 9 | An app's image and build config: `apps/<app>/Dockerfile`, `apps/<app>/package.json`, `apps/<app>/tsconfig*.json`, `apps/<app>/*.config.*` (Vite, Next, Nest, Prisma, PostCSS), `apps/web/turbo.json`, `apps/cms-admin/nginx*`, `apps/cms-admin/index.html`, `apps/<app>/public/**` | app `<app>` |
-  | 10 | cms-api files the frontends mirror (AE-10): `apps/cms-api/content/public-constants.json`; `apps/cms-api/content/schema.graphql` | `public-constants.json`: app `cms-api`, app `cms-admin` and app `web`; `schema.graphql`: app `cms-api` and app `web` |
-  | 11 | cms-api config, data and runtime folders: `apps/cms-api/src/config/**` (the env schema), `apps/cms-api/prisma/**`, `apps/cms-api/src/generated/**`, `apps/cms-api/content/**`, `apps/cms-api/backup/**` | app `cms-api` |
-  | 12 | form-commons build: `packages/form-commons/package.json`, `packages/form-commons/*.config.*`, `packages/form-commons/components.json`, `packages/form-commons/src/styles/**` | app `cms-admin` and app `web` |
-  | 13 | Any other file under `apps/` or `packages/` | rules 2 to 4 of AE-6, then AE-10 |
-  | 14 | Any other file | full |
-
-  A new path rule is one new row in this table and in the script's rule table, nothing else (D26).
-- **AE-10 cms-api changes reach cms-admin and web (2026-11-28, user request: "if a changed file in the api app affects admin or web, add those tests to the list too").** cms-admin and web use cms-api over HTTP and mirror some of its files, so no import edge links them, and the walk alone never crosses from cms-api into them. For every cms-api file the scope holds (changed, or found by the walk), the selector also adds the cms-admin and web specs that file reaches, and the summary prints one line per reach (`<file> -> cms-admin | web (<reason>)`):
-  1. **Through a flow.** When a flow of the file's module (AE-6 rule 3) also names a cms-admin or web module in its `FLOW.md` `modules:`, every spec tagged with that flow is added, whatever its app tags; the flow's specs are never narrowed to the ones tagged `@cms-api`.
-  2. **Through mirrored constants.** When the file is a cms-api constants file (`*.constants.ts`) and the walk from it reaches the public constants module (`apps/cms-api/src/contract`), or the file is `apps/cms-api/content/public-constants.json` (rule 10 of AE-7), every spec tagged `@cms-admin` or `@web` is added: both apps keep copies of these constants.
-  3. **Through the GraphQL schema.** When the file is `apps/cms-api/content/schema.graphql` (rule 10), or the walk from it reaches the `graphql` module (`apps/cms-api/src/modules/graphql`), every spec tagged `@web` is added: the web page queries are written against that schema.
-  4. **Through the whole server.** An app scope `cms-api` (AE-6 rule 4, AE-7 rules 9 to 11) is every spec tagged `@cms-api`, which by ADR 0022 decision 3 includes each cms-admin and web spec that sends a request to cms-api through a page.
-
-  A cms-api change that reaches cms-admin or web by none of these adds no spec of theirs.
+  The selection is the changed specs plus every spec whose `spec-flows.json` entry names a selected flow (AE-5 point 2) or shell; when any file selected the full suite or is unknown, every spec on disk.
+- **AE-7** Retired 2026-12-16: the config rule table and its shared-surface rows; their cases are now points 4 to 11 of AE-6, and a path that needs a fixed answer gets one in `answers.json` (AE-20).
+- **AE-10** Retired 2026-12-16: effective apps by app tags. Specs carry no app or flow tags; which specs a flow covers is the spec-to-flow map (AE-21), and a frontend reaches a cms-api module's flows only through the flows that name both.
+- **AE-20 Stored answers (added 2026-12-16).** `apps/e2e/affected/answers.json` maps a repo path to an answer: `{ "ignore": true, "note" }`, or any of `full`, `modules`, `specs`, `shells`. It is checked before every other rule (AE-6 point 1) and is the only place a path gets a fixed result. Each entry's `note` names who decided it and when. The ignore list as of 2026-12-16 (user): the `Dockerfile` of cms-api, cms-admin and web; `apps/cms-api/src/main.ts`; the selector's own files (`scripts/e2e-affected/*.mjs` and every file of `apps/e2e/affected/`). Review: Q-AE18.
+- **AE-21 Spec-to-flow map (added 2026-12-16).** `apps/e2e/affected/spec-flows.json` is written by hand: each spec file names the flows it tests (a business flow of `flow-modules.json`, or `admin-shell` / `web-shell` for the shared UI of cms-admin and web outside the modules). Before selecting, the script checks it against `apps/e2e/tests/`: a spec on disk with no entry, an entry for a spec not on disk, or an unknown flow prints the errors and exits 1 with nothing selected or written. A new spec is added there in the same change. 98 specs as of 2026-12-16.
 
 ### Output
 
-- **AE-8 Short summary.** The command prints at most about 20 lines: the base commit, the F0 count, one line per round (`F<n>: <new files> files, <new specs> specs`), the scope kind (`full`, `apps <list>`, `flows <list>`) with one line per widening (`<file> -> app <app> | full (rule <row>)`), and `specs <n> of <total>`. Spec paths are printed only with `--list`. When every file of F0 takes a `none` row, it prints `scope empty: <reason>`, exits 0 and runs nothing.
-- **AE-9 Script, not agent.** Every step from F0 to the spec list is done by the script, deterministic for the same tree and graph, with no network and no LLM call; after the graph update it takes under 10 s on this repo.
+- **AE-8 Summary (amended 2026-12-16).** The script prints the modules selected, the modules affected (with importers, AE-5), the shells, the flows, one reason line per decision (for example `<file>: module <m> has no flow ... -> full suite`, `<file>: answered earlier (answers.json)`), the unknown files with their reason and the hint to answer them in `answers.json`, then `specs selected: <n> of <total>` (with `(full suite)` when it is) and the path of `selected.txt`. An empty selection writes an empty `selected.txt`.
+- **AE-9 Script, not agent.** Every step from F0 to the spec list is done by the script, deterministic for the same tree and lists, with no network, no LLM call and no stack; it writes only `selected.txt`. Agents run it and copy its output, never redo or prune it.
+
+### Runner
+
+- **AE-22 One project, one worker, file order (added 2026-12-16, user; commit 8294e0be).** `apps/e2e/playwright.config.ts` has one project, `chromium`, `workers: 1`, `fullyParallel: false`; spec selection happens outside Playwright (no tags, projects, groups or worker variables for it). `scripts/e2e-spec.sh` checks the kept stack (`E2E_STACK=dev|smoke`, else the one whose vars file exists; both present stops with a message) and its health, then:
+  1. **Dev stack, spec paths only:** it runs the specs in the order given (no argument: every spec, sorted). Each spec of `RATE_LIMITED_SPECS` (`AuditLogs`, `AuditLogsPage`, `ReviewerApiLock`, `PasswordReset`) runs alone, after the batch before it, and is followed by a cms-api restart (dev: `scripts/dev-stack.sh api-restart`; smoke: a restart of the `cms-api` container); the specs between them run as one batch. A failed batch does not stop the rest; the exit code is 1 when any batch failed.
+  2. **Smoke stack, or any argument that is not a spec path (`-g`, ...):** one `playwright test` run with the arguments; cms-api is not restarted (Q-AE16).
+
+  There is no flaky list, retry pass or `--retest` (AE-13 to AE-17 retired).
+- **AE-12** Retired 2026-12-16: untagged specs. Every spec has an entry in the spec-to-flow map (AE-21).
+- **AE-13 to AE-17** Retired 2026-12-16: the flaky-warning list, its pass, the retest rounds, the worker measurement and the parallel hygiene rules belonged to the parallel runs, removed in commit 8294e0be (AE-22). The ADRs that described the removed mechanism (0033, 0034, 0036) were deleted on 2026-12-16 and recreated on 2026-12-17 in `docs/adr` as superseded records.
 
 ## Acceptance
 
-Criteria 1 to 14 run on a scratch change (reverted after) with `pnpm e2e:affected --list`, or in `pnpm --filter @abyss/e2e test:unit` on a fixture graph. Criterion 15 is checked on the feature checklist before the feature close.
+Criteria marked **(static)** are checked by reading files or `grep`. Criteria marked **(select)** run `node scripts/e2e-affected/select.mjs --files <paths>` (or `--base <ref>` on a scratch change, reverted after) without `--run`; they need no stack. Criteria marked **(live stack)** need a kept dev or smoke stack. Criteria marked **(checklist)** are checked on the checklists or skill texts named. Retired criteria keep their number.
 
-1. Only Markdown changed: `scope empty`, nothing runs, exit 0.
-2. A changed file in `apps/cms-api/src/modules/backups`: the specs tagged `@backups` or `@security-audit` (the module's flows), plus the specs of the flows of every module whose files import it, and no other spec.
-3. A changed shared e2e file (for example `apps/e2e/src/Mailpit.client.ts`): exactly the specs that import it, directly or through another `apps/e2e/src` file.
-4. A changed `pnpm-lock.yaml`, `docker-compose.smoke.yml` or `apps/e2e/playwright.config.ts`: full suite, with the rule row in the summary.
-5. A changed `apps/web/Dockerfile`: every spec tagged `@web` and no other.
-6. A new untracked file in a module folder that a changed file imports: it is in F0, and the module's flow specs are selected.
-7. A fixture graph where one file is reachable by two paths: it is counted once; the sum of the round counts equals the seen set size minus F0; the walk ends on the first round that adds no file.
-8. `graphify-out/graph.json` moved away: no walk; every spec of each app F0 touches, and the summary names the reason.
-9. No change at all against the base: full suite.
-10. A change to one of the selector's own files: full suite (rule 1).
-11. `pnpm e2e` and `SMOKE_E2E=1 pnpm smoke` still run every spec (AE-1).
-12. A changed file in `apps/cms-api/src/modules/media`: the list holds the cms-admin specs tagged `@media` (the flow also names cms-admin media modules), and the summary prints the `-> cms-admin (flow media)` line (AE-10 point 1).
-13. A changed `apps/cms-api/content/public-constants.json`, or a changed cms-api constants file that the contract module imports: every spec tagged `@cms-admin` or `@web` (AE-10 point 2).
-14. A changed `apps/cms-api/content/schema.graphql`: every spec tagged `@web` plus every spec tagged `@cms-api` (AE-7 rule 10, AE-10 point 3).
-15. The feature checklist of each feature closed from now on holds one row `Full e2e suite green on the full stack (final run)` (`T3 cli`, qc) that ran after the feature's last task and last phase checkpoint and before every other feature-check row, with a `Note` naming the commit and `specs <n> of <n>`; no task and no phase checkpoint of the feature holds a full-suite row; a fix after a failed final run is re-checked with the failed specs and the re-test suite of `test-tiers` (AE-11).
+1. **(select)** Only Markdown or `docs/` files: `specs selected: 0 of <total>`, empty `selected.txt`; with `--run`, `nothing to run` and exit 0.
+2. **(select)** A file in `apps/cms-api/src/modules/backups`: `modules affected` equals `backups` plus its transitive `usedBy` in `module-deps.json`, and the specs are exactly those whose `spec-flows.json` entry names a flow of those modules.
+3. **(select)** A file in `apps/e2e/src` (for example `apps/e2e/src/Mailpit.client.ts`): the full suite, reason `e2e fixture or runner config`.
+4. **(select)** `pnpm-lock.yaml` or `docker-compose.smoke.yml`: listed under `UNKNOWN files`, full suite; `apps/e2e/playwright.config.ts`: full suite (AE-6 point 4).
+5. **(select)** `apps/web/Dockerfile`: `answered earlier (answers.json)`, 0 specs.
+6. **(select)** A new untracked file in a module folder, with `--base`: it is in F0 and the module's flow specs are selected.
+7. **(select)** A file of a module that another module imports, which a third imports: all three modules are under `modules affected` (transitive, AE-5 point 2), each once.
+8. Retired 2026-12-16 with AE-4 (graphify).
+9. **(select)** No change against the base: 0 specs.
+10. **(select)** `scripts/e2e-affected/select.mjs` or a file of `apps/e2e/affected/`: `answered earlier (answers.json)`, 0 specs.
+11. **(live stack)** `pnpm e2e` and `SMOKE_E2E=1 pnpm smoke` run every spec (AE-1).
+12. Retired 2026-12-16 with AE-10.
+13. Retired 2026-12-16 with AE-7 (contract row); a contract file is covered by criterion 18.
+14. Retired 2026-12-16 with AE-7 (GraphQL schema row).
+15. **(checklist)** The feature checklist holds the row `Feature e2e run green on the full stack (effective scope)` as AE-11 point 2 says. Not met while Q-AE20 is open.
+16. Retired 2026-12-16 with AE-10.
+17. Retired 2026-12-16 with AE-7.
+18. **(select)** A file of a module that no flow names: its own spec (reason `module ... has no flow; its own spec ...`); a module answered `noE2e` (for example `apps/cms-api/src/contract`): no spec, reason `has no e2e spec by design`; any other: full suite, reason `module ... has no flow and no own spec`.
+19. Retired 2026-12-16 with AE-12.
+20. to 24. Retired 2026-12-16 with AE-13 to AE-17.
+25. Retired 2026-12-16 with AE-17 (no `waitForTimeout` lint rule exists).
+26. Retired 2026-12-16 (parallel measurement in `apps/e2e/README.md`).
+27. **(checklist)** The feature checklist's final run is the full suite (AE-11 point 2), and no text offers a release run, a periodic run or a CI or scheduled e2e job.
+28. **(select)** An `apps/<app>/package.json` with one re-pinned dependency: a reason line `package <name> -> <n> importing files` and those files classified; a `package.json` change with no dependency change: listed as unknown, full suite.
+29. **(select)** `apps/cms-admin/vite.config.ts`: reason `config of vite`, then the users of `vite` without config files; `tsconfig.json` of an app: `typescript` has no importers, full suite.
+30. **(select)** A source file in no module that `file-importers.json` links to a module file: reason `not in a module, reached <module> through its importers`.
+31. **(select)** `apps/cms-admin/index.html`: shell `admin-shell` and only the specs naming `admin-shell` (plus nothing else); an `apps/web/` non-source file in no module: `web-shell`.
+32. **(select)** A path no rule places (for example `scripts/e2e-spec.sh`): listed under `UNKNOWN files` with the `answers.json` hint, full suite.
+33. **(select)** A unit test file outside `apps/e2e` (for example under `apps/cms-api/test/`): 0 specs.
+34. **(select)** A spec added on disk without a `spec-flows.json` entry, or an entry naming an unknown flow: the error is printed, exit 1, `selected.txt` unchanged.
+35. **(select)** `--base no-such-ref`: git's error, non-zero exit, `selected.txt` unchanged.
+36. **(static)** `playwright.config.ts` has one project `chromium`, `workers: 1`, `fullyParallel: false`; no `@serial` or `@group-` tag in `apps/e2e/tests`; no `E2E_WORKERS`, `SPEC_GROUPS`, `flaky-warning.json` or `--retest` in `apps/e2e` or `scripts/`.
+37. **(live stack, dev)** `E2E_STACK=dev pnpm e2e:spec <A> tests/AuditLogs.e2e.spec.ts <B>`: `<A>` runs, then `AuditLogs` alone, then the line `restarting cms-api to reset its rate limits` and the restart, then `<B>`; a failure in `<A>` still runs the rest and the exit code is 1.
+38. **(live stack, smoke)** The same command with `E2E_STACK=smoke`, or on the dev stack with `-g <title>`: one Playwright run, no restart line.
+39. **(live stack)** `pnpm e2e:affected --base <ref>` prints the selection, writes `selected.txt` and runs it through `scripts/e2e-spec.sh` (AE-2).
 
 ## Decisions
 
-**D26 Affected e2e selection (added 2026-11-28, user request; SPEC `affected-e2e`).** Which e2e specs a change needs is computed by one script owned by the e2e support module (`apps/e2e/src`), the module that already owns the spec tags (ADR 0022 decision 3); agents run it and copy its output, they never redo its steps.
+**D26 Affected e2e selection (added 2026-11-28, user request; amended 2026-12-16: built as the selector of AE-2 to AE-9 and AE-19 to AE-21).** Which e2e specs a change needs is computed by one script (`scripts/e2e-affected/select.mjs`) from data under `apps/e2e/affected/`; agents run it and copy its output, they never redo its steps.
 
-- The walk is file level over graphify's import edges (AE-5): e2e specs reach app code only through `apps/e2e/src/Apps.contract.ts` and through HTTP, so a symbol-level walk would add cost without finding the specs; flows (AE-6 rule 3) carry a change across apps and across HTTP.
-- Path rules live in one ordered rule table (AE-7) read top to bottom; a new kind of config file is one row. The mapping from modules to flows is read from the `FLOW.md` `modules:` lines and from `docs/modules/module-roots.txt`, never copied into the script.
-- Uncertain means wider, never narrower: an unknown path runs the full suite, a missing graph runs whole apps, a changed file the walk cannot place runs its app.
-- A cms-api change crosses into cms-admin and web by the four reaches of AE-10 (flows, mirrored constants, GraphQL schema, whole server), never by guessing.
-- Built by core-builder in `apps/e2e/src` (Q-AE4). `pnpm e2e:affected` stays a developer tool; since 2026-12-05 (user) no checkpoint or re-test round takes its scope from it (`test-tiers` "Gate runs, final run and carried results").
-- The gate set is the fast guard at each phase checkpoint, and one full-suite run at the feature end (AE-11) is the net for what it leaves out. This replaces the ADR 0022 amendment of 2026-11-12 ("no final run"); its fixes still never re-run the whole suite (ADR 0022 decision 5).
+- Mapping is by module first (AE-6): a file's module, the modules that import it (AE-5), their flows, then the specs the hand-written map names for those flows (AE-21). Module and flow data are built from `MODULES.md` and the `FLOW.md` `modules:` lines (AE-19), never copied by hand into the script.
+- Uncertain means wider: an unknown path, a module no flow names, a package nothing imports and a change to the e2e fixtures select the full suite (amended 2026-12-16: was "never the full suite"). A path that should not widen gets a stored answer (AE-20), decided by the user.
+- Specs carry no tags for selection or grouping; the runner runs one worker in file order and resets the cms-api rate limits on the dev stack between files (AE-22). Retired 2026-12-16: the effective-apps rules, the shared-surface rule table, the untagged specs, the flaky-warning list and the parallel runs (AE-7, AE-10, AE-12 to AE-17; ADR 0036 superseded).
+- Rejected 2026-12-16: selection by Playwright JS coverage (which spec executes which source file). Tried as a spike, not adopted.
+- Where the selection and the full suite are used: AE-11 and AE-18 (Q-AE20).
 
 ## Out of scope
 
 - Selecting unit or integration tests: they run as today (`pnpm test`, the cms-api integration command).
-- Browsers other than Chromium, and test sharding.
-- A CI job that runs affected specs.
+- Browsers other than Chromium, sharding and parallel workers (AE-22).
+- A CI job that runs e2e specs, a scheduled job, or a shared or remote machine for the full suite (AE-18 point 1).
 - Changing how `pnpm smoke` builds or starts the stack.
+- Building the lists automatically (AE-19 runs by hand).
 
 ## Answered questions
 
 Answered by the user on 2026-11-28:
 
-- **Q-AE1** The full suite stays the default: `pnpm e2e`, `pnpm e2e:spec` with no spec and `pnpm smoke` are unchanged; `pnpm e2e:affected` is opt-in (AE-1).
-- **Q-AE2** Without `--base` the base is the merge-base of `HEAD` and `develop` (AE-3).
-- **Q-AE3** A diff whose files all take a `none` row runs nothing and prints `scope empty` (AE-8); a diff with no file at all still runs the full suite (AE-3).
-- **Q-AE4** core-builder builds the selector in `apps/e2e/src` (D26), with the root `package.json` script line.
-- **Q-AE5** The manager updates the `test-tiers` skill and the qc text at the feature close, so qc's test scope becomes the command's output (D26).
+- **Q-AE1** The full suite stays the default of `pnpm e2e`, `pnpm e2e:spec` with no spec and `pnpm smoke`; the selector is a separate command (AE-1, AE-2).
+- **Q-AE2** Without `--base` the base is the merge-base of `HEAD` and `develop`. Superseded 2026-12-16: without `--base` the selector takes the working tree against `HEAD` (AE-3).
+- **Q-AE3** A diff whose files are all ignored runs nothing. Amended 2026-12-16: an empty or fully ignored F0 selects 0 specs (AE-3, AE-8).
+- **Q-AE4** core-builder builds the selector, with the root `package.json` script line (D26). Amended 2026-12-16: it lives in `scripts/e2e-affected/`, its data in `apps/e2e/affected/`.
+- **Q-AE5** The manager updates the `test-tiers` skill and the qc text so qc's test scope comes from the selector (D26). Open again as Q-AE20.
+
+Answered by the user on 2026-12-16 ("có", feature audit-logs handoff "User request 2026-12-16"):
+
+- **Q-AE6** The full suite runs once per feature, at feature close; it is not dropped (AE-11, Q-AE10).
+- **Q-AE7** Shared surfaces widen the scope and untagged specs always run. Superseded 2026-12-16: AE-7, AE-10 and AE-12 retired; widening is to the full suite (AE-6, D26).
+- **Q-AE8** (retired 2026-12-16) The flaky list and its exit rule are removed with the parallel runs.
+- **Q-AE9** (retired 2026-12-16) The worker count and the re-test rounds belonged to the parallel runs.
+
+Answered by the user on 2026-12-16 (design e2e-full-suite-location):
+
+- **Q-AE10** No periodic full run and no release run: the full suite runs once per feature, at feature close (AE-11 points 2 to 4; "phương án 1", then 2026-12-16 "bỏ phần trước mỗi release").
+- **Q-AE13** Full runs happen only on the developer machine; no CI job and no scheduled job (AE-18 point 1).
+- **Q-AE14** No longer applies (no periodic run; AE-18 point 3).
+- **Q-AE15** No longer applies (the feature-close run is the only one; AE-18 point 5).
+
+Closed 2026-12-16 without a user answer:
+
+- **Q-AE11** (retired with AE-15) Exit check of the flaky list.
+- **Q-AE12** (closed by the built selector) One hop past the change's module: the selector walks importers to the first module and then takes every module that imports a selected module, transitively (AE-5). Reopen if one hop is still wanted.
 
 ## Open questions
 
-None.
+- **Q-AE16 Rate limits beyond the reset list (checked 2026-12-16; smoke reset added 2026-12-16).** `PasswordReset` is the only spec that calls request-otp (`otp-request:ip` 5 per 15 min, `otp-request:email` 5 per hour; no dev-stack override), so it was added to `RATE_LIMITED_SPECS`; `HumanCheckGuard` avoids request-otp on purpose. The other real limiters are relaxed on the dev stack (`scripts/dev-stack.sh`) or the spec's 429 is mocked with `page.route` (AdminAuth, WebSession, Backups, SchemaBuilder). The same reset list and restart now apply on the smoke stack (full and release runs), so the shared budgets are reset between files there too. Checked on the smoke stack (2026-12-16): the first attempt failed with 429 because smoke.sh had already spent part of the otp-request:ip budget and the restart had not yet worked; after the fix, two more runs passed, each followed by a restart. Trade-off: each restart adds seconds.
+- **Q-AE17 Modules with no flow (answered 2026-12-17, user: "module phải có flow, không có flow thì phải có spec của riêng nó"; option 1 chosen).** A module with no flow runs its own spec, named in `spec-flows.json` as `module:<path>`. Four backend and shared modules have no UI and no e2e spec: `apps/cms-api/src/infrastructure/logging`, `apps/cms-api/src/common`, `apps/cms-api/src/contract` and `packages/base-config/src`; they are answered `noE2e` in `answers.json` and their unit and integration tests run at tier 1. The admin status modules run `AdminHomeStatus`; the web not-found module runs `SiteHeaderNav`; the web home module runs `WebHome` (new 2026-12-17). Any module with no flow and no own spec still selects the full suite.
+- **Q-AE18 Review of the `answers.json` ignore list (AE-20).** Recommended: keep the selector's own files; keep the three Dockerfiles ignored only because the tier 3 stack checks build the images; keep `apps/cms-api/src/main.ts` only while the Bootstrap integration tests cover the startup pipeline; add a `note` naming that covering check to each entry. Also decide whether paths that fall to unknown today and have no e2e impact (`.claude/**` files that are not Markdown, `scripts/e2e-spec.sh`) get `ignore` answers. Trade-off: each ignore is a path no e2e run will ever see.
+- **Q-AE19 `pnpm e2e:affected` always runs.** The root script line already holds `--run` (AE-2), so the selection alone needs `node scripts/e2e-affected/select.mjs`. Recommended: drop `--run` from the script line, so `pnpm e2e:affected --base <ref>` prints and `--run` runs (a `Chore` change of `package.json`). Trade-off: callers that expect it to run must add `--run`.
+- **Q-AE20 AE-11 and AE-18 against the agent texts (resolved 2026-12-17).** Checkpoint gate sets use the selector (AE-11 point 1); `test-tiers` now says so. The full suite runs once per feature at close and at most once per qc session; a selector result of the full suite waits for the feature's final run.

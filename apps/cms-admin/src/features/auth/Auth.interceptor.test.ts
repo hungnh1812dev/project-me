@@ -1,8 +1,10 @@
 import { createApiClient } from '@apis/client/Api.client';
 import { API_ENDPOINTS } from '@configs/Api.endpoints';
+import { API_ERROR_CODES } from '@configs/Http.constants';
 import { createFakeApi, deferred, TEST_API_BASE_URL } from '@test/FakeApi.fixture';
 
 import { installAuthInterceptor } from './Auth.interceptor';
+import type { LoginNotice } from './LoginNotice.rules';
 import { singleFlight } from './SingleFlight.rules';
 
 const PROTECTED = '/content/posts';
@@ -21,7 +23,8 @@ function setup(
   });
   const client = createApiClient(TEST_API_BASE_URL, { adapter: api.adapter });
   const refreshRuns = vi.fn<() => void>();
-  const onSessionExpired = vi.fn<() => void>();
+  const onSessionExpired = vi.fn<(notice?: LoginNotice) => void>();
+  const onRequestSent = vi.fn<() => void>();
   const refreshAccessToken = singleFlight(async () => {
     refreshRuns();
     await options.hold;
@@ -34,12 +37,14 @@ function setup(
     refreshAccessToken,
     shouldRenewEveryCall: () => options.shouldRenewEveryCall === true,
     onSessionExpired,
+    onRequestSent,
   });
   return {
     api,
     client,
     refreshRuns,
     onSessionExpired,
+    onRequestSent,
     setToken: (value: string | null) => {
       token = value;
     },
@@ -128,6 +133,51 @@ describe('installAuthInterceptor', () => {
       expect(onSessionExpired).not.toHaveBeenCalled();
     },
   );
+
+  it('reports each call sent with the token, but not the calls that skip auth', async () => {
+    const { api, client, onRequestSent } = setup();
+    api.handlers[`POST ${API_ENDPOINTS.REVIEWER.PASS_TOKEN}`] = () => ({ status: 200 });
+    await client.post(API_ENDPOINTS.REVIEWER.PASS_TOKEN, undefined, {
+      shouldSkipAuthRefresh: true,
+    });
+    expect(onRequestSent).not.toHaveBeenCalled();
+    await client.get(PROTECTED);
+    expect(onRequestSent).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends the session with the idle notice on 401 REVIEWER_SESSION_IDLE, without a refresh', async () => {
+    const { api, client, refreshRuns, onSessionExpired } = setup();
+    api.handlers[`GET ${PROTECTED}`] = () => ({
+      status: 401,
+      data: { errorCode: API_ERROR_CODES.REVIEWER_SESSION_IDLE },
+    });
+    await expect(client.get(PROTECTED)).rejects.toMatchObject({ response: { status: 401 } });
+    expect(refreshRuns).not.toHaveBeenCalled();
+    expect(onSessionExpired).toHaveBeenCalledExactlyOnceWith('reviewer-session-idle');
+  });
+
+  it('ends the session with the idle notice when the renewal itself answers idle', async () => {
+    let token: string | null = OLD;
+    const api = createFakeApi({ [`GET ${PROTECTED}`]: () => ({ status: 200 }) });
+    const client = createApiClient(TEST_API_BASE_URL, { adapter: api.adapter });
+    const onSessionExpired = vi.fn<(notice?: LoginNotice) => void>();
+    installAuthInterceptor(client, {
+      getAccessToken: () => token,
+      refreshAccessToken: () => {
+        token = null;
+        return Promise.reject(
+          Object.assign(new Error('idle'), {
+            isAxiosError: true,
+            response: { status: 401, data: { errorCode: API_ERROR_CODES.REVIEWER_SESSION_IDLE } },
+          }),
+        );
+      },
+      shouldRenewEveryCall: () => true,
+      onSessionExpired,
+    });
+    await expect(client.get(PROTECTED)).rejects.toBeDefined();
+    expect(onSessionExpired).toHaveBeenCalledExactlyOnceWith('reviewer-session-idle');
+  });
 
   it('leaves other errors alone', async () => {
     const { api, client, refreshRuns } = setup();

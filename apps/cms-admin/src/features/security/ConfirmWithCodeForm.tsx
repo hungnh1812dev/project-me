@@ -72,7 +72,7 @@ export function ConfirmWithCodeForm({
   method: TwoFactorMethod;
   submit: (values: ConfirmValuesOut) => Promise<void>;
   submitLabel: string;
-  submitVariant: 'primary' | 'warning';
+  submitVariant: 'primary' | 'warning' | 'destructive';
   cancelLabel: string;
   onCancel: () => void;
   onDone: () => void;

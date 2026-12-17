@@ -8,6 +8,29 @@ import { REVIEWER_ACCESS_TOKEN_TTL_SECONDS } from '../../identity';
 /** The reviewer access token lifetime; identity owns it. A seat outlives the last token by the release delay. */
 export const REVIEWER_ACCESS_TOKEN_TTL_MS = REVIEWER_ACCESS_TOKEN_TTL_SECONDS * MS_PER_SECOND;
 
+/**
+ * A request with a signed but refused reviewer token (expired or revoked) is recorded
+ * (SA-4) only up to one token lifetime past its expiry, and at most `maxHits` rows per
+ * reviewer session per window.
+ */
+export const REVIEWER_REFUSED_TOKEN_RECORDING = {
+  MAX_AGE_PAST_EXPIRY_MS: REVIEWER_ACCESS_TOKEN_TTL_MS,
+  LIMIT_NAME: 'reviewer:refused-token',
+  MAX_HITS: 10,
+  WINDOW_MS: MS_PER_MINUTE,
+} as const;
+
+/**
+ * Rows of a valid reviewer request (a guard reviewer actor, a signed token the account checks
+ * still accept, a valid pass; SA-4): at most `MAX_HITS` per reviewer session per window.
+ * The refused-token limit above is separate and lower.
+ */
+export const REVIEWER_VALID_ACTIVITY_RECORDING = {
+  LIMIT_NAME: 'reviewer:valid-activity',
+  MAX_HITS: 150,
+  WINDOW_MS: MS_PER_MINUTE,
+} as const;
+
 /** The pass lasts 48 h from the entry and never slides (canonical "Reviewer session", RV-3). */
 export const REVIEWER_PASS_TTL_MS = 48 * MS_PER_HOUR;
 /** The pass value: 32 random bytes, base64url; only its SHA-256 hex is stored. */
@@ -23,8 +46,26 @@ export const REVIEWER_PASS_COOKIE = {
 /** Reviewer seats (RV-5, canonical "Reviewer session" row): at once, and per IP HMAC. */
 export const REVIEWER_MAX_SEATS = 5;
 export const REVIEWER_MAX_SEATS_PER_IP = 2;
-/** A seat frees this long after its session ended or its last access token expired. */
+/** A seat frees this long after its session ended (not idle: an idle end frees it at the idle moment). */
 export const REVIEWER_SEAT_RELEASE_DELAY_MS = 5 * MS_PER_MINUTE;
+/** A reviewer session with no request for this long ends idle (RV-16, D32); the idle moment is `last_active_at` plus this. */
+export const REVIEWER_IDLE_TIMEOUT_MS = 5 * MS_PER_MINUTE;
+/** What cms-admin is told as `idleTimeoutSeconds` (entry and pass renewal answers). */
+export const REVIEWER_IDLE_TIMEOUT_SECONDS = REVIEWER_IDLE_TIMEOUT_MS / MS_PER_SECOND;
+/** How often the idle job ends the sessions past their idle moment. */
+export const REVIEWER_IDLE_SWEEP_INTERVAL_MS = MS_PER_MINUTE;
+/** At most this many sessions are ended idle per job run; the next run takes the rest. */
+export const REVIEWER_IDLE_SWEEP_BATCH_SIZE = 100;
+
+/** `reviewer_sessions.end_reason` values; null means any other end (leave, replaced, switch-off). */
+export const REVIEWER_END_REASONS = { IDLE: 'idle' } as const;
+export type ReviewerEndReason = (typeof REVIEWER_END_REASONS)[keyof typeof REVIEWER_END_REASONS];
+
+/** What ended an idle session, kept in the `reviewer.idle_end` row (RV-16). */
+export const REVIEWER_IDLE_ENDED_BY = { REQUEST: 'request', JOB: 'job' } as const;
+export type ReviewerIdleEndedBy =
+  (typeof REVIEWER_IDLE_ENDED_BY)[keyof typeof REVIEWER_IDLE_ENDED_BY];
+
 /** The device id inside the pass: 128 random bits per entry without a live pass (RV-4). */
 export const REVIEWER_DEVICE_ID_BYTES = 16;
 

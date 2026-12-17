@@ -63,7 +63,7 @@ class ProbeController {
 
   @Get('audit-logs')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @RequirePermission({ action: read, subject: 'audit_logs' })
+  @RequirePermission({ action: read, subject: 'backups' })
   auditLogs(): void {}
 
   @Get('signed-in')
@@ -190,7 +190,7 @@ describe('revocation versions + permission guard (T15, §12-11; Postgres 17 via 
     expect((await audit()).status).toBe(403);
     await app
       .get(RolePermissionsService)
-      .replacePermissions(editorRoleId, [...editorDefaults, grant('audit_logs', read)]);
+      .replacePermissions(editorRoleId, [...editorDefaults, grant('backups', read)]);
     expect((await audit()).status).toBe(204);
   });
 

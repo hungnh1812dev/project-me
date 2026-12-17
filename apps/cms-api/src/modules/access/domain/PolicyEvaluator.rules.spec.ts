@@ -111,7 +111,7 @@ describe('PolicyEvaluator role matrix (seeded defaults)', () => {
 
   it('owner cannot do actions a system subject does not have', () => {
     const owner = account(systemRole('owner'));
-    expect(evaluator.can(owner, del, 'audit_logs')).toBe(false);
+    expect(evaluator.can(owner, del, 'backups')).toBe(false);
     expect(evaluator.can(owner, publish, 'accounts')).toBe(false);
   });
 

@@ -47,6 +47,7 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 | D29 | App-tag release | below |
 | D30 | Reviewer console access | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
 | D31 | Audit log access, retention and storage | [flows/security-audit/SPEC.md](../flows/security-audit/SPEC.md) |
+| D32 | Reviewer idle end | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
 <!-- prettier-ignore-end -->
 <!-- decision-index:end -->
 
@@ -97,11 +98,11 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 **D29 App-tag release (added 2026-12-08, user request; amends decisions 1, 2, 4, 5 and the tag row of decision 3 of [ADR 0016](../adr/0016-tag-driven-release-ci.md); Q-ATR1..Q-ATR5 answered by the user 2026-12-08, Q-ATR3 kept as recommended with no answer given).** Source request (user 2026-12-08, verbatim): "Cập nhật github CI release, giờ chỉ chạy theo app tag không cần repo tag nữa, và không cần check code change, có tag mới là build/deploy/publish".
 
 - **What starts a release run.** Only an app tag `<app>@<x.y.z>` of a deployed app (`cms-api`, `cms-admin`, `web`). Each pushed app tag starts its own run, which releases that one app. An `e2e@<x.y.z>` tag starts no run.
-- **No repo tag** (Q-ATR1). A release creates no `v<x.y.z>` tag and none is pushed; the repo version still names the release in the root `package.json` and the `CHANGELOG.md` heading. The tags already pushed stay as history. The `release-tag` skill and its script take the changes of each app since that app's previous app tag (the newest `<app>@*` tag reachable from `HEAD`; none yet: since the app's first commit).
+- **No repo tag** (Q-ATR1). A release creates no `v<x.y.z>` tag and none is pushed; the repo version still names the release in the root `package.json` and the `CHANGELOG.md` heading. The tags already pushed stay as history. `scripts/release.sh changes` takes the changes of each app since that app's previous app tag (the newest `<app>@*` tag reachable from `HEAD`; none yet: since the app's first commit).
 - **No change detection on a tag.** The run does not compare the app with its previous release (no affected-files check, no version-diff check, no warning about changed inputs): a new app tag always builds, publishes and deploys its app at the tag's version.
 - **What the run does** (Q-ATR2). The app's own checks and build, the repo checks (pins, format, dependency audit) and, for `cms-api`, its integration tests; then the image, pushed as `<app version>`, and the deploy repo `main` bump of that app (ADR 0016 decisions 6 and 7 unchanged). The image and the bump run only when every one of those checks passed.
 - **Guards** (Q-ATR3), failing the run before any app job: the tag's version equals the `version` in `apps/<app>/package.json` at the tagged commit; the tagged commit is reachable from `origin/main`. An image `<app>:<version>` that already exists is skipped on a re-run of the same commit and fails the run for any other commit (a release image is never overwritten).
-- **Pushing the tags** (Q-ATR4). The `release-tag` skill pushes the release's app tags in one push, after the user's yes. GitHub starts no run for any tag of a push that carries more than three tags, so one push holds at most three tags; when a release tags more apps than that (the three deployed apps and `e2e`), the skill pushes the deployed app tags first and the rest in a second push. The runs of one push go in parallel, so their order is not fixed; the deploy repo applies its own order (cms-api first).
+- **Pushing the tags** (Q-ATR4). `scripts/release.sh tag` never pushes: the user pushes the release's app tags with the commands it prints, after the user's yes. GitHub starts no run for any tag of a push that carries more than three tags, so one push holds at most three tags, which covers the three deployed apps; `e2e` has no release tag. The runs of one push go in parallel, so their order is not fixed; the deploy repo applies its own order (cms-api first).
 - **Branch runs** (Q-ATR5). Pushes to `develop`, `staging` and `main` keep their depth and their affected-app selection (ADR 0016 decision 3); only the tag row changes.
 - **A new deployed app later** adds its name to the one list of releasable apps in the CI scripts and its own publish job; no other part of the tag run changes.
 
