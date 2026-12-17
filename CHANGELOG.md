@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- e2e: the full suite is no longer run at feature close (no agent starts it); the user runs it by hand on the dev or smoke stack, with the steps in `apps/e2e/README.md` ("Run the full suite by hand"). The feature checks run tiers 1 and 2 only.
 - cms-api: `POST /api/v1/test-support/rate-limits/reset` (test stacks only: `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`, never production) clears the rate-limit counters, the cached account and role versions and the 2FA challenge counters.
 - e2e: each spec declares its setup with `declareSpecSetup({ limited })`. It starts from a baseline snapshot of the database (and the dev stack's media folder), taken once after the stack is seeded, and resets the test-support state when `limited` is set. Data a test creates is removed by `ownData`. The cms-api restart after each rate-limited spec is gone, and so is `scripts/dev-stack.sh api-restart`.
 - e2e: the web scroll helper, the font loader and the query client name the specs or the web shell that exercise them in `answers.json`.

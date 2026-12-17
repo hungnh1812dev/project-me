@@ -31,6 +31,34 @@ owner specs). It reads the setup key from the dialog and computes codes with
 
 Every spec file runs in order on one worker. A spec that declares its setup with `declareSpecSetup({ limited })` (`src/SpecSetup.fixture.ts`) starts from the baseline snapshot: the database and the local media folder, taken once right after the stack is seeded (`scripts/e2e-snapshot.sh`). `limited: true` also resets the API's rate-limit counters, role and account versions and 2FA challenge counters (`POST /test-support/rate-limits/reset`, test stacks only). Data a test creates is registered with `ownData` and removed when its scope ends. `src/SpecSetup.contract.test.ts` checks that every spec declares it exactly once with a literal `limited` flag and imports no other spec, so a new or edited spec fails `pnpm test:unit` until it does. `test.describe.serial` keeps the order of dependent steps inside one file. `pnpm e2e:affected` runs only the specs a change needs.
 
+## Run the full suite by hand
+
+Nothing runs the full suite automatically: not the agents, not a feature close. Run it yourself when you need it. It is one worker in file order and takes a long time, so start it in the background and read the log afterwards.
+
+1. **Count first** (the run note: spec files and test cases):
+
+   ```bash
+   E2E_STACK=dev pnpm e2e:spec --list | tail -1   # Total: <tests> tests in <files> files
+   ```
+
+2. **Dev stack** (tier 2, the dev servers on the host):
+
+   ```bash
+   pnpm dev:stack                          # start Postgres, Mailpit and the apps
+   E2E_STACK=dev pnpm e2e:spec > e2e-full.log 2>&1
+   pnpm dev:stack:stop                     # when done
+   ```
+
+3. **Smoke stack** (tier 3, the production images):
+
+   ```bash
+   SMOKE_KEEP=1 pnpm smoke                 # builds the images and keeps the stack
+   E2E_STACK=smoke pnpm e2e:spec > e2e-full.log 2>&1
+   docker compose -p abyss-smoke down -v   # when done
+   ```
+
+Without `E2E_STACK` the script stops when both stacks are present, so set it. Read the result with `tail -n 40 e2e-full.log` or search it for `failed`. To rerun only the failing specs, pass their paths: `E2E_STACK=dev pnpm e2e:spec tests/<Spec>.e2e.spec.ts`.
+
 ## Run single specs against a kept stack
 
 A full smoke run rebuilds every image. To iterate on a few specs, keep the
