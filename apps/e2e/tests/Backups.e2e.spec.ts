@@ -22,6 +22,7 @@ const FILE_SOON = 'abyss-2026-10-27T03-00-00Z.dump.age';
 const FILE_OLD = 'abyss-2026-10-01T03-00-00Z.dump.age';
 const PAGE_SIZE = 10;
 const LONG_LIST_SIZE = 12;
+const FOCUS_SETTLE_MS = 500;
 const SECOND_FACTOR_OWNER = {
   twoFactorEnabled: true,
   twoFactorMethod: 'totp',
@@ -126,6 +127,15 @@ test.describe('backups page', { tag: ['@cms-admin', '@cms-api', '@backups'] }, (
     await signInAsOwner(page);
     await page.goto(APP_ROUTES.BACKUPS);
     await expect(page.getByRole('table', { name: copy.tableLabel })).toBeVisible();
+    expect(listRequests).toBe(1);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('offline'));
+      window.dispatchEvent(new Event('online'));
+    });
+    await page.waitForTimeout(FOCUS_SETTLE_MS);
     expect(listRequests).toBe(1);
 
     await page.getByRole('button', { name: copy.check.refresh }).click();
