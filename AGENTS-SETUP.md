@@ -1,6 +1,6 @@
 # Agents setup
 
-Paths the agents in `.claude` use. Agents read a key from this file and never use a path written into their own text. A key set to `null` turns its feature off: the agent says it is off because the path is missing, and skips that step.
+Repo-specific settings for the agents in `.claude`. The agents hold only general procedure and read this file when they start: they take the shared keys and their own entry under `agent_overrides`, and follow only those. An override changes what that agent does for one feature; a key it does not name keeps its shared value. A key set to `null` turns its feature off: the agent says it is off because the path is missing, and skips that step.
 
 Paths are relative to the repo root. Managed by the manager; change a value here, not in the agents.
 
@@ -11,4 +11,31 @@ e2e_dir: apps/e2e
 local_env: .localEnv.agent
 code_graph: graphify-out
 module_index: docs/modules/MODULES.md
+
+test_map:
+  map: apps/e2e/affected/spec-source-files.json
+  declared: apps/e2e/affected/spec-declared-files.json
+  exceptions: apps/e2e/affected/answers.json
+  test_list: apps/e2e/affected/spec-flows.json
+  tests_dir: apps/e2e/tests
+  check: scripts/e2e-coverage/spec-source.mjs
+
+agent_overrides:
+  core-builder: { test_map: 'on' }
+  ui-builder: { test_map: 'on' }
+  qc: { test_map: 'on', test_list: 'on' }
+  security-qc: { test_map: 'on' }
 ```
+
+## Test map procedure
+
+Applies to the `test_map` keys above. The map says which end-to-end tests run each source file, so a change can select the right tests.
+
+Source files in scope: every created, changed or deleted source file under `apps/` and `packages/` that is not a test file.
+
+- **New file**: add it under each test (a file in `tests_dir`, named exactly) that exercises the feature it belongs to. The `declared` file is an object: `test name -> [repo paths]`. Never invent a test name. If no test runs the file, record it in `exceptions` as `{"ignore": true, "note": "<reason>"}`, or as `{"full": true, "note": "<reason>"}` when every test loads it.
+- **Changed file**: keep its entries right. If it no longer runs in a test, remove it from that test's list; drop a test entry that becomes empty.
+- **Deleted file**: remove every entry for it from `declared` and `exceptions`.
+- **New test** (a file in `tests_dir` you add): if `test_list` is on for you, add it to `test_list` with its flows.
+- Entries in `declared` take effect when `map` is rebuilt, not before. Check the JSON files still parse, then run `node <check> --check`; it must pass.
+- Record each change under the **Test map** heading of your report.
