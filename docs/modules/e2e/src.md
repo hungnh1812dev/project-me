@@ -49,7 +49,7 @@ A helper used by two or more specs goes here; one spec's helper stays in the spe
 src/ (19 files)
 ```
 
-Tests: 1 file (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|

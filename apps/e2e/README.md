@@ -29,7 +29,7 @@ owner specs). It reads the setup key from the dialog and computes codes with
 
 ## One worker, file order
 
-Every spec file runs in order on one worker. A spec that declares its setup with `declareSpecSetup({ limited })` (`src/SpecSetup.fixture.ts`) starts from the baseline snapshot: the database and the local media folder, taken once right after the stack is seeded (`scripts/e2e-snapshot.sh`). `limited: true` also resets the API's rate-limit counters, role and account versions and 2FA challenge counters (`POST /test-support/rate-limits/reset`, test stacks only). Data a test creates is registered with `ownData` and removed when its scope ends. `test.describe.serial` keeps the order of dependent steps inside one file. `pnpm e2e:affected` runs only the specs a change needs.
+Every spec file runs in order on one worker. A spec that declares its setup with `declareSpecSetup({ limited })` (`src/SpecSetup.fixture.ts`) starts from the baseline snapshot: the database and the local media folder, taken once right after the stack is seeded (`scripts/e2e-snapshot.sh`). `limited: true` also resets the API's rate-limit counters, role and account versions and 2FA challenge counters (`POST /test-support/rate-limits/reset`, test stacks only). Data a test creates is registered with `ownData` and removed when its scope ends. `src/SpecSetup.contract.test.ts` checks that every spec declares it exactly once with a literal `limited` flag and imports no other spec, so a new or edited spec fails `pnpm test:unit` until it does. `test.describe.serial` keeps the order of dependent steps inside one file. `pnpm e2e:affected` runs only the specs a change needs.
 
 ## Run single specs against a kept stack
 
