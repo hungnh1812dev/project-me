@@ -23,6 +23,7 @@ export const SYSTEM_SUBJECT_ACTIONS = {
   roles: ['read', 'create', 'update', 'delete'],
   api_tokens: ['read', 'create', 'update', 'delete'],
   media: ['read', 'create', 'update', 'delete'],
+  audit_logs: ['read'],
   reviewer_settings: ['read', 'update'],
   backups: ['read'],
 } as const satisfies Record<string, readonly PermissionAction[]>;

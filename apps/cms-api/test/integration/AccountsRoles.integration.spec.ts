@@ -348,25 +348,15 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       }
     });
 
-    it('admin cannot grant a system permission it lacks (backups)', async () => {
+    it('admin cannot grant a system permission it lacks (audit_logs)', async () => {
       const role = await createCustomRole('t17-auditors', 15);
       const res = await http()
         .put(`${ROLES}/${role.id}/permissions`)
         .set(bearer(admin.token))
-        .send({ permissions: [{ subject: 'backups', action: 'read' }] });
+        .send({ permissions: [{ subject: 'audit_logs', action: 'read' }] });
       expect(res.status).toBe(403);
       expect(errorCodeOf(res)).toBe(MANAGEMENT_ERROR_CODES.PERMISSION_NOT_HELD);
       expect(res.body).toMatchObject({ details: { indexes: [0] } });
-    });
-
-    it('audit_logs is no grantable subject: a role save naming it is 400 (SA-1)', async () => {
-      const role = await createCustomRole('al1-auditors', 15);
-      const res = await http()
-        .put(`${ROLES}/${role.id}/permissions`)
-        .set(bearer(owner.token))
-        .send({ permissions: [{ subject: 'audit_logs', action: 'read' }] });
-      expect(res.status).toBe(400);
-      expect(errorCodeOf(res)).toBe(ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT);
     });
 
     it('an editor has no accounts or roles access; no token is 401', async () => {

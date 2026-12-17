@@ -41,8 +41,6 @@ export const CONFIG_DEFAULTS = {
   REVIEWER_FEATURE_ENABLED: false,
   /** Fail closed: saving a schema from the schema builder is a development tool (SB-15). */
   SCHEMA_SAVE_ENABLED: false,
-  /** Days an audit row is kept before the hourly sweep deletes it (SA-5). */
-  AUDIT_LOG_RETENTION_DAYS: 30,
   /** R2 accepts `auto`; other S3 providers need their own region. */
   BACKUP_STORAGE_REGION: 'auto',
   /** R2's region; an AWS bucket needs its real region, so Env.rules.ts refuses it without an endpoint. */
@@ -79,10 +77,6 @@ export const TOTP_ISSUER_MAX_LENGTH = 64;
 export const TOTP_ISSUER_PATTERN = new RegExp(`^[^:]{1,${TOTP_ISSUER_MAX_LENGTH}}$`);
 
 export const MAX_PORT = 65_535;
-
-/** Bounds of AUDIT_LOG_RETENTION_DAYS, in whole days (SA-5). */
-export const AUDIT_LOG_RETENTION_DAYS_MIN = 1;
-export const AUDIT_LOG_RETENTION_DAYS_MAX = 3650;
 
 /** The only accepted value of ALLOW_LOGIN_RATE_LIMIT_OVERRIDE (also gates REFRESH_RATE_LIMIT_IP). */
 export const LOGIN_RATE_LIMIT_OVERRIDE_OPT_IN = 'smoke';

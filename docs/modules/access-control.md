@@ -43,6 +43,7 @@ Folders and neighbours (each file is described in [Files](#files)):
   | `roles`             | read, create, update, delete |
   | `api_tokens`        | read, create, update, delete |
   | `media`             | read, create, update, delete |
+  | `audit_logs`        | read                         |
   | `reviewer_settings` | read, update                 |
   | `backups`           | read                         |
 
@@ -51,14 +52,9 @@ Folders and neighbours (each file is described in [Files](#files)):
   the path (`PERMISSION_INVALID_ACTION` or `PERMISSION_INVALID_SUBJECT`) for anything else.
   `AccessPolicyService.readableSubjectsOf(actor)` lists the subject names an actor may read;
   the reviewer entry and `POST /reviewer/pass/token` answers carry it as `readableSubjects`.
-- `audit_logs` is no subject: the audit log is owner-only by a hard check
-  (SA-1), never by a grant. A role permission save naming it answers 400
-  `PERMISSION_INVALID_SUBJECT`; an API token scope naming it answers 400
-  `TOKEN_SCOPE_INVALID` (tokens reach content subjects only). Migration
-  `audit_logs_not_grantable` deleted the grants and scope entries stored earlier.
 - Any other subject is unknown and always denied, even for the owner. The
   same applies to an action a subject does not have (e.g. `delete` on
-  `backups`).
+  `audit_logs`).
 
 ## Evaluation rules
 
@@ -93,12 +89,7 @@ Folders and neighbours (each file is described in [Files](#files)):
    for such actors, so the file library shows them preset files only;
    this keys on the actor kind, not on a role name. `JwtStrategy` makes an
    account whose role is `reviewer` the `reviewer` actor, so the rule
-   holds even if the owner edits the reviewer role's rows. For every request it
-   handles, before authentication (so a token refused with 401 keeps it),
-   `JwtAuthGuard` marks the request with the handler's
-   subject (the `@RequirePermission` subject, or the `:slug` path parameter when
-   it is a kebab-case value of at most 100 characters; else none); the facade's
-   `reviewerRouteSubjectOf(req)` reads it for the reviewer activity row (SA-4).
+   holds even if the owner edits the reviewer role's rows.
 7. **API tokens** reach content subjects only. Effective permissions are
    the scope ∩ the creator's **current** role rows (D5): actions and field
    lists intersect, and the creator's conditions always apply. Tokens have
@@ -495,7 +486,7 @@ access/ (2 files)
     http/ (5 files)
 ```
 
-Tests: 29 files (not listed).
+Tests: 28 files (not listed).
 
 | File | Description |
 |---|---|

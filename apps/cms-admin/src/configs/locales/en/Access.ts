@@ -256,6 +256,7 @@ export const ACCESS_COPY = {
       roles: 'Roles',
       api_tokens: 'API tokens',
       media: 'Media',
+      audit_logs: 'Audit logs',
       reviewer_settings: 'Reviewer settings',
       backups: 'Backups',
     },

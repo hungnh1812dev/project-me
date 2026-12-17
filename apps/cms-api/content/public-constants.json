@@ -145,6 +145,9 @@
       "update",
       "delete"
     ],
+    "audit_logs": [
+      "read"
+    ],
     "reviewer_settings": [
       "read",
       "update"

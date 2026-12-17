@@ -1,4 +1,4 @@
-import type { ActorContext, ActorKind } from '../../access';
+import type { ActorContext, ActorKind, SystemSubject } from '../../access';
 import type { AuditAction } from './SecurityAudit.constants';
 
 /** Who did it. `accountId` null: a sign-in attempt for an unknown email. */
@@ -20,8 +20,8 @@ export type AuditMetadata = Readonly<Record<string, AuditMetadataValue>>;
 export interface AuditEntry {
   readonly actor: AuditActor;
   readonly action: AuditAction;
-  /** The system subject or content type slug acted on; null for sign-in and self-service events. */
-  readonly subject?: string | null | undefined;
+  /** The system subject acted on; null for sign-in and self-service events. */
+  readonly subject?: SystemSubject | null | undefined;
   /** `document_id` of the target (account or role), never an internal id. */
   readonly targetId?: string | null | undefined;
   readonly metadata?: AuditMetadata | undefined;

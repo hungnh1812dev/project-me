@@ -82,10 +82,6 @@ export interface IAppConfig {
      */
     readonly isFeatureEnabled: boolean;
   };
-  readonly auditLog: {
-    /** Rows older than this many days are deleted by the hourly sweep (SA-5). */
-    readonly retentionDays: number;
-  };
   readonly humanCheck: {
     /** Hostnames a passing Turnstile reply may name; empty = not checked. */
     readonly expectedHostnames: string[];
@@ -288,9 +284,6 @@ export function loadAppConfig(rawEnv: RawEnv): IAppConfig {
     },
     reviewer: {
       isFeatureEnabled: env.REVIEWER_FEATURE_ENABLED,
-    },
-    auditLog: {
-      retentionDays: env.AUDIT_LOG_RETENTION_DAYS,
     },
     humanCheck: {
       expectedHostnames: env.TURNSTILE_EXPECTED_HOSTNAME ?? [],

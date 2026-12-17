@@ -71,12 +71,6 @@ export interface ReviewerSettingsInput {
   readonly enabled: boolean;
 }
 
-/** A renewed token and the reviewer it belongs to (what the activity rows name; never sent to the client). */
-export type RenewedReviewerToken = CreatedReviewerSessionView & {
-  readonly reviewerSessionId: string;
-  readonly reviewerAccountId: number;
-};
-
 /** Keyed HMAC of the visitor IP (`reviewer_sessions.ip_hmac`), derived from OTP_PEPPER. */
 const REVIEWER_IP_HMAC = {
   HKDF_DIGEST: 'sha256',

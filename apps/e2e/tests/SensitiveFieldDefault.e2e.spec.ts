@@ -28,13 +28,13 @@ const COMPANY = 'Split Company';
 const REFERENCE_PHONE = '555-0199';
 const NON_SENSITIVE_PROFILE_FIELDS = ['name', 'linkedin', 'avatar'];
 
-type PermissionRow = {
+interface PermissionRow {
   readonly subject: string;
   readonly action: string;
   readonly readableFields?: readonly string[] | null;
   readonly writableFields?: readonly string[] | null;
   readonly conditions?: unknown;
-};
+}
 
 interface DocumentRead {
   readonly values: Record<string, unknown>;

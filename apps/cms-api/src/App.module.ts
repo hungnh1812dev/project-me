@@ -8,7 +8,6 @@ import { ConfigModule } from './config/Config.module';
 import { LoggingModule } from './infrastructure/logging/Logging.module';
 import { ActorThrottleSubjectResolver } from './modules/access';
 import { AccessManagementModule } from './modules/access/management';
-import { AuditLogAdminModule } from './modules/audit-log-admin';
 import { BackupsModule } from './modules/backups';
 import { ContentTypesModule } from './modules/content-types';
 import { DocumentsModule } from './modules/documents';
@@ -40,7 +39,6 @@ export class AppModule {
         MediaModule,
         ReviewerModule,
         BackupsModule,
-        AuditLogAdminModule,
       ],
     };
   }
