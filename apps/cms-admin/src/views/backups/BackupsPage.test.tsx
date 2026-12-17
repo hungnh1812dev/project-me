@@ -20,6 +20,7 @@ const { BACKUPS, ROLES } = API_ENDPOINTS;
 const copy = EN_TEXT.backups;
 const RETRY_WAIT_MS = 4_000;
 const RETRY_BACKOFF_MS = 1_500;
+const FOCUS_WAIT_MS = 200;
 
 const adminRole: Role = {
   id: 'role_admin',
@@ -63,12 +64,6 @@ function listOf(
   };
 }
 
-async function openAndCheck(user: CurrentUser, handlers: Record<string, FakeHandler> = {}) {
-  const opened = await open(user, handlers);
-  await userEvent.click(await screen.findByRole('button', { name: copy.check.button }));
-  return opened;
-}
-
 async function open(
   user: CurrentUser,
   handlers: Record<string, FakeHandler> = {},
@@ -94,24 +89,42 @@ const notConfigured: FakeHandler = () => ({
 });
 
 describe('BackupsPage', () => {
-  it('does not load on open; the button fetches once', async () => {
+  it('loads once when the page opens, with a loading state, and Refresh loads again', async () => {
     const { api } = await open(TEST_USER, {
       [`GET ${BACKUPS.LIST}`]: () => listOf([backup()]),
     });
-    const checkButton = await screen.findByRole('button', { name: copy.check.button });
-    expect(api.callsTo(`GET ${BACKUPS.LIST}`)).toHaveLength(0);
-    const card = checkButton.closest('[data-slot="card"]');
-    expect(card).toHaveAttribute('data-padding', 'default');
-    expect(within(card as HTMLElement).getByText(copy.check.hint)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: copy.check.button }));
+    expect(await screen.findByText(copy.loading)).toBeVisible();
     await screen.findByRole('table', { name: copy.tableLabel });
     expect(api.callsTo(`GET ${BACKUPS.LIST}`)).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: copy.check.refresh }));
     await vi.waitFor(() => expect(api.callsTo(`GET ${BACKUPS.LIST}`)).toHaveLength(2));
   });
 
+  it('loads again when the page is opened a second time', async () => {
+    const { api } = await open(TEST_USER, {
+      [`GET ${BACKUPS.LIST}`]: () => listOf([backup()]),
+    });
+    await screen.findByRole('table', { name: copy.tableLabel });
+    await userEvent.click(await screen.findByRole('link', { name: EN_TEXT.access.nav.roles }));
+    await screen.findByRole('link', { name: EN_TEXT.access.nav.backups });
+    await userEvent.click(screen.getByRole('link', { name: EN_TEXT.access.nav.backups }));
+    await screen.findByRole('table', { name: copy.tableLabel });
+    await vi.waitFor(() => expect(api.callsTo(`GET ${BACKUPS.LIST}`)).toHaveLength(2));
+  });
+
+  it('sends no request when the window gets focus', async () => {
+    const { api } = await open(TEST_USER, {
+      [`GET ${BACKUPS.LIST}`]: () => listOf([backup()]),
+    });
+    await screen.findByRole('table', { name: copy.tableLabel });
+    window.dispatchEvent(new Event('focus'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((resolve) => setTimeout(resolve, FOCUS_WAIT_MS));
+    expect(api.callsTo(`GET ${BACKUPS.LIST}`)).toHaveLength(1);
+  });
+
   it('lists backups newest first with size and the stale banner', async () => {
-    await openAndCheck(TEST_USER, {
+    await open(TEST_USER, {
       [`GET ${BACKUPS.LIST}`]: () =>
         listOf(
           [
@@ -143,7 +156,7 @@ describe('BackupsPage', () => {
   });
 
   it('shows no stale banner when the newest daily backup is fresh', async () => {
-    await openAndCheck(TEST_USER, {
+    await open(TEST_USER, {
       [`GET ${BACKUPS.LIST}`]: () => listOf([backup()]),
     });
     await screen.findByRole('table', { name: copy.tableLabel });
@@ -151,20 +164,20 @@ describe('BackupsPage', () => {
   });
 
   it('shows an empty state', async () => {
-    await openAndCheck(TEST_USER, {
+    await open(TEST_USER, {
       [`GET ${BACKUPS.LIST}`]: () => listOf([]),
     });
     expect(await screen.findByText(copy.empty)).toBeVisible();
   });
 
   it('shows the not-configured state without an error alert', async () => {
-    await openAndCheck(TEST_USER, { [`GET ${BACKUPS.LIST}`]: notConfigured });
+    await open(TEST_USER, { [`GET ${BACKUPS.LIST}`]: notConfigured });
     expect(await screen.findByText(copy.notConfigured.title)).toBeVisible();
     expect(screen.queryByText(copy.loadFailed)).toBeNull();
   });
 
   it('shows a retryable error when the list fails', async () => {
-    await openAndCheck(TEST_USER, {
+    await open(TEST_USER, {
       [`GET ${BACKUPS.LIST}`]: () => ({ status: 500, data: {} }),
     });
     // A 5xx is retried once (one second back-off) before the error shows.
@@ -175,7 +188,7 @@ describe('BackupsPage', () => {
   });
 
   it('shows a rate-limit message with retry on a 429, without a second request', async () => {
-    const { api } = await openAndCheck(TEST_USER, {
+    const { api } = await open(TEST_USER, {
       [`GET ${BACKUPS.LIST}`]: () => ({
         status: 429,
         data: { errorCode: 'TOO_MANY_REQUESTS' },
@@ -231,7 +244,6 @@ describe('BackupsPage for a reviewer', () => {
     startReviewerSession(services, ['backups']);
     renderApp(services, APP_ROUTES.BACKUPS);
 
-    await userEvent.click(await screen.findByRole('button', { name: copy.check.button }));
     const table = await screen.findByRole('table', { name: copy.tableLabel });
     expect(within(table).getByText(copy.kind.daily)).toBeInTheDocument();
     expect(within(table).getByText('184.3 MiB')).toBeInTheDocument();

@@ -45,14 +45,27 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < HEALTH_QUERY_RETRY;
 }
 
-/** Never fetches on its own: the page's button calls `refetch` (the server throttles the list per actor). */
+/** The owner, or an actor holding `backups: read` (D20); anyone else never sends the request. */
+export function useCanReadBackups(): boolean {
+  const caller = useCallerAccess();
+  return caller.isOwner || (caller.isReady && caller.can('backups', 'read'));
+}
+
+/**
+ * Loads when the page opens (BK-8) and again on every mount. Focus and reconnect
+ * never reload: the server limits `GET /backups` per actor (D20), so only a
+ * mount or the Refresh button spends a request.
+ */
 export function useBackupsQuery() {
   const api = useBackupsApi();
+  const canRead = useCanReadBackups();
   return useQuery({
     queryKey: BACKUPS_QUERY_KEYS.list,
     queryFn: api.list,
     retry: shouldRetry,
-    enabled: false,
+    enabled: canRead,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 

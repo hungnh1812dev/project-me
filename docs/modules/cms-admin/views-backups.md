@@ -18,7 +18,7 @@ Lists the encrypted nightly dumps with size and age, warns when the newest daily
 
 ## Techniques
 
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). The list loads only when the owner presses the button (the server throttles it). The download dialog sends the browser to the one-minute link held in a local variable only; without 2FA it points to the security settings instead.
+A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). The list loads when the page opens (BK-8) and again on each open; Refresh loads it on demand, and a non-reader sends no request. The download dialog sends the browser to the one-minute link held in a local variable only; without 2FA it points to the security settings instead.
 
 ## Technologies
 

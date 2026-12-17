@@ -3,7 +3,7 @@ import { Button, Card, FormAlert, SortableSheet, type SheetColumn } from '@abyss
 import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText, type ScreenText } from '@configs/locales';
-import { isForbidden, useCallerAccess } from '@features/access';
+import { isForbidden } from '@features/access';
 import {
   isOwnerBackupsList,
   type BackupFile,
@@ -14,6 +14,7 @@ import {
   isBackupsNotConfigured,
   isBackupsRateLimited,
   useBackupsQuery,
+  useCanReadBackups,
 } from '@features/backups/Backups.queries';
 import { formatDateTime } from '@utils/DateFormat.rules';
 
@@ -122,8 +123,7 @@ function SummaryLine({ meta }: { meta: BackupsList['meta'] | { count: number } }
 export function BackupsPage() {
   const copy = useScreenText('backups').backups;
   const backups = useBackupsQuery();
-  const caller = useCallerAccess();
-  const canRead = caller.isOwner || (caller.isReady && caller.can('backups', 'read'));
+  const canRead = useCanReadBackups();
   const [chosen, setChosen] = useState<BackupFile | null>(null);
   const { rememberOpener, restoreFocus } = useRestoreFocus();
   const openDownload = (backup: BackupFile) => {
@@ -137,13 +137,6 @@ export function BackupsPage() {
       {!canRead ? (
         <Card>
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
-        </Card>
-      ) : backups.isPending && backups.fetchStatus === 'idle' ? (
-        <Card className="grid justify-items-start gap-3">
-          <p className="m-0 max-w-prose text-sm text-muted-foreground">{copy.check.hint}</p>
-          <Button type="button" onClick={() => void backups.refetch()}>
-            {copy.check.button}
-          </Button>
         </Card>
       ) : backups.isPending ? (
         <TableSkeleton label={copy.loading} />

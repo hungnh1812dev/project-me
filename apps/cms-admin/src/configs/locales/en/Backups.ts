@@ -2,8 +2,6 @@ export const BACKUPS_COPY = {
   title: 'Backups',
   description: 'Nightly database backups, stored off the server. Only the owner can download them.',
   check: {
-    hint: 'The backup status is read on request. Check it to see the latest backups.',
-    button: 'Check backups',
     refresh: 'Refresh',
   },
   loading: 'Loading backups',
