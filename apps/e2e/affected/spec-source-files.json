@@ -46562,6 +46562,14 @@
       "ignore": true,
       "note": "user 2026-12-17: Prisma CLI config for migrations; the running API does not read it, and a broken migration stops the stack before any spec"
     },
+    "apps/cms-api/src/contract/PrintPublicConstants.command.ts": {
+      "ignore": true,
+      "note": "user 2026-12-17: contract:print writes the published file; its own spec checks it, no e2e run of the command"
+    },
+    "apps/cms-api/src/modules/content-engine/adapters/MigrationRunner.adapter.ts": {
+      "ignore": true,
+      "note": "user 2026-12-17: content:migrate, used only by the smoke stack and its CLI, no e2e impact"
+    },
     "apps/cms-api/src/modules/content-engine/cli/ContentEngineCli.setup.ts": {
       "full": true,
       "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
@@ -46571,20 +46579,52 @@
       "note": "user 2026-12-17: cli used only by the cms-api CI schema and content checks, no e2e impact"
     },
     "apps/cms-api/src/modules/content-engine/cli/ContentMigrate.command.ts": {
-      "full": true,
-      "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
+      "ignore": true,
+      "note": "user 2026-12-17: content:migrate, used only by the smoke stack, not by the dev stack (db:migrate only)"
+    },
+    "apps/cms-api/src/modules/content-engine/domain/DataStep.rules.ts": {
+      "ignore": true,
+      "note": "user 2026-12-17: content:generate, checked only by the cms-api CI workflow, no e2e impact"
     },
     "apps/cms-api/src/modules/graphql/cli/PrintSchema.command.ts": {
       "ignore": true,
       "note": "user 2026-12-17: cli used only by the cms-api CI schema and content checks, no e2e impact"
+    },
+    "apps/cms-api/src/modules/identity/application/SeedAccount.service.ts": {
+      "specs": [
+        "AccessAdmin.e2e.spec.ts",
+        "AccessAdminLimited.e2e.spec.ts",
+        "ApiTokens.e2e.spec.ts",
+        "AuditLogs.e2e.spec.ts",
+        "AuditLogsPage.e2e.spec.ts",
+        "AvatarAcrossApps.e2e.spec.ts",
+        "CvB.e2e.spec.ts",
+        "CvOwnerOnly.e2e.spec.ts",
+        "DialogFooters.e2e.spec.ts",
+        "FeatureRegistry.e2e.spec.ts",
+        "LinkOnlyList.e2e.spec.ts",
+        "MobileNavDrawer.e2e.spec.ts",
+        "RememberModes.e2e.spec.ts",
+        "SchemaBuilder.e2e.spec.ts",
+        "SideMenu.e2e.spec.ts",
+        "SiteHeaderNav.e2e.spec.ts",
+        "TwoFactor.e2e.spec.ts",
+        "WebAccountMenu.e2e.spec.ts",
+        "WebSession.e2e.spec.ts"
+      ],
+      "note": "user 2026-12-17: creates the smoke-stack test accounts (2FA, editor, reader, reader 2FA); only the specs that sign in with them"
+    },
+    "apps/cms-api/src/modules/identity/application/TwoFactorReset.service.ts": {
+      "ignore": true,
+      "note": "user 2026-12-17: owner:reset-2fa, used only by the smoke stack, no e2e impact"
     },
     "apps/cms-api/src/modules/identity/cli/IdentityCli.setup.ts": {
       "full": true,
       "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
     },
     "apps/cms-api/src/modules/identity/cli/OwnerReset2fa.command.ts": {
-      "full": true,
-      "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
+      "ignore": true,
+      "note": "user 2026-12-17: owner:reset-2fa, used only by the smoke stack, no e2e impact"
     },
     "apps/cms-api/src/modules/identity/cli/PasswordInput.client.ts": {
       "full": true,
@@ -46595,8 +46635,28 @@
       "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
     },
     "apps/cms-api/src/modules/identity/cli/SeedAccount.command.ts": {
-      "full": true,
-      "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
+      "specs": [
+        "AccessAdmin.e2e.spec.ts",
+        "AccessAdminLimited.e2e.spec.ts",
+        "ApiTokens.e2e.spec.ts",
+        "AuditLogs.e2e.spec.ts",
+        "AuditLogsPage.e2e.spec.ts",
+        "AvatarAcrossApps.e2e.spec.ts",
+        "CvB.e2e.spec.ts",
+        "CvOwnerOnly.e2e.spec.ts",
+        "DialogFooters.e2e.spec.ts",
+        "FeatureRegistry.e2e.spec.ts",
+        "LinkOnlyList.e2e.spec.ts",
+        "MobileNavDrawer.e2e.spec.ts",
+        "RememberModes.e2e.spec.ts",
+        "SchemaBuilder.e2e.spec.ts",
+        "SideMenu.e2e.spec.ts",
+        "SiteHeaderNav.e2e.spec.ts",
+        "TwoFactor.e2e.spec.ts",
+        "WebAccountMenu.e2e.spec.ts",
+        "WebSession.e2e.spec.ts"
+      ],
+      "note": "user 2026-12-17: creates the smoke-stack test accounts (2FA, editor, reader, reader 2FA); only the specs that sign in with them"
     },
     "apps/e2e/.prettierrc.cjs": {
       "ignore": true,
@@ -46826,7 +46886,6 @@
     }
   },
   "_fileHashes": {
-    "apps/e2e/src/Coverage.fixture.ts": "c59672687e31e997fe8fff642a0f3986cad03cd6965de7fb16ef26fdc3ca5dcd",
     "apps/cms-admin/.prettierrc.cjs": "d6eb79b7622583fac8aaff3dee2688374ca9bf9e91901e6b95d1b8310ddf1655",
     "apps/cms-admin/eslint.config.mjs": "5a228680e8ae98d2f4e7a4ba4456926743d05fc17013bf64914610a809e4aa26",
     "apps/cms-admin/oxlint.config.ts": "3ac3f3c80776a035afa06e181d6b5a455fc4ca2dc13eb31b29c803c6f5e30fcc",
@@ -47404,6 +47463,7 @@
     "apps/e2e/src/Accounts.fixture.ts": "bdc21f75d294d671657e07a8f241b7ca1604f0fc6e9e2e7109303f5fb46d14aa",
     "apps/e2e/src/Api.endpoints.ts": "f31fd98eef83a206ddb0d9adf0c25ebd2b09ab94c8f80aada7f0148e5769a53b",
     "apps/e2e/src/Apps.contract.ts": "eed71d0b0e57e64e212582c723fff635e8021bca5f9bf35cd168e9997064d250",
+    "apps/e2e/src/Coverage.fixture.ts": "2a82f00e9e81baf23f05cecd7f235047f8eee0c50cfbfbf0cb9a4ea07b0cd2da",
     "apps/e2e/src/CspWatch.fixture.ts": "3d3e3bdd732bd834d52997d48d07100a589dea5a41692ca7df8f21741a5b6eff",
     "apps/e2e/src/CvPrint.fixture.ts": "8acb4d94ef836c85bad76dc4f6bed4fd1c2ddd7a5145bdef261329dd4d35253b",
     "apps/e2e/src/E2e.constants.ts": "3710da516a8f4ac21e464c52e172cb6df94e98901436bec0c3c0ff0ee47b56e6",
