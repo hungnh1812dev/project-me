@@ -18,6 +18,7 @@ export const MODULE_NODES = [
   'graphql',
   'reviewer',
   'backups',
+  'audit-log-admin',
   'human-check',
 ] as const;
 
@@ -45,6 +46,7 @@ export const ALLOWED_MODULE_EDGES: Record<ModuleNode, readonly ModuleNode[]> = {
   graphql: ['platform', 'content-engine', 'access-core', 'access-document-auth', 'documents'],
   reviewer: ['platform', 'access-core', 'identity', 'security-audit', 'human-check'],
   backups: ['platform', 'access-core', 'identity', 'security-audit'],
+  'audit-log-admin': ['platform', 'access-core', 'identity', 'security-audit'],
   'human-check': ['platform'],
 };
 

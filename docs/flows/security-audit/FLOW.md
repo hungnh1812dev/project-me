@@ -19,7 +19,7 @@ Part of the [project spec](../../../SPEC.md). Flow `security-audit`: [SPEC.md](S
 1. A use case changes security state (for example a role's permissions).
 2. In the same transaction it calls `SecurityAuditService` with the action, subject, target and metadata (field names only, never values; emails as HMAC).
 3. The row commits or rolls back with the change. A login failure writes a standalone row.
-4. A reviewer request: once the answer is sent, the reviewer route gate's recorder writes one `reviewer.request` row outside any transaction; a failed write is logged and changes nothing (SA-4).
+4. A reviewer request: once the answer is sent, the reviewer module's activity recorder (`ReviewerActivity.middleware.ts`) writes one `reviewer.request` row outside any transaction; a failed write is logged and changes nothing (SA-4).
 5. Every hour the retention job deletes the rows older than `AUDIT_LOG_RETENTION_DAYS` in batches and, when it deleted any, writes `audit_log.retention_purged` (SA-5).
 6. The owner opens `/audit-logs`; cms-admin calls `GET /audit-logs` with the chosen filters and page (SA-2, SA-3).
 7. The owner cleans a range: the dialog starts at `meta.oldestAt` .. now and shows the row count of the range; on confirm with password and code cms-admin calls `POST /audit-logs/purge`; cms-api re-authenticates, then deletes the range and writes `audit_log.purged` in one transaction (SA-6).
@@ -51,6 +51,7 @@ The cms-admin audit log page and its client (SA-3, SA-6) join this table when th
 | `apps/cms-api/src/modules/media` | Writes media delete events | [media.md](../../modules/cms-api/media.md) |
 | `apps/cms-api/src/modules/reviewer` | Writes reviewer toggle events; records each reviewer request through `SecurityAuditService` (SA-4) | [reviewer.md](../../modules/cms-api/reviewer.md) |
 | `apps/cms-api/src/modules/backups` | Writes backup link events | [backups.md](../../modules/backups.md) |
+| `apps/cms-api/src/modules/audit-log-admin` | Owner routes `GET /audit-logs`, `POST /audit-logs/purge`; re-authenticates the purge (SA-1, SA-2, SA-6) | [audit-log-admin.md](../../modules/cms-api/audit-log-admin.md) |
 | `apps/cms-api/src/infrastructure/scheduling` | Runs the hourly retention job (SA-5) | [scheduling.md](../../modules/cms-api/scheduling.md) |
 | `apps/cms-api/src/config` | Reads and checks `AUDIT_LOG_RETENTION_DAYS` (SA-5) | [config.md](../../modules/cms-api/config.md) |
 | `apps/cms-admin/src/features/access` | Permission matrix without the `audit_logs` row (SA-1) | [access.md](../../modules/cms-admin/access.md) |
