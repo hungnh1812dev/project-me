@@ -6,6 +6,9 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP, RUN_ID } from '../src/E2e.constants';
 import { pngOf } from '../src/Png.fixture';
 import { bearer, ownerApiToken } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const STEM = `e2e-kinds-${RUN_ID}`;
 const PDF_MIME = 'application/pdf';

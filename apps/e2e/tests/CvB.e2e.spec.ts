@@ -42,6 +42,9 @@ import {
   webSignOut,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const CV_COMMON_TEXT_SLUG = 'cv-common-text';
 const ROBOTS_META = 'meta[name="robots"]';

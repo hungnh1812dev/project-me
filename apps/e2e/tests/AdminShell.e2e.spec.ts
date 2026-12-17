@@ -4,6 +4,9 @@ import { ADMIN_COPY } from '../src/Apps.contract';
 import { RUN_ID } from '../src/E2e.constants';
 import { labelStartingWith, toast } from '../src/Locators.fixture';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const access = ADMIN_COPY.access;
 const tokens = access.apiTokens;

@@ -12,7 +12,7 @@ Part of the [project spec](../../../SPEC.md). Flow `affected-e2e`: [SPEC.md](SPE
 - **Developer or qc**: runs `node scripts/e2e-affected/select.mjs` to print the selection (AE-2), or `pnpm e2e:affected` to print it and run it on a kept dev or smoke stack (AE-2). qc takes the scope of a phase gate set from the selection (AE-11).
 - **Selector script** (`scripts/e2e-affected/select.mjs`): computes the spec list from the lists below; no agent repeats its steps (AE-9).
 - **Lists builder** (`scripts/e2e-affected/build-lists.mjs`): writes the module, flow, import and package lists the selector reads (AE-19). Run it again after a module, flow or import change.
-- **Playwright** through `scripts/e2e-spec.sh`: runs the list on Chromium with one worker in file order; on the dev stack the rate-limited specs run alone and cms-api restarts after each (AE-22).
+- **Playwright** through `scripts/e2e-spec.sh`: runs the list on Chromium with one worker in file order; each spec that declares its setup starts from the baseline snapshot (AE-23).
 
 The steps below are one selection run (a phase checkpoint or a re-test round). At feature close, qc runs the full suite instead (AE-11, AE-18), as "Full-suite run" below.
 
@@ -47,7 +47,7 @@ The feature-close run, the only full-suite run, on the developer machine's local
 1. The trigger: the manager reaches the feature's final run, after the feature's last phase checkpoint has passed and before the feature checks. Nothing else starts a full run (no release run, no periodic run). At most one full run per feature and one per qc session.
 2. The manager dispatches qc with the feature's `HEAD`, clean tree (AE-18 point 3).
 3. qc checks the machine (AE-18 point 4), stops any kept stack, and starts a fresh full stack of that commit (`SMOKE_KEEP=1 pnpm smoke`).
-4. qc runs `pnpm e2e:spec` with no argument: one run, one worker, file order (AE-22). The same runner restarts cms-api after each rate-limited spec on this stack (Q-AE16).
+4. qc runs `pnpm e2e:spec` with no argument: one run, one worker, file order (AE-22). The baseline snapshot is taken once after the stack is seeded and the runner only checks it exists (AE-23).
 5. A failure is fixed and re-tested by running the failed specs again with `pnpm e2e:spec <specs>` (AE-18 point 5), until every spec has passed in some round; the feature checks wait for it.
    5b. An infrastructure failure (stack dies, Docker stops, log silent 10 min) is not a failure: start a fresh stack of the same commit and run only the specs not yet reached (AE-18 point 6).
 6. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` once the run has reached every spec.

@@ -17,6 +17,9 @@ import {
   withHumanCheck,
 } from '../src/Session.fixture';
 import { shiftReviewerSessionActivity } from '../src/SmokeDatabase.client';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const IDLE_ACTION = 'reviewer.idle_end';
 const READABLE_SLUG = 'footer';

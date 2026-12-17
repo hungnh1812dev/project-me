@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_COPY, API_ENDPOINTS, APP_ROUTES } from '../src/Apps.contract';
 import { HTTP } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.backups;
 const LIST_URL = `**${API_ENDPOINTS.BACKUPS.LIST}`;

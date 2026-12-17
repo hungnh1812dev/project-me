@@ -16,6 +16,9 @@ import {
   webAccountMenuTrigger,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const profile = ADMIN_COPY.security.profile;
 const IMAGE_MIME = 'image/png';

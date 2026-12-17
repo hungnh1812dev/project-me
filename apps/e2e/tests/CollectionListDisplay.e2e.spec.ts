@@ -3,6 +3,9 @@ import { expect, test, type BrowserContext, type Page, type Route } from '@playw
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { HTTP } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /** R3-11: the collection list reads cell text, sortability and alignment from the field registry. */
 

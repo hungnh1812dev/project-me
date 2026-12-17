@@ -4,6 +4,9 @@ import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, CONTENT_LIST_PAGE_SIZE, contentListPath } from '../src/Apps.contract';
 import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.content;
 const EXTRA_ROWS = 2;

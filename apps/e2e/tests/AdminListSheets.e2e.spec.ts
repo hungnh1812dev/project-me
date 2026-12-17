@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test';
 import { ADMIN_COPY } from '../src/Apps.contract';
 import { e2eEnv } from '../src/E2e.env';
 import { clickAfterHumanCheck, expectSignedIn } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /** A list shows its empty state, not a table, until the first row exists. */
 const LIST_ROUTES = [

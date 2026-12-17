@@ -7,6 +7,9 @@ import { e2eEnv } from '../src/E2e.env';
 import { labelStartingWith } from '../src/Locators.fixture';
 import { mailIdsFor, waitForCode } from '../src/Mailpit.client';
 import { clickAfterHumanCheck, submitLogin, withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: true });
 
 /** A different password of a valid length (12-128) for this run. */
 const TEMPORARY_PASSWORD = `${e2eEnv.ownerPassword.slice(0, 100)}-reset`;

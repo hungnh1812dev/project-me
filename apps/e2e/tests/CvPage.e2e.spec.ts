@@ -11,6 +11,9 @@ import { WEB_COPY } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, SLOW_STATE_TIMEOUT_MS } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { openWebAsOwner, webAccountMenuTrigger, withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * apps/web `/cv/<documentId>` (CV page, PS-10) and `/` and `/status` (module status). The CV is

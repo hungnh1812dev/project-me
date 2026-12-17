@@ -3,6 +3,9 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { ADMIN_COPY, API_ENDPOINTS, API_ERROR_CODES, APP_ROUTES } from '../src/Apps.contract';
 import { HTTP } from '../src/E2e.constants';
 import { signInAsOwner, signInAsOwnerWithRole } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.backups;
 const security = ADMIN_COPY.security;

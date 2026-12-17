@@ -14,6 +14,9 @@ import {
   type UploadedImage,
 } from '../src/RichtextDocument.fixture';
 import { bearer, signInAsOwner, signInOnWebAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const richtext = ADMIN_COPY.content.richtext;
 const media = ADMIN_COPY.media;

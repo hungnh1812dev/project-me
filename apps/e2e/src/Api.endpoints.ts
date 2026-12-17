@@ -27,6 +27,8 @@ export const API_PATHS = {
   SCHEMA_SAVE_FILES: '/content-types/schema-save/files',
   API_TOKENS: '/api-tokens',
   GRAPHQL: '/graphql',
+  /** Test stacks only (cms-api serves it when ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke). */
+  TEST_SUPPORT_RESET_RATE_LIMITS: '/test-support/rate-limits/reset',
   MEDIA: '/media',
   ROLES: '/roles',
   BACKUPS: '/backups',

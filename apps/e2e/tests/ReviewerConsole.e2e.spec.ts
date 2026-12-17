@@ -11,6 +11,9 @@ import {
   signInAsOwner,
   startReviewerSession,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const reviewerCopy = ADMIN_COPY.reviewer;
 const NOTE = `Reviewer console visit ${RUN_ID}`;

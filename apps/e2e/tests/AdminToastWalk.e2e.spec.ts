@@ -7,6 +7,9 @@ import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { fakeMediaApi, PNG_BASE64 } from '../src/FakeMediaApi.fixture';
 import { labelStartingWith, toast } from '../src/Locators.fixture';
 import { accountMenuTrigger, openUserMenu, signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const access = ADMIN_COPY.access;
 const accounts = access.accounts;

@@ -5,6 +5,9 @@ import { ADMIN_COPY } from '../src/Apps.contract';
 import { REFRESH_COOKIE_NAME } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { clickAfterHumanCheck, expectSignedIn, signOutFromUserMenu } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const homeHeading = (page: Page) =>
   page.getByRole('heading', { level: 1, name: ADMIN_COPY.page.title });

@@ -10,6 +10,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - cms-api: new collection type `en-vocab` (English Vocabulary): headword, part of speech, optional CEFR level (A1-C2), IPA, Vietnamese meaning, English definition, note, repeatable same-root words and common phrases. Migration `0038_content.sql`; import batches in `apps/cms-api/content/imports/en-vocab/` (348 entries, 50 per bulk request).
 
+### Changes
+
+- cms-api: `POST /api/v1/test-support/rate-limits/reset` (test stacks only: `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`, never production) clears the rate-limit counters, the cached account and role versions and the 2FA challenge counters.
+- e2e: each spec declares its setup with `declareSpecSetup({ limited })`. It starts from a baseline snapshot of the database (and the dev stack's media folder), taken once after the stack is seeded, and resets the test-support state when `limited` is set. Data a test creates is removed by `ownData`. The cms-api restart after each rate-limited spec is gone, and so is `scripts/dev-stack.sh api-restart`.
+- e2e: `ContentDefaults` (the fixture type it needed was not in the repo) and `MediaLibraryEdges` (its limited account now comes from the spec itself) are rewritten on the same contract. Tests of the `en-vocab` type are added to the nav expectation of `FeatureRegistry`.
+
 ## 0.12.0 (2026-12-17)
 
 | App / package | Version |

@@ -3,6 +3,9 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP, PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { bearer, ownerApiToken } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
 const GRAPHQL_PATH = API_PATHS.GRAPHQL;

@@ -10,6 +10,9 @@ import {
   signInAsOwnerWithRole,
   signOutFromUserMenu,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const nav = ADMIN_COPY.access.nav;
 const DESKTOP = { width: 1280, height: 800 };

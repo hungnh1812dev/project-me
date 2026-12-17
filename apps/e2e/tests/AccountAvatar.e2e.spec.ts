@@ -6,6 +6,9 @@ import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
 import { HTTP, RUN_ID } from '../src/E2e.constants';
 import { pngOf } from '../src/Png.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const profile = ADMIN_COPY.security.profile;
 const AVATAR_ERROR_CODE = 'AVATAR_NOT_AN_IMAGE';

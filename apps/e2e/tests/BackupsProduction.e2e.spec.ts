@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { ADMIN_COPY, APP_ROUTES } from '../src/Apps.contract';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.backups;
 const VIEWPORTS = [

@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { e2eEnv } from '../src/E2e.env';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const THEME_STORAGE_KEY = 'abyss_theme';
 const THEME_ATTRIBUTE = 'data-theme';

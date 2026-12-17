@@ -21,6 +21,9 @@ import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { hasPdfTools, pdfInfo, pdfPageInk, pdfStrings, pdfText } from '../src/PdfTools.client';
 import { openWebAsOwner, webAccountMenuTrigger, withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const CV_COMMON_TEXT_SLUG = 'cv-common-text';
 const PHONE_WIDTH = 375;

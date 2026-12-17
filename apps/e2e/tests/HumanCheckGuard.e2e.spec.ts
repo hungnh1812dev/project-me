@@ -4,6 +4,9 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /** The human-check guard of the sign-in routes, called straight on cms-api; nothing is written. */
 test.describe('human check guard', { tag: ['@cms-api', '@sign-in'] }, () => {

@@ -11,6 +11,9 @@ import {
 } from '../src/Api.endpoints';
 import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const HEALTH_BODY = { status: 'ok' };
 const STATUS_BODY_MARKER = '"status"';

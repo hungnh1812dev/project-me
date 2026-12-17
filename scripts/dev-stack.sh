@@ -193,7 +193,7 @@ stop_stack() {
   stop_apps
   compose down -v --remove-orphans >/dev/null 2>&1 || true
   rm -f "$E2E_VARS_FILE"
-  rm -rf "$MEDIA_DIR"
+  rm -rf "$MEDIA_DIR" "$MEDIA_DIR.run-snapshot"
 }
 
 start_app() {
@@ -265,6 +265,8 @@ write_e2e_vars() {
   (
     umask 077
     for name in "${E2E_VARS[@]}"; do printf 'export %s=%q\n' "$name" "${!name}"; done >"$E2E_VARS_FILE"
+    # The local media folder, for scripts/e2e-snapshot.sh (the smoke stack keeps its media in a container).
+    printf 'export E2E_MEDIA_DIR=%q\n' "$MEDIA_DIR" >>"$E2E_VARS_FILE"
   )
 }
 
@@ -307,6 +309,8 @@ start_stack() {
   start_apps
   seed_cv_b
   write_e2e_vars
+  # The baseline the e2e specs restore to: taken once, from the seeded stack.
+  (set -a; source "$E2E_VARS_FILE"; set +a; bash "$ROOT_DIR/scripts/e2e-snapshot.sh" take)
   echo "Dev stack ready in $((SECONDS - started_at)) s: admin $ADMIN_ORIGIN, web $WEB_ORIGIN, mail $MAILPIT_URL."
   echo "Run specs with: pnpm e2e:spec tests/<spec>   Stop with: pnpm dev:stack:stop"
 }
@@ -342,23 +346,10 @@ seed() {
   echo "Seeded one media file and one '$DEMO_SEED_DOCUMENT_SLUG' document with a draft."
 }
 
-# api-restart: restarts only cms-api. Its rate-limit counters live in memory, so a restart clears them.
-api_restart() {
-  load_local_env
-  export_api_env
-  api_is_ready || { echo "The dev stack is not running (pnpm dev:stack)." >&2; exit 1; }
-  kill_tree "$(cat "$PID_DIR/cms-api.pid")"
-  rm -f "$PID_DIR/cms-api.pid"
-  start_app cms-api pnpm --dir "$ROOT_DIR" --filter @abyss/cms-api start:dev
-  wait_until "cms-api ($API_READY_PATH)" cms-api api_is_ready
-  echo "cms-api restarted: rate-limit counters reset."
-}
-
 case "${1:-start}" in
   start) start_stack ;;
   demo) demo ;;
   seed) seed ;;
-  api-restart) api_restart ;;
   stop) load_local_env; stop_stack; echo "Dev stack stopped." ;;
-  *) echo "Usage: dev-stack.sh [start|demo|seed|api-restart|stop]" >&2; exit 2 ;;
+  *) echo "Usage: dev-stack.sh [start|demo|seed|stop]" >&2; exit 2 ;;
 esac

@@ -13,6 +13,9 @@ import { e2eEnv } from '../src/E2e.env';
 import { labelStartingWith, toast } from '../src/Locators.fixture';
 import { mailIdsFor, waitForCode } from '../src/Mailpit.client';
 import { expectSignedIn, submitLogin } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const access = ADMIN_COPY.access;
 const accounts = access.accounts;

@@ -5,6 +5,9 @@ import { ADMIN_COPY } from '../src/Apps.contract';
 import { PROFILE_SLUG } from '../src/E2e.constants';
 import { toast } from '../src/Locators.fixture';
 import { setReviewerRoleRows, signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const access = ADMIN_COPY.access;
 const READER_ROLE_NAME = 'Reviewer';
