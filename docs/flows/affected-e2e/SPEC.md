@@ -87,7 +87,7 @@ New requirements of this flow go here with ids `AE-<n>`. Retired ids are never r
 
   There is no flaky list, retry pass or `--retest` (AE-13 to AE-17 retired).
 - **AE-12** Retired 2026-12-16: untagged specs. Every spec has an entry in the spec-to-flow map (AE-21).
-- **AE-13 to AE-17** Retired 2026-12-16: the flaky-warning list, its pass, the retest rounds, the worker measurement and the parallel hygiene rules belonged to the parallel runs, removed in commit 8294e0be (AE-22). The ADRs that described the removed mechanism (0033, 0034, 0036) were deleted on 2026-12-16.
+- **AE-13 to AE-17** Retired 2026-12-16: the flaky-warning list, its pass, the retest rounds, the worker measurement and the parallel hygiene rules belonged to the parallel runs, removed in commit 8294e0be (AE-22). The ADRs that described the removed mechanism (0033, 0034, 0036) were deleted on 2026-12-16 and recreated on 2026-12-17 in `docs/adr` as superseded records.
 
 ## Acceptance
 

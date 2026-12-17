@@ -36,6 +36,7 @@ apps/cms-api. grep the section you need; cross-cutting facts are in `conventions
 
 - Recurring in-process jobs: `jobs/<Name>.job.ts` starts `startIntervalJob` (`src/infrastructure/scheduling/IntervalJob.adapter.ts`) and calls an application service (media purge, reviewer cleanup).
 - Reviewer: the Turnstile verifier is bound in `Reviewer.module.ts` (port `TURNSTILE_VERIFIER` in `application/Reviewer.port.ts`; tests override that token); `token_version` writes sit in `adapters/PrismaReviewerAccount.adapter.ts` (`REVIEWER_ACCOUNT_ADAPTER_FILE`, session-ownership allowlist).
+- Reviewer session gate (AL-17): `identity` owns the port `ReviewerSessionGate` and `AccessSessionService.registerReviewerSessionGate`; `ReviewerModule.onModuleInit` registers `ReviewerIdleService`; no gate = every reviewer token refused. In integration tests a reviewer session with `ended_at` set no longer authenticates its token (D32): free a seat with `seat_released_at`, not `ended_at`.
 - Row filters (`RowCondition`) are Kysely expressions: a repository applies them on the content handle (`ContentDbProvider`), listed in `LAYER_EXCEPTIONS` (documents, media).
 - System permission subjects used by more than one module (`MEDIA_SUBJECT`, `REVIEWER_SETTINGS_SUBJECT`) are exported from the access facade; a controller exports its `*_RATE_LIMIT_POLICIES` for the rate-limit architecture spec.
 
