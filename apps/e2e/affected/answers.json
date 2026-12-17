@@ -130,6 +130,56 @@
     "modules": ["apps/web/src/features/not-found"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
+  "apps/web/src/app/api/v1/auth/login/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/auth/logout/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts", "WebAccountMenu.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/auth/two-factor/email-code/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/auth/two-factor/verify/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/cv/[documentId]/route.ts": {
+    "specs": [
+      "CvPage.e2e.spec.ts",
+      "CvPrint.e2e.spec.ts",
+      "CvPrivateLink.e2e.spec.ts",
+      "CvOwnerOnly.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/cv/b/[documentId]/route.ts": {
+    "specs": ["CvB.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/health/live/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/health/ready/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/health/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts", "UptimeCheck.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/session/route.ts": {
+    "specs": [
+      "WebSession.e2e.spec.ts",
+      "WebAccountMenu.e2e.spec.ts",
+      "AvatarAcrossApps.e2e.spec.ts",
+      "CvPage.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
   "apps/web/src/app/cv/[documentId]/page.tsx": {
     "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"

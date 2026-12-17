@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - cms-api: `POST /api/v1/test-support/rate-limits/reset` (test stacks only: `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`, never production) clears the rate-limit counters, the cached account and role versions and the 2FA challenge counters.
 - e2e: each spec declares its setup with `declareSpecSetup({ limited })`. It starts from a baseline snapshot of the database (and the dev stack's media folder), taken once after the stack is seeded, and resets the test-support state when `limited` is set. Data a test creates is removed by `ownData`. The cms-api restart after each rate-limited spec is gone, and so is `scripts/dev-stack.sh api-restart`.
+- e2e: the web BFF route handlers (`apps/web/src/app/api/**/route.ts`) name the specs that call them in `answers.json`.
 - e2e: web route pages (`apps/web/src/app/**/page.tsx`) map to the views and features they render; the selector runs the module's own spec when a module has no flow (answers with `modules` now go through the same check).
 - e2e: shared code outside the module folders (API clients, constants, helpers) is listed in the modules it reaches through its importers; the admin axios client is named in `answers.json` with the modules that take it.
 - e2e: the affected selection maps each locale file `configs/locales/en/<Screen>.ts` to the modules that read its screen (`build-lists.mjs`, `select.mjs`); before, a change to a locale file selected no spec.
