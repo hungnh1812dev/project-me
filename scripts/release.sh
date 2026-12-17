@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
-# Local release steps for the release-tag skill (ADR 0031 decision 5). The skill asks the questions; this script does the
-# deterministic work and never pushes. A release is a set of app tags <app>@<x.y.z>; no repo tag exists (D29).
+# Local release steps, run by hand. A release is a set of app tags <app>@<x.y.z>; no repo tag exists (D29). e2e has no version
+# and no tag here. Flow: on develop run bump (versions, change log, release commit; push it yourself); on main run tag (annotated
+# app tags on origin/main), then publish (pushes those tags).
 # Usage:
 #   release.sh changes
-#   release.sh spec                 asks the level per app, bumps, rolls CHANGELOG.md (Unreleased -> version)
 #   release.sh bump --repo <major|minor|patch> [--app <app>=<major|minor|patch>]...
 #   release.sh tag
+#   release.sh publish
 # changes: JSON on stdout: repo_version, apps.<app>.{version, previous_tag, has_changes, commits}, repo_commits.
 #          An app's base is the newest <app>@* tag reachable from HEAD (none: all of HEAD); repo_commits are the commits since the
 #          newest app tag of any app that touch no app.
-# bump:    refused on main, and while an app that has an app tag has a version with no tag; writes only the "version" field of the
-#          root and the named apps' package.json; prints old -> new JSON.
+# bump:    with no arguments, asks which apps to bump and the level of the repo and of each chosen app (changesets-style); with
+#          flags, uses them as given. Refused on main, on a dirty tree, while an app that has an app tag has a version with no tag, and when the entries under
+#          "## Unreleased" in CHANGELOG.md are empty. Writes the root and named apps' "version" fields, moves the Unreleased entries
+#          under a new "## <repo version> (<date>)" heading with a version table, commits them as "chore(root): release <version>"
+#          and prints old -> new JSON. Nothing is pushed.
 # tag:     only on main at origin/main with a clean tree and a CHANGELOG.md heading of the root version; creates an annotated
-#          <app>@<version> for each app whose tag does not exist (none: refused), each deployed one checked by release-apps.sh;
-#          prints the push commands in groups of at most release_push_limit tags, deployed apps first.
+#          <app>@<version> for each app whose tag does not exist (none: refused), each deployed one checked by release-apps.sh.
+#          Nothing is pushed.
+# publish: only on main at origin/main with a clean tree; pushes the app tags of HEAD that origin does not have, in groups of at
+#          most release_push_limit tags, deployed apps first.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -70,6 +76,11 @@ commits_json() { # <range> [pathspec...]: every commit of the range that touches
 
 range_since() { if [ -n "$1" ]; then echo "$1..HEAD"; else echo HEAD; fi; }
 
+app_has_changes() { # <app>: true when a commit since the app's previous app tag touches its paths
+  # shellcheck disable=SC2046
+  [ -n "$(git rev-list --no-merges --full-history "$(range_since "$(previous_app_tag "$1")")" -- $(paths_of_app "$1"))" ]
+}
+
 # ---- changes -----------------------------------------------------------------------------------------------------------
 
 cmd_changes() {
@@ -109,8 +120,122 @@ write_version() { # <package.json path> <new version>: replaces the first "versi
   NEW_VERSION="$2" perl -pi -e 'if (!$done && s/("version"\s*:\s*")[^"]*(")/$1$ENV{NEW_VERSION}$2/) { $done = 1 }' "$1"
 }
 
+release_table() { # the version table of the release entry, read from the package files of the working tree
+  local app
+  printf '| %-13s | %-7s |\n' 'App / package' 'Version' '-------------' '-------' repo "$(jq -r .version package.json)"
+  for app in "${deployed_apps[@]}"; do
+    printf '| %-13s | %-7s |\n' "${app}" "$(jq -r .version "$(package_file_of "${app}")")"
+  done
+}
+
+ask_level() { # <prompt>: reads one bump level into REPLY_LEVEL, asking again on an unknown answer
+  local answer
+  while true; do
+    printf '%s' "$1" >&2
+    IFS= read -r answer || fail "no input"
+    if is_in "${answer}" "${levels[@]}"; then REPLY_LEVEL="${answer}"; return 0; fi
+    echo "  choose one of: ${levels[*]}" >&2
+  done
+}
+
+menu_key() { # sets MENU_KEY: one key press; an arrow key comes as ESC [ A / ESC [ B, enter as an empty key
+  local rest=""
+  IFS= read -rsn1 MENU_KEY || fail "no input"
+  if [ "${MENU_KEY}" = $'\033' ]; then IFS= read -rsn2 rest || true; MENU_KEY="${MENU_KEY}${rest}"; fi
+}
+
+is_disabled() { # <index>: true when MENU_DISABLED (space-separated indexes) lists the item, which cannot be toggled
+  case " ${MENU_DISABLED:-} " in *" $1 "*) return 0 ;; esac
+  return 1
+}
+
+menu() { # <multi: yes|no> <title> <items...>: arrows move, space toggles (multi), enter confirms. Sets MENU_CURSOR and
+  # MENU_CHECKED (0/1 per item). Draws on stderr and clears itself when done.
+  local multi="$1" title="$2" n i pointer box saved
+  shift 2
+  local items=("$@")
+  n=${#items[@]}
+  MENU_CURSOR=0
+  MENU_CHECKED=()
+  for ((i = 0; i < n; i++)); do MENU_CHECKED[i]=0; done
+  saved="$(stty -g)"
+  trap 'stty "${saved}"; exit 130' INT
+  stty -echo -icanon min 1 time 0
+  printf '%s\n' "${title}" >&2
+  while true; do
+    for ((i = 0; i < n; i++)); do
+      pointer="  "; [ "${i}" -eq "${MENU_CURSOR}" ] && pointer="> "
+      box=""
+      if [ "${multi}" = yes ]; then if [ "${MENU_CHECKED[i]}" = 1 ]; then box="[x] "; else box="[ ] "; fi; fi
+      printf '\033[2K%s%s%s\n' "${pointer}" "${box}" "${items[i]}" >&2
+    done
+    menu_key
+    case "${MENU_KEY}" in
+      $'\033[A' | k) MENU_CURSOR=$(((MENU_CURSOR + n - 1) % n)) ;;
+      $'\033[B' | j) MENU_CURSOR=$(((MENU_CURSOR + 1) % n)) ;;
+      ' ') if [ "${multi}" = yes ] && ! is_disabled "${MENU_CURSOR}"; then MENU_CHECKED[MENU_CURSOR]=$((1 - MENU_CHECKED[MENU_CURSOR])); fi ;;
+      '') break ;;
+    esac
+    printf '\033[%dA' "${n}" >&2
+  done
+  stty "${saved}"
+  trap - INT
+  printf '\033[%dA\033[J' "$((n + 1))" >&2
+}
+
+prompt_bump_plan_tty() { # arrow-key picker, changesets-style: the apps to bump, then the repo level, then each app's level
+  local labels=() i name picked=""
+  MENU_DISABLED=""
+  for ((i = 0; i < ${#deployed_apps[@]}; i++)); do
+    name="${deployed_apps[i]}"
+    labels+=("$(printf '%-10s %s' "${name}" "$(version_at HEAD "$(package_file_of "${name}")")")")
+    if ! app_has_changes "${name}"; then
+      labels[i]="${labels[i]}  (no changes, cannot be picked)"
+      MENU_DISABLED="${MENU_DISABLED} ${i}"
+    fi
+  done
+  menu yes "Which apps should be bumped? (arrows move, space toggles, enter confirms)" "${labels[@]}"
+  for ((i = 0; i < ${#deployed_apps[@]}; i++)); do
+    if [ "${MENU_CHECKED[i]}" = 1 ]; then picked="${picked} ${i}"; fi
+  done
+  menu no "Repo bump (now $(version_at HEAD package.json)):" "${levels[@]}"
+  repo_level="${levels[MENU_CURSOR]}"
+  # shellcheck disable=SC2086
+  for i in ${picked}; do
+    name="${deployed_apps[i]}"
+    menu no "${name} bump (now $(version_at HEAD "$(package_file_of "${name}")")):" "${levels[@]}"
+    app_names+=("${name}"); app_levels+=("${levels[MENU_CURSOR]}")
+  done
+}
+
+prompt_bump_plan() { # no flags given: the picker in a terminal, typed answers from a pipe
+  if [ -t 0 ]; then prompt_bump_plan_tty; else prompt_bump_plan_typed; fi
+}
+
+prompt_bump_plan_typed() { # typed answers: names of the apps (empty for none), the repo level, then each app's level
+  local line name
+  echo "Versions now:" >&2
+  printf '  %-9s %s\n' repo "$(version_at HEAD package.json)" >&2
+  for name in "${deployed_apps[@]}"; do printf '  %-9s %s\n' "${name}" "$(version_at HEAD "$(package_file_of "${name}")")" >&2; done
+  printf 'Apps to bump (names separated by spaces, empty for none): ' >&2
+  IFS= read -r line || fail "no input"
+  # shellcheck disable=SC2086
+  for name in ${line}; do
+    is_in "${name}" "${deployed_apps[@]}" || fail "unknown app '${name}'"
+    app_has_changes "${name}" || fail "${name} has no changes since its last app tag"
+  done
+  ask_level "Repo bump (${levels[*]}): "
+  repo_level="${REPLY_LEVEL}"
+  # shellcheck disable=SC2086
+  for name in ${line}; do
+    ask_level "${name} bump (${levels[*]}): "
+    app_names+=("${name}"); app_levels+=("${REPLY_LEVEL}")
+  done
+}
+
 cmd_bump() {
-  local repo_level='' app_names=() app_levels=() arg name level
+  local repo_level='' app_names=() app_levels=() arg name level interactive=no
+  [ "$#" -gt 0 ] || interactive=yes
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --repo) repo_level="${2:-}"; shift 2 || fail "--repo needs a level" ;;
@@ -119,12 +244,12 @@ cmd_bump() {
         name="${arg%%=*}"; level="${arg#*=}"
         [ "${name}" != "${arg}" ] || fail "--app needs <app>=<level>, got '${arg}'"
         is_in "${name}" "${apps[@]}" || fail "unknown app '${name}'"
+        app_has_changes "${name}" || fail "${name} has no changes since its last app tag"
         is_in "${level}" "${levels[@]}" || fail "unknown level '${level}' for ${name}"
         app_names+=("${name}"); app_levels+=("${level}") ;;
       *) fail "unknown argument '$1'" ;;
     esac
   done
-  is_in "${repo_level}" "${levels[@]}" || fail "--repo must be one of: ${levels[*]}"
   [ "$(git rev-parse --abbrev-ref HEAD)" != "${release_branch}" ] || fail "bump is refused on ${release_branch}; run it on develop"
   require_clean_tree
 
@@ -137,20 +262,46 @@ cmd_bump() {
   done
   root_version="$(version_at HEAD package.json)"
 
-  local result old new i
-  old="${root_version}"
-  [[ "${old}" =~ ${semver_pattern} ]] || fail "root version '${old}' is not x.y.z"
-  new="$(next_version "${old}" "${repo_level}")"
-  write_version package.json "${new}"
-  result="$(jq -cn --arg old "${old}" --arg new "${new}" '{repo: {old: $old, new: $new}, apps: {}}')"
+  local unreleased_line entries
+  unreleased_line="$(grep -n '^## Unreleased$' CHANGELOG.md | head -n 1 | cut -d: -f1 || true)"
+  [ -n "${unreleased_line}" ] || fail "CHANGELOG.md has no '## Unreleased' heading"
+  entries="$(awk -v start="${unreleased_line}" 'NR > start && /^## / { exit } NR > start { print }' CHANGELOG.md)"
+  grep -q '[^[:space:]]' <<<"${entries}" || fail "nothing to release: '## Unreleased' in CHANGELOG.md has no entries"
+
+  if [ "${interactive}" = yes ]; then prompt_bump_plan; fi
+  is_in "${repo_level}" "${levels[@]}" || fail "--repo must be one of: ${levels[*]}"
+
+  local repo_new result old new i name_file
+  [[ "${root_version}" =~ ${semver_pattern} ]] || fail "root version '${root_version}' is not x.y.z"
+  repo_new="$(next_version "${root_version}" "${repo_level}")"
+  write_version package.json "${repo_new}"
+  result="$(jq -cn --arg old "${root_version}" --arg new "${repo_new}" '{repo: {old: $old, new: $new}, apps: {}}')"
   for i in "${!app_names[@]}"; do
     name="${app_names[$i]}"
-    old="$(version_at HEAD "$(package_file_of "${name}")")"
+    name_file="$(package_file_of "${name}")"
+    old="$(version_at HEAD "${name_file}")"
     [[ "${old}" =~ ${semver_pattern} ]] || fail "${name} version '${old}' is not x.y.z"
     new="$(next_version "${old}" "${app_levels[$i]}")"
-    write_version "$(package_file_of "${name}")" "${new}"
+    write_version "${name_file}" "${new}"
     result="$(jq -c --arg app "${name}" --arg old "${old}" --arg new "${new}" '.apps[$app] = {old: $old, new: $new}' <<<"${result}")"
   done
+
+  # The Unreleased entries become the body of the new release: the heading and version table go right under "## Unreleased"
+  local table changelog package_files=() app
+  table="$(release_table)"
+  changelog="$({
+    head -n "${unreleased_line}" CHANGELOG.md
+    echo
+    echo "## ${repo_new} ($(date +%F))"
+    echo
+    printf '%s\n' "${table}"
+    tail -n +"$((unreleased_line + 1))" CHANGELOG.md
+  })"
+  printf '%s\n' "${changelog}" >CHANGELOG.md
+
+  for app in "${deployed_apps[@]}"; do package_files+=("$(package_file_of "${app}")"); done
+  git commit -q -m "chore(root): release ${repo_new}" -- package.json CHANGELOG.md "${package_files[@]}"
+  echo "Committed: chore(root): release ${repo_new}" >&2
   echo "${result}"
 }
 
@@ -170,10 +321,8 @@ cmd_tag() {
   for app in "${apps[@]}"; do
     app_version="$(version_at HEAD "$(package_file_of "${app}")")"
     if app_tag_exists "${app}" "${app_version}"; then continue; fi
-    if is_in "${app}" "${deployed_apps[@]}"; then
-      TAG_NAME="${app}@${app_version}" HEAD_SHA="${head_sha}" MAIN_REF="${release_remote}/${release_branch}" GITHUB_OUTPUT=/dev/null \
-        bash .github/scripts/release-apps.sh >&2 || fail "release-apps.sh refused ${app}@${app_version}"
-    fi
+    TAG_NAME="${app}@${app_version}" HEAD_SHA="${head_sha}" MAIN_REF="${release_remote}/${release_branch}" GITHUB_OUTPUT=/dev/null \
+      bash .github/scripts/release-apps.sh >&2 || fail "release-apps.sh refused ${app}@${app_version}"
     app_tags+=("${app}@${app_version}")
   done
   [ "${#app_tags[@]}" -gt 0 ] || fail "nothing to tag: every app version already has its app tag"
@@ -181,82 +330,40 @@ cmd_tag() {
   local app_tag
   for app_tag in "${app_tags[@]}"; do git tag -a "${app_tag}" -m "Release ${app_tag}" "${head_sha}"; done
   echo "Created: ${app_tags[*]}"
-  echo "Push in this order, one command at a time (at most ${release_push_limit} tags per push):"
-  local i
-  for ((i = 0; i < ${#app_tags[@]}; i += release_push_limit)); do
-    echo "  git push ${release_remote} ${app_tags[*]:i:release_push_limit}"
-  done
+  echo "Next: scripts/release.sh publish pushes them to ${release_remote}"
 }
 
-# ---- spec --------------------------------------------------------------------------------------------------------------
+# ---- publish -----------------------------------------------------------------------------------------------------------
 
-# spec: asks a level for the repo (major, minor, patch) and for each app (none, patch, minor, major; an app without
-# commits defaults to none), bumps the versions with bump, then rolls CHANGELOG.md: "## Unreleased" becomes
-# "## <repo version> (<date>)" with the versions table, and a new empty "## Unreleased" goes above it. Nothing is committed.
-ask_level() { # <label> <default> <allowed...>: prints the answer
-  local label="$1" default="$2" answer
-  shift 2
-  read -r -p "${label} [$(IFS=/; echo "$*")], default ${default}: " answer </dev/tty || fail "no answer for ${label}"
-  answer="${answer:-${default}}"
-  is_in "${answer}" "$@" || fail "'${answer}' is not one of: $*"
-  echo "${answer}"
-}
-
-roll_changelog() { # <repo version> <date>: moves the Unreleased entries under the new version heading
-  python3 - "$1" "$2" <<'PY'
-import json, re, sys
-
-version, date = sys.argv[1], sys.argv[2]
-apps = ["cms-api", "cms-admin", "web"]
-rows = [("repo", version)] + [(app, json.load(open(f"apps/{app}/package.json"))["version"]) for app in apps]
-table = "| App / package | Version |\n| ------------- | ------- |\n" + "".join(f"| {name} | {ver} |\n" for name, ver in rows)
-
-text = open("CHANGELOG.md").read()
-head = re.search(r"^## Unreleased\n", text, re.M)
-if head is None:
-    sys.exit("CHANGELOG.md has no '## Unreleased' heading")
-start = head.end()
-next_heading = re.search(r"^## ", text[start:], re.M)
-end = start + next_heading.start() if next_heading else len(text)
-body = text[start:end].strip("\n")
-if not re.search(r"^- ", body, re.M):
-    sys.exit("CHANGELOG.md '## Unreleased' has no entries")
-rolled = (
-    text[: head.start()]
-    + "## Unreleased\n\n"
-    + f"## {version} ({date})\n\n{table}\n{body}\n\n"
-    + text[end:]
-)
-open("CHANGELOG.md", "w").write(rolled)
-PY
-}
-
-cmd_spec() {
-  [ "$#" -eq 0 ] || fail "spec takes no arguments; it asks for each level"
-  [ -e /dev/tty ] || fail "spec asks for levels: run it in a terminal"
-  [ "$(git rev-parse --abbrev-ref HEAD)" = develop ] || fail "spec runs on develop (the release commit is made there)"
+cmd_publish() {
+  [ "$(git rev-parse --abbrev-ref HEAD)" = "${release_branch}" ] || fail "publish runs on ${release_branch} only"
+  git fetch "${release_remote}" "${release_branch}" --tags >&2 || fail "cannot fetch ${release_remote} ${release_branch}"
+  [ "$(git rev-parse HEAD)" = "$(git rev-parse "${release_remote}/${release_branch}")" ] \
+    || fail "HEAD is not ${release_remote}/${release_branch}; pull or push the merge first"
   require_clean_tree
 
-  local changes app default level repo_level root_version args=()
-  changes="$(cmd_changes)"
-  repo_level="$(ask_level "repo level" patch "${levels[@]}")"
-  args=(--repo "${repo_level}")
-  for app in "${apps[@]}"; do
-    if [ "$(jq -r --arg app "${app}" '.apps[$app].has_changes' <<<"${changes}")" = true ]; then default=patch; else default=none; fi
-    level="$(ask_level "${app}" "${default}" none "${levels[@]}")"
-    [ "${level}" = none ] || args+=(--app "${app}=${level}")
+  local app tag i group=() tags=()
+  for app in "${deployed_apps[@]}"; do
+    while read -r tag; do
+      [ -n "${tag}" ] || continue
+      if ! git ls-remote --exit-code --tags "${release_remote}" "refs/tags/${tag}" >/dev/null 2>&1; then tags+=("${tag}"); fi
+    done < <(git tag --points-at HEAD -l "$(app_tag_glob "${app}")")
   done
+  [ "${#tags[@]}" -gt 0 ] || fail "nothing to publish: every app tag of HEAD is already on ${release_remote}"
 
-  cmd_bump "${args[@]}" >/dev/null
-  root_version="$(jq -r .version package.json)"
-  roll_changelog "${root_version}" "$(date +%F)"
-  echo "Bumped to ${root_version}; CHANGELOG.md rolled. Review with git diff, then commit chore(root): release ${root_version} after your yes."
+  for ((i = 0; i < ${#tags[@]}; i += release_push_limit)); do
+    group=("${tags[@]:i:release_push_limit}")
+    git push "${release_remote}" "${group[@]}" >&2 || fail "push failed: ${group[*]}"
+    echo "Pushed: ${group[*]}"
+  done
 }
 
-case "${1:-}" in
-  changes) shift; cmd_changes "$@" ;;
-  bump) shift; cmd_bump "$@" ;;
-  spec) shift; cmd_spec "$@" ;;
-  tag) shift; cmd_tag "$@" ;;
-  *) fail "usage: release.sh changes | spec | bump --repo <level> [--app <app>=<level>]... | tag" ;;
-esac
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  case "${1:-}" in
+    changes) shift; cmd_changes "$@" ;;
+    bump) shift; cmd_bump "$@" ;;
+    tag) shift; cmd_tag "$@" ;;
+    publish) shift; cmd_publish "$@" ;;
+    *) fail "usage: release.sh changes | bump --repo <level> [--app <app>=<level>]... | tag | publish" ;;
+  esac
+fi
