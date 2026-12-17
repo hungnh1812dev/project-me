@@ -654,5 +654,17 @@
   "scripts/dev-stack.sh": {
     "ignore": true,
     "note": "user 2026-12-17: repo and stack tooling, no e2e spec impact per the owner"
+  },
+  "apps/e2e/affected/hidden-channels.json": {
+    "ignore": true,
+    "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
+  },
+  "apps/e2e/affected/spec-declared-files.json": {
+    "ignore": true,
+    "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
+  },
+  "apps/e2e/affected/spec-source-files.json": {
+    "ignore": true,
+    "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
   }
 }
