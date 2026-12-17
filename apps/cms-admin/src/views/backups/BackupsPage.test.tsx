@@ -64,6 +64,18 @@ function listOf(
   };
 }
 
+function manyBackups(count: number): BackupFile[] {
+  return Array.from({ length: count }, (_, index) =>
+    backup({
+      key: `postgres/daily/abyss-${index}.dump.age`,
+      fileName: `abyss-${index}.dump.age`,
+      createdAt: new Date(Date.UTC(2026, 9, 27 - index, 2)).toISOString(),
+    }),
+  );
+}
+
+const bodyRowCount = (table: HTMLElement) => within(table).getAllByRole('row').length - 1;
+
 async function open(
   user: CurrentUser,
   handlers: Record<string, FakeHandler> = {},
@@ -212,6 +224,72 @@ describe('BackupsPage', () => {
   });
 });
 
+describe('BackupsPage paging (BK-9)', () => {
+  it('shows one page with both buttons off for 10 rows', async () => {
+    await open(TEST_USER, { [`GET ${BACKUPS.LIST}`]: () => listOf(manyBackups(10)) });
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(bodyRowCount(table)).toBe(10);
+    expect(screen.getByText(copy.pagination.range(1, 10, 10))).toBeVisible();
+    expect(screen.getByRole('button', { name: copy.pagination.previous })).toBeDisabled();
+    expect(screen.getByRole('button', { name: copy.pagination.next })).toBeDisabled();
+  });
+
+  it('shows no pagination for an empty list', async () => {
+    await open(TEST_USER, { [`GET ${BACKUPS.LIST}`]: () => listOf([]) });
+    await screen.findByText(copy.empty);
+    expect(screen.queryByRole('navigation', { name: copy.pagination.label })).toBeNull();
+  });
+
+  it('cuts 11 rows into 10 and 1 and keeps the summary on the whole list', async () => {
+    await open(TEST_USER, { [`GET ${BACKUPS.LIST}`]: () => listOf(manyBackups(11)) });
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(bodyRowCount(table)).toBe(10);
+    expect(screen.getByText(copy.pagination.range(1, 10, 11))).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    expect(bodyRowCount(table)).toBe(1);
+    expect(screen.getByText(copy.pagination.range(11, 11, 11))).toBeVisible();
+    expect(screen.getByRole('button', { name: copy.pagination.next })).toBeDisabled();
+    expect(screen.getByText(/^11 backups/)).toBeVisible();
+    expect(screen.getByText(copy.encryptedNote)).toBeVisible();
+  });
+
+  it('pages 23 rows as 10, 10 and 3', async () => {
+    await open(TEST_USER, { [`GET ${BACKUPS.LIST}`]: () => listOf(manyBackups(23)) });
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    expect(screen.getByText(copy.pagination.range(11, 20, 23))).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    expect(bodyRowCount(table)).toBe(3);
+    expect(screen.getByText(copy.pagination.range(21, 23, 23))).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.previous }));
+    expect(screen.getByText(copy.pagination.range(11, 20, 23))).toBeVisible();
+  });
+
+  it('shows the last page when a refresh leaves the current page past the end', async () => {
+    let rows = manyBackups(23);
+    const { api } = await open(TEST_USER, { [`GET ${BACKUPS.LIST}`]: () => listOf(rows) });
+    await screen.findByRole('table', { name: copy.tableLabel });
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    expect(screen.getByText(copy.pagination.range(21, 23, 23))).toBeVisible();
+    rows = manyBackups(12);
+    await userEvent.click(screen.getByRole('button', { name: copy.check.refresh }));
+    await vi.waitFor(() => expect(api.callsTo(`GET ${BACKUPS.LIST}`)).toHaveLength(2));
+    expect(await screen.findByText(copy.pagination.range(11, 12, 12))).toBeVisible();
+  });
+
+  it('keeps the page on a refresh when it still exists', async () => {
+    const { api } = await open(TEST_USER, {
+      [`GET ${BACKUPS.LIST}`]: () => listOf(manyBackups(23)),
+    });
+    await screen.findByRole('table', { name: copy.tableLabel });
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    await userEvent.click(screen.getByRole('button', { name: copy.check.refresh }));
+    await vi.waitFor(() => expect(api.callsTo(`GET ${BACKUPS.LIST}`)).toHaveLength(2));
+    expect(screen.getByText(copy.pagination.range(11, 20, 23))).toBeVisible();
+  });
+});
+
 describe('Backups nav item', () => {
   it('shows for the owner without any request', async () => {
     const { api } = await open(TEST_USER, {}, APP_ROUTES.HOME);
@@ -230,6 +308,30 @@ describe('Backups nav item', () => {
 });
 
 describe('BackupsPage for a reviewer', () => {
+  it('pages the reduced list ten at a time', async () => {
+    const { services } = createTestServices({
+      ...reviewerPassHandlers(['backups']),
+      [`GET ${BACKUPS.LIST}`]: () => ({
+        status: 200,
+        data: {
+          data: manyBackups(11).map(({ kind, createdAt, sizeBytes }) => ({
+            kind,
+            createdAt,
+            sizeBytes,
+          })),
+          meta: { count: 11 },
+        },
+      }),
+    });
+    startReviewerSession(services, ['backups']);
+    renderApp(services, APP_ROUTES.BACKUPS);
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(bodyRowCount(table)).toBe(10);
+    expect(screen.getByText(copy.pagination.range(1, 10, 11))).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    expect(bodyRowCount(table)).toBe(1);
+  });
+
   it('lists kind, date and size only, with no download and no totals', async () => {
     const { services } = createTestServices({
       ...reviewerPassHandlers(['backups']),

@@ -1167,6 +1167,12 @@
     "stale": "The newest daily backup is more than a day old. Check that the nightly backup job is running.",
     "encryptedNote": "These files are encrypted with age. You need the private key you keep offline to open them.",
     "tableLabel": "Backups",
+    "pagination": {
+      "label": "Backup pages",
+      "range": "SAMPLE–undefined of undefined",
+      "previous": "Previous",
+      "next": "Next"
+    },
     "columns": {
       "created": "Created",
       "type": "Type",

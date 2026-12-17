@@ -8,6 +8,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallerAccess } from '../access';
 import { useBackupsApi } from './BackupsApi.context';
 
+/** BK-9: the page cuts the one list answer into pages of this many rows. */
+export const BACKUPS_PAGE_SIZE = 10;
+
 export const BACKUPS_QUERY_KEYS = {
   list: ['backups', 'list'],
 } as const;

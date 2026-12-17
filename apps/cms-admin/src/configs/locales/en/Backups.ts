@@ -24,6 +24,12 @@ export const BACKUPS_COPY = {
   encryptedNote:
     'These files are encrypted with age. You need the private key you keep offline to open them.',
   tableLabel: 'Backups',
+  pagination: {
+    label: 'Backup pages',
+    range: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+    previous: 'Previous',
+    next: 'Next',
+  },
   columns: {
     created: 'Created',
     type: 'Type',

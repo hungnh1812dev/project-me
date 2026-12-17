@@ -30,7 +30,7 @@ Axios, TanStack Query.
 
 ## Where to change what
 
-A new backup call: `Backups.api.ts` plus a hook in `Backups.queries.ts`. Keep the link out of state and the query cache.
+The list hook loads on mount only (BK-8, no focus or reconnect reload); `BACKUPS_PAGE_SIZE` (10, BK-9) is the page length the view cuts from the one list answer. A new backup call: `Backups.api.ts` plus a hook in `Backups.queries.ts`. Keep the link out of state and the query cache.
 
 ## Files
 
@@ -47,7 +47,7 @@ Tests: 0 files (not listed).
 |---|---|
 | `Backups.api.ts` | Backup list and download-link calls, with their types (exports `BackupFile`, `BackupsList`, `ReviewerBackupsList`, `isOwnerBackupsList`, `DownloadLinkInput`, `DownloadLink` +2) |
 | `Backups.feature.ts` | Feature entry: registers the API service (exports `backupsFeature`) |
-| `Backups.queries.ts` | Query keys, the list hook, error checks and the owner-only nav item (exports `BACKUPS_QUERY_KEYS`, `isBackupsNotConfigured`, `isBackupsRateLimited`, `useBackupsQuery`, `useCanReadBackups` +1) |
+| `Backups.queries.ts` | Query keys, the page size, the list hook, error checks and the owner-only nav item (exports `BACKUPS_QUERY_KEYS`, `isBackupsNotConfigured`, `isBackupsRateLimited`, `useBackupsQuery`, `useCanReadBackups` +1) |
 | `BackupsApi.context.tsx` | React context that provides the Backups API |
 
 <!-- prettier-ignore-end -->
