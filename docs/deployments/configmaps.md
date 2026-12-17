@@ -42,6 +42,7 @@ data:
   # MEDIA_S3_REGION: auto   # AWS: the bucket region
   # MEDIA_S3_PREFIX: <segments of a-z0-9->   # optional
   REVIEWER_FEATURE_ENABLED: 'false' # true or false (lower case); false or unset: reviewer features off
+  # AUDIT_LOG_RETENTION_DAYS: '30'   # optional, whole days 1-3650
   TURNSTILE_EXPECTED_HOSTNAME: <domain>,admin.<domain> # comma-separated: the web and admin hosts (human check, D25)
   JWT_ACCESS_KID: <kid>
   TOTP_ENC_KID: <kid>
@@ -78,6 +79,7 @@ data:
 | `CLOUDINARY_API_SECRET`                                                                              |   yes    |                yes                |                                                                                                                                                                              |
 | `MEDIA_S3_BUCKET`, `MEDIA_S3_PUBLIC_URL`, `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`, `MEDIA_S3_PREFIX`  |          | bucket and public URL (with `s3`) | see [media-storage.md](media-storage.md); meanings in [env-vars.md](../global/reference/env-vars.md)                                                                         |
 | `REVIEWER_FEATURE_ENABLED`                                                                           |          |                                   | `false` in production until the owner turns reviewer features on (`true` or `false` only; unset means `false`) ([devops-runbook.md](devops-runbook.md), "Reviewer switch")   |
+| `AUDIT_LOG_RETENTION_DAYS`                                                                           |          |                                   | optional, default `30`: whole days 1-3650 an audit row is kept before the hourly sweep deletes it (SA-5); any other value stops the start naming the key                     |
 | `TURNSTILE_SECRET_KEY`                                                                               |   yes    |                yes                | required in production: the human check of login, 2FA, owner setup, password reset and reviewer sessions (D25); the real Cloudflare key; unset in production stops the start |
 | `TURNSTILE_EXPECTED_HOSTNAME`                                                                        |          |                                   | comma-separated bare hosts of the pages with the widget, lower case: `<domain>,admin.<domain>`; required with a real secret                                                  |
 | `ALLOW_TURNSTILE_TEST_SECRET`                                                                        |          |                                   | never set by deploy config; only the smoke stack sets it (`smoke`), to run production with Cloudflare's test secret                                                          |
