@@ -14,12 +14,24 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - cms-api: `POST /api/v1/test-support/rate-limits/reset` (test stacks only: `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`, never production) clears the rate-limit counters, the cached account and role versions and the 2FA challenge counters.
 - e2e: each spec declares its setup with `declareSpecSetup({ limited })`. It starts from a baseline snapshot of the database (and the dev stack's media folder), taken once after the stack is seeded, and resets the test-support state when `limited` is set. Data a test creates is removed by `ownData`. The cms-api restart after each rate-limited spec is gone, and so is `scripts/dev-stack.sh api-restart`.
+- e2e: the web scroll helper, the font loader and the query client name the specs or the web shell that exercise them in `answers.json`.
+- e2e: the remaining app shell, API bootstrap, config and smoke seed files are answered in `answers.json`: shell specs, named specs, the full suite where every screen depends on them, or ignored with the reason. No e2e checks the web security headers yet.
+- e2e: the web root and CV layouts and the error boundaries name the web shell in `answers.json`; no e2e spec renders the error boundaries yet.
+- e2e: the web layout components (`components/layouts`) and the web 404 page name the specs that test them in `answers.json`.
+- e2e: the web health routes and the robots and sitemap handlers name the specs that request them in `answers.json`.
 - e2e: the web BFF route handlers (`apps/web/src/app/api/**/route.ts`) name the specs that call them in `answers.json`.
 - e2e: web route pages (`apps/web/src/app/**/page.tsx`) map to the views and features they render; the selector runs the module's own spec when a module has no flow (answers with `modules` now go through the same check).
 - e2e: shared code outside the module folders (API clients, constants, helpers) is listed in the modules it reaches through its importers; the admin axios client is named in `answers.json` with the modules that take it.
 - e2e: the affected selection maps each locale file `configs/locales/en/<Screen>.ts` to the modules that read its screen (`build-lists.mjs`, `select.mjs`); before, a change to a locale file selected no spec.
 - e2e: `src/SpecSetup.contract.test.ts` (run by `pnpm test:unit`) fails when a spec file does not import and call `declareSpecSetup({ limited: true|false })` exactly once at the top level, or imports another spec.
 - e2e: `ContentDefaults` (the fixture type it needed was not in the repo) and `MediaLibraryEdges` (its limited account now comes from the spec itself) are rewritten on the same contract. Tests of the `en-vocab` type are added to the nav expectation of `FeatureRegistry`.
+- e2e: the affected selection reads the coverage run through `apps/e2e/affected/spec-source-files.json`, built by `scripts/e2e-coverage/spec-source.mjs`: the source files each spec runs, the `apps/e2e/src` helpers it imports, the files no spec runs (`noSpec`), and `--check` reports the files that changed since the run.
+- e2e: the coverage run (`scripts/e2e-coverage/run-coverage.mjs`) measures cms-api and web server code, the browser code, and every cms-api module loaded at startup (its require cache, through the hook's `/modules`), with a fresh API for each spec; it updates only the specs it runs in `.e2e-coverage/by-spec.json`.
+- e2e: `apps/e2e/affected/hidden-channels.json` registers the couplings the import graph cannot see (storage keys, BroadcastChannel, GraphQL field lists, env keys); `select.mjs` checks each one and selects its specs.
+- e2e: `apps/e2e/affected/spec-declared-files.json` lists files a spec renders that coverage cannot record; `ReviewerConsole` declares `RichtextView.tsx`.
+- e2e: `*.fixture.*` files outside `apps/e2e` count as test code, so changing one selects no spec.
+- e2e: the cms-api `cli/` commands are answered in `answers.json`: the seed command runs the full suite; the seed account service and command run the 19 specs that sign in with the accounts the stack seeds; the 2FA reset, content migrate, content generate and print commands are ignored.
+- e2e: `select.mjs` also accepts the spec files under `tests/` that are not `*.e2e.spec.ts` (`Constants.contract.spec.ts`), and an answer can name one; `PublicConstants.contract.ts` selects that spec.
 
 ## 0.12.0 (2026-12-17)
 
