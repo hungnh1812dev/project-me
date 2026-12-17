@@ -77,6 +77,7 @@
   "ReviewerConsole.e2e.spec.ts": ["reviewer"],
   "ReviewerIdle.e2e.spec.ts": ["reviewer", "security-audit"],
   "ReviewerIdleRules.e2e.spec.ts": ["reviewer"],
+  "ReviewerReadCache.e2e.spec.ts": ["reviewer"],
   "ReviewerShell.e2e.spec.ts": ["reviewer"],
   "RichtextImageAccess.e2e.spec.ts": ["content-editing", "media"],
   "RichtextImages.e2e.spec.ts": ["content-editing", "media"],

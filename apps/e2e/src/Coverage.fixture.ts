@@ -15,7 +15,7 @@ export function declareBrowserCoverage(): void {
   mkdirSync(dir, { recursive: true });
 
   const started = new WeakSet<Page>();
-  test.beforeEach(async ({ context }) => {
+  test.beforeEach(({ context }) => {
     const start = (page: Page): void => {
       if (started.has(page)) return;
       started.add(page);
@@ -35,7 +35,8 @@ export function declareBrowserCoverage(): void {
         for (const entry of entries) {
           const starts = new Set<number>();
           for (const fn of entry.functions) {
-            if (fn.ranges.some((range) => range.count > 0)) starts.add(fn.ranges[0].startOffset);
+            const first = fn.ranges[0];
+            if (first && fn.ranges.some((range) => range.count > 0)) starts.add(first.startOffset);
           }
           if (starts.size > 0)
             scripts.push({ url: entry.url, starts: [...starts].sort((a, b) => a - b) });
