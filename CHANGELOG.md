@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- cms-api: new collection type `en-vocab` (English Vocabulary): headword, part of speech, optional CEFR level (A1-C2), IPA, Vietnamese meaning, English definition, note, repeatable same-root words and common phrases. Migration `0038_content.sql`; import batches in `apps/cms-api/content/imports/en-vocab/` (348 entries, 50 per bulk request).
+
 ## 0.12.0 (2026-12-17)
 
 | App / package | Version |
