@@ -626,5 +626,33 @@
   "apps/cms-api/src/contract/PublicConstants.contract.ts": {
     "specs": ["Constants.contract.spec.ts"],
     "note": "user 2026-12-17: the published public-constants.json is read by tests/Constants.contract.spec.ts only; that spec runs with no browser"
+  },
+  "scripts/e2e-affected/build-spec-source.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  "scripts/e2e-coverage/cms-api-coverage.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  "scripts/e2e-coverage/run-coverage.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  "scripts/e2e-coverage/spec-source.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  ".gitignore": {
+    "ignore": true,
+    "note": "user 2026-12-17: repo and stack tooling, no e2e spec impact per the owner"
+  },
+  ".husky/pre-commit": {
+    "ignore": true,
+    "note": "user 2026-12-17: repo and stack tooling, no e2e spec impact per the owner"
+  },
+  "scripts/dev-stack.sh": {
+    "ignore": true,
+    "note": "user 2026-12-17: repo and stack tooling, no e2e spec impact per the owner"
   }
 }

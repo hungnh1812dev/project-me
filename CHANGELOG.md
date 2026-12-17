@@ -32,6 +32,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - e2e: `*.fixture.*` files outside `apps/e2e` count as test code, so changing one selects no spec.
 - e2e: the cms-api `cli/` commands are answered in `answers.json`: the seed command runs the full suite; the seed account service and command run the 19 specs that sign in with the accounts the stack seeds; the 2FA reset, content migrate, content generate and print commands are ignored.
 - e2e: `select.mjs` also accepts the spec files under `tests/` that are not `*.e2e.spec.ts` (`Constants.contract.spec.ts`), and an answer can name one; `PublicConstants.contract.ts` selects that spec.
+- e2e: `select.mjs --base <ref>` (or `--files`) selects from the phase: the files changed in the commits since `<ref>` that still exist, each source file selecting the specs that ran it in `spec-source-files.json`; a source file the map does not know stops the selection (exit 2) until it is answered in `answers.json`. Hidden-channel flows are not added in this mode.
 
 ## 0.12.0 (2026-12-17)
 
