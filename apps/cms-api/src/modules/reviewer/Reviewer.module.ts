@@ -21,12 +21,17 @@ import {
   REVIEWER_REPOSITORY,
 } from './application/Reviewer.port';
 import { deriveReviewerIpKey, ReviewerAccessService } from './application/ReviewerAccess.service';
+import { ReviewerActivityService } from './application/ReviewerActivity.service';
 import { ReviewerCleanupService } from './application/ReviewerCleanup.service';
 import { ReviewerIdleService } from './application/ReviewerIdle.service';
 import { ReviewerController } from './http/Reviewer.controller';
+import { ReviewerActivityMiddleware } from './http/ReviewerActivity.middleware';
 import { ReviewerPassController } from './http/ReviewerPass.controller';
 import { ReviewerCleanupJob } from './jobs/ReviewerCleanup.job';
 import { ReviewerIdleJob } from './jobs/ReviewerIdle.job';
+
+/** Path-to-regexp v8 wildcard matching every path. */
+const ACTIVITY_ROUTES = '{*path}';
 
 /** Reviewer toggle, sessions, Turnstile check and cleanup (D2). */
 @Module({
@@ -34,6 +39,7 @@ import { ReviewerIdleJob } from './jobs/ReviewerIdle.job';
   controllers: [ReviewerController, ReviewerPassController],
   providers: [
     ReviewerAccessService,
+    ReviewerActivityService,
     ReviewerCleanupService,
     ReviewerCleanupJob,
     ReviewerIdleService,
