@@ -1,0 +1,15 @@
+{
+  "_comment": "Config file name (without its extension) -> the package it configures. A package nothing imports (tailwindcss, typescript) selects the full suite.",
+  "tailwind.config": "tailwindcss",
+  "postcss.config": "postcss",
+  "vite.config": "vite",
+  "next.config": "next",
+  "playwright.config": "@playwright/test",
+  "eslint.config": "eslint",
+  "oxlint.config": "oxlint",
+  "prettier": "prettier",
+  "jest.config": "jest",
+  "vitest.config": "vitest",
+  "prisma.config": "prisma",
+  "tsconfig": "typescript"
+}

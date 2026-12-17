@@ -35,13 +35,17 @@ When a manifest change and an image change need each other (for example a new po
 
 ## 3. A normal release
 
-1. Run the `release-tag` skill on `develop` (first sitting): it runs the dependency audit first (`pnpm audit --prod --audit-level high`) and stops on a high or critical advisory until its fix is committed, then shows the changes of each app since that app's previous app tag `<app>@<x.y.z>`, asks the repo and per-app bumps, writes the versions and the `CHANGELOG.md` entry, and makes the release commit.
-2. Merge `develop` into `staging`, then `staging` into `main` (pull requests). Branch pushes build and check but push no image.
-3. With the release commit on `main`, run the skill again on `main` (second sitting): it creates one annotated app tag `<app>@<x.y.z>` per bumped app (no repo tag) and asks before pushing. It pushes at most three tags per push (GitHub starts no run for a push of more than three tags), deployed apps first. Each app tag starts its own run, which publishes that app as an `<app version>` image and bumps its `APP_IMAGE_TAG` in the deploy repo `main` only when the repo checks pass ([ci-cd.md](ci-cd.md) section 4).
-4. The GitOps tool applies the commit on its next interval (or reconcile it at once).
-5. cms-api: the new pod's init container runs `deploy:migrate`. The old pod keeps serving (`maxUnavailable: 0`); the new main container starts only after the init container exits 0, and the old pod stops when the new one is ready.
-6. web and cms-admin roll the same way, after cms-api is ready when the deploy repo applies the recommended order.
-7. Run the checks of section 4.
+Run by hand with `scripts/release.sh` on the developer machine.
+
+1. On `develop` with a clean tree, run `pnpm audit --prod --audit-level high`. A high or critical advisory stops the release until its fix is committed.
+2. `scripts/release.sh changes` prints each deployed app's version and the commits since its previous `<app>@<x.y.z>` tag (`cms-api`, `cms-admin`, `web`).
+3. `scripts/release.sh spec` asks a level for the repo (`major`, `minor` or `patch`) and for each app (`none`, `patch`, `minor` or `major`; an app without commits defaults to `none`). It bumps the versions in `package.json` and rolls `CHANGELOG.md`: `## Unreleased` becomes `## <version> (<date>)` with the versions table, and a new empty `## Unreleased` goes above it. The entries under Unreleased are written by each change; `spec` only moves them. It refuses off `develop`, on a dirty tree and on an empty Unreleased, and it commits nothing. Review `git diff`, then commit `chore(root): release <x.y.z>` after approval.
+4. Merge `develop` into `staging`, then `staging` into `main` (pull requests). Branch pushes build and check but push no image.
+5. On `main` at `origin/main` with a clean tree, run `scripts/release.sh tag`. It creates one annotated `<app>@<x.y.z>` per bumped app (no repo tag) and never pushes. Push the tags with the commands it prints, at most three tags per push (GitHub starts no run for a push of more than three tags), deployed apps first. Each app tag starts its own run, which publishes that app as an `<app version>` image and bumps its `APP_IMAGE_TAG` in the deploy repo `main` only when the repo checks pass ([ci-cd.md](ci-cd.md) section 4).
+6. The GitOps tool applies the commit on its next interval (or reconcile it at once).
+7. cms-api: the new pod's init container runs `deploy:migrate`. The old pod keeps serving (`maxUnavailable: 0`); the new main container starts only after the init container exits 0, and the old pod stops when the new one is ready.
+8. web and cms-admin roll the same way, after cms-api is ready when the deploy repo applies the recommended order.
+9. Run the checks of section 4.
 
 Rules for every release:
 

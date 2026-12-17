@@ -262,6 +262,8 @@ model ReviewerSession {
   expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
   /// When the session was ended (leave, replaced by a new entry, switch-off); its seat frees after the hold.
   endedAt        DateTime? @map("ended_at") @db.Timestamptz(6)
+  /// Why the session ended: `idle` (RV-16); null for every other end (leave, replaced, switch-off).
+  endReason      String?   @map("end_reason")
   /// Set by the owner switch-off: the seat is free from this time on, whatever `endedAt` says.
   seatReleasedAt DateTime? @map("seat_released_at") @db.Timestamptz(6)
   lastActiveAt   DateTime  @default(now()) @map("last_active_at") @db.Timestamptz(6)

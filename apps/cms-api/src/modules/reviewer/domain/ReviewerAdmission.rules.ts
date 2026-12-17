@@ -8,10 +8,11 @@ import {
 } from '../../../common/errors/Domain.errors';
 import type { PageMeta } from '../../../common/validation/SharedSchemas.rules';
 import {
-  REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
+  REVIEWER_END_REASONS,
   REVIEWER_ERROR_CODES,
   REVIEWER_ERROR_MESSAGES,
+  REVIEWER_IDLE_TIMEOUT_MS,
   REVIEWER_MAX_SEATS,
   REVIEWER_MAX_SEATS_PER_IP,
   REVIEWER_SEAT_RELEASE_DELAY_MS,
@@ -23,6 +24,7 @@ export interface ReviewerSeatSession {
   readonly ipHmac: string;
   readonly reviewerKey: string | null;
   readonly endedAt: Date | null;
+  readonly endReason: string | null;
   readonly seatReleasedAt: Date | null;
   readonly lastActiveAt: Date;
 }
@@ -47,6 +49,8 @@ export interface CreatedReviewerSessionView {
   readonly expiresAt: string;
   /** Names of the subjects the reviewer role may read, so the console shows only those views (RV-6). */
   readonly readableSubjects: readonly string[];
+  /** The idle length in seconds (RV-16): the console counts its own check against it; the value lives here only. */
+  readonly idleTimeoutSeconds: number;
 }
 
 /** An entry's result: the body, and the pass value the controller puts in the cookie (never in the body). */
@@ -57,6 +61,8 @@ export interface CreatedReviewerSession extends CreatedReviewerSessionView {
 /** What the pass rules read of the session a pass belongs to. */
 export interface ReviewerPassSession {
   readonly endedAt: Date | null;
+  readonly endReason: string | null;
+  readonly lastActiveAt: Date;
   readonly expiresAt: Date;
   readonly ipHmac: string;
   readonly uaHmac: string | null;
@@ -100,16 +106,31 @@ export function reviewerKeyOf(parts: { ipHmac: string; uaHmac: string; deviceId:
     .digest('hex');
 }
 
-/** When the seat frees: at `seatReleasedAt` when set, else after the end plus the delay, or after the last access token expired plus the delay. */
+/** The moment a session with no request since `lastActiveAt` ends idle (RV-16). */
+export function idleMomentOf(lastActiveAt: Date): number {
+  return lastActiveAt.getTime() + REVIEWER_IDLE_TIMEOUT_MS;
+}
+
+/** Is the session still open but past its idle moment (the end has not been written yet)? */
+export function isReviewerSessionIdle(
+  session: Pick<ReviewerSeatSession, 'endedAt' | 'lastActiveAt'>,
+  nowMs: number,
+): boolean {
+  return session.endedAt === null && idleMomentOf(session.lastActiveAt) <= nowMs;
+}
+
+/**
+ * When the seat frees: at `seatReleasedAt` when set; at the idle moment for an idle end or a
+ * session still open (an idle pass cannot come back, RV-5); else the end plus the release delay.
+ */
 export function seatReleaseAtOf(
-  session: Pick<ReviewerSeatSession, 'endedAt' | 'seatReleasedAt' | 'lastActiveAt'>,
+  session: Pick<ReviewerSeatSession, 'endedAt' | 'endReason' | 'seatReleasedAt' | 'lastActiveAt'>,
 ): number {
   if (session.seatReleasedAt !== null) return session.seatReleasedAt.getTime();
-  return session.endedAt !== null
-    ? session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS
-    : session.lastActiveAt.getTime() +
-        REVIEWER_ACCESS_TOKEN_TTL_MS +
-        REVIEWER_SEAT_RELEASE_DELAY_MS;
+  if (session.endedAt === null) return idleMomentOf(session.lastActiveAt);
+  return session.endReason === REVIEWER_END_REASONS.IDLE
+    ? session.endedAt.getTime()
+    : session.endedAt.getTime() + REVIEWER_SEAT_RELEASE_DELAY_MS;
 }
 
 export function seatsHeldAt<T extends ReviewerSeatSession>(
@@ -157,7 +178,7 @@ export function admitReviewerEntry(input: {
   return { replacedSessionIds: [] };
 }
 
-/** A pass works while its session is not ended, not past 48 h, not revoked, and the IP and browser are the entry's. */
+/** A pass works while its session is not ended, not idle, not past 48 h, not revoked, and the IP and browser are the entry's. */
 export function isReviewerPassUsable(
   session: ReviewerPassSession,
   caller: { ipHmac: string; uaHmac: string },
@@ -165,8 +186,28 @@ export function isReviewerPassUsable(
 ): boolean {
   return (
     session.endedAt === null &&
+    !isReviewerSessionIdle(session, nowMs) &&
     session.expiresAt.getTime() > nowMs &&
     session.accountTokenVersion === REVIEWER_ACCOUNT.INITIAL_TOKEN_VERSION &&
+    session.ipHmac === caller.ipHmac &&
+    session.uaHmac === caller.uaHmac
+  );
+}
+
+/**
+ * A pass of this IP and browser, inside its 48 h, whose session ended idle or sits past its
+ * idle moment (RV-16): the renewal answers `REVIEWER_SESSION_IDLE` instead of the plain refusal.
+ */
+export function isReviewerPassIdle(
+  session: ReviewerPassSession,
+  caller: { ipHmac: string; uaHmac: string },
+  nowMs: number,
+): boolean {
+  const isIdle =
+    session.endReason === REVIEWER_END_REASONS.IDLE || isReviewerSessionIdle(session, nowMs);
+  return (
+    isIdle &&
+    session.expiresAt.getTime() > nowMs &&
     session.ipHmac === caller.ipHmac &&
     session.uaHmac === caller.uaHmac
   );

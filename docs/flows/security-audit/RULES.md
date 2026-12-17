@@ -6,16 +6,24 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Write every event of the D15 list in the same transaction as the change; always on, even when activity tracking is `none` (D15, criterion 18).
-2. Store field names only in metadata, never values (D15).
+1. Write every event of the D15 list in the same transaction as the change; always on, even when activity tracking is `none` (D15, criterion 18). Only `reviewer.request` and `audit_log.retention_purged` are written outside a transaction (SA-4, SA-5).
+2. Store field names only in metadata, never values (D15); the fixed values each action names are the only exception.
+3. Check the owner as a hard rule on every audit-log route, never through a role grant (SA-1).
+4. Leave one row for every deletion of audit rows: `audit_log.purged` in the purge's transaction, `audit_log.retention_purged` after a retention run that deleted rows (SA-5, SA-6).
+5. Re-authenticate before any owner purge (SA-6).
 
 ## Must never
 
 1. Store tokens, passwords, codes, setup tokens or presigned URLs in a row (D15, D20).
+2. Make `audit_logs` grantable to a role or an API token (SA-1).
+3. Update an audit row, or delete one outside the retention job and the owner purge (SA-5, SA-6).
+4. Store a raw path, a query string, a parameter value or a raw IP in a `reviewer.request` row; or let its write fail or delay the reviewer's answer (SA-4).
+5. Write audit rows to a file or a second store (D31).
 
 ## Ask first
 
 - Adding, removing or renaming an audit action (a change to D15).
+- Changing the retention default or bounds of `AUDIT_LOG_RETENTION_DAYS`, or the actors that leave activity rows (SA-4, SA-5).
 
 ## Also follows
 

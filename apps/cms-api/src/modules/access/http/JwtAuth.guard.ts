@@ -8,7 +8,7 @@ import { ThrottleGuard } from '../../../common/guards/Throttle.guard';
 import type { RequestWithId } from '../../../common/middleware/RequestId.middleware';
 import type { AuthenticatedAccount } from '../domain/ActorContext.entity';
 import { ACCESS_RATE_LIMIT_POLICIES } from './AccessHttp.constants';
-import { assertReviewerMayRead } from './ReviewerRoute.guard';
+import { assertReviewerMayRead, markReviewerRouteSubject } from './ReviewerRoute.guard';
 
 /** Passport strategy name of the Bearer access-token strategy (registered by identity). */
 export const JWT_STRATEGY_NAME = 'jwt';
@@ -32,6 +32,8 @@ export class JwtAuthGuard extends AuthGuard(JWT_STRATEGY_NAME) {
   }
 
   override async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Before authentication, so a request the token check refuses keeps its subject too.
+    markReviewerRouteSubject(this.reflector, context);
     const result = super.canActivate(context);
     const isAuthenticated = await (isObservable(result) ? firstValueFrom(result) : result);
     if (!isAuthenticated) return false;

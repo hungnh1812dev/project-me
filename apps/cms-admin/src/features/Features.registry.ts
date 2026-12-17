@@ -1,6 +1,7 @@
 import type { ApiService } from '@apis/client/ApiService.setup';
 
 import { accessFeature } from './access/Access.feature';
+import { auditLogsFeature } from './audit-logs/AuditLogs.feature';
 import { authFeature } from './auth/Auth.feature';
 import { backupsFeature } from './backups/Backups.feature';
 import { contentTypesFeature } from './content-types/ContentTypes.feature';
@@ -26,6 +27,7 @@ export const FEATURES: Readonly<Record<string, Feature>> = {
   media: mediaFeature,
   reviewer: reviewerFeature,
   backups: backupsFeature,
+  'audit-logs': auditLogsFeature,
   content: contentFeature,
   'content-types': contentTypesFeature,
   security: securityFeature,

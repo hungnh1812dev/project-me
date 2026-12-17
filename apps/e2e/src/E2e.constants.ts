@@ -39,14 +39,18 @@ export const REVIEWER_ERROR_CODES = {
   READ_ONLY: 'REVIEWER_READ_ONLY',
 } as const;
 
+/** The reviewer idle length in seconds (RV-16, D32); mirrors cms-api, which sends it as `idleTimeoutSeconds`. */
+export const REVIEWER_IDLE_TIMEOUT_SECONDS = 300;
+
 /** Subjects the owner may grant the reviewer role `read` on, besides content types (RV-6); each is a published system subject. */
 export const REVIEWER_READABLE_SYSTEM_SUBJECTS = ['media', 'roles', 'accounts', 'backups'] as const;
 
 /** Host of the media storage provider; a reviewer session never loads from it (RV-10). */
 export const MEDIA_STORAGE_HOST_PATTERN = /cloudinary\.com$/;
 
-/** Only one worker: the reset spec changes the owner password other specs use. */
-export const WORKERS = 1;
+/** The slowest spec files listed at the end of a run, and the time above which a spec file is listed. */
+export const SLOW_SPEC_COUNT = 15;
+export const SLOW_SPEC_THRESHOLD_MS = 30_000;
 
 /** TOTP time step of cms-api (D8): codes change every 30 s. */
 export const TOTP_PERIOD_SECONDS = 30;

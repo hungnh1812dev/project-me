@@ -113,6 +113,14 @@ describe('ReviewerSessionsPage', () => {
     expect(screen.getByText(copy.noNote)).toBeInTheDocument();
   });
 
+  it('gives each session an anchor the audit log links to', async () => {
+    await open(TEST_USER, {
+      [`GET ${REVIEWER.SESSIONS}`]: () => listOf([session({ id: 'rev_7' })]),
+    });
+    await screen.findByText('CV');
+    expect(document.getElementById('session-rev_7')).not.toBeNull();
+  });
+
   it('renders a script in a note as nothing and never runs it', async () => {
     await open(TEST_USER, {
       [`GET ${REVIEWER.SESSIONS}`]: () =>

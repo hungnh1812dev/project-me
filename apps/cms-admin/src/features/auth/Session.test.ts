@@ -1,5 +1,6 @@
 import { createApiClient } from '@apis/client/Api.client';
 import { API_ENDPOINTS } from '@configs/Api.endpoints';
+import { API_ERROR_CODES } from '@configs/Http.constants';
 import { createFakeApi, deferred, TEST_API_BASE_URL } from '@test/FakeApi.fixture';
 import { fakeBus, fakeLocks } from '@test/FakeTabs.fixture';
 import { createTestServices, TEST_USER } from '@test/RenderApp.fixture';
@@ -28,6 +29,7 @@ describe('session', () => {
       accessToken: 't1',
       user: TEST_USER,
       endNotice: null,
+      endNoticeIdleSeconds: null,
     });
     expect(api.callsTo(`GET ${ME}`)[0]?.headers.get('Authorization')).toBe('Bearer t1');
   });
@@ -168,6 +170,7 @@ describe('session', () => {
       accessToken: null,
       user: null,
       endNotice: null,
+      endNoticeIdleSeconds: null,
     });
   });
 });
@@ -228,6 +231,7 @@ describe('reviewer session', () => {
       accessToken: 'r1',
       user: null,
       endNotice: null,
+      endNoticeIdleSeconds: null,
     });
     expect(api.callsTo(`GET ${ME}`)).toHaveLength(0);
   });
@@ -343,5 +347,124 @@ describe('reviewer session', () => {
     services.session.startReviewerSession(grant);
     await services.session.signOut();
     expect(services.store.getState().auth.status).toBe('anonymous');
+  });
+  describe('idle end (RV-16)', () => {
+    const IDLE_SECONDS = 300;
+    const IDLE_MS = IDLE_SECONDS * 1000;
+    /** A readable far-future expiry, so no call renews the token before it is sent. */
+    const LONG_LIVED_TOKEN = `h.${btoa(JSON.stringify({ exp: 4_102_444_800 }))}.s`;
+    const idleGrant = {
+      ...grant,
+      accessToken: LONG_LIVED_TOKEN,
+      idleTimeoutSeconds: IDLE_SECONDS,
+    };
+    const idleAnswer = () => ({
+      status: 401,
+      data: { errorCode: API_ERROR_CODES.REVIEWER_SESSION_IDLE },
+    });
+    const authState = (services: ReturnType<typeof createTestServices>['services']) =>
+      services.store.getState().auth;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('ends with the idle notice and the length when any call answers REVIEWER_SESSION_IDLE', async () => {
+      const { client, services } = createTestServices({ 'GET /documents': idleAnswer });
+      services.session.startReviewerSession(idleGrant);
+      await expect(client.get('/documents')).rejects.toBeDefined();
+      const state = authState(services);
+      expect([state.status, state.endNotice, state.endNoticeIdleSeconds]).toEqual([
+        'anonymous',
+        'reviewer-session-idle',
+        IDLE_SECONDS,
+      ]);
+    });
+
+    it('ends with the idle notice when the pass check after the idle length answers idle', async () => {
+      const { api, services } = createTestServices({ [`POST ${PASS_TOKEN}`]: idleAnswer });
+      services.session.startReviewerSession(idleGrant);
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+      const state = authState(services);
+      expect([state.status, state.endNotice, state.endNoticeIdleSeconds]).toEqual([
+        'anonymous',
+        'reviewer-session-idle',
+        IDLE_SECONDS,
+      ]);
+    });
+
+    it('keeps the console when the pass is still valid, and checks again after another idle length', async () => {
+      const { api, services } = createTestServices({
+        [`POST ${PASS_TOKEN}`]: () => ({ status: 200, data: { ...idleGrant, accessToken: 'r2' } }),
+      });
+      services.session.startReviewerSession(idleGrant);
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      expect(authState(services).status).toBe('authenticated');
+      expect(authState(services).accessToken).toBe('r2');
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(2);
+    });
+
+    it('does not check the pass while requests keep going, and a pass renewal is not a request', async () => {
+      const { api, client, services } = createTestServices({
+        'GET /documents': () => ({ status: 200, data: {} }),
+        [`POST ${PASS_TOKEN}`]: idleAnswer,
+      });
+      services.session.startReviewerSession(idleGrant);
+      await vi.advanceTimersByTimeAsync(IDLE_MS - 1000);
+      await client.get('/documents');
+      await vi.advanceTimersByTimeAsync(IDLE_MS - 1000);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(1);
+    });
+
+    it('ends with the reviewer-ended notice when the check finds the pass refused', async () => {
+      const { services } = createTestServices({ [`POST ${PASS_TOKEN}`]: () => ({ status: 401 }) });
+      services.session.startReviewerSession(idleGrant);
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      expect(authState(services).endNotice).toBe('reviewer-session-ended');
+    });
+
+    it('keeps the session and tries again when the check has no answer', async () => {
+      const { api, services } = createTestServices({
+        [`POST ${PASS_TOKEN}`]: () => 'network-error',
+      });
+      services.session.startReviewerSession(idleGrant);
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      expect(authState(services).status).toBe('authenticated');
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(2);
+    });
+
+    it('runs no timer for a grant without an idle length, and none after sign-out', async () => {
+      const { api, services } = createTestServices({
+        [`POST ${PASS_TOKEN}`]: idleAnswer,
+        [`DELETE ${PASS}`]: () => ({ status: 204 }),
+      });
+      services.session.startReviewerSession(grant);
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      services.session.startReviewerSession(idleGrant);
+      await services.session.signOut();
+      await vi.advanceTimersByTimeAsync(IDLE_MS);
+      expect(api.callsTo(`POST ${PASS_TOKEN}`)).toHaveLength(0);
+    });
+
+    it('tells a reload with an idle pass, with no length known', async () => {
+      const { services } = createTestServices({
+        [`POST ${REFRESH}`]: () => ({ status: 401 }),
+        [`POST ${PASS_TOKEN}`]: idleAnswer,
+      });
+      await services.session.restore();
+      const state = authState(services);
+      expect([state.endNotice, state.endNoticeIdleSeconds]).toEqual([
+        'reviewer-session-idle',
+        null,
+      ]);
+    });
   });
 });

@@ -6,18 +6,19 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Widen when unsure: an unknown path runs the full suite, a missing graph runs whole apps, a changed file the walk cannot place runs its app (D26, AE-4, AE-6, AE-7).
-2. Keep one seen set for the whole walk and stop only on a round with no new file or when every spec is selected (AE-5).
-3. Select every changed spec and every spec that imports a changed `apps/e2e/src` file (AE-6).
-4. Read modules, flows and spec tags from their owning files (`module-roots.txt`, `FLOW.md` `modules:`, the spec `tag` options); keep path rules only in the one rule table (D26, AE-7).
-5. Add the cms-admin and web specs a cms-api file reaches (AE-10); never narrow a flow's specs to the `@cms-api` ones.
-6. Run selected specs only through `pnpm e2e:spec`, so stack choice, health check and the Chromium project stay in one place (AE-2).
+1. Widen when unsure, never narrow: an unknown file selects the full suite (AE-6 point 11), and a module no flow names selects its own spec, or none when answered `noE2e`; any other such module selects the full suite (AE-6 point 6, Q-AE17).
+2. Stop the importer walk at the first module file, and keep it within the 2000-file cap (AE-5 point 1).
+3. Select every changed spec and every spec whose `spec-flows.json` entry names a selected flow or shell (AE-6, AE-21).
+4. Read module and flow membership from the owning files (`MODULES.md`, `FLOW.md` `modules:`) through `build-lists.mjs` (AE-19); keep spec-to-flow in `spec-flows.json` (AE-21), checked against the spec files on disk.
+5. Put a file the selector cannot place to the user and store the answer in `answers.json` (AE-20); never guess an answer.
+6. Run selected specs only through `scripts/e2e-spec.sh` (AE-2, AE-22), so the stack choice, the health check, the one worker and the rate-limit restarts stay in one place.
 
 ## Must never
 
-1. Change what `pnpm e2e`, `pnpm e2e:spec` with no spec, or `SMOKE_E2E=1 pnpm smoke` run (AE-1).
-2. Cap the walk at a depth, or let an agent redo or prune the script's spec list (AE-5, D26).
-3. Write anything but the graphify update and its own output; never edit specs, tags or docs.
+1. Change what `pnpm e2e`, `pnpm e2e:spec` with no spec, or `SMOKE_E2E=1 pnpm smoke` run, or call them from the selector or any run but the feature-close run (AE-1, AE-11).
+2. Walk past a module file, or let an agent change the selector's spec list by hand (AE-5, AE-9).
+3. Write anything but the lists, `selected.txt` and the summary from the scripts; never edit specs or docs from a script.
+4. Retry a test to make a run green, or mark a test flaky: there is no flaky list (AE-13 to AE-17 retired).
 
 ## Also follows
 

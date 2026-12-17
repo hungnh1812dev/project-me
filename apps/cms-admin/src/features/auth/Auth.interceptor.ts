@@ -1,6 +1,9 @@
 import { BEARER_PREFIX, HTTP_STATUS } from '@configs/Http.constants';
 import { isAxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
+import type { LoginNotice } from './LoginNotice.rules';
+import { isReviewerSessionIdle } from './ReviewerIdleTimer';
+
 declare module 'axios' {
   interface AxiosRequestConfig {
     /**
@@ -43,7 +46,7 @@ function isExpiringSoon(token: string): boolean {
 }
 
 /** No answer at all (offline, timeout): the pass or cookie may still be valid, so the session stays and the call fails. */
-function isNetworkFailure(error: unknown): boolean {
+export function isNetworkFailure(error: unknown): boolean {
   return isAxiosError(error) && error.response === undefined;
 }
 
@@ -61,9 +64,17 @@ export interface AuthInterceptorOptions {
   refreshAccessToken(): Promise<string>;
   /** True while every call must renew an expiring token first (a reviewer session has no refresh cookie to fall back on). */
   shouldRenewEveryCall?(): boolean;
-  /** The session is gone (refresh refused, or a fresh token still got 401). */
-  onSessionExpired(): void;
+  /**
+   * The session is gone (refresh refused, or a fresh token still got 401).
+   * The notice is set when the server named the reason: a reviewer session
+   * that ended idle (RV-16).
+   */
+  onSessionExpired(notice?: LoginNotice): void;
+  /** A cms-api call was sent with the session's token (the pass and sign-in calls are not). */
+  onRequestSent?(): void;
 }
+
+const REVIEWER_IDLE_NOTICE: LoginNotice = 'reviewer-session-idle';
 
 /**
  * Sends the access token as a Bearer header (D14) and, on a 401 from a
@@ -76,6 +87,9 @@ export function installAuthInterceptor(
   client: AxiosInstance,
   options: AuthInterceptorOptions,
 ): () => void {
+  const expireSession = (cause: unknown) =>
+    options.onSessionExpired(isReviewerSessionIdle(cause) ? REVIEWER_IDLE_NOTICE : undefined);
+
   const requestId = client.interceptors.request.use(async (config) => {
     const authConfig = config as AuthRequestConfig;
     if (authConfig.shouldSkipAuthRefresh === true) return authConfig;
@@ -86,10 +100,11 @@ export function installAuthInterceptor(
       try {
         token = await options.refreshAccessToken();
       } catch (error) {
-        if (!isNetworkFailure(error)) options.onSessionExpired();
+        if (!isNetworkFailure(error)) expireSession(error);
         throw error;
       }
     }
+    options.onRequestSent?.();
     authConfig.authToken = token;
     if (token !== null) {
       authConfig.headers.set(AUTHORIZATION_HEADER, `${BEARER_PREFIX}${token}`);
@@ -103,6 +118,10 @@ export function installAuthInterceptor(
     }
     const config = error.config as AuthRequestConfig | undefined;
     if (config === undefined || config.shouldSkipAuthRefresh === true) throw error;
+    if (isReviewerSessionIdle(error)) {
+      expireSession(error);
+      throw error;
+    }
     if (config.wasAuthRetried === true) {
       options.onSessionExpired();
       throw error;
@@ -113,7 +132,7 @@ export function installAuthInterceptor(
       try {
         await options.refreshAccessToken();
       } catch (refreshError) {
-        if (!isNetworkFailure(refreshError)) options.onSessionExpired();
+        if (!isNetworkFailure(refreshError)) expireSession(refreshError);
         throw error;
       }
     }

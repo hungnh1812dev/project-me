@@ -70,6 +70,11 @@ export const API_ENDPOINTS = {
     LIST: '/backups',
     DOWNLOAD_LINKS: '/backups/download-links',
   },
+  /** Owner-only read of the security audit log. */
+  AUDIT_LOGS: {
+    LIST: '/audit-logs',
+    PURGE: '/audit-logs/purge',
+  },
   /** Media library. `id` = the file's uuid. */
   MEDIA: {
     LIST: '/media',

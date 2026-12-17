@@ -268,6 +268,27 @@ write_e2e_vars() {
   )
 }
 
+# seed_cv_b: publishes one page-cv-b document, the CV-B the admin spec reads (PageCvBAdmin).
+# The same body as the smoke stack (scripts/smoke/SeedContent.mjs). CvB and SiteFooterFloating
+# create and delete their own CV-B documents, so this one stays out of their way.
+seed_cv_b() {
+  local content_dir document_id version
+  content_dir="$(mktemp -d)"
+  node "$DEMO_SEED_CONTENT_SCRIPT" "$content_dir" || { rm -rf "$content_dir"; echo "Dev setup: building the CV-B body failed." >&2; return 1; }
+  demo_sign_in_owner || { rm -rf "$content_dir"; return 1; }
+  demo_post_json "$DEMO_DOCUMENTS_PATH/page-cv-b" "$(cat "$content_dir/page-cv-b$DEMO_CONTENT_EXTENSION")"
+  if [[ "$DEMO_RESPONSE_STATUS" != 2* ]]; then
+    rm -rf "$content_dir"; echo "Dev setup: creating page-cv-b failed (HTTP $DEMO_RESPONSE_STATUS)." >&2; return 1
+  fi
+  document_id="$(demo_json_field "$DEMO_RESPONSE_BODY" documentId)"
+  version="$(demo_json_field "$DEMO_RESPONSE_BODY" version)"
+  demo_post_json "$DEMO_DOCUMENTS_PATH/page-cv-b/$document_id/$DEMO_PUBLISH_SEGMENT" "{\"expectedVersion\":$version}"
+  rm -rf "$content_dir"
+  if [[ "$DEMO_RESPONSE_STATUS" != 2* ]]; then
+    echo "Dev setup: publishing page-cv-b failed (HTTP $DEMO_RESPONSE_STATUS)." >&2; return 1
+  fi
+}
+
 start_stack() {
   local started_at=$SECONDS
   preflight_environment
@@ -284,6 +305,7 @@ start_stack() {
   build_prerequisites
   prepare_data
   start_apps
+  seed_cv_b
   write_e2e_vars
   echo "Dev stack ready in $((SECONDS - started_at)) s: admin $ADMIN_ORIGIN, web $WEB_ORIGIN, mail $MAILPIT_URL."
   echo "Run specs with: pnpm e2e:spec tests/<spec>   Stop with: pnpm dev:stack:stop"
@@ -320,10 +342,23 @@ seed() {
   echo "Seeded one media file and one '$DEMO_SEED_DOCUMENT_SLUG' document with a draft."
 }
 
+# api-restart: restarts only cms-api. Its rate-limit counters live in memory, so a restart clears them.
+api_restart() {
+  load_local_env
+  export_api_env
+  api_is_ready || { echo "The dev stack is not running (pnpm dev:stack)." >&2; exit 1; }
+  kill_tree "$(cat "$PID_DIR/cms-api.pid")"
+  rm -f "$PID_DIR/cms-api.pid"
+  start_app cms-api pnpm --dir "$ROOT_DIR" --filter @abyss/cms-api start:dev
+  wait_until "cms-api ($API_READY_PATH)" cms-api api_is_ready
+  echo "cms-api restarted: rate-limit counters reset."
+}
+
 case "${1:-start}" in
   start) start_stack ;;
   demo) demo ;;
   seed) seed ;;
+  api-restart) api_restart ;;
   stop) load_local_env; stop_stack; echo "Dev stack stopped." ;;
-  *) echo "Usage: dev-stack.sh [start|demo|seed|stop]" >&2; exit 2 ;;
+  *) echo "Usage: dev-stack.sh [start|demo|seed|api-restart|stop]" >&2; exit 2 ;;
 esac

@@ -43,6 +43,7 @@ describe('authSlice', () => {
       accessToken: null,
       user: null,
       endNotice: null,
+      endNoticeIdleSeconds: null,
     });
   });
 

@@ -27,10 +27,9 @@ owner specs). It reads the setup key from the dialog and computes codes with
 `otplib`; since cms-api rejects a reused time step, it waits for the next
 30 s step between codes, so it runs for up to about a minute.
 
-Specs run in one worker: `PasswordReset.e2e.spec.ts` changes the owner password
-(and puts it back at the end), so it must not overlap other specs. Codes are
-read from Mailpit's API through a browser tab (Chromium resolves
-`*.localhost` itself).
+## One worker, file order
+
+Every spec file runs in order on one worker. There are no tags, projects or shared-state groups, so the old `parallel`, `group-*` and `serial` passes are gone. A spec creates its own data per run (a unique name, `RUN_ID`) and restores what it changes. `test.describe.serial` keeps the order of dependent steps inside one file. The full suite is slower than the old passes; `pnpm e2e:affected` runs only the specs a change needs.
 
 ## Run single specs against a kept stack
 
@@ -55,14 +54,7 @@ pnpm e2e:spec --grep @smoke
 
 ### Only the specs a change can affect
 
-`pnpm e2e:affected [--base <git ref>] [--list]` picks the specs from the files changed since
-the base (default: merge-base of `HEAD` and `develop`) plus the working tree, runs
-`graphify update .`, walks the code graph from the changed files and maps what it finds to
-specs by flow and tag. It prints a short summary, then runs the specs through
-`pnpm e2e:spec` (same stack choice, `E2E_STACK=dev` works). `--list` prints the specs
-(relative to `apps/e2e`) and runs nothing. No graph: every spec of each touched app. Only
-non-runtime files: `scope empty`, nothing runs. No change at all: the full suite. `pnpm e2e`
-stays the full suite. Rules: `docs/flows/affected-e2e/`.
+`pnpm e2e:affected [--base <git ref>]` picks the specs the changed files need and runs them with `pnpm e2e:spec`. The chain is: changed file → module (`docs/modules/MODULES.md`) → modules that import it → flows (`docs/flows/*/FLOW.md`) → specs (`apps/e2e/affected/spec-flows.json`). Files that are not in a module are walked up their importers; package and config files go to the packages they change or configure. A file nothing can place runs the full suite and is listed: answer it once in `apps/e2e/affected/answers.json`. `node scripts/e2e-affected/select.mjs` without `--run` only lists the specs (`apps/e2e/affected/selected.txt`). Rebuild the module lists with `node scripts/e2e-affected/build-lists.mjs`. Rules: `docs/flows/affected-e2e/`.
 
 `SMOKE_KEEP=1` writes the generated `E2E_*` values to `.smoke/e2e-vars.sh`
 (gitignored, mode 600); `pnpm e2e:spec` reads it and checks the stack still

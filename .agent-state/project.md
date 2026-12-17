@@ -3,7 +3,7 @@ Tasks: `tasks/todo.md` (open tasks only) - grep `**<ID>:` and read that entry (A
 Phases: `tasks/plan.md` (features in build order, their open phases and checkpoint tables)
 Spec: root `SPEC.md` (index and Docs table); flows `docs/flows/<flow>/`, apps `docs/apps/<app>/`, global `docs/global/`. Layout and where a change goes: root `CLAUDE.md` "Spec layout" (already in your context).
 Scopes:
-- core-builder: `apps/cms-api`, `apps/e2e/src/AffectedSpecs.*` (affected-e2e selector only; user 2026-11-29), `packages/base-config`, `.github/`, `turbo.json`, `docker-compose.smoke.yml`, `scripts/`, `docs/deployments/`, `.claude/skills/release-tag/`, `docs/apps/*/patch-*.md`, `pnpm-workspace.yaml`, `CHANGELOG.md` (the template at `.github_template/` is reference only; do not edit it)
+- core-builder: `apps/cms-api`, `apps/e2e/src/AffectedSpecs.*` (affected-e2e selector only; user 2026-11-29), `packages/base-config`, `.github/`, `turbo.json`, `docker-compose.smoke.yml`, `scripts/`, `docs/deployments/`, `docs/apps/*/patch-*.md`, `pnpm-workspace.yaml`, `CHANGELOG.md` (the template at `.github_template/` is reference only; do not edit it)
 - ui-builder: `apps/cms-admin`, `apps/web`, `packages/form-commons`
 - qc: `apps/e2e`
 High-risk paths: `apps/cms-api/src/modules/identity`, `apps/cms-api/src/modules/access`, `apps/cms-api/src/modules/reviewer`, `apps/cms-api/src/modules/media`, `apps/cms-admin/src/features/auth`, `apps/cms-admin/src/features/security`, `apps/web/src/features/auth`
@@ -26,8 +26,8 @@ Commands:
 - e2e single spec: `pnpm e2e:spec <spec relative to apps/e2e> [-g <test name>]` against a running stack (first time: `pnpm --filter @abyss/e2e browsers:install`)
 - e2e smoke set: `grep -l "'@smoke'" apps/e2e/tests/*.e2e.spec.ts` lists the smoke specs; pass them (without the `apps/e2e/` prefix) with the changed and focus specs to one `pnpm e2e:spec` run
 - e2e full suite: `pnpm e2e:spec` with no spec on a kept full stack (final run)
-- e2e shard: `pnpm e2e:spec <specs> --shard=<i>/<n> --output=test-results/shard-<i>` (run the n shards in parallel, 2 shards; each with `PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/shard-<i>`; pass specs as separate arguments); never shard a set that holds `PasswordReset.e2e.spec.ts`: run that spec alone, serially, after the shards (it resets the shared owner password and its OTP restore hits the request-otp limit, 5 per email per hour)
-- e2e fail-fast: `--max-failures=5` (a Playwright flag, applied per shard)
+- e2e shard: none: one worker in file order (user 2026-12-16: parallel runs were flaky; the runner restarts cms-api after each rate-limited spec, so the final run stays one run). `PasswordReset.e2e.spec.ts` still resets the shared owner password and its OTP restore hits the request-otp limit (5 per email per hour), so keep it away from other runs in the same hour
+- e2e fail-fast: none: one worker, the run goes to the end (the suite is one file at a time; a stop at N failures would skip the rate-limit resets)
 >- run app: dev `pnpm --filter @abyss/cms-admin dev` (5173), `pnpm --filter @abyss/web dev` (5174)
 - dependency audit (before a release only, not a tier 1 check): `pnpm audit --prod --audit-level high`
 - module docs: `.claude/bin/module-index` (regenerate file tables and `docs/modules/MODULES.md`), `--check`, `--new <module folder>`; module roots in `docs/modules/module-roots.txt`

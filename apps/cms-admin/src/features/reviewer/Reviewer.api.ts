@@ -56,6 +56,8 @@ export interface ReviewerPassGrant {
   expiresAt: string;
   /** Subjects the reviewer role may read: the console shows only those views. */
   readableSubjects: string[];
+  /** Seconds without a cms-api request after which the session ends (RV-16). */
+  idleTimeoutSeconds: number;
 }
 
 /**

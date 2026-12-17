@@ -8,6 +8,8 @@ export const DEFAULT_LOCALE: Locale = 'en';
 /** One screen = one section file under `en/`; `Common` is not a screen (see COMMON_TEXT). */
 const EN_LOADERS = {
   access: () => import('./en/Access').then(({ ACCESS_COPY }) => ({ access: ACCESS_COPY })),
+  auditLogs: () =>
+    import('./en/AuditLogs').then(({ AUDIT_LOGS_COPY }) => ({ auditLogs: AUDIT_LOGS_COPY })),
   backups: () => import('./en/Backups').then(({ BACKUPS_COPY }) => ({ backups: BACKUPS_COPY })),
   content: () => import('./en/Content').then(({ CONTENT_COPY }) => ({ content: CONTENT_COPY })),
   login: () => import('./en/Login').then(({ LOGIN_COPY }) => ({ login: LOGIN_COPY })),

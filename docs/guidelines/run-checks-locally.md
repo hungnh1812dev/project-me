@@ -23,7 +23,7 @@ bash .github/scripts/build-args.test.sh
 
 ## Before a release
 
-The `release-tag` skill (sitting 1) and the tag run both run the dependency audit; it is not part of the per-push checks.
+The dependency audit before a release (`pnpm audit --prod --audit-level high`, [release.md](../deployments/release.md) section 3, step 1) is not part of the per-push checks.
 
 ```sh
 pnpm audit --prod --audit-level high

@@ -7,10 +7,12 @@ import type {
   LoginOutcome,
   TwoFactorVerification,
 } from './Auth.api';
+import { isNetworkFailure } from './Auth.interceptor';
 import {
   accessTokenReceived,
   currentUserReplaced,
   reviewerGrantReceived,
+  reviewerIdleEnded,
   signedIn,
   signedOut,
   type ReviewerGrant,
@@ -18,6 +20,7 @@ import {
 } from './Auth.slice';
 import { createCrossTabRefresh, type CrossTabRefreshOptions } from './CrossTabRefresh';
 import type { LoginNotice } from './LoginNotice.rules';
+import { createReviewerIdleTimer, isReviewerSessionIdle } from './ReviewerIdleTimer';
 import { singleFlight } from './SingleFlight.rules';
 
 /**
@@ -30,6 +33,7 @@ export interface ReviewerPassPort {
 }
 
 const REVIEWER_ENDED_NOTICE: LoginNotice = 'reviewer-session-ended';
+const REVIEWER_IDLE_NOTICE: LoginNotice = 'reviewer-session-idle';
 
 export interface SessionOptions {
   dispatch: Dispatch;
@@ -58,8 +62,15 @@ export function createSession({
   onSessionEnded,
   crossTab,
 }: SessionOptions) {
+  const idleTimer = createReviewerIdleTimer(() => void checkReviewerPass());
+
   const end = (notice?: LoginNotice) => {
-    dispatch(signedOut(notice));
+    if (notice === REVIEWER_IDLE_NOTICE) {
+      dispatch(reviewerIdleEnded(idleTimer.idleTimeoutSecondsOf()));
+    } else {
+      dispatch(signedOut(notice));
+    }
+    idleTimer.disarm();
     onSessionEnded?.();
   };
 
@@ -83,8 +94,25 @@ export function createSession({
     if (pass === undefined) throw new Error('No reviewer pass client is wired');
     const grant = await pass.renewPass();
     dispatch(reviewerGrantReceived(grant));
+    idleTimer.arm(grant.idleTimeoutSeconds);
     return grant.accessToken;
   });
+
+  /**
+   * The idle length passed with no request from this console: the pass tells
+   * whether the session still lives (another tab may be using it; the check
+   * itself is no activity).
+   */
+  async function checkReviewerPass(): Promise<void> {
+    try {
+      await renewReviewerToken();
+      idleTimer.restart();
+    } catch (error) {
+      if (isReviewerSessionIdle(error)) end(REVIEWER_IDLE_NOTICE);
+      else if (isNetworkFailure(error)) idleTimer.restart();
+      else end(REVIEWER_ENDED_NOTICE);
+    }
+  }
 
   /** Renews the token of whichever session is live; concurrent callers share one request. */
   const refreshAccessToken = (): Promise<string> =>
@@ -122,15 +150,20 @@ export function createSession({
       }
       try {
         await renewReviewerToken();
-      } catch {
-        dispatch(signedOut());
+      } catch (error) {
+        if (isReviewerSessionIdle(error)) end(REVIEWER_IDLE_NOTICE);
+        else dispatch(signedOut());
       }
     },
 
     /** A reviewer entry succeeded: the console runs on its short token until the pass ends. */
     startReviewerSession: (grant: ReviewerGrant): void => {
       dispatch(reviewerGrantReceived(grant));
+      idleTimer.arm(grant.idleTimeoutSeconds);
     },
+
+    /** A cms-api call went out: the console's idle length starts again. */
+    markRequest: (): void => idleTimer.markRequest(),
 
     /**
      * Login, then /me. A 2FA answer stores nothing: the caller keeps the temp

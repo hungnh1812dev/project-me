@@ -21,18 +21,21 @@ import {
   type RoleLookup,
 } from '../../access';
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../human-check';
-import { AccessTokenService, USER_AGENT_MAX_LENGTH } from '../../identity';
+import { AccessTokenService, reviewerSessionIdle, USER_AGENT_MAX_LENGTH } from '../../identity';
 import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService, selfActor } from '../../security-audit';
 import {
   REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
   REVIEWER_DEVICE_ID_BYTES,
+  REVIEWER_IDLE_ENDED_BY,
+  REVIEWER_IDLE_TIMEOUT_SECONDS,
   REVIEWER_MAX_SEATS,
   REVIEWER_PASS_BYTES,
   REVIEWER_PASS_TTL_MS,
 } from '../domain/Reviewer.constants';
 import {
   admitReviewerEntry,
+  isReviewerPassIdle,
   isReviewerPassUsable,
   reviewerDisabled,
   reviewerFeatureOff,
@@ -56,6 +59,7 @@ import {
   type ReviewerPassRecord,
   type ReviewerRepository,
 } from './Reviewer.port';
+import { ReviewerIdleService } from './ReviewerIdle.service';
 
 /** What a visitor sends to start a session (the http layer validates it). */
 export interface CreateReviewerSessionInput {
@@ -66,6 +70,12 @@ export interface CreateReviewerSessionInput {
 export interface ReviewerSettingsInput {
   readonly enabled: boolean;
 }
+
+/** A renewed token and the reviewer it belongs to (what the activity rows name; never sent to the client). */
+export type RenewedReviewerToken = CreatedReviewerSessionView & {
+  readonly reviewerSessionId: string;
+  readonly reviewerAccountId: number;
+};
 
 /** Keyed HMAC of the visitor IP (`reviewer_sessions.ip_hmac`), derived from OTP_PEPPER. */
 const REVIEWER_IP_HMAC = {
@@ -122,6 +132,7 @@ export class ReviewerAccessService {
     private readonly isFeatureEnabled: boolean,
     private readonly access: AccessPolicyService,
     @Inject(ROLE_LOOKUP) private readonly roles: RoleLookup,
+    private readonly idle: ReviewerIdleService,
   ) {}
 
   /** Public: is reviewer access switched on, and can an entry succeed now. */
@@ -201,15 +212,38 @@ export class ReviewerAccessService {
     };
   }
 
-  /** `POST /reviewer/pass/token`: a new 15-minute token while the pass is usable; 401 otherwise. */
+  /**
+   * `POST /reviewer/pass/token`: a new 15-minute token while the pass is usable; 401 otherwise.
+   * A renewal is not activity (D32): it never moves `last_active_at`. A pass whose session sat
+   * idle answers `401 REVIEWER_SESSION_IDLE`; a session still open past its idle moment is ended
+   * here first, so the row exists whichever call finds it.
+   */
   async renewToken(
     passValue: string | undefined,
     ip: string | undefined,
     userAgent: string | undefined,
-  ): Promise<CreatedReviewerSessionView> {
-    const pass = await this.requireUsablePass(passValue, ip, userAgent);
-    await this.reviewers.markSessionActive(pass.id, new Date(this.clock.now()));
-    return this.signToken(pass.accountDocumentId, pass.accountTokenVersion, pass.policyVersion);
+  ): Promise<RenewedReviewerToken> {
+    const { pass, caller } = await this.findPassOfCaller(passValue, ip, userAgent);
+    const nowMs = this.clock.now();
+    if (isReviewerPassIdle(pass, caller, nowMs)) {
+      await this.idle.endIfIdle(pass.id, REVIEWER_IDLE_ENDED_BY.REQUEST);
+      throw reviewerSessionIdle();
+    }
+    if (!isReviewerPassUsable(pass, caller, nowMs)) throw reviewerPassInvalid();
+    return {
+      ...(await this.signToken(
+        pass.accountDocumentId,
+        pass.accountTokenVersion,
+        pass.policyVersion,
+      )),
+      reviewerSessionId: pass.accountDocumentId,
+      reviewerAccountId: pass.accountId,
+    };
+  }
+
+  /** Keyed HMAC (RV-4) of a client IP, as stored in `reviewer_sessions` and the activity rows; null without the key. */
+  ipHmacOf(ip: string | undefined): string | null {
+    return this.ipKey === undefined ? null : this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, this.ipKey);
   }
 
   /** `DELETE /reviewer/pass`: ends the session and kills its access token at once; its seat frees after the delay. */
@@ -334,6 +368,7 @@ export class ReviewerAccessService {
       }),
       expiresAt: new Date(this.clock.now() + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
       readableSubjects: await this.readableSubjects(),
+      idleTimeoutSeconds: REVIEWER_IDLE_TIMEOUT_SECONDS,
     };
   }
 
@@ -363,6 +398,17 @@ export class ReviewerAccessService {
     ip: string | undefined,
     userAgent: string | undefined,
   ): Promise<ReviewerPassRecord> {
+    const { pass, caller } = await this.findPassOfCaller(passValue, ip, userAgent);
+    if (!isReviewerPassUsable(pass, caller, this.clock.now())) throw reviewerPassInvalid();
+    return pass;
+  }
+
+  /** The pass record, once the feature is on, the toggle is on and the pass exists; whether it is usable is the caller's rule. */
+  private async findPassOfCaller(
+    passValue: string | undefined,
+    ip: string | undefined,
+    userAgent: string | undefined,
+  ): Promise<{ pass: ReviewerPassRecord; caller: { ipHmac: string; uaHmac: string } }> {
     this.assertFeatureOn();
     if (passValue === undefined || this.ipKey === undefined) throw reviewerPassInvalid();
     const caller = {
@@ -370,11 +416,9 @@ export class ReviewerAccessService {
       uaHmac: this.hmacOf(userAgent ?? '', this.ipKey),
     };
     const pass = await this.reviewers.findSessionByPassHash(hashPass(passValue));
-    if (pass === null || !isReviewerPassUsable(pass, caller, this.clock.now())) {
-      throw reviewerPassInvalid();
-    }
+    if (pass === null) throw reviewerPassInvalid();
     if (!(await this.reviewers.isEnabled())) throw reviewerPassInvalid();
-    return pass;
+    return { pass, caller };
   }
 
   private hmacOf(value: string, key: Buffer): string {

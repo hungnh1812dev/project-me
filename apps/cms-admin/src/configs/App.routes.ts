@@ -28,6 +28,8 @@ export const APP_ROUTES = {
   REVIEWER_SESSIONS: '/reviewer',
   /** Backups list and download, owner only. */
   BACKUPS: '/backups',
+  /** Security audit log, owner only. */
+  AUDIT_LOGS: '/audit-logs',
   /** Content type schema builder, owner only. */
   SCHEMA_BUILDER: '/schema-builder',
   /** Collection list with bulk actions; `:slug` = content type. */
