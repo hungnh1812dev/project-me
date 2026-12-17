@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ### Bug fixes
 
 - cms-admin (dev): the dev API proxy matches `/api` as a whole segment, so `/api-tokens` is served by the admin app instead of the API. e2e: the nav order in `FeatureRegistry` lists the Audit log item.
+- BugFixed(cms-api, cms-admin, e2e): the audit-log code lost in merge 86fe6a6d is restored (retention config, security-audit store and job, `audit_logs` not grantable, reviewer activity and token, admin routes, permission matrix) - branch: fixed/restore-audit-log-constants
 
 ### Changes
 
