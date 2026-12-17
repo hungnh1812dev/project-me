@@ -8,6 +8,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### New features
 
+- cms-admin: the backups list loads when the page opens (no check button) and shows 10 backups per page (owner and reviewer).
 - cms-api: new collection type `en-vocab` (English Vocabulary): headword, part of speech, optional CEFR level (A1-C2), IPA, Vietnamese meaning, English definition, note, repeatable same-root words and common phrases. Migration `0038_content.sql`; import batches in `apps/cms-api/content/imports/en-vocab/` (348 entries, 50 per bulk request).
 
 ### Changes
