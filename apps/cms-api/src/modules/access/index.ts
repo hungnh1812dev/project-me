@@ -36,7 +36,7 @@ export { conditionKindOf, type ConditionValueKind } from './domain/Conditions.ru
 export { joinFieldPath } from './domain/FieldPaths.rules';
 export { JWT_STRATEGY_NAME, JwtAuthGuard, type AuthenticatedRequest } from './http/JwtAuth.guard';
 export { PermissionGuard, RequirePermission } from './http/Permission.guard';
-export { ReviewerReadable } from './http/ReviewerRoute.guard';
+export { ReviewerReadable, reviewerRouteSubjectOf } from './http/ReviewerRoute.guard';
 export { FieldSelection, type RowCondition } from './domain/PolicyEvaluator.rules';
 export { QueryGuard } from './domain/QueryFieldAccess.rules';
 export {
