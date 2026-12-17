@@ -46566,6 +46566,10 @@
       "ignore": true,
       "note": "user 2026-12-17: contract:print writes the published file; its own spec checks it, no e2e run of the command"
     },
+    "apps/cms-api/src/contract/PublicConstants.contract.ts": {
+      "specs": ["Constants.contract.spec.ts"],
+      "note": "user 2026-12-17: the published public-constants.json is read by tests/Constants.contract.spec.ts only; that spec runs with no browser"
+    },
     "apps/cms-api/src/modules/content-engine/adapters/MigrationRunner.adapter.ts": {
       "ignore": true,
       "note": "user 2026-12-17: content:migrate, used only by the smoke stack and its CLI, no e2e impact"

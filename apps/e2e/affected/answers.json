@@ -622,5 +622,9 @@
   "apps/cms-api/src/modules/content-engine/domain/DataStep.rules.ts": {
     "ignore": true,
     "note": "user 2026-12-17: content:generate, checked only by the cms-api CI workflow, no e2e impact"
+  },
+  "apps/cms-api/src/contract/PublicConstants.contract.ts": {
+    "specs": ["Constants.contract.spec.ts"],
+    "note": "user 2026-12-17: the published public-constants.json is read by tests/Constants.contract.spec.ts only; that spec runs with no browser"
   }
 }

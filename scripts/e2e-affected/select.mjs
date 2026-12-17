@@ -54,6 +54,15 @@ const channels = load('hidden-channels.json').channels;
 
 const errors = [];
 const onDisk = readdirSync(join(E2E, 'tests')).filter((f) => f.endsWith('.e2e.spec.ts'));
+// Other spec files under tests/ (e.g. Constants.contract.spec.ts, which reads a published file and runs
+// without a browser). Answers may select them, so they are known specs too.
+const contractSpecs = readdirSync(join(E2E, 'tests')).filter(
+  (f) => f.endsWith('.spec.ts') && !f.endsWith('.e2e.spec.ts'),
+);
+for (const [file, answer] of Object.entries(answers))
+  for (const spec of answer.specs ?? [])
+    if (!onDisk.includes(spec) && !contractSpecs.includes(spec))
+      errors.push(`answers.json: ${file} names spec ${spec}, which is not in apps/e2e/tests`);
 for (const spec of onDisk)
   if (!specFlows[spec]) errors.push(`spec ${spec} has no flow in spec-flows.json`);
 for (const spec of Object.keys(specFlows)) {
