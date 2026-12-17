@@ -190,7 +190,7 @@ function useUsersOf(packageName, origin, configFile = null) {
 
 function applyAnswer(file, answer) {
   if (answer.full) acc.full = true;
-  for (const mod of answer.modules ?? []) acc.modules.add(mod);
+  for (const mod of answer.modules ?? []) useModule(mod, file);
   for (const spec of answer.specs ?? []) acc.specs.add(spec);
   for (const shell of answer.shells ?? []) acc.shells.add(shell);
   acc.reasons.push(`${file}: answered earlier (answers.json)`);

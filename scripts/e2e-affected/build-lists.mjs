@@ -265,6 +265,35 @@ const screenFilesOwned = new Set(
     .map(([, file]) => file),
 );
 
+// Shared code outside every module folder (API clients, constants, helpers) belongs to each module
+// it reaches through its importers: it is listed in that module's `files`, so the module's flows
+// cover it. A file that reaches no module is app shell code (App.tsx, layouts, routes) and stays
+// outside; the selector sends it to the shell specs.
+const reachedModules = (file) => {
+  const found = new Set();
+  const seen = new Set([file]);
+  const queue = [file];
+  while (queue.length) {
+    const current = queue.shift();
+    for (const importer of importersOf[current] ?? []) {
+      if (seen.has(importer)) continue;
+      seen.add(importer);
+      const mod = owner(importer);
+      if (mod) found.add(mod);
+      else queue.push(importer);
+    }
+  }
+  return found;
+};
+const reachedFilesOwned = new Set();
+for (const file of unowned) {
+  if (!SOURCE.test(file) || TEST_FILE.test(file) || screenFilesOwned.has(file)) continue;
+  const mods = [...reachedModules(file)].sort();
+  if (!mods.length) continue;
+  reachedFilesOwned.add(file);
+  for (const mod of mods) (filesOf[mod] ??= []).push(file);
+}
+
 const modulesOut = modules.map((m) => ({
   module: m.folder,
   name: m.name,
@@ -292,7 +321,11 @@ write('file-importers.json', sortedSets(importersOf));
 write('package-users.json', sortedSets(packageUsers));
 
 const unownedSource = unowned.filter(
-  (f) => !f.startsWith('docs/') && !f.startsWith('.agent-state/') && !screenFilesOwned.has(f),
+  (f) =>
+    !f.startsWith('docs/') &&
+    !f.startsWith('.agent-state/') &&
+    !screenFilesOwned.has(f) &&
+    !reachedFilesOwned.has(f),
 );
 console.log(
   `modules: ${modules.length} · flows: ${Object.keys(flowModules).length} · tracked source files without a module: ${unownedSource.length}`,

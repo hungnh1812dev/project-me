@@ -19,6 +19,21 @@
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
+  "apps/cms-admin/src/apis/client/Api.client.ts": {
+    "modules": [
+      "apps/cms-admin/src/features/access",
+      "apps/cms-admin/src/features/audit-logs",
+      "apps/cms-admin/src/features/auth",
+      "apps/cms-admin/src/features/backups",
+      "apps/cms-admin/src/features/content",
+      "apps/cms-admin/src/features/content-types",
+      "apps/cms-admin/src/features/media",
+      "apps/cms-admin/src/features/reviewer",
+      "apps/cms-admin/src/features/security",
+      "apps/cms-admin/src/features/status"
+    ],
+    "note": "user 2026-12-17: the axios client is created in main.tsx and passed to the feature API factories (createXApi(client: AxiosInstance)); it reaches the modules that take the instance, not by import"
+  },
   "apps/cms-api/.prettierrc.cjs": {
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
@@ -106,6 +121,42 @@
   "apps/web/src/Jsdom.d.ts": {
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/web/src/app/[...unknownPath]/not-found.tsx": {
+    "modules": ["apps/web/src/features/not-found"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/[...unknownPath]/page.tsx": {
+    "modules": ["apps/web/src/features/not-found"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/[documentId]/page.tsx": {
+    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/b/[documentId]/page.tsx": {
+    "modules": ["apps/web/src/views/cv-type-b"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/b/page.tsx": {
+    "modules": ["apps/web/src/views/cv-type-b"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/not-found.tsx": {
+    "modules": ["apps/web/src/features/cv"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/page.tsx": {
+    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/page.tsx": {
+    "modules": ["apps/web/src/views/home"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/status/page.tsx": {
+    "modules": ["apps/web/src/views/status", "apps/web/src/features/status"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
   "apps/web/vitest.config.ts": {
     "ignore": true,
