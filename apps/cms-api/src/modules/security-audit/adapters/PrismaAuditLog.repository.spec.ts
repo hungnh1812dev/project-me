@@ -99,3 +99,96 @@ describe('PrismaAuditLogRepository (D15)', () => {
     expect(client.rows).toHaveLength(1);
   });
 });
+
+describe('PrismaAuditLogRepository reads (SA-2)', () => {
+  function readingClient(rows: unknown[] = []) {
+    const calls = { findMany: jest.fn(), count: jest.fn(), tokens: jest.fn() };
+    const prisma = {
+      auditLog: {
+        findMany: (args: unknown) => {
+          calls.findMany(args);
+          return Promise.resolve(rows);
+        },
+        count: (args: unknown) => {
+          calls.count(args);
+          return Promise.resolve(rows.length);
+        },
+        findFirst: () => Promise.resolve(null),
+      },
+      apiToken: {
+        findMany: (args: unknown) => {
+          calls.tokens(args);
+          return Promise.resolve([{ id: 11, name: 'CI' }]);
+        },
+      },
+    };
+    return { calls, repository: new PrismaAuditLogRepository(prisma as unknown as PrismaClient) };
+  }
+
+  it('orders newest first, pages, and ANDs every filter', async () => {
+    const { calls, repository } = readingClient();
+    const from = new Date('2026-12-01T00:00:00Z');
+    await repository.findPage({
+      from,
+      action: 'role.created',
+      reviewerOnly: true,
+      reviewerSessionId: 'sess-1',
+      page: 3,
+      pageSize: 10,
+    });
+    const args = (calls.findMany.mock.calls as unknown[][])[0]?.[0] as {
+      orderBy: unknown;
+      skip: number;
+      take: number;
+      where: { AND: unknown[] };
+    };
+    expect(args.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+    expect([args.skip, args.take]).toEqual([20, 10]);
+    expect(args.where.AND).toHaveLength(4);
+    expect(args.where.AND[0]).toEqual({ createdAt: { gte: from } });
+  });
+
+  it('resolves the token name by metadata.tokenId and leaves a gone token null', async () => {
+    const base = {
+      createdAt: new Date(),
+      action: 'role.updated',
+      actorType: 'api_token',
+      actor: null,
+      subject: null,
+      targetId: null,
+      ip: null,
+    };
+    const { repository } = readingClient([
+      { ...base, id: 2n, metadata: { tokenId: 11 } },
+      { ...base, id: 1n, metadata: { tokenId: 99 } },
+    ]);
+    const { rows, total } = await repository.findPage({
+      reviewerOnly: false,
+      page: 1,
+      pageSize: 5,
+    });
+    expect(total).toBe(2);
+    expect(rows.map((row) => row.tokenName)).toEqual(['CI', null]);
+  });
+
+  it('answers null as the oldest time of an empty table', async () => {
+    await expect(readingClient().repository.oldestCreatedAt()).resolves.toBeNull();
+  });
+
+  it('deleteRange deletes through the unit transaction only', async () => {
+    const deleteMany = jest.fn().mockResolvedValue({ count: 4 });
+    const runner = new PrismaTransactionRunner(
+      {
+        $transaction: (work: (tx: unknown) => Promise<unknown>) =>
+          work({ auditLog: { deleteMany } }),
+      } as unknown as PrismaClient,
+      { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+    );
+    const repository = new PrismaAuditLogRepository({} as unknown as PrismaClient);
+    const range = { from: new Date('2026-12-01T00:00:00Z'), to: new Date('2026-12-02T00:00:00Z') };
+    await expect(runner.run((unit) => repository.deleteRange(unit, range))).resolves.toBe(4);
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { createdAt: { gte: range.from, lte: range.to } },
+    });
+  });
+});

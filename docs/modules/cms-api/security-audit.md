@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/security-audit
 app: cms-api
-summary: Writes the security audit log (logins, 2FA, roles, tokens, setup, reviewer) - SPEC D15
+summary: Writes, reads and purges the security audit log (logins, 2FA, roles, tokens, setup, reviewer) - D15, D31
 ---
 
 # Security audit (cms-api)
@@ -14,7 +14,7 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md), [`backups`](../../flo
 
 ## Purpose
 
-The one writer of the security audit log: every security action (login success/failure, two-factor, password, roles, API tokens, owner setup, reviewer) is recorded with actor, action and metadata (SPEC §7 D15).
+The one owner of the security audit log. It writes every security action (login success/failure, two-factor, password, roles, API tokens, owner setup, reviewer) with actor, action and metadata (D15); it reads a filtered page of the log and purges a time range (`AuditLogsService`, D31). The owner-only routes that call the reads and the purge live in the `audit-log-admin` module.
 
 ## Techniques
 
@@ -34,7 +34,7 @@ NestJS 11, Prisma 7.
 
 ## Where to change what
 
-A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in `domain/SecurityAudit.constants.ts`, call `SecurityAuditService` from the use case. Never write audit rows elsewhere.
+A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in `domain/SecurityAudit.constants.ts`, call `SecurityAuditService` from the use case. Never write audit rows elsewhere. A new list filter: add it to `auditLogFilterSchema` and `whereOf` in the repository. Retention: the batch size and the sweep interval are constants in `SecurityAudit.constants.ts`; the day count is the `AUDIT_LOG_RETENTION_DAYS` env key (`docs/modules/cms-api/config.md`).
 
 ## Files
 
@@ -44,17 +44,19 @@ A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in
 ```
 security-audit/ (2 files)
   adapters/ (1 file)
-  application/ (1 file)
-  domain/ (2 files)
+  application/ (2 files)
+  domain/ (3 files)
+  jobs/ (1 file)
 ```
 
-Tests: 3 files (not listed).
+Tests: 6 files (not listed).
 
 | File | Description |
 |---|---|
 | `SecurityAudit.module.ts` | `SecurityAuditModule`: Nest wiring |
-| `index.ts` | Public exports: `SecurityAuditService`, `PrismaAuditLogRepository` (built by hand by the CLIs) |
-| `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows, joins the caller's transaction |
+| `index.ts` | Public exports: `SecurityAuditService`, `AuditLogsService`, `PrismaAuditLogRepository` (built by hand by the CLIs) |
+| `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows (joins the caller's transaction) and the `AuditLogStore` reads and range delete, `deleteExpiredBatch` (retention batch) |
+| `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`), range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
 | `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` port: records one audit entry |
 | `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry`, `auditActorOf`, `selfActor`: who did it and the entry shape |
 | `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`, `REVIEWER_ACTIVITY_ACTIONS` (session start, requests and `reviewer.idle_end`), `REVIEWER_SESSION_METADATA_ACTIONS` (rows found by `metadata.reviewerSessionId`): list filter and purge range rules |
