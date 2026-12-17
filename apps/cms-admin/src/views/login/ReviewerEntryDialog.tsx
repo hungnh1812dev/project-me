@@ -6,10 +6,11 @@ import { Modal, ModalActions } from '@components/Modal';
 import { useScreenText, type ScreenText } from '@configs/locales';
 import { useSession } from '@features/auth/Session.context';
 import { REVIEWER_NOTE_LIMITS, REVIEWER_NOTE_TOOLS } from '@features/reviewer/Reviewer.constants';
-import { reviewerAccessMessageOf } from '@features/reviewer/Reviewer.errors';
+import { isReviewerEntryClosed, reviewerAccessMessageOf } from '@features/reviewer/Reviewer.errors';
+import { markReviewerEntryClosed } from '@features/reviewer/Reviewer.queries';
 import { useReviewerApi } from '@features/reviewer/ReviewerApi.context';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -60,6 +61,7 @@ export function ReviewerEntryDialog({
   const copy = reviewer.entry;
   const reviewerApi = useReviewerApi();
   const session = useSession();
+  const queryClient = useQueryClient();
   const turnstileToken = useTurnstile(HUMAN_CHECK_FORMS.REVIEWER_ENTER);
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
 
@@ -76,7 +78,10 @@ export function ReviewerEntryDialog({
     mutationFn: reviewerApi.enter,
     onSettled: () => resetTurnstile(HUMAN_CHECK_FORMS.REVIEWER_ENTER),
     onSuccess: (grant) => session.startReviewerSession(grant),
-    onError: (cause) => setFailureMessage(reviewerAccessMessageOf(cause, { reviewer })),
+    onError: (cause) => {
+      if (isReviewerEntryClosed(cause)) markReviewerEntryClosed(queryClient);
+      setFailureMessage(reviewerAccessMessageOf(cause, { reviewer }));
+    },
   });
 
   const onSubmit = form.handleSubmit((values) => {

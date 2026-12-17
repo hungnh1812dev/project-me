@@ -3,6 +3,11 @@ import { API_ERROR_CODES, HTTP_STATUS, RETRY_AFTER_HEADER } from '@configs/Http.
 import type { ScreenText } from '@configs/locales';
 import { isAxiosError } from 'axios';
 
+const CLOSED_ENTRY_CODES: ReadonlySet<unknown> = new Set([
+  API_ERROR_CODES.REVIEWER_DISABLED,
+  API_ERROR_CODES.REVIEWER_FEATURE_OFF,
+]);
+
 const SECONDS_PER_MINUTE = 60;
 
 function retryAfterMinutesOf(headers: unknown): number | undefined {
@@ -33,4 +38,11 @@ export function reviewerAccessMessageOf(error: unknown, text: ScreenText<'review
       return errors.featureOff;
   }
   return response.status === HTTP_STATUS.BAD_REQUEST ? errors.invalidNote : errors.unexpected;
+}
+
+/** An entry refused because reviewer access is closed or off (not a full house, limit or check). */
+export function isReviewerEntryClosed(error: unknown): boolean {
+  if (!isAxiosError(error)) return false;
+  const errorCode = (error.response?.data as { errorCode?: unknown } | null)?.errorCode;
+  return CLOSED_ENTRY_CODES.has(errorCode);
 }

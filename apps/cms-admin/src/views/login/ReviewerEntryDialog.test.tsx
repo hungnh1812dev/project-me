@@ -194,6 +194,36 @@ describe('ReviewerEntryDialog', () => {
     expect(within(dialog).getByText('Hiring manager')).toBeInTheDocument();
   });
 
+  it('hides the entry button without a new status request when access is closed', async () => {
+    const { api, dialog } = await openDialog(() => ({
+      status: 403,
+      data: { errorCode: API_ERROR_CODES.REVIEWER_DISABLED },
+    }));
+    await writeNote('Hiring manager');
+    await userEvent.click(startButton());
+
+    expect(await within(dialog).findByText(EN_TEXT.reviewer.access.errors.disabled)).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: copy.open, hidden: true }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(api.callsTo(`GET ${STATUS}`)).toHaveLength(1);
+  });
+
+  it('leaves the entry button as it is on any other refusal', async () => {
+    const { api, dialog } = await openDialog(() => ({
+      status: 429,
+      data: { errorCode: API_ERROR_CODES.REVIEWER_CAPACITY_REACHED },
+    }));
+    await writeNote('Hiring manager');
+    await userEvent.click(startButton());
+
+    await within(dialog).findByText(EN_TEXT.reviewer.access.errors.capacityReached);
+    expect(screen.getByRole('button', { name: copy.open, hidden: true })).toBeInTheDocument();
+    expect(api.callsTo(`GET ${STATUS}`)).toHaveLength(1);
+  });
+
   it('closes with Escape and gives focus back to the entry button', async () => {
     const { opener } = await openDialog(() => ({ status: 201, data: GRANT }));
     await userEvent.keyboard('{Escape}');
