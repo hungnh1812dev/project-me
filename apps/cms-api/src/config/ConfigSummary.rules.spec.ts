@@ -78,6 +78,7 @@ const FORMATTED_SENTINELS: Readonly<Record<string, string>> = {
   OTP_ISSUE_RATE_LIMIT_ACCOUNT: '3113',
   PASSWORD_SUBMIT_RATE_LIMIT_IP: '3114',
   PASSWORD_CHANGE_RATE_LIMIT_IP: '3115',
+  AUDIT_LOG_RETENTION_DAYS: '3116',
 };
 
 /** Keys with one or two valid values cannot be unique. */

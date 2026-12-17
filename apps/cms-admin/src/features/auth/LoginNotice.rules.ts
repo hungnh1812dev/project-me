@@ -5,6 +5,7 @@ const LOGIN_NOTICES = [
   'owner-created',
   'setup-complete',
   'reviewer-session-ended',
+  'reviewer-session-idle',
 ] as const;
 
 /** Notices the sign-in page shows after a password or setup flow. */
@@ -25,4 +26,11 @@ export function loginNoticeOf(state: unknown): LoginNotice | undefined {
 export function loginEmailOf(state: unknown): string {
   const email = (state as LoginNoticeState | null)?.email;
   return typeof email === 'string' ? email : '';
+}
+
+const SECONDS_PER_MINUTE = 60;
+
+/** The idle length in whole minutes for the sign-in message; undefined when the length is not known. */
+export function idleMinutesOf(idleSeconds: number | null): number | undefined {
+  return idleSeconds === null ? undefined : Math.ceil(idleSeconds / SECONDS_PER_MINUTE);
 }

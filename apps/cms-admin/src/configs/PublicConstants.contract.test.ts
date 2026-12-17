@@ -74,11 +74,12 @@ describe('admin constants against the cms-api public constants', () => {
     expect(TOTP_PERIOD_SECONDS).toBe(published.totp.periodSeconds);
   });
 
-  it('mirrors every published auth code except the listed ones, and no other AUTH_ or AVATAR_ code', () => {
+  it('mirrors every published auth code except the listed ones, and no other AUTH_ or AVATAR_ code (a published auth code with another prefix, REVIEWER_SESSION_IDLE, counts too)', () => {
     const publishedAuth = Object.values(published.errorCodes.auth);
     const expected = publishedAuth.filter((code) => !AUTH_CODES_NOT_USED_BY_ADMIN.includes(code));
     const mirroredAuth = adminCodes.filter(
-      (code) => code.startsWith('AUTH_') || code.startsWith('AVATAR_'),
+      (code) =>
+        code.startsWith('AUTH_') || code.startsWith('AVATAR_') || publishedAuth.includes(code),
     );
     expect(mirroredAuth.sort()).toEqual(expected.sort());
     for (const code of AUTH_CODES_NOT_USED_BY_ADMIN) {

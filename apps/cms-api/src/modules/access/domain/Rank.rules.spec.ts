@@ -51,7 +51,7 @@ describe('requireOwnerActor (D20)', () => {
   });
 
   it('refuses an admin and a custom role holding every grant', () => {
-    const everyGrant = [grant('backups', read), grant('audit_logs', read)];
+    const everyGrant = [grant('backups', read), grant('reviewer_settings', read)];
     expect(() => requireOwnerActor(admin)).toThrow(DomainError);
     expect(() => requireOwnerActor(accountActor(3, customRole(90, everyGrant)))).toThrow(
       DomainError,
@@ -75,12 +75,12 @@ describe('requireOwnerActor (D20)', () => {
 describe('grantsBeyondActor', () => {
   const grants = [
     grant('article', read),
-    grant('audit_logs', read),
+    grant('backups', read),
     grant('accounts', update),
     grant('reviewer_settings', update),
   ];
 
-  it('flags system subject actions the admin lacks (audit_logs, reviewer_settings)', () => {
+  it('flags system subject actions the admin lacks (backups, reviewer_settings)', () => {
     expect(grantsBeyondActor(admin, grants, catalog, evaluator)).toEqual([1, 3]);
   });
 

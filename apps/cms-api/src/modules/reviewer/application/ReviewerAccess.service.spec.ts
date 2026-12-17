@@ -21,6 +21,7 @@ import type {
   ReviewerRepository,
 } from './Reviewer.port';
 import { deriveReviewerIpKey, ReviewerAccessService } from './ReviewerAccess.service';
+import type { ReviewerIdleService } from './ReviewerIdle.service';
 
 const SESSION_REQUEST = { note: '<p>hello</p>' };
 const UNCONFIGURED_TURNSTILE: TurnstileVerifier = {
@@ -49,6 +50,7 @@ function serviceWith(
     tokens?: Partial<AccessTokenService>;
     versions?: Partial<VersionCache>;
     audit?: Partial<SecurityAuditService>;
+    idle?: Partial<ReviewerIdleService>;
     isFeatureEnabled?: boolean;
     readableSubjects?: string[];
   } = {},
@@ -84,6 +86,7 @@ function serviceWith(
     {
       findIdBySlug: () => Promise.resolve(1),
     } as unknown as RoleLookup,
+    { endIfIdle: () => Promise.resolve(true), ...overrides.idle } as ReviewerIdleService,
   );
 }
 
@@ -199,6 +202,7 @@ describe('ReviewerAccessService.createSession', () => {
     ipHmac,
     reviewerKey: `key-${id}`,
     endedAt: null,
+    endReason: null,
     seatReleasedAt: null,
     lastActiveAt: new Date(NOW_MS),
   });
@@ -229,6 +233,8 @@ describe('ReviewerAccessService.createSession', () => {
     ipHmac: hmacOf(IP),
     uaHmac: hmacOf(AGENT),
     endedAt: null,
+    endReason: null,
+    lastActiveAt: new Date(NOW_MS),
     expiresAt: new Date(NOW_MS + 1_000),
     accountTokenVersion: 1,
     accountId: 9,
@@ -306,6 +312,8 @@ describe('ReviewerAccessService pass routes', () => {
     ipHmac: hmacOf(IP),
     uaHmac: hmacOf(AGENT),
     endedAt: null,
+    endReason: null,
+    lastActiveAt: new Date(NOW_MS),
     expiresAt: new Date(NOW_MS + 1_000),
     accountTokenVersion: 1,
     accountId: 9,
@@ -316,7 +324,7 @@ describe('ReviewerAccessService pass routes', () => {
   const refusal = { kind: DOMAIN_ERROR_KINDS.UNAUTHENTICATED, errorCode: 'REVIEWER_PASS_INVALID' };
 
   function passService(record: ReviewerPassRecord | null, isEnabled = true) {
-    const markSessionActive = jest.fn(() => Promise.resolve());
+    const endIfIdle = jest.fn(() => Promise.resolve(true));
     const endSessions = jest.fn(() => Promise.resolve());
     const revokeAccountSessions = jest.fn(() => Promise.resolve());
     const invalidateAccount = jest.fn();
@@ -326,9 +334,9 @@ describe('ReviewerAccessService pass routes', () => {
       reviewers: {
         findSessionByPassHash,
         isEnabled: () => Promise.resolve(isEnabled),
-        markSessionActive,
         endSessions,
       },
+      idle: { endIfIdle },
       accounts: { revokeAccountSessions },
       versions: { invalidateAccount },
       tokens: { signReviewerSessionToken: signed },
@@ -336,7 +344,7 @@ describe('ReviewerAccessService pass routes', () => {
     });
     return {
       service,
-      markSessionActive,
+      endIfIdle,
       endSessions,
       revokeAccountSessions,
       invalidateAccount,
@@ -345,15 +353,18 @@ describe('ReviewerAccessService pass routes', () => {
     };
   }
 
-  it('renews a 15-minute token for a usable pass and moves last_active_at', async () => {
-    const { service, markSessionActive, signed, findSessionByPassHash } = passService(pass());
+  it('renews a 15-minute token for a usable pass and does not count as activity (D32)', async () => {
+    const { service, endIfIdle, signed, findSessionByPassHash } = passService(pass());
 
     await expect(service.renewToken('value', IP, AGENT)).resolves.toEqual({
       accessToken: 'jwt',
       expiresAt: new Date(NOW_MS + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
       readableSubjects: ['article', 'media'],
+      idleTimeoutSeconds: 300,
+      reviewerSessionId: 'doc-9',
+      reviewerAccountId: 9,
     });
-    expect(markSessionActive).toHaveBeenCalledWith(5, new Date(NOW_MS));
+    expect(endIfIdle).not.toHaveBeenCalled();
     expect(signed).toHaveBeenCalledWith({ sub: 'doc-9', tv: 1, pv: 4 });
     expect(findSessionByPassHash).toHaveBeenCalledWith(
       createHash('sha256').update('value').digest('hex'),
@@ -369,10 +380,73 @@ describe('ReviewerAccessService pass routes', () => {
     ['another browser', 'value', pass({ uaHmac: 'other' })],
     ['a revoked account', 'value', pass({ accountTokenVersion: 2 })],
   ])('refuses %s with 401 REVIEWER_PASS_INVALID and renews nothing', async (_n, value, record) => {
-    const { service, markSessionActive } = passService(record);
+    const { service, endIfIdle, signed } = passService(record);
 
     await expect(service.renewToken(value, IP, AGENT)).rejects.toMatchObject(refusal);
-    expect(markSessionActive).not.toHaveBeenCalled();
+    expect(endIfIdle).not.toHaveBeenCalled();
+    expect(signed).not.toHaveBeenCalled();
+  });
+
+  const idleRefusal = {
+    kind: DOMAIN_ERROR_KINDS.UNAUTHENTICATED,
+    errorCode: 'REVIEWER_SESSION_IDLE',
+  };
+  const IDLE_MS = 300_000;
+
+  it('a renewal just over the idle length ends the open session and answers 401 REVIEWER_SESSION_IDLE', async () => {
+    const { service, endIfIdle, signed } = passService(
+      pass({ lastActiveAt: new Date(NOW_MS - IDLE_MS), expiresAt: new Date(NOW_MS + 60_000) }),
+    );
+
+    await expect(service.renewToken('value', IP, AGENT)).rejects.toMatchObject(idleRefusal);
+    expect(endIfIdle).toHaveBeenCalledWith(5, 'request');
+    expect(signed).not.toHaveBeenCalled();
+  });
+
+  it('a renewal just under the idle length still renews', async () => {
+    const { service, endIfIdle } = passService(
+      pass({ lastActiveAt: new Date(NOW_MS - IDLE_MS + 1), expiresAt: new Date(NOW_MS + 60_000) }),
+    );
+
+    await expect(service.renewToken('value', IP, AGENT)).resolves.toMatchObject({
+      accessToken: 'jwt',
+    });
+    expect(endIfIdle).not.toHaveBeenCalled();
+  });
+
+  it('a renewal of a session the job already ended idle answers REVIEWER_SESSION_IDLE', async () => {
+    const { service } = passService(
+      pass({
+        endedAt: new Date(NOW_MS - 1_000),
+        endReason: 'idle',
+        accountTokenVersion: 2,
+        lastActiveAt: new Date(NOW_MS - IDLE_MS - 1_000),
+      }),
+    );
+
+    await expect(service.renewToken('value', IP, AGENT)).rejects.toMatchObject(idleRefusal);
+  });
+
+  it.each([
+    ['another IP', { ipHmac: 'other' }],
+    ['another browser', { uaHmac: 'other' }],
+    ['a pass past 48 h', { expiresAt: new Date(NOW_MS) }],
+  ])('an idle pass of %s gets the plain refusal, never the idle answer', async (_n, patch) => {
+    const { service, endIfIdle } = passService(
+      pass({ endedAt: new Date(NOW_MS - 1_000), endReason: 'idle', ...patch }),
+    );
+
+    await expect(service.renewToken('value', IP, AGENT)).rejects.toMatchObject(refusal);
+    expect(endIfIdle).not.toHaveBeenCalled();
+  });
+
+  it('leaving with a pass past its idle moment is refused and ends nothing', async () => {
+    const { service, endSessions } = passService(
+      pass({ lastActiveAt: new Date(NOW_MS - IDLE_MS), expiresAt: new Date(NOW_MS + 60_000) }),
+    );
+
+    await expect(service.leave('value', IP, AGENT)).rejects.toMatchObject(refusal);
+    expect(endSessions).not.toHaveBeenCalled();
   });
 
   it('refuses a renewal while the owner toggle is off', async () => {
@@ -478,6 +552,7 @@ describe('ReviewerAccessService.listSessions', () => {
     createdAt: at(-1000),
     expiresAt: at(1000),
     endedAt: null,
+    endReason: null,
     seatReleasedAt: null,
     lastActiveAt: at(0),
     accountDocumentId: 'doc-1',
@@ -490,6 +565,7 @@ describe('ReviewerAccessService.listSessions', () => {
       ipHmac: 'ip',
       reviewerKey: 'key',
       endedAt: null,
+      endReason: null,
       seatReleasedAt: null,
       lastActiveAt: at(0),
     });
@@ -561,6 +637,7 @@ describe('ReviewerAccessService with the deploy switch off (ADR 0014)', () => {
       false,
       untouchable('access'),
       untouchable('roles'),
+      untouchable('idle'),
     );
   }
 

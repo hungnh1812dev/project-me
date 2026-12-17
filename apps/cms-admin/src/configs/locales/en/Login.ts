@@ -23,6 +23,10 @@ export const LOGIN_COPY = {
     ownerCreated: 'Owner account created. Sign in, then turn on two-factor in Security settings.',
     setupComplete: 'Setup is already complete. Sign in.',
     reviewerSessionEnded: 'Your review session has ended. Enter again to continue.',
+    reviewerSessionIdle: (minutes: number | undefined) =>
+      minutes === undefined
+        ? 'Your review session ended because there was no activity for a while. Enter again to continue.'
+        : `Your review session ended after ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} without activity. Enter again to continue.`,
   },
   setupPrompt: {
     message: 'This console has no owner yet.',

@@ -247,6 +247,31 @@ describe('loadAppConfig', () => {
     });
   });
 
+  describe('AUDIT_LOG_RETENTION_DAYS (SA-5)', () => {
+    it('is 30 when unset or empty', () => {
+      expect(loadAppConfig(devEnv()).auditLog.retentionDays).toBe(30);
+      expect(loadAppConfig(devEnv({ AUDIT_LOG_RETENTION_DAYS: '' })).auditLog.retentionDays).toBe(
+        30,
+      );
+    });
+
+    it.each(['1', '3650'])('accepts %s', (value) => {
+      const config = loadAppConfig(devEnv({ AUDIT_LOG_RETENTION_DAYS: value }));
+      expect(config.auditLog.retentionDays).toBe(Number(value));
+    });
+
+    it.each(['0', 'abc', '3651', '1.5'])('refuses %s, naming the key', (value) => {
+      expect(
+        configErrorOf(devEnv({ AUDIT_LOG_RETENTION_DAYS: value })).issues.join('\n'),
+      ).toContain('AUDIT_LOG_RETENTION_DAYS');
+    });
+
+    it('shows the retention in the start-up summary', () => {
+      const config = loadAppConfig(devEnv({ AUDIT_LOG_RETENTION_DAYS: '90' }));
+      expect(summarizeConfig(config)).toMatchObject({ auditLog: { retentionDays: 90 } });
+    });
+  });
+
   describe.each([
     ['REVIEWER_FEATURE_ENABLED', false],
     ['SCHEMA_SAVE_ENABLED', false],

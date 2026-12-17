@@ -106,6 +106,7 @@ import { TwoFactorController } from './http/TwoFactor.controller';
     { provide: RESET_SECOND_FACTOR, useExisting: TotpService },
   ],
   exports: [
+    AccessSessionService,
     AccessTokenService,
     JwtAuthGuard,
     OtpService,

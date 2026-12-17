@@ -1,0 +1,159 @@
+{
+  "access-admin": [
+    "apps/cms-api/src/modules/access",
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/content-types",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-api/src/infrastructure/mail",
+    "apps/cms-admin/src/features/access",
+    "apps/cms-admin/src/views/accounts",
+    "apps/cms-admin/src/views/roles",
+    "apps/cms-admin/src/views/role-permissions",
+    "apps/cms-admin/src/views/api-tokens"
+  ],
+  "account-profile": [
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/media",
+    "apps/cms-admin/src/features/auth",
+    "apps/cms-admin/src/features/media",
+    "apps/cms-admin/src/views/profile",
+    "apps/cms-admin/src/components",
+    "apps/web/src/features/session",
+    "packages/form-commons/src/components/ui"
+  ],
+  "affected-e2e": ["apps/e2e/src"],
+  "backups": [
+    "apps/cms-api/src/modules/backups",
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-admin/src/features/backups",
+    "apps/cms-admin/src/views/backups"
+  ],
+  "content-editing": [
+    "apps/cms-api/src/modules/documents",
+    "apps/cms-api/src/modules/access",
+    "apps/cms-api/src/modules/content-engine",
+    "apps/cms-api/src/modules/media",
+    "apps/cms-admin/src/features/content",
+    "apps/cms-admin/src/features/content-types",
+    "apps/cms-admin/src/views/collection-list",
+    "apps/cms-admin/src/views/document-edit",
+    "packages/form-commons/src/components/forms"
+  ],
+  "content-modeling": [
+    "apps/cms-api/src/modules/content-engine",
+    "apps/cms-api/src/modules/content-types",
+    "apps/cms-api/src/modules/graphql",
+    "apps/cms-api/src/infrastructure/database"
+  ],
+  "media": [
+    "apps/cms-api/src/modules/media",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-api/src/infrastructure/scheduling",
+    "apps/cms-api/src/modules/content-engine",
+    "apps/cms-api/src/modules/content-types",
+    "apps/cms-admin/src/features/media",
+    "apps/cms-admin/src/features/auth",
+    "apps/cms-admin/src/views/media-library",
+    "apps/cms-admin/src/features/content-types",
+    "apps/cms-admin/src/features/content",
+    "apps/cms-admin/src/views/schema-builder",
+    "packages/form-commons/src/components/forms",
+    "apps/web/src/features/site-header"
+  ],
+  "owner-setup": [
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-admin/src/features/auth",
+    "apps/cms-admin/src/views/owner-setup",
+    "apps/cms-api/src/modules/human-check"
+  ],
+  "password": [
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-api/src/infrastructure/mail",
+    "apps/cms-admin/src/features/auth",
+    "apps/cms-admin/src/views/set-password",
+    "apps/cms-admin/src/views/reset-password",
+    "apps/cms-admin/src/views/change-password",
+    "apps/cms-api/src/modules/human-check"
+  ],
+  "public-site": [
+    "apps/cms-api/src/modules/graphql",
+    "apps/web/src/apis/server",
+    "apps/cms-api/src/modules/documents",
+    "apps/cms-api/src/modules/access",
+    "apps/cms-api/src/modules/health",
+    "apps/web/src/views/cv",
+    "apps/web/src/views/cv-type-b",
+    "apps/web/src/features/cv",
+    "apps/web/src/features/status",
+    "apps/web/src/views/status",
+    "apps/web/src/features/session",
+    "apps/web/src/features/crawler-files",
+    "apps/web/src/features/site-header",
+    "apps/web/src/features/consent",
+    "apps/web/src/features/site-theme",
+    "apps/web/src/features/site-footer",
+    "apps/cms-api/src/modules/content-engine"
+  ],
+  "reviewer": [
+    "apps/cms-api/src/modules/reviewer",
+    "apps/cms-api/src/modules/access",
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-admin/src/features/reviewer",
+    "apps/cms-admin/src/views/reviewer-sessions",
+    "apps/cms-api/src/modules/human-check",
+    "apps/cms-api/src/modules/media",
+    "apps/cms-api/src/modules/documents",
+    "apps/cms-api/src/modules/graphql",
+    "apps/cms-api/src/modules/backups",
+    "apps/cms-admin/src/features/auth",
+    "apps/cms-admin/src/features/access",
+    "apps/cms-admin/src/views/login",
+    "packages/form-commons/src/components/forms",
+    "packages/form-commons/src/human-check"
+  ],
+  "schema-builder": [
+    "apps/cms-api/src/modules/content-types",
+    "apps/cms-api/src/modules/content-engine",
+    "apps/cms-api/src/modules/graphql",
+    "apps/cms-api/src/config",
+    "apps/cms-api/src/modules/access",
+    "apps/cms-admin/src/features/content-types",
+    "apps/cms-admin/src/components",
+    "apps/cms-admin/src/views/schema-builder"
+  ],
+  "security-audit": [
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/access",
+    "apps/cms-api/src/modules/media",
+    "apps/cms-api/src/modules/reviewer",
+    "apps/cms-api/src/modules/backups",
+    "apps/cms-api/src/modules/audit-log-admin",
+    "apps/cms-api/src/infrastructure/scheduling",
+    "apps/cms-api/src/config",
+    "apps/cms-admin/src/features/access",
+    "apps/cms-admin/src/features/audit-logs",
+    "apps/cms-admin/src/views/audit-logs"
+  ],
+  "sign-in": [
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-admin/src/features/auth",
+    "apps/cms-admin/src/views/login",
+    "apps/web/src/features/auth",
+    "apps/web/src/features/session",
+    "packages/form-commons/src/components/forms",
+    "apps/cms-api/src/modules/human-check"
+  ],
+  "two-factor-setup": [
+    "apps/cms-api/src/modules/identity",
+    "apps/cms-api/src/modules/security-audit",
+    "apps/cms-api/src/infrastructure/mail",
+    "apps/cms-admin/src/features/security",
+    "apps/cms-admin/src/views/security-settings"
+  ]
+}

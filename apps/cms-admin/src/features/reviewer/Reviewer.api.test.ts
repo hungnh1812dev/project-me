@@ -5,7 +5,12 @@ import { createFakeApi, TEST_API_BASE_URL } from '@test/FakeApi.fixture';
 
 import { createReviewerApi } from './Reviewer.api';
 
-const GRANT = { accessToken: 't', expiresAt: '2026-12-12T10:00:00Z', readableSubjects: ['media'] };
+const GRANT = {
+  accessToken: 't',
+  expiresAt: '2026-12-12T10:00:00Z',
+  readableSubjects: ['media'],
+  idleTimeoutSeconds: 300,
+};
 
 function setup() {
   const api = createFakeApi({

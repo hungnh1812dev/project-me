@@ -7,9 +7,9 @@ import {
   VersionCache,
   type AuthenticatedAccount,
 } from '../../access';
-import { notSignedIn } from '../domain/Identity.errors';
-import type { AccessTokenClaims } from './AccessToken.service';
-import { ACCEPTS_REVIEWER_TOKENS } from './Identity.port';
+import { notSignedIn, reviewerSessionIdle } from '../domain/Identity.errors';
+import type { AccessTokenClaims, SignedReviewerToken } from './AccessToken.service';
+import { ACCEPTS_REVIEWER_TOKENS, type ReviewerSessionGate } from './Identity.port';
 
 /**
  * D9: `tv` and `pv` are compared with the database through VersionCache on
@@ -23,13 +23,58 @@ import { ACCEPTS_REVIEWER_TOKENS } from './Identity.port';
  */
 @Injectable()
 export class AccessSessionService {
+  private reviewerSessionGate: ReviewerSessionGate | null = null;
+
   constructor(
     private readonly versions: VersionCache,
     @Inject(ACCEPTS_REVIEWER_TOKENS)
     private readonly acceptsReviewerTokens: boolean,
   ) {}
 
+  /**
+   * Called once by the reviewer module at start. Until it is called every reviewer token is
+   * refused: a reviewer request is never let through without its session being checked (D32).
+   */
+  registerReviewerSessionGate(gate: ReviewerSessionGate): void {
+    if (this.reviewerSessionGate !== null) {
+      throw new Error('The reviewer session gate is already registered');
+    }
+    this.reviewerSessionGate = gate;
+  }
+
   async authenticate(claims: AccessTokenClaims): Promise<AuthenticatedAccount> {
+    const account = await this.resolveAccount(claims);
+    if (account.actor.kind === 'reviewer') {
+      await this.requireOpenReviewerSession(account.actor.sessionId);
+    }
+    return account;
+  }
+
+  /**
+   * Whether a signed reviewer token would still authenticate as a reviewer at `nowMs`: not
+   * expired and the account checks of `authenticate` pass. Writes nothing, never throws,
+   * and calls no reviewer session gate; it only tells the activity recorder which rows
+   * count as valid-token rows.
+   */
+  async isReviewerTokenCurrent(token: SignedReviewerToken, nowMs: number): Promise<boolean> {
+    if (token.expiresAtMs <= nowMs) return false;
+    try {
+      const account = await this.resolveAccount(token.claims);
+      return account.actor.kind === 'reviewer';
+    } catch {
+      return false;
+    }
+  }
+
+  /** RV-16: the request counts as activity of an open session; an idle one ends and answers its own 401. */
+  private async requireOpenReviewerSession(reviewerSessionId: number): Promise<void> {
+    if (this.reviewerSessionGate === null) throw notSignedIn();
+    const verdict = await this.reviewerSessionGate.admitRequest(reviewerSessionId);
+    if (verdict === 'idle') throw reviewerSessionIdle();
+    if (verdict === 'closed') throw notSignedIn();
+  }
+
+  private async resolveAccount(claims: AccessTokenClaims): Promise<AuthenticatedAccount> {
     const account = await this.versions.getAccountVersions(claims.sub, claims.tv);
     if (
       account === null ||

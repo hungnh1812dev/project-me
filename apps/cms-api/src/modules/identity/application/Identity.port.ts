@@ -316,3 +316,20 @@ export interface SessionRevocationRepository {
 
 /** DI token: false = reviewer-role accounts are refused as not signed in (ADR 0014). */
 export const ACCEPTS_REVIEWER_TOKENS = Symbol('ACCEPTS_REVIEWER_TOKENS');
+
+/** What the reviewer module says of the session behind a valid reviewer token. */
+export type ReviewerRequestVerdict =
+  /** The session is open; the request counted as its activity. */
+  | 'open'
+  /** The session sat idle and this request ended it (RV-16). */
+  | 'idle'
+  /** The session had already ended (left, replaced, switched off, idle end by another caller). */
+  | 'closed';
+
+/**
+ * Asked by `identity` on every reviewer token; provided by the `reviewer` module through
+ * `AccessSessionService.registerReviewerSessionGate` (identity never imports reviewer).
+ */
+export interface ReviewerSessionGate {
+  admitRequest(reviewerSessionId: number): Promise<ReviewerRequestVerdict>;
+}

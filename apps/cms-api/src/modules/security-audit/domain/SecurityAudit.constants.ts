@@ -1,3 +1,5 @@
+import { MS_PER_HOUR } from '../../../common/constants/Time.constants';
+
 /**
  * D15 security audit. Action names are `<domain>.<event>` in lower
  * snake case. Rows never hold field values or secrets: metadata carries
@@ -49,13 +51,37 @@ export const AUDIT_ACTIONS = {
   REVIEWER_SETTINGS_CHANGED: 'reviewer.settings_changed',
   /** A visitor started a reviewer session; actor = the new reviewer account. */
   REVIEWER_SESSION_CREATED: 'reviewer.session_created',
+  /**
+   * A reviewer session ended idle (reviewer RV-16; actor type system, same
+   * transaction as the end). `metadata`: `reviewerSessionId`,
+   * `idleTimeoutSeconds`, `endedBy` (`request` or `job`); no IP.
+   */
+  REVIEWER_IDLE_END: 'reviewer.idle_end',
   /** Wrong password or code at a re-authentication (`purpose`, `reason`; ADR 0013). */
   AUTH_REAUTH_FAILED: 'auth.reauth_failed',
   /** The owner got a backup download link (`targetId` = file name; the URL is never stored). */
   BACKUP_DOWNLOAD_LINK_CREATED: 'backup.download_link_created',
+  /**
+   * One request a reviewer made (SA-4; written outside a transaction).
+   * `metadata`: `reviewerSessionId`, `method`, `routePattern`, `status`.
+   */
+  REVIEWER_REQUEST: 'reviewer.request',
+  /** The owner purged a time range (SA-6). `metadata`: `from`, `to`, `deletedCount`. */
+  AUDIT_LOG_PURGED: 'audit_log.purged',
+  /**
+   * The retention job deleted rows (SA-5; actor type system, written outside a
+   * transaction). `metadata`: `retentionDays`, `deletedCount`.
+   */
+  AUDIT_LOG_RETENTION_PURGED: 'audit_log.retention_purged',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
+
+/**
+ * Actions written with no actor at all, shown as `anonymous` (SA-2); a future
+ * action written for an anonymous caller is added here.
+ */
+export const ANONYMOUS_ACTOR_ACTIONS: readonly AuditAction[] = [AUDIT_ACTIONS.OWNER_SETUP_REJECTED];
 
 /** `auth.login_failed` metadata `reason`: a fixed set, nothing else. */
 export const LOGIN_FAILURE_REASONS = {
@@ -99,7 +125,19 @@ export const REAUTH_FAILURE_REASONS = {
 /** `purpose` of `auth.reauth_failed`: the sensitive action a re-authentication guards. */
 export const REAUTH_PURPOSES = {
   BACKUP_DOWNLOAD: 'backup_download',
+  /** The owner purge of audit rows (SA-6). */
+  AUDIT_LOG_PURGE: 'audit_log_purge',
 } as const;
+
+/** Page size of the audit-log list (SA-2). */
+export const AUDIT_LOG_PAGE = {
+  DEFAULT_SIZE: 20,
+  MAX_SIZE: 100,
+} as const;
+
+/** Retention sweep (SA-5): rows deleted per statement, and how often the sweep runs. */
+export const AUDIT_LOG_RETENTION_BATCH_SIZE = 500;
+export const AUDIT_LOG_RETENTION_INTERVAL_MS = MS_PER_HOUR;
 
 /** `operation` of `two_factor.manage_failed`. */
 export const TWO_FACTOR_OPERATIONS = {

@@ -38,6 +38,8 @@ export interface ReviewerGrant {
   accessToken: string;
   /** Subjects the reviewer role may read; empty for an account session. */
   readableSubjects: string[];
+  /** How long the session may stay idle (RV-16); absent from an older server, which leaves the idle timer off. */
+  idleTimeoutSeconds?: number;
 }
 
 export interface AuthState {
@@ -49,6 +51,8 @@ export interface AuthState {
   user: CurrentUser | null;
   /** Why the session ended, shown once on the sign-in page (e.g. password changed). */
   endNotice: LoginNotice | null;
+  /** The idle length named by the `reviewer-session-idle` notice; null when unknown or another notice. */
+  endNoticeIdleSeconds: number | null;
 }
 
 const initialState: AuthState = {
@@ -58,7 +62,21 @@ const initialState: AuthState = {
   accessToken: null,
   user: null,
   endNotice: null,
+  endNoticeIdleSeconds: null,
 };
+
+const anonymousStateWith = (
+  endNotice: LoginNotice | null,
+  endNoticeIdleSeconds: number | null,
+): AuthState => ({
+  status: 'anonymous',
+  sessionKind: 'account',
+  readableSubjects: [],
+  accessToken: null,
+  user: null,
+  endNotice,
+  endNoticeIdleSeconds,
+});
 
 export const authSlice = createSlice({
   name: 'auth',
@@ -79,11 +97,13 @@ export const authSlice = createSlice({
       state.readableSubjects = action.payload.readableSubjects;
       state.user = null;
       state.endNotice = null;
+      state.endNoticeIdleSeconds = null;
     },
     signedIn(state, action: PayloadAction<CurrentUser>) {
       state.status = 'authenticated';
       state.user = action.payload;
       state.endNotice = null;
+      state.endNoticeIdleSeconds = null;
     },
     /** The user as the server answered after a profile change, so every reader updates without a reload. */
     currentUserReplaced(state, action: PayloadAction<CurrentUser>) {
@@ -94,14 +114,11 @@ export const authSlice = createSlice({
      * notice tells the sign-in page why (it survives the route guard's redirect).
      */
     signedOut(_state, action: PayloadAction<LoginNotice | undefined>) {
-      return {
-        status: 'anonymous',
-        sessionKind: 'account',
-        readableSubjects: [],
-        accessToken: null,
-        user: null,
-        endNotice: action.payload ?? null,
-      } satisfies AuthState;
+      return anonymousStateWith(action.payload ?? null, null);
+    },
+    /** A reviewer session ended after the idle length (RV-16); the payload is that length, null when unknown (after a reload). */
+    reviewerIdleEnded(_state, action: PayloadAction<number | null>) {
+      return anonymousStateWith('reviewer-session-idle', action.payload);
     },
   },
   selectors: {
@@ -111,6 +128,7 @@ export const authSlice = createSlice({
     selectReadableSubjects: (state) => state.readableSubjects,
     selectCurrentUser: (state) => state.user,
     selectEndNotice: (state) => state.endNotice,
+    selectEndNoticeIdleSeconds: (state) => state.endNoticeIdleSeconds,
   },
 });
 
@@ -119,6 +137,7 @@ export const {
   currentUserReplaced,
   reviewerGrantReceived,
   signedIn,
+  reviewerIdleEnded,
   signedOut,
 } = authSlice.actions;
 export const {
@@ -128,4 +147,5 @@ export const {
   selectReadableSubjects,
   selectCurrentUser,
   selectEndNotice,
+  selectEndNoticeIdleSeconds,
 } = authSlice.selectors;

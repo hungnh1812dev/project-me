@@ -185,6 +185,11 @@ test.describe.serial(
     test('a text file named .mp3 is refused in the dialog', async () => {
       consoleProblems.length = 0; // the sign-in probe answers 401 before the session exists
       await page.goto('/media');
+      // Narrow the list to this run's rows: media left by other specs may have broken thumbnails.
+      const search = page.getByRole('searchbox', { name: copy.filters.search });
+      await search.fill(STEM);
+      await expect(page.getByText(`${STEM}-doc`).first()).toBeVisible();
+      consoleProblems.length = 0;
       await page.getByRole('button', { name: copy.upload, exact: true }).click();
       await dialog()
         .getByTestId('upload-dialog-input')

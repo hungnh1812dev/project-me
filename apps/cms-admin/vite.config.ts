@@ -8,7 +8,7 @@ import { defineConfig } from 'vitest/config';
 const DEFAULT_DEV_SERVER_PORT = 5173;
 
 /** Path keys the dev server forwards to `DEV_API_PROXY_TARGET`: the API and the root health routes (whole segment). */
-const DEV_API_PROXY_PATHS = ['/api', '^/health(/|$)'];
+const DEV_API_PROXY_PATHS = ['^/api(/|$)', '^/health(/|$)'];
 
 /** Form-heavy page tests exceed the 5 s default when the whole monorepo's tests run in parallel. */
 const TEST_TIMEOUT_MS = 20_000;

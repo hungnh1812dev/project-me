@@ -36,8 +36,11 @@ apps/cms-api. grep the section you need; cross-cutting facts are in `conventions
 
 - Recurring in-process jobs: `jobs/<Name>.job.ts` starts `startIntervalJob` (`src/infrastructure/scheduling/IntervalJob.adapter.ts`) and calls an application service (media purge, reviewer cleanup).
 - Reviewer: the Turnstile verifier is bound in `Reviewer.module.ts` (port `TURNSTILE_VERIFIER` in `application/Reviewer.port.ts`; tests override that token); `token_version` writes sit in `adapters/PrismaReviewerAccount.adapter.ts` (`REVIEWER_ACCOUNT_ADAPTER_FILE`, session-ownership allowlist).
+- Reviewer session gate (AL-17): `identity` owns the port `ReviewerSessionGate` and `AccessSessionService.registerReviewerSessionGate`; `ReviewerModule.onModuleInit` registers `ReviewerIdleService`; no gate = every reviewer token refused. In integration tests a reviewer session with `ended_at` set no longer authenticates its token (D32): free a seat with `seat_released_at`, not `ended_at`.
 - Row filters (`RowCondition`) are Kysely expressions: a repository applies them on the content handle (`ContentDbProvider`), listed in `LAYER_EXCEPTIONS` (documents, media).
 - System permission subjects used by more than one module (`MEDIA_SUBJECT`, `REVIEWER_SETTINGS_SUBJECT`) are exported from the access facade; a controller exports its `*_RATE_LIMIT_POLICIES` for the rate-limit architecture spec.
 
 - Fields marked `sensitive: true` are masked for the `public`/`reviewer` roles unless a type-specific read row lists them (`SENSITIVE_MASKED_ROLE_SLUGS`, `PolicyEvaluator.fieldsFor`); new sensitive flags need a `content:generate` migration (hash only).
 - cms-api: unit conversions come only from `common/constants/Time.constants.ts`; a literal 1000 in another `*.constants.ts` fails eslint (R2-15).
+- cms-api layer guard: `application/` may not import `common/rate-limit` (pipeline role) and `http/` may not import `infrastructure/*.port.ts` (AppLogger); an http-layer class logs with Nest `new Logger(<Class>.name)` and does rate checks itself through `RATE_LIMIT_STORE`.
+- `jsonwebtoken.decode` - throws (not null) on a `typ: JWT` header with a non-JSON payload; decode raw tokens through `AccessTokenService.keyFor` / `decodeOrNull`, never bare (jsonwebtoken@9.0.3).

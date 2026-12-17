@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { decode, sign, verify } from 'jsonwebtoken';
+import { decode, sign, verify, type Jwt } from 'jsonwebtoken';
 import { z } from 'zod';
 
 import { MS_PER_SECOND } from '../../../common/constants/Time.constants';
@@ -27,6 +27,21 @@ export const accessTokenClaimsSchema = z.object({
 });
 
 export type AccessTokenClaims = z.infer<typeof accessTokenClaimsSchema>;
+
+/** A reviewer token carries the extra `rev` claim, so it can be told apart without a database read. */
+const reviewerTokenClaimsSchema = accessTokenClaimsSchema.extend({
+  rev: z.literal(true),
+  exp: z.int(),
+});
+
+/** A reviewer token this service signed, whether or not it still authenticates. */
+export interface SignedReviewerToken {
+  readonly sub: string;
+  /** Epoch ms of the token's `exp`. */
+  readonly expiresAtMs: number;
+  /** The verified claims, for the account checks of `AccessSessionService.isReviewerTokenCurrent`. */
+  readonly claims: AccessTokenClaims;
+}
 
 /** 2FA temp token claims. `jti` keys the attempt counter. */
 const twoFactorTempTokenClaimsSchema = z.object({
@@ -59,6 +74,18 @@ export interface AccessTokenSubject {
 }
 
 /**
+ * `jsonwebtoken.decode`, but null instead of a throw: jws parses the payload of a
+ * `typ: JWT` header without a try, so a non-JSON payload would throw.
+ */
+function decodeOrNull(rawToken: string): Jwt | null {
+  try {
+    return decode(rawToken, { complete: true });
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Signs HS256 JWTs with the key named by `kid` and resolves the verification
  * key for an incoming token from its `kid`. Verification itself (alg pinning,
  * expiry) runs in passport-jwt, see `http/Jwt.strategy.ts`.
@@ -85,7 +112,36 @@ export class AccessTokenService {
 
   /** The 15-minute access token of a reviewer pass; same claims and `typ` as any access token. */
   signReviewerSessionToken(subject: AccessTokenSubject): string {
-    return this.sign({ ...subject, typ: TOKEN_TYPES.ACCESS }, REVIEWER_ACCESS_TOKEN_TTL_SECONDS);
+    return this.sign(
+      { ...subject, typ: TOKEN_TYPES.ACCESS, rev: true },
+      REVIEWER_ACCESS_TOKEN_TTL_SECONDS,
+    );
+  }
+
+  /**
+   * The `sub` and expiry of a token this service signed as a reviewer token (HS256,
+   * kid-matched key; an expired one still counts), or undefined for a forged or any
+   * other token. Only for recording activity: it grants nothing.
+   */
+  verifySignedReviewerToken(rawToken: string): SignedReviewerToken | undefined {
+    const key = this.keyFor(rawToken);
+    if (key === undefined) return undefined;
+    try {
+      const payload = verify(rawToken, key, {
+        algorithms: [JWT_ALGORITHM],
+        ignoreExpiration: true,
+      });
+      const parsed = reviewerTokenClaimsSchema.safeParse(payload);
+      return parsed.success
+        ? {
+            sub: parsed.data.sub,
+            expiresAtMs: parsed.data.exp * MS_PER_SECOND,
+            claims: parsed.data,
+          }
+        : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /**
@@ -128,10 +184,11 @@ export class AccessTokenService {
 
   /**
    * Verification key for a raw token: its header `kid` must name a configured
-   * key and match the `kid` claim. Undefined = reject without verifying.
+   * key and match the `kid` claim. Undefined = reject without verifying. Never throws:
+   * callers run it from passport and from a response `finish` listener.
    */
   keyFor(rawToken: string): string | undefined {
-    const decoded = decode(rawToken, { complete: true });
+    const decoded = decodeOrNull(rawToken);
     if (decoded === null || typeof decoded.payload === 'string') {
       return undefined;
     }
