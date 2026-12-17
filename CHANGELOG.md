@@ -6,15 +6,6 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
-## 0.12.0 (2026-12-17)
-
-| App / package | Version |
-| ------------- | ------- |
-| repo          | 0.12.0  |
-| cms-api       | 0.11.0  |
-| cms-admin     | 0.9.0   |
-| web           | 0.10.0  |
-
 ### Changes
 
 - repo: `scripts/release.sh` no longer versions or tags `e2e`; `bump` moves the Unreleased entries under the new `## <version> (<date>)` heading with a version table and commits the release (`chore(root): release <version>`), refused when Unreleased has no entries; new `publish` pushes the app tags of HEAD on `main`, at most three per push, deployed apps first; `tag` points to `publish`; `bump` with no arguments opens an arrow-key picker in a terminal (apps by space, then the level of the repo and of each chosen app), like changesets; an app with no commits since its last app tag cannot be picked (also refused for typed answers and `--app`); typed answers from a pipe still work, and flags still work. The `release-tag` skill was removed earlier (71d8b02).
