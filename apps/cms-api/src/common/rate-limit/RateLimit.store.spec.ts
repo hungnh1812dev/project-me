@@ -27,6 +27,15 @@ describe('InMemoryRateLimitStore', () => {
     store = new InMemoryRateLimitStore(clock, RATE_LIMIT_MAX_KEYS);
   });
 
+  it('reset forgets every counter and starts the next hit at 1', async () => {
+    await store.hit('a', WINDOW_MS);
+    await store.hit('a', WINDOW_MS);
+    await store.reset();
+
+    expect(store.size).toBe(0);
+    expect((await store.hit('a', WINDOW_MS)).count).toBe(1);
+  });
+
   it('counts hits per key within one window', async () => {
     expect(await store.hit('a', WINDOW_MS)).toEqual({
       count: 1,

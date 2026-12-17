@@ -4,7 +4,12 @@
  * every such handler must be listed here with the reason it is safe. A new
  * unlisted handler fails `PermissionMetadata.architecture.spec.ts`.
  */
-export type PublicHandlerReason = 'public' | 'authenticated-only' | 'document-auth-guard';
+export type PublicHandlerReason =
+  | 'public'
+  | 'authenticated-only'
+  | 'document-auth-guard'
+  /** Exists only when `rateLimit.resetEnabled` is set (test stacks); no login by design. */
+  | 'config-gated-test-only';
 
 export interface PublicHandler {
   /** `ControllerClassName.methodName` */
@@ -48,4 +53,5 @@ export const PUBLIC_HANDLERS: readonly PublicHandler[] = [
     'readSchemaFile',
   ]),
   ...publicHandlers('GraphqlController', 'document-auth-guard', ['query']),
+  ...publicHandlers('TestSupportController', 'config-gated-test-only', ['resetRateLimits']),
 ];

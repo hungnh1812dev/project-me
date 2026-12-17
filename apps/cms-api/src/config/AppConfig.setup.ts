@@ -6,6 +6,7 @@ import type { DatabaseConfig, DatabaseTls } from '../infrastructure/database/Dat
 import {
   CONFIG_DEFAULTS,
   LOCAL_MEDIA_PROVIDER_OPT_IN,
+  LOGIN_RATE_LIMIT_OVERRIDE_OPT_IN,
   RATE_LIMIT_OVERRIDE_ENV_KEYS,
   type RateLimitOverrideEnvKey,
 } from './Config.constants';
@@ -49,6 +50,11 @@ export interface IAppConfig {
      * stack only).
      */
     readonly limitOverrides: Readonly<Partial<Record<RateLimitOverrideEnvKey, number>>>;
+    /**
+     * Serves the test-only reset of the rate-limit counters. Only on a non-production stack
+     * that opted in with ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke (the e2e stacks).
+     */
+    readonly resetEnabled: boolean;
   };
   readonly mail: {
     readonly provider: Env['MAIL_PROVIDER'];
@@ -270,7 +276,12 @@ export function loadAppConfig(rawEnv: RawEnv): IAppConfig {
       },
     },
     database: databaseConfigOf(env),
-    rateLimit: { limitOverrides: rateLimitOverridesOf(env) },
+    rateLimit: {
+      limitOverrides: rateLimitOverridesOf(env),
+      resetEnabled:
+        env.NODE_ENV !== 'production' &&
+        env.ALLOW_LOGIN_RATE_LIMIT_OVERRIDE === LOGIN_RATE_LIMIT_OVERRIDE_OPT_IN,
+    },
     mail: {
       provider: env.MAIL_PROVIDER,
       from: env.MAIL_FROM,
