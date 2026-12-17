@@ -16,7 +16,7 @@ for (const viewport of VIEWPORTS) {
     () => {
       test.use({ viewport });
 
-      test('first state and not-configured state raise no console error or CSP violation', async ({
+      test('opening the page and the not-configured state raise no console error or CSP violation', async ({
         page,
       }) => {
         const problems: string[] = [];
@@ -26,9 +26,6 @@ for (const viewport of VIEWPORTS) {
         page.on('pageerror', (error) => problems.push(error.message));
         await signInAsOwner(page);
         await page.goto(APP_ROUTES.BACKUPS);
-        const button = page.getByRole('button', { name: copy.check.button });
-        await expect(button).toBeVisible();
-        await button.click();
         await expect(page.getByText(copy.notConfigured.title)).toBeVisible();
         expect(
           problems.filter((text) => !/\b40[134]\b|Failed to load resource/.test(text)),
