@@ -12,6 +12,11 @@ local_env: .localEnv.agent
 code_graph: graphify-out
 module_index: docs/modules/MODULES.md
 
+# session-gate limits (tokens). Changed 2026-12-18 by the user: context limit 150000 -> 250000.
+session_context_limit: 250000
+session_min_growth: 20000
+session_checklist_limit: 40000
+
 test_map:
   map: apps/e2e/affected/spec-source-files.json
   declared: apps/e2e/affected/spec-declared-files.json
