@@ -33309,6 +33309,7 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "ReviewerConsole.e2e.spec.ts": [
+    "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
@@ -34345,6 +34346,7 @@
     "apps/cms-admin/src/features/auth/PasswordApi.context.tsx",
     "apps/cms-admin/src/features/auth/ProtectedRoute.tsx",
     "apps/cms-admin/src/features/auth/ReviewerIdleTimer.ts",
+    "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/features/auth/Session.context.tsx",
     "apps/cms-admin/src/features/auth/Session.ts",
     "apps/cms-admin/src/features/auth/SessionLoading.tsx",
@@ -45286,8 +45288,20 @@
   ],
   "_declared": {
     "ReviewerConsole.e2e.spec.ts": [
+      "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts",
       "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
       "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
+    ],
+    "ReviewerShell.e2e.spec.ts": ["apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts"],
+    "ReviewerReadCache.e2e.spec.ts": [
+      "apps/cms-admin/src/app/AppServices.setup.ts",
+      "apps/cms-admin/src/configs/Auth.constants.ts",
+      "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+      "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts",
+      "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
+      "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
+      "apps/cms-admin/src/libs/QueryClient.setup.ts",
+      "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx"
     ]
   },
   "_inferred": {
@@ -47719,6 +47733,17 @@
     "packages/form-commons/src/human-check/useTurnstile.ts": "c2a1cb400c69634a63f408fad7db70b8523f6aaa91cf604eed7705526228140c",
     "packages/form-commons/src/index.ts": "4a712afb8ae524030bcec5869995d1e4625b33c2244c31882d81b9e12cd1e43e",
     "packages/form-commons/tsup.config.ts": "e9c36e0aca9943776741a0a6d37883c8ddbab2718275f1bbde5b89d6721acced",
-    "packages/form-commons/vitest.config.ts": "7c87d78256ea6474b2e9e0ad5e4bdac4fc16d93626d68754a2d8f350f4bfcee4"
-  }
+    "packages/form-commons/vitest.config.ts": "7c87d78256ea6474b2e9e0ad5e4bdac4fc16d93626d68754a2d8f350f4bfcee4",
+    "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts": "5d74278395c50e92be0ecd74d3198170fed5adf7496c8f332f70d5e7315c7bcb"
+  },
+  "ReviewerReadCache.e2e.spec.ts": [
+    "apps/cms-admin/src/app/AppServices.setup.ts",
+    "apps/cms-admin/src/configs/Auth.constants.ts",
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
+    "apps/cms-admin/src/libs/QueryClient.setup.ts",
+    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx"
+  ]
 }

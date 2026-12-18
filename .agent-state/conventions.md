@@ -1,93 +1,95 @@
 # Conventions (read on demand)
 
-Cross-cutting facts only. Never read a conventions file whole: grep the section you need (e.g. `grep -n -A3 -i prisma .agent-state/conventions*.md`).
-App-specific facts: `conventions-backend.md` (apps/cms-api), `conventions-frontend.md` (apps/cms-admin, apps/web, packages/form-commons). Module structure and API details: the module's README / `docs/modules/*.md`. Finished-task history: `tasks/done.md` and git log.
+Cross-cutting facts; grep the section you need, never read whole. Areas: `conventions-backend.md` (cms-api), `conventions-frontend.md` (cms-admin, web, form-commons). Modules: `docs/modules/*.md`. Stale facts and the full text of each user decision (same label): `archive/conventions-archive.md`.
 
 ## Tooling
-- Node 24.18 (`.nvmrc` = 24), pnpm 11.5.2, turbo 2.11.9. Root: `pnpm build|test|lint|typecheck` (turbo), `pnpm format` / `format:check`.
-- TypeScript 6.0.3 per project (ADR 0001). NestJS pinned 11.2.7. Prisma 7.10.1 pinned (ignore the 8.0 rc). Kysely pinned 0.28.x (0.29+ is ESM-only and breaks the CJS build/ts-jest). graphql pinned 17.0.2.
-- pnpm 11 minimumReleaseAge (1 day): pin versions released more than 1 day ago, else it writes `minimumReleaseAgeExclude` into pnpm-workspace.yaml. Stale lock entries: `pnpm clean --lockfile && pnpm install`. Lockfile is root pnpm-lock.yaml.
-- `allowBuilds` in pnpm-workspace.yaml: install scripts default off; add new ones explicitly (`@prisma/engines`/`prisma` true, `argon2`/`esbuild` false).
-- Per-project tooling: own tsconfig extending `../../tsconfig.base.json`, `eslint.config.mjs` and `oxlint.config.ts` from `@abyss/base-config` (base + local extend, D2), `.prettierrc.cjs` from `@abyss/base-config`. `@abyss/base-config` is built to `dist/` (D3, ESM, exports `types`/`import`/`default`): run `pnpm --filter @abyss/base-config build` once after a fresh clone, and before any editor ESLint/Prettier extension use. `lint` = `oxlint && eslint .`, exact-pinned devDeps; add the folder to `abyss.code-workspace`. tsconfig.base has `declaration: true`: set false in noEmit projects.
-- Oxlint (1.88): only one of `.oxlintrc.json` / `oxlint.config.ts` per directory; `extends: [baseOxlint]` does not carry `plugins`, so set them per project; `oxlint.config.ts` is ignored by ESLint (base ignore). Config TS files load via Node type stripping (workspace symlink, not node_modules).
-- `.prettierignore` skips `.claude/`, `SPEC.md`, `tasks/`, `CMS_*.html`, lockfile, `.next/`, `next-env.d.ts`. Leave `scripts/*.sh` out of prettier (no parser).
-- Pre-commit hook (ADR 0018): husky + lint-staged run `pnpm format:staged` on staged files; agents never skip it with `--no-verify` / `HUSKY=0`.
-- a11y lint runs via oxlint `jsx-a11y` (eslint-plugin-jsx-a11y does not support ESLint 10). oxlint forbids conditional expect; prefers `<output>` over `role="status"`; copy keys must not start with `use` (react-hooks false positive).
+- Node 24.18, pnpm 11.5.2, turbo 2.11.9; root `pnpm build|test|lint|typecheck|format`. Pins: TypeScript 6.0.3 (ADR 0001), NestJS 11.2.7, Prisma 7.10.1 (not the 8.0 rc), Kysely 0.28.x (0.29+ is ESM-only, breaks CJS/ts-jest), graphql 17.0.2.
+- pnpm minimumReleaseAge 1 day: pin versions released over 1 day ago; stale lock: `pnpm clean --lockfile && pnpm install`; new install scripts go into `allowBuilds`.
+- New project: tsconfig extends `../../tsconfig.base.json` (`declaration: false` when noEmit); lint and prettier configs from `@abyss/base-config` (D2; build it after a clone and before a consumer lints); `lint` = `oxlint && eslint .`; exact-pinned devDeps; add to `abyss.code-workspace`.
+- Oxlint 1.88: `extends` does not carry `plugins` (set per project); a11y via `jsx-a11y`; no conditional expect; `<output>` over `role="status"`; copy keys never start with `use`.
+- Pre-commit (ADR 0018): husky + lint-staged run `pnpm format:staged`; never `--no-verify` / `HUSKY=0`.
 
 ## Testing & smoke
-- `pnpm smoke` = scripts/smoke.sh (compose project `abyss-smoke`, port 8080, `SMOKE_KEEP=1` keeps the stack for browser checks; teardown `docker compose -p abyss-smoke down -v`). New cms-api env keys go into docker-compose.smoke.yml `cms-api.environment` (secrets generated in smoke.sh as SMOKE_*); new assertions use `request`/`expect_status`/`expect_header` and go into the matching `scripts/smoke/<group>.sh` (`check_<group>()`, called from smoke.sh in order).
-- Tier 2: `pnpm dev:stack` (Postgres + Mailpit from ready images as project `abyss-dev`, apps in dev mode, ~30 s; env only from `.localEnv.agent`, state in gitignored `.dev-stack/`), then `E2E_STACK=dev pnpm e2e:spec <spec>` (needed when a `.smoke/e2e-vars.sh` also exists); stop with `pnpm dev:stack:stop`. Never touches `abyss-smoke`.
-- Iterate e2e with `pnpm e2e:spec <spec>` against a running stack (tier 3: `SMOKE_KEEP=1` writes the gitignored `.smoke/e2e-vars.sh`). Checklist tier 3 (ADR 0022): a phase checkpoint runs a scoped run (`SMOKE_KEEP=1 pnpm smoke`, then `E2E_STACK=smoke pnpm e2e:spec` on the test scope); the final run is `SMOKE_KEEP=1 SMOKE_E2E=1 pnpm smoke`, once, in the final session; re-test rounds follow `test-tiers` "Tier 3 re-test rounds" (ADR 0021): `test-only` → `E2E_STACK=smoke pnpm e2e:spec <retry set>` on the kept stack; `app` and `stack` → a fresh full run (no in-place rebuild until ADR 0021 decision 5). Specs share the stack's data and rate-limit counters between runs.
-- e2e: `apps/e2e` (Playwright, Chromium in node_modules via `browsers:install`), run on the stack of the unit's tier; `workers: 1`. Rate-limit budget: owner login 4 of 5 per 15 min, request-otp 4 of 5 per IP across smoke + e2e: keep new specs within it. Seeded accounts: e2e-2fa, reader guests (E2E_READER_*, E2E_READER_2FA_*). Mailpit at mail.<SMOKE_DOMAIN>.
-- Manual DevTools checks on a kept smoke stack: the owner password is never printed; set a known one (argon2 hash via `node -e` in the cms-api container, psql update in the db container) - only in the abyss-smoke stack.
-- Component preview without an app: render with react-dom/server into scratchpad HTML + dist/styles.css, open via chrome-devtools MCP.
-- CI has no e2e job (user decision, T37g): e2e runs locally only (`pnpm smoke`, `pnpm e2e:spec`). CI checks and publish run from `.github/`. Static cms-api env is `scripts/stack/cms-api.env` (add new static cms-api settings there, not in the compose file). Lint workflows: `docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest`.
+- Tier 2: `pnpm dev:stack` (`abyss-dev`, env from `.localEnv.agent`), then `E2E_STACK=dev pnpm e2e:spec <spec>`; stop: `pnpm dev:stack:stop`.
+- Tier 3: `SMOKE_KEEP=1 pnpm smoke` (`abyss-smoke`, port 8080), then `E2E_STACK=smoke pnpm e2e:spec <specs>`; teardown `docker compose -p abyss-smoke down -v`. Re-test: `test-only` → retry set on the kept stack, `app` / `stack` → fresh run (no in-place rebuild, ADR 0021).
+- Run specs with `pnpm e2e:spec` (per file); a plain `playwright test` run spends the purge/2FA limits.
+- New cms-api env keys: docker-compose.smoke.yml `cms-api.environment` (secrets as `SMOKE_*` in smoke.sh); static settings: `scripts/stack/cms-api.env`. Smoke assertions: `scripts/smoke/<group>.sh`.
+- e2e (`apps/e2e`, Playwright, `workers: 1`): specs share stack data and rate-limit counters; budget owner login 4 of 5 per 15 min, request-otp 4 of 5 per IP. Seeded: e2e-2fa, `E2E_READER_*`, `E2E_READER_2FA_*`. Mailpit: mail.<SMOKE_DOMAIN>.
+- CI has no e2e job (user, T37g): e2e runs locally only.
 
 ## User decisions in force
-- QC report (user 2026-12-16, audit-logs): every qc and security-qc run appends one block to the feature's `qc-report.md` before it reports: job and tier, stack used, number of test runs, workers per run, pass/fail/skip counts per run, and for each failure whether it comes from new code (this feature's commits) or another cause (flaky, environment, pre-existing) with the evidence. The file is deleted only at feature close, with the user's yes.
-- cv-b (user 2026-11-29, Q-CVB-R1..R3): keep the generic 403 FORBIDDEN for no-read actors on the CV APIs; the e2e suite uses a real invited account with a custom role for the read-only case; invited test accounts are disabled after each run (accounts cannot be deleted); carried results of CFCVB-10/11 accepted for the cv-b close.
-- Shared human check (shared-human-check, user 2026-11-19/20): Turnstile on the six public auth routes, order IP throttle, human check, account throttle; one site key and one secret for both hosts (`TURNSTILE_SITE_KEY_ADMIN`, `TURNSTILE_SITE_KEY_WEB` in `.localEnv.agent`); `TURNSTILE_EXPECTED_HOSTNAME` is a comma-separated list; `module-auth.openCms` dropped with migration 0019 (destructive, approved); web loses its Turnstile secret, hostname and `NEXT_PUBLIC_ADMIN_URL`; forgotten password protects both steps; forms reset the widget on an empty-token submit. The e2e suite runs on the always-pass test secret; the real secret stays in `.localEnv.agent`. HC-F-sec-1 (action check) accepted on unit coverage (Turnstile.client.spec, HumanCheck.rules.spec); CHC-B-26, CHC-C-27, CHC-C-29, CHC-C-33, CHC-C-34 accepted as recorded in their checklist rows. Tier 3 at feature end checks the built web CSP.
-- Header restructure (user 2026-11-19, ADR 0026 Decision point 6): `module-not-found` takes the not-found texts; the CV link becomes the first `navs` entry; `nav_label` discarded; role options `public`, `owner`, `admin`, `editor` (`public` = everyone); out-of-range stored values stop the migration; `appIcon` stored empty, not rendered. Header data is kept through `--data-step`; `--allow-destructive` is not used for it.
-- picomatch GHSA-fc5q-39xc-vjpf (user 2026-11-18): the manager re-checks `npm view picomatch dist-tags` at each feature close and before each release tag; on 4.0.8+ refresh the lockfile and drop the ignore.
-- effect GHSA-7589-6fvf-x4pw (user 2026-11-20, feature effect-audit): pnpm override `'effect@<3.22.1': 3.22.4` in pnpm-workspace.yaml `overrides`, with a comment saying why and when to drop it; no audit ignore, no CI flag change.
-- Prettier defaults + singleQuote. cms-admin look D23 (premium theme; web keeps palette A), system font stack, no dark mode in v1, Button default variant secondary, dialog/form buttons secondary left, primary right, end-aligned, destructive apart at the left end (ADM-6).
-- Env names are approved per task; names only in `.env.example`, values always from the user. Production secrets/keys (Cloudinary, Turnstile, SMTP) come from the user.
-- Smoke-only overrides (rate limits, Turnstile test keys, Cloudinary dummies) live only in docker-compose.smoke.yml / the smoke build, never in production config.
-- Shared smoke stack: one agent runs `pnpm smoke` at a time; no docker teardown without the manager's word; never touch any other docker stack.
-- Sensitive fields (Q5): reference.phone, company (root + experience), github, email.
-- Web: reader-only session sharing (privileged = any `/auth/me` permission whose action is not `read`); refused privileged sign-in calls logout best-effort. GraphQL: queries + document reads only, introspection off in production, limits in `GRAPHQL_LIMITS`.
-- No write throttle in v1. Activity tracking = port with `none` adapter until the `database` adapter is scheduled.
-- Owner creation (OS, ADR 0005): one-time `/setup` page, open only while no owner exists, guarded by a setup token from a k8s secret; after setup go to the login page (no direct sign-in). `owner:bootstrap` CLI stays as a fallback. displayName max 100 characters (setup route and CLI).
-- Deploy (T37): one cms-api image, run as init (`deploy:migrate` = `db:migrate` then `content:migrate`, committed migrations only; CI fails on a missing migration via `content:generate --check`) and as main. docker-compose is for local testing only.
-- CI (T37): triggers keep the template's branches (develop/staging/main), but never assume staging/develop exist. Actions are pinned to commit SHAs. Publish waits for the app checks (not e2e); on a tag run it also waits for the repo job. Agents never push.
-- Backups (user, 2026-10-27): opt-in. The feature runs only when the `BACKUP_STORAGE_*` keys are set; unset means both endpoints answer 404 `BACKUPS_NOT_CONFIGURED`; the owner still sees the menu item and the page loads the status on demand (Check button). No separate enable flag (ADR 0013).
-- Backups checks (2026-11-10, user, feature backup, checkpoint BK-C): the download check runs with the backups API mocked plus cms-api adapter and config tests; a real-bucket download is launch gate LG-3. CBKC-12 (429 no-store) is accepted on the filter code and unit spec, with no live owner-token run. CBKC-13 is accepted on tier-1 evidence (CBKC-3, CBKC-7). CBKC-15 is accepted on Playwright coverage (375/1280 px, no console or CSP errors), without a DevTools visual review. CBKC-16's editor refusal is accepted on the CBKC-3 integration test, without a seeded editor on the stack.
-- Backup job (2026-11-16, user, feature backup-image): the nightly job runs the cms-api image; schedule and zone come from the Secret `postgres-backup-schedule` (not a ConfigMap), default zone Etc/UTC; production only, no backup job or bucket on dev, smoke or local stacks.
-- Git (2026-10-28): never commit anything under `tasks/`; `.agent-state/` is tracked (309ef43).
-- Launch (2026-10-27): no public DNS, ingress or announced URL until phase LG passes and the user approves in writing. Reviewer features ship OFF in production (`REVIEWER_FEATURE_ENABLED=false`, `WEB_STATUS_PAGE_ENABLED=false`); ON in dev, demo and smoke stacks (ADR 0014).
-- LICENSE (2026-11-04, user decision): `AGPL-3.0-only`, the official text unmodified (never edit `LICENSE`); holder AbyssOfTime Dev; `NOTICE` holds the copyright lines and the owner's non-binding request to be told about use; root package.json license `AGPL-3.0-only`. A rule that makes notification mandatory would make the project non-open-source: ask the user first.
-- Database (2026-10-27, ADR 0012): Supabase Session pooler on 5432 only (never 6543, no direct connection), TLS `verify-full`, runtime role `abyss_api`, backup role `abyss_backup`, migrations as the DDL-capable migrator role; free-plan pause accepted for launch.
-- Media (2026-10-31/11-01, SPEC §15, ADR 0020): a file shows `fileName` + 8 hex of its sha256; replace in place keeps the id (`PUT /media/:id/file`) and takes the new file name; the old public URL stays served until the purge; upload limits per kind: image 10 MB, PDF 20 MB, video 100 MB; PDF cards have no "View original" link.
-- Local media provider (ADR 0021): under `NODE_ENV=production` only with `ALLOW_LOCAL_MEDIA_PROVIDER=smoke` (smoke stack env only); the fake provider stays refused; no per-IP throttle on `GET /media-files/:fileName` while local is smoke/dev only; the purge skips and logs rows whose provider differs from the active storage.
-- Media provider (2026-12-05, user, feature media-provider): audio files (mp3, m4a, wav, ogg; 50 MB) are allowed; the type filter has one "M4A" option (value audio/x-m4a), and an exact type filter lists both M4A types; cms-admin decides by an alias table with extension fallback when the browser type is empty, cms-api decides by bytes; an M4A file with an isom/mp42 header is stored as video; Cloudinary assets are named by the stored file name with the storage key alone as public id; no e2e spec for the per-field limit.
-- Richtext images (D13): images are media references; the web sanitizer keeps an `img` only with the exact configured origin (scheme and port included) and a valid `data-media-id`; no Cloudinary path check; a local http origin is allowed for smoke/dev.
-- Check credentials (2026-11-01): qc may read only `E2E_OWNER_PASSWORD` from `.dev-stack/e2e-vars.sh` and `.smoke/e2e-vars.sh`; qc and security-qc share owner credentials through `.localEnv.agent` (noted changes, never printed); the manager never reads its values; limited-role accounts for checks are created by qc on the dev stack only.
-- Remember me (2026-11-06, user, feature remember-me): a ticked "Keep me signed in" keeps the sign-in 30 days (sliding); unticked is a session cookie that ends with the browser session or 12 h after last use; no sign-out on tab close; existing sessions get 30 days at their next rotation; ADR 0018 says "the remembered mode (D22)".
-- Draft-publish (2026-11-02, no SPEC section; `features/draft-publish/SUMMARY.md`, flow `content-editing`): `publishState` is derived from the two rows (never stored), only for readers who may read drafts, not in GraphQL; unpublish returns to draft; every save bumps the version; discard needs update plus write access to every root field, no bulk discard; Publish is disabled until saved and Save is disabled until a document's form changes; displayName is required, 1-60 code points; Unpublish uses `warning`, Discard `destructive`.
-- Reviewer-toggle dropped (2026-11-02): its SEC-1 checks run at launch gate LG-D.
-- Test accounts (2026-11-07, user): every test account's info (email, password, etc.) is generated once, stored in `.localEnv.agent` (noted), and reused afterwards; if the stored one exists, reuse it; if the account in use differs from the stored one, sync the account in use to the stored one where possible. Values are never printed in reports; the manager never reads them.
-- Print CV (2026-11-23, user, feature cv-print): reference CV PDFs stay untracked in apps/web/public and are git- and docker-ignored (a2e395a1); migration 0020 (additive ADD COLUMN `print` on cv-common-text) approved by the user.
-- 2FA manage limit (2026-11-07, user, stack-accounts finding SA-A-qc#1): the 2FA setup/enable/disable limit (5 per 15 min per IP) has a test-stack-only override `TWO_FACTOR_MANAGE_RATE_LIMIT_IP` (raised on smoke and dev stacks); production stays at 5.
-- Invite and OTP-cap limits (2026-11-09, web-content-api feature-qc#1): test-stack-only overrides `ACCOUNT_INVITE_RATE_LIMIT_IP`, `ACCOUNT_INVITE_RATE_LIMIT_ACTOR` (per hour) and `OTP_ISSUE_RATE_LIMIT_ACCOUNT` (codes per account per hour, read by OtpService), `PASSWORD_SUBMIT_RATE_LIMIT_IP`, `PASSWORD_CHANGE_RATE_LIMIT_IP` (per 15 min) are raised on smoke and dev stacks; production keeps 20 / 10 / 5.
-- Security checks on the dev database (2026-11-07, user): security-qc may run read-only `psql` or `docker exec` against the dev database to read rows (e.g. refresh_tokens); no writes.
-- DevOps web deploy doc (2026-11-08, user): no new feature; the doc `docs/deployments/web.md` is a one-off exception that runs without a feature folder (no `current.md`, no board). core-builder writes only that doc, `devops-runbook.md` link and a `CHANGELOG.md` Unreleased line; the commit still asks the user first.
-- Request duration log (2026-11-07, user, feature request-timing-log, API-1): cms-api writes one info line per finished request (method, path without query, status, duration ms), warn above 1000 ms; all requests except health probes; no request id; aborted requests are not logged.
+- E2e map updates (user 2026-12-18): whoever changes a source file decides its coverage-map entry (`test_map` procedure in AGENTS-SETUP.md) and makes it in that same change; no full `run-coverage.mjs` run per feature or to fix a stale map. Ask the user only when the entry is unclear.
 
-- Web API token scope (2026-11-08, user, feature web-content-api, Q-WCT1): the web API token keeps scope `*` read on dev, smoke and production; not narrowed to a type list; D5 and the read-only guest creator bound it.
-- Anonymous CV on refetch failure (2026-11-09, user, feature web-content-api, DR1): when a CV refetch fails, the page keeps showing the anonymous CV rather than an error.
-- Local-env access (2026-11-12, user, feature schema-builder, CSCB-B-20): qc and security-qc have full access to `.localEnv.agent` (read and write, values never printed in reports); this replaces the narrower "Check credentials" rule above for that file. The matching permission rule in `.claude/settings.local.json` is still pending the user's exact pattern. Account reuse per "Test accounts" above.
-- Smoke scope (2026-11-12, user, ADR 0022): tier 3 runs only the modules a feature touches or can affect, at each phase checkpoint; the full smoke suite runs only once, in the final session, after every final checklist row passes. Answers: (1) each spec gets a flow tag, with a contract test; (2) after a failed final run, only the failed specs and the fix scope re-run; (3) existing "Full e2e suite green" rows run as scoped (note `scoped per ADR 0022`), the final-run row is added at the end; (4) the test scope is measured from the feature base.
-- E2e gates (2026-12-05, user): a phase checkpoint runs only the gate set (smoke set, specs added or changed in the phase, at most 8 planner focus specs), never the `pnpm e2e:affected` list; the full suite runs once per feature as the final run before the other feature checks (`test-tiers` "Gate runs, final run and carried results"). Replaces "No final run" (2026-11-12) and item (4) of "Smoke scope".
-- Schema field types (2026-11-18, user, feature schema-builder-fields, Q-SBF1..9): new types `biginteger`, `float`, `double`, `time`, `enumeration`; `unsigned` 0..2147483647 in the `integer` column; Datetime picker covers `date`, `datetime`, `time`; `enumeration` stored as text and checked by the API; popup changes apply at once and close with Done; JSON inputs use the dark code surface with line numbers (form-commons `CodeTextarea`); no new ADR for the format (spec D24 and content-schema.md own it).
-- Text input and defaults (2026-11-18, user, feature schema-builder-fields phase 2, Q-TID1..6): one "Text input" group with "Single line" (text) and "Multi-line" (string), no migration; "Text editor" is a label only (stored id richtext); every inputable type except media and component has an optional `default`, fixed values only; defaults are applied by cms-admin on new documents and component entries, never to stored documents; sensitive fields may have a default, never a secret.
-- Schema builder announcement (2026-11-18, user): keyboard reorder announces "position 1 of 2" (dev behaviour; production must match); a keyboard user moves a field past a component row by stepping further down, not in one ArrowDown.
-- Web pod probes (2026-11-23, user, feature uptime-check, replan): Kubernetes probes for the web pod stay TCP; `/health` (web server alone) serves only the external uptime check and the image and compose checks. No deploy patch note for it.
-- CV-B owner-only (2026-11-27, user, feature cv-b, Q-CVS5 and Q-CVS6): the `*` wildcard never covers `page-cv-a`, `profile` or `page-cv-b`; only a row naming the slug grants them, so live `*` grants of custom roles and tokens stop reaching the three types; an account whose role is `owner` may sign in on the web, every other privileged account stays refused.
-- CV-B module doc (2026-11-28, user, feature cv-b, CCVBC-10): the doc is `docs/modules/web/cv-b.md`, not `views-cv-b.md`.
-- Stack editor account (2026-11-28, user, feature cv-b, ADR 0020 decision 9): every stack start seeds an `editor` account (`STACK_EDITOR_*`); `seed:account` may create `editor`; the admin checks use the existing `STACK_2FA_*` account, no new admin account.
-- CV-B layout (2026-11-28, user, feature cv-b, ADR 0028): role sits in the sealed session cookie; CV-B is one ATS column with a plain contact line.
-- Schema open (2026-11-30, user, feature schema-open, Q-SBO1..Q-SBO4 approved as recommended): open from the schema folder while the save switch is on; slug read only; a saved type stays in update mode; names as in the SPEC; invalid-slug folders are skipped in the list.
-- Schema open copy (2026-11-30, user, feature schema-open): the refusal toast keeps its current text; SCHEMA_READ_FAILED reworded per DR1 (commit 4032e6d4).
-- Root typecheck (2026-11-30, user): leave it; APP_ENV is needed only for production.
-- CV-B mockup (2026-11-30, user, feature cv-b-redesign, Q-CVR8): never commit `uiux/cv-type-b-preview.html`; the untracked `uiux/` folder stays outside the format gate.
-- Reviewer console (2026-12-13, user, feature reviewer-console): a second reviewer entry within about 2 minutes from the same address is refused by design (per-address cooldown); a reviewer reads a route only where it carries `@ReviewerReadable()`; a hidden content type answers 404 to a reviewer, as an unknown one does; a malformed or oversized body on a closed reviewer route may answer 400 or 413 before the 403; an actor with an unknown or missing kind is denied; a reviewer is also blocked from `/settings/profile`; the public placeholder-media route is `GET /media-placeholders/<kind>.svg`, sent with `default-src 'none'`.
+Test runs and checkers
+- Full e2e suite (2026-12-18): no agent starts it or any all-specs run (incl. `scripts/e2e-coverage/run-coverage.mjs`, ~3 h); only the user, by hand (`apps/e2e/README.md`). Ask the user before any run larger than a gate set.
+- E2e gates (2026-12-05): a phase checkpoint runs only the gate set (smoke set, phase-changed specs, at most 8 focus specs), not the `pnpm e2e:affected` list; its per-feature final run is replaced by "Full e2e suite".
+- Smoke scope (2026-11-12, ADR 0022): tier 3 covers only modules the feature touches or can affect; each spec has a flow tag; after a failed run only failed specs + fix scope re-run; old "Full e2e suite green" rows run scoped. Its full-run parts are replaced by the two rules above.
+- QC report (2026-12-16): each qc / security-qc run appends a block to the feature's `qc-report.md` before reporting (job, tier, stack, runs, workers, pass/fail/skip per run, each failure's cause with evidence); deleted only at close with the user's yes.
+- Shared smoke stack: one agent runs `pnpm smoke` at a time; no docker teardown without the manager's word; never touch another docker stack.
+- ReviewerApiLock (user 2026-12-18): its spec runs at tier 2 on the dev stack, not in the tier 3 gate set (production mode serves no rate-limit reset route).
+- Smoke-only overrides (rate limits, Turnstile test keys, Cloudinary dummies) only in docker-compose.smoke.yml / the smoke build, never production config.
+- 2FA manage limit (2026-11-07): `TWO_FACTOR_MANAGE_RATE_LIMIT_IP` raised on smoke and dev only; production 5 per 15 min.
+- Invite and OTP-cap limits (2026-11-09): `ACCOUNT_INVITE_*`, `OTP_ISSUE_RATE_LIMIT_ACCOUNT`, `PASSWORD_SUBMIT_*`, `PASSWORD_CHANGE_*` rate limits raised on smoke and dev only; production keeps its limits.
+- Security checks on the dev database (2026-11-07): security-qc may read rows (`psql` / `docker exec`); no writes.
+- Reviewer-toggle dropped (2026-11-02): its SEC-1 checks run at launch gate LG-D.
+
+Accounts, env and secrets
+- Env names are approved per task, names only in `.env.example`; values and production secrets (Cloudinary, Turnstile, SMTP) come from the user.
+- Local-env access (2026-11-12): qc and security-qc read and write `.localEnv.agent`, values never printed (replaces "Check credentials" for that file).
+- Check credentials (2026-11-01): qc reads only `E2E_OWNER_PASSWORD` from the stacks' `e2e-vars.sh`; the manager never reads `.localEnv.agent` values; limited-role check accounts only on the dev stack.
+- Test accounts (2026-11-07): generate once, store in `.localEnv.agent`, reuse, sync a differing live account to it; never print values.
+- Stack editor account (2026-11-28): each stack start seeds `editor` (`STACK_EDITOR_*`); admin checks use `STACK_2FA_*`; no new admin account.
+
+Repo, CI, deploy, licence
+- Git (2026-10-28): never commit under `tasks/`; `.agent-state/` is tracked.
+- CI (T37): template triggers kept, never assume staging/develop exist; actions pinned to SHAs; publish waits for app checks (not e2e); agents never push.
+- Deploy (T37): one cms-api image as init (`deploy:migrate`, committed migrations only; CI checks `content:generate --check`) and as main; docker-compose is local testing only.
+- DevOps web deploy doc (2026-11-08): `docs/deployments/web.md` was a one-off job without a feature folder.
+- Launch (2026-10-27): no public DNS, ingress or announced URL until phase LG passes and the user approves in writing; reviewer features OFF in production (`REVIEWER_FEATURE_ENABLED`, `WEB_STATUS_PAGE_ENABLED` false), ON in dev, demo, smoke (ADR 0014).
+- Database (ADR 0012): Supabase Session pooler on 5432 only (never 6543, no direct), TLS `verify-full`, roles `abyss_api`, `abyss_backup`, migrator for DDL.
+- LICENSE (2026-11-04): `AGPL-3.0-only`, never edit `LICENSE`; `NOTICE` holds copyright and the non-binding notify request; ask the user before making notification mandatory.
+- picomatch GHSA-fc5q-39xc-vjpf (2026-11-18): the manager re-checks `npm view picomatch dist-tags` at each feature close and release tag; on 4.0.8+ refresh the lockfile, drop the ignore.
+- effect GHSA-7589-6fvf-x4pw (2026-11-20): pnpm override `'effect@<3.22.1': 3.22.4` with a why / when-to-drop comment; no audit ignore, no CI flag change.
+- Root typecheck (2026-11-30): leave it; APP_ENV is needed only for production.
+- Web pod probes (2026-11-23): k8s probes stay TCP; `/health` only for the uptime check and image/compose checks.
+- Backup job (2026-11-16): nightly, cms-api image, schedule from Secret `postgres-backup-schedule`; production only.
+- Print CV (2026-11-23): reference CV PDFs in apps/web/public stay untracked, git- and docker-ignored; migration 0020 approved.
+- CV-B mockup (2026-11-30): never commit `uiux/cv-type-b-preview.html`; untracked `uiux/` stays outside the format gate.
+
+UI
+- Prettier defaults + singleQuote. cms-admin look D23 (web palette A), no dark mode in v1; Button default `secondary`; dialog buttons end-aligned, secondary left, primary right, destructive at the left end (ADM-6).
+- Schema builder announcement (2026-11-18): keyboard reorder announces "position 1 of 2" (production must match).
+
+Product behaviour (spec-owned)
+- Sensitive fields (Q5): reference.phone, company (root + experience), github, email.
+- Web: reader-only session sharing; GraphQL queries + document reads, no introspection in production, limits in `GRAPHQL_LIMITS`.
+- No write throttle in v1. Activity tracking: port with `none` adapter until `database` is scheduled.
+- Owner creation (ADR 0005): one-time `/setup` while no owner, guarded by a setup token; `owner:bootstrap` CLI fallback.
+- Remember me (2026-11-06): ticked = 30 days sliding; unticked = session cookie or 12 h idle.
+- Shared human check (2026-11-19/20): Turnstile on the six public auth routes, one key pair for both hosts; e2e uses the always-pass test secret.
+- Request duration log (2026-11-07): one info line per finished request, warn over 1000 ms; not health probes.
+- Backups (2026-10-27, ADR 0013): opt-in by `BACKUP_STORAGE_*`; unset → both endpoints 404 `BACKUPS_NOT_CONFIGURED`; no enable flag.
+- Backups checks (2026-11-10): a real-bucket download is launch gate LG-3; CBKC-12/13/15/16 accepted on lower-tier evidence.
+- Media (ADR 0020): name + 8 hex of sha256; replace in place keeps the id; limits image 10, PDF 20, video 100 MB.
+- Media provider (2026-12-05): audio allowed (50 MB); cms-api decides type by bytes.
+- Local media provider (ADR 0021): in production only with `ALLOW_LOCAL_MEDIA_PROVIDER=smoke`; fake provider refused.
+- Richtext images (D13): media references; web keeps an `img` only with the exact configured origin and a valid `data-media-id`.
+- Draft-publish (2026-11-02, flow content-editing): `publishState` derived, never stored, not in GraphQL; every save bumps the version; no bulk discard.
+- Header restructure (ADR 0026): header data kept via `--data-step`, never `--allow-destructive`.
+- Schema field types (2026-11-18): adds biginteger, float, double, time, enumeration; D24 and content-schema.md own the format.
+- Text input and defaults (2026-11-18): fixed defaults, applied by cms-admin to new documents only; never a secret.
+- Schema open (2026-11-30): open from the schema folder while the save switch is on; slug read only.
+- Schema open copy (2026-11-30): refusal toast text unchanged; SCHEMA_READ_FAILED reworded per DR1.
+- Web API token scope (2026-11-08): keeps `*` read on all stacks.
+- Anonymous CV on refetch failure (2026-11-09): keep the anonymous CV, no error.
+- cv-b (2026-11-29): generic 403 for no-read actors on CV APIs; invited test accounts disabled after each run.
+- CV-B owner-only (2026-11-27): `*` never covers `page-cv-a`, `profile`, `page-cv-b`; only role `owner` of privileged accounts signs in on the web.
+- CV-B module doc (2026-11-28): `docs/modules/web/cv-b.md`.
+- CV-B layout (ADR 0028): role in the sealed session cookie; one ATS column.
+- Reviewer console (2026-12-13): per-address entry cooldown; reviewer reads only `@ReviewerReadable()` routes.
 
 ## Gotchas
-- base-config `abyss/file-names` is opt-in: `baseEslint({ fileNames: {...} })` (options in packages/base-config/README.md); lint paths are relative to the lint cwd, so it only checks `src`, `test`, `tests` by default. Rebuild base-config (`build`) before a consumer lints.
-- In zsh, `$VAR` holding several docker args is NOT word-split: pass args explicitly.
-- Traefik routes a container only after it is healthy; until then /api falls through to the web (200 HTML). Smoke waits for the JSON body.
-- cors sends `Access-Control-Allow-Credentials: true` even for disallowed origins (harmless: no ACAO).
-- `pnpm audit` known dev-only findings: sprintf-js (moderate), braces 3.0.3 (high, no patched release).
-- CI: `.github/scripts/affected.test.sh` must pass after any change to `affected.sh` or workflow routing; no CI file may reference docker compose (`grep -rn compose .github`).
-- Publish: Environment build args (VITE_API_BASE_URL, NEXT_PUBLIC_*) are read in `_publish.yml` image job via `vars`, never secrets; admin bundle check takes the full API base URL (`.github/scripts/bundle-check.sh <image> <url>`).
-- `SMOKE_E2E=1 pnpm smoke` runs the suite through `scripts/e2e-spec.sh` (per-file, cms-api restart after each rate-limited spec); a plain `playwright test` run spends the purge/2FA limits.
+- zsh does not word-split a `$VAR` holding several docker args: pass them explicitly.
+- `pnpm audit` known dev-only findings: sprintf-js (moderate), braces 3.0.3 (high, no patch).
+- CI: run `.github/scripts/affected.test.sh` after changing `affected.sh` or workflow routing; no CI file references docker compose.
+- Publish: build args (VITE_API_BASE_URL, NEXT_PUBLIC_*) come from `vars` in `_publish.yml`, never secrets.

@@ -4,6 +4,7 @@ import {
   browserCrossTabOptions,
   createAuthApi,
   createSession,
+  followReviewerReadCache,
   installAuthInterceptor,
   sessionKindOf,
 } from '@features/auth/AuthWiring.setup';
@@ -17,6 +18,7 @@ import { createAppStore } from './App.store';
 /** Wires store, session, every feature API and the client's auth interceptor. */
 export function createAppServices(client: AxiosInstance, queryClient: QueryClient) {
   const store = createAppStore();
+  followReviewerReadCache(store, queryClient);
   const reviewerApi = createReviewerApi(client);
   const session = createSession({
     dispatch: store.dispatch,

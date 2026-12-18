@@ -1,6 +1,7 @@
 import { apiFailureOf } from '@apis/client/ApiFailure.errors';
+import { REVIEWER_READ_CACHE_MS } from '@configs/Auth.constants';
 import { API_ERROR_CODES, HEALTH_QUERY_RETRY, HTTP_STATUS } from '@configs/Http.constants';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 
 import { REVIEWER_SESSIONS_PAGE_SIZE } from './Reviewer.constants';
 import { useReviewerApi } from './ReviewerApi.context';
@@ -49,13 +50,24 @@ export function useReviewerSessionsQuery(page: number) {
   });
 }
 
-/** Whether a visitor can enter now. Any refusal or failure reads as closed (no retry on a 4xx). */
+/**
+ * Whether a visitor can enter now. Any refusal or failure reads as closed (no retry on a 4xx).
+ * The answer is kept for the read cache length for every visitor (RV-17): the sign-in page has
+ * no reviewer session, so the query holds its own staleTime.
+ */
 export function useReviewerAccessQuery() {
   const api = useReviewerApi();
   const query = useQuery({
     queryKey: REVIEWER_QUERY_KEYS.access,
     queryFn: async () => (await api.getStatus()).isOpen,
+    staleTime: REVIEWER_READ_CACHE_MS,
     retry: shouldRetry,
   });
   return { ...query, isOpen: query.data === true };
+}
+
+/** Hides the entry button at once, and marks the kept status stale so the next visit asks again. */
+export function markReviewerEntryClosed(queryClient: QueryClient): void {
+  queryClient.setQueryData(REVIEWER_QUERY_KEYS.access, false);
+  void queryClient.invalidateQueries({ queryKey: REVIEWER_QUERY_KEYS.access, refetchType: 'none' });
 }

@@ -118,6 +118,7 @@ describe('auth feature boundary', () => {
       'browserCrossTabOptions',
       'createAuthApi',
       'createSession',
+      'followReviewerReadCache',
       'installAuthInterceptor',
       'sessionKindOf',
     ]);

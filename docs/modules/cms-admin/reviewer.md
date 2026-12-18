@@ -14,7 +14,7 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md).
 
 ## Purpose
 
-The owner's side of reviewer access (D2, D2a): read and change the reviewer switch, page through the reviewer session log. The visitor's side: the entry status (`getStatus`, `useReviewerAccessQuery`), `enter`, `renewPass` and `leave`, and `reviewerAccessMessageOf` for every refusal code. It also holds the banner a reviewer session sees in the admin console.
+The owner's side of reviewer access (D2, D2a): read and change the reviewer switch, page through the reviewer session log. The visitor's side: the entry status (`getStatus`, `useReviewerAccessQuery`), `enter`, `renewPass` and `leave`, and `reviewerAccessMessageOf` for every refusal code. The entry status is kept for `REVIEWER_READ_CACHE_MS` for every visitor (RV-17, its own `staleTime`); `isReviewerEntryClosed(error)` tells a closed or off refusal, and `markReviewerEntryClosed(queryClient)` (called by `ReviewerEntryDialog`) sets the kept status to closed and marks it stale, so the button hides at once and the next visit asks again. The owner's `/reviewer` queries stay uncached. It also holds the banner a reviewer session sees in the admin console.
 
 ## Techniques
 
@@ -26,7 +26,7 @@ Axios, TanStack Query, React.
 
 ## Entry points
 
-`createReviewerApi`, `useReviewerAccessQuery`, `reviewerAccessMessageOf`, `useReviewerEnabledQuery`, `useReviewerSessionsQuery`, `isReviewerFeatureOff`, `ReviewerBanner` (rendered by the app shell), `REVIEWER_SETTINGS_SUBJECT`.
+`createReviewerApi`, `useReviewerAccessQuery`, `reviewerAccessMessageOf`, `isReviewerEntryClosed`, `markReviewerEntryClosed`, `useReviewerEnabledQuery`, `useReviewerSessionsQuery`, `isReviewerFeatureOff`, `ReviewerBanner` (rendered by the app shell), `REVIEWER_SETTINGS_SUBJECT`.
 
 ## Where to change what
 
@@ -47,9 +47,9 @@ Tests: 4 files (not listed).
 |---|---|
 | `Reviewer.api.ts` | Reviewer status, entry, pass renewal, leave, settings and session log calls (exports `ReviewerSession`, `ReviewerSessionsPage`, `ReviewerStatus`, `ReviewerEntryInput`, `ReviewerPassGrant`, `createReviewerApi`, `ReviewerApi`) |
 | `Reviewer.constants.ts` | Permission subject and log page size (exports `REVIEWER_SETTINGS_SUBJECT`, `REVIEWER_SESSIONS_PAGE_SIZE`) |
-| `Reviewer.errors.ts` | Maps a failed entry or pass call to the visitor's refusal text (exports `reviewerAccessMessageOf`) |
+| `Reviewer.errors.ts` | Maps a failed entry or pass call to the visitor's refusal text (exports `reviewerAccessMessageOf`, `isReviewerEntryClosed`) |
 | `Reviewer.feature.ts` | Feature entry: registers the API service (exports `reviewerFeature`) |
-| `Reviewer.queries.ts` | Query keys, the switch, entry-status and log hooks, the feature-off check (exports `REVIEWER_QUERY_KEYS`, `isReviewerFeatureOff`, `useReviewerEnabledQuery`, `useReviewerAccessQuery`, `useReviewerSessionsQuery`) |
+| `Reviewer.queries.ts` | Query keys, the switch, entry-status and log hooks, the feature-off check, the kept entry status and its drop on a closed entry (exports `REVIEWER_QUERY_KEYS`, `markReviewerEntryClosed`, `isReviewerFeatureOff`, `useReviewerEnabledQuery`, `useReviewerAccessQuery`, `useReviewerSessionsQuery`) |
 | `ReviewerApi.context.tsx` | React context that provides the Reviewer API |
 | `ReviewerBanner.tsx` | Informational banner for a reviewer session with an "End review" button (`session.signOut()`, which sends `leave`); loads the `reviewer` text in its own `ScreenTextBoundary` with no fallback (exports `ReviewerBanner`) |
 
