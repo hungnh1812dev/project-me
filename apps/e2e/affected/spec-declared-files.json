@@ -1,203 +1,57 @@
 {
   "_comment": "Files a spec runs that the coverage run cannot record (a page the spec opens in a browser context it creates itself). Merged into spec-source-files.json by scripts/e2e-coverage/spec-source.mjs. Add a file here only when the spec really renders it.",
-  "AccessAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "AccessAdminLimited.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AccountAvatar.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminAuth.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminCardScreens.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "AdminContentCards.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "AdminCsp.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminHomeStatus.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminListSheets.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminPremiumTheme.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "AdminRememberMe.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminScreenText.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminSessionRetry.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminShell.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminShellMedia.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminShellProduction.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminTabs.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AdminToastWalk.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ApiTokens.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AuditLogs.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "AuditLogsPage.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "AvatarAcrossApps.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "Backups.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "BackupsCard.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "BackupsProduction.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "CollectionListDisplay.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ComponentFields.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ComponentItemCollapse.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "ComponentItemTitleFlow.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ContentBulk.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ContentCollectionReopen.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "ContentConflict.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ContentDefaults.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "ContentDisplayNames.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "ContentForm.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ContentListPaging.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "ContentPresence.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ContentSingleType.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "CvB.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "CvEducations.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "CvOwnerOnly.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
+  "AccessAdminLimited.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AccountAvatar.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminAuth.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminCsp.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminHomeStatus.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminListSheets.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminRememberMe.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminScreenText.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminSessionRetry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminShell.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminShellMedia.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminShellProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AdminTabs.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ApiTokens.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AuditLogs.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AvatarAcrossApps.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "Backups.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "BackupsCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "BackupsProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ComponentItemCollapse.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentCollectionReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentDefaults.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentDisplayNames.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentListPaging.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentSingleType.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "CvPage.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
     "apps/web/src/libs/html-parser/HTMLParser.server.ts",
     "apps/web/src/libs/html-parser/HTMLParser.tsx"
   ],
-  "CvPrint.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "CvPrivateLink.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "DialogFooters.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "DocumentLifecycle.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "DocumentValues.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "EdgeRouting.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "FeatureProviders.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "FeatureRegistry.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
+  "DialogFooters.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "HtmlParserHostile.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
     "apps/web/src/libs/html-parser/HTMLParser.server.ts",
     "apps/web/src/libs/html-parser/HTMLParser.tsx"
   ],
-  "HumanCheckGuard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "KitInternals.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "LinkOnlyList.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "ListQueryLimits.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaAttach.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaAudioUpload.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaChain.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaFieldKinds.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaLibrary.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaLibraryEdges.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaLibraryState.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "MediaPdfUpload.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaUpload.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaUploadProgress.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MediaUploadWalk.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "MobileNavDrawer.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "OwnerSetup.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "PageCvBAdmin.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "PaginationAdapter.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "PasswordReset.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "RememberModes.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ReviewerActivityLog.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ReviewerApiLock.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
+  "LinkOnlyList.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "PaginationAdapter.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ReviewerConsole.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
   ],
-  "ReviewerIdle.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "ReviewerIdleRules.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
   "ReviewerReadCache.e2e.spec.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts",
     "apps/cms-admin/src/config/Auth.constants.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
@@ -207,63 +61,25 @@
   ],
   "ReviewerShell.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts"
   ],
-  "RichtextImageAccess.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
+  "RichtextImageAccess.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "RichtextImages.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
     "apps/web/src/libs/html-parser/HTMLParser.server.ts",
     "apps/web/src/libs/html-parser/HTMLParser.tsx"
   ],
-  "RichtextToolbar.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "SchemaBuilder.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "SchemaBuilderValidateApi.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "SchemaDestructiveSave.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "SchemaOpenReopen.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "SensitiveFieldDefault.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "SensitiveFieldDefaultEditor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "SharedPageHooks.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "SideMenu.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "SiteFooterFloating.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "SiteHeaderNav.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
+  "SchemaBuilder.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "SchemaBuilderValidateApi.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "SchemaDestructiveSave.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "SchemaOpenReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "SideMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "SiteRichtextFields.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
     "apps/web/src/libs/html-parser/HTMLParser.server.ts",
     "apps/web/src/libs/html-parser/HTMLParser.tsx"
   ],
-  "StatusCard.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "TwoFactor.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "UserMenu.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts"
-  ],
-  "WebAccountMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-  "WebSession.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"]
+  "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"]
 }

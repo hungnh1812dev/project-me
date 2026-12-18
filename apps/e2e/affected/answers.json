@@ -682,5 +682,9 @@
   "apps/web/package.json": {
     "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): this feature swaps the richtext dependencies (html-react-parser added, sanitizer packages removed); only the richtext specs show it"
+  },
+  "apps/cms-admin/src/config/locales/en/index.ts": {
+    "ignore": true,
+    "note": "user 2026-12-19: English copy barrel, a summary file that only re-exports the per-screen copy files; no e2e spec of its own"
   }
 }

@@ -3,7 +3,6 @@
   "_source": "coverage",
   "_bySpecSha256": "a72182cd4c1e6cc681d0c63373562d136496e992638c5aa1931c52d03a6b80b0",
   "AccessAdmin.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -356,7 +355,6 @@
     "apps/cms-admin/src/config/locales/en/Access.ts",
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -921,7 +919,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -1480,7 +1477,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -2010,7 +2006,6 @@
     "packages/form-commons/src/human-check/useTurnstile.ts"
   ],
   "AdminCardScreens.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -2328,7 +2323,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "AdminContentCards.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -2683,7 +2677,6 @@
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -3251,7 +3244,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -3817,7 +3809,6 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -4343,7 +4334,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "AdminPremiumTheme.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -4695,7 +4685,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -5265,7 +5254,6 @@
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -5837,7 +5825,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -6410,7 +6397,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -6984,7 +6970,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -7552,7 +7537,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -8119,7 +8103,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -8652,7 +8635,6 @@
     "packages/form-commons/src/human-check/useTurnstile.ts"
   ],
   "AdminToastWalk.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -9008,7 +8990,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -9574,7 +9555,6 @@
     "apps/cms-admin/src/config/locales/en/Access.ts",
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -10113,7 +10093,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "AuditLogsPage.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -10466,7 +10445,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -11034,7 +11012,6 @@
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -11606,7 +11583,6 @@
     "apps/cms-admin/src/config/locales/en/Backups.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -12169,7 +12145,6 @@
     "apps/cms-admin/src/config/locales/en/Backups.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -12693,7 +12668,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "CollectionListDisplay.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -13011,7 +12985,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "ComponentFields.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -13364,7 +13337,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -13910,7 +13882,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "ComponentItemTitleFlow.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -14229,7 +14200,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "ContentBulk.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -14587,7 +14557,6 @@
     "apps/cms-admin/src/config/locales/en/Media.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -15137,7 +15106,6 @@
     "packages/form-commons/src/human-check/useTurnstile.ts"
   ],
   "ContentConflict.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -15492,7 +15460,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -16061,7 +16028,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -16591,7 +16557,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "ContentForm.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -16942,7 +16907,6 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -17474,7 +17438,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "ContentPresence.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -17832,7 +17795,6 @@
     "apps/cms-admin/src/config/locales/en/Media.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -18698,7 +18660,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "CvB.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -19061,7 +19022,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "CvEducations.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -19418,7 +19378,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "CvOwnerOnly.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -19768,7 +19727,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "CvPage.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -20134,7 +20092,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "CvPrint.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -20493,7 +20450,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "CvPrivateLink.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -20901,7 +20857,6 @@
     "apps/cms-admin/src/config/locales/en/Access.ts",
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -21472,7 +21427,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "DocumentLifecycle.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -21791,7 +21745,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "DocumentValues.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -22109,7 +22062,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "EdgeRouting.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -22459,7 +22411,6 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -23024,7 +22975,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -23872,7 +23822,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "HtmlParserHostile.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -24221,7 +24170,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "HumanCheckGuard.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -24539,7 +24487,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "KitInternals.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -24889,7 +24836,6 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -25420,7 +25366,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "ListQueryLimits.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -25738,7 +25683,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaAttach.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -26057,7 +26001,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaAudioUpload.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -26375,7 +26318,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaChain.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -26695,7 +26637,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaFieldKinds.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -27014,7 +26955,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaLibrary.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -27334,7 +27274,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaLibraryEdges.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -27689,7 +27628,6 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -28221,7 +28159,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "MediaPdfUpload.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -28539,7 +28476,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaUpload.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -28858,7 +28794,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaUploadProgress.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -29177,7 +29112,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MediaUploadWalk.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -29496,7 +29430,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "MobileNavDrawer.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -29894,7 +29827,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Setup.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -30458,7 +30390,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -31033,7 +30964,6 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -31598,7 +31528,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -32130,7 +32059,6 @@
     "packages/form-commons/src/human-check/useTurnstile.ts"
   ],
   "RememberModes.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -32492,7 +32420,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "ReviewerActivityLog.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -32810,7 +32737,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "ReviewerApiLock.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -33128,7 +33054,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "ReviewerConsole.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-api/src/App.module.ts",
@@ -33449,7 +33374,6 @@
     "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
   ],
   "ReviewerIdle.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -33767,7 +33691,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "ReviewerIdleRules.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -34087,7 +34010,6 @@
   "ReviewerReadCache.e2e.spec.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts",
     "apps/cms-admin/src/config/Auth.constants.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
@@ -34445,7 +34367,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -35018,7 +34939,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
     "apps/cms-admin/src/config/locales/en/Media.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -35557,7 +35477,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "RichtextImages.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -35917,7 +35836,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "RichtextToolbar.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -36274,7 +36192,6 @@
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/SchemaBuilder.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -36856,7 +36773,6 @@
     "apps/cms-admin/src/config/locales/en/Access.ts",
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/config/locales/en/Common.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -37428,7 +37344,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
     "apps/cms-admin/src/config/locales/en/SchemaBuilder.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -37994,7 +37909,6 @@
     "apps/cms-admin/src/config/locales/en/Common.ts",
     "apps/cms-admin/src/config/locales/en/Content.ts",
     "apps/cms-admin/src/config/locales/en/SchemaBuilder.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -38526,7 +38440,6 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
   "SensitiveFieldDefault.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -38844,7 +38757,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "SensitiveFieldDefaultEditor.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -39164,7 +39076,6 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "SharedPageHooks.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -39518,7 +39429,6 @@
     "apps/cms-admin/src/config/locales/en/Media.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -40399,7 +40309,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "SiteFooterFloating.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -40765,7 +40674,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "SiteHeaderNav.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -41129,7 +41037,6 @@
     "packages/form-commons/src/index.ts"
   ],
   "SiteRichtextFields.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -41861,7 +41768,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -42428,7 +42334,6 @@
     "apps/cms-admin/src/config/locales/en/Login.ts",
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -43317,7 +43222,6 @@
     "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/config/locales/en/Security.ts",
     "apps/cms-admin/src/config/locales/en/Status.ts",
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/config/locales/index.ts",
     "apps/cms-admin/src/features/Features.registry.ts",
     "apps/cms-admin/src/features/access/Access.constants.ts",
@@ -43850,7 +43754,6 @@
     "packages/form-commons/src/human-check/useTurnstile.ts"
   ],
   "WebAccountMenu.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -44551,7 +44454,6 @@
     "packages/form-commons/src/components/ui/Dialog.tsx"
   ],
   "WebSession.e2e.spec.ts": [
-    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/Bootstrap.setup.ts",
@@ -44923,6 +44825,7 @@
     "apps/cms-admin/.prettierrc.cjs",
     "apps/cms-admin/eslint.config.mjs",
     "apps/cms-admin/oxlint.config.ts",
+    "apps/cms-admin/src/config/locales/en/index.ts",
     "apps/cms-admin/src/vite-env.d.ts",
     "apps/cms-admin/vite.config.ts",
     "apps/cms-api/.prettierrc.cjs",
@@ -45083,204 +44986,58 @@
     "packages/form-commons/vitest.config.ts"
   ],
   "_declared": {
-    "AccessAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "AccessAdminLimited.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AccountAvatar.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminAuth.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminCardScreens.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "AdminContentCards.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "AdminCsp.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminHomeStatus.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminListSheets.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminPremiumTheme.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "AdminRememberMe.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminScreenText.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminSessionRetry.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminShell.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminShellMedia.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminShellProduction.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminTabs.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AdminToastWalk.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ApiTokens.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AuditLogs.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "AuditLogsPage.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "AvatarAcrossApps.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "Backups.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "BackupsCard.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "BackupsProduction.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "CollectionListDisplay.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ComponentFields.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ComponentItemCollapse.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "ComponentItemTitleFlow.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ContentBulk.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ContentCollectionReopen.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "ContentConflict.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ContentDefaults.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "ContentDisplayNames.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "ContentForm.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ContentListPaging.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "ContentPresence.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ContentSingleType.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "CvB.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "CvEducations.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "CvOwnerOnly.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
+    "AccessAdminLimited.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AccountAvatar.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminAuth.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminCsp.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminHomeStatus.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminListSheets.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminRememberMe.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminScreenText.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminSessionRetry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminShell.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminShellMedia.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminShellProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AdminTabs.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "ApiTokens.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AuditLogs.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "AvatarAcrossApps.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "Backups.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "BackupsCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "BackupsProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "ComponentItemCollapse.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "ContentCollectionReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "ContentDefaults.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "ContentDisplayNames.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "ContentListPaging.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "ContentSingleType.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
     "CvPage.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/index.ts",
       "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
       "apps/web/src/libs/html-parser/HTMLParser.server.ts",
       "apps/web/src/libs/html-parser/HTMLParser.tsx"
     ],
-    "CvPrint.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "CvPrivateLink.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "DialogFooters.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "DocumentLifecycle.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "DocumentValues.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "EdgeRouting.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "FeatureProviders.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "FeatureRegistry.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
+    "DialogFooters.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
     "HtmlParserHostile.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/index.ts",
       "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
       "apps/web/src/libs/html-parser/HTMLParser.server.ts",
       "apps/web/src/libs/html-parser/HTMLParser.tsx"
     ],
-    "HumanCheckGuard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "KitInternals.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "LinkOnlyList.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "ListQueryLimits.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaAttach.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaAudioUpload.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaChain.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaFieldKinds.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaLibrary.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaLibraryEdges.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaLibraryState.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "MediaPdfUpload.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaUpload.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaUploadProgress.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MediaUploadWalk.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "MobileNavDrawer.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "OwnerSetup.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "PageCvBAdmin.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "PaginationAdapter.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "PasswordReset.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "RememberModes.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ReviewerActivityLog.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ReviewerApiLock.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
+    "LinkOnlyList.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "PaginationAdapter.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
     "ReviewerConsole.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/index.ts",
       "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
       "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
       "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
     ],
-    "ReviewerIdle.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "ReviewerIdleRules.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
     "ReviewerReadCache.e2e.spec.ts": [
       "apps/cms-admin/src/app/AppServices.setup.ts",
       "apps/cms-admin/src/config/Auth.constants.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts",
       "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
       "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
       "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
@@ -45290,65 +45047,27 @@
     ],
     "ReviewerShell.e2e.spec.ts": [
       "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts",
       "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts"
     ],
-    "RichtextImageAccess.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
+    "RichtextImageAccess.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
     "RichtextImages.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/index.ts",
       "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
       "apps/web/src/libs/html-parser/HTMLParser.server.ts",
       "apps/web/src/libs/html-parser/HTMLParser.tsx"
     ],
-    "RichtextToolbar.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "SchemaBuilder.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "SchemaBuilderValidateApi.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "SchemaDestructiveSave.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "SchemaOpenReopen.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "SensitiveFieldDefault.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "SensitiveFieldDefaultEditor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "SharedPageHooks.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "SideMenu.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "SiteFooterFloating.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "SiteHeaderNav.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
+    "SchemaBuilder.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "SchemaBuilderValidateApi.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "SchemaDestructiveSave.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "SchemaOpenReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "SideMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
     "SiteRichtextFields.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/index.ts",
       "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
       "apps/web/src/libs/html-parser/HTMLParser.server.ts",
       "apps/web/src/libs/html-parser/HTMLParser.tsx"
     ],
-    "StatusCard.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "TwoFactor.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "UserMenu.e2e.spec.ts": [
-      "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-      "apps/cms-admin/src/config/locales/en/index.ts"
-    ],
-    "WebAccountMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"],
-    "WebSession.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/index.ts"]
+    "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"]
   },
   "_inferred": {
     "AccessAdmin.e2e.spec.ts": [
@@ -46565,6 +46284,10 @@
     "apps/cms-admin/oxlint.config.ts": {
       "ignore": true,
       "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+    },
+    "apps/cms-admin/src/config/locales/en/index.ts": {
+      "ignore": true,
+      "note": "user 2026-12-19: English copy barrel, a summary file that only re-exports the per-screen copy files; no e2e spec of its own"
     },
     "apps/cms-admin/src/vite-env.d.ts": {
       "ignore": true,
