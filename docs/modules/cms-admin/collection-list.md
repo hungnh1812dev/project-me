@@ -42,7 +42,7 @@ collection-list/ (4 files)
   bulk/ (6 files)
 ```
 
-Tests: 3 files (not listed).
+Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|

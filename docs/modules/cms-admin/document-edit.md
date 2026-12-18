@@ -42,7 +42,7 @@ document-edit/ (3 files)
   merge/ (6 files)
 ```
 
-Tests: 8 files (not listed).
+Tests: 10 files (not listed).
 
 | File | Description |
 |---|---|

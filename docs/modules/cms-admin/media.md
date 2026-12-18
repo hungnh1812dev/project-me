@@ -42,7 +42,7 @@ media/ (4 files)
   api/ (3 files)
   field/ (2 files)
   picker/ (4 files)
-  upload/ (3 files)
+  upload/ (4 files)
 ```
 
 Tests: 9 files (not listed).
@@ -64,6 +64,7 @@ Tests: 9 files (not listed).
 | `picker/MediaPickerDialog.tsx` | `MediaPickerDialog`: choose a file from the library, with paging; `allowedKinds` limits the listing and the type filter |
 | `upload/UploadDialog.tsx` | `UploadDialog`: select files, confirm, upload with a determinate or indeterminate per-file bar, retry and errors; row names through `FileName` (local name, then the stored name once done) |
 | `upload/UploadQueue.rules.ts` | Upload queue state: `MAX_PARALLEL_UPLOADS`, `MAX_FILES_PER_BATCH`, `allowedTypeOf`, `mediaKindOf`, `checkFile` (`kind-not-allowed` for a field's kind limit), `addFiles`, `nextToStart`, `markProgress`/`markDone`/`markFailed`, `batchPercentOf`, `UPLOAD_SENT_SHARE`, `hasDeterminateProgress` |
+| `upload/UploadRow.tsx` | One upload row (name, status, progress bar, preview, retry and remove) and the helpers the dialog shares: accepted kinds, limits text, row status text (exports `UploadRow`, `ProgressBar`, `acceptedKindsOf`, `acceptedKindNamesOf`, `limitsTextOf`, `UploadCopy`) |
 | `upload/useUploadQueue.ts` | `useUploadQueue`: runs the queue (starts the next items the rules allow, reports progress) |
 
 <!-- prettier-ignore-end -->

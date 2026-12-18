@@ -291,6 +291,7 @@
     "apps/cms-admin/src/features/media/picker/MediaGrid.tsx",
     "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/UploadRow.tsx",
     "apps/cms-admin/src/features/media/upload/useUploadQueue.ts",
     "apps/cms-admin/src/features/reviewer/ReviewerBanner.tsx",
     "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
@@ -815,6 +816,7 @@
     "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
     "apps/cms-admin/src/features/media/upload/UploadQueue.rules.ts",
+    "apps/cms-admin/src/features/media/upload/UploadRow.tsx",
     "apps/cms-admin/src/views/media-library/EditAltDialog.tsx",
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
     "apps/e2e/src/Apps.contract.ts"
@@ -851,7 +853,11 @@
   ],
   "apps/cms-admin/src/features/media/upload/UploadQueue.rules.ts": [
     "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/UploadRow.tsx",
     "apps/cms-admin/src/features/media/upload/useUploadQueue.ts"
+  ],
+  "apps/cms-admin/src/features/media/upload/UploadRow.tsx": [
+    "apps/cms-admin/src/features/media/upload/UploadDialog.tsx"
   ],
   "apps/cms-admin/src/features/media/upload/useUploadQueue.ts": [
     "apps/cms-admin/src/features/media/upload/UploadDialog.tsx"
@@ -1160,6 +1166,9 @@
     "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx",
     "apps/cms-admin/src/views/schema-builder/canvas/SchemaCanvas.tsx"
   ],
+  "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.model.ts": [
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.reducer.ts"
+  ],
   "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.reducer.ts": [
     "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx",
     "apps/cms-admin/src/views/schema-builder/canvas/SchemaCanvas.tsx",
@@ -1202,6 +1211,7 @@
     "apps/cms-admin/src/views/schema-builder/canvas/FieldRow.tsx",
     "apps/cms-admin/src/views/schema-builder/canvas/ItemTitleSelects.tsx",
     "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragContext.tsx",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.model.ts",
     "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.reducer.ts",
     "apps/cms-admin/src/views/schema-builder/dialogs/FieldPropertiesDialog.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/FieldPalette.tsx",
@@ -4053,6 +4063,7 @@
     "apps/cms-admin/src/features/media/picker/MediaGrid.tsx",
     "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/UploadRow.tsx",
     "apps/cms-admin/src/features/reviewer/ReviewerBanner.tsx",
     "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
     "apps/cms-admin/src/features/security/Security.errors.ts",

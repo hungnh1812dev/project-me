@@ -39,13 +39,13 @@ A new field type: one entry in `FIELD_TYPES` plus one copy label (`fieldTypes`).
 
 ```
 schema-builder/ (2 files)
-  canvas/ (6 files)
+  canvas/ (7 files)
   dialogs/ (5 files)
   panels/ (4 files)
   rules/ (2 files)
 ```
 
-Tests: 14 files (not listed).
+Tests: 17 files (not listed).
 
 | File | Description |
 |---|---|
@@ -56,6 +56,7 @@ Tests: 14 files (not listed).
 | `canvas/ItemTitleSelects.tsx` | The "Item title field" and "Item subtitle field" selects of a repeatable component (None plus the direct text-like children from `titleFieldCandidates`; subtitle disabled until a title is set and without the title child; a stale reference stays as the current value; each change applies at once) (exports `ItemTitleSelects`) |
 | `canvas/SchemaCanvas.tsx` | The field tree as rows and component boxes with per-list Add field, move, duplicate, delete with confirm, focus kept on a moved row, and each list as a sortable drop zone (exports `SchemaCanvas`) |
 | `canvas/SchemaDragContext.tsx` | The one `@dnd-kit` context around canvas and palette: pointer and keyboard sensors (the keyboard one listens from pick-up, so keys pressed at once are not lost), the lists a dragged item may enter (`moveTargetsOf`, depth rule), drop to add or move (a move selects nothing), the arrow-key step getter (first onto the announced place, then to the nearest zone, out of an empty box), screen-reader announcements (exports `SchemaDragContext`, `allowedOwnersOf`, `placeOf`, `listDropId`, `useIsListOffered`, `builderKeyboardCoordinates`) |
+| `canvas/SchemaTree.model.ts` | Editor tree types, the depth and import limits, the optional key rules and `createNewSchemaTree`; `SchemaTree.reducer.ts` re-exports all of it |
 | `canvas/SchemaTree.reducer.ts` | Editor tree model and reducer: start, load, add, move, duplicate, delete, rename (with the title references), retype, depth limit, changed flag (exports `MAX_COMPONENT_DEPTH`, `OptionalFieldKey`, `SchemaField`, `OptionalTypeKey` +9) |
 | `dialogs/DestructiveSaveDialog.tsx` | "This save deletes data" confirmation (SB-22): lists the changes, the warning and two hints; Cancel (first focus), "Delete from schema only" (disabled with its reason tied by `aria-describedby` when not allowed), "Delete now" (destructive, primary position); both actions busy and Cancel, Esc and outside clicks held while the call runs (exports `DestructiveSaveDialog`) |
 | `dialogs/FieldPropertiesDialog.tsx` | The selected field's properties in a popup (Done, Esc and overlay close it; each change applies at once): name, display name, type, Number or Date type select, enum options editor, the Allowed file types group on media fields (`AllowedKindsCheckboxes.tsx`), Default value control (the document editor's `FieldValueInput`; selects for yes / no and enum), required, sensitive, width or component, repeatable and (on a repeatable component) the item title and subtitle selects, with the errors of each key and the reason a type change is refused (exports `FieldPropertiesDialog`) |

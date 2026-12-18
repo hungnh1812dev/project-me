@@ -43,7 +43,7 @@ api-tokens/ (3 files)
   rules/ (2 files)
 ```
 
-Tests: 3 files (not listed).
+Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|

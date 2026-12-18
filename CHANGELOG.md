@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - Chore(cms-admin): the auth, content, media and access features group their files into sub-folders by role and area, their `index.ts` facades unchanged; the feature boundary lint and architecture guard read sub-folders as one feature - no branch
 - Chore(cms-admin): auth session files split into `session/store/` (slice, store fixture, selector) and `session/refresh/` (interceptor, cross-tab refresh, single flight) - no branch
 - Chore(cms-admin): the schema-builder, document-edit, collection-list and api-tokens views group their files into sub-folders (canvas, dialogs, panels, rules, merge, bulk); the view import lint rule reads sub-folders of one view as local - no branch
+- Chore(cms-admin): the large test files of the accounts, document-edit, collection-list, api-tokens, schema-builder and schema tree areas split by screen area, with their shared setup in `test/*.fixture`; the schema tree types move to `SchemaTree.model.ts` and the upload row to `UploadRow.tsx`; no behaviour change - no branch
 
 ## 0.12.1 (2026-12-18)
 

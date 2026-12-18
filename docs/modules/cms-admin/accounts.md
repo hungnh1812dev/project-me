@@ -41,7 +41,7 @@ A new column: `Account.columns.tsx`. A new row action: `AccountRowActions.tsx` (
 accounts/ (5 files)
 ```
 
-Tests: 1 file (not listed).
+Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
