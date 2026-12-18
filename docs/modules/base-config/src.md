@@ -1,7 +1,7 @@
 ---
 module: packages/base-config/src
 app: base-config
-summary: Shared Prettier, ESLint (with the file-name rule) and Oxlint configs for every package
+summary: Shared Prettier, ESLint (with the file-name and html-rendering rules) and Oxlint configs for every package
 ---
 
 # Src (base-config)
@@ -18,7 +18,7 @@ Flows: none yet.
 
 ## Techniques
 
-Built with `tsc` to `dist/` (ESM plus `.d.ts`); exports point at `dist/`, so it must be built before any consumer task (turbo does it). The ESLint rule `abyss/file-names` checks the naming rule of ADR 0008: shape, kebab-case folders, the `use` prefix against one exported hook, a repeated word, the required word, test suffixes.
+Built with `tsc` to `dist/` (ESM plus `.d.ts`); exports point at `dist/`, so it must be built before any consumer task (turbo does it). The ESLint rule `abyss/file-names` checks the naming rule of ADR 0008: shape, kebab-case folders, the `use` prefix against one exported hook, a repeated word, the required word, test suffixes. The rule `abyss/html-rendering` (always on) keeps `dangerouslySetInnerHTML` and the `dompurify`, `isomorphic-dompurify` and `html-react-parser` packages inside the renderer files (D34; option `htmlRendererFiles`).
 
 ## Technologies
 
@@ -30,7 +30,7 @@ Package exports `./prettier`, `./eslint`, `./oxlint`; `baseEslint({ fileNames })
 
 ## Where to change what
 
-A shared rule: the matching `*.setup.ts`; a project-only rule stays in that project's config. File-name checks: `FileNames.eslint.ts` (options per package).
+A shared rule: the matching `*.setup.ts`; a project-only rule stays in that project's config. File-name checks: `FileNames.eslint.ts` (options per package). HTML rendering check: `HtmlRendering.eslint.ts`.
 
 ## Files
 
@@ -38,7 +38,7 @@ A shared rule: the matching `*.setup.ts`; a project-only rule stays in that proj
 <!-- prettier-ignore-start -->
 
 ```
-src/ (4 files)
+src/ (5 files)
 ```
 
 Tests: 0 files (not listed).
@@ -47,6 +47,7 @@ Tests: 0 files (not listed).
 |---|---|
 | `Eslint.setup.ts` | Base ESLint config and its options (exports `sharedIgnores`, `BaseEslintOptions`, `baseEslint`, `FileNameRuleOptions`) |
 | `FileNames.eslint.ts` | The `abyss/file-names` rule (exports `FileNameRuleOptions`, `DEFAULT_SCANNED_FOLDERS`, `CHECKED_EXTENSIONS`, `fileNamesRule`) |
+| `HtmlRendering.eslint.ts` | The `abyss/html-rendering` rule (exports `HtmlRenderingRuleOptions`, `DEFAULT_RENDERER_FILES`, `htmlRenderingRule`) |
 | `Oxlint.setup.ts` | Shared Oxlint rules |
 | `Prettier.setup.ts` | Shared Prettier options (exports `PrettierBaseConfig`) |
 

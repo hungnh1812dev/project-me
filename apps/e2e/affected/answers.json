@@ -515,6 +515,10 @@
     "ignore": true,
     "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
   },
+  "packages/base-config/src/HtmlRendering.eslint.ts": {
+    "ignore": true,
+    "note": "lint rule only, no e2e impact (same as FileNames.eslint.ts)"
+  },
   "packages/base-config/src/Oxlint.setup.ts": {
     "ignore": true,
     "note": "user 2026-12-17: lint and format configuration only, no e2e impact"

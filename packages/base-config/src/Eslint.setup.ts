@@ -8,8 +8,10 @@ import {
   fileNamesRule,
   type FileNameRuleOptions,
 } from './FileNames.eslint.ts';
+import { DEFAULT_RENDERER_FILES, htmlRenderingRule } from './HtmlRendering.eslint.ts';
 
 export type { FileNameRuleOptions };
+export type { HtmlRenderingRuleOptions } from './HtmlRendering.eslint.ts';
 
 /**
  * Files no project lints with type information: build output, coverage,
@@ -34,9 +36,15 @@ export interface BaseEslintOptions {
   ignores?: string[];
   /** Turns on `abyss/file-names`; `{}` means all defaults. Off when omitted. */
   fileNames?: FileNameRuleOptions;
+  /** Globs of the files that may hold the HTML renderer (D34). Default `['src/libs/html-parser/**']`. */
+  htmlRendererFiles?: string[];
 }
 
-const abyssPlugin = { rules: { 'file-names': fileNamesRule } };
+const codeFiles = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
+
+const abyssPlugin = {
+  rules: { 'file-names': fileNamesRule, 'html-rendering': htmlRenderingRule },
+};
 
 /**
  * Flat config holding the rules every project shares. A project spreads it
@@ -73,6 +81,16 @@ export default function baseEslint(options: BaseEslintOptions): Linter.Config[] 
       rules: { 'no-unused-vars': ['warn', unusedVarsOptions] },
     },
     ...(fileNames ? [fileNamesConfig(fileNames)] : []),
+    {
+      files: codeFiles,
+      plugins: { abyss: abyssPlugin },
+      rules: {
+        'abyss/html-rendering': [
+          'error',
+          { rendererFiles: options.htmlRendererFiles ?? DEFAULT_RENDERER_FILES },
+        ],
+      },
+    },
   ];
 }
 

@@ -150,7 +150,7 @@ await test('skips files outside the scanned folders and other file types', () =>
 await test('is off when fileNames is not passed', () => {
   const blocks = baseEslint({ tsconfigRootDir: '/' });
   assert.equal(
-    blocks.some((block) => block.plugins?.abyss),
+    blocks.some((block) => block.rules?.['abyss/file-names']),
     false,
   );
 });
