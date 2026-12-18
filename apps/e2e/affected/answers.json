@@ -245,14 +245,6 @@
     "specs": ["CvB.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
   },
-  "apps/web/src/app/api/v1/health/live/route.ts": {
-    "specs": ["HealthRoutes.e2e.spec.ts"],
-    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
-  },
-  "apps/web/src/app/api/v1/health/ready/route.ts": {
-    "specs": ["HealthRoutes.e2e.spec.ts"],
-    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
-  },
   "apps/web/src/app/api/v1/health/route.ts": {
     "specs": ["HealthRoutes.e2e.spec.ts", "UptimeCheck.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
