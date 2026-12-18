@@ -8,6 +8,7 @@ export type { CvCommonText, CvProfile, RichtextSanitizer } from './Cv.graphql';
 export {
   contactLinkTargetOf,
   CvPrintButton,
+  CV_A_RICHTEXT_CLASS,
   CvReadFallback,
   ExternalLink,
   hasProfilePhoto,

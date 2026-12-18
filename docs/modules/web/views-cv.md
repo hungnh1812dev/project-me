@@ -18,7 +18,7 @@ Renders the owner's shell of one CV at `/cv/<documentId>` (the site header and t
 
 ## Techniques
 
-What both CV pages share lives in [`features/cv`](cv.md) (CVB-7): the `CvCommonText` and `cvProfile` queries, `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `Richtext`, `ExternalLink`, `ProfilePhoto`, `CvPrintButton`, the contact link targets and the text helpers; this module imports them.
+What both CV pages share lives in [`features/cv`](cv.md) (CVB-7): the `CvCommonText` and `cvProfile` queries, `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `CV_A_RICHTEXT_CLASS`, `ExternalLink`, `ProfilePhoto`, `CvPrintButton`, the contact link targets and the text helpers; this module imports them.
 
 Page layout of web RULES "Page layout": `PageCv.tsx` (Server Component) renders `notFound()` (HTTP 404, the PS-5 robots tags from `app/cv/layout.tsx`) for a malformed id (`parseCvDocumentId`) or a session that is not the owner's (`isOwnerViewingCv`, the sealed role, no cms-api call), both with no read of the CV or the profile; for the owner it reads only the labels (`loadCvPageText`, cached, `APP_API_TOKEN`, mock key `cv-common-text`) and renders `PageCvClient`, which loads the CV through the BFF. `PageCv.data.ts` holds the owner's read for the BFF only: `loadPageCvForOwner` (`PageCvVisitor`, the owner's token, never cached, never mocked, the id only as the `documentId` variable) bound by `answerCvRead` to the shared `answerOwnerCvRead` (the PS-10 order; `features/cv`). The `PageCvVisitor` query string is in `PageCv.graphql.ts`. The page has no `generateMetadata`: the title stays the app default.
 
@@ -54,8 +54,8 @@ Tests: 10 files (not listed).
 | `EducationsSection.tsx` | The education section (the single education component of the CV) (exports `EducationsSection`) |
 | `ExperiencesSection.tsx` | Experiences with their roles; the company masks by `experiences.company` (exports `ExperiencesSection`) |
 | `PageCv.client.tsx` | The client view: the CV layout over the owner's read (`useOwnerCvRead`) with its fallback states (the print button is the shared `CvPrintButton`) (exports `PageCvClient`) |
-| `PageCv.data.ts` | Server-only: `loadPageCvForOwner` (the owner's `PageCvVisitor` read, sanitized) and `answerCvRead` for the BFF route (exports `loadPageCvForOwner`, `answerCvRead`) |
-| `PageCv.graphql.ts` | Query string of `PageCvVisitor`, result types (`PageCvData` holds one `pageCvA`), `sanitizeCvRichtext`; client-safe (exports `PageCvSkill`, `PageCvRole`, `PageCvExperience`, `PageCvProject` +12) |
+| `PageCv.data.ts` | Server-only: `loadPageCvForOwner` (the owner's `PageCvVisitor` read, the stored value; `summary` and `responsibilities` are rendered with `HTMLParser`) and `answerCvRead` for the BFF route (exports `loadPageCvForOwner`, `answerCvRead`) |
+| `PageCv.graphql.ts` | Query string of `PageCvVisitor`, result types (`PageCvData` holds one `pageCvA`); client-safe (exports `PageCvSkill`, `PageCvRole`, `PageCvExperience`, `PageCvProject` +12) |
 | `PageCv.tsx` | The page: `notFound()` for a malformed id or a non-owner session, else the owner's shell with the labels (exports `PageCv`, `PageCvProps`) |
 | `ProjectsSection.tsx` | The top-level projects of the CV, with safe links and tech stack (exports `ProjectsSection`) |
 | `ReferencesSection.tsx` | The references with role and phone; the phone masks by `references.phone` (exports `ReferencesSection`) |

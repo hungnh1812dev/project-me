@@ -3,7 +3,7 @@ import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { parseCvDocumentId } from '@/features/cv/Cv.server';
 
-import { PAGE_CV_VISITOR_QUERY, sanitizeCvRichtext, type PageCvData } from './PageCv.graphql';
+import { PAGE_CV_VISITOR_QUERY } from './PageCv.graphql';
 
 describeContentQueryContract({ query: PAGE_CV_VISITOR_QUERY, mockView: MOCK_VIEW });
 
@@ -25,69 +25,5 @@ describe('the PageCv operations', () => {
 
   it('masks the company in the mock so the masked rendering shows', () => {
     expect(PAGE_CV_MOCK.pageCvA['_maskedFields']).toContain('experiences.company');
-  });
-});
-
-describe('sanitizeCvRichtext', () => {
-  const upper = (html: string) => html.toUpperCase();
-  const data: PageCvData = {
-    pageCvA: {
-      documentId: 'c1',
-      name: null,
-      position: null,
-      summary: 'summary',
-      skills: null,
-      experiences: [
-        {
-          company: 'kept',
-          location: null,
-          period: null,
-          roles: [
-            {
-              position: null,
-              period: null,
-              teamSize: null,
-              projects: 'plain',
-              techStacks: null,
-              responsibilities: 'role',
-            },
-          ],
-        },
-      ],
-      projects: [
-        {
-          name: 'kept',
-          teamSize: null,
-          role: null,
-          liveLink: null,
-          repositoryLink: null,
-          techStack: null,
-          responsibilities: 'project',
-        },
-      ],
-      educations: null,
-      languages: null,
-      references: null,
-      _maskedFields: [],
-    },
-    cvProfile: null,
-  };
-
-  it('sanitizes the summary, role responsibilities and project responsibilities only', () => {
-    const { pageCvA: cv } = sanitizeCvRichtext(data, upper);
-    expect(cv.summary).toBe('SUMMARY');
-    expect(cv.experiences?.[0]?.roles?.[0]?.responsibilities).toBe('ROLE');
-    expect(cv.experiences?.[0]?.roles?.[0]?.projects).toBe('plain');
-    expect(cv.experiences?.[0]?.company).toBe('kept');
-    expect(cv.projects?.[0]?.responsibilities).toBe('PROJECT');
-    expect(cv.projects?.[0]?.name).toBe('kept');
-  });
-
-  it('turns a non-string richtext into null', () => {
-    const { pageCvA: cv } = sanitizeCvRichtext(
-      { ...data, pageCvA: { ...data.pageCvA, summary: null } },
-      upper,
-    );
-    expect(cv.summary).toBeNull();
   });
 });
