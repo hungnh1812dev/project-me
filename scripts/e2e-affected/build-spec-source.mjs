@@ -30,8 +30,9 @@ const sourceFiles = [
 ]
   .filter((file) => SOURCE.test(file) && !TEST_FILE.test(file))
   .sort();
+// Contract specs (e.g. Constants.contract.spec.ts) run without a browser but answers.json may select them.
 const specs = readdirSync(E2E_TESTS)
-  .filter((file) => file.endsWith('.e2e.spec.ts'))
+  .filter((file) => file.endsWith('.spec.ts'))
   .sort();
 
 // Everything the output is built from. A change to any of these makes the stored stamp stale.
