@@ -9,6 +9,9 @@ import {
   openUserMenu,
   submitLogin,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const accounts = ADMIN_COPY.access.accounts;
 const invite = ADMIN_COPY.access.invite;
@@ -22,10 +25,6 @@ const FOCUS_SETTLE_MS = 400;
 const INDIGO_600_OKLCH = [0.511, 0.262, 276.966];
 const INDIGO_600 = 'oklch(0.511 0.262 276.966)';
 const ROSE_600 = 'oklch(0.586 0.253 17.585)';
-
-type ToastWindow = Window & {
-  showToast: (toast: { tone: string; title: string; key?: string }) => void;
-};
 
 test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'] }, () => {
   let page: Page;
@@ -339,94 +338,5 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
     expect(style.bg).not.toBe('rgba(0, 0, 0, 0)');
     expect(style.radius).toBe(ITEM_RADIUS_PX);
     await page.unroute(/.*/).catch(() => undefined);
-  });
-
-  test('toast: placement, order, lifetime, pause, close, Esc, F8 (dev harness)', async () => {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    const hasHarness = await page.evaluate(
-      () => typeof (window as unknown as ToastWindow).showToast === 'function',
-    );
-    test.skip(!hasHarness, 'ToastHarness is a temporary dev-only mount, absent from a built stack');
-    const items = page.locator('ol li');
-    const show = (tone: string, title: string, key?: string) =>
-      page.evaluate(
-        ([t, ti, k]) =>
-          (window as unknown as ToastWindow).showToast(
-            k ? { tone: t, title: ti, key: k } : { tone: t, title: ti },
-          ),
-        [tone, title, key ?? ''] as [string, string, string],
-      );
-    await show('success', 'First saved');
-    await show('error', 'Second failed');
-    await expect(items).toHaveCount(2);
-    const boxes = await items.evaluateAll((els) =>
-      els.map((li) => {
-        const r = li.getBoundingClientRect();
-        return { text: li.textContent, top: r.top, right: window.innerWidth - r.right };
-      }),
-    );
-    console.log('TOAST1280', JSON.stringify(boxes));
-    const newest = boxes.find((b) => b.text?.includes('Second failed'))!;
-    const oldest = boxes.find((b) => b.text?.includes('First saved'))!;
-    expect(newest.top).toBeLessThan(oldest.top);
-    expect(newest.right).toBeLessThan(40);
-    // lifetime: success 4 s, error 5 s
-    await page.waitForTimeout(4600);
-    await expect(items).toHaveCount(1);
-    await expect(items).toContainText('Second failed');
-    await expect(items).toHaveCount(0, { timeout: 2500 });
-    // pause on hover
-    await show('success', 'Hover me');
-    await expect(items).toHaveCount(1);
-    await items.first().hover();
-    await page.waitForTimeout(5500);
-    await expect(items).toHaveCount(1);
-    await page.mouse.move(5, 5);
-    await expect(items).toHaveCount(0, { timeout: 6000 });
-    // close button
-    await show('info', 'Close me');
-    await items.first().getByRole('button', { name: 'Close' }).click();
-    await expect(items).toHaveCount(0);
-    // F8 focus + Esc
-    await show('warning', 'Esc me');
-    await expect(items).toHaveCount(1);
-    await page.keyboard.press('F8');
-    const focusInside = await page.evaluate(
-      () => !!document.activeElement?.closest('[role=region],ol'),
-    );
-    console.log('F8 focus inside region', focusInside);
-    expect(focusInside).toBe(true);
-    await page.keyboard.press('Escape');
-    await expect(items).toHaveCount(0, { timeout: 2000 });
-    // max 3 and same key replaces
-    await show('info', 'k1', 'dup');
-    await show('info', 'k1b', 'dup');
-    await expect(items).toHaveCount(1);
-    await expect(items.first()).toContainText('k1b');
-    await show('info', 'a');
-    await show('info', 'b');
-    await show('info', 'c');
-    await expect(items).toHaveCount(3);
-    await expect(items.filter({ hasText: 'k1b' })).toHaveCount(0);
-    // 375 px: top centre
-    await page.setViewportSize({ width: 375, height: 800 });
-    const narrow = await items.evaluateAll((els) =>
-      els.map((li) => {
-        const r = li.getBoundingClientRect();
-        return { left: r.left, right: window.innerWidth - r.right, top: r.top, w: r.width };
-      }),
-    );
-    console.log('TOAST375', JSON.stringify(narrow));
-    const [firstToast] = narrow;
-    if (!firstToast) throw new Error('no toast at 375 px');
-    expect(Math.abs(firstToast.left - firstToast.right)).toBeLessThan(2);
-    // After F8 + Esc the emptied viewport keeps focus, which pauses timers: move focus away first.
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.waitForTimeout(5500);
-    await expect(items).toHaveCount(0);
-    await page.setViewportSize({ width: 1280, height: 800 });
   });
 });

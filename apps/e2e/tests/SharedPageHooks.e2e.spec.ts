@@ -3,6 +3,9 @@ import { expect, test, type BrowserContext, type Route } from '@playwright/test'
 import { ADMIN_COPY, MEDIA_DEFAULT_PAGE_SIZE } from '../src/Apps.contract';
 import { HTTP } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.media;
 

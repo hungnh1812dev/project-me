@@ -11,7 +11,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 3. Select every changed spec and every spec whose `spec-flows.json` entry names a selected flow or shell (AE-6, AE-21).
 4. Read module and flow membership from the owning files (`MODULES.md`, `FLOW.md` `modules:`) through `build-lists.mjs` (AE-19); keep spec-to-flow in `spec-flows.json` (AE-21), checked against the spec files on disk.
 5. Put a file the selector cannot place to the user and store the answer in `answers.json` (AE-20); never guess an answer.
-6. Run selected specs only through `scripts/e2e-spec.sh` (AE-2, AE-22), so the stack choice, the health check, the one worker and the rate-limit restarts stay in one place.
+6. Run selected specs only through `scripts/e2e-spec.sh` (AE-2, AE-22), so the stack choice, the health check, the one worker and the baseline check stay in one place.
 
 ## Must never
 

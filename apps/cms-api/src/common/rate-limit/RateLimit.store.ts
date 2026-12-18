@@ -26,6 +26,8 @@ export interface RateLimitHit {
  */
 export interface RateLimitStore {
   hit(key: string, windowMs: number): Promise<RateLimitHit>;
+  /** Forgets every counter. Only the test-support reset calls it (test stacks). */
+  reset(): Promise<void>;
 }
 
 export const RATE_LIMIT_STORE = Symbol('RATE_LIMIT_STORE');
@@ -92,6 +94,12 @@ export class InMemoryRateLimitStore implements RateLimitStore {
     }
     counter.count += 1;
     return Promise.resolve({ count: counter.count, resetAt: counter.resetAt });
+  }
+
+  reset(): Promise<void> {
+    this.counters.clear();
+    this.earliestResetAt = Number.POSITIVE_INFINITY;
+    return Promise.resolve();
   }
 
   /**

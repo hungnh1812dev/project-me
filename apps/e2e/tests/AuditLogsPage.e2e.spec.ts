@@ -19,7 +19,10 @@ import {
   signInAsOwner,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
 import { freshTotpCode } from '../src/Totp.fixture';
+
+declareSpecSetup({ limited: true });
 
 const copy = ADMIN_COPY.auditLogs;
 const security = ADMIN_COPY.security;

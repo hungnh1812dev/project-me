@@ -5,6 +5,9 @@ import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
 import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { ownerApiToken } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * Formatted values saved through the API into the footer, page-not-found and consent single types

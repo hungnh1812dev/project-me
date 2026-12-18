@@ -8,6 +8,9 @@ import {
   expectSignedIn,
   signOutFromUserMenu,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const MISSING_PROVIDER_PATTERN = /must be used (inside|within)/i;
 const PAGE_PATHS = [

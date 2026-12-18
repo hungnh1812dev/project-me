@@ -3,6 +3,9 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { signInAs } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const SURFACE_RADIUS_PX = '16px';
 const NARROW_VIEWPORT = { width: 375, height: 800 };
@@ -220,8 +223,11 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
 
   test('the walk raised no console problem and no unexpected failed request', () => {
     expect(consoleProblems.filter((text) => !text.includes('Failed to load resource'))).toEqual([]);
+    // The backups page loads its list on open (BL-1); with the bucket keys unset the answer is 404 BACKUPS_NOT_CONFIGURED.
     const unexpected = failedRequests.filter(
-      (entry) => !/\/(set-password|reset-password)|\/auth\/|\/reviewer\/pass\/token/.test(entry),
+      (entry) =>
+        !/\/(set-password|reset-password)|\/auth\/|\/reviewer\/pass\/token/.test(entry) &&
+        !/^404 \S+\/api\/v1\/backups$/.test(entry),
     );
     console.log('FAILED REQUESTS', JSON.stringify(failedRequests));
     expect(unexpected).toEqual([]);

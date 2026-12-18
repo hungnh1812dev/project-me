@@ -193,7 +193,7 @@ stop_stack() {
   stop_apps
   compose down -v --remove-orphans >/dev/null 2>&1 || true
   rm -f "$E2E_VARS_FILE"
-  rm -rf "$MEDIA_DIR"
+  rm -rf "$MEDIA_DIR" "$MEDIA_DIR.run-snapshot"
 }
 
 start_app() {
@@ -237,9 +237,39 @@ prepare_data() {
   ((FAILURES == 0)) || { echo "Seeding failed." >&2; exit 1; }
 }
 
+# E2E_COVERAGE=1 preloads the coverage hook into the cms-api process (scripts/e2e-coverage).
+start_cms_api() {
+  local hook=()
+  [[ -n "${E2E_COVERAGE:-}" ]] && hook=(env "NODE_OPTIONS=--require=$ROOT_DIR/scripts/e2e-coverage/cms-api-coverage.cjs")
+  start_app cms-api ${hook[@]+"${hook[@]}"} pnpm --dir "$ROOT_DIR" --filter @abyss/cms-api start:dev
+}
+
+# Restarts only cms-api, with the stack's env, so its module cache starts empty (used by
+# scripts/e2e-coverage between specs). cms-admin, web and the database keep running.
+restart_api() {
+  preflight_environment
+  load_local_env
+  export_api_env
+  if [[ -f "$PID_DIR/cms-api.pid" ]]; then
+    kill_tree "$(cat "$PID_DIR/cms-api.pid")"
+    rm -f "$PID_DIR/cms-api.pid"
+  fi
+  local deadline=$((SECONDS + READY_TIMEOUT_SECONDS))
+  until port_is_free "$API_PORT"; do
+    if ((SECONDS >= deadline)); then
+      echo "Port $API_PORT is still busy after stopping cms-api." >&2
+      exit 1
+    fi
+    sleep "$POLL_INTERVAL_SECONDS"
+  done
+  start_cms_api
+  wait_until "cms-api ($API_READY_PATH)" cms-api api_is_ready
+  echo "cms-api restarted."
+}
+
 start_apps() {
   echo "Starting cms-api, cms-admin and web in dev mode..."
-  start_app cms-api pnpm --dir "$ROOT_DIR" --filter @abyss/cms-api start:dev
+  start_cms_api
   VITE_API_BASE_URL="$API_BASE_URL" VITE_TURNSTILE_SITE_KEY="$TURNSTILE_TEST_SITE_KEY" DEV_SERVER_PORT="$ADMIN_PORT" \
     DEV_API_PROXY_TARGET="http://$LOOPBACK:$API_PORT" \
     start_app cms-admin pnpm --dir "$ROOT_DIR" --filter @abyss/cms-admin dev
@@ -248,13 +278,16 @@ start_apps() {
   stack_create_owner
   # The web server needs the reader-account API token, which needs the owner and cms-api up.
   stack_mint_content_token "$COMPOSE_PROJECT" "$LOCAL_ENV_FILE"
+  # E2E_COVERAGE=1 preloads the coverage hook into the web processes (scripts/e2e-coverage).
+  local web_hook=()
+  [[ -n "${E2E_COVERAGE:-}" ]] && web_hook=(env "NODE_OPTIONS=--require=$ROOT_DIR/scripts/e2e-coverage/cms-api-coverage.cjs" E2E_COVERAGE_ROLE=web "E2E_COVERAGE_HOOK_DIR=$ROOT_DIR/.e2e-coverage/hooks")
   # web reads APP_API_URL and WEB_REVALIDATE_SECONDS=0 (no data cache); APP_ENV=development keeps the mock fallback on.
   DEV_SERVER_PORT="$WEB_PORT_DEV" APP_API_TOKEN="$STACK_APP_API_TOKEN" \
     APP_API_URL="http://$LOOPBACK:$API_PORT$API_PREFIX" WEB_REVALIDATE_SECONDS=0 APP_ENV=development \
     BFF_AUTH_RATE_LIMIT_IP="$RATE_LIMIT_OVERRIDE" ALLOW_BFF_RATE_LIMIT_OVERRIDE="$RATE_LIMIT_OVERRIDE_OPT_IN" \
     WEB_MEDIA_ORIGIN="$ADMIN_ORIGIN" ALLOW_HTTP_MEDIA_ORIGIN="$HTTP_MEDIA_ORIGIN_OPT_IN" \
     NEXT_PUBLIC_TURNSTILE_SITE_KEY="$TURNSTILE_TEST_SITE_KEY" \
-    start_app web pnpm --dir "$ROOT_DIR" --filter @abyss/web dev
+    start_app web ${web_hook[@]+"${web_hook[@]}"} pnpm --dir "$ROOT_DIR" --filter @abyss/web dev
   wait_until "cms-admin ($ADMIN_ORIGIN)" cms-admin admin_is_up
   wait_until "web ($WEB_ORIGIN)" web web_is_up
 }
@@ -265,6 +298,8 @@ write_e2e_vars() {
   (
     umask 077
     for name in "${E2E_VARS[@]}"; do printf 'export %s=%q\n' "$name" "${!name}"; done >"$E2E_VARS_FILE"
+    # The local media folder, for scripts/e2e-snapshot.sh (the smoke stack keeps its media in a container).
+    printf 'export E2E_MEDIA_DIR=%q\n' "$MEDIA_DIR" >>"$E2E_VARS_FILE"
   )
 }
 
@@ -307,6 +342,8 @@ start_stack() {
   start_apps
   seed_cv_b
   write_e2e_vars
+  # The baseline the e2e specs restore to: taken once, from the seeded stack.
+  (set -a; source "$E2E_VARS_FILE"; set +a; bash "$ROOT_DIR/scripts/e2e-snapshot.sh" take)
   echo "Dev stack ready in $((SECONDS - started_at)) s: admin $ADMIN_ORIGIN, web $WEB_ORIGIN, mail $MAILPIT_URL."
   echo "Run specs with: pnpm e2e:spec tests/<spec>   Stop with: pnpm dev:stack:stop"
 }
@@ -342,23 +379,11 @@ seed() {
   echo "Seeded one media file and one '$DEMO_SEED_DOCUMENT_SLUG' document with a draft."
 }
 
-# api-restart: restarts only cms-api. Its rate-limit counters live in memory, so a restart clears them.
-api_restart() {
-  load_local_env
-  export_api_env
-  api_is_ready || { echo "The dev stack is not running (pnpm dev:stack)." >&2; exit 1; }
-  kill_tree "$(cat "$PID_DIR/cms-api.pid")"
-  rm -f "$PID_DIR/cms-api.pid"
-  start_app cms-api pnpm --dir "$ROOT_DIR" --filter @abyss/cms-api start:dev
-  wait_until "cms-api ($API_READY_PATH)" cms-api api_is_ready
-  echo "cms-api restarted: rate-limit counters reset."
-}
-
 case "${1:-start}" in
   start) start_stack ;;
   demo) demo ;;
   seed) seed ;;
-  api-restart) api_restart ;;
+  restart-api) restart_api ;;
   stop) load_local_env; stop_stack; echo "Dev stack stopped." ;;
-  *) echo "Usage: dev-stack.sh [start|demo|seed|api-restart|stop]" >&2; exit 2 ;;
+  *) echo "Usage: dev-stack.sh [start|demo|seed|restart-api|stop]" >&2; exit 2 ;;
 esac

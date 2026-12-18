@@ -7,6 +7,9 @@ import {
   enterAsReviewer,
   reviewerMenuTrigger,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const nav = ADMIN_COPY.access.nav;
 const session = ADMIN_COPY.session;

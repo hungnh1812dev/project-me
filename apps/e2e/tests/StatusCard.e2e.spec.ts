@@ -4,6 +4,9 @@ import { apiOriginUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, API_ROOT_ENDPOINTS } from '../src/Apps.contract';
 import { SLOW_STATE_TEST_TIMEOUT_MS, SLOW_STATE_TIMEOUT_MS } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const HEALTH_URL = apiOriginUrl(API_ROOT_ENDPOINTS.HEALTH);
 

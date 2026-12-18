@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 import { e2eEnv } from '../src/E2e.env';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * apps/web home page: it renders the module status card, a title and a description from the status text,

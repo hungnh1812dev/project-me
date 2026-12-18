@@ -12,6 +12,9 @@ import {
   withItemTitleKeys,
 } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const builder = ADMIN_COPY.schemaBuilder;
 const content = ADMIN_COPY.content;

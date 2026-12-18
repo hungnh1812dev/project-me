@@ -55,7 +55,6 @@ async function openDialog(user: CurrentUser, handlers: Record<string, FakeHandle
   });
   await services.session.restore();
   renderApp(services, APP_ROUTES.BACKUPS);
-  await userEvent.click(await screen.findByRole('button', { name: copy.check.button }));
   await userEvent.click(
     await screen.findByRole('button', {
       name: copy.download.buttonLabel(file.fileName),

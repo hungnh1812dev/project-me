@@ -15,6 +15,9 @@ import {
   readReviewerSession,
   shiftReviewerSessionActivity,
 } from '../src/SmokeDatabase.client';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const READABLE_SLUG = 'footer';
 const READ_ROWS = [{ subject: READABLE_SLUG, action: 'read' }];

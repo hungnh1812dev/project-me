@@ -2,8 +2,6 @@ export const BACKUPS_COPY = {
   title: 'Backups',
   description: 'Nightly database backups, stored off the server. Only the owner can download them.',
   check: {
-    hint: 'The backup status is read on request. Check it to see the latest backups.',
-    button: 'Check backups',
     refresh: 'Refresh',
   },
   loading: 'Loading backups',
@@ -26,6 +24,12 @@ export const BACKUPS_COPY = {
   encryptedNote:
     'These files are encrypted with age. You need the private key you keep offline to open them.',
   tableLabel: 'Backups',
+  pagination: {
+    label: 'Backup pages',
+    range: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+    previous: 'Previous',
+    next: 'Next',
+  },
   columns: {
     created: 'Created',
     type: 'Type',

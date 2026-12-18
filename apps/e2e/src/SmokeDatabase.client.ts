@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 import { e2eEnv } from './E2e.env';
 
@@ -43,6 +44,17 @@ function querySql(statement: string): string {
     '-c',
     statement,
   ]).toString();
+}
+
+const SNAPSHOT_SCRIPT = fileURLToPath(new URL('../../../scripts/e2e-snapshot.sh', import.meta.url));
+
+/**
+ * Puts the database (and the dev stack's media folder) back to the run snapshot taken by
+ * scripts/e2e-snapshot.sh when the run started. Fails if no snapshot exists.
+ */
+export function restoreSnapshotScript(): void {
+  assertSmokeStack();
+  execFileSync('bash', [SNAPSHOT_SCRIPT, 'restore'], { stdio: 'inherit' });
 }
 
 const SAFE_EMAIL = /^[A-Za-z0-9._@+-]+$/;

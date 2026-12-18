@@ -4,6 +4,9 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
 import { CONTENT_TYPE_NAMES, PAGE_CV_A_NAME, PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const CREATED_STATUS = 201;
 

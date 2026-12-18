@@ -14,7 +14,6 @@
 #                          `pnpm e2e:spec <spec>` can run single specs against it
 #   SMOKE_E2E=1            also run the Playwright suite (@abyss/e2e) against the
 #                          stack as the stack owner, through scripts/e2e-spec.sh
-#                          (cms-api restarts after each rate-limited spec)
 #   SMOKE_NO_BUILD=1       reuse the images from the last build (only when no
 #                          product code changed since, e.g. e2e-only edits; never
 #                          together with a changed SMOKE_WEB_PRODUCTION)
@@ -307,11 +306,14 @@ if [[ "${SMOKE_KEEP:-}" == "1" || "${SMOKE_E2E:-}" == "1" ]]; then
     for name in "${E2E_VARS[@]}"; do printf 'export %s=%q\n' "$name" "${!name}"; done >"$E2E_VARS_FILE"
   )
   pass "e2e env written for pnpm e2e:spec (.smoke/e2e-vars.sh)"
+  # The baseline the e2e specs restore to, taken from the freshly seeded stack.
+  bash "$ROOT_DIR/scripts/e2e-snapshot.sh" take
+  pass "e2e baseline snapshot taken (database only)"
 fi
 
 if [[ "${SMOKE_E2E:-}" == "1" ]]; then
   echo "Playwright e2e (@abyss/e2e)"
-  # Through the spec runner, which restarts cms-api after each rate-limited spec.
+  # Through the spec runner, which starts each spec that declares its setup from the baseline.
   if E2E_STACK=smoke bash "$ROOT_DIR/scripts/e2e-spec.sh"; then
     pass "e2e suite"
   else

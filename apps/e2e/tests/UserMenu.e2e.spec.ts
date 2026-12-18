@@ -9,6 +9,9 @@ import {
   signInAsOwnerWithRole,
   signOutFromUserMenu,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const session = ADMIN_COPY.session;
 const security = ADMIN_COPY.security;

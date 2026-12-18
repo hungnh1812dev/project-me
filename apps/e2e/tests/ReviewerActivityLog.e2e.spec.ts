@@ -9,6 +9,9 @@ import {
   setReviewerRoleRows,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const REQUEST_ACTION = 'reviewer.request';
 const SESSION_CREATED_ACTION = 'reviewer.session_created';

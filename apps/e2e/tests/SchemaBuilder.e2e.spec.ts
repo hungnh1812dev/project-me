@@ -16,6 +16,9 @@ import {
   signInAsOwner,
   submitLogin,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.schemaBuilder;
 const leave = ADMIN_COPY.common.leaveDialog;

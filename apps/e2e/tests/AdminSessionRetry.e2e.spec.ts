@@ -3,6 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const UNAUTHORIZED = 401;
 const ACCOUNTS_URL = apiUrl(API_PATHS.ACCOUNTS);

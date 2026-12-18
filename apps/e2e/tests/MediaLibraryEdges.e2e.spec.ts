@@ -1,12 +1,20 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
+import {
+  createRoleWithRows,
+  deleteRoleAndRetireAccounts,
+  inviteAccount,
+} from '../src/Accounts.fixture';
 import { ADMIN_COPY, MEDIA_DEFAULT_PAGE_SIZE } from '../src/Apps.contract';
 import { HTTP, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { toast } from '../src/Locators.fixture';
 import { pngOf } from '../src/Png.fixture';
-import { signInAs } from '../src/Session.fixture';
+import { ownerApiToken, signInAs } from '../src/Session.fixture';
 import { insertLibraryFiles } from '../src/SmokeDatabase.client';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: true });
 
 const copy = ADMIN_COPY.media;
 
@@ -180,25 +188,61 @@ test.describe.serial(
   },
 );
 
-const LIMITED_EMAIL = process.env.E2E_MEDIA_LIMITED_EMAIL;
-const LIMITED_PASSWORD = process.env.E2E_MEDIA_LIMITED_PASSWORD;
+const LIMITED_ROLE_RANK = 24;
+const LIMITED_ROLE = {
+  slug: `e2e-media-read-${RUN_ID}`,
+  name: `E2E media read ${RUN_ID}`,
+  rank: LIMITED_ROLE_RANK,
+};
+const LIMITED_ROLE_ROWS = [{ subject: 'media', action: 'read' }];
+const LIMITED_EMAIL = `e2e-media-limited-${RUN_ID}@domain.localhost`;
+const LIMITED_NAME = `Media limited ${RUN_ID}`;
+const LIMITED_PASSWORD = `${e2eEnv.ownerPassword.slice(0, 40)}-limited`;
 
-test.describe(
-  'owner-like account with media:read only',
+test.describe.serial(
+  'account with media:read only',
   { tag: ['@cms-admin', '@cms-api', '@media'] },
   () => {
-    test.skip(
-      LIMITED_EMAIL === undefined || LIMITED_PASSWORD === undefined,
-      'needs E2E_MEDIA_LIMITED_EMAIL and E2E_MEDIA_LIMITED_PASSWORD (a role holding only media:read)',
-    );
+    let ownerContext: BrowserContext;
+    let owner: Page;
+    let limited: Page | undefined;
+    let ownerToken = '';
+    let roleId = '';
 
-    test('sees the cards but no replace, alt text, delete or upload action', async ({ page }) => {
-      await signInAs(page, LIMITED_EMAIL ?? '', LIMITED_PASSWORD ?? '');
-      await page.goto('/media');
-      await expect(cards(page).first()).toBeVisible();
-      const card = cards(page).first();
+    test.beforeAll(async ({ browser }) => {
+      ownerContext = await browser.newContext();
+      owner = await ownerContext.newPage();
+      await signInAs(owner, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
+    });
+
+    test.afterAll(async ({ request }) => {
+      await limited?.context().close();
+      await ownerContext.close();
+      if (roleId !== '') await deleteRoleAndRetireAccounts(request, ownerToken, roleId);
+    });
+
+    test('setup: a role holding only media:read, and an account that holds it', async ({
+      browser,
+      request,
+    }) => {
+      ownerToken = await ownerApiToken(request);
+      roleId = await createRoleWithRows(request, ownerToken, LIMITED_ROLE, LIMITED_ROLE_ROWS);
+      limited = await inviteAccount(owner, browser, {
+        email: LIMITED_EMAIL,
+        name: LIMITED_NAME,
+        role: LIMITED_ROLE.name,
+        password: LIMITED_PASSWORD,
+      });
+    });
+
+    test('sees the cards but no replace, alt text, delete or upload action', async () => {
+      if (limited === undefined) throw new Error('setup did not invite the limited account');
+      await signInAs(limited, LIMITED_EMAIL, LIMITED_PASSWORD);
+      await limited.goto('/media');
+      await expect(cards(limited).first()).toBeVisible();
+      const card = cards(limited).first();
       await expect(card.getByRole('button')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: copy.upload, exact: true })).toHaveCount(0);
+      await expect(limited.getByRole('button', { name: copy.upload, exact: true })).toHaveCount(0);
     });
   },
 );

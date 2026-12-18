@@ -1,1 +1,2 @@
 pnpm format:staged
+node scripts/e2e-coverage/spec-source.mjs --check || echo "warning: spec-source-files.json is stale; rerun scripts/e2e-coverage/run-coverage.mjs for the specs listed above"

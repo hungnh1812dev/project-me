@@ -5,6 +5,9 @@ import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel, listItem } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.content;
 const list = copy.list;

@@ -22,16 +22,16 @@ New requirements of this flow go here with ids `AE-<n>`. Retired ids are never r
 - **AE-2 Command and options (amended 2026-12-16).** `node scripts/e2e-affected/select.mjs [--base <git ref>] [--files a,b,c] [--run]`. Without `--run` it prints the selection (AE-8), writes the spec paths, one per line as `tests/<spec>`, to `apps/e2e/affected/selected.txt`, and runs nothing; no stack is needed. With `--run` it then runs `bash scripts/e2e-spec.sh <spec paths>` and exits with the runner's code; an empty selection prints `nothing to run` and exits 0. `pnpm e2e:affected` is this script with `--run` already set (root `package.json`), so it always runs the selection and needs a kept stack (Q-AE19).
 - **AE-11 Where the selector and the full suite are used (2026-11-28, user: one full run at the feature end; amended 2026-12-05 and 2026-12-16, user: "phương án 1", then "bỏ phần trước mỗi release"; status 2026-12-16: decided, agent texts updated, see Q-AE20).**
   1. **Phase checkpoint:** the gate set is the smoke set, plus the selection of `<phase base>` (`--base <phase base>`, without `--run`), plus the planner's focus specs (at most 8).
-  2. **Feature close:** once per feature, after its last phase checkpoint and before the feature checks, qc runs the full suite on the full stack of the feature's `HEAD`; result row "Full e2e suite green on the full stack (final run)" (`T3 cli`), `Note` naming the commit and `<passed>/<total>`. This is the only full-suite run.
+  2. **Feature close:** no full run. The feature checks run tiers 1 and 2 of the feature checklist only. The full suite is started by the user by hand (`apps/e2e/README.md`, "Run the full suite by hand"); no checklist row or check requires its result. This is not a run qc or an agent starts.
   3. **No release run and no periodic run (Q-AE10):** no full run is started before a release, by time, or between features.
   3a. **Limit:** at most one full-suite run per feature and at most one per qc session; a re-test round never runs it, and security-qc never runs an e2e spec (`test-tiers` "Full suite limit").
   4. A failed run is re-checked by the re-test rounds of `test-tiers`, never by the whole selection or suite a second time.
 
   Where and on which commit the feature-close run happens: AE-18.
-- **AE-18 Where the full suite runs (2026-12-16, Q-AE13; amended 2026-12-16: feature close only, no release run; status: decided).**
+- **AE-18 Where the full suite runs (2026-12-16, Q-AE13; amended 2026-12-17: by hand only, no feature close or agent run; status: decided).**
   1. **Machine:** only the developer machine of the session, on the local full stack (`SMOKE_KEEP=1 pnpm smoke`, port 8080). CI runs no e2e (user 2026-12-15); there is no shared or remote test environment.
-  2. **Who:** qc, dispatched by the manager at feature close (AE-11 point 2); the user may run the same commands and report the result. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` after the run reached every spec (a record; it triggers nothing).
-  3. **Commit and stack:** the feature's `HEAD` with a clean tree, after its last phase checkpoint has passed, on a fresh full stack built from that commit; a kept stack of another commit is stopped first.
+  2. **Who:** the user, by hand, on the stack of point 1 (the commands in `apps/e2e/README.md`). No agent starts it. The user may record the result as `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md`; the record triggers nothing.
+  3. **Commit and stack:** the commit under test with a clean tree, on a fresh full stack built from that commit; a kept stack of another commit is stopped first.
   4. **What the machine needs:** Docker with room for the stack, port 8080 free, Node and pnpm of the repo (`pnpm install` done), Chromium for Playwright (`pnpm --filter @abyss/e2e browsers:install`), `.localEnv.agent` with the stack logins (`pnpm smoke` generates missing ones, ADR 0020). The run is `pnpm e2e:spec` with no argument on that stack: one run, one worker, file order (AE-22).
   5. **Failures:** fixed and re-tested before the feature checks; the feature waits until every spec has passed in some round.
   6. **Infrastructure failures:** a stack or machine failure during the run is not a spec failure and not a flaky finding; the run resumes the unreached specs on a fresh stack of the same commit (`test-tiers` "Infrastructure failure in a run"). It does not start a second full run.
@@ -82,10 +82,12 @@ New requirements of this flow go here with ids `AE-<n>`. Retired ids are never r
 ### Runner
 
 - **AE-22 One project, one worker, file order (added 2026-12-16, user; commit 8294e0be).** `apps/e2e/playwright.config.ts` has one project, `chromium`, `workers: 1`, `fullyParallel: false`; spec selection happens outside Playwright (no tags, projects, groups or worker variables for it). `scripts/e2e-spec.sh` checks the kept stack (`E2E_STACK=dev|smoke`, else the one whose vars file exists; both present stops with a message) and its health, then:
-  1. **Dev stack, spec paths only:** it runs the specs in the order given (no argument: every spec, sorted). Each spec of `RATE_LIMITED_SPECS` (`AuditLogs`, `AuditLogsPage`, `ReviewerApiLock`, `PasswordReset`) runs alone, after the batch before it, and is followed by a cms-api restart (dev: `scripts/dev-stack.sh api-restart`; smoke: a restart of the `cms-api` container); the specs between them run as one batch. A failed batch does not stop the rest; the exit code is 1 when any batch failed.
-  2. **Smoke stack, or any argument that is not a spec path (`-g`, ...):** one `playwright test` run with the arguments; cms-api is not restarted (Q-AE16).
+  1. **Spec paths or any other arguments:** one `playwright test` run with the arguments (no argument: every spec, sorted). It runs on the dev or the smoke stack alike; no cms-api restart is needed any more (AE-23).
 
   There is no flaky list, retry pass or `--retest` (AE-13 to AE-17 retired).
+
+- **AE-23 Isolated specs from a baseline (added 2026-12-17, user; decisions in ADR 0037).** A spec declares its setup once at the top of the file with `declareSpecSetup({ limited })` (`apps/e2e/src/SpecSetup.fixture.ts`). Its `beforeAll` restores the baseline snapshot and, with `limited: true`, resets the API's rate-limit counters, role and account versions and 2FA challenge counters (`POST /test-support/rate-limits/reset`, served only when the API config has `rateLimit.resetEnabled`: a non-production stack with `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`). Data a test creates is registered with `ownData(scope, cleanup)`: scope `test` is removed after the test (also on failure), scope `spec` after the file. The baseline (`<db>_run_snapshot`, plus the dev stack's media folder) is taken once, after the stack is seeded: `scripts/dev-stack.sh start` and `scripts/smoke.sh` (with `SMOKE_KEEP` or `SMOKE_E2E`); `scripts/e2e-spec.sh` takes it only when it is missing. A spec that declares no setup runs on whatever the previous spec left, so every spec in `apps/e2e/tests` declares one.
+- **AE-24 Locale files belong to the screens' modules (added 2026-12-17).** A locale file `configs/locales/en/<Screen>.ts` lies outside every module folder, so `build-lists.mjs` lists it in the `files` of each module that reads its screen: a module file calling `useScreenText('<screen>')`, `loadScreenText('<screen>')` or `ScreenText<'<screen>'>`, or the module of a view whose `textScreens` lists the screen in `Views.registry.ts`. The selector maps such a file to every module that lists it. `Common.ts`, the locale `index.ts` files and `CopySnapshot.fixture.ts` are read by all screens or are test support and stay outside any module. Shared code outside the module folders (API clients, constants, helpers) is listed in the `files` of each module it reaches through its importers. A file reached only by injection (the admin axios client, passed to the feature API factories) is named in `answers.json` with `modules`. A file that reaches no module is app shell code and goes to the shell specs. A web route page (`apps/web/src/app/**/page.tsx`) only wires the views it renders: `answers.json` names those modules (`modules`), so its flows and specs come from them. The layouts stay on `web-shell`. A web BFF route (`apps/web/src/app/api/**/route.ts`) names the specs that call it over HTTP in `answers.json` (`specs`).
 - **AE-12** Retired 2026-12-16: untagged specs. Every spec has an entry in the spec-to-flow map (AE-21).
 - **AE-13 to AE-17** Retired 2026-12-16: the flaky-warning list, its pass, the retest rounds, the worker measurement and the parallel hygiene rules belonged to the parallel runs, removed in commit 8294e0be (AE-22). The ADRs that described the removed mechanism (0033, 0034, 0036) were deleted on 2026-12-16 and recreated on 2026-12-17 in `docs/adr` as superseded records.
 
@@ -115,7 +117,7 @@ Criteria marked **(static)** are checked by reading files or `grep`. Criteria ma
 20. to 24. Retired 2026-12-16 with AE-13 to AE-17.
 25. Retired 2026-12-16 with AE-17 (no `waitForTimeout` lint rule exists).
 26. Retired 2026-12-16 (parallel measurement in `apps/e2e/README.md`).
-27. **(checklist)** The feature checklist's final run is the full suite (AE-11 point 2), and no text offers a release run, a periodic run or a CI or scheduled e2e job.
+27. **(checklist)** The feature checklist runs tiers 1 and 2 only; the full suite is never a checklist row (AE-11 point 2, AE-18), and no text offers a release run, a periodic run or a CI or scheduled e2e job.
 28. **(select)** An `apps/<app>/package.json` with one re-pinned dependency: a reason line `package <name> -> <n> importing files` and those files classified; a `package.json` change with no dependency change: listed as unknown, full suite.
 29. **(select)** `apps/cms-admin/vite.config.ts`: reason `config of vite`, then the users of `vite` without config files; `tsconfig.json` of an app: `typescript` has no importers, full suite.
 30. **(select)** A source file in no module that `file-importers.json` links to a module file: reason `not in a module, reached <module> through its importers`.
@@ -159,14 +161,14 @@ Answered by the user on 2026-11-28:
 
 Answered by the user on 2026-12-16 ("có", feature audit-logs handoff "User request 2026-12-16"):
 
-- **Q-AE6** The full suite runs once per feature, at feature close; it is not dropped (AE-11, Q-AE10).
+- **Q-AE6** The full suite is started by the user by hand, when they choose; no feature close or agent runs it (AE-11, AE-18, Q-AE10).
 - **Q-AE7** Shared surfaces widen the scope and untagged specs always run. Superseded 2026-12-16: AE-7, AE-10 and AE-12 retired; widening is to the full suite (AE-6, D26).
 - **Q-AE8** (retired 2026-12-16) The flaky list and its exit rule are removed with the parallel runs.
 - **Q-AE9** (retired 2026-12-16) The worker count and the re-test rounds belonged to the parallel runs.
 
 Answered by the user on 2026-12-16 (design e2e-full-suite-location):
 
-- **Q-AE10** No periodic full run and no release run: the full suite runs once per feature, at feature close (AE-11 points 2 to 4; "phương án 1", then 2026-12-16 "bỏ phần trước mỗi release").
+- **Q-AE10** No periodic run, no release run and no feature-close run: the full suite runs only when the user starts it by hand (AE-18; 2026-12-17 "bỏ chạy full e2e lúc đóng feature").
 - **Q-AE13** Full runs happen only on the developer machine; no CI job and no scheduled job (AE-18 point 1).
 - **Q-AE14** No longer applies (no periodic run; AE-18 point 3).
 - **Q-AE15** No longer applies (the feature-close run is the only one; AE-18 point 5).

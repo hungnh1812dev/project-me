@@ -5,6 +5,9 @@ import { contentListPath } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { bearer, ownerApiToken, signInAsOwner, withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const LIST_REFUSED_CODE = 'DOCUMENT_LIST_NOT_ALLOWED';
 const FORBIDDEN_CODE = 'FORBIDDEN';

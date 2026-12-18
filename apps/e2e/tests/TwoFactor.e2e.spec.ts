@@ -21,7 +21,10 @@ import {
   signOutFromUserMenu,
   submitLogin,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
 import { freshTotpCode } from '../src/Totp.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * Covers 2FA on the dedicated 2FA account (seeded by scripts/smoke.sh), never the

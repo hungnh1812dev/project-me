@@ -35,6 +35,11 @@ export class TwoFactorChallengeStore {
 
   constructor(private readonly clock: Clock) {}
 
+  /** Forgets every counter. Only the test-support reset calls it (test stacks). */
+  clear(): void {
+    this.entries.clear();
+  }
+
   /** Counts one code check for `jti` unless the token is used or spent. */
   attempt(jti: string, expiresAtMs: number): ChallengeAttempt {
     const entry = this.entryFor(jti, expiresAtMs);

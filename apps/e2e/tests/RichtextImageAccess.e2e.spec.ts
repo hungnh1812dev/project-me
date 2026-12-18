@@ -4,6 +4,9 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { signInAsOwnerWithRole } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const richtext = ADMIN_COPY.content.richtext;
 const EDITOR_ROLE = 'editor';

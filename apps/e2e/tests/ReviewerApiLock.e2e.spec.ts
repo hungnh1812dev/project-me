@@ -17,6 +17,9 @@ import {
   setReviewerRoleRows,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: true });
 
 const READ_ROWS = ['*', ...REVIEWER_READABLE_SYSTEM_SUBJECTS].map((subject) => ({
   subject,

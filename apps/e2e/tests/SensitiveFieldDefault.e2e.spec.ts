@@ -9,6 +9,9 @@ import {
   setReviewerRoleRows,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const SENSITIVE_FIELDS = ['address', 'phone', 'email', 'github'];
 const MASK = '***';

@@ -10,6 +10,9 @@ import { ADMIN_COPY, contentNewPath, PRESENCE_HEARTBEAT_MS } from '../src/Apps.c
 import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { ownerApiToken, signInAs } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.content;
 const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;

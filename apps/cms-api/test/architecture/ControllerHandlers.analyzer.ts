@@ -44,6 +44,7 @@ export const GUARD_PROMISED_BY_REASON: Record<PublicHandlerReason, GuardClass | 
   public: undefined,
   'authenticated-only': JwtAuthGuard,
   'document-auth-guard': DocumentAuthGuard,
+  'config-gated-test-only': undefined,
 };
 
 export const AUTHENTICATION_GUARDS: readonly GuardClass[] = [JwtAuthGuard, DocumentAuthGuard];

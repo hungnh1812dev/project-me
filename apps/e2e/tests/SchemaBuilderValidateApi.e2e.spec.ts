@@ -6,6 +6,9 @@ import { inviteAccount } from '../src/Accounts.fixture';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { bearer, ownerApiToken, signInAsOwner, withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const EDITOR_ROLE = 'Editor';
 const EDITOR_EMAIL = `validate-editor-${RUN_ID}@example.test`;

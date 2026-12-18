@@ -12,7 +12,10 @@ import {
   signInAsOwner,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
 import { freshTotpCode } from '../src/Totp.fixture';
+
+declareSpecSetup({ limited: true });
 
 const LOGIN_ACTION = 'auth.login_succeeded';
 const PURGED_ACTION = 'audit_log.purged';

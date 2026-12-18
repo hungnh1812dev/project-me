@@ -107,6 +107,7 @@ import { TwoFactorController } from './http/TwoFactor.controller';
   ],
   exports: [
     AccessSessionService,
+    TwoFactorChallengeStore,
     AccessTokenService,
     JwtAuthGuard,
     OtpService,

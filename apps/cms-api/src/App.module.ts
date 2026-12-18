@@ -17,6 +17,7 @@ import { HealthModule } from './modules/health';
 import { IdentityModule } from './modules/identity';
 import { MediaModule } from './modules/media';
 import { ReviewerModule } from './modules/reviewer';
+import { TestSupportModule } from './modules/test-support';
 
 @Module({})
 export class AppModule {
@@ -41,6 +42,7 @@ export class AppModule {
         ReviewerModule,
         BackupsModule,
         AuditLogAdminModule,
+        ...(config.rateLimit.resetEnabled ? [TestSupportModule] : []),
       ],
     };
   }

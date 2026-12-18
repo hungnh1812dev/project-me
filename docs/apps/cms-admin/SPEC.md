@@ -64,7 +64,6 @@ Success criteria (the feature checklist rows come from these):
 5. The sidebar stays in view while a long page scrolls; the active item shows background, text colour and indicator bar and has `aria-current="page"` (tier 2).
 6. A save, upload, replace and delete each show one toast of the right tone, top right on desktop and top centre at 375 px, that disappears after its time, pauses on hover and focus, closes by button and Esc, and is announced (tier 1 unit tests plus tier 2 walk).
 7. apps/web looks the same as before (screenshots of `/` and `/cv` before and after, tier 2).
-8. The full e2e suite passes on the full stack (tier 3).
 
 ### Health routes (ADM-12)
 

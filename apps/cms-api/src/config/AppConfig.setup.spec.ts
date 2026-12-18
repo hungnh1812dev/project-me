@@ -861,6 +861,17 @@ describe('login rate-limit overrides (T18b)', () => {
     expect(loadAppConfig(devEnv()).rateLimit.limitOverrides).toEqual({});
   });
 
+  it('enables the rate-limit reset only on a non-production stack with the smoke opt-in', () => {
+    expect(loadAppConfig(devEnv()).rateLimit.resetEnabled).toBe(false);
+    expect(
+      loadAppConfig(devEnv({ ALLOW_LOGIN_RATE_LIMIT_OVERRIDE: 'smoke' })).rateLimit.resetEnabled,
+    ).toBe(true);
+    expect(
+      loadAppConfig(productionEnv({ ALLOW_LOGIN_RATE_LIMIT_OVERRIDE: 'smoke' })).rateLimit
+        .resetEnabled,
+    ).toBe(false);
+  });
+
   it('reads both overrides, and an empty value counts as unset', () => {
     const config = loadAppConfig(
       devEnv({ LOGIN_RATE_LIMIT_IP: '500', LOGIN_RATE_LIMIT_EMAIL: '' }),
