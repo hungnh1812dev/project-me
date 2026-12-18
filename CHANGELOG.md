@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.12.1 (2026-12-18)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.12.1  |
+| cms-api       | 0.12.0  |
+| cms-admin     | 0.10.0  |
+| web           | 0.11.0  |
+
 ### New features
 
 - cms-admin: the backups list loads when the page opens (no check button) and shows 10 backups per page (owner and reviewer).
