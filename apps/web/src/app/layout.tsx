@@ -66,11 +66,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={SITE_FONT_VARIABLES}
       suppressHydrationWarning
     >
-      <head>
-        {nonce !== null ? (
-          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        ) : null}
-      </head>
+      <head>{nonce !== null ? <script nonce={nonce}>{THEME_BOOT_SCRIPT}</script> : null}</head>
       <body>
         <CspNonce nonce={nonce} />
         <HTMLParserProvider imageOrigins={allowedImageOrigins()}>

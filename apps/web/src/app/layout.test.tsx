@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { renderToStaticMarkup } from 'react-dom/server';
 import { render, screen } from '@testing-library/react';
 
 import { SITE_HEADER_MOCK } from '../apis/server/graphql/mocks/SiteHeader.mock';
@@ -265,6 +266,17 @@ describe('RootLayout', () => {
       expect(script?.tagName).toBe('SCRIPT');
       expect(script).toHaveAttribute('nonce', 'n0nce');
       expect(script?.innerHTML).toBe(THEME_BOOT_SCRIPT);
+    });
+
+    it('writes the boot script into the server markup unescaped', () => {
+      const markup = renderToStaticMarkup(<script nonce="n0nce">{THEME_BOOT_SCRIPT}</script>);
+      expect(markup).toBe(`<script nonce="n0nce">${THEME_BOOT_SCRIPT}</script>`);
+    });
+
+    it('renders the boot script as a child, not as raw html', () => {
+      expect(readFileSync(path.join(__dirname, 'layout.tsx'), 'utf8')).not.toContain(
+        'dangerouslySetInnerHTML',
+      );
     });
 
     it('renders no script without a nonce', async () => {

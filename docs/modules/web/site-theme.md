@@ -20,7 +20,7 @@ Choice lifecycle: the server renders `site-light`; the boot script reads `abyss_
 
 ## Techniques
 
-Pure rules file (`SiteTheme.rules.ts`, client-safe) shared by the boot script and the hook, so the key and the attribute map exist once. The boot script is a string built from those constants with `JSON.stringify`, never from input, and runs under the CSP nonce (reviewed at WDS-5). The hook subscribes to the `data-theme` attribute with `useSyncExternalStore` (server snapshot `light`), so the icon settles at hydration and the page colours never flash. Imports `components/SiteIcon` only from `components/` (Q-WDS1). Print is always light because the dark block sits inside `@media screen` in form-commons `tokens.css`.
+Pure rules file (`SiteTheme.rules.ts`, client-safe) shared by the boot script and the hook, so the key and the attribute map exist once. The boot script is a string built from those constants with `JSON.stringify`, never from input; the root layout renders it as a React child of `<script nonce>` (React writes script text unescaped; no `dangerouslySetInnerHTML`, D34), and it runs under the CSP nonce (reviewed at WDS-5). The hook subscribes to the `data-theme` attribute with `useSyncExternalStore` (server snapshot `light`), so the icon settles at hydration and the page colours never flash. Imports `components/SiteIcon` only from `components/` (Q-WDS1). Print is always light because the dark block sits inside `@media screen` in form-commons `tokens.css`.
 
 ## Technologies
 
