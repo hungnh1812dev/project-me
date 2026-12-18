@@ -16,9 +16,8 @@ Routes:
   renders `ContactCard` (the profile) and the sections `CvSection` (summary,
   skills), `ExperiencesSection`, `ProjectsSection` and `EducationsSection`; an
   empty section is not drawn. A field named in `_maskedFields` shows
-  `MaskedPlaceholder` ("Sign in to view"), never the value. Richtext is
-  sanitized on the server (`sanitizeCvRichtext` in `PageCv.data.ts`), so the
-  components only see clean HTML.
+  `MaskedPlaceholder` ("Sign in to view"), never the value. Richtext renders
+  through `HTMLParser`, which sanitizes it (D13, D34).
 - `/cv/b/<documentId>` is the CV-B page of the signed-in owner (public-site PS-9, PS-10). `app/cv/b/[documentId]/page.tsx`
   renders `views/cv-b/PageCvB`: not-found for a malformed id or a session that is not the owner's,
   else the client shell `PageCvBClient`, which reads `GET /api/v1/cv/b/{documentId}` (BFF,
@@ -115,11 +114,7 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
 - `src/apis/client/Graphql.client.ts`: `requestGraphql(document, variables, accessToken)`
   for the browser, over the Axios instance, with the Bearer token from
   `useWebSession`. Same error type.
-- `src/libs/html-parser/`: the new HTML renderer (WEB-15, D34): `HTMLParser` component (`content`, `component`, `className`), `HTMLParserProvider` (image origins from the root layout), `hasHtmlText` (server) and `sanitizeHtml`, over `isomorphic-dompurify` and `html-react-parser`. Callers move to it in HP-2 to HP-4; the old sanitizer below goes in HP-6.
-- `src/utils/SafeRichtext.rules.ts`: `sanitizeRichtext(html)` (DOMPurify; browser
-  and tests). Its allowlist mirrors the cms-api storage sanitizer (D13): palette colour on `span`, alignment on `p`/`h1`-`h6`, and `img` only from `CLOUDINARY_IMAGE_ORIGIN` with a UUID `data-media-id`; the palette and alignments are pinned in `PublicConstants.contract.test.ts`. On the
-  server use `SafeRichtext.server.ts` (`sanitizeRichtextOnServer`, DOMPurify over
-  jsdom), a separate file so jsdom never reaches a client chunk.
+- `src/libs/html-parser/`: the new HTML renderer (WEB-15, D34): `HTMLParser` component (`content`, `component`, `className`), `HTMLParserProvider` (image origins from the root layout), `hasHtmlText` (server) and `sanitizeHtml`, over `isomorphic-dompurify` and `html-react-parser`. Every richtext field renders through it.
 - `src/apis/client/Api.client.ts` exports `clientApi` (`get`, `post`, `put`, `patch`,
   `delete`), the browser's only API: base fixed to the BFF path, paths from
   `BFF_ENDPOINTS`, no token, no mock. It strips trailing slashes from every

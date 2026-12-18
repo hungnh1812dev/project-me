@@ -274,8 +274,8 @@ describe('RootLayout', () => {
     });
 
     it('renders the boot script as a child, not as raw html', () => {
-      expect(readFileSync(path.join(__dirname, 'layout.tsx'), 'utf8')).not.toContain(
-        'dangerouslySetInnerHTML',
+      expect(readFileSync(path.join(__dirname, 'layout.tsx'), 'utf8')).not.toMatch(
+        /dangerously\w+/,
       );
     });
 

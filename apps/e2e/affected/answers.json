@@ -208,10 +208,6 @@
     "ignore": true,
     "note": "user 2026-12-17: server start check; an invalid env stops the process before any spec runs"
   },
-  "apps/web/src/Jsdom.d.ts": {
-    "ignore": true,
-    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
-  },
   "apps/web/src/app/[...unknownPath]/not-found.tsx": {
     "modules": ["apps/web/src/features/not-found"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"

@@ -18,7 +18,7 @@ export function HTMLParserProvider({
   return <ImageOriginsContext value={imageOrigins}>{children}</ImageOriginsContext>;
 }
 
-/** The one place HTML becomes React elements (D34): sanitized with the D13 allowlist, never `dangerouslySetInnerHTML`. */
+/** The one place HTML becomes React elements (D34): sanitized with the D13 allowlist, never raw HTML injection. */
 export function HTMLParser({
   content,
   component = 'div',

@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '@abyss/form-commons';
 
-import { Richtext as SharedRichtext } from '@/components/Richtext';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import {
   LAST_RESORT_NOT_FOUND_TEXT,
@@ -71,17 +70,6 @@ export function ExternalLink({
       {children}
     </a>
   );
-}
-
-/** Richtext that has already been sanitized on the server. `className` replaces the CV-A look. */
-export function Richtext({
-  html,
-  className = CV_A_RICHTEXT_CLASS,
-}: {
-  html: string;
-  className?: string;
-}) {
-  return <SharedRichtext html={html} className={className} />;
 }
 
 /** True when the profile has a photo whose URL is a safe target. */
