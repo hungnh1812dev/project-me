@@ -173,7 +173,7 @@ export default [
   ...importBoundary(
     ['src/**'],
     [WIRING_BAN, FEATURE_CONSTANTS_BAN],
-    ['src/app/**', 'src/views/**', 'src/FeatureTiers.architecture.test.ts'],
+    ['src/app/**', 'src/views/**', 'test/architecture/**'],
   ),
   ...importBoundary(['src/features/**'], [WIRING_BAN, APP_BAN, API_CLIENT_BAN, VIEWS_BAN]),
   ...importBoundary(['src/components/**'], [WIRING_BAN, APP_BAN, VIEWS_BAN]),

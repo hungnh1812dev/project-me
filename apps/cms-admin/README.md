@@ -30,7 +30,7 @@ Features (`src/features/`):
   auth < security < content-types < access < media < content, reviewer, backups
   (`content-types` and `status` import no feature). ESLint
   (`eslint.config.mjs`, `FEATURE_TIERS`) enforces both; test files may go deep
-  for `vi.mock`. `src/FeatureTiers.architecture.test.ts` pins each facade's export list and
+  for `vi.mock`. `test/architecture/FeatureTiers.architecture.test.ts` pins each facade's export list and
   checks every cross-feature import targets an `index.ts`.
 - **Auth facade**: besides `useCurrentUser`, `useSession` and the `Session`
   type, it shares `useEmailCode` and the password form pieces

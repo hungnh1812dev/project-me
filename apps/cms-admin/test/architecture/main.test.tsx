@@ -5,9 +5,9 @@ vi.mock('@abyss/form-commons/human-check', () => ({ configureTurnstile }));
 vi.mock('react-dom/client', () => ({ createRoot: () => ({ render }) }));
 vi.mock('@lib/Api.client', () => ({ apiClient: {} }));
 vi.mock('@lib/QueryClient.setup', () => ({ createQueryClient: () => ({}) }));
-vi.mock('./app/App', () => ({ App: () => null }));
-vi.mock('./app/AppProviders', () => ({ AppProviders: () => null }));
-vi.mock('./app/AppServices.setup', () => ({
+vi.mock('@/app/App', () => ({ App: () => null }));
+vi.mock('@/app/AppProviders', () => ({ AppProviders: () => null }));
+vi.mock('@/app/AppServices.setup', () => ({
   createAppServices: () => ({ session: { restore: vi.fn<() => Promise<void>>() } }),
 }));
 
@@ -19,7 +19,7 @@ describe('main entry', () => {
   });
 
   it('configures Turnstile with the site key from the env before rendering', async () => {
-    await import('./main');
+    await import('@/main');
     expect(configureTurnstile).toHaveBeenCalledExactlyOnceWith({
       siteKey: '1x00000000000000000000AA',
     });

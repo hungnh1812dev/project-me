@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
-import * as authFacade from './features/auth';
-import * as appWiring from './features/auth/AuthWiring.setup';
+import * as authFacade from '@/features/auth';
+import * as appWiring from '@/features/auth/AuthWiring.setup';
 
-const FEATURES_DIR = resolve(import.meta.dirname, 'features');
+const SRC_DIR = resolve(import.meta.dirname, '../../src');
+const FEATURES_DIR = resolve(SRC_DIR, 'features');
 const EXPORT_LIST = /export\s+(?:type\s+)?\{([^}]+)\}/g;
 const PARENT_IMPORT = /from\s+'(\.\.\/[^']+)'/g;
 const TEST_FILE = /\.test\.tsx?$/;
@@ -135,7 +136,7 @@ describe('list tables', () => {
   const MATRIX_FILES = ['PermissionMatrix.tsx', 'TokenScopeEditor.tsx'];
 
   it('keeps hand-written tables to the two matrices; lists use SortableSheet', () => {
-    const withTable = sourceFilesIn(resolve(import.meta.dirname))
+    const withTable = sourceFilesIn(SRC_DIR)
       .filter((file) => readFileSync(file, 'utf8').includes('<table'))
       .map((file) => basename(file))
       .sort();
@@ -161,9 +162,9 @@ function backlogIdsInComments(text: string): string[] {
 
 describe('comments carry no backlog IDs', () => {
   it('no non-test source comment names a task, question or OS ID', () => {
-    const offenders = sourceFilesIn(resolve(import.meta.dirname))
+    const offenders = sourceFilesIn(SRC_DIR)
       .map((file) => ({
-        file: file.replace(import.meta.dirname, ''),
+        file: file.replace(SRC_DIR, ''),
         ids: backlogIdsInComments(readFileSync(file, 'utf8')),
       }))
       .filter(({ ids }) => ids.length > 0);
@@ -183,5 +184,67 @@ describe('comments carry no backlog IDs', () => {
       expect(backlogIdsInComments("const kind = 'T10';")).toEqual([]);
       expect(backlogIdsInComments("fetch('https://x.test/T10')")).toEqual([]);
     });
+  });
+});
+
+// Which top-level folder under src/ each layer may not import from. Lint enforces the
+// same rules per folder; this test reads the import statements directly, so a lint
+// config change cannot silently drop one.
+const LAYER_FORBIDS: Record<string, string[]> = {
+  lib: ['app', 'components', 'features', 'views'],
+  config: ['app', 'components', 'features', 'views'],
+  components: ['app', 'views'],
+  features: ['app', 'views'],
+  views: ['app'],
+};
+const ALIAS_FOLDERS: Record<string, string> = {
+  '@/': '',
+  '@config/': 'config',
+  '@components/': 'components',
+  '@features/': 'features',
+  '@lib/': 'lib',
+  '@styles/': 'styles',
+  '@views/': 'views',
+};
+const MODULE_SPECIFIER = /(?:from\s+|import\(\s*|vi\.mock\(\s*)'([^']+)'/g;
+
+function folderImported(file: string, spec: string): string | undefined {
+  if (spec.startsWith('.')) {
+    const target = relative(SRC_DIR, resolve(dirname(file), spec));
+    return target.startsWith('..') ? undefined : target.split('/')[0];
+  }
+  const alias = Object.keys(ALIAS_FOLDERS).find((prefix) => spec.startsWith(prefix));
+  if (alias === undefined) return undefined;
+  const rest = spec.slice(alias.length);
+  return ALIAS_FOLDERS[alias] || rest.split('/')[0];
+}
+
+function layerImports() {
+  return Object.entries(LAYER_FORBIDS).flatMap(([layer, forbidden]) =>
+    sourceFilesIn(join(SRC_DIR, layer)).flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(MODULE_SPECIFIER)].map(([, spec = '']) => ({
+        file: relative(SRC_DIR, file),
+        spec,
+        folder: folderImported(file, spec),
+        forbidden: forbidden.includes(folderImported(file, spec) ?? ''),
+      })),
+    ),
+  );
+}
+
+// Known imports the table forbids, each to be removed. config/locales/en/Reviewer.ts reads
+// the note length limit from features/reviewer; moving that number into config/ clears it.
+const KNOWN_LAYER_IMPORTS = ['config/locales/en/Reviewer.ts'];
+
+describe('import layers', () => {
+  it('keeps lower layers from importing the layers above them', () => {
+    const violations = layerImports()
+      .filter(({ forbidden, file }) => forbidden && !KNOWN_LAYER_IMPORTS.includes(file))
+      .map(({ file, spec }) => `${file} imports '${spec}'`);
+    expect(violations).toEqual([]);
+  });
+
+  it('sees the real imports, so an empty result above means no violations', () => {
+    expect(layerImports().filter(({ folder }) => folder !== undefined).length).toBeGreaterThan(50);
   });
 });
