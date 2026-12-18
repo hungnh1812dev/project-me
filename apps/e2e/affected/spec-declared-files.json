@@ -30,5 +30,10 @@
     "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
     "apps/web/src/libs/html-parser/HTMLParser.server.ts",
     "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ],
+  "HtmlParserHostile.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
   ]
 }

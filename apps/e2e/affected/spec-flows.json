@@ -98,6 +98,7 @@
     "module:apps/web/src/features/not-found"
   ],
   "SiteRichtextFields.e2e.spec.ts": ["public-site"],
+  "HtmlParserHostile.e2e.spec.ts": ["public-site"],
   "SiteTheme.e2e.spec.ts": ["public-site", "web-shell"],
   "StatusCard.e2e.spec.ts": ["public-site"],
   "TwoFactor.e2e.spec.ts": ["two-factor-setup"],
