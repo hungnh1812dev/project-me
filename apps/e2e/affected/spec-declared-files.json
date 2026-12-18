@@ -15,5 +15,20 @@
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/libs/QueryClient.setup.ts",
     "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx"
+  ],
+  "SiteRichtextFields.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ],
+  "RichtextImages.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ],
+  "CvPage.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
   ]
 }

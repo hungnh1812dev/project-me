@@ -68,7 +68,10 @@ vi.mock('../features/consent/ConsentGate', () => ({
     </button>
   ),
 }));
-vi.mock('../configs/Server.env', () => ({ getServerEnv: () => ({ tagManagerId: serverEnv.id }) }));
+vi.mock('../configs/Server.env', () => ({
+  getServerEnv: () => ({ tagManagerId: serverEnv.id }),
+  allowedImageOrigins: () => [],
+}));
 vi.mock('../components/layouts/CspNonce', () => ({ CspNonce: () => null }));
 
 describe('RootLayout', () => {

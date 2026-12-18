@@ -15,3 +15,4 @@ form-commons packages/form-commons/src/human-check
 base-config packages/base-config/src
 e2e apps/e2e/src
 web apps/web/src/apis/server
+web apps/web/src/libs/html-parser

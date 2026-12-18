@@ -115,6 +115,7 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
 - `src/apis/client/Graphql.client.ts`: `requestGraphql(document, variables, accessToken)`
   for the browser, over the Axios instance, with the Bearer token from
   `useWebSession`. Same error type.
+- `src/libs/html-parser/`: the new HTML renderer (WEB-15, D34): `HTMLParser` component (`content`, `component`, `className`), `HTMLParserProvider` (image origins from the root layout), `hasHtmlText` (server) and `sanitizeHtml`, over `isomorphic-dompurify` and `html-react-parser`. Callers move to it in HP-2 to HP-4; the old sanitizer below goes in HP-6.
 - `src/utils/SafeRichtext.rules.ts`: `sanitizeRichtext(html)` (DOMPurify; browser
   and tests). Its allowlist mirrors the cms-api storage sanitizer (D13): palette colour on `span`, alignment on `p`/`h1`-`h6`, and `img` only from `CLOUDINARY_IMAGE_ORIGIN` with a UUID `data-media-id`; the palette and alignments are pinned in `PublicConstants.contract.test.ts`. On the
   server use `SafeRichtext.server.ts` (`sanitizeRichtextOnServer`, DOMPurify over
