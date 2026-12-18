@@ -1,13 +1,9 @@
-import DOMPurify, { type Config } from 'dompurify';
+import DOMPurify, { type Config } from 'isomorphic-dompurify';
 
-import {
-  CLOUDINARY_IMAGE_ORIGIN,
-  RICHTEXT_TEXT_ALIGNMENTS,
-  RICHTEXT_TEXT_COLOR_HEXES,
-} from '@/configs/Security.constants';
+import { RICHTEXT_TEXT_ALIGNMENTS, RICHTEXT_TEXT_COLOR_HEXES } from '@/configs/Security.constants';
 
 /**
- * Richtext allowlist for rendering (SPEC D13, render part). It mirrors the
+ * HTML allowlist for rendering (SPEC D13, render part; D34 one owner). It mirrors the
  * storage-side config in apps/cms-api/src/modules/content-engine/domain/
  * field-types/RichtextSanitizer.rules.ts: same tags, link attributes,
  * URL schemes, palette colour on span, alignment on p/h1-h6 and img rules
@@ -73,7 +69,6 @@ const ALIGN_STYLE = new RegExp(
   'i',
 );
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DEFAULT_IMAGE_ORIGINS: readonly string[] = [CLOUDINARY_IMAGE_ORIGIN];
 
 const CONFIG: Config = {
   ALLOWED_TAGS,
@@ -85,8 +80,10 @@ const CONFIG: Config = {
   ALLOW_ARIA_ATTR: false,
 };
 
-/** The sanitizer surface this file needs; a DOMPurify instance fits. */
-type Purifier = Pick<typeof DOMPurify, 'sanitize' | 'addHook'>;
+// DOMPurify hooks are global to the instance, so the origins of the call in progress sit here
+// (sanitize is synchronous, so no call can see another call's origins).
+let activeImageOrigins: readonly string[] = [];
+let isConfigured = false;
 
 function withoutIgnoredChars(value: string | undefined): string | undefined {
   return value
@@ -173,39 +170,28 @@ function applyLinkRules(node: Element): void {
   }
 }
 
-/** Adds the link, colour, alignment and image rules cms-api applies, then returns the same instance. */
-export function withRichtextRules<T extends Purifier>(
-  purifier: T,
-  imageOrigins: readonly string[] = DEFAULT_IMAGE_ORIGINS,
-): T {
-  purifier.addHook('uponSanitizeElement', (node, data) => {
+function configurePurifier(): void {
+  if (isConfigured) return;
+  isConfigured = true;
+  DOMPurify.addHook('uponSanitizeElement', (node, data) => {
     if (node.nodeType !== 1 || !CONDITIONAL_TAGS.includes(node.nodeName)) return;
-    data.allowedTags[data.tagName] = isTagKept(node as Element, imageOrigins);
+    data.allowedTags[data.tagName] = isTagKept(node as Element, activeImageOrigins);
   });
-  purifier.addHook('afterSanitizeAttributes', (node) => {
+  DOMPurify.addHook('afterSanitizeAttributes', (node) => {
     keepOnlyAllowedAttributes(node);
     if (node.nodeName === 'A') applyLinkRules(node);
     if (node.hasAttribute('style')) normalizeStyle(node);
     if (node.nodeName === 'IMG') normalizeImage(node);
   });
-  return purifier;
 }
 
-/** Sanitizes with an already prepared instance. */
-export function sanitizeRichtextWith(purifier: Purifier, html: string): string {
-  return purifier.sanitize(html, CONFIG);
-}
-
-let browserPurifier: Purifier | undefined;
-
-/**
- * Browser sanitizer (and the one tests use under jsdom). On the Node server
- * use `sanitizeRichtextOnServer`, which brings its own DOM.
- */
-export function sanitizeRichtext(html: string): string {
-  if (!DOMPurify.isSupported) {
-    throw new Error('sanitizeRichtext needs a DOM; use the server variant.');
+/** Sanitizes HTML with the D13 render allowlist; an image stays only on one of `imageOrigins`. Same result on the server and in the browser. */
+export function sanitizeHtml(content: string, imageOrigins: readonly string[]): string {
+  configurePurifier();
+  activeImageOrigins = imageOrigins;
+  try {
+    return DOMPurify.sanitize(content, CONFIG);
+  } finally {
+    activeImageOrigins = [];
   }
-  browserPurifier ??= withRichtextRules(DOMPurify);
-  return sanitizeRichtextWith(browserPurifier, html);
 }

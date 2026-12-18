@@ -42,43 +42,16 @@ describe('loadPageCvBForOwner', () => {
     expect(data).toMatchObject({ pageCvB: { documentId: DOCUMENT_ID }, cvProfile: null });
   });
 
-  it('sanitizes every richtext value', async () => {
-    const dirty = '<p>ok</p><script>alert(1)</script>';
+  it('returns the stored richtext unchanged', async () => {
+    const stored = '<p>ok</p><ul><li>one</li></ul>';
     vi.mocked(executeGraphql).mockResolvedValue({
-      pageCvB: {
-        ...CV,
-        summary: dirty,
-        featuredProject: { ...CV.featuredProject, impact: dirty },
-        experiences: [
-          {
-            company: 'Acme',
-            location: null,
-            roles: [
-              {
-                jobTitle: null,
-                period: null,
-                achievements: dirty,
-                projects: [
-                  {
-                    name: null,
-                    summary: null,
-                    teamSize: null,
-                    techStack: null,
-                    contributions: dirty,
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
+      pageCvB: { ...CV, summary: stored },
       cvProfile: null,
     });
 
     const data = await loadPageCvBForOwner('tok-1', DOCUMENT_ID);
 
-    expect(JSON.stringify(data)).not.toContain('script');
-    expect(JSON.stringify(data)).toContain('ok');
+    expect(data?.pageCvB.summary).toBe(stored);
   });
 
   it('is null when no published CV-B has the id', async () => {

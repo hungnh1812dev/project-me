@@ -3,20 +3,20 @@
 import type { ReactNode } from 'react';
 import { Button } from '@abyss/form-commons';
 
-import { Richtext as SharedRichtext } from '@/components/Richtext';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import {
   LAST_RESORT_NOT_FOUND_TEXT,
   NotFoundMessage,
   type NotFoundText,
 } from '@/features/not-found';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
 
 import type { CvCommonText, CvProfile } from './Cv.graphql';
 import type { OwnerCvRead } from './useOwnerCvRead';
 
 const LINK_CLASS = 'text-cv-ink underline-offset-4 hover:underline print:no-underline';
-const RICHTEXT_CLASS =
+export const CV_A_RICHTEXT_CLASS =
   'text-sm leading-6 [&_a]:text-cv-ink [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-cv-rule [&_blockquote]:pl-3 [&_li]:mt-0.5 [&_li]:break-inside-avoid [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_strong]:text-cv-text [&_ul]:list-disc [&_ul]:pl-5';
 const EMAIL_SHAPE = /^[^\s<>"'@]+@[^\s<>"'@]+$/;
 const NOT_DIALABLE = /[^\d+]/g;
@@ -70,17 +70,6 @@ export function ExternalLink({
       {children}
     </a>
   );
-}
-
-/** Richtext that has already been sanitized on the server. `className` replaces the CV-A look. */
-export function Richtext({
-  html,
-  className = RICHTEXT_CLASS,
-}: {
-  html: string;
-  className?: string;
-}) {
-  return <SharedRichtext html={html} className={className} />;
 }
 
 /** True when the profile has a photo whose URL is a safe target. */
@@ -148,7 +137,7 @@ export function CvReadFallback({
     return <NotFoundMessage text={notFoundText ?? LAST_RESORT_NOT_FOUND_TEXT} />;
   }
   return hasText(text?.noCvText) ? (
-    <Richtext html={text.noCvText} />
+    <HTMLParser content={text.noCvText} className={CV_A_RICHTEXT_CLASS} />
   ) : (
     <p>{LAST_RESORT_TEXT.noCvLive}</p>
   );

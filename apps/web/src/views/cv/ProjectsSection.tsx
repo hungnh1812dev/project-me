@@ -1,4 +1,11 @@
-import { ExternalLink, hasText, Richtext, teamSizeText, type CvCommonText } from '@/features/cv';
+import {
+  CV_A_RICHTEXT_CLASS,
+  ExternalLink,
+  hasText,
+  teamSizeText,
+  type CvCommonText,
+} from '@/features/cv';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 
 import { CvSection, KEEP_TOGETHER_CLASS, MUTED_CLASS, TechStack } from './CvSection';
 import type { PageCvA, PageCvProject } from './PageCv.graphql';
@@ -31,7 +38,7 @@ function ProjectItem({ project, text }: { project: PageCvProject; text: CvCommon
           {hasText(text?.achievements) ? (
             <p className="text-cv-muted text-sm font-semibold">{text?.achievements}:</p>
           ) : null}
-          <Richtext html={project.responsibilities} />
+          <HTMLParser content={project.responsibilities} className={CV_A_RICHTEXT_CLASS} />
         </div>
       ) : null}
       <TechStack value={project.techStack} label={text?.technologies} />

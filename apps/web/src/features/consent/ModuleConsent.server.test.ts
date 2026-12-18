@@ -29,27 +29,25 @@ describe('loadModuleConsent', () => {
     await expect(loadModuleConsent()).resolves.toEqual(MODULE_CONSENT_MOCK.consentText);
   });
 
-  it('sanitizes the message and keeps the allowed markup', async () => {
+  it('passes the stored message on unchanged', async () => {
+    const message = '<p>Hi <strong>there</strong></p><script>alert(1)</script>';
     vi.mocked(executeGraphql).mockResolvedValue({
-      consentText: {
-        ...MODULE_CONSENT_MOCK.consentText,
-        message:
-          '<p>Hi <strong>there</strong> <a href="https://example.com">link</a></p><script>alert(1)</script><img src=x onerror=alert(1)>',
-      },
+      consentText: { ...MODULE_CONSENT_MOCK.consentText, message },
     });
     const text = await loadModuleConsent();
-    expect(text?.message).toContain('<strong>there</strong>');
-    expect(text?.message).toContain('<a href="https://example.com"');
-    expect(text?.message).not.toMatch(/script|onerror|alert/);
+    expect(text?.message).toBe(message);
     expect(text?.accept).toBe('Accept');
   });
 
-  it('returns null when nothing is left of the message', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue({
-      consentText: { ...MODULE_CONSENT_MOCK.consentText, message: '<script>alert(1)</script>' },
-    });
-    await expect(loadModuleConsent()).resolves.toBeNull();
-  });
+  it.each(['', '   ', '<script>alert(1)</script>'])(
+    'returns null when the message %j has no text',
+    async (message) => {
+      vi.mocked(executeGraphql).mockResolvedValue({
+        consentText: { ...MODULE_CONSENT_MOCK.consentText, message },
+      });
+      await expect(loadModuleConsent()).resolves.toBeNull();
+    },
+  );
 
   it('returns null when the read failed', async () => {
     vi.mocked(executeGraphql).mockRejectedValue(

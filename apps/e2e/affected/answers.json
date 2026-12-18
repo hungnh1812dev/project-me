@@ -208,10 +208,6 @@
     "ignore": true,
     "note": "user 2026-12-17: server start check; an invalid env stops the process before any spec runs"
   },
-  "apps/web/src/Jsdom.d.ts": {
-    "ignore": true,
-    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
-  },
   "apps/web/src/app/[...unknownPath]/not-found.tsx": {
     "modules": ["apps/web/src/features/not-found"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
@@ -519,6 +515,10 @@
     "ignore": true,
     "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
   },
+  "packages/base-config/src/HtmlRendering.eslint.ts": {
+    "ignore": true,
+    "note": "lint rule only, no e2e impact (same as FileNames.eslint.ts)"
+  },
   "packages/base-config/src/Oxlint.setup.ts": {
     "ignore": true,
     "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
@@ -666,5 +666,29 @@
   "apps/e2e/affected/spec-source-files.json": {
     "ignore": true,
     "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
+  },
+  "apps/web/src/libs/html-parser/HTMLParser.rules.ts": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
+  },
+  "apps/web/src/libs/html-parser/HTMLParser.server.ts": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
+  },
+  "apps/web/src/libs/html-parser/HTMLParser.tsx": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
+  },
+  "apps/web/src/features/cv/index.ts": {
+    "modules": ["apps/web/src/features/cv"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): barrel of the cv feature, whose files the CV specs run"
+  },
+  "pnpm-lock.yaml": {
+    "ignore": true,
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): lockfile change in this feature only drops dependencies the removed sanitizer and Richtext code used; the code files that change behaviour are mapped on their own"
+  },
+  "apps/web/package.json": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): this feature swaps the richtext dependencies (html-react-parser added, sanitizer packages removed); only the richtext specs show it"
   }
 }

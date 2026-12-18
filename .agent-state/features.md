@@ -55,7 +55,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 78 | restore-audit-logs | done (Type BugFixed, branch fixed/restore-audit-log-constants; restores the audit-log work lost in merge 86fe6a6d; replaces fixes FX12 and FX13) | features/restore-audit-logs/ | apps/cms-api, apps/cms-admin, apps/e2e (qc), docs | Base: 86fe6a6d | features/restore-audit-logs/SUMMARY.md |
 | 79 | backups-list | done (Type Feature; branch feature/backups-list; order 1 of 3) | features/backups-list/SUMMARY.md | apps/cms-admin, apps/e2e (qc) | 21f6fb5c83f6a301747a5bfea221104bdecf8396 | - |
 | 80 | reviewer-read-cache | done (Type Feature; branch feature/reviewer-read-cache; order 2 of 3) | features/reviewer-read-cache/ | apps/cms-admin, apps/e2e (qc) | 52517980 | features/reviewer-read-cache/SUMMARY.md |
-| 81 | html-parser | todo (Type Feature; planner PLAN 2026-12-17; built last; order 3 of 3) | features/html-parser/ | apps/web, packages/base-config, docs/modules | - | - |
+| 81 | html-parser | done 2026-12-18 (Type Feature; planner PLAN 2026-12-17; order 3 of 3; branch feature/html-parser from feature/reviewer-read-cache) | features/html-parser/ | apps/web, packages/base-config, docs/modules | Base: 8792aa54359db802852f9c3a24553e5d33fcebff | features/html-parser/SUMMARY.md |
 | 10 | launch-gate | todo (stopped by user 2026-11-16; not resumed until the user asks; resume: ask for TOTP secret CLG-15/16, CLG-56 stage 2 data, Q2/Q3) | features/launch-gate/ | whole project | 9d6a334 | - |
 | 13 | deploy-docs | dropped (user 2026-11-04; folder kept as record, empty) | features/deploy-docs/ | docs/deployments | 1e7cab92 | - |
 | 42 | hotfix-cms-admin-nginx | done 2026-11-23 (user 2026-11-22: hotfix of the v0.3.1 image build; release 0.3.2 follows) | features/hotfix-cms-admin-nginx/ | apps/cms-admin (Dockerfile), CHANGELOG.md, docs/deployments | 1d8f90ac28e2bd519d659af12c6b4f570649cb1b | features/hotfix-cms-admin-nginx/SUMMARY.md |
@@ -122,6 +122,10 @@ Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (
 - health-live-ready: qc e2e case for `%0a` on the admin host (HLR-A-security#2, not yet run) -> unscheduled.
 - remember-me (from hotfix-cms-admin-nginx): the rememberMe spec is applied (docs/flows/sign-in/SPEC.md); next PLAN for a cms-admin feature covering RM-7 (diagnosis), RM-8 (fix: same-origin deploy rebuild with a patch note) and the WebKit e2e project (acceptance 14) -> ask the user before the planner PLAN, since it adds a feature, unscheduled.
 - single-type-stale-redirect: cms-api accepts a second document of a single type (user 2026-11-20: a separate later feature) -> planner SPEC, unscheduled.
+- html-parser: spec-source map still shows html-parser files as `new` and `spec-source.mjs --check` fails (38 files differ) until a full coverage run; the user dropped that run 2026-12-18 -> unscheduled.
+- html-parser: served HTML and flash-free theme verified only through tier 2 of the checkpoint (HP-5) -> qc, unscheduled.
+- html-parser: the CV BFF read returns stored richtext unsanitized to the owner (HP-3, seen at the commit gate) -> planner or user decision, unscheduled.
+- html-parser: dev-mode inline-style CSP console errors accepted by the user 2026-12-18 as dev-only -> closed, no action.
 - single-type-stale-redirect: no unsaved-changes warning when the editor leaves a document (user 2026-11-20: not now) -> user decision, unscheduled.
 - single-type-stale-redirect: second single-type documents created before the fix are counted by qc at STR-A; the user deletes them by hand (user 2026-11-20) -> user, unscheduled.
 - shared-human-check: `apps/web/.env` (git-ignored) still holds unused `TURNSTILE_*` keys, one looking like a real Cloudflare secret -> user removes the keys and/or rotates the secret, unscheduled.

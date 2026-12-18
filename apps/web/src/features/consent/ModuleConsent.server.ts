@@ -4,7 +4,7 @@ import { cache } from 'react';
 
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
 import { WebApiError } from '@/apis/WebApi.errors';
-import { sanitizeRichtextOrNull } from '@/libs/SafeRichtext.server';
+import { hasHtmlText } from '@/libs/html-parser/HTMLParser.server';
 
 import {
   isCompleteConsentText,
@@ -13,8 +13,8 @@ import {
 } from './ModuleConsent.graphql';
 
 /**
- * The consent banner text, `message` sanitized; one read per render. Returns `null` when the read failed or a
- * field is empty (the message after sanitizing): no text, no banner.
+ * The consent banner text, `message` as stored; one read per render. Returns `null` when the read failed or a
+ * field is empty (the message without text): no text, no banner.
  */
 export const loadModuleConsent = cache(async (): Promise<ModuleConsentText | null> => {
   try {
@@ -23,8 +23,7 @@ export const loadModuleConsent = cache(async (): Promise<ModuleConsentText | nul
       resolveData: requireRootField('consentText'),
     });
     if (!isCompleteConsentText(consentText)) return null;
-    const message = sanitizeRichtextOrNull(consentText.message);
-    return message === null ? null : { ...consentText, message };
+    return hasHtmlText(consentText.message) ? consentText : null;
   } catch (error) {
     if (error instanceof WebApiError) return null;
     throw error;

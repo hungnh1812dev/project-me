@@ -20,7 +20,7 @@ Owns the `NotFoundPage` content query (`notFoundText`) and its loader, used only
 
 `NotFoundPage.graphql.ts` is client-safe; `NotFoundPage.server.ts` is `server-only`. `notFoundText` is a GraphQL alias of the cms-api root field `pageNotFound` (`title`, `description`). `loadNotFoundText` is in React `cache` and returns `null` when the read failed or the root field answered null (`executeGraphql` logged it; mock key `not-found-page`); the page then shows `LAST_RESORT_TEXT`.
 
-Richtext (D13, Q-CTR4): `loadNotFoundText` sanitizes `description` on the server; a description empty after sanitizing gives `null` (last-resort text). `NotFoundMessage` renders the CMS description through the shared `Richtext` of `components/Richtext.tsx`; the last-resort text (`isPlainText`) stays a plain paragraph.
+HTML text (D13, D34): `loadNotFoundText` passes `description` on as stored and uses `hasHtmlText` to return `null` when no text is left (last-resort text). `NotFoundMessage` renders the CMS description with `HTMLParser` (`libs/html-parser`); the last-resort text (`isPlainText`) stays a plain paragraph; no `SafeRichtext.server` or `components/Richtext` import is left in this feature.
 
 ## Technologies
 

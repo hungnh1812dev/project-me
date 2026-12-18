@@ -14,11 +14,11 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-What `views/cv` (CV-A) and `views/cv-type-b` share, so neither imports the other (ADR 0028 decision 4, web RULES "Page layout" 6): the `CvCommonText` query and label record, the `cvProfile` selection and type, the `documentId` check, the `/cv` robots metadata, and the sheet parts (sanitized richtext block, safe external link, profile photo, contact link targets, print button, text helpers). Used by the CV views and `app/cv/layout.tsx`.
+What `views/cv` (CV-A) and `views/cv-type-b` share, so neither imports the other (ADR 0028 decision 4, web RULES "Page layout" 6): the `CvCommonText` query and label record, the `cvProfile` selection and type, the `documentId` check, the `/cv` robots metadata, and the sheet parts (richtext block, safe external link, profile photo, contact link targets, print button, text helpers). Used by the CV views and `app/cv/layout.tsx`.
 
 ## Techniques
 
-Client-safe files (`Cv.graphql.ts`, `CvSheet.tsx`) are re-exported by `index.ts`; the server file `Cv.server.ts` is imported by its path (web RULES "Layers"). `loadCvPageText` is React `cache`d and never throws: the labels and the not-found text each fail alone (`null`), so one failure never fails the page (public-site PS-2). `noCvText` is sanitized on the server only (D13). Imports no view.
+Client-safe files (`Cv.graphql.ts`, `CvSheet.tsx`) are re-exported by `index.ts`; the server file `Cv.server.ts` is imported by its path (web RULES "Layers"). `loadCvPageText` is React `cache`d and never throws: the labels and the not-found text each fail alone (`null`), so one failure never fails the page (public-site PS-2). `noCvText` is kept as stored and dropped with `hasHtmlText` when it has no text; `HTMLParser` sanitizes it when it renders (D34). Imports no view.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ React, `@abyss/form-commons` (`Button`).
 
 ## Entry points
 
-`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `sanitizedOrNull`, `ExternalLink` and `Richtext` (optional `className` replaces the CV-A class; renders the shared sink `components/Richtext.tsx`, the only `dangerouslySetInnerHTML` for CMS text), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `hasText`, `teamSizeText`, `techNamesOf`; `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
+`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `ExternalLink` and `CV_A_RICHTEXT_CLASS` (the CV-A class `HTMLParser` takes), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `hasText`, `teamSizeText`, `techNamesOf`; `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
 
 ## Where to change what
 
@@ -45,7 +45,7 @@ Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `Cv.graphql.ts` | `CvCommonText` and `CvProfile` types, the label query and the profile selection, `isMaskedField`, `sanitizedOrNull`; client-safe (exports `CvCommonText`, `CvProfile`, `CV_PROFILE_FIELD` +3) |
+| `Cv.graphql.ts` | `CvCommonText` and `CvProfile` types, the label query and the profile selection, `isMaskedField`, `sanitizedOrNull` (CV B only until HP-4); client-safe (exports `CvCommonText`, `CvProfile`, `CV_PROFILE_FIELD` +3) |
 | `Cv.server.ts` | Server-only: the UUID check, the `/cv` robots metadata, the owner check of a render (`isOwnerViewingCv`, the sealed role), the cached label and not-found text load and the BFF owner answer (exports `CV_ROBOTS_METADATA`, `parseCvDocumentId`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`) |
 | `CvSessionReload.tsx` | Client: loads the page again, once per pair of values, when the settled session is not the one the server rendered for, and drops every CV read (exports `CvSessionReload`) |
 | `CvSheet.tsx` | Shared sheet parts: the busy, not-found and no-CV-live states of a read, richtext block, safe external link, profile photo and its safe-URL check, print button, contact link targets and text helpers (exports `ContactField`, `contactLinkTargetOf`, `hasText`, `teamSizeText` +5) |

@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ### New features
 
 - cms-admin: the backups list loads when the page opens (no check button) and shows 10 backups per page (owner and reviewer).
+- web: one HTML renderer, `HTMLParser`, now renders every HTML string the web shows (rich text, CMS content); the old Richtext component and sanitizer are removed. base-config: new lint rule `abyss/html-rendering` (D34) forbids rendering HTML any other way.
 - cms-api: new collection type `en-vocab` (English Vocabulary): headword, part of speech, optional CEFR level (A1-C2), IPA, Vietnamese meaning, English definition, note, repeatable same-root words and common phrases. Migration `0038_content.sql`; import batches in `apps/cms-api/content/imports/en-vocab/` (348 entries, 50 per bulk request).
 - Feature(cms-admin): reviewer session reads and the sign-in entry status are kept for 5 minutes, so reopening a screen within that time sends no new request; a closed or off entry hides the button at once. - branch: feature/reviewer-read-cache
 

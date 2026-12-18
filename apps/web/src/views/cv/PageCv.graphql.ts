@@ -1,9 +1,4 @@
-import {
-  CV_PROFILE_FIELD,
-  sanitizedOrNull,
-  type CvProfile,
-  type RichtextSanitizer,
-} from '@/features/cv';
+import { CV_PROFILE_FIELD, type CvProfile } from '@/features/cv';
 
 export interface PageCvSkill {
   level: string | null;
@@ -126,34 +121,3 @@ const PAGE_CV_A_FIELD = `pageCvA(documentId: $documentId) {
 
 /** The data of a signed-in visitor: the CV and the profile in one operation, without the text. */
 export const PAGE_CV_VISITOR_QUERY = `query PageCvVisitor($documentId: ID!) {\n  ${PAGE_CV_A_FIELD}\n  ${CV_PROFILE_FIELD}\n}`;
-
-/**
- * Returns the data with every richtext value sanitized. The components render
- * richtext with `dangerouslySetInnerHTML`, so each way data enters the page
- * (server load, browser refetch) must pass through here first; the sanitizer
- * is passed in because the server and the browser need different DOMs.
- */
-export function sanitizeCvRichtext(data: PageCvData, sanitize: RichtextSanitizer): PageCvData {
-  const { pageCvA: cv } = data;
-  return {
-    ...data,
-    pageCvA: {
-      ...cv,
-      summary: sanitizedOrNull(cv.summary, sanitize),
-      experiences:
-        cv.experiences?.map((experience) => ({
-          ...experience,
-          roles:
-            experience.roles?.map((role) => ({
-              ...role,
-              responsibilities: sanitizedOrNull(role.responsibilities, sanitize),
-            })) ?? null,
-        })) ?? null,
-      projects:
-        cv.projects?.map((project) => ({
-          ...project,
-          responsibilities: sanitizedOrNull(project.responsibilities, sanitize),
-        })) ?? null,
-    },
-  };
-}

@@ -29,31 +29,23 @@ describe('loadFooter', () => {
     await expect(loadFooter()).resolves.toEqual(FOOTER_MOCK.footerText);
   });
 
-  it('sanitizes the description and keeps the allowed markup', async () => {
+  it('passes the stored description on unchanged', async () => {
+    const description = '<p>Hi <strong>there</strong></p><script>alert(1)</script>';
     vi.mocked(executeGraphql).mockResolvedValue({
-      footerText: {
-        ...FOOTER_MOCK.footerText,
-        description:
-          '<p>Hi <strong>there</strong> <a href="https://example.com">link</a></p><script>alert(1)</script><img src=x onerror=alert(1)>',
-      },
+      footerText: { ...FOOTER_MOCK.footerText, description },
     });
-    const text = await loadFooter();
-    expect(text?.description).toContain('<strong>there</strong>');
-    expect(text?.description).toContain('<a href="https://example.com"');
-    expect(text?.description).not.toMatch(/script|onerror|alert/);
+    expect((await loadFooter())?.description).toBe(description);
   });
 
-  it('keeps a plain-text description', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue(FOOTER_MOCK);
-    expect((await loadFooter())?.description).toBe(FOOTER_MOCK.footerText.description);
-  });
-
-  it('counts a description with nothing left after sanitizing as no text', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue({
-      footerText: { ...FOOTER_MOCK.footerText, description: '<script>alert(1)</script>' },
-    });
-    expect((await loadFooter())?.description).toBeNull();
-  });
+  it.each(['', '   ', '<script>alert(1)</script>'])(
+    'counts the description %j as no text',
+    async (description) => {
+      vi.mocked(executeGraphql).mockResolvedValue({
+        footerText: { ...FOOTER_MOCK.footerText, description },
+      });
+      expect((await loadFooter())?.description).toBeNull();
+    },
+  );
 
   it('returns null when the read failed', async () => {
     vi.mocked(executeGraphql).mockRejectedValue(

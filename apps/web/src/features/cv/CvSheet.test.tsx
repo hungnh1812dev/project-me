@@ -8,7 +8,6 @@ import {
   hasProfilePhoto,
   hasText,
   ProfilePhoto,
-  Richtext,
   teamSizeText,
   techNamesOf,
 } from './CvSheet';
@@ -37,19 +36,6 @@ describe('ExternalLink', () => {
     render(<ExternalLink href="javascript:alert(1)">site</ExternalLink>);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('site')).toBeInTheDocument();
-  });
-});
-
-describe('Richtext', () => {
-  it('renders the html it is given', () => {
-    render(<Richtext html="<p>Builds <strong>calm</strong> systems.</p>" />);
-    expect(screen.getByText('calm')).toBeInTheDocument();
-  });
-
-  it('takes the class it is given in place of the CV-A one', () => {
-    const { container } = render(<Richtext html="<p>x</p>" className="cv-b-richtext" />);
-    expect(container.firstElementChild).toHaveClass('cv-b-richtext');
-    expect(container.firstElementChild).not.toHaveClass('leading-6');
   });
 });
 
