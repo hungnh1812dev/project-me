@@ -17,7 +17,7 @@ Features (`src/features/`):
 
 ## Auth (D14)
 
-- **Session state**: Redux Toolkit `authSlice` (`src/features/auth/session/Auth.slice.ts`):
+- **Session state**: Redux Toolkit `authSlice` (`src/features/auth/session/store/Auth.slice.ts`):
   `status` (`unknown` until the start-up refresh settles, then
   `authenticated` / `anonymous`), the access token and the `/me` user. The
   access token lives **in memory only**: never in localStorage,
@@ -43,7 +43,7 @@ Features (`src/features/`):
   `signOut`, `expire`), wired in `src/app/AppServices.setup.ts`. Every refresh goes
   through one single-flight call. The cookie rotates on use, so two parallel
   refreshes would look like token reuse and revoke the session.
-- **Across tabs**: `src/features/auth/session/CrossTabRefresh.ts`. Tabs take turns
+- **Across tabs**: `src/features/auth/session/refresh/CrossTabRefresh.ts`. Tabs take turns
   under the Web Lock `abyss-admin:refresh`; the tab that refreshes posts the
   new access token on the BroadcastChannel `abyss-admin:session`, and a tab
   that waited uses it instead of sending its own refresh. If the message is
@@ -54,7 +54,7 @@ Features (`src/features/`):
 - **Start-up**: `main.tsx` calls `session.restore()` once, outside React. Until
   it settles, protected routes show "Restoring your session" instead of the
   login page.
-- **Interceptor**: `src/features/auth/session/Auth.interceptor.ts` adds `Authorization: Bearer`.
+- **Interceptor**: `src/features/auth/session/refresh/Auth.interceptor.ts` adds `Authorization: Bearer`.
   On a 401 from a protected call it refreshes once, and concurrent 401s wait
   for that same refresh. It then retries each call once. If the refresh fails,
   or a retried call gets 401 again, the session ends and the router shows

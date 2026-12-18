@@ -2,7 +2,7 @@ import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { APP_ROUTES } from '@config/App.routes';
 import { EN_TEXT } from '@config/locales/en';
 import type { AuditLogsPage } from '@features/audit-logs/AuditLogs.api';
-import type { CurrentUser } from '@features/auth/session/Auth.slice';
+import type { CurrentUser } from '@features/auth/session/store/Auth.slice';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';
 import { screen, waitFor, within } from '@testing-library/react';

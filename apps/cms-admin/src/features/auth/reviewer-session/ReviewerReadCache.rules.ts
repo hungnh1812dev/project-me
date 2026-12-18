@@ -2,8 +2,8 @@ import { REVIEWER_READ_CACHE_MS } from '@config/Auth.constants';
 import { BASE_QUERY_DEFAULTS } from '@lib/QueryClient.setup';
 import type { DefaultOptions, QueryClient } from '@tanstack/react-query';
 
-import { selectSessionKind, type SessionKind } from '../session/Auth.slice';
-import type { AuthRootState } from '../session/useAuthSelector';
+import { selectSessionKind, type SessionKind } from '../session/store/Auth.slice';
+import type { AuthRootState } from '../session/store/useAuthSelector';
 
 /**
  * RV-17: a reviewer session keeps every read for the cache length, so the

@@ -1,7 +1,7 @@
 import type { TwoFactorMethod } from '@config/Auth.constants';
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { LoginNotice } from '../login/LoginNotice.rules';
+import type { LoginNotice } from '../../login/LoginNotice.rules';
 
 /** The account's profile image; the thumbnail is the small one shown in menus, null when none was made. */
 export interface AccountAvatar {

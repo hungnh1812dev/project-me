@@ -1,13 +1,13 @@
-import { authSlice, selectAccessToken, selectSessionKind } from './session/Auth.slice';
-import type { AuthRootState } from './session/useAuthSelector';
+import { authSlice, selectAccessToken, selectSessionKind } from './session/store/Auth.slice';
+import type { AuthRootState } from './session/store/useAuthSelector';
 
 /**
  * Entry for `src/app/**` only (lint-enforced): what composing the store,
  * the session and the API client needs. Features use `./index.ts`.
  */
 export { createAuthApi } from './login/Auth.api';
-export { browserCrossTabOptions } from './session/CrossTabRefresh';
-export { installAuthInterceptor } from './session/Auth.interceptor';
+export { browserCrossTabOptions } from './session/refresh/CrossTabRefresh';
+export { installAuthInterceptor } from './session/refresh/Auth.interceptor';
 export { followReviewerReadCache } from './reviewer-session/ReviewerReadCache.rules';
 export { createSession, type ReviewerPassPort } from './session/Session';
 

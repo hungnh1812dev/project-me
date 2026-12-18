@@ -1,8 +1,8 @@
 import { BEARER_PREFIX, HTTP_STATUS } from '@config/Http.constants';
 import { isAxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 
-import type { LoginNotice } from '../login/LoginNotice.rules';
-import { isReviewerSessionIdle } from '../reviewer-session/ReviewerIdleTimer';
+import type { LoginNotice } from '../../login/LoginNotice.rules';
+import { isReviewerSessionIdle } from '../../reviewer-session/ReviewerIdleTimer';
 
 declare module 'axios' {
   interface AxiosRequestConfig {

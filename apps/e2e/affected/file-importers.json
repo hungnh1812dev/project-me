@@ -183,7 +183,7 @@
     "apps/cms-admin/src/features/auth/login/useEmailCode.ts",
     "apps/cms-admin/src/features/auth/password/Password.errors.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerIdleTimer.ts",
-    "apps/cms-admin/src/features/auth/session/Auth.interceptor.ts",
+    "apps/cms-admin/src/features/auth/session/refresh/Auth.interceptor.ts",
     "apps/cms-admin/src/features/auth/setup/Setup.errors.ts",
     "apps/cms-admin/src/features/backups/Backups.queries.ts",
     "apps/cms-admin/src/features/content/Content.errors.ts",
@@ -548,8 +548,8 @@
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
   ],
   "apps/cms-admin/src/features/auth/reviewer-session/ReviewerIdleTimer.ts": [
-    "apps/cms-admin/src/features/auth/session/Auth.interceptor.ts",
-    "apps/cms-admin/src/features/auth/session/Session.ts"
+    "apps/cms-admin/src/features/auth/session/Session.ts",
+    "apps/cms-admin/src/features/auth/session/refresh/Auth.interceptor.ts"
   ],
   "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts": [
     "apps/cms-admin/src/features/auth/AuthWiring.setup.ts"
@@ -557,26 +557,19 @@
   "apps/cms-admin/src/features/auth/reviewer-session/useReviewerSession.ts": [
     "apps/cms-admin/src/features/auth/index.ts"
   ],
-  "apps/cms-admin/src/features/auth/session/Auth.interceptor.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
-    "apps/cms-admin/src/features/auth/session/Session.ts"
-  ],
-  "apps/cms-admin/src/features/auth/session/Auth.slice.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
-    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
-    "apps/cms-admin/src/features/auth/reviewer-session/useReviewerSession.ts",
-    "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
-    "apps/cms-admin/src/features/auth/session/Session.ts",
-    "apps/cms-admin/src/features/auth/session/useAuthSelector.ts",
-    "apps/cms-admin/src/features/auth/session/useCurrentUser.ts",
-    "apps/cms-admin/src/views/login/LoginPage.tsx"
-  ],
-  "apps/cms-admin/src/features/auth/session/CrossTabRefresh.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
-    "apps/cms-admin/src/features/auth/session/Session.ts"
-  ],
   "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx": [
     "apps/cms-admin/src/app/AppRoutes.setup.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/session/refresh/Auth.interceptor.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/session/Session.ts"
+  ],
+  "apps/cms-admin/src/features/auth/session/refresh/CrossTabRefresh.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/session/Session.ts"
+  ],
+  "apps/cms-admin/src/features/auth/session/refresh/SingleFlight.rules.ts": [
+    "apps/cms-admin/src/features/auth/session/Session.ts"
   ],
   "apps/cms-admin/src/features/auth/session/Session.context.tsx": [
     "apps/cms-admin/src/app/AppProviders.tsx",
@@ -592,10 +585,17 @@
     "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
     "apps/cms-admin/src/views/login/LoginPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/session/SingleFlight.rules.ts": [
-    "apps/cms-admin/src/features/auth/session/Session.ts"
+  "apps/cms-admin/src/features/auth/session/store/Auth.slice.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/features/auth/reviewer-session/useReviewerSession.ts",
+    "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
+    "apps/cms-admin/src/features/auth/session/Session.ts",
+    "apps/cms-admin/src/features/auth/session/store/useAuthSelector.ts",
+    "apps/cms-admin/src/features/auth/session/useCurrentUser.ts",
+    "apps/cms-admin/src/views/login/LoginPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/session/useAuthSelector.ts": [
+  "apps/cms-admin/src/features/auth/session/store/useAuthSelector.ts": [
     "apps/cms-admin/src/features/auth/reviewer-session/useReviewerSession.ts",
     "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
     "apps/cms-admin/src/features/auth/session/useCurrentUser.ts",

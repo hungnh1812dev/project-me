@@ -3,7 +3,7 @@ import { API_ERROR_CODES } from '@config/Http.constants';
 import { createApiClient } from '@lib/Api.client';
 import { createFakeApi, deferred, TEST_API_BASE_URL } from '@test/FakeApi.fixture';
 
-import type { LoginNotice } from '../login/LoginNotice.rules';
+import type { LoginNotice } from '../../login/LoginNotice.rules';
 import { installAuthInterceptor } from './Auth.interceptor';
 import { singleFlight } from './SingleFlight.rules';
 

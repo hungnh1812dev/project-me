@@ -6,8 +6,8 @@ import { fakeBus, fakeLocks } from '@test/FakeTabs.fixture';
 import { createTestServices, TEST_USER } from '@test/RenderApp.fixture';
 
 import { createAuthApi } from '../login/Auth.api';
-import { createAuthTestStore } from './AuthStore.fixture';
 import { createSession } from './Session';
+import { createAuthTestStore } from './store/AuthStore.fixture';
 
 const { LOGIN, REFRESH, LOGOUT, ME } = API_ENDPOINTS.AUTH;
 const { PASS_TOKEN, PASS } = API_ENDPOINTS.REVIEWER;

@@ -1,7 +1,7 @@
 import { API_ENDPOINTS } from '@config/Api.endpoints';
 import type { AxiosInstance } from 'axios';
 
-import type { CurrentUser } from '../session/Auth.slice';
+import type { CurrentUser } from '../session/store/Auth.slice';
 
 export interface LoginCredentials {
   email: string;

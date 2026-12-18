@@ -1,9 +1,9 @@
 import { APP_ROUTES, REVIEWER_BLOCKED_PATHS } from '@config/App.routes';
 import { matchPath, Navigate, Outlet, useLocation } from 'react-router';
 
-import { selectSessionKind, selectSessionStatus } from './Auth.slice';
 import { SessionLoading } from './SessionLoading';
-import { useAuthSelector } from './useAuthSelector';
+import { selectSessionKind, selectSessionStatus } from './store/Auth.slice';
+import { useAuthSelector } from './store/useAuthSelector';
 
 /** Where to return after signing in; kept in router state, not the URL. */
 export interface LoginLocationState {

@@ -38,7 +38,7 @@ A reviewer session (`sessionKind: 'reviewer'`) has a token and `readableSubjects
 
 ## Where to change what
 
-Token header or refresh rules: `session/Auth.interceptor.ts` only. A new call that must not expire mid-flight sets `shouldRefreshExpiringToken: true`.
+Token header or refresh rules: `session/refresh/Auth.interceptor.ts` only. A new call that must not expire mid-flight sets `shouldRefreshExpiringToken: true`.
 
 ## Files
 
@@ -50,7 +50,9 @@ auth/ (3 files)
   login/ (5 files)
   password/ (4 files)
   reviewer-session/ (3 files)
-  session/ (11 files)
+  session/ (5 files)
+    refresh/ (3 files)
+    store/ (3 files)
   setup/ (4 files)
 ```
 
@@ -73,17 +75,17 @@ Tests: 14 files (not listed).
 | `reviewer-session/ReviewerIdleTimer.ts` | Reviewer idle countdown (armed by a grant, restarted by each request, off without `idleTimeoutSeconds`) and `isReviewerSessionIdle` (a `401 REVIEWER_SESSION_IDLE` answer) |
 | `reviewer-session/ReviewerReadCache.rules.ts` | Query defaults of a reviewer session (`readCacheDefaultsFor`: reads kept for `REVIEWER_READ_CACHE_MS`) and `followReviewerReadCache`, which applies them on each session kind change |
 | `reviewer-session/useReviewerSession.ts` | Whether the session is a reviewer's and its readable subjects (exports `useReviewerSession`) |
-| `session/Auth.interceptor.ts` | Bearer header, 401 refresh-and-retry, fresh token before flagged uploads and, while `shouldRenewEveryCall` says so (reviewer), before every call; `onRequestSent` per call, and `401 REVIEWER_SESSION_IDLE` ends the session with the idle notice |
-| `session/Auth.slice.ts` | Session state and current user (with `avatar`); `currentUserReplaced` swaps in the answer of a profile change; `sessionKind` (`account` or `reviewer`) and `readableSubjects` (reviewer only, reset on sign-out) with `reviewerGrantReceived`; `reviewerIdleEnded` and `endNoticeIdleSeconds` for the idle end |
-| `session/AuthStore.fixture.ts` | Test store |
-| `session/CrossTabRefresh.ts` | Cross-tab single refresh via locks and channel; a reviewer tab (`isReviewerSession`) neither adopts nor broadcasts tokens |
 | `session/ProtectedRoute.tsx` | Route guard: sign-in, and the reviewer's blocked routes go home |
 | `session/Session.context.tsx` | Session provider and hook |
 | `session/Session.ts` | Session lifecycle (restore, refresh, logout, set or remove the avatar); `startReviewerSession`, reviewer renewal through the injected `ReviewerPassPort`, reviewer leave, idle timer and pass check |
 | `session/SessionLoading.tsx` | Loading state while the session restores |
-| `session/SingleFlight.rules.ts` | Shares one in-flight promise between callers |
-| `session/useAuthSelector.ts` | Typed selector hook |
 | `session/useCurrentUser.ts` | Current user hook |
+| `session/refresh/Auth.interceptor.ts` | Bearer header, 401 refresh-and-retry, fresh token before flagged uploads and, while `shouldRenewEveryCall` says so (reviewer), before every call; `onRequestSent` per call, and `401 REVIEWER_SESSION_IDLE` ends the session with the idle notice |
+| `session/refresh/CrossTabRefresh.ts` | Cross-tab single refresh via locks and channel; a reviewer tab (`isReviewerSession`) neither adopts nor broadcasts tokens |
+| `session/refresh/SingleFlight.rules.ts` | Shares one in-flight promise between callers |
+| `session/store/Auth.slice.ts` | Session state and current user (with `avatar`); `currentUserReplaced` swaps in the answer of a profile change; `sessionKind` (`account` or `reviewer`) and `readableSubjects` (reviewer only, reset on sign-out) with `reviewerGrantReceived`; `reviewerIdleEnded` and `endNoticeIdleSeconds` for the idle end |
+| `session/store/AuthStore.fixture.ts` | Test store |
+| `session/store/useAuthSelector.ts` | Typed selector hook |
 | `setup/Setup.api.ts` | First-owner setup calls; the owner body carries `turnstileToken` |
 | `setup/Setup.errors.ts` | Maps setup failures (human check refusals become alerts); takes the `setup` screen text as its last parameter |
 | `setup/SetupApi.context.tsx` | Context for the setup API |

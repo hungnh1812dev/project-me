@@ -4,7 +4,7 @@ import { COMMON_TEXT } from '@config/locales';
 import { EN_TEXT } from '@config/locales/en';
 import { NAV_GROUP_OPEN_STORAGE_KEY } from '@config/NavSections.constants';
 import type { Role } from '@features/access/api/Access.api';
-import type { CurrentUser } from '@features/auth/session/Auth.slice';
+import type { CurrentUser } from '@features/auth/session/store/Auth.slice';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import {
   createTestServices,

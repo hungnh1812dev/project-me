@@ -12,7 +12,9 @@ import {
   createReviewerIdleTimer,
   isReviewerSessionIdle,
 } from '../reviewer-session/ReviewerIdleTimer';
-import { isNetworkFailure } from './Auth.interceptor';
+import { isNetworkFailure } from './refresh/Auth.interceptor';
+import { createCrossTabRefresh, type CrossTabRefreshOptions } from './refresh/CrossTabRefresh';
+import { singleFlight } from './refresh/SingleFlight.rules';
 import {
   accessTokenReceived,
   currentUserReplaced,
@@ -22,9 +24,7 @@ import {
   signedOut,
   type ReviewerGrant,
   type SessionKind,
-} from './Auth.slice';
-import { createCrossTabRefresh, type CrossTabRefreshOptions } from './CrossTabRefresh';
-import { singleFlight } from './SingleFlight.rules';
+} from './store/Auth.slice';
 
 /**
  * The reviewer pass calls the session needs. The reviewer feature sits after

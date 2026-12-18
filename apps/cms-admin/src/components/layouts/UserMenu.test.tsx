@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { EN_TEXT } from '@config/locales/en';
-import type { CurrentUser } from '@features/auth/session/Auth.slice';
+import type { CurrentUser } from '@features/auth/session/store/Auth.slice';
 import {
   createTestServices,
   renderApp,

@@ -2,7 +2,7 @@ import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { APP_ROUTES } from '@config/App.routes';
 import { EN_TEXT } from '@config/locales/en';
 import type { ApiToken, PermissionRow, Role } from '@features/access/api/Access.api';
-import type { CurrentUser } from '@features/auth/session/Auth.slice';
+import type { CurrentUser } from '@features/auth/session/store/Auth.slice';
 import type { ContentType } from '@features/content-types';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, findToast, renderApp, TEST_USER } from '@test/RenderApp.fixture';

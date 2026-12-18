@@ -2,8 +2,8 @@ import { REVIEWER_READ_CACHE_MS } from '@config/Auth.constants';
 import { BASE_QUERY_DEFAULTS, createQueryClient } from '@lib/QueryClient.setup';
 import { QueryClient } from '@tanstack/react-query';
 
-import { reviewerGrantReceived, signedOut } from '../session/Auth.slice';
-import { createAuthTestStore } from '../session/AuthStore.fixture';
+import { reviewerGrantReceived, signedOut } from '../session/store/Auth.slice';
+import { createAuthTestStore } from '../session/store/AuthStore.fixture';
 import { followReviewerReadCache, readCacheDefaultsFor } from './ReviewerReadCache.rules';
 
 const GRANT = { accessToken: 'reviewer-token', readableSubjects: ['backups'] };

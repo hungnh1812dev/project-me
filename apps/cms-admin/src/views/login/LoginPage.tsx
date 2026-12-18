@@ -20,15 +20,15 @@ import {
   loginNoticeOf,
   type LoginNotice,
 } from '@features/auth/login/LoginNotice.rules';
+import type { LoginLocationState } from '@features/auth/session/ProtectedRoute';
+import { useSession } from '@features/auth/session/Session.context';
+import { SessionLoading } from '@features/auth/session/SessionLoading';
 import {
   selectEndNotice,
   selectEndNoticeIdleSeconds,
   selectSessionStatus,
-} from '@features/auth/session/Auth.slice';
-import type { LoginLocationState } from '@features/auth/session/ProtectedRoute';
-import { useSession } from '@features/auth/session/Session.context';
-import { SessionLoading } from '@features/auth/session/SessionLoading';
-import { useAuthSelector } from '@features/auth/session/useAuthSelector';
+} from '@features/auth/session/store/Auth.slice';
+import { useAuthSelector } from '@features/auth/session/store/useAuthSelector';
 import { useSetupStatus } from '@features/auth/setup/useSetupStatus';
 import { useReviewerAccessQuery } from '@features/reviewer/Reviewer.queries';
 import { zodResolver } from '@hookform/resolvers/zod';

@@ -9,7 +9,10 @@ import { App } from '../src/app/App';
 import { AppProviders } from '../src/app/AppProviders';
 import { createAppServices } from '../src/app/AppServices.setup';
 import { API_ENDPOINTS } from '../src/config/Api.endpoints';
-import { reviewerGrantReceived, type CurrentUser } from '../src/features/auth/session/Auth.slice';
+import {
+  reviewerGrantReceived,
+  type CurrentUser,
+} from '../src/features/auth/session/store/Auth.slice';
 import { createFakeApi, TEST_API_BASE_URL, type FakeHandler } from './FakeApi.fixture';
 
 export const TEST_USER: CurrentUser = {
