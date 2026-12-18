@@ -10,8 +10,8 @@
     "declaration": false,
     "types": ["node"],
     "paths": {
-      "@apis/*": ["../cms-admin/src/apis/*"],
-      "@configs/*": ["../cms-admin/src/configs/*"],
+      "@config/*": ["../cms-admin/src/config/*"],
+      "@lib/*": ["../cms-admin/src/lib/*"],
       "@features/*": ["../cms-admin/src/features/*"]
     }
   },

@@ -1,7 +1,7 @@
 import { type FormAlertTone } from '@abyss/form-commons';
-import { apiFailureOf, rateLimitedMessage } from '@apis/client/ApiFailure.errors';
-import { API_ERROR_CODES, HTTP_STATUS } from '@configs/Http.constants';
-import type { ScreenText } from '@configs/locales';
+import { API_ERROR_CODES, HTTP_STATUS } from '@config/Http.constants';
+import type { ScreenText } from '@config/locales';
+import { apiFailureOf, rateLimitedMessage } from '@lib/ApiFailure.errors';
 import { isAxiosError } from 'axios';
 import type { FieldErrors } from 'react-hook-form';
 

@@ -1,4 +1,4 @@
-import type { NavSource } from '@configs/NavSections.constants';
+import type { NavSource } from '@config/NavSections.constants';
 import { useReviewerSession } from '@features/auth';
 import { ReviewerBanner } from '@features/reviewer/ReviewerBanner';
 import { Outlet } from 'react-router';

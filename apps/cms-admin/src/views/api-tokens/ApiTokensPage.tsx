@@ -11,10 +11,10 @@ import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { useScreenText } from '@configs/locales';
-import type { ApiToken } from '@features/access/Access.api';
+import { useScreenText } from '@config/locales';
 import { isForbidden } from '@features/access/Access.errors';
-import { useApiTokensQuery } from '@features/access/Access.queries';
+import type { ApiToken } from '@features/access/api/Access.api';
+import { useApiTokensQuery } from '@features/access/api/Access.queries';
 import { useCallerAccess } from '@features/access/useCallerAccess';
 import { useCurrentUser } from '@features/auth';
 

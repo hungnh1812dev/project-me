@@ -1,4 +1,4 @@
-import { NAV_SECTION_IDS } from '@configs/NavSections.constants';
+import { NAV_SECTION_IDS } from '@config/NavSections.constants';
 import { describe, expect, it } from 'vitest';
 
 import { APP_NAV, VIEWS } from './Views.registry';

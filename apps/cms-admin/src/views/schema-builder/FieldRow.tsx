@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
   IconButton,
 } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { ArrowDown, ArrowUp, CircleAlert, Copy, FolderInput, Pencil, Trash2 } from 'lucide-react';
 
 import { findFieldType, variantOf } from './FieldTypes.registry';

@@ -1,8 +1,8 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { contentListPath } from '@configs/App.routes';
-import { EN_TEXT } from '@configs/locales/en';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { contentListPath } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
 import type { ContentType } from '@features/content-types';
-import type { DocumentListItem } from '@features/content/Content.api';
+import type { DocumentListItem } from '@features/content/api/Content.api';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import {
   createTestServices,

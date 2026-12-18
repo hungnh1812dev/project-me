@@ -1,4 +1,4 @@
-import { EN_TEXT } from '@configs/locales/en';
+import { EN_TEXT } from '@config/locales/en';
 import { AxiosError } from 'axios';
 import { describe, expect, it } from 'vitest';
 

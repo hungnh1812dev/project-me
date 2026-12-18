@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, FormAlert, Input, JsonCodeEditor, Label } from '@abyss/form-commons';
 import { Modal, ModalActions } from '@components/Modal';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 
 import { parseSchemaJson, type ImportRefusal } from './SchemaJson.rules';
 import { MAX_IMPORT_DEPTH, MAX_IMPORT_FIELDS, type ImportedTree } from './SchemaTree.reducer';

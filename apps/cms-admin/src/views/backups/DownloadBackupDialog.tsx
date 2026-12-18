@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button, FormAlert } from '@abyss/form-commons';
 import { Modal, ModalActions } from '@components/Modal';
-import { APP_ROUTES } from '@configs/App.routes';
-import { useScreenText } from '@configs/locales';
+import { APP_ROUTES } from '@config/App.routes';
+import { useScreenText } from '@config/locales';
 import { useCurrentUser, useEmailCode } from '@features/auth';
 import type { BackupFile } from '@features/backups/Backups.api';
 import { useBackupsApi } from '@features/backups/BackupsApi.context';

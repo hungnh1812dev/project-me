@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeAll, vi } from 'vitest';
 
-import { preloadScreenText, type ScreenName } from '../src/configs/locales';
+import { preloadScreenText, type ScreenName } from '../src/config/locales';
 import { resetHumanCheckFake } from './HumanCheck.fixture';
 import { fakeJsonEditorSetup } from './JsonCodeEditor.fixture';
 

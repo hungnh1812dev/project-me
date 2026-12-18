@@ -1,13 +1,13 @@
 import { Fragment, useState } from 'react';
 import { Button, Card, Checkbox } from '@abyss/form-commons';
-import { useScreenText, type ScreenText } from '@configs/locales';
+import { useScreenText, type ScreenText } from '@config/locales';
 import {
   CONTENT_WILDCARD_SUBJECT,
   PERMISSION_ACTIONS,
   type PermissionAction,
 } from '@features/access/Access.constants';
-import { FieldPicker } from '@features/access/FieldPicker';
-import { cellKey, type CellRef } from '@features/access/PermissionMatrix.rules';
+import { FieldPicker } from '@features/access/matrix/FieldPicker';
+import { cellKey, type CellRef } from '@features/access/matrix/PermissionMatrix.rules';
 import type { ContentType } from '@features/content-types';
 
 import {

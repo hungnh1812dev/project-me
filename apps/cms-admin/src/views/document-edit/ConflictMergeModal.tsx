@@ -10,9 +10,9 @@ import {
   DialogTitle,
   FormAlert,
 } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
-import type { DocumentTree } from '@features/content/Content.api';
-import type { FieldNode } from '@features/content/FieldTree.rules';
+import { useScreenText } from '@config/locales';
+import type { DocumentTree } from '@features/content/api/Content.api';
+import type { FieldNode } from '@features/content/fields/FieldTree.rules';
 
 import type { ConflictDetails } from './Conflict.rules';
 import { DiffViewerBlock } from './DiffViewerBlock';

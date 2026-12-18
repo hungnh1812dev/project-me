@@ -202,7 +202,7 @@ for (const file of tracked) {
 // to each module whose code reads it: `useScreenText('<screen>')` or `ScreenText<'<screen>'>` or
 // `loadScreenText('<screen>')` in the module's files, or the module of a view whose `textScreens`
 // lists it in Views.registry.ts. A screen read by no module stays unowned.
-const LOCALE_INDEX = 'apps/cms-admin/src/configs/locales/index.ts';
+const LOCALE_INDEX = 'apps/cms-admin/src/config/locales/index.ts';
 const REGISTRY = 'apps/cms-admin/src/views/Views.registry.ts';
 const screenConsumers = {};
 const addConsumer = (screen, mod) => (screenConsumers[screen] ??= new Set()).add(mod);
@@ -252,7 +252,7 @@ if (existsSync(join(ROOT, REGISTRY))) {
 const localeFiles = {};
 if (existsSync(join(ROOT, LOCALE_INDEX))) {
   for (const m of read(LOCALE_INDEX).matchAll(/(\w+):\s*\(\)\s*=>\s*import\('\.\/en\/(\w+)'\)/g)) {
-    localeFiles[m[1]] = `apps/cms-admin/src/configs/locales/en/${m[2]}.ts`;
+    localeFiles[m[1]] = `apps/cms-admin/src/config/locales/en/${m[2]}.ts`;
   }
 }
 for (const [screen, file] of Object.entries(localeFiles)) {

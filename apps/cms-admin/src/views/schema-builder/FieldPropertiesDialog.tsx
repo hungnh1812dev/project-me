@@ -9,7 +9,7 @@ import {
   NativeSelect,
 } from '@abyss/form-commons';
 import { Modal, ModalActions } from '@components/Modal';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { FieldValueInput } from '@features/content';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 

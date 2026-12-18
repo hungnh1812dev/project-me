@@ -1,10 +1,10 @@
 import { FormAlert } from '@abyss/form-commons';
-import { useScreenText, type ScreenText } from '@configs/locales';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { useCurrentUser } from '@features/auth';
-import type { PresenceEntry } from '@features/content/Content.api';
+import type { PresenceEntry } from '@features/content/api/Content.api';
+import { CONTENT_QUERY_KEYS } from '@features/content/api/Content.queries';
+import { useContentApi } from '@features/content/api/ContentApi.context';
 import { PRESENCE_HEARTBEAT_MS } from '@features/content/Content.constants';
-import { CONTENT_QUERY_KEYS } from '@features/content/Content.queries';
-import { useContentApi } from '@features/content/ContentApi.context';
 import { useQuery } from '@tanstack/react-query';
 
 const PAIR = 2;

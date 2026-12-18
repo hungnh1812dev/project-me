@@ -1,10 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Button, FormAlert, TextInput, type FormAlertTone } from '@abyss/form-commons';
-import { rateLimitedMessage, type ApiFailure } from '@apis/client/ApiFailure.errors';
 import { ModalActions } from '@components/Modal';
-import { PASSWORD_LENGTH, TOTP_CODE_LENGTH, type TwoFactorMethod } from '@configs/Auth.constants';
-import { COMMON_TEXT, useScreenText, type ScreenText } from '@configs/locales';
+import { PASSWORD_LENGTH, TOTP_CODE_LENGTH, type TwoFactorMethod } from '@config/Auth.constants';
+import { COMMON_TEXT, useScreenText, type ScreenText } from '@config/locales';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { rateLimitedMessage, type ApiFailure } from '@lib/ApiFailure.errors';
 import { useMutation } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';

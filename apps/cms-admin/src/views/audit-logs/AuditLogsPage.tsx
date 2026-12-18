@@ -20,13 +20,13 @@ import {
 import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { APP_ROUTES } from '@configs/App.routes';
-import { useScreenText, type ScreenText } from '@configs/locales';
+import { APP_ROUTES } from '@config/App.routes';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
 import type { AuditLogActor, AuditLogRow } from '@features/audit-logs/AuditLogs.api';
 import { useAuditLogs, type AuditLogFilter } from '@features/audit-logs/AuditLogs.queries';
 import { REVIEWER_SETTINGS_SUBJECT } from '@features/reviewer/Reviewer.constants';
-import { formatDateTime } from '@utils/DateFormat.rules';
+import { formatDateTime } from '@lib/DateFormat.rules';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router';
 

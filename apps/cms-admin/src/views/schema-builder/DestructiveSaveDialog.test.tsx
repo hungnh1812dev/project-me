@@ -1,4 +1,4 @@
-import { EN_TEXT } from '@configs/locales/en';
+import { EN_TEXT } from '@config/locales/en';
 import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

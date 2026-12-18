@@ -1,8 +1,8 @@
-import { defineApiService } from '@apis/client/ApiService.setup';
+import { defineApiService } from '@lib/ApiService.setup';
 
 import type { Feature } from '../Features.registry';
-import { createMediaApi } from './Media.api';
-import { MediaApiProvider } from './MediaApi.context';
+import { createMediaApi } from './api/Media.api';
+import { MediaApiProvider } from './api/MediaApi.context';
 
 export const mediaFeature: Feature = {
   apiServices: [defineApiService(createMediaApi, MediaApiProvider)],

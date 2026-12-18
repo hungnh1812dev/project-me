@@ -3,8 +3,8 @@ const render = vi.fn<(element: unknown) => void>();
 
 vi.mock('@abyss/form-commons/human-check', () => ({ configureTurnstile }));
 vi.mock('react-dom/client', () => ({ createRoot: () => ({ render }) }));
-vi.mock('@apis/client/Api.client', () => ({ apiClient: {} }));
-vi.mock('@libs/QueryClient.setup', () => ({ createQueryClient: () => ({}) }));
+vi.mock('@lib/Api.client', () => ({ apiClient: {} }));
+vi.mock('@lib/QueryClient.setup', () => ({ createQueryClient: () => ({}) }));
 vi.mock('./app/App', () => ({ App: () => null }));
 vi.mock('./app/AppProviders', () => ({ AppProviders: () => null }));
 vi.mock('./app/AppServices.setup', () => ({

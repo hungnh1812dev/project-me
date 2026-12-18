@@ -1,4 +1,4 @@
-import type { TokenScopeEntry } from '@features/access/Access.api';
+import type { TokenScopeEntry } from '@features/access/api/Access.api';
 
 import {
   sameScopeEntries,

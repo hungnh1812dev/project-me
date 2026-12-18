@@ -1,5 +1,5 @@
 import { Checkbox, Label } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { MEDIA_KINDS, type MediaKind } from '@features/media';
 
 interface AllowedKindsCheckboxesProps {

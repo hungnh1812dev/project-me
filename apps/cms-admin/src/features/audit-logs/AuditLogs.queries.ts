@@ -1,6 +1,6 @@
-import { APP_ROUTES } from '@configs/App.routes';
-import { COMMON_TEXT } from '@configs/locales';
-import type { NavItem, NavItemsState } from '@configs/NavSections.constants';
+import { APP_ROUTES } from '@config/App.routes';
+import { COMMON_TEXT } from '@config/locales';
+import type { NavItem, NavItemsState } from '@config/NavSections.constants';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCallerAccess } from '../access';

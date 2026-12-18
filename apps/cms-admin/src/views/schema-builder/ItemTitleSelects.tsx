@@ -1,5 +1,5 @@
 import { Field, NativeSelect } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 
 import { titleFieldCandidates } from './FieldTypes.registry';
 import type { FieldKeyValue, SchemaField } from './SchemaTree.reducer';

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Avatar, Button, Card, FormAlert, useToast } from '@abyss/form-commons';
-import { REVIEWER_ROLE_SLUG } from '@configs/Auth.constants';
-import { API_ERROR_CODES } from '@configs/Http.constants';
-import { useScreenText } from '@configs/locales';
+import { REVIEWER_ROLE_SLUG } from '@config/Auth.constants';
+import { API_ERROR_CODES } from '@config/Http.constants';
+import { useScreenText } from '@config/locales';
 import { useCurrentUser, useSession } from '@features/auth';
 import { MEDIA_SUBJECT, MediaPickerDialog } from '@features/media';
 import { isAxiosError } from 'axios';

@@ -6,11 +6,11 @@ import {
   type SheetColumn,
 } from '@abyss/form-commons';
 import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
-import { rolePermissionsPath } from '@configs/App.routes';
-import { useScreenText, type ScreenText } from '@configs/locales';
-import type { Role } from '@features/access/Access.api';
+import { rolePermissionsPath } from '@config/App.routes';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden } from '@features/access/Access.errors';
-import { useRolesQuery } from '@features/access/Access.queries';
+import type { Role } from '@features/access/api/Access.api';
+import { useRolesQuery } from '@features/access/api/Access.queries';
 import { useCallerAccess } from '@features/access/useCallerAccess';
 import { Link } from 'react-router';
 

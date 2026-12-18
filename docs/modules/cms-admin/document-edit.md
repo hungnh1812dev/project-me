@@ -22,7 +22,7 @@ The form comes from `features/content` (`DynamicFormRenderer`, `Document.form`).
 
 ## Technologies
 
-React 19, TanStack Query, react-hook-form, `@abyss/form-commons`; text from `configs/locales` (`useScreenText`).
+React 19, TanStack Query, react-hook-form, `@abyss/form-commons`; text from `config/locales` (`useScreenText`).
 
 ## Entry points
 
@@ -30,7 +30,7 @@ Routes `APP_ROUTES.CONTENT_NEW` and `APP_ROUTES.CONTENT_EDIT`.
 
 ## Where to change what
 
-Field types and their inputs live in `features/content` (`Field.registry.tsx`); merge rules in `Merge.reducer.ts` / `MergeTree.rules.ts`; merge labels in `MergeDescribe.rules.ts`.
+Field types and their inputs live in `features/content` (`features/content/fields/Field.registry.tsx`); merge rules in `Merge.reducer.ts` / `MergeTree.rules.ts`; merge labels in `MergeDescribe.rules.ts`.
 
 ## Files
 

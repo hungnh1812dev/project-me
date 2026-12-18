@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import {
   DESTRUCTIVE_SAVE_ACTION,
   type DestructiveSaveAction,

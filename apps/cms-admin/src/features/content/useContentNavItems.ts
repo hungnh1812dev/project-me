@@ -1,10 +1,10 @@
-import { contentListPath } from '@configs/App.routes';
-import type { NavItem, NavItemsState } from '@configs/NavSections.constants';
+import { contentListPath } from '@config/App.routes';
+import type { NavItem, NavItemsState } from '@config/NavSections.constants';
 
 import { CONTENT_WILDCARD_SUBJECT, useCallerAccess, type PermissionAction } from '../access';
 import type { ContentType } from '../content-types';
+import { useContentTypesQuery } from './api/Content.queries';
 import { NAV_SECTION_BY_KIND } from './Content.constants';
-import { useContentTypesQuery } from './Content.queries';
 
 /**
  * One item per content type the caller may read, under the section of its

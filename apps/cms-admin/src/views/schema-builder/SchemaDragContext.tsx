@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import {
   closestCenter,
   DndContext,

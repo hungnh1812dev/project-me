@@ -30,7 +30,7 @@ Axios, TanStack Query, React.
 
 ## Where to change what
 
-Page size of the log: `Reviewer.constants.ts` (API default 20, max 100). Refusal texts: `configs/locales/en/Reviewer.ts` (`access.errors`) and `Reviewer.errors.ts`. `enter`, `renewPass` and `leave` send the pass cookie, no Bearer and skip the refresh (`shouldSkipAuthRefresh`). New reviewer calls: `Reviewer.api.ts` and `Reviewer.queries.ts`.
+Page size of the log: `Reviewer.constants.ts` (API default 20, max 100). Refusal texts: `config/locales/en/Reviewer.ts` (`access.errors`) and `Reviewer.errors.ts`. `enter`, `renewPass` and `leave` send the pass cookie, no Bearer and skip the refresh (`shouldSkipAuthRefresh`). New reviewer calls: `Reviewer.api.ts` and `Reviewer.queries.ts`.
 
 ## Files
 

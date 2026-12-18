@@ -1,9 +1,0 @@
-import { selectReadableSubjects, selectSessionKind } from './Auth.slice';
-import { useAuthSelector } from './useAuthSelector';
-
-/** Whether this session is a reviewer's, and the subjects its pass lets it read. */
-export function useReviewerSession() {
-  const isReviewer = useAuthSelector(selectSessionKind) === 'reviewer';
-  const readableSubjects = useAuthSelector(selectReadableSubjects);
-  return { isReviewer, readableSubjects };
-}

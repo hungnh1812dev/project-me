@@ -1,4 +1,4 @@
-import type { ComponentItem, DocumentTree, FieldValueMap } from '@features/content/Content.api';
+import type { ComponentItem, DocumentTree, FieldValueMap } from '@features/content/api/Content.api';
 
 import type { ConflictDetails, ConflictItem, DiffEntry } from './Conflict.rules';
 import { isMaskedPath, sideOf, type MergeState } from './Merge.reducer';

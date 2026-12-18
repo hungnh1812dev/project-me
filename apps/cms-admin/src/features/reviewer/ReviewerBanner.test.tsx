@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { EN_TEXT } from '@configs/locales/en';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { EN_TEXT } from '@config/locales/en';
 import {
   createTestServices,
   renderInApp,

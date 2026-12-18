@@ -1,5 +1,5 @@
 import { Card, Checkbox, Field, Input, Label, NativeSelect } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 
 import type { SchemaTree } from './SchemaTree.reducer';
 

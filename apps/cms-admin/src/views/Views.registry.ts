@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
-import { APP_ROUTES } from '@configs/App.routes';
-import { COMMON_TEXT, type ScreenName } from '@configs/locales';
-import type { NavItem, NavItemsState, NavSource } from '@configs/NavSections.constants';
+import { APP_ROUTES } from '@config/App.routes';
+import { COMMON_TEXT, type ScreenName } from '@config/locales';
+import type { NavItem, NavItemsState, NavSource } from '@config/NavSections.constants';
 import { useAuditLogsNavItems } from '@features/audit-logs/AuditLogs.queries';
 import { useBackupsNavItems } from '@features/backups/Backups.queries';
 import { useContentNavItems } from '@features/content/useContentNavItems';

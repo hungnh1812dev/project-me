@@ -1,6 +1,6 @@
-import type { ScreenText } from '@configs/locales';
+import type { ScreenText } from '@config/locales';
 import { FIELD_TYPE } from '@features/content/Content.constants';
-import { type FieldNode } from '@features/content/FieldTree.rules';
+import { type FieldNode } from '@features/content/fields/FieldTree.rules';
 
 import type { ConflictDetails, ConflictItem, DiffEntry } from './Conflict.rules';
 import { fieldPathOf, isMaskedPath, parseEntryPath } from './Merge.reducer';

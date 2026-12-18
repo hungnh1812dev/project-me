@@ -1,9 +1,9 @@
-import { apiFailureOf, rateLimitedMessage } from '@apis/client/ApiFailure.errors';
-import { API_ERROR_CODES, HTTP_STATUS } from '@configs/Http.constants';
-import type { ScreenText } from '@configs/locales';
-import type { BulkItemError, BulkResponse } from '@features/content/Content.api';
+import { API_ERROR_CODES, HTTP_STATUS } from '@config/Http.constants';
+import type { ScreenText } from '@config/locales';
+import type { BulkItemError, BulkResponse } from '@features/content/api/Content.api';
 import { BULK_ITEM_STATUS } from '@features/content/Content.constants';
 import { serverMessage } from '@features/content/Content.errors';
+import { apiFailureOf, rateLimitedMessage } from '@lib/ApiFailure.errors';
 import { isAxiosError } from 'axios';
 
 /** Why one item failed, in words the user can act on. */

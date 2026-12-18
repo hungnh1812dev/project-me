@@ -25,6 +25,6 @@ The sequence across tabs: [sign-in FLOW.md](../../flows/sign-in/FLOW.md) "cms-ad
 ## Action feedback
 
 1. A screen's mutation finishes (TanStack Query `onSuccess` / `onError`).
-2. Success, or a failure of an action outside a form: the screen calls `showToast({ tone, title, description? })` with text from `configs/locales` (RULES "Feedback: toast or inline").
+2. Success, or a failure of an action outside a form: the screen calls `showToast({ tone, title, description? })` with text from `config/locales` (RULES "Feedback: toast or inline").
 3. The toast provider in `app/` shows it in the top-right region (top centre below `sm`) and removes it after its tone's time (ADM-8).
 4. A failure inside a form or dialog stays inline in that form (`FormAlert`); focus stays in the form.

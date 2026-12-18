@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { EN_TEXT } from '@configs/locales/en';
+import { EN_TEXT } from '@config/locales/en';
 
 import {
   allowedKindsOf,

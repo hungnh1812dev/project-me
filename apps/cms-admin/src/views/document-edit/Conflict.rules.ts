@@ -1,4 +1,4 @@
-import type { ComponentItem, FieldValueMap } from '@features/content/Content.api';
+import type { ComponentItem, FieldValueMap } from '@features/content/api/Content.api';
 import { MASKED_FIELDS_KEY } from '@features/content/Content.constants';
 import { isAxiosError } from 'axios';
 

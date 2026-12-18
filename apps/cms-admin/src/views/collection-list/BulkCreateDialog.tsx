@@ -12,11 +12,11 @@ import {
   FormAlert,
   JsonInput,
 } from '@abyss/form-commons';
-import { useScreenText, type ScreenText } from '@configs/locales';
-import type { DocumentTree } from '@features/content/Content.api';
+import { useScreenText, type ScreenText } from '@config/locales';
+import type { DocumentTree } from '@features/content/api/Content.api';
+import { CONTENT_QUERY_KEYS } from '@features/content/api/Content.queries';
+import { useContentApi } from '@features/content/api/ContentApi.context';
 import { BULK_ACTION, BULK_MAX_ITEMS } from '@features/content/Content.constants';
-import { CONTENT_QUERY_KEYS } from '@features/content/Content.queries';
-import { useContentApi } from '@features/content/ContentApi.context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 

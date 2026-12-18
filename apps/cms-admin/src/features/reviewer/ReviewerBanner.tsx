@@ -1,6 +1,6 @@
 import { Button } from '@abyss/form-commons';
 import { ScreenTextBoundary } from '@components/ScreenTextBoundary';
-import { COMMON_TEXT, useScreenText } from '@configs/locales';
+import { COMMON_TEXT, useScreenText } from '@config/locales';
 import { useSession } from '@features/auth';
 
 /**

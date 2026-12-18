@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Card, FormAlert, useToast } from '@abyss/form-commons';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import {
   schemaSaveFailureOf,
   useSaveSchema,

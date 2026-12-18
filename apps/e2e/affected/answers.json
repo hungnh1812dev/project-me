@@ -19,7 +19,7 @@
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
-  "apps/cms-admin/src/apis/client/Api.client.ts": {
+  "apps/cms-admin/src/lib/Api.client.ts": {
     "modules": [
       "apps/cms-admin/src/features/access",
       "apps/cms-admin/src/features/audit-logs",
@@ -54,7 +54,7 @@
     "shells": ["admin-shell"],
     "note": "user 2026-12-17: admin app shell; every admin spec runs it"
   },
-  "apps/cms-admin/src/configs/locales/en/CopySnapshot.fixture.ts": {
+  "apps/cms-admin/src/config/locales/en/CopySnapshot.fixture.ts": {
     "ignore": true,
     "note": "user 2026-12-17: test helper imported by the unit test index.test.ts only"
   },
@@ -62,11 +62,11 @@
     "full": true,
     "note": "user 2026-12-17: feature list that builds the app; every screen depends on it"
   },
-  "apps/cms-admin/src/libs/QueryClient.setup.ts": {
+  "apps/cms-admin/src/lib/QueryClient.setup.ts": {
     "shells": ["admin-shell"],
     "note": "user 2026-12-17: admin app shell; every admin spec runs it"
   },
-  "apps/cms-admin/src/libs/Zod.setup.ts": {
+  "apps/cms-admin/src/lib/Zod.setup.ts": {
     "shells": ["admin-shell"],
     "specs": ["AdminCsp.e2e.spec.ts"],
     "note": "user 2026-12-17: disables Zod's eval probe, a CSP concern the AdminCsp spec checks"

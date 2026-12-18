@@ -9,7 +9,7 @@ import {
   Input,
   Label,
 } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 

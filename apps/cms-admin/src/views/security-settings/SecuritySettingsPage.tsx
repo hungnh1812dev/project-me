@@ -1,4 +1,4 @@
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 
 import { TwoFactorSection } from './TwoFactorSection';
 

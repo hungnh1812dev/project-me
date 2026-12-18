@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { EN_TEXT } from '@configs/locales/en';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { EN_TEXT } from '@config/locales/en';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { screen, waitFor } from '@testing-library/react';

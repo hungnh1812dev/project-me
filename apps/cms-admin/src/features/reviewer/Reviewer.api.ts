@@ -1,5 +1,5 @@
-import type { PageMeta } from '@apis/client/Api.client';
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import type { PageMeta } from '@lib/Api.client';
 import type { AxiosInstance } from 'axios';
 
 const { REVIEWER } = API_ENDPOINTS;

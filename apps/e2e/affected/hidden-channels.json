@@ -29,9 +29,9 @@
       "kind": "broadcast-channel",
       "key": "abyss-admin:session",
       "participants": [
-        "apps/cms-admin/src/configs/Auth.constants.ts",
-        "apps/cms-admin/src/features/auth/CrossTabRefresh.ts",
-        "apps/cms-admin/src/features/auth/Session.ts",
+        "apps/cms-admin/src/config/Auth.constants.ts",
+        "apps/cms-admin/src/features/auth/session/CrossTabRefresh.ts",
+        "apps/cms-admin/src/features/auth/session/Session.ts",
         "apps/e2e/tests/AdminTabs.e2e.spec.ts"
       ],
       "specs": ["AdminTabs.e2e.spec.ts"],

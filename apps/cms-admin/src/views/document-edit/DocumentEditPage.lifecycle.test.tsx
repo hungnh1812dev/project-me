@@ -1,7 +1,7 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { contentEditPath } from '@configs/App.routes';
-import { EN_TEXT } from '@configs/locales/en';
-import type { PermissionRow } from '@features/access/Access.api';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { contentEditPath } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
+import type { PermissionRow } from '@features/access/api/Access.api';
 import type { PublishState } from '@features/content/Content.constants';
 import { CV_PAGE_TYPE } from '@test/CvPage.fixture';
 import type { FakeHandler } from '@test/FakeApi.fixture';

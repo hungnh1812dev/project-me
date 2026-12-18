@@ -1,5 +1,5 @@
-import { API_ROOT_ENDPOINTS } from '@configs/Api.endpoints';
-import { appEnv } from '@configs/App.env';
+import { API_ROOT_ENDPOINTS } from '@config/Api.endpoints';
+import { appEnv } from '@config/App.env';
 import type { AxiosInstance } from 'axios';
 
 export interface HealthResponse {

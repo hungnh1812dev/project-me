@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconButton } from '@abyss/form-commons';
 import { ConfirmDialog } from '@components/ConfirmDialog';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';

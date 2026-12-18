@@ -16,7 +16,7 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 ## Tokens and requests
 
 1. The access token lives in memory only and travels as a Bearer header (D14).
-2. Every call goes through the shared API client and the auth interceptor; token header and refresh rules live only in `Auth.interceptor.ts` ([auth module doc](../../modules/cms-admin/auth.md)).
+2. Every call goes through the shared API client and the auth interceptor; token header and refresh rules live only in `features/auth/session/Auth.interceptor.ts` ([auth module doc](../../modules/cms-admin/auth.md)).
 3. Calls use the default client timeout; a longer one is set per call only where a flow needs it (uploads: `MEDIA_UPLOAD_TIMEOUT_MS`, [canonical-values.md](../../global/reference/canonical-values.md)).
 
 ## CSP (D17)

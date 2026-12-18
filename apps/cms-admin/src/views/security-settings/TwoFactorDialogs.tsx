@@ -5,8 +5,8 @@ import {
   TOTP_QR_SIZE_PX,
   TOTP_SECRET_GROUP_SIZE,
   type TwoFactorMethod,
-} from '@configs/Auth.constants';
-import { useScreenText } from '@configs/locales';
+} from '@config/Auth.constants';
+import { useScreenText } from '@config/locales';
 import { useEmailCode } from '@features/auth';
 import { ConfirmWithCodeForm } from '@features/security/ConfirmWithCodeForm';
 import { toSecurityError } from '@features/security/Security.errors';

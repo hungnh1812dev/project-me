@@ -1,4 +1,4 @@
-import type { PageMeta } from '@apis/client/Api.client';
+import type { PageMeta } from '@lib/Api.client';
 
 /**
  * The last row of a page can go away (removed elsewhere); step back so the

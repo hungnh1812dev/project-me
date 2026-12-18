@@ -15,8 +15,8 @@ import {
   TitleSkeleton,
 } from '@components/PageStates';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { contentNewPath } from '@configs/App.routes';
-import { useScreenText } from '@configs/locales';
+import { contentNewPath } from '@config/App.routes';
+import { useScreenText } from '@config/locales';
 import {
   CONTENT_WILDCARD_SUBJECT,
   isForbidden,

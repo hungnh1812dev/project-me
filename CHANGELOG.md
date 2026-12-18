@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Chore(cms-admin): source folders regrouped - `configs/` is `config/`, `libs/`, `utils/` and `apis/client/` are `lib/`, `assets/styles/` is `styles/`; no behaviour change - no branch
+- Chore(cms-admin): the auth, content, media and access features group their files into sub-folders by role and area, their `index.ts` facades unchanged; the feature boundary lint and architecture guard read sub-folders as one feature - no branch
+
 ## 0.12.1 (2026-12-18)
 
 | App / package | Version |

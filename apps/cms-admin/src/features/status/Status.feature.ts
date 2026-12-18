@@ -1,4 +1,4 @@
-import { defineApiService } from '@apis/client/ApiService.setup';
+import { defineApiService } from '@lib/ApiService.setup';
 
 import type { Feature } from '../Features.registry';
 import { createHealthApi } from './Health.api';

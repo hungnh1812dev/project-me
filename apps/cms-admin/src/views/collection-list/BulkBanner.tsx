@@ -1,5 +1,5 @@
 import { Button, FormAlert } from '@abyss/form-commons';
-import { useScreenText, type ScreenText } from '@configs/locales';
+import { useScreenText, type ScreenText } from '@config/locales';
 
 import { bannerTone, type Banner } from './BulkBanner.rules';
 

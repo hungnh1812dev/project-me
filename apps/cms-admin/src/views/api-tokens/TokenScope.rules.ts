@@ -1,4 +1,3 @@
-import type { FieldList, TokenScopeEntry } from '@features/access/Access.api';
 import {
   CONTENT_WILDCARD_SUBJECT,
   PERMISSION_ACTIONS,
@@ -6,7 +5,8 @@ import {
   WRITABLE_FIELD_ACTIONS,
   type PermissionAction,
 } from '@features/access/Access.constants';
-import type { CellRef, FieldListKind } from '@features/access/PermissionMatrix.rules';
+import type { FieldList, TokenScopeEntry } from '@features/access/api/Access.api';
+import type { CellRef, FieldListKind } from '@features/access/matrix/PermissionMatrix.rules';
 
 /**
  * Editing model of an API token scope: one cell per content subject

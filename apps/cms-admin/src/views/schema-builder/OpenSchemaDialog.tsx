@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, FormAlert } from '@abyss/form-commons';
 import { Modal, ModalActions } from '@components/Modal';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { useLoadSchemaFile, useSchemaFiles, type SchemaFileEntry } from '@features/content-types';
 
 import { useImportRefusalMessage } from './ImportSchemaDialog';

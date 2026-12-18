@@ -1,8 +1,8 @@
-import { apiFailureOf } from '@apis/client/ApiFailure.errors';
-import { APP_ROUTES } from '@configs/App.routes';
-import { API_ERROR_CODES, HEALTH_QUERY_RETRY, HTTP_STATUS } from '@configs/Http.constants';
-import { COMMON_TEXT } from '@configs/locales';
-import type { NavItem, NavItemsState } from '@configs/NavSections.constants';
+import { APP_ROUTES } from '@config/App.routes';
+import { API_ERROR_CODES, HEALTH_QUERY_RETRY, HTTP_STATUS } from '@config/Http.constants';
+import { COMMON_TEXT } from '@config/locales';
+import type { NavItem, NavItemsState } from '@config/NavSections.constants';
+import { apiFailureOf } from '@lib/ApiFailure.errors';
 import { useQuery } from '@tanstack/react-query';
 
 import { useCallerAccess } from '../access';

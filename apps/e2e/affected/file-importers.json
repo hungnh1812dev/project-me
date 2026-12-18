@@ -1,54 +1,9 @@
 {
-  "apps/cms-admin/src/apis/client/Api.client.ts": ["apps/cms-admin/src/main.tsx"],
-  "apps/cms-admin/src/apis/client/ApiContext.setup.tsx": [
-    "apps/cms-admin/src/features/access/AccessApi.context.tsx",
-    "apps/cms-admin/src/features/audit-logs/AuditLogsApi.context.tsx",
-    "apps/cms-admin/src/features/auth/PasswordApi.context.tsx",
-    "apps/cms-admin/src/features/auth/SetupApi.context.tsx",
-    "apps/cms-admin/src/features/backups/BackupsApi.context.tsx",
-    "apps/cms-admin/src/features/content-types/ContentTypesApi.context.tsx",
-    "apps/cms-admin/src/features/content/ContentApi.context.tsx",
-    "apps/cms-admin/src/features/media/MediaApi.context.tsx",
-    "apps/cms-admin/src/features/reviewer/ReviewerApi.context.tsx",
-    "apps/cms-admin/src/features/security/SecurityApi.context.tsx",
-    "apps/cms-admin/src/features/status/HealthApi.context.tsx"
-  ],
-  "apps/cms-admin/src/apis/client/ApiFailure.errors.ts": [
-    "apps/cms-admin/src/features/access/Access.errors.ts",
-    "apps/cms-admin/src/features/auth/Login.errors.ts",
-    "apps/cms-admin/src/features/auth/Password.errors.ts",
-    "apps/cms-admin/src/features/auth/Setup.errors.ts",
-    "apps/cms-admin/src/features/auth/useEmailCode.ts",
-    "apps/cms-admin/src/features/backups/Backups.queries.ts",
-    "apps/cms-admin/src/features/content-types/ContentTypes.api.ts",
-    "apps/cms-admin/src/features/content/Content.errors.ts",
-    "apps/cms-admin/src/features/media/Media.errors.ts",
-    "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
-    "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
-    "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
-    "apps/cms-admin/src/features/security/Security.errors.ts",
-    "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
-    "apps/cms-admin/src/views/collection-list/Bulk.rules.ts",
-    "apps/cms-admin/src/views/login/TwoFactorModal.tsx"
-  ],
-  "apps/cms-admin/src/apis/client/ApiService.setup.tsx": [
-    "apps/cms-admin/src/features/access/Access.feature.ts",
-    "apps/cms-admin/src/features/audit-logs/AuditLogs.feature.ts",
-    "apps/cms-admin/src/features/auth/Auth.feature.ts",
-    "apps/cms-admin/src/features/backups/Backups.feature.ts",
-    "apps/cms-admin/src/features/content-types/ContentTypes.feature.ts",
-    "apps/cms-admin/src/features/content/Content.feature.ts",
-    "apps/cms-admin/src/features/media/Media.feature.ts",
-    "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts",
-    "apps/cms-admin/src/features/security/Security.feature.ts",
-    "apps/cms-admin/src/features/status/Status.feature.ts"
-  ],
   "apps/cms-admin/src/app/App.store.ts": ["apps/cms-admin/src/app/AppServices.setup.ts"],
   "apps/cms-admin/src/app/App.tsx": ["apps/cms-admin/src/main.tsx"],
   "apps/cms-admin/src/app/AppProviders.tsx": ["apps/cms-admin/src/main.tsx"],
   "apps/cms-admin/src/app/AppRoutes.setup.tsx": ["apps/cms-admin/src/app/App.tsx"],
   "apps/cms-admin/src/app/AppServices.setup.ts": ["apps/cms-admin/src/main.tsx"],
-  "apps/cms-admin/src/assets/styles/global.css": ["apps/cms-admin/src/main.tsx"],
   "apps/cms-admin/src/components/ConfirmDialog.tsx": [
     "apps/cms-admin/src/components/layouts/LeaveGuard.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
@@ -108,8 +63,8 @@
   ],
   "apps/cms-admin/src/components/PageStates.tsx": [
     "apps/cms-admin/src/components/ScreenTextBoundary.tsx",
-    "apps/cms-admin/src/features/media/MediaGrid.tsx",
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaGrid.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
     "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
     "apps/cms-admin/src/views/api-tokens/TokenFormDialog.tsx",
@@ -125,7 +80,7 @@
     "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx"
   ],
   "apps/cms-admin/src/components/Pagination.tsx": [
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
     "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
@@ -144,7 +99,7 @@
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx"
   ],
   "apps/cms-admin/src/components/useRestoreFocus.ts": [
-    "apps/cms-admin/src/features/media/MediaField.tsx",
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
     "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
@@ -155,34 +110,34 @@
     "apps/cms-admin/src/views/schema-builder/ExportPanel.tsx",
     "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx"
   ],
-  "apps/cms-admin/src/configs/Api.endpoints.ts": [
-    "apps/cms-admin/src/features/access/Access.api.ts",
+  "apps/cms-admin/src/config/Api.endpoints.ts": [
+    "apps/cms-admin/src/features/access/api/Access.api.ts",
     "apps/cms-admin/src/features/audit-logs/AuditLogs.api.ts",
-    "apps/cms-admin/src/features/auth/Auth.api.ts",
-    "apps/cms-admin/src/features/auth/Password.api.ts",
-    "apps/cms-admin/src/features/auth/Setup.api.ts",
+    "apps/cms-admin/src/features/auth/login/Auth.api.ts",
+    "apps/cms-admin/src/features/auth/password/Password.api.ts",
+    "apps/cms-admin/src/features/auth/setup/Setup.api.ts",
     "apps/cms-admin/src/features/backups/Backups.api.ts",
     "apps/cms-admin/src/features/content-types/ContentTypes.api.ts",
-    "apps/cms-admin/src/features/content/Content.api.ts",
-    "apps/cms-admin/src/features/media/Media.api.ts",
+    "apps/cms-admin/src/features/content/api/Content.api.ts",
+    "apps/cms-admin/src/features/media/api/Media.api.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.api.ts",
     "apps/cms-admin/src/features/security/Security.api.ts",
     "apps/cms-admin/src/features/status/Health.api.ts",
     "apps/e2e/src/Apps.contract.ts"
   ],
-  "apps/cms-admin/src/configs/App.env.ts": [
-    "apps/cms-admin/src/apis/client/Api.client.ts",
+  "apps/cms-admin/src/config/App.env.ts": [
     "apps/cms-admin/src/app/App.store.ts",
     "apps/cms-admin/src/features/status/Health.api.ts",
+    "apps/cms-admin/src/lib/Api.client.ts",
     "apps/cms-admin/src/main.tsx"
   ],
-  "apps/cms-admin/src/configs/App.routes.ts": [
+  "apps/cms-admin/src/config/App.routes.ts": [
     "apps/cms-admin/src/app/AppRoutes.setup.tsx",
     "apps/cms-admin/src/components/layouts/SideMenu.tsx",
     "apps/cms-admin/src/components/layouts/UserMenu.tsx",
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts",
-    "apps/cms-admin/src/features/auth/BackToSignIn.tsx",
-    "apps/cms-admin/src/features/auth/ProtectedRoute.tsx",
+    "apps/cms-admin/src/features/auth/login/BackToSignIn.tsx",
+    "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
     "apps/cms-admin/src/features/backups/Backups.queries.ts",
     "apps/cms-admin/src/features/content/useContentNavItems.ts",
     "apps/cms-admin/src/views/Views.registry.ts",
@@ -203,13 +158,15 @@
     "apps/cms-admin/src/views/status/StatusPage.tsx",
     "apps/e2e/src/Apps.contract.ts"
   ],
-  "apps/cms-admin/src/configs/Auth.constants.ts": [
+  "apps/cms-admin/src/config/Auth.constants.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts",
-    "apps/cms-admin/src/configs/locales/en/Common.ts",
-    "apps/cms-admin/src/configs/locales/en/Login.ts",
-    "apps/cms-admin/src/configs/locales/en/Security.ts",
-    "apps/cms-admin/src/configs/locales/en/Setup.ts",
-    "apps/cms-admin/src/features/auth/Password.form.ts",
+    "apps/cms-admin/src/config/locales/en/Common.ts",
+    "apps/cms-admin/src/config/locales/en/Login.ts",
+    "apps/cms-admin/src/config/locales/en/Security.ts",
+    "apps/cms-admin/src/config/locales/en/Setup.ts",
+    "apps/cms-admin/src/features/auth/password/Password.form.ts",
+    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
     "apps/cms-admin/src/views/change-password/ChangePasswordSection.tsx",
     "apps/cms-admin/src/views/login/TwoFactorModal.tsx",
@@ -219,24 +176,24 @@
     "apps/cms-admin/src/views/security-settings/TwoFactorDialogs.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
   ],
-  "apps/cms-admin/src/configs/Http.constants.ts": [
-    "apps/cms-admin/src/apis/client/Api.client.ts",
-    "apps/cms-admin/src/apis/client/ApiFailure.errors.ts",
-    "apps/cms-admin/src/configs/locales/en/Access.ts",
+  "apps/cms-admin/src/config/Http.constants.ts": [
+    "apps/cms-admin/src/config/locales/en/Access.ts",
     "apps/cms-admin/src/features/access/Access.errors.ts",
-    "apps/cms-admin/src/features/auth/Auth.interceptor.ts",
-    "apps/cms-admin/src/features/auth/Login.errors.ts",
-    "apps/cms-admin/src/features/auth/Password.errors.ts",
-    "apps/cms-admin/src/features/auth/ReviewerIdleTimer.ts",
-    "apps/cms-admin/src/features/auth/Setup.errors.ts",
-    "apps/cms-admin/src/features/auth/useEmailCode.ts",
+    "apps/cms-admin/src/features/auth/login/Login.errors.ts",
+    "apps/cms-admin/src/features/auth/login/useEmailCode.ts",
+    "apps/cms-admin/src/features/auth/password/Password.errors.ts",
+    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerIdleTimer.ts",
+    "apps/cms-admin/src/features/auth/session/Auth.interceptor.ts",
+    "apps/cms-admin/src/features/auth/setup/Setup.errors.ts",
     "apps/cms-admin/src/features/backups/Backups.queries.ts",
     "apps/cms-admin/src/features/content/Content.errors.ts",
     "apps/cms-admin/src/features/media/Media.errors.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/features/security/Security.errors.ts",
-    "apps/cms-admin/src/libs/QueryClient.setup.ts",
+    "apps/cms-admin/src/lib/Api.client.ts",
+    "apps/cms-admin/src/lib/ApiFailure.errors.ts",
+    "apps/cms-admin/src/lib/QueryClient.setup.ts",
     "apps/cms-admin/src/views/accounts/AccountRowActions.tsx",
     "apps/cms-admin/src/views/accounts/DisableAccountDialog.tsx",
     "apps/cms-admin/src/views/accounts/InviteDialog.tsx",
@@ -252,61 +209,60 @@
     "apps/cms-admin/src/views/status/useLiveHealth.ts",
     "apps/e2e/src/Apps.contract.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Access.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Access.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/AuditLogs.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/AuditLogs.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Backups.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Backups.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Common.ts": [
-    "apps/cms-admin/src/configs/locales/en/Content.ts",
-    "apps/cms-admin/src/configs/locales/en/Login.ts",
-    "apps/cms-admin/src/configs/locales/en/Reviewer.ts",
-    "apps/cms-admin/src/configs/locales/en/Setup.ts",
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Common.ts": [
+    "apps/cms-admin/src/config/locales/en/Content.ts",
+    "apps/cms-admin/src/config/locales/en/Login.ts",
+    "apps/cms-admin/src/config/locales/en/Reviewer.ts",
+    "apps/cms-admin/src/config/locales/en/Setup.ts",
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Content.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Content.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/index.ts": ["apps/e2e/src/Apps.contract.ts"],
-  "apps/cms-admin/src/configs/locales/en/Login.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/index.ts": ["apps/e2e/src/Apps.contract.ts"],
+  "apps/cms-admin/src/config/locales/en/Login.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Media.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Media.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Reviewer.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Reviewer.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/SchemaBuilder.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/SchemaBuilder.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Security.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Security.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Setup.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Setup.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/en/Status.ts": [
-    "apps/cms-admin/src/configs/locales/en/index.ts",
-    "apps/cms-admin/src/configs/locales/index.ts"
+  "apps/cms-admin/src/config/locales/en/Status.ts": [
+    "apps/cms-admin/src/config/locales/en/index.ts",
+    "apps/cms-admin/src/config/locales/index.ts"
   ],
-  "apps/cms-admin/src/configs/locales/index.ts": [
-    "apps/cms-admin/src/apis/client/ApiFailure.errors.ts",
+  "apps/cms-admin/src/config/locales/index.ts": [
     "apps/cms-admin/src/app/AppProviders.tsx",
     "apps/cms-admin/src/components/PageStates.tsx",
     "apps/cms-admin/src/components/ScreenTextBoundary.tsx",
@@ -315,30 +271,31 @@
     "apps/cms-admin/src/components/layouts/MobileMenu.tsx",
     "apps/cms-admin/src/components/layouts/SideMenu.tsx",
     "apps/cms-admin/src/components/layouts/UserMenu.tsx",
-    "apps/cms-admin/src/configs/NavSections.constants.ts",
-    "apps/cms-admin/src/features/access/CellDetails.tsx",
-    "apps/cms-admin/src/features/access/FieldPicker.tsx",
-    "apps/cms-admin/src/features/access/PermissionMatrix.tsx",
+    "apps/cms-admin/src/config/NavSections.constants.ts",
+    "apps/cms-admin/src/features/access/matrix/CellDetails.tsx",
+    "apps/cms-admin/src/features/access/matrix/FieldPicker.tsx",
+    "apps/cms-admin/src/features/access/matrix/PermissionMatrix.tsx",
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts",
-    "apps/cms-admin/src/features/auth/BackToSignIn.tsx",
-    "apps/cms-admin/src/features/auth/Password.errors.ts",
-    "apps/cms-admin/src/features/auth/Password.form.ts",
-    "apps/cms-admin/src/features/auth/SessionLoading.tsx",
+    "apps/cms-admin/src/features/auth/login/BackToSignIn.tsx",
+    "apps/cms-admin/src/features/auth/password/Password.errors.ts",
+    "apps/cms-admin/src/features/auth/password/Password.form.ts",
+    "apps/cms-admin/src/features/auth/session/SessionLoading.tsx",
     "apps/cms-admin/src/features/backups/Backups.queries.ts",
-    "apps/cms-admin/src/features/content/ComponentList.tsx",
-    "apps/cms-admin/src/features/content/DynamicFormRenderer.tsx",
-    "apps/cms-admin/src/features/content/FieldValueInput.tsx",
-    "apps/cms-admin/src/features/content/PublishStateBadge.tsx",
-    "apps/cms-admin/src/features/media/ImageInsertDialog.tsx",
-    "apps/cms-admin/src/features/media/MediaField.tsx",
-    "apps/cms-admin/src/features/media/MediaFilters.tsx",
-    "apps/cms-admin/src/features/media/MediaGrid.tsx",
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
-    "apps/cms-admin/src/features/media/UploadDialog.tsx",
-    "apps/cms-admin/src/features/media/useUploadQueue.ts",
+    "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx",
+    "apps/cms-admin/src/features/content/fields/FieldValueInput.tsx",
+    "apps/cms-admin/src/features/content/items/ComponentList.tsx",
+    "apps/cms-admin/src/features/content/items/PublishStateBadge.tsx",
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
+    "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaFilters.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaGrid.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/useUploadQueue.ts",
     "apps/cms-admin/src/features/reviewer/ReviewerBanner.tsx",
     "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
     "apps/cms-admin/src/features/security/Security.errors.ts",
+    "apps/cms-admin/src/lib/ApiFailure.errors.ts",
     "apps/cms-admin/src/views/Views.registry.ts",
     "apps/cms-admin/src/views/accounts/AccountRowActions.tsx",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
@@ -401,27 +358,23 @@
     "apps/cms-admin/src/views/status/StatusCard.tsx",
     "apps/cms-admin/src/views/status/StatusPage.tsx"
   ],
-  "apps/cms-admin/src/configs/NavSections.constants.ts": [
+  "apps/cms-admin/src/config/NavSections.constants.ts": [
     "apps/cms-admin/src/components/layouts/SideMenu.tsx",
     "apps/cms-admin/src/components/layouts/useNavGroupOpenState.ts"
   ],
-  "apps/cms-admin/src/configs/PermissionAction.constants.ts": [
+  "apps/cms-admin/src/config/PermissionAction.constants.ts": [
     "apps/cms-admin/src/features/access/Access.constants.ts"
   ],
-  "apps/cms-admin/src/configs/StripTrailingSlashes.rules.ts": [
-    "apps/cms-admin/src/apis/client/Api.client.ts",
-    "apps/cms-admin/src/configs/App.env.ts"
-  ],
-  "apps/cms-admin/src/features/access/Access.api.ts": [
-    "apps/cms-admin/src/features/access/Access.feature.ts",
-    "apps/cms-admin/src/views/accounts/AccountsPage.tsx"
+  "apps/cms-admin/src/config/StripTrailingSlashes.rules.ts": [
+    "apps/cms-admin/src/config/App.env.ts",
+    "apps/cms-admin/src/lib/Api.client.ts"
   ],
   "apps/cms-admin/src/features/access/Access.constants.ts": [
-    "apps/cms-admin/src/features/access/Access.queries.ts",
-    "apps/cms-admin/src/features/access/FieldPicker.tsx",
-    "apps/cms-admin/src/features/access/PermissionMatrix.rules.ts",
-    "apps/cms-admin/src/features/access/PermissionMatrix.tsx",
+    "apps/cms-admin/src/features/access/api/Access.queries.ts",
     "apps/cms-admin/src/features/access/index.ts",
+    "apps/cms-admin/src/features/access/matrix/FieldPicker.tsx",
+    "apps/cms-admin/src/features/access/matrix/PermissionMatrix.rules.ts",
+    "apps/cms-admin/src/features/access/matrix/PermissionMatrix.tsx",
     "apps/cms-admin/src/features/access/useCallerAccess.ts",
     "apps/cms-admin/src/views/accounts/InviteDialog.tsx",
     "apps/cms-admin/src/views/api-tokens/TokenExpiry.rules.ts",
@@ -445,7 +398,11 @@
   "apps/cms-admin/src/features/access/Access.feature.ts": [
     "apps/cms-admin/src/features/Features.registry.ts"
   ],
-  "apps/cms-admin/src/features/access/Access.queries.ts": [
+  "apps/cms-admin/src/features/access/api/Access.api.ts": [
+    "apps/cms-admin/src/features/access/Access.feature.ts",
+    "apps/cms-admin/src/views/accounts/AccountsPage.tsx"
+  ],
+  "apps/cms-admin/src/features/access/api/Access.queries.ts": [
     "apps/cms-admin/src/features/access/useCallerAccess.ts",
     "apps/cms-admin/src/views/accounts/AccountRowActions.tsx",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
@@ -458,9 +415,9 @@
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx"
   ],
-  "apps/cms-admin/src/features/access/AccessApi.context.tsx": [
+  "apps/cms-admin/src/features/access/api/AccessApi.context.tsx": [
     "apps/cms-admin/src/features/access/Access.feature.ts",
-    "apps/cms-admin/src/features/access/Access.queries.ts",
+    "apps/cms-admin/src/features/access/api/Access.queries.ts",
     "apps/cms-admin/src/views/accounts/AccountRowActions.tsx",
     "apps/cms-admin/src/views/accounts/DisableAccountDialog.tsx",
     "apps/cms-admin/src/views/accounts/InviteDialog.tsx",
@@ -468,21 +425,14 @@
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx"
   ],
-  "apps/cms-admin/src/features/access/CellDetails.tsx": [
-    "apps/cms-admin/src/features/access/PermissionMatrix.tsx"
-  ],
-  "apps/cms-admin/src/features/access/FieldPicker.tsx": [
-    "apps/cms-admin/src/features/access/CellDetails.tsx",
-    "apps/cms-admin/src/views/api-tokens/TokenScopeEditor.tsx"
-  ],
   "apps/cms-admin/src/features/access/index.ts": [
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts",
     "apps/cms-admin/src/features/backups/Backups.queries.ts",
-    "apps/cms-admin/src/features/content/Content.queries.ts",
-    "apps/cms-admin/src/features/content/RichtextField.tsx",
+    "apps/cms-admin/src/features/content/api/Content.queries.ts",
+    "apps/cms-admin/src/features/content/fields/RichtextField.tsx",
     "apps/cms-admin/src/features/content/useContentNavItems.ts",
-    "apps/cms-admin/src/features/media/MediaField.tsx",
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
@@ -494,15 +444,22 @@
     "apps/cms-admin/src/views/schema-builder/useSchemaBuilderNavItems.ts",
     "apps/cms-admin/src/views/status/StatusPage.tsx"
   ],
-  "apps/cms-admin/src/features/access/PermissionMatrix.rules.ts": [
-    "apps/cms-admin/src/features/access/CellDetails.tsx",
-    "apps/cms-admin/src/features/access/FieldPicker.tsx",
-    "apps/cms-admin/src/features/access/PermissionMatrix.tsx",
+  "apps/cms-admin/src/features/access/matrix/CellDetails.tsx": [
+    "apps/cms-admin/src/features/access/matrix/PermissionMatrix.tsx"
+  ],
+  "apps/cms-admin/src/features/access/matrix/FieldPicker.tsx": [
+    "apps/cms-admin/src/features/access/matrix/CellDetails.tsx",
+    "apps/cms-admin/src/views/api-tokens/TokenScopeEditor.tsx"
+  ],
+  "apps/cms-admin/src/features/access/matrix/PermissionMatrix.rules.ts": [
+    "apps/cms-admin/src/features/access/matrix/CellDetails.tsx",
+    "apps/cms-admin/src/features/access/matrix/FieldPicker.tsx",
+    "apps/cms-admin/src/features/access/matrix/PermissionMatrix.tsx",
     "apps/cms-admin/src/views/api-tokens/TokenScopeEditor.tsx",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx"
   ],
-  "apps/cms-admin/src/features/access/PermissionMatrix.tsx": [
+  "apps/cms-admin/src/features/access/matrix/PermissionMatrix.tsx": [
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx"
   ],
   "apps/cms-admin/src/features/access/useCallerAccess.ts": [
@@ -531,37 +488,12 @@
     "apps/cms-admin/src/features/audit-logs/AuditLogs.feature.ts",
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts"
   ],
-  "apps/cms-admin/src/features/auth/Auth.api.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts"
-  ],
   "apps/cms-admin/src/features/auth/Auth.feature.ts": [
     "apps/cms-admin/src/features/Features.registry.ts"
-  ],
-  "apps/cms-admin/src/features/auth/Auth.interceptor.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
-    "apps/cms-admin/src/features/auth/Session.ts"
-  ],
-  "apps/cms-admin/src/features/auth/Auth.slice.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
-    "apps/cms-admin/src/features/auth/ProtectedRoute.tsx",
-    "apps/cms-admin/src/features/auth/Session.ts",
-    "apps/cms-admin/src/features/auth/useAuthSelector.ts",
-    "apps/cms-admin/src/features/auth/useCurrentUser.ts",
-    "apps/cms-admin/src/features/auth/useReviewerSession.ts",
-    "apps/cms-admin/src/views/login/LoginPage.tsx"
   ],
   "apps/cms-admin/src/features/auth/AuthWiring.setup.ts": [
     "apps/cms-admin/src/app/App.store.ts",
     "apps/cms-admin/src/app/AppServices.setup.ts"
-  ],
-  "apps/cms-admin/src/features/auth/BackToSignIn.tsx": [
-    "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
-    "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
-    "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
-  ],
-  "apps/cms-admin/src/features/auth/CrossTabRefresh.ts": [
-    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
-    "apps/cms-admin/src/features/auth/Session.ts"
   ],
   "apps/cms-admin/src/features/auth/index.ts": [
     "apps/cms-admin/src/components/layouts/AppShell.tsx",
@@ -579,82 +511,111 @@
     "apps/cms-admin/src/views/security-settings/TwoFactorSection.tsx",
     "apps/cms-admin/src/views/status/StatusPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/Login.errors.ts": [
-    "apps/cms-admin/src/views/login/LoginPage.tsx"
+  "apps/cms-admin/src/features/auth/login/Auth.api.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts"
   ],
-  "apps/cms-admin/src/features/auth/LoginNotice.rules.ts": [
-    "apps/cms-admin/src/views/login/LoginPage.tsx"
-  ],
-  "apps/cms-admin/src/features/auth/Password.api.ts": [
-    "apps/cms-admin/src/features/auth/Auth.feature.ts"
-  ],
-  "apps/cms-admin/src/features/auth/Password.errors.ts": [
+  "apps/cms-admin/src/features/auth/login/BackToSignIn.tsx": [
+    "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/Password.form.ts": [
+  "apps/cms-admin/src/features/auth/login/Login.errors.ts": [
+    "apps/cms-admin/src/views/login/LoginPage.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/login/LoginNotice.rules.ts": [
+    "apps/cms-admin/src/views/login/LoginPage.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/login/useEmailCode.ts": [
+    "apps/cms-admin/src/features/auth/index.ts",
+    "apps/cms-admin/src/views/login/TwoFactorModal.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/password/Password.api.ts": [
+    "apps/cms-admin/src/features/auth/Auth.feature.ts"
+  ],
+  "apps/cms-admin/src/features/auth/password/Password.errors.ts": [
+    "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
+    "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/password/Password.form.ts": [
     "apps/cms-admin/src/features/auth/index.ts",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/PasswordApi.context.tsx": [
+  "apps/cms-admin/src/features/auth/password/PasswordApi.context.tsx": [
     "apps/cms-admin/src/features/auth/Auth.feature.ts",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/ProtectedRoute.tsx": [
+  "apps/cms-admin/src/features/auth/reviewer-session/ReviewerIdleTimer.ts": [
+    "apps/cms-admin/src/features/auth/session/Auth.interceptor.ts",
+    "apps/cms-admin/src/features/auth/session/Session.ts"
+  ],
+  "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts"
+  ],
+  "apps/cms-admin/src/features/auth/reviewer-session/useReviewerSession.ts": [
+    "apps/cms-admin/src/features/auth/index.ts"
+  ],
+  "apps/cms-admin/src/features/auth/session/Auth.interceptor.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/session/Session.ts"
+  ],
+  "apps/cms-admin/src/features/auth/session/Auth.slice.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/features/auth/reviewer-session/useReviewerSession.ts",
+    "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
+    "apps/cms-admin/src/features/auth/session/Session.ts",
+    "apps/cms-admin/src/features/auth/session/useAuthSelector.ts",
+    "apps/cms-admin/src/features/auth/session/useCurrentUser.ts",
+    "apps/cms-admin/src/views/login/LoginPage.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/session/CrossTabRefresh.ts": [
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/session/Session.ts"
+  ],
+  "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx": [
     "apps/cms-admin/src/app/AppRoutes.setup.tsx"
   ],
-  "apps/cms-admin/src/features/auth/ReviewerIdleTimer.ts": [
-    "apps/cms-admin/src/features/auth/Auth.interceptor.ts",
-    "apps/cms-admin/src/features/auth/Session.ts"
-  ],
-  "apps/cms-admin/src/features/auth/Session.context.tsx": [
+  "apps/cms-admin/src/features/auth/session/Session.context.tsx": [
     "apps/cms-admin/src/app/AppProviders.tsx",
     "apps/cms-admin/src/features/auth/index.ts",
     "apps/cms-admin/src/views/login/LoginPage.tsx",
     "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx",
     "apps/cms-admin/src/views/login/TwoFactorModal.tsx"
   ],
-  "apps/cms-admin/src/features/auth/Session.ts": [
+  "apps/cms-admin/src/features/auth/session/Session.ts": [
     "apps/cms-admin/src/features/auth/AuthWiring.setup.ts"
   ],
-  "apps/cms-admin/src/features/auth/SessionLoading.tsx": [
-    "apps/cms-admin/src/features/auth/ProtectedRoute.tsx",
+  "apps/cms-admin/src/features/auth/session/SessionLoading.tsx": [
+    "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
     "apps/cms-admin/src/views/login/LoginPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/Setup.api.ts": [
+  "apps/cms-admin/src/features/auth/session/SingleFlight.rules.ts": [
+    "apps/cms-admin/src/features/auth/session/Session.ts"
+  ],
+  "apps/cms-admin/src/features/auth/session/useAuthSelector.ts": [
+    "apps/cms-admin/src/features/auth/reviewer-session/useReviewerSession.ts",
+    "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
+    "apps/cms-admin/src/features/auth/session/useCurrentUser.ts",
+    "apps/cms-admin/src/views/login/LoginPage.tsx"
+  ],
+  "apps/cms-admin/src/features/auth/session/useCurrentUser.ts": [
+    "apps/cms-admin/src/features/auth/index.ts"
+  ],
+  "apps/cms-admin/src/features/auth/setup/Setup.api.ts": [
     "apps/cms-admin/src/features/auth/Auth.feature.ts"
   ],
-  "apps/cms-admin/src/features/auth/Setup.errors.ts": [
+  "apps/cms-admin/src/features/auth/setup/Setup.errors.ts": [
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/SetupApi.context.tsx": [
+  "apps/cms-admin/src/features/auth/setup/SetupApi.context.tsx": [
     "apps/cms-admin/src/features/auth/Auth.feature.ts",
-    "apps/cms-admin/src/features/auth/useSetupStatus.ts",
+    "apps/cms-admin/src/features/auth/setup/useSetupStatus.ts",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx"
   ],
-  "apps/cms-admin/src/features/auth/SingleFlight.rules.ts": [
-    "apps/cms-admin/src/features/auth/Session.ts"
-  ],
-  "apps/cms-admin/src/features/auth/useAuthSelector.ts": [
-    "apps/cms-admin/src/features/auth/ProtectedRoute.tsx",
-    "apps/cms-admin/src/features/auth/useCurrentUser.ts",
-    "apps/cms-admin/src/features/auth/useReviewerSession.ts",
-    "apps/cms-admin/src/views/login/LoginPage.tsx"
-  ],
-  "apps/cms-admin/src/features/auth/useCurrentUser.ts": [
-    "apps/cms-admin/src/features/auth/index.ts"
-  ],
-  "apps/cms-admin/src/features/auth/useEmailCode.ts": [
-    "apps/cms-admin/src/features/auth/index.ts",
-    "apps/cms-admin/src/views/login/TwoFactorModal.tsx"
-  ],
-  "apps/cms-admin/src/features/auth/useReviewerSession.ts": [
-    "apps/cms-admin/src/features/auth/index.ts"
-  ],
-  "apps/cms-admin/src/features/auth/useSetupStatus.ts": [
+  "apps/cms-admin/src/features/auth/setup/useSetupStatus.ts": [
     "apps/cms-admin/src/views/login/LoginPage.tsx",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx"
   ],
@@ -692,8 +653,8 @@
     "apps/cms-admin/src/features/content-types/useDefinitionValidation.ts"
   ],
   "apps/cms-admin/src/features/content-types/index.ts": [
-    "apps/cms-admin/src/features/access/Access.api.ts",
-    "apps/cms-admin/src/features/content/Content.api.ts",
+    "apps/cms-admin/src/features/access/api/Access.api.ts",
+    "apps/cms-admin/src/features/content/api/Content.api.ts",
     "apps/cms-admin/src/views/schema-builder/DestructiveSaveDialog.tsx",
     "apps/cms-admin/src/views/schema-builder/ExportPanel.tsx",
     "apps/cms-admin/src/views/schema-builder/OpenSchemaDialog.tsx",
@@ -705,22 +666,39 @@
   "apps/cms-admin/src/features/content-types/useDefinitionValidation.ts": [
     "apps/cms-admin/src/features/content-types/index.ts"
   ],
-  "apps/cms-admin/src/features/content/ComponentList.tsx": [
-    "apps/cms-admin/src/features/content/DynamicFormRenderer.tsx"
-  ],
-  "apps/cms-admin/src/features/content/Content.api.ts": [
+  "apps/cms-admin/src/features/content/api/Content.api.ts": [
     "apps/cms-admin/src/features/content/Content.feature.ts"
   ],
+  "apps/cms-admin/src/features/content/api/Content.queries.ts": [
+    "apps/cms-admin/src/features/content/useContentNavItems.ts",
+    "apps/cms-admin/src/views/collection-list/BulkCreateDialog.tsx",
+    "apps/cms-admin/src/views/collection-list/SingleTypeRedirect.tsx",
+    "apps/cms-admin/src/views/collection-list/useBulkRun.ts",
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
+    "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
+    "apps/cms-admin/src/views/document-edit/PresenceBanner.tsx"
+  ],
+  "apps/cms-admin/src/features/content/api/ContentApi.context.tsx": [
+    "apps/cms-admin/src/features/content/Content.feature.ts",
+    "apps/cms-admin/src/features/content/api/Content.queries.ts",
+    "apps/cms-admin/src/views/collection-list/BulkCreateDialog.tsx",
+    "apps/cms-admin/src/views/collection-list/useBulkRun.ts",
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
+    "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
+    "apps/cms-admin/src/views/document-edit/PresenceBanner.tsx"
+  ],
   "apps/cms-admin/src/features/content/Content.constants.ts": [
-    "apps/cms-admin/src/features/content/ComponentList.tsx",
-    "apps/cms-admin/src/features/content/Content.api.ts",
-    "apps/cms-admin/src/features/content/Content.queries.ts",
-    "apps/cms-admin/src/features/content/Document.form.ts",
-    "apps/cms-admin/src/features/content/DynamicFormRenderer.tsx",
-    "apps/cms-admin/src/features/content/Field.registry.tsx",
-    "apps/cms-admin/src/features/content/ItemHeader.rules.ts",
-    "apps/cms-admin/src/features/content/ItemOpenState.context.tsx",
-    "apps/cms-admin/src/features/content/PublishStateBadge.tsx",
+    "apps/cms-admin/src/features/content/api/Content.api.ts",
+    "apps/cms-admin/src/features/content/api/Content.queries.ts",
+    "apps/cms-admin/src/features/content/fields/Document.form.ts",
+    "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx",
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx",
+    "apps/cms-admin/src/features/content/items/ComponentList.tsx",
+    "apps/cms-admin/src/features/content/items/ItemHeader.rules.ts",
+    "apps/cms-admin/src/features/content/items/ItemOpenState.context.tsx",
+    "apps/cms-admin/src/features/content/items/PublishStateBadge.tsx",
     "apps/cms-admin/src/features/content/useContentNavItems.ts",
     "apps/cms-admin/src/views/collection-list/Bulk.rules.ts",
     "apps/cms-admin/src/views/collection-list/BulkCreateDialog.tsx",
@@ -744,68 +722,51 @@
   "apps/cms-admin/src/features/content/Content.feature.ts": [
     "apps/cms-admin/src/features/Features.registry.ts"
   ],
-  "apps/cms-admin/src/features/content/Content.queries.ts": [
-    "apps/cms-admin/src/features/content/useContentNavItems.ts",
-    "apps/cms-admin/src/views/collection-list/BulkCreateDialog.tsx",
-    "apps/cms-admin/src/views/collection-list/SingleTypeRedirect.tsx",
-    "apps/cms-admin/src/views/collection-list/useBulkRun.ts",
-    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
-    "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
-    "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
-    "apps/cms-admin/src/views/document-edit/PresenceBanner.tsx"
-  ],
-  "apps/cms-admin/src/features/content/ContentApi.context.tsx": [
-    "apps/cms-admin/src/features/content/Content.feature.ts",
-    "apps/cms-admin/src/features/content/Content.queries.ts",
-    "apps/cms-admin/src/views/collection-list/BulkCreateDialog.tsx",
-    "apps/cms-admin/src/views/collection-list/useBulkRun.ts",
-    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
-    "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
-    "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
-    "apps/cms-admin/src/views/document-edit/PresenceBanner.tsx"
-  ],
-  "apps/cms-admin/src/features/content/Document.form.ts": [
-    "apps/cms-admin/src/features/content/ComponentList.tsx",
+  "apps/cms-admin/src/features/content/fields/Document.form.ts": [
+    "apps/cms-admin/src/features/content/items/ComponentList.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx"
   ],
-  "apps/cms-admin/src/features/content/DynamicFormRenderer.tsx": [
-    "apps/cms-admin/src/features/content/ComponentList.tsx",
+  "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx": [
+    "apps/cms-admin/src/features/content/items/ComponentList.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx"
   ],
-  "apps/cms-admin/src/features/content/Field.registry.tsx": [
-    "apps/cms-admin/src/features/content/Document.form.ts",
-    "apps/cms-admin/src/features/content/DynamicFormRenderer.tsx",
-    "apps/cms-admin/src/features/content/FieldValueInput.tsx",
-    "apps/cms-admin/src/features/content/ItemHeader.rules.ts",
+  "apps/cms-admin/src/features/content/fields/Field.registry.tsx": [
+    "apps/cms-admin/src/features/content/fields/Document.form.ts",
+    "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx",
+    "apps/cms-admin/src/features/content/fields/FieldValueInput.tsx",
+    "apps/cms-admin/src/features/content/items/ItemHeader.rules.ts",
     "apps/cms-admin/src/views/collection-list/Collection.columns.tsx"
   ],
-  "apps/cms-admin/src/features/content/FieldTree.rules.ts": [
+  "apps/cms-admin/src/features/content/fields/FieldTree.rules.ts": [
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
     "apps/cms-admin/src/views/document-edit/MergeDescribe.rules.ts"
   ],
-  "apps/cms-admin/src/features/content/FieldValueInput.tsx": [
+  "apps/cms-admin/src/features/content/fields/FieldValueInput.tsx": [
     "apps/cms-admin/src/features/content/index.ts"
   ],
-  "apps/cms-admin/src/features/content/FieldValues.rules.ts": [
-    "apps/cms-admin/src/features/content/Field.registry.tsx"
+  "apps/cms-admin/src/features/content/fields/FieldValues.rules.ts": [
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx"
+  ],
+  "apps/cms-admin/src/features/content/fields/RichtextField.tsx": [
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx"
   ],
   "apps/cms-admin/src/features/content/index.ts": [
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
     "apps/cms-admin/src/views/schema-builder/FieldPropertiesDialog.tsx"
   ],
-  "apps/cms-admin/src/features/content/ItemHeader.rules.ts": [
-    "apps/cms-admin/src/features/content/ComponentList.tsx"
+  "apps/cms-admin/src/features/content/items/ComponentList.tsx": [
+    "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx"
   ],
-  "apps/cms-admin/src/features/content/ItemOpenState.context.tsx": [
-    "apps/cms-admin/src/features/content/ComponentList.tsx",
-    "apps/cms-admin/src/features/content/index.ts"
+  "apps/cms-admin/src/features/content/items/ItemHeader.rules.ts": [
+    "apps/cms-admin/src/features/content/items/ComponentList.tsx"
   ],
-  "apps/cms-admin/src/features/content/PublishStateBadge.tsx": [
+  "apps/cms-admin/src/features/content/items/ItemOpenState.context.tsx": [
+    "apps/cms-admin/src/features/content/index.ts",
+    "apps/cms-admin/src/features/content/items/ComponentList.tsx"
+  ],
+  "apps/cms-admin/src/features/content/items/PublishStateBadge.tsx": [
     "apps/cms-admin/src/views/collection-list/Collection.columns.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx"
-  ],
-  "apps/cms-admin/src/features/content/RichtextField.tsx": [
-    "apps/cms-admin/src/features/content/Field.registry.tsx"
   ],
   "apps/cms-admin/src/features/content/useContentNavItems.ts": [
     "apps/cms-admin/src/views/Views.registry.ts"
@@ -813,94 +774,94 @@
   "apps/cms-admin/src/features/Features.registry.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts"
   ],
-  "apps/cms-admin/src/features/media/ImageInsertDialog.tsx": [
+  "apps/cms-admin/src/features/media/api/Media.api.ts": [
+    "apps/cms-admin/src/features/media/Media.feature.ts"
+  ],
+  "apps/cms-admin/src/features/media/api/Media.queries.ts": [
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
+    "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
+    "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
+    "apps/cms-admin/src/views/media-library/EditAltDialog.tsx",
+    "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
+  ],
+  "apps/cms-admin/src/features/media/api/MediaApi.context.tsx": [
+    "apps/cms-admin/src/features/media/Media.feature.ts",
+    "apps/cms-admin/src/features/media/api/Media.queries.ts",
+    "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
+    "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
+    "apps/cms-admin/src/views/media-library/EditAltDialog.tsx",
+    "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
+  ],
+  "apps/cms-admin/src/features/media/field/MediaField.tsx": [
+    "apps/cms-admin/src/features/media/index.ts"
+  ],
+  "apps/cms-admin/src/features/media/field/MediaFieldValue.rules.ts": [
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
     "apps/cms-admin/src/features/media/index.ts"
   ],
   "apps/cms-admin/src/features/media/index.ts": [
-    "apps/cms-admin/src/features/content/Field.registry.tsx",
-    "apps/cms-admin/src/features/content/RichtextField.tsx",
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx",
+    "apps/cms-admin/src/features/content/fields/RichtextField.tsx",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
     "apps/cms-admin/src/views/schema-builder/AllowedKindsCheckboxes.tsx"
   ],
-  "apps/cms-admin/src/features/media/Media.api.ts": [
-    "apps/cms-admin/src/features/media/Media.feature.ts"
-  ],
   "apps/cms-admin/src/features/media/Media.constants.ts": [
-    "apps/cms-admin/src/features/media/ImageInsertDialog.tsx",
-    "apps/cms-admin/src/features/media/Media.api.ts",
-    "apps/cms-admin/src/features/media/MediaField.tsx",
-    "apps/cms-admin/src/features/media/MediaFilters.tsx",
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
-    "apps/cms-admin/src/features/media/UploadDialog.tsx",
-    "apps/cms-admin/src/features/media/UploadQueue.rules.ts",
+    "apps/cms-admin/src/features/media/api/Media.api.ts",
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
     "apps/cms-admin/src/features/media/index.ts",
+    "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaFilters.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/UploadQueue.rules.ts",
     "apps/cms-admin/src/views/media-library/EditAltDialog.tsx",
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
     "apps/e2e/src/Apps.contract.ts"
   ],
   "apps/cms-admin/src/features/media/Media.errors.ts": [
-    "apps/cms-admin/src/features/media/useUploadQueue.ts",
+    "apps/cms-admin/src/features/media/upload/useUploadQueue.ts",
     "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
     "apps/cms-admin/src/views/media-library/EditAltDialog.tsx"
   ],
   "apps/cms-admin/src/features/media/Media.feature.ts": [
     "apps/cms-admin/src/features/Features.registry.ts"
   ],
-  "apps/cms-admin/src/features/media/Media.queries.ts": [
-    "apps/cms-admin/src/features/media/ImageInsertDialog.tsx",
-    "apps/cms-admin/src/features/media/MediaField.tsx",
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
-    "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
-    "apps/cms-admin/src/views/media-library/EditAltDialog.tsx",
-    "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
-  ],
-  "apps/cms-admin/src/features/media/MediaApi.context.tsx": [
-    "apps/cms-admin/src/features/media/Media.feature.ts",
-    "apps/cms-admin/src/features/media/Media.queries.ts",
-    "apps/cms-admin/src/features/media/UploadDialog.tsx",
-    "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
-    "apps/cms-admin/src/views/media-library/EditAltDialog.tsx",
-    "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
-  ],
-  "apps/cms-admin/src/features/media/MediaField.tsx": [
+  "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx": [
     "apps/cms-admin/src/features/media/index.ts"
   ],
-  "apps/cms-admin/src/features/media/MediaFieldValue.rules.ts": [
-    "apps/cms-admin/src/features/media/MediaField.tsx",
-    "apps/cms-admin/src/features/media/index.ts"
-  ],
-  "apps/cms-admin/src/features/media/MediaFilters.tsx": [
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
+  "apps/cms-admin/src/features/media/picker/MediaFilters.tsx": [
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
   ],
-  "apps/cms-admin/src/features/media/MediaGrid.tsx": [
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
+  "apps/cms-admin/src/features/media/picker/MediaGrid.tsx": [
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
   ],
-  "apps/cms-admin/src/features/media/MediaPickerDialog.tsx": [
-    "apps/cms-admin/src/features/media/ImageInsertDialog.tsx",
-    "apps/cms-admin/src/features/media/MediaField.tsx",
-    "apps/cms-admin/src/features/media/index.ts"
-  ],
-  "apps/cms-admin/src/features/media/UploadDialog.tsx": [
-    "apps/cms-admin/src/features/media/ImageInsertDialog.tsx",
-    "apps/cms-admin/src/features/media/MediaField.tsx",
+  "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx": [
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
     "apps/cms-admin/src/features/media/index.ts",
+    "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx"
+  ],
+  "apps/cms-admin/src/features/media/upload/UploadDialog.tsx": [
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
+    "apps/cms-admin/src/features/media/index.ts",
+    "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx",
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
   ],
-  "apps/cms-admin/src/features/media/UploadQueue.rules.ts": [
-    "apps/cms-admin/src/features/media/UploadDialog.tsx",
-    "apps/cms-admin/src/features/media/useUploadQueue.ts"
+  "apps/cms-admin/src/features/media/upload/UploadQueue.rules.ts": [
+    "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/useUploadQueue.ts"
   ],
-  "apps/cms-admin/src/features/media/useUploadQueue.ts": [
-    "apps/cms-admin/src/features/media/UploadDialog.tsx"
+  "apps/cms-admin/src/features/media/upload/useUploadQueue.ts": [
+    "apps/cms-admin/src/features/media/upload/UploadDialog.tsx"
   ],
   "apps/cms-admin/src/features/reviewer/Reviewer.api.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts"
   ],
   "apps/cms-admin/src/features/reviewer/Reviewer.constants.ts": [
-    "apps/cms-admin/src/configs/locales/en/Reviewer.ts",
+    "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/views/Views.registry.ts",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
@@ -915,6 +876,7 @@
   ],
   "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts": [
     "apps/cms-admin/src/views/login/LoginPage.tsx",
+    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx"
   ],
   "apps/cms-admin/src/features/reviewer/ReviewerApi.context.tsx": [
@@ -963,10 +925,52 @@
   "apps/cms-admin/src/features/status/Status.feature.ts": [
     "apps/cms-admin/src/features/Features.registry.ts"
   ],
-  "apps/cms-admin/src/libs/QueryClient.setup.ts": ["apps/cms-admin/src/main.tsx"],
-  "apps/cms-admin/src/libs/Zod.setup.ts": ["apps/cms-admin/src/main.tsx"],
-  "apps/cms-admin/src/utils/DateFormat.rules.ts": [
-    "apps/cms-admin/src/features/content/Field.registry.tsx",
+  "apps/cms-admin/src/lib/Api.client.ts": ["apps/cms-admin/src/main.tsx"],
+  "apps/cms-admin/src/lib/ApiContext.setup.tsx": [
+    "apps/cms-admin/src/features/access/api/AccessApi.context.tsx",
+    "apps/cms-admin/src/features/audit-logs/AuditLogsApi.context.tsx",
+    "apps/cms-admin/src/features/auth/password/PasswordApi.context.tsx",
+    "apps/cms-admin/src/features/auth/setup/SetupApi.context.tsx",
+    "apps/cms-admin/src/features/backups/BackupsApi.context.tsx",
+    "apps/cms-admin/src/features/content-types/ContentTypesApi.context.tsx",
+    "apps/cms-admin/src/features/content/api/ContentApi.context.tsx",
+    "apps/cms-admin/src/features/media/api/MediaApi.context.tsx",
+    "apps/cms-admin/src/features/reviewer/ReviewerApi.context.tsx",
+    "apps/cms-admin/src/features/security/SecurityApi.context.tsx",
+    "apps/cms-admin/src/features/status/HealthApi.context.tsx"
+  ],
+  "apps/cms-admin/src/lib/ApiFailure.errors.ts": [
+    "apps/cms-admin/src/features/access/Access.errors.ts",
+    "apps/cms-admin/src/features/auth/login/Login.errors.ts",
+    "apps/cms-admin/src/features/auth/login/useEmailCode.ts",
+    "apps/cms-admin/src/features/auth/password/Password.errors.ts",
+    "apps/cms-admin/src/features/auth/setup/Setup.errors.ts",
+    "apps/cms-admin/src/features/backups/Backups.queries.ts",
+    "apps/cms-admin/src/features/content-types/ContentTypes.api.ts",
+    "apps/cms-admin/src/features/content/Content.errors.ts",
+    "apps/cms-admin/src/features/media/Media.errors.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
+    "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
+    "apps/cms-admin/src/features/security/Security.errors.ts",
+    "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
+    "apps/cms-admin/src/views/collection-list/Bulk.rules.ts",
+    "apps/cms-admin/src/views/login/TwoFactorModal.tsx"
+  ],
+  "apps/cms-admin/src/lib/ApiService.setup.tsx": [
+    "apps/cms-admin/src/features/access/Access.feature.ts",
+    "apps/cms-admin/src/features/audit-logs/AuditLogs.feature.ts",
+    "apps/cms-admin/src/features/auth/Auth.feature.ts",
+    "apps/cms-admin/src/features/backups/Backups.feature.ts",
+    "apps/cms-admin/src/features/content-types/ContentTypes.feature.ts",
+    "apps/cms-admin/src/features/content/Content.feature.ts",
+    "apps/cms-admin/src/features/media/Media.feature.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts",
+    "apps/cms-admin/src/features/security/Security.feature.ts",
+    "apps/cms-admin/src/features/status/Status.feature.ts"
+  ],
+  "apps/cms-admin/src/lib/DateFormat.rules.ts": [
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx",
     "apps/cms-admin/src/views/accounts/Account.columns.tsx",
     "apps/cms-admin/src/views/api-tokens/ApiToken.columns.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
@@ -975,6 +979,12 @@
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/status/StatusCard.tsx"
   ],
+  "apps/cms-admin/src/lib/QueryClient.setup.ts": [
+    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/main.tsx"
+  ],
+  "apps/cms-admin/src/lib/Zod.setup.ts": ["apps/cms-admin/src/main.tsx"],
+  "apps/cms-admin/src/styles/global.css": ["apps/cms-admin/src/main.tsx"],
   "apps/cms-admin/src/views/accounts/Account.columns.tsx": [
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx"
   ],
@@ -3208,6 +3218,7 @@
     "apps/e2e/src/Locators.fixture.ts",
     "apps/e2e/src/Session.fixture.ts"
   ],
+  "apps/e2e/src/Coverage.fixture.ts": ["apps/e2e/src/SpecSetup.fixture.ts"],
   "apps/e2e/src/E2e.constants.ts": [
     "apps/e2e/playwright.config.ts",
     "apps/e2e/src/AccessPages.fixture.ts",
@@ -3362,12 +3373,6 @@
     "apps/web/src/components/layouts/MobileNavDrawer.tsx",
     "apps/web/src/components/layouts/SiteHeader.tsx"
   ],
-  "apps/web/src/components/Richtext.tsx": [
-    "apps/web/src/components/layouts/SiteFooter.tsx",
-    "apps/web/src/features/consent/ConsentGate.tsx",
-    "apps/web/src/features/cv/CvSheet.tsx",
-    "apps/web/src/features/not-found/NotFoundMessage.tsx"
-  ],
   "apps/web/src/components/SiteIcon.tsx": [
     "apps/web/src/components/layouts/AccountMenu.tsx",
     "apps/web/src/components/layouts/FloatingButtons.tsx",
@@ -3449,9 +3454,9 @@
   "apps/web/src/configs/Security.constants.ts": [
     "apps/web/src/app/layout.tsx",
     "apps/web/src/configs/Server.env.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
     "apps/web/src/proxy.ts",
-    "apps/web/src/utils/ContentSecurityPolicy.rules.ts",
-    "apps/web/src/utils/SafeRichtext.rules.ts"
+    "apps/web/src/utils/ContentSecurityPolicy.rules.ts"
   ],
   "apps/web/src/configs/SecurityHeaders.constants.ts": ["apps/web/next.config.ts"],
   "apps/web/src/configs/Server.env.ts": [
@@ -3466,7 +3471,7 @@
     "apps/web/src/features/session/SealedCookie.server.ts",
     "apps/web/src/features/session/WebSession.server.ts",
     "apps/web/src/features/site-header/SiteHeader.server.ts",
-    "apps/web/src/libs/SafeRichtext.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
     "apps/web/src/proxy.ts"
   ],
   "apps/web/src/configs/StripTrailingSlashes.rules.ts": [
@@ -3635,16 +3640,31 @@
     "apps/web/src/features/status/ModuleStatus.tsx"
   ],
   "apps/web/src/InstrumentationNode.setup.ts": ["apps/web/src/instrumentation.ts"],
-  "apps/web/src/libs/PageScroll.ts": ["apps/web/src/components/layouts/FloatingButtons.tsx"],
-  "apps/web/src/libs/QueryClient.setup.ts": ["apps/web/src/components/layouts/AppProviders.tsx"],
-  "apps/web/src/libs/SafeRichtext.server.ts": [
+  "apps/web/src/libs/html-parser/HTMLParser.rules.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ],
+  "apps/web/src/libs/html-parser/HTMLParser.server.ts": [
     "apps/web/src/features/consent/ModuleConsent.server.ts",
     "apps/web/src/features/cv/Cv.server.ts",
     "apps/web/src/features/not-found/NotFoundPage.server.ts",
-    "apps/web/src/features/site-footer/Footer.server.ts",
-    "apps/web/src/views/cv-type-b/PageCvB.data.ts",
-    "apps/web/src/views/cv/PageCv.data.ts"
+    "apps/web/src/features/site-footer/Footer.server.ts"
   ],
+  "apps/web/src/libs/html-parser/HTMLParser.tsx": [
+    "apps/web/src/app/layout.tsx",
+    "apps/web/src/components/layouts/SiteFooter.tsx",
+    "apps/web/src/features/consent/ConsentGate.tsx",
+    "apps/web/src/features/cv/CvSheet.tsx",
+    "apps/web/src/features/not-found/NotFoundMessage.tsx",
+    "apps/web/src/views/cv-type-b/featured-project/FeaturedProjectSection.tsx",
+    "apps/web/src/views/cv-type-b/section/Section.tsx",
+    "apps/web/src/views/cv-type-b/work-experiences/WorkExperienceSection.tsx",
+    "apps/web/src/views/cv/CvSection.tsx",
+    "apps/web/src/views/cv/ExperiencesSection.tsx",
+    "apps/web/src/views/cv/ProjectsSection.tsx"
+  ],
+  "apps/web/src/libs/PageScroll.ts": ["apps/web/src/components/layouts/FloatingButtons.tsx"],
+  "apps/web/src/libs/QueryClient.setup.ts": ["apps/web/src/components/layouts/AppProviders.tsx"],
   "apps/web/src/libs/SiteFonts.ts": ["apps/web/src/app/layout.tsx"],
   "apps/web/src/utils/ContentSecurityPolicy.rules.ts": ["apps/web/src/proxy.ts"],
   "apps/web/src/utils/NavActive.rules.ts": [
@@ -3658,7 +3678,6 @@
     "apps/web/src/features/site-footer/Footer.graphql.ts",
     "apps/web/src/utils/NavActive.rules.ts"
   ],
-  "apps/web/src/utils/SafeRichtext.rules.ts": ["apps/web/src/libs/SafeRichtext.server.ts"],
   "apps/web/src/utils/TextTemplate.rules.ts": [
     "apps/web/src/components/layouts/AccountMenu.tsx",
     "apps/web/src/components/layouts/SiteFooter.tsx",
@@ -3724,6 +3743,7 @@
   "apps/web/src/views/status/PageStatus.tsx": ["apps/web/src/app/status/page.tsx"],
   "packages/base-config/src/Eslint.setup.ts": ["packages/base-config/eslint.config.ts"],
   "packages/base-config/src/FileNames.eslint.ts": ["packages/base-config/src/Eslint.setup.ts"],
+  "packages/base-config/src/HtmlRendering.eslint.ts": ["packages/base-config/src/Eslint.setup.ts"],
   "packages/base-config/src/Oxlint.setup.ts": ["packages/base-config/oxlint.config.ts"],
   "packages/form-commons/src/components/forms/bulk-action-bar/BulkActionBar.tsx": [
     "packages/form-commons/src/components/forms/bulk-action-bar/index.ts"
@@ -4018,21 +4038,21 @@
     "apps/cms-admin/src/components/layouts/SideMenu.tsx",
     "apps/cms-admin/src/components/layouts/UserMenu.tsx",
     "apps/cms-admin/src/features/access/Access.errors.ts",
-    "apps/cms-admin/src/features/access/CellDetails.tsx",
-    "apps/cms-admin/src/features/access/FieldPicker.tsx",
-    "apps/cms-admin/src/features/access/PermissionMatrix.tsx",
-    "apps/cms-admin/src/features/auth/BackToSignIn.tsx",
-    "apps/cms-admin/src/features/auth/Password.form.ts",
-    "apps/cms-admin/src/features/content/ComponentList.tsx",
+    "apps/cms-admin/src/features/access/matrix/CellDetails.tsx",
+    "apps/cms-admin/src/features/access/matrix/FieldPicker.tsx",
+    "apps/cms-admin/src/features/access/matrix/PermissionMatrix.tsx",
+    "apps/cms-admin/src/features/auth/login/BackToSignIn.tsx",
+    "apps/cms-admin/src/features/auth/password/Password.form.ts",
     "apps/cms-admin/src/features/content/Content.errors.ts",
-    "apps/cms-admin/src/features/content/DynamicFormRenderer.tsx",
-    "apps/cms-admin/src/features/content/Field.registry.tsx",
-    "apps/cms-admin/src/features/media/ImageInsertDialog.tsx",
-    "apps/cms-admin/src/features/media/MediaField.tsx",
-    "apps/cms-admin/src/features/media/MediaFilters.tsx",
-    "apps/cms-admin/src/features/media/MediaGrid.tsx",
-    "apps/cms-admin/src/features/media/MediaPickerDialog.tsx",
-    "apps/cms-admin/src/features/media/UploadDialog.tsx",
+    "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx",
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx",
+    "apps/cms-admin/src/features/content/items/ComponentList.tsx",
+    "apps/cms-admin/src/features/media/field/MediaField.tsx",
+    "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaFilters.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaGrid.tsx",
+    "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
+    "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
     "apps/cms-admin/src/features/reviewer/ReviewerBanner.tsx",
     "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
     "apps/cms-admin/src/features/security/Security.errors.ts",

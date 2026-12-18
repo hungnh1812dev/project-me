@@ -30,7 +30,7 @@ React 19, TanStack Query, react-router, `@abyss/form-commons`.
 
 ## Where to change what
 
-A new bulk action: `useBulkRun.ts` and `Bulk.rules.ts`, with its copy in `configs/copy/Content.copy.ts`. Titles and captions take the display name, never the slug.
+A new bulk action: `useBulkRun.ts` and `Bulk.rules.ts`, with its copy in `config/copy/Content.copy.ts`. Titles and captions take the display name, never the slug.
 
 ## Files
 

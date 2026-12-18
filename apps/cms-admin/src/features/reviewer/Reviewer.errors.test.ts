@@ -1,5 +1,5 @@
-import { API_ERROR_CODES } from '@configs/Http.constants';
-import { EN_TEXT } from '@configs/locales/en';
+import { API_ERROR_CODES } from '@config/Http.constants';
+import { EN_TEXT } from '@config/locales/en';
 import { AxiosError, type AxiosResponse } from 'axios';
 
 import { isReviewerEntryClosed, reviewerAccessMessageOf } from './Reviewer.errors';

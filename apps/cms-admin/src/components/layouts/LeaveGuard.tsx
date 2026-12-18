@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ConfirmDialog } from '@components/ConfirmDialog';
-import { COMMON_TEXT } from '@configs/locales';
+import { COMMON_TEXT } from '@config/locales';
 import { useNavigate } from 'react-router';
 
 interface LeaveGuardContextValue {

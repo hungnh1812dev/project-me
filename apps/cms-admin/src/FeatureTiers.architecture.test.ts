@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import * as authFacade from './features/auth';
 import * as appWiring from './features/auth/AuthWiring.setup';
 
 const FEATURES_DIR = resolve(import.meta.dirname, 'features');
 const EXPORT_LIST = /export\s+(?:type\s+)?\{([^}]+)\}/g;
-const SIBLING_FEATURE_IMPORT = /from\s+'\.\.\/([^./][^'/]*)(\/[^']*)?'/g;
+const PARENT_IMPORT = /from\s+'(\.\.\/[^']+)'/g;
 const TEST_FILE = /\.test\.tsx?$/;
 const SOURCE_FILE = /\.tsx?$/;
 
@@ -37,14 +37,20 @@ function featureFolders(): string[] {
     .filter((path) => statSync(path).isDirectory());
 }
 
-// `../x` means a sibling feature only inside a feature folder; files directly
-// in features/ (the registry) reach lib/ and config/ the same way.
+// A deep import (`../x/sub`) that leaves the importer's feature folder for another
+// feature. Sub-folders of one feature (`../login/Auth.api` inside auth/session) are fine.
 function deepCrossFeatureImports(): string[] {
   return featureFolders()
     .flatMap(sourceFilesIn)
     .flatMap((file) =>
-      [...readFileSync(file, 'utf8').matchAll(SIBLING_FEATURE_IMPORT)]
-        .filter(([, , subpath]) => subpath !== undefined)
+      [...readFileSync(file, 'utf8').matchAll(PARENT_IMPORT)]
+        .filter(([, spec = '']) => {
+          const target = relative(FEATURES_DIR, resolve(dirname(file), spec));
+          const ownFeature = relative(FEATURES_DIR, file).split('/')[0];
+          return (
+            !target.startsWith('..') && target.includes('/') && target.split('/')[0] !== ownFeature
+          );
+        })
         .map(([statement]) => `${file.replace(FEATURES_DIR, '')}: ${statement}`),
     );
 }

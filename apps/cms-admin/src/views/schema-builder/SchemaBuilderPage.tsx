@@ -4,7 +4,7 @@ import { ConfirmDialog } from '@components/ConfirmDialog';
 import { useLeaveGuard } from '@components/layouts/LeaveGuard';
 import { PageHeader } from '@components/PageStates';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { useCallerAccess } from '@features/access';
 import {
   useDefinitionValidation,

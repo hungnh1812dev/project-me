@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { BulkAction as BarAction } from '@abyss/form-commons';
-import { API_ERROR_CODES } from '@configs/Http.constants';
-import { useScreenText } from '@configs/locales';
+import { API_ERROR_CODES } from '@config/Http.constants';
+import { useScreenText } from '@config/locales';
 import type { ContentTypeField } from '@features/content-types';
-import type { BulkItem, DocumentListItem } from '@features/content/Content.api';
+import type { BulkItem, DocumentListItem } from '@features/content/api/Content.api';
+import { CONTENT_QUERY_KEYS } from '@features/content/api/Content.queries';
+import { useContentApi } from '@features/content/api/ContentApi.context';
 import { BULK_ACTION, type BulkAction } from '@features/content/Content.constants';
-import { CONTENT_QUERY_KEYS } from '@features/content/Content.queries';
-import { useContentApi } from '@features/content/ContentApi.context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { failedItems, itemReason, toBulkFailure } from './Bulk.rules';

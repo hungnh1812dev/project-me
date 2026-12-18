@@ -4,7 +4,7 @@ import {
   loadScreenText,
   retryFailedScreenText,
   type ScreenName,
-} from '@configs/locales';
+} from '@config/locales';
 
 import { LoadError, TitleSkeleton } from './PageStates';
 

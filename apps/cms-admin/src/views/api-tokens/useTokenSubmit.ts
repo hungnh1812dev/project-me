@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { API_ERROR_CODES, API_TOKEN_LIMITS, HTTP_STATUS } from '@configs/Http.constants';
-import { useScreenText, type ScreenText } from '@configs/locales';
-import type { ApiToken, UpdateApiTokenInput } from '@features/access/Access.api';
+import { API_ERROR_CODES, API_TOKEN_LIMITS, HTTP_STATUS } from '@config/Http.constants';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { toAccessError } from '@features/access/Access.errors';
-import { ACCESS_QUERY_KEYS } from '@features/access/Access.queries';
-import { useAccessApi } from '@features/access/AccessApi.context';
-import { cellIssues, cellsAt, type CellRef } from '@features/access/PermissionMatrix.rules';
+import type { ApiToken, UpdateApiTokenInput } from '@features/access/api/Access.api';
+import { ACCESS_QUERY_KEYS } from '@features/access/api/Access.queries';
+import { useAccessApi } from '@features/access/api/AccessApi.context';
+import { cellIssues, cellsAt, type CellRef } from '@features/access/matrix/PermissionMatrix.rules';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 

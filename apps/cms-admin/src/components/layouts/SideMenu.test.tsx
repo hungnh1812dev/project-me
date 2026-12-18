@@ -1,10 +1,10 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { APP_ICON_PATHS } from '@configs/App.routes';
-import { COMMON_TEXT } from '@configs/locales';
-import { EN_TEXT } from '@configs/locales/en';
-import { NAV_GROUP_OPEN_STORAGE_KEY } from '@configs/NavSections.constants';
-import type { Role } from '@features/access/Access.api';
-import type { CurrentUser } from '@features/auth/Auth.slice';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { APP_ICON_PATHS } from '@config/App.routes';
+import { COMMON_TEXT } from '@config/locales';
+import { EN_TEXT } from '@config/locales/en';
+import { NAV_GROUP_OPEN_STORAGE_KEY } from '@config/NavSections.constants';
+import type { Role } from '@features/access/api/Access.api';
+import type { CurrentUser } from '@features/auth/session/Auth.slice';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import {
   createTestServices,

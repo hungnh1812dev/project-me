@@ -1,7 +1,7 @@
 import { Button, Card } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { healthUrl } from '@features/status/Health.api';
-import { formatTime } from '@utils/DateFormat.rules';
+import { formatTime } from '@lib/DateFormat.rules';
 import { Activity, AlertCircle, Clock, RefreshCw, Server } from 'lucide-react';
 
 import { useLiveHealth, type LiveHealthState } from './useLiveHealth';

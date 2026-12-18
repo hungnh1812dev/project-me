@@ -11,12 +11,12 @@ import {
   FormAlert,
   TextAreaInput,
 } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
-import type { MediaFile } from '@features/media/Media.api';
+import { useScreenText } from '@config/locales';
+import type { MediaFile } from '@features/media/api/Media.api';
+import { MEDIA_QUERY_KEY } from '@features/media/api/Media.queries';
+import { useMediaApi } from '@features/media/api/MediaApi.context';
 import { MEDIA_ALT_MAX_LENGTH } from '@features/media/Media.constants';
 import { toMediaError } from '@features/media/Media.errors';
-import { MEDIA_QUERY_KEY } from '@features/media/Media.queries';
-import { useMediaApi } from '@features/media/MediaApi.context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 

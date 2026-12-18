@@ -1,6 +1,6 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { contentEditPath, contentNewPath } from '@configs/App.routes';
-import { EN_TEXT } from '@configs/locales/en';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { contentEditPath, contentNewPath } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
 import { CV_PAGE_TYPE } from '@test/CvPage.fixture';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, findToast, renderInApp, TEST_USER } from '@test/RenderApp.fixture';

@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 
 /** Confirms a bulk delete; the button says how many documents go. */
 export function BulkDeleteDialog({

@@ -12,11 +12,11 @@ import {
   TextInput,
 } from '@abyss/form-commons';
 import { LoadError } from '@components/PageStates';
-import { API_TOKEN_LIMITS } from '@configs/Http.constants';
-import { useScreenText, type ScreenText } from '@configs/locales';
-import type { ApiToken } from '@features/access/Access.api';
+import { API_TOKEN_LIMITS } from '@config/Http.constants';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { type PermissionAction } from '@features/access/Access.constants';
-import { useContentTypesQuery } from '@features/access/Access.queries';
+import type { ApiToken } from '@features/access/api/Access.api';
+import { useContentTypesQuery } from '@features/access/api/Access.queries';
 import { useCallerAccess } from '@features/access/useCallerAccess';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';

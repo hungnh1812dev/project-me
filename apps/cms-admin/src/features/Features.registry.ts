@@ -1,4 +1,4 @@
-import type { ApiService } from '@apis/client/ApiService.setup';
+import type { ApiService } from '@lib/ApiService.setup';
 
 import { accessFeature } from './access/Access.feature';
 import { auditLogsFeature } from './audit-logs/AuditLogs.feature';

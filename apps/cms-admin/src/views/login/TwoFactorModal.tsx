@@ -1,20 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Button, FormAlert, TextInput, type FormAlertTone } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
-import { apiFailureOf, rateLimitedMessage, type ApiFailure } from '@apis/client/ApiFailure.errors';
 import { HumanCheckField } from '@components/HumanCheckField';
 import { Modal, ModalActions } from '@components/Modal';
-import {
-  TOTP_CODE_LENGTH,
-  TWO_FACTOR_METHODS,
-  type TwoFactorMethod,
-} from '@configs/Auth.constants';
-import { API_ERROR_CODES } from '@configs/Http.constants';
-import { COMMON_TEXT, useScreenText, type ScreenText } from '@configs/locales';
-import type { TwoFactorChallenge } from '@features/auth/Auth.api';
-import { useSession } from '@features/auth/Session.context';
-import { useEmailCode } from '@features/auth/useEmailCode';
+import { TOTP_CODE_LENGTH, TWO_FACTOR_METHODS, type TwoFactorMethod } from '@config/Auth.constants';
+import { API_ERROR_CODES } from '@config/Http.constants';
+import { COMMON_TEXT, useScreenText, type ScreenText } from '@config/locales';
+import type { TwoFactorChallenge } from '@features/auth/login/Auth.api';
+import { useEmailCode } from '@features/auth/login/useEmailCode';
+import { useSession } from '@features/auth/session/Session.context';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { apiFailureOf, rateLimitedMessage, type ApiFailure } from '@lib/ApiFailure.errors';
 import { useMutation } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';

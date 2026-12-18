@@ -3,9 +3,11 @@ import { Button, FormAlert, useToast } from '@abyss/form-commons';
 import { LoadError, PageHeader } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
-import type { MediaFile } from '@features/media/Media.api';
+import type { MediaFile } from '@features/media/api/Media.api';
+import { MEDIA_QUERY_KEY, useMediaQuery } from '@features/media/api/Media.queries';
+import { useMediaApi } from '@features/media/api/MediaApi.context';
 import {
   MEDIA_ALLOWED_MIME_TYPES,
   MEDIA_DEFAULT_PAGE_SIZE,
@@ -14,12 +16,10 @@ import {
   MEDIA_PAGE_SIZES,
   MEDIA_SUBJECT,
 } from '@features/media/Media.constants';
-import { MEDIA_QUERY_KEY, useMediaQuery } from '@features/media/Media.queries';
-import { useMediaApi } from '@features/media/MediaApi.context';
-import { MediaFilters, type MediaFiltersValue } from '@features/media/MediaFilters';
-import { MediaGrid } from '@features/media/MediaGrid';
-import { UploadDialog, type UploadOutcome } from '@features/media/UploadDialog';
-import type { SendFile } from '@features/media/useUploadQueue';
+import { MediaFilters, type MediaFiltersValue } from '@features/media/picker/MediaFilters';
+import { MediaGrid } from '@features/media/picker/MediaGrid';
+import { UploadDialog, type UploadOutcome } from '@features/media/upload/UploadDialog';
+import type { SendFile } from '@features/media/upload/useUploadQueue';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 

@@ -7,8 +7,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@abyss/form-commons';
-import { COMMON_TEXT } from '@configs/locales';
-import type { NavSource } from '@configs/NavSections.constants';
+import { COMMON_TEXT } from '@config/locales';
+import type { NavSource } from '@config/NavSections.constants';
 
 import { SideMenu } from './SideMenu';
 

@@ -1,5 +1,5 @@
-import { apiDetailsOf, apiFailureOf } from '@apis/client/ApiFailure.errors';
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { apiDetailsOf, apiFailureOf } from '@lib/ApiFailure.errors';
 import type { AxiosInstance } from 'axios';
 
 import type { DestructiveSaveAction } from './ContentTypes.constants';
