@@ -6,6 +6,9 @@ import { expect, test } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP } from '../src/E2e.constants';
 import { bearer, ownerApiToken } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * Uploads one PDF as the owner through the API and saves the returned url, so

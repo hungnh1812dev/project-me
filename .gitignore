@@ -52,3 +52,5 @@ apps/cms-admin/stats.html
 apps/web/public/*.pdf
 
 .agent-state-*
+# Coverage of the last e2e-coverage run (scripts/e2e-coverage)
+.e2e-coverage/

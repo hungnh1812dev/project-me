@@ -24,6 +24,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | media | `apps/cms-api/src/modules/media` | `docs/modules/cms-api/media.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md), [`content-editing`](../flows/content-editing/FLOW.md), [`media`](../flows/media/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md), [`security-audit`](../flows/security-audit/FLOW.md) | Media library API: upload, replace in place, alt text, delete, purge; storage adapters; media refs in documents |
 | reviewer | `apps/cms-api/src/modules/reviewer` | `docs/modules/cms-api/reviewer.md` | complete | [`reviewer`](../flows/reviewer/FLOW.md), [`security-audit`](../flows/security-audit/FLOW.md) | Self-service read-only reviewer sessions, the owner toggle, the session log, the idle end and the cleanup job (D2, D2a, D32) |
 | security-audit | `apps/cms-api/src/modules/security-audit` | `docs/modules/cms-api/security-audit.md` | complete | [`access-admin`](../flows/access-admin/FLOW.md), [`backups`](../flows/backups/FLOW.md), [`media`](../flows/media/FLOW.md), [`owner-setup`](../flows/owner-setup/FLOW.md), [`password`](../flows/password/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md), [`security-audit`](../flows/security-audit/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md), [`two-factor-setup`](../flows/two-factor-setup/FLOW.md) | Writes, reads and purges the security audit log (logins, 2FA, roles, tokens, setup, reviewer) - D15, D31 |
+| test-support | `apps/cms-api/src/modules/test-support` | `docs/modules/cms-api/test-support.md` | complete | - | Test-only routes (rate-limit and in-process state reset) that exist only on the e2e stacks |
 | database | `apps/cms-api/src/infrastructure/database` | `docs/modules/cms-api/database.md` | complete | [`content-modeling`](../flows/content-modeling/FLOW.md) | Core database access: the Prisma client, connection settings, transaction runners and after-commit callbacks |
 | logging | `apps/cms-api/src/infrastructure/logging` | `docs/modules/cms-api/logging.md` | complete | - | The `AppLogger` port and its Nest adapter, injectable anywhere |
 | mail | `apps/cms-api/src/infrastructure/mail` | `docs/modules/cms-api/mail.md` | complete | [`access-admin`](../flows/access-admin/FLOW.md), [`password`](../flows/password/FLOW.md), [`two-factor-setup`](../flows/two-factor-setup/FLOW.md) | Outgoing plain-text mail: the `MailSender` port with SMTP and console adapters |
@@ -86,6 +87,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | home | `apps/web/src/views/home` | `docs/modules/web/views-home.md` | complete | - | The / page, which renders the module status |
 | status | `apps/web/src/views/status` | `docs/modules/web/views-status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The /status page, which renders the module status |
 | server | `apps/web/src/apis/server` | `docs/modules/web/apis-server.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | Server-only calls of the web app: the BFF request pipeline, its error list, rate limiter and visitor IP, the cms-api REST client, and the server GraphQL client |
+| html-parser | `apps/web/src/libs/html-parser` | `docs/modules/web/html-parser.md` | complete | - | The one place the web turns HTML into React elements: DOMPurify with the D13 render allowlist, then html-react-parser, plus the empty-text check for loaders. |
 
 ## form-commons
 
@@ -99,7 +101,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| src | `packages/base-config/src` | `docs/modules/base-config/src.md` | complete | - | Shared Prettier, ESLint (with the file-name rule) and Oxlint configs for every package |
+| src | `packages/base-config/src` | `docs/modules/base-config/src.md` | complete | - | Shared Prettier, ESLint (with the file-name and html-rendering rules) and Oxlint configs for every package |
 
 ## e2e
 

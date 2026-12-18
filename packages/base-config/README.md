@@ -18,11 +18,11 @@ find `dist/`.
 
 ## Exports
 
-| Export                        | Holds                                                                                                                                                                                                                                                          |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@abyss/base-config/prettier` | A Prettier `Config`: 100 columns, single quotes, semicolons, trailing commas, LF. Import-sort and Tailwind class-sort plugins, resolved by base-config so consumers install nothing for them.                                                                  |
-| `@abyss/base-config/eslint`   | `baseEslint({ tsconfigRootDir, ignores?, fileNames? })`, a flat config array: `@eslint/js` recommended, `typescript-eslint` `recommendedTypeChecked` with the project service, shared ignores, `_`-prefix unused vars, and the opt-in `abyss/file-names` rule. |
-| `@abyss/base-config/oxlint`   | An Oxlint config: `typescript` plugin, `correctness` as error, `suspicious` as warn, `_`-prefix unused vars, shared ignores.                                                                                                                                   |
+| Export                        | Holds                                                                                                                                                                                                                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@abyss/base-config/prettier` | A Prettier `Config`: 100 columns, single quotes, semicolons, trailing commas, LF. Import-sort and Tailwind class-sort plugins, resolved by base-config so consumers install nothing for them.                                                                                                                                    |
+| `@abyss/base-config/eslint`   | `baseEslint({ tsconfigRootDir, ignores?, fileNames? })`, a flat config array: `@eslint/js` recommended, `typescript-eslint` `recommendedTypeChecked` with the project service, shared ignores, `_`-prefix unused vars, the opt-in `abyss/file-names` rule, and the always-on `abyss/html-rendering` rule (`htmlRendererFiles?`). |
+| `@abyss/base-config/oxlint`   | An Oxlint config: `typescript` plugin, `correctness` as error, `suspicious` as warn, `_`-prefix unused vars, shared ignores.                                                                                                                                                                                                     |
 
 There is no React, Next, Jest or Prettier-as-lint rule in the base.
 
@@ -101,6 +101,19 @@ missing word when required; a `use<Name>` file without a value export named
 | `isWordRequired`            | `false`                    | Every file needs a word: `<PascalName>.<word>.ts`                                            |
 | `testSuffixes`              | `['test', 'spec']`         | Suffixes that mark a test file                                                               |
 | `scannedFolders`            | `['src', 'test', 'tests']` | Top-level folders checked, relative to the lint working directory                            |
+
+## The `abyss/html-rendering` rule
+
+D34 as a lint rule, defined in `src/HtmlRendering.eslint.ts` and exposed in the
+local plugin `abyss`. `baseEslint` turns it on as `error` for every
+`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` file, so a package needs no
+config. It reports a `dangerouslySetInnerHTML` JSX attribute or object key
+(spread objects and `React.createElement` props included, any value) and an
+`import`, dynamic `import()`, re-export or `require` of `dompurify`,
+`isomorphic-dompurify` or `html-react-parser` (bare or subpath). The only
+allowed place is the renderer: files matching `rendererFiles`. Pass
+`htmlRendererFiles` to `baseEslint` to change the default
+`['src/libs/html-parser/**']` (globs relative to the lint working directory).
 
 ## Scripts
 

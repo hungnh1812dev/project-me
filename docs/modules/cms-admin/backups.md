@@ -18,7 +18,7 @@ The client side of the owner-only backup download (D20): lists the dumps and ask
 
 ## Techniques
 
-A feature module: an API factory registered through `Features.registry.ts` (`apiServices`), provided to pages by a React context; TanStack Query hooks for server data. The list never fetches on its own (the page's button calls `refetch`, because the server throttles the list per actor); a 4xx answer is final and only network and 5xx errors retry. The download link is a bearer URL: never stored, cached or logged.
+A feature module: an API factory registered through `Features.registry.ts` (`apiServices`), provided to pages by a React context; TanStack Query hooks for server data. The list loads when the page mounts, for an owner or a `backups: read` holder only (BK-8); focus and reconnect never reload it and Refresh calls `refetch`, because the server throttles the list per actor; a 4xx answer is final and only network and 5xx errors retry. The download link is a bearer URL: never stored, cached or logged.
 
 ## Technologies
 
@@ -30,7 +30,7 @@ Axios, TanStack Query.
 
 ## Where to change what
 
-A new backup call: `Backups.api.ts` plus a hook in `Backups.queries.ts`. Keep the link out of state and the query cache.
+The list hook loads on mount only (BK-8, no focus or reconnect reload); `BACKUPS_PAGE_SIZE` (10, BK-9) is the page length the view cuts from the one list answer. A new backup call: `Backups.api.ts` plus a hook in `Backups.queries.ts`. Keep the link out of state and the query cache.
 
 ## Files
 
@@ -47,7 +47,7 @@ Tests: 0 files (not listed).
 |---|---|
 | `Backups.api.ts` | Backup list and download-link calls, with their types (exports `BackupFile`, `BackupsList`, `ReviewerBackupsList`, `isOwnerBackupsList`, `DownloadLinkInput`, `DownloadLink` +2) |
 | `Backups.feature.ts` | Feature entry: registers the API service (exports `backupsFeature`) |
-| `Backups.queries.ts` | Query keys, the list hook, error checks and the owner-only nav item (exports `BACKUPS_QUERY_KEYS`, `isBackupsNotConfigured`, `isBackupsRateLimited`, `useBackupsQuery` +1) |
+| `Backups.queries.ts` | Query keys, the page size, the list hook, error checks and the owner-only nav item (exports `BACKUPS_QUERY_KEYS`, `isBackupsNotConfigured`, `isBackupsRateLimited`, `useBackupsQuery`, `useCanReadBackups` +1) |
 | `BackupsApi.context.tsx` | React context that provides the Backups API |
 
 <!-- prettier-ignore-end -->

@@ -15,6 +15,9 @@ import {
   webAccountMenuTrigger,
   webSignInButton,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const DESKTOP = { width: 1280, height: 800 };
 const MOBILE = { width: 375, height: 700 };

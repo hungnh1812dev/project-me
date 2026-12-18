@@ -5,6 +5,9 @@ import { RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { signInAs } from '../src/Session.fixture';
 import { insertLibraryFiles } from '../src/SmokeDatabase.client';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.media;
 

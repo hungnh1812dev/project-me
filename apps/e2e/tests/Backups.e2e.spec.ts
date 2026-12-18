@@ -3,6 +3,9 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { ADMIN_COPY, API_ENDPOINTS, API_ERROR_CODES, APP_ROUTES } from '../src/Apps.contract';
 import { HTTP } from '../src/E2e.constants';
 import { signInAsOwner, signInAsOwnerWithRole } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.backups;
 const security = ADMIN_COPY.security;
@@ -20,6 +23,9 @@ const NIGHTLY_MIB = 184.2;
 const MONTHLY_MIB = 2;
 const FILE_SOON = 'abyss-2026-10-27T03-00-00Z.dump.age';
 const FILE_OLD = 'abyss-2026-10-01T03-00-00Z.dump.age';
+const PAGE_SIZE = 10;
+const LONG_LIST_SIZE = 12;
+const FOCUS_SETTLE_MS = 500;
 const SECOND_FACTOR_OWNER = {
   twoFactorEnabled: true,
   twoFactorMethod: 'totp',
@@ -72,7 +78,6 @@ async function stubOwnerWithTwoFactor(page: Page) {
 const mainMenu = (page: Page) => page.getByRole('navigation', { name: nav.label });
 const backupsLink = (page: Page) =>
   mainMenu(page).getByRole('link', { name: ADMIN_COPY.access.nav.backups, exact: true });
-const checkBackups = (page: Page) => page.getByRole('button', { name: copy.check.button }).click();
 
 function collectConsoleErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -81,14 +86,13 @@ function collectConsoleErrors(page: Page): string[] {
 }
 
 test.describe('backups page', { tag: ['@cms-admin', '@cms-api', '@backups'] }, () => {
-  test('feature off: page shows the not-configured state after Check backups', async ({ page }) => {
+  test('feature off: opening the page shows the not-configured state', async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await signInAsOwner(page);
     await expect(mainMenu(page)).toBeVisible();
     await expect(backupsLink(page)).toHaveCount(1);
 
     await page.goto(APP_ROUTES.BACKUPS);
-    await checkBackups(page);
     await expect(page.getByText(copy.notConfigured.title)).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -101,7 +105,6 @@ test.describe('backups page', { tag: ['@cms-admin', '@cms-api', '@backups'] }, (
     await backupsLink(page).click();
 
     await expect(page.getByRole('heading', { name: copy.title })).toBeVisible();
-    await checkBackups(page);
     await expect(page.getByRole('button', { name: copy.check.refresh })).toBeVisible();
     await expect(page.getByText(copy.summary.count(2))).toBeVisible();
     await expect(page.getByText(copy.stale)).toBeVisible();
@@ -117,18 +120,66 @@ test.describe('backups page', { tag: ['@cms-admin', '@cms-api', '@backups'] }, (
     await expect(rows.nth(1)).toContainText(copy.kind.daily);
   });
 
+  test('opening the page sends one list request; Refresh loads again', async ({ page }) => {
+    let listRequests = 0;
+    await page.route(LIST_URL, (route) => {
+      if (!isListFetch(route)) return route.fallback();
+      listRequests += 1;
+      return fulfillJson(route, HTTP.OK, fixtureList());
+    });
+    await signInAsOwner(page);
+    await page.goto(APP_ROUTES.BACKUPS);
+    await expect(page.getByRole('table', { name: copy.tableLabel })).toBeVisible();
+    expect(listRequests).toBe(1);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('offline'));
+      window.dispatchEvent(new Event('online'));
+    });
+    await page.waitForTimeout(FOCUS_SETTLE_MS);
+    expect(listRequests).toBe(1);
+
+    await page.getByRole('button', { name: copy.check.refresh }).click();
+    await expect.poll(() => listRequests).toBe(2);
+    await expect(page.getByRole('table', { name: copy.tableLabel })).toBeVisible();
+  });
+
+  test('a long list shows ten rows per page with a pagination control', async ({ page }) => {
+    const rows = Array.from({ length: LONG_LIST_SIZE }, (_, index) =>
+      row(
+        `abyss-2026-10-${String(LONG_LIST_SIZE - index + 10).padStart(2, '0')}T03-00-00Z.dump.age`,
+        `2026-10-${String(LONG_LIST_SIZE - index + 10).padStart(2, '0')}T03:00:00.000Z`,
+        MONTHLY_MIB,
+        'daily',
+      ),
+    );
+    await stubList(page, HTTP.OK, fixtureList(false, rows));
+    await signInAsOwner(page);
+    await page.goto(APP_ROUTES.BACKUPS);
+    const table = page.getByRole('table', { name: copy.tableLabel });
+    await expect(table).toBeVisible();
+    await expect(table.getByRole('row')).toHaveCount(PAGE_SIZE + 1);
+    await expect(page.getByText(copy.pagination.range(1, PAGE_SIZE, LONG_LIST_SIZE))).toBeVisible();
+
+    await page.getByRole('button', { name: copy.pagination.next }).click();
+    await expect(table.getByRole('row')).toHaveCount(LONG_LIST_SIZE - PAGE_SIZE + 1);
+    await expect(
+      page.getByText(copy.pagination.range(PAGE_SIZE + 1, LONG_LIST_SIZE, LONG_LIST_SIZE)),
+    ).toBeVisible();
+  });
+
   test('empty list shows the empty state; 500 shows an error with retry', async ({ page }) => {
     await stubList(page, HTTP.OK, fixtureList(false, []));
     await signInAsOwner(page);
     await page.goto(APP_ROUTES.BACKUPS);
-    await checkBackups(page);
     await expect(page.getByText(copy.empty, { exact: true })).toBeVisible();
     await expect(page.getByText(copy.emptyHint)).toBeVisible();
 
     await page.unroute(LIST_URL);
     await stubList(page, SERVER_ERROR, { errorCode: 'INTERNAL' });
     await page.goto(APP_ROUTES.BACKUPS);
-    await checkBackups(page);
     await expect(page.getByText(copy.loadFailed)).toBeVisible({
       timeout: 20_000,
     });
@@ -165,7 +216,6 @@ test.describe('backups page', { tag: ['@cms-admin', '@cms-api', '@backups'] }, (
 test.describe('backup download dialog', { tag: ['@cms-admin', '@cms-api', '@backups'] }, () => {
   const openDialog = async (page: Page) => {
     await page.goto(APP_ROUTES.BACKUPS);
-    await checkBackups(page);
     await page.getByRole('button', { name: copy.download.buttonLabel(FILE_SOON) }).click();
     return page.getByRole('dialog', { name: copy.dialog.title(FILE_SOON) });
   };

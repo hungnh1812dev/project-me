@@ -1,4 +1,11 @@
-import { hasText, isMaskedField, Richtext, teamSizeText, type CvCommonText } from '@/features/cv';
+import {
+  CV_A_RICHTEXT_CLASS,
+  hasText,
+  isMaskedField,
+  teamSizeText,
+  type CvCommonText,
+} from '@/features/cv';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 
 import {
   CvSection,
@@ -37,7 +44,7 @@ function RoleItem({
       {details.length > 0 ? <p className={`mt-0.5 ${MUTED_CLASS}`}>{details.join(' · ')}</p> : null}
       {hasText(role.responsibilities) ? (
         <div className="text-cv-text mt-1.5">
-          <Richtext html={role.responsibilities} />
+          <HTMLParser content={role.responsibilities} className={CV_A_RICHTEXT_CLASS} />
         </div>
       ) : null}
       <TechStack value={role.techStacks} label={text?.technologies} />

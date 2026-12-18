@@ -1,17 +1,10 @@
-import createDOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
-
 import { CLOUDINARY_IMAGE_ORIGIN } from '@/configs/Security.constants';
-import { sanitizeRichtextOnServer } from '@/libs/SafeRichtext.server';
 
-import { sanitizeRichtext, sanitizeRichtextWith, withRichtextRules } from './SafeRichtext.rules';
+import { sanitizeHtml } from './HTMLParser.rules';
 
-vi.mock('@/configs/Server.env', () => ({ allowedImageOrigins: () => [CLOUDINARY_IMAGE_ORIGIN] }));
+const sanitize = (html: string) => sanitizeHtml(html, [CLOUDINARY_IMAGE_ORIGIN]);
 
-describe.each([
-  ['browser', sanitizeRichtext],
-  ['server', sanitizeRichtextOnServer],
-])('richtext sanitizer (%s)', (_name, sanitize) => {
+describe('HTML sanitizer', () => {
   it('drops script together with its text', () => {
     expect(sanitize('<p>hi</p><script>alert(1)</script>')).toBe('<p>hi</p>');
   });
@@ -158,15 +151,12 @@ describe.each([
   });
 });
 
-describe('richtext images on the media origin', () => {
+describe('HTML images on the media origin', () => {
   const id = '0197f3a0-7b1c-7c3e-8a52-0123456789ab';
   const mediaOrigin = 'https://media.example.com';
   const imageOn = (origin: string) => `<img src="${origin}/a.png" data-media-id="${id}">`;
-  const sanitizeWith = (imageOrigins: readonly string[] | undefined, html: string) =>
-    sanitizeRichtextWith(
-      withRichtextRules(createDOMPurify(new JSDOM('').window), imageOrigins),
-      html,
-    );
+  const sanitizeWith = (imageOrigins: readonly string[], html: string) =>
+    sanitizeHtml(html, imageOrigins);
   const both = [CLOUDINARY_IMAGE_ORIGIN, mediaOrigin];
 
   it('keeps an image on the media origin and on Cloudinary when both are allowed', () => {
@@ -177,7 +167,12 @@ describe('richtext images on the media origin', () => {
   });
 
   it('drops the media image when the origin is not allowed (key unset)', () => {
-    expect(sanitizeWith(undefined, imageOn(mediaOrigin))).toBe('');
+    expect(sanitizeWith([], imageOn(mediaOrigin))).toBe('');
+    expect(sanitizeWith([CLOUDINARY_IMAGE_ORIGIN], imageOn(mediaOrigin))).toBe('');
+  });
+
+  it('does not keep one call origins for the next call', () => {
+    expect(sanitizeWith(both, imageOn(mediaOrigin))).toBe(imageOn(mediaOrigin));
     expect(sanitizeWith([CLOUDINARY_IMAGE_ORIGIN], imageOn(mediaOrigin))).toBe('');
   });
 

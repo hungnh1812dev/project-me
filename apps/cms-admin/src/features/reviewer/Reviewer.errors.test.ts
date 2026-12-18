@@ -2,7 +2,7 @@ import { API_ERROR_CODES } from '@configs/Http.constants';
 import { EN_TEXT } from '@configs/locales/en';
 import { AxiosError, type AxiosResponse } from 'axios';
 
-import { reviewerAccessMessageOf } from './Reviewer.errors';
+import { isReviewerEntryClosed, reviewerAccessMessageOf } from './Reviewer.errors';
 
 const TEXT = { reviewer: EN_TEXT.reviewer };
 const { errors } = EN_TEXT.reviewer.access;
@@ -53,5 +53,26 @@ describe('reviewerAccessMessageOf', () => {
     expect(reviewerAccessMessageOf(offline, TEXT)).toBe(errors.network);
     expect(reviewerAccessMessageOf(failure(500), TEXT)).toBe(errors.unexpected);
     expect(reviewerAccessMessageOf(new Error('x'), TEXT)).toBe(errors.unexpected);
+  });
+});
+
+describe('isReviewerEntryClosed', () => {
+  it.each([API_ERROR_CODES.REVIEWER_DISABLED, API_ERROR_CODES.REVIEWER_FEATURE_OFF])(
+    'is true for %s',
+    (code) => {
+      expect(isReviewerEntryClosed(failure(403, code))).toBe(true);
+    },
+  );
+
+  it.each([
+    API_ERROR_CODES.REVIEWER_CAPACITY_REACHED,
+    API_ERROR_CODES.REVIEWER_IP_LIMITED,
+    API_ERROR_CODES.HUMAN_CHECK_FAILED,
+  ])('is false for %s', (code) => {
+    expect(isReviewerEntryClosed(failure(429, code))).toBe(false);
+  });
+
+  it('is false for a non-HTTP error', () => {
+    expect(isReviewerEntryClosed(new Error('boom'))).toBe(false);
   });
 });

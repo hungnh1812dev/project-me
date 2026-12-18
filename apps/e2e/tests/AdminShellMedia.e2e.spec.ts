@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 import { signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const DESKTOP = { width: 1280, height: 800 };
 const ZERO_SECONDS = '0s';

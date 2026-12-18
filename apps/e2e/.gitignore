@@ -1,3 +1,6 @@
 playwright-report/
 test-results/
 blob-report/
+
+# Written by scripts/e2e-affected/select.mjs on every run
+affected/selected.txt

@@ -20,6 +20,7 @@ export { AllowedOriginGuard } from './http/AllowedOrigin.guard';
 export { AccessSessionService } from './application/AccessSession.service';
 export { AccessTokenService, type SignedReviewerToken } from './application/AccessToken.service';
 export { IdentityModule } from './Identity.module';
+export { TwoFactorChallengeStore } from './application/TwoFactorChallenge.store';
 export { JwtAuthGuard, type AuthenticatedRequest } from '../access';
 export { buildOtpMail, OtpService } from './application/Otp.service';
 export { SessionRevocationService } from './application/SessionRevocation.service';

@@ -12,6 +12,9 @@ import {
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { openWebAsOwner, withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const REDIRECT_PERMANENT = 308;
 

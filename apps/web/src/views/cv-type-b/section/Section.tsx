@@ -1,13 +1,7 @@
 import { useId, type ReactNode } from 'react';
 
-import {
-  ExternalLink,
-  hasText,
-  Richtext,
-  teamSizeText,
-  techNamesOf,
-  type CvCommonText,
-} from '@/features/cv';
+import { ExternalLink, hasText, teamSizeText, techNamesOf, type CvCommonText } from '@/features/cv';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 
 import { CvBIcon, CvBIconName } from '../CvBIcon';
 import { PageCvB, skillGroupsOf } from '../PageCvB.graphql';
@@ -42,7 +36,7 @@ const SECTION_TONES = {
 
 export type SectionTone = keyof typeof SECTION_TONES;
 
-/** Richtext with a small square marker instead of a disc; the marker is a decoration with no text (PS-9 rule 1). */
+/** Rich text with a small square marker instead of a disc; the marker is a decoration with no text (PS-9 rule 1). */
 export const CV_B_RICHTEXT_CLASS =
   'text-cv-b-text text-sm leading-relaxed [&_li]:relative [&_li]:pl-4 [&_li]:leading-relaxed [&_li]:[orphans:2] [&_li]:[widows:2] [&_ol]:list-decimal [&_ol]:pl-5 [&_ol>li]:pl-1 [&_p+p]:mt-2 [&_strong]:font-semibold [&_strong]:text-cv-b-ink print:[&_a]:no-underline [&_ul]:space-y-1 [&_ul>li]:before:absolute [&_ul>li]:before:top-2.25 [&_ul>li]:before:left-0 [&_ul>li]:before:size-1.25 [&_ul>li]:before:bg-cv-b-primary print:[&_li]:static print:[&_ul>li]:before:static print:[&_ul>li]:before:mr-2.75 print:[&_ul>li]:before:-ml-4 print:[&_ul>li]:before:float-left print:[&_ul>li]:before:mt-2';
 
@@ -172,7 +166,7 @@ export function SummarySection({ cv, text }: SectionProps) {
   if (!hasText(cv.summary)) return null;
   return (
     <Section title={text?.summary} icon="summary">
-      <Richtext html={cv.summary} className={CV_B_RICHTEXT_CLASS} />
+      <HTMLParser content={cv.summary} className={CV_B_RICHTEXT_CLASS} />
     </Section>
   );
 }

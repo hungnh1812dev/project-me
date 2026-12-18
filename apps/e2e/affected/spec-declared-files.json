@@ -1,0 +1,39 @@
+{
+  "_comment": "Files a spec runs that the coverage run cannot record (a page the spec opens in a browser context it creates itself). Merged into spec-source-files.json by scripts/e2e-coverage/spec-source.mjs. Add a file here only when the spec really renders it.",
+  "ReviewerConsole.e2e.spec.ts": [
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx",
+    "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts"
+  ],
+  "ReviewerShell.e2e.spec.ts": ["apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts"],
+  "ReviewerReadCache.e2e.spec.ts": [
+    "apps/cms-admin/src/app/AppServices.setup.ts",
+    "apps/cms-admin/src/configs/Auth.constants.ts",
+    "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
+    "apps/cms-admin/src/features/auth/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
+    "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
+    "apps/cms-admin/src/libs/QueryClient.setup.ts",
+    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx"
+  ],
+  "SiteRichtextFields.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ],
+  "RichtextImages.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ],
+  "CvPage.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ],
+  "HtmlParserHostile.e2e.spec.ts": [
+    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  ]
+}

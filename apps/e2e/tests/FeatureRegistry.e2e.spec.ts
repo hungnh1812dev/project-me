@@ -4,6 +4,9 @@ import { ADMIN_COPY } from '../src/Apps.contract';
 import { CONTENT_TYPE_NAMES, PAGE_CV_A_SLUG, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { expectSignedIn, submitLogin } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const nav = ADMIN_COPY.access.nav;
 
@@ -33,6 +36,7 @@ const EXPECTED_OWNER_NAV = [
   CONTENT_TYPE_NAMES['module-consent'],
   CONTENT_TYPE_NAMES['page-not-found'],
   CONTENT_TYPE_NAMES['page-status'],
+  CONTENT_TYPE_NAMES['en-vocab'],
   CONTENT_TYPE_NAMES[PAGE_CV_A_SLUG],
   CONTENT_TYPE_NAMES[PAGE_CV_B_SLUG],
   nav.media,

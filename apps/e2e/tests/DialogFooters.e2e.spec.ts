@@ -10,6 +10,9 @@ import { ADMIN_COPY, WEB_COPY } from '../src/Apps.contract';
 import { e2eEnv } from '../src/E2e.env';
 import { mailIdsFor } from '../src/Mailpit.client';
 import { clickAfterHumanCheck, signInAsOwner } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * Stacked footers (below sm): Cancel / Discard sits above the confirm button and comes first in Tab

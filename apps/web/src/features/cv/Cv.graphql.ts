@@ -47,13 +47,3 @@ export function isMaskedField(
 ): boolean {
   return maskedFields.includes(path);
 }
-
-export type RichtextSanitizer = (html: string) => string;
-
-/** The sanitized richtext, or null when the value is not a string. */
-export function sanitizedOrNull(
-  value: string | null | undefined,
-  sanitize: RichtextSanitizer,
-): string | null {
-  return typeof value === 'string' ? sanitize(value) : null;
-}

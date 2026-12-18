@@ -2,7 +2,7 @@ import { describeContentQueryContract } from '@/apis/server/graphql/ContentQuery
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 
-import { CV_COMMON_TEXT_QUERY, isMaskedField, sanitizedOrNull } from './Cv.graphql';
+import { CV_COMMON_TEXT_QUERY, isMaskedField } from './Cv.graphql';
 
 describeContentQueryContract({
   query: CV_COMMON_TEXT_QUERY,
@@ -43,14 +43,5 @@ describe('isMaskedField', () => {
     const data = { _maskedFields: ['experiences.company'] };
     expect(isMaskedField(data, 'experiences.company')).toBe(true);
     expect(isMaskedField(data, 'summary')).toBe(false);
-  });
-});
-
-describe('sanitizedOrNull', () => {
-  it('sanitizes a string and turns anything else into null', () => {
-    const upper = (html: string) => html.toUpperCase();
-    expect(sanitizedOrNull('a', upper)).toBe('A');
-    expect(sanitizedOrNull(null, upper)).toBeNull();
-    expect(sanitizedOrNull(undefined, upper)).toBeNull();
   });
 });

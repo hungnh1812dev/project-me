@@ -5,6 +5,9 @@ import { ADMIN_COPY } from '../src/Apps.contract';
 import { REFRESH_COOKIE_NAME } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { clickAfterHumanCheck, expectSignedIn } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const REMEMBERED_SECONDS = 2_592_000;
 const SESSION_COOKIE_EXPIRES = -1;

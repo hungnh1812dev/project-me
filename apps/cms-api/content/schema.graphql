@@ -112,6 +112,8 @@ type Query {
   commonText(status: DocumentStatus = PUBLISHED): CommonText
   cvCommonText(status: DocumentStatus = PUBLISHED): CvCommonText
   cvProfile(status: DocumentStatus = PUBLISHED): CvProfile
+  enVocab(documentId: ID!, status: DocumentStatus = PUBLISHED): EnVocab
+  enVocabList(status: DocumentStatus = PUBLISHED, page: Int = 1, pageSize: Int = 20, sort: [EnVocabSort!], filter: EnVocabFilter): EnVocabPage
   footer(status: DocumentStatus = PUBLISHED): Footer
   header(status: DocumentStatus = PUBLISHED): Header
   moduleAuth(status: DocumentStatus = PUBLISHED): ModuleAuth
@@ -180,6 +182,93 @@ type CvProfile {
   Paths of the fields the caller may not read; their values are masked or null.
   """
   _maskedFields: [String!]!
+}
+
+type EnVocab {
+  documentId: ID!
+  version: Int!
+  publishedAt: DateTime
+  locale: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  createdBy: Int
+  updatedBy: Int
+  word: String
+  partOfSpeech: String
+  level: String
+  phonetic: String
+  meaningVi: String
+  definition: String
+  note: String
+  relatedWords: [EnVocab_RelatedWord!]
+  commonPhrases: [EnVocab_CommonPhrase!]
+
+  """
+  Paths of the fields the caller may not read; their values are masked or null.
+  """
+  _maskedFields: [String!]!
+}
+
+type EnVocab_RelatedWord {
+  componentUid: ID!
+  word: String
+  partOfSpeech: String
+  phonetic: String
+  meaningVi: String
+  formula: String
+}
+
+type EnVocab_CommonPhrase {
+  componentUid: ID!
+  phrase: String
+  meaningVi: String
+}
+
+type EnVocabPage {
+  data: [EnVocab!]!
+  meta: PageMeta!
+}
+
+input EnVocabSort {
+  field: EnVocabSortField!
+  direction: SortDirection = ASC
+}
+
+enum EnVocabSortField {
+  documentId
+  version
+  publishedAt
+  locale
+  createdAt
+  updatedAt
+  createdBy
+  updatedBy
+  word
+  partOfSpeech
+  level
+  phonetic
+  meaningVi
+  definition
+  note
+}
+
+"""One optional entry per filterable field; entries are AND-ed."""
+input EnVocabFilter {
+  documentId: IdFilter
+  version: IntFilter
+  publishedAt: DateTimeFilter
+  locale: TextFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+  createdBy: IntFilter
+  updatedBy: IntFilter
+  word: TextFilter
+  partOfSpeech: TextFilter
+  level: TextFilter
+  phonetic: TextFilter
+  meaningVi: TextFilter
+  definition: TextFilter
+  note: TextFilter
 }
 
 type Footer {

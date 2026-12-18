@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-import { Richtext } from '@/components/Richtext';
 import { SiteIcon } from '@/components/SiteIcon';
 import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 import { chooseHeaderIconSrc, loadSiteHeader } from '@/features/site-header/SiteHeader.server';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 import { formatText } from '@/utils/TextTemplate.rules';
 
 import { SiteBrand } from './SiteBrand';
@@ -42,7 +42,9 @@ export async function SiteFooter({ isCvPage = false, bottomLineEnd }: SiteFooter
         <div className="grid gap-8 md:grid-cols-12">
           <div className="flex flex-col items-start gap-3 md:col-span-8">
             <SiteBrand appName={appName} iconSrc={iconSrc} />
-            {description ? <Richtext html={description} className={DESCRIPTION_CLASS} /> : null}
+            {description ? (
+              <HTMLParser content={description} className={DESCRIPTION_CLASS} />
+            ) : null}
           </div>
           {links.length > 0 ? (
             <div className="md:col-span-4">

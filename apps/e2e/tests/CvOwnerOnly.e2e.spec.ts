@@ -25,6 +25,9 @@ import {
   webSignOut,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const OWNER_ONLY_TEST_TIMEOUT_MS = 180_000;
 const PRIVILEGED_EMAIL = `e2e-cv-owner-only-${RUN_ID}@domain.localhost`;

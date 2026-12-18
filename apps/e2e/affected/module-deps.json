@@ -292,7 +292,8 @@
       "apps/cms-api/src/modules/identity",
       "apps/cms-api/src/modules/media",
       "apps/cms-api/src/modules/reviewer",
-      "apps/cms-api/src/modules/security-audit"
+      "apps/cms-api/src/modules/security-audit",
+      "apps/cms-api/src/modules/test-support"
     ]
   },
   "apps/cms-api/src/config": {
@@ -384,7 +385,8 @@
       "apps/cms-api/src/modules/graphql",
       "apps/cms-api/src/modules/identity",
       "apps/cms-api/src/modules/media",
-      "apps/cms-api/src/modules/reviewer"
+      "apps/cms-api/src/modules/reviewer",
+      "apps/cms-api/src/modules/test-support"
     ]
   },
   "apps/cms-api/src/modules/audit-log-admin": {
@@ -484,7 +486,8 @@
       "apps/cms-api/src/modules/audit-log-admin",
       "apps/cms-api/src/modules/backups",
       "apps/cms-api/src/modules/content-types",
-      "apps/cms-api/src/modules/reviewer"
+      "apps/cms-api/src/modules/reviewer",
+      "apps/cms-api/src/modules/test-support"
     ]
   },
   "apps/cms-api/src/modules/media": {
@@ -533,6 +536,14 @@
       "apps/cms-api/src/modules/media",
       "apps/cms-api/src/modules/reviewer"
     ]
+  },
+  "apps/cms-api/src/modules/test-support": {
+    "uses": [
+      "apps/cms-api/src/common",
+      "apps/cms-api/src/modules/access",
+      "apps/cms-api/src/modules/identity"
+    ],
+    "usedBy": []
   },
   "apps/e2e/src": {
     "uses": [

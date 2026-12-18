@@ -6,6 +6,9 @@ import { commonTextValues, cvBPayload } from '../src/CvPrint.fixture';
 import { HTTP, PAGE_CV_B_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { openWebAsOwner, ownerApiToken } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const CV_COMMON_TEXT_SLUG = 'cv-common-text';
 const QUICK_LINKS_NAME = 'Quick links';

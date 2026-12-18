@@ -5,8 +5,8 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@abyss/form-commons';
 import { GoogleTagManager } from '@next/third-parties/google';
 
-import { Richtext } from '@/components/Richtext';
 import { isCvPagePath } from '@/configs/Api.endpoints';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 
 import type { ModuleConsentText } from './ModuleConsent.graphql';
 import { useConsentChoice } from './useConsentChoice';
@@ -40,8 +40,8 @@ export function ConsentGate({ tagManagerId, nonce, text }: ConsentGateProps) {
           className="border-border bg-card shadow-overlay sm:rounded-surface fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 border-t p-4 sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-full sm:max-w-xl sm:-translate-x-1/2 sm:border print:hidden"
         >
           <div id={messageId}>
-            <Richtext
-              html={text.message}
+            <HTMLParser
+              content={text.message}
               className="text-foreground text-sm [&_a]:underline [&_p+p]:mt-2"
             />
           </div>

@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 import { e2eEnv } from '../src/E2e.env';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const QUICK_LINKS_NAME = 'Quick links';
 const BANNER_SELECTOR = '[data-consent-banner]';

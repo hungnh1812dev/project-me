@@ -11,6 +11,9 @@ import {
   signInAsOwner,
   submitLogin,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 // The Vite dev server sends no CSP, so on the dev stack this spec has nothing
 // to catch; it guards the production build behind nginx (tier 3).

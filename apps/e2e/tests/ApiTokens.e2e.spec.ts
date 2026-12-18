@@ -6,6 +6,9 @@ import { HTTP, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { labelStartingWith, toast } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAs } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const access = ADMIN_COPY.access;
 const tokens = access.apiTokens;

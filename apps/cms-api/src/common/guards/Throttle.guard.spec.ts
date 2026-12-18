@@ -40,6 +40,7 @@ async function rejectedRulesAfter(
       counts.set(key, count);
       return Promise.resolve({ count, resetAt: 0 });
     },
+    reset: () => Promise.resolve(),
   };
   const reflector = {
     get: () => [OVERRIDDEN_RULE, OTHER_RULE],
@@ -116,6 +117,7 @@ describe('split throttle guards', () => {
           keys.push(key);
           return Promise.resolve({ count: 1, resetAt: 0 });
         },
+        reset: () => Promise.resolve(),
       },
       { now: () => 0 },
       { rateLimit: { limitOverrides: {} } } as unknown as IAppConfig,

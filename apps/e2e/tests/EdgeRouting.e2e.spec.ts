@@ -4,6 +4,9 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * SPEC §12-2 and §12-17 through the real edge (Traefik in front of cms-api):

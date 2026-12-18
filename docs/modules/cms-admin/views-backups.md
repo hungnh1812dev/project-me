@@ -18,7 +18,7 @@ Lists the encrypted nightly dumps with size and age, warns when the newest daily
 
 ## Techniques
 
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). The list loads only when the owner presses the button (the server throttles it). The download dialog sends the browser to the one-minute link held in a local variable only; without 2FA it points to the security settings instead.
+A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). The list loads when the page opens (BK-8) and again on each open; Refresh loads it on demand, and a non-reader sends no request. The table shows 10 rows per page (`BACKUPS_PAGE_SIZE`, BK-9) cut in the page from the one answer, with the shared `Pagination` under every non-empty list (owner and reduced reviewer list); the summary, stale warning and encrypted note cover the whole list, and a refresh keeps the page or shows the last one when it is gone. The download dialog sends the browser to the one-minute link held in a local variable only; without 2FA it points to the security settings instead.
 
 ## Technologies
 
@@ -45,7 +45,7 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `BackupsPage.tsx` | The page: list, stale warning, not-configured state; a non-owner reader with `backups: read` (a reviewer) gets kind, date, size and a count, no download (exports `BackupsPage`) |
+| `BackupsPage.tsx` | The page: paged list (10 per page), stale warning, not-configured state; a non-owner reader with `backups: read` (a reviewer) gets kind, date, size and a count, no download (exports `BackupsPage`) |
 | `DownloadBackupDialog.tsx` | Password and code prompt, then the one-time download (exports `DownloadBackupDialog`) |
 
 <!-- prettier-ignore-end -->

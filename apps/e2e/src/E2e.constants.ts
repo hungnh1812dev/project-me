@@ -111,6 +111,7 @@ export const CONTENT_TYPE_NAMES = {
   footer: 'Footer',
   'page-not-found': 'Page Not Found',
   'page-status': 'Page Status',
+  'en-vocab': 'English Vocabulary',
   [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,
   [PAGE_CV_B_SLUG]: PAGE_CV_B_NAME,
   'cv-profile': 'CV Profile',

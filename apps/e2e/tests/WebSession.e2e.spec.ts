@@ -7,6 +7,9 @@ import { e2eEnv } from '../src/E2e.env';
 import { mailIdsFor, waitForCode } from '../src/Mailpit.client';
 import { clickAfterHumanCheck, webAccountMenuTrigger, webSignOut } from '../src/Session.fixture';
 import { countActiveRefreshTokens } from '../src/SmokeDatabase.client';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * apps/web sign-in dialog and the BFF session (sealed HttpOnly cookie; the browser calls only /api/v1 on the web origin). Only reader accounts

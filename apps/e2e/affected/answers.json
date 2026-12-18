@@ -1,15 +1,136 @@
 {
+  ".prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-admin/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
   "apps/cms-admin/Dockerfile": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact"
+  },
+  "apps/cms-admin/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-admin/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-admin/src/apis/client/Api.client.ts": {
+    "modules": [
+      "apps/cms-admin/src/features/access",
+      "apps/cms-admin/src/features/audit-logs",
+      "apps/cms-admin/src/features/auth",
+      "apps/cms-admin/src/features/backups",
+      "apps/cms-admin/src/features/content",
+      "apps/cms-admin/src/features/content-types",
+      "apps/cms-admin/src/features/media",
+      "apps/cms-admin/src/features/reviewer",
+      "apps/cms-admin/src/features/security",
+      "apps/cms-admin/src/features/status"
+    ],
+    "note": "user 2026-12-17: the axios client is created in main.tsx and passed to the feature API factories (createXApi(client: AxiosInstance)); it reaches the modules that take the instance, not by import"
+  },
+  "apps/cms-admin/src/app/App.store.ts": {
+    "shells": ["admin-shell"],
+    "note": "user 2026-12-17: admin app shell; every admin spec runs it"
+  },
+  "apps/cms-admin/src/app/App.tsx": {
+    "shells": ["admin-shell"],
+    "note": "user 2026-12-17: admin app shell; every admin spec runs it"
+  },
+  "apps/cms-admin/src/app/AppProviders.tsx": {
+    "shells": ["admin-shell"],
+    "note": "user 2026-12-17: admin app shell; every admin spec runs it"
+  },
+  "apps/cms-admin/src/app/AppRoutes.setup.tsx": {
+    "full": true,
+    "note": "user 2026-12-17: route table for every admin screen"
+  },
+  "apps/cms-admin/src/app/AppServices.setup.ts": {
+    "shells": ["admin-shell"],
+    "note": "user 2026-12-17: admin app shell; every admin spec runs it"
+  },
+  "apps/cms-admin/src/configs/locales/en/CopySnapshot.fixture.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: test helper imported by the unit test index.test.ts only"
+  },
+  "apps/cms-admin/src/features/Features.registry.ts": {
+    "full": true,
+    "note": "user 2026-12-17: feature list that builds the app; every screen depends on it"
+  },
+  "apps/cms-admin/src/libs/QueryClient.setup.ts": {
+    "shells": ["admin-shell"],
+    "note": "user 2026-12-17: admin app shell; every admin spec runs it"
+  },
+  "apps/cms-admin/src/libs/Zod.setup.ts": {
+    "shells": ["admin-shell"],
+    "specs": ["AdminCsp.e2e.spec.ts"],
+    "note": "user 2026-12-17: disables Zod's eval probe, a CSP concern the AdminCsp spec checks"
+  },
+  "apps/cms-admin/src/main.tsx": {
+    "shells": ["admin-shell"],
+    "note": "user 2026-12-17: admin entry point; the CSP nonce it reads is checked by AdminCsp",
+    "specs": ["AdminCsp.e2e.spec.ts"]
+  },
+  "apps/cms-admin/src/views/Views.registry.ts": {
+    "full": true,
+    "note": "user 2026-12-17: routed pages and nav links for every admin screen"
+  },
+  "apps/cms-admin/src/vite-env.d.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: type declaration only, no runtime effect"
+  },
+  "apps/cms-admin/vite.config.ts": {
+    "full": true,
+    "note": "user 2026-12-17: dev server port and API proxy that the e2e dev stack depends on"
+  },
+  "apps/cms-api/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
   "apps/cms-api/Dockerfile": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact"
   },
+  "apps/cms-api/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-api/jest.config.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: test configuration file, no e2e impact"
+  },
+  "apps/cms-api/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/cms-api/prisma.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: Prisma CLI config for migrations; the running API does not read it, and a broken migration stops the stack before any spec"
+  },
+  "apps/cms-api/src/App.module.ts": {
+    "full": true,
+    "note": "user 2026-12-17: root module of the API; every e2e spec calls it"
+  },
+  "apps/cms-api/src/App.setup.ts": {
+    "full": true,
+    "note": "user 2026-12-17: API boot pipeline shared with production; every e2e spec calls it"
+  },
+  "apps/cms-api/src/Bootstrap.setup.ts": {
+    "full": true,
+    "note": "user 2026-12-17: API bootstrap (timeouts, listen); every e2e spec calls it"
+  },
   "apps/cms-api/src/main.ts": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact; startup is covered by tier-1 Bootstrap integration tests"
+  },
+  "apps/e2e/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
   "apps/e2e/affected/answers.json": {
     "ignore": true,
@@ -47,21 +168,248 @@
     "ignore": true,
     "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
   },
+  "apps/e2e/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/e2e/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "apps/e2e/playwright.config.ts": {
+    "full": true,
+    "note": "user 2026-12-17: e2e runner config; a change can alter any spec"
+  },
+  "apps/web/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
   "apps/web/Dockerfile": {
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact"
   },
-  "scripts/e2e-affected/build-lists.mjs": {
+  "apps/web/eslint.config.mjs": {
     "ignore": true,
-    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
-  "scripts/e2e-affected/select.mjs": {
+  "apps/web/next.config.ts": {
+    "full": true,
+    "note": "user 2026-12-17: sets the response headers and the standalone build of every web page; no e2e spec checks those headers yet"
+  },
+  "apps/web/oxlint.config.ts": {
     "ignore": true,
-    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
-  "module:apps/cms-api/src/infrastructure/logging": {
-    "noE2e": true,
-    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  "apps/web/postcss.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: style build config (same as the other tooling configs)"
+  },
+  "apps/web/src/InstrumentationNode.setup.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: server start check; an invalid env stops the process before any spec runs"
+  },
+  "apps/web/src/app/[...unknownPath]/not-found.tsx": {
+    "modules": ["apps/web/src/features/not-found"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/[...unknownPath]/page.tsx": {
+    "modules": ["apps/web/src/features/not-found"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/api/v1/auth/login/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/auth/logout/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts", "WebAccountMenu.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/auth/two-factor/email-code/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/auth/two-factor/verify/route.ts": {
+    "specs": ["WebSession.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/cv/[documentId]/route.ts": {
+    "specs": [
+      "CvPage.e2e.spec.ts",
+      "CvPrint.e2e.spec.ts",
+      "CvPrivateLink.e2e.spec.ts",
+      "CvOwnerOnly.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/cv/b/[documentId]/route.ts": {
+    "specs": ["CvB.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/health/live/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/health/ready/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/health/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts", "UptimeCheck.e2e.spec.ts"],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/api/v1/session/route.ts": {
+    "specs": [
+      "WebSession.e2e.spec.ts",
+      "WebAccountMenu.e2e.spec.ts",
+      "AvatarAcrossApps.e2e.spec.ts",
+      "CvPage.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
+  },
+  "apps/web/src/app/cv/[documentId]/page.tsx": {
+    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/b/[documentId]/page.tsx": {
+    "modules": ["apps/web/src/views/cv-type-b"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/b/page.tsx": {
+    "modules": ["apps/web/src/views/cv-type-b"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/layout.tsx": {
+    "shells": ["web-shell"],
+    "note": "user 2026-12-17: layout of the CV routes, which the web-shell specs load"
+  },
+  "apps/web/src/app/cv/not-found.tsx": {
+    "modules": ["apps/web/src/features/cv"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/cv/page.tsx": {
+    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/error.tsx": {
+    "shells": ["web-shell"],
+    "note": "user 2026-12-17: error boundary; no e2e spec renders it yet (unit tests only in error.test.tsx)"
+  },
+  "apps/web/src/app/global-error.tsx": {
+    "shells": ["web-shell"],
+    "note": "user 2026-12-17: root error boundary; no e2e spec renders it yet (unit tests only in global-error.test.tsx)"
+  },
+  "apps/web/src/app/health/live/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts"],
+    "note": "user 2026-12-17: web route that the listed specs request over HTTP"
+  },
+  "apps/web/src/app/health/ready/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts"],
+    "note": "user 2026-12-17: web route that the listed specs request over HTTP"
+  },
+  "apps/web/src/app/health/route.ts": {
+    "specs": ["HealthRoutes.e2e.spec.ts", "UptimeCheck.e2e.spec.ts"],
+    "note": "user 2026-12-17: web route that the listed specs request over HTTP"
+  },
+  "apps/web/src/app/layout.tsx": {
+    "shells": ["web-shell"],
+    "note": "user 2026-12-17: root layout wraps every web page, so the web-shell specs run it"
+  },
+  "apps/web/src/app/not-found.tsx": {
+    "specs": [
+      "SiteHeaderNav.e2e.spec.ts",
+      "SiteRichtextFields.e2e.spec.ts",
+      "SiteTheme.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-17: web 404 page; the listed specs request a path that does not exist on the web app"
+  },
+  "apps/web/src/app/page.tsx": {
+    "modules": ["apps/web/src/views/home"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/app/robots.ts": {
+    "specs": ["CrawlerFiles.e2e.spec.ts"],
+    "note": "user 2026-12-17: web route that the listed specs request over HTTP"
+  },
+  "apps/web/src/app/sitemap.ts": {
+    "specs": ["CrawlerFiles.e2e.spec.ts"],
+    "note": "user 2026-12-17: web route that the listed specs request over HTTP"
+  },
+  "apps/web/src/app/status/page.tsx": {
+    "modules": ["apps/web/src/views/status", "apps/web/src/features/status"],
+    "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
+  },
+  "apps/web/src/components/layouts/AccountMenu.tsx": {
+    "specs": ["WebAccountMenu.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/components/layouts/AppProviders.tsx": {
+    "shells": ["web-shell"],
+    "note": "user 2026-12-17: web providers that wrap every page"
+  },
+  "apps/web/src/components/layouts/CspNonce.tsx": {
+    "specs": ["CrawlerFiles.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/components/layouts/FloatingButtons.tsx": {
+    "specs": ["SiteFooterFloating.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/components/layouts/MobileNavDrawer.tsx": {
+    "specs": ["MobileNavDrawer.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/components/layouts/SiteBrand.tsx": {
+    "specs": ["SiteHeaderNav.e2e.spec.ts", "SiteFooterFloating.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/components/layouts/SiteFooter.tsx": {
+    "specs": ["SiteFooterFloating.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/components/layouts/SiteHeader.tsx": {
+    "specs": ["SiteHeaderNav.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/components/layouts/SiteNav.tsx": {
+    "specs": ["SiteHeaderNav.e2e.spec.ts"],
+    "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
+  },
+  "apps/web/src/configs/SecurityHeaders.constants.ts": {
+    "full": true,
+    "note": "user 2026-12-17: values of the security headers next.config.ts sends on every page; no e2e spec checks them yet"
+  },
+  "apps/web/src/instrumentation.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: server start hook; runs once at start, covered by the stack start"
+  },
+  "apps/web/src/libs/PageScroll.ts": {
+    "specs": ["SiteFooterFloating.e2e.spec.ts"],
+    "note": "user 2026-12-17: the back-to-top scroll it drives is tested by the listed spec"
+  },
+  "apps/web/src/libs/QueryClient.setup.ts": {
+    "shells": ["web-shell"],
+    "note": "user 2026-12-17: query client created by the web providers that wrap every page"
+  },
+  "apps/web/src/libs/SiteFonts.ts": {
+    "specs": ["CvB.e2e.spec.ts"],
+    "note": "user 2026-12-17: the font faces are loaded from the static media path the listed spec checks"
+  },
+  "apps/web/src/proxy.ts": {
+    "shells": ["web-shell"],
+    "specs": ["CrawlerFiles.e2e.spec.ts"],
+    "note": "user 2026-12-17: per-request CSP nonce and tag-manager gate; CrawlerFiles checks the nonce CSP"
+  },
+  "apps/web/src/utils/ContentSecurityPolicy.rules.ts": {
+    "specs": ["CrawlerFiles.e2e.spec.ts"],
+    "note": "user 2026-12-17: CSP the nonce proxy builds; CrawlerFiles checks it"
+  },
+  "apps/web/src/utils/NavActive.rules.ts": {
+    "specs": ["SiteHeaderNav.e2e.spec.ts", "MobileNavDrawer.e2e.spec.ts"],
+    "note": "user 2026-12-17: active-entry rule of the site nav; the listed specs check the nav"
+  },
+  "apps/web/vitest.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
   "module:apps/cms-api/src/common": {
     "noE2e": true,
@@ -71,8 +419,276 @@
     "noE2e": true,
     "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
   },
+  "module:apps/cms-api/src/infrastructure/logging": {
+    "noE2e": true,
+    "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  },
   "module:packages/base-config/src": {
     "noE2e": true,
     "note": "user 2026-12-17: backend module with no UI; its unit and integration tests run at tier 1, no e2e spec"
+  },
+  "packages/base-config/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/base-config/eslint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/base-config/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/eslint.config.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/oxlint.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "packages/form-commons/src/PublicApi.snapshot.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: snapshot of the package public API, read by its unit tests only"
+  },
+  "packages/form-commons/tsup.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: build configuration; nothing to test once the package is built"
+  },
+  "packages/form-commons/vitest.config.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
+  },
+  "scripts/e2e-affected/build-lists.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "scripts/e2e-affected/select.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-16: selector tooling and its data, no e2e impact"
+  },
+  "scripts/smoke/SeedContent.mjs": {
+    "full": true,
+    "note": "user 2026-12-17: seeds the smoke stack content every spec reads"
+  },
+  "apps/web/src/apis/server/graphql/mocks/Footer.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/ModuleConsent.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/ModuleStatus.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/NotFoundPage.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/PageCv.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/PageCvB.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/SignIn.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/SiteHeader.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
+  "packages/base-config/src/Eslint.setup.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
+  },
+  "packages/base-config/src/FileNames.eslint.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
+  },
+  "packages/base-config/src/HtmlRendering.eslint.ts": {
+    "ignore": true,
+    "note": "lint rule only, no e2e impact (same as FileNames.eslint.ts)"
+  },
+  "packages/base-config/src/Oxlint.setup.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
+  },
+  "packages/base-config/src/Prettier.setup.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
+  },
+  "apps/cms-api/src/modules/identity/cli/Seed.command.ts": {
+    "full": true,
+    "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
+  },
+  "apps/cms-api/src/modules/identity/cli/SeedAccount.command.ts": {
+    "specs": [
+      "AccessAdmin.e2e.spec.ts",
+      "AccessAdminLimited.e2e.spec.ts",
+      "ApiTokens.e2e.spec.ts",
+      "AuditLogs.e2e.spec.ts",
+      "AuditLogsPage.e2e.spec.ts",
+      "AvatarAcrossApps.e2e.spec.ts",
+      "CvB.e2e.spec.ts",
+      "CvOwnerOnly.e2e.spec.ts",
+      "DialogFooters.e2e.spec.ts",
+      "FeatureRegistry.e2e.spec.ts",
+      "LinkOnlyList.e2e.spec.ts",
+      "MobileNavDrawer.e2e.spec.ts",
+      "RememberModes.e2e.spec.ts",
+      "SchemaBuilder.e2e.spec.ts",
+      "SideMenu.e2e.spec.ts",
+      "SiteHeaderNav.e2e.spec.ts",
+      "TwoFactor.e2e.spec.ts",
+      "WebAccountMenu.e2e.spec.ts",
+      "WebSession.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-17: creates the smoke-stack test accounts (2FA, editor, reader, reader 2FA); only the specs that sign in with them"
+  },
+  "apps/cms-api/src/modules/identity/cli/OwnerReset2fa.command.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: owner:reset-2fa, used only by the smoke stack, no e2e impact"
+  },
+  "apps/cms-api/src/modules/identity/cli/IdentityCli.setup.ts": {
+    "full": true,
+    "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
+  },
+  "apps/cms-api/src/modules/identity/cli/PasswordInput.client.ts": {
+    "full": true,
+    "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
+  },
+  "apps/cms-api/src/modules/content-engine/cli/ContentMigrate.command.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: content:migrate, used only by the smoke stack, not by the dev stack (db:migrate only)"
+  },
+  "apps/cms-api/src/modules/content-engine/cli/ContentEngineCli.setup.ts": {
+    "full": true,
+    "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
+  },
+  "apps/cms-api/src/modules/graphql/cli/PrintSchema.command.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: cli used only by the cms-api CI schema and content checks, no e2e impact"
+  },
+  "apps/cms-api/src/modules/content-engine/cli/ContentGenerate.command.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: cli used only by the cms-api CI schema and content checks, no e2e impact"
+  },
+  "apps/cms-api/src/modules/identity/application/SeedAccount.service.ts": {
+    "specs": [
+      "AccessAdmin.e2e.spec.ts",
+      "AccessAdminLimited.e2e.spec.ts",
+      "ApiTokens.e2e.spec.ts",
+      "AuditLogs.e2e.spec.ts",
+      "AuditLogsPage.e2e.spec.ts",
+      "AvatarAcrossApps.e2e.spec.ts",
+      "CvB.e2e.spec.ts",
+      "CvOwnerOnly.e2e.spec.ts",
+      "DialogFooters.e2e.spec.ts",
+      "FeatureRegistry.e2e.spec.ts",
+      "LinkOnlyList.e2e.spec.ts",
+      "MobileNavDrawer.e2e.spec.ts",
+      "RememberModes.e2e.spec.ts",
+      "SchemaBuilder.e2e.spec.ts",
+      "SideMenu.e2e.spec.ts",
+      "SiteHeaderNav.e2e.spec.ts",
+      "TwoFactor.e2e.spec.ts",
+      "WebAccountMenu.e2e.spec.ts",
+      "WebSession.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-17: creates the smoke-stack test accounts (2FA, editor, reader, reader 2FA); only the specs that sign in with them"
+  },
+  "apps/cms-api/src/modules/identity/application/TwoFactorReset.service.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: owner:reset-2fa, used only by the smoke stack, no e2e impact"
+  },
+  "apps/cms-api/src/contract/PrintPublicConstants.command.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: contract:print writes the published file; its own spec checks it, no e2e run of the command"
+  },
+  "apps/cms-api/src/modules/content-engine/adapters/MigrationRunner.adapter.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: content:migrate, used only by the smoke stack and its CLI, no e2e impact"
+  },
+  "apps/cms-api/src/modules/content-engine/domain/DataStep.rules.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: content:generate, checked only by the cms-api CI workflow, no e2e impact"
+  },
+  "apps/cms-api/src/contract/PublicConstants.contract.ts": {
+    "specs": ["Constants.contract.spec.ts"],
+    "note": "user 2026-12-17: the published public-constants.json is read by tests/Constants.contract.spec.ts only; that spec runs with no browser"
+  },
+  "scripts/e2e-affected/build-spec-source.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  "scripts/e2e-coverage/cms-api-coverage.cjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  "scripts/e2e-coverage/run-coverage.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  "scripts/e2e-coverage/spec-source.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-17: coverage and selection tooling, not run by the e2e suite"
+  },
+  ".gitignore": {
+    "ignore": true,
+    "note": "user 2026-12-17: repo and stack tooling, no e2e spec impact per the owner"
+  },
+  ".husky/pre-commit": {
+    "ignore": true,
+    "note": "user 2026-12-17: repo and stack tooling, no e2e spec impact per the owner"
+  },
+  "scripts/dev-stack.sh": {
+    "ignore": true,
+    "note": "user 2026-12-17: repo and stack tooling, no e2e spec impact per the owner"
+  },
+  "apps/e2e/affected/hidden-channels.json": {
+    "ignore": true,
+    "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
+  },
+  "apps/e2e/affected/spec-declared-files.json": {
+    "ignore": true,
+    "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
+  },
+  "apps/e2e/affected/spec-source-files.json": {
+    "ignore": true,
+    "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
+  },
+  "apps/web/src/libs/html-parser/HTMLParser.rules.ts": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
+  },
+  "apps/web/src/libs/html-parser/HTMLParser.server.ts": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
+  },
+  "apps/web/src/libs/html-parser/HTMLParser.tsx": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
+  },
+  "apps/web/src/features/cv/index.ts": {
+    "modules": ["apps/web/src/features/cv"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): barrel of the cv feature, whose files the CV specs run"
+  },
+  "pnpm-lock.yaml": {
+    "ignore": true,
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): lockfile change in this feature only drops dependencies the removed sanitizer and Richtext code used; the code files that change behaviour are mapped on their own"
+  },
+  "apps/web/package.json": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "CHP-qc#1 fix (core-builder, 2026-12-18): this feature swaps the richtext dependencies (html-react-parser added, sanitizer packages removed); only the richtext specs show it"
   }
 }

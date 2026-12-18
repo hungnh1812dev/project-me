@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Button, Card, FormAlert, SortableSheet, type SheetColumn } from '@abyss/form-commons';
 import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
+import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText, type ScreenText } from '@configs/locales';
-import { isForbidden, useCallerAccess } from '@features/access';
+import { isForbidden } from '@features/access';
 import {
   isOwnerBackupsList,
   type BackupFile,
@@ -11,9 +12,11 @@ import {
   type ReviewerBackup,
 } from '@features/backups/Backups.api';
 import {
+  BACKUPS_PAGE_SIZE,
   isBackupsNotConfigured,
   isBackupsRateLimited,
   useBackupsQuery,
+  useCanReadBackups,
 } from '@features/backups/Backups.queries';
 import { formatDateTime } from '@utils/DateFormat.rules';
 
@@ -101,6 +104,19 @@ function ownerColumnsOf(
 
 const reviewerBackupRowId = (backup: ReviewerBackup) => `${backup.createdAt}|${backup.kind}`;
 
+/** The page window over the one list answer (BK-9); a refresh that shortens the list steps back to the last page. */
+function useBackupsPaging(total: number | undefined) {
+  const [requestedPage, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil((total ?? 0) / BACKUPS_PAGE_SIZE));
+  const page = Math.min(requestedPage, pageCount);
+  const start = (page - 1) * BACKUPS_PAGE_SIZE;
+  return {
+    meta: { page, pageSize: BACKUPS_PAGE_SIZE, total: total ?? 0 },
+    setPage,
+    pageOf: <Row,>(rows: readonly Row[]) => rows.slice(start, start + BACKUPS_PAGE_SIZE),
+  };
+}
+
 function SummaryLine({ meta }: { meta: BackupsList['meta'] | { count: number } }) {
   const copy = useScreenText('backups').backups;
   if (!('totalBytes' in meta)) {
@@ -122,8 +138,8 @@ function SummaryLine({ meta }: { meta: BackupsList['meta'] | { count: number } }
 export function BackupsPage() {
   const copy = useScreenText('backups').backups;
   const backups = useBackupsQuery();
-  const caller = useCallerAccess();
-  const canRead = caller.isOwner || (caller.isReady && caller.can('backups', 'read'));
+  const canRead = useCanReadBackups();
+  const paging = useBackupsPaging(backups.data?.data.length);
   const [chosen, setChosen] = useState<BackupFile | null>(null);
   const { rememberOpener, restoreFocus } = useRestoreFocus();
   const openDownload = (backup: BackupFile) => {
@@ -137,13 +153,6 @@ export function BackupsPage() {
       {!canRead ? (
         <Card>
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
-        </Card>
-      ) : backups.isPending && backups.fetchStatus === 'idle' ? (
-        <Card className="grid justify-items-start gap-3">
-          <p className="m-0 max-w-prose text-sm text-muted-foreground">{copy.check.hint}</p>
-          <Button type="button" onClick={() => void backups.refetch()}>
-            {copy.check.button}
-          </Button>
         </Card>
       ) : backups.isPending ? (
         <TableSkeleton label={copy.loading} />
@@ -192,9 +201,15 @@ export function BackupsPage() {
                   className="rounded-none border-0"
                   caption={copy.tableLabel}
                   columns={ownerColumnsOf(openDownload, copy)}
-                  rows={backups.data.data}
+                  rows={paging.pageOf(backups.data.data)}
                   getRowId={(backup) => backup.key}
                   getRowLabel={(backup) => backup.fileName}
+                />
+                <Pagination
+                  meta={paging.meta}
+                  count={paging.pageOf(backups.data.data).length}
+                  onPage={paging.setPage}
+                  copy={copy.pagination}
                 />
               </Card>
             </>
@@ -204,9 +219,15 @@ export function BackupsPage() {
                 className="rounded-none border-0"
                 caption={copy.tableLabel}
                 columns={readColumnsOf<ReviewerBackup>(copy)}
-                rows={backups.data.data}
+                rows={paging.pageOf(backups.data.data)}
                 getRowId={reviewerBackupRowId}
                 getRowLabel={(backup) => formatDateTime(backup.createdAt)}
+              />
+              <Pagination
+                meta={paging.meta}
+                count={paging.pageOf(backups.data.data).length}
+                onPage={paging.setPage}
+                copy={copy.pagination}
               />
             </Card>
           )}

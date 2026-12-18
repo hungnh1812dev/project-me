@@ -1,6 +1,9 @@
 /** Slug of the system role every reviewer session holds; read by any feature that shows a read-only mode. */
 export const REVIEWER_ROLE_SLUG = 'reviewer';
 
+/** How long a reviewer session keeps every read before asking again (canonical "Reviewer session", RV-17). */
+export const REVIEWER_READ_CACHE_MS = 5 * 60 * 1000;
+
 /** D8 password rule, mirrored from cms-api so the form can explain it up front. */
 export const PASSWORD_LENGTH = { MIN: 12, MAX: 128 } as const;
 

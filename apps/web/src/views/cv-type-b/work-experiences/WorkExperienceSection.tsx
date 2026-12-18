@@ -1,4 +1,5 @@
-import { hasText, Richtext, type CvCommonText } from '@/features/cv';
+import { hasText, type CvCommonText } from '@/features/cv';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 
 import { CvBIcon } from '../CvBIcon';
 import type { PageCvB, PageCvBExperience, PageCvBProject, PageCvBRole } from '../PageCvB.graphql';
@@ -43,7 +44,7 @@ function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommo
       ) : null}
       {hasText(project.contributions) ? (
         <div className="mt-2">
-          <Richtext html={project.contributions} className={CV_B_RICHTEXT_CLASS} />
+          <HTMLParser content={project.contributions} className={CV_B_RICHTEXT_CLASS} />
         </div>
       ) : null}
       <div className="border-cv-b-line mt-3 flex break-before-avoid break-inside-avoid flex-col gap-2 border-t pt-3 empty:hidden">
@@ -84,7 +85,7 @@ function RoleItem({
       </div>
       {hasText(role.achievements) ? (
         <div className="mt-2">
-          <Richtext html={role.achievements} className={CV_B_RICHTEXT_CLASS} />
+          <HTMLParser content={role.achievements} className={CV_B_RICHTEXT_CLASS} />
         </div>
       ) : null}
       {projects.length > 0 && hasText(text?.project) ? (

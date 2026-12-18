@@ -1,0 +1,118 @@
+{
+  "slug": "en-vocab",
+  "displayName": "English Vocabulary",
+  "kind": "collection",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "word",
+      "displayName": "Word",
+      "type": "text",
+      "required": true,
+      "width": "1/3"
+    },
+    {
+      "name": "partOfSpeech",
+      "displayName": "Part of speech",
+      "type": "text",
+      "required": true,
+      "width": "1/3"
+    },
+    {
+      "name": "level",
+      "displayName": "CEFR level",
+      "type": "enumeration",
+      "options": ["A1", "A2", "B1", "B2", "C1", "C2"],
+      "width": "1/3"
+    },
+    {
+      "name": "phonetic",
+      "displayName": "Phonetic (IPA)",
+      "type": "text",
+      "required": true,
+      "width": "1/2"
+    },
+    {
+      "name": "meaningVi",
+      "displayName": "Vietnamese meaning",
+      "type": "text",
+      "required": true,
+      "width": "1/2"
+    },
+    {
+      "name": "definition",
+      "displayName": "English definition",
+      "type": "string"
+    },
+    {
+      "name": "note",
+      "displayName": "Note",
+      "type": "string"
+    },
+    {
+      "name": "relatedWords",
+      "displayName": "Same root words",
+      "type": "component",
+      "component": "related_word",
+      "repeatable": true,
+      "fields": [
+        {
+          "name": "word",
+          "displayName": "Word",
+          "type": "text",
+          "required": true,
+          "width": "1/2"
+        },
+        {
+          "name": "partOfSpeech",
+          "displayName": "Part of speech",
+          "type": "text",
+          "required": true,
+          "width": "1/2"
+        },
+        {
+          "name": "phonetic",
+          "displayName": "Phonetic (IPA)",
+          "type": "text",
+          "required": true,
+          "width": "1/2"
+        },
+        {
+          "name": "meaningVi",
+          "displayName": "Vietnamese meaning",
+          "type": "text",
+          "required": true,
+          "width": "1/2"
+        },
+        {
+          "name": "formula",
+          "displayName": "Word formation",
+          "type": "text",
+          "width": "full"
+        }
+      ]
+    },
+    {
+      "name": "commonPhrases",
+      "displayName": "Common phrases",
+      "type": "component",
+      "component": "common_phrase",
+      "repeatable": true,
+      "fields": [
+        {
+          "name": "phrase",
+          "displayName": "Phrase",
+          "type": "text",
+          "required": true,
+          "width": "1/2"
+        },
+        {
+          "name": "meaningVi",
+          "displayName": "Vietnamese meaning",
+          "type": "text",
+          "width": "1/2"
+        }
+      ]
+    }
+  ]
+}

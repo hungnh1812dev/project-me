@@ -19,13 +19,14 @@ import {
   PREFETCH_PURPOSE_VALUE,
   TAG_MANAGER_ID_HEADER,
 } from '@/configs/Security.constants';
-import { getServerEnv } from '@/configs/Server.env';
+import { allowedImageOrigins, getServerEnv } from '@/configs/Server.env';
 import { ConsentGate, ConsentSettingsButton } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { DEFAULT_THEME_ATTRIBUTE, THEME_BOOT_SCRIPT } from '@/features/site-theme/SiteTheme.rules';
+import { HTMLParserProvider } from '@/libs/html-parser/HTMLParser';
 import { SITE_FONT_VARIABLES } from '@/libs/SiteFonts';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -65,31 +66,29 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={SITE_FONT_VARIABLES}
       suppressHydrationWarning
     >
-      <head>
-        {nonce !== null ? (
-          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        ) : null}
-      </head>
+      <head>{nonce !== null ? <script nonce={nonce}>{THEME_BOOT_SCRIPT}</script> : null}</head>
       <body>
         <CspNonce nonce={nonce} />
-        {isTagPossible && consentText !== null ? (
-          <ConsentGate tagManagerId={tagManagerId} nonce={nonce} text={consentText} />
-        ) : null}
-        <Providers>
-          <div className="flex min-h-dvh flex-col">
-            <SiteHeader />
-            <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
-              {children}
-            </main>
-            <SiteFooter
-              isCvPage={requestHeaders.has(CV_PAGE_HEADER)}
-              {...(isTagPossible && consentText !== null
-                ? { bottomLineEnd: <ConsentSettingsButton label={consentText.settings} /> }
-                : {})}
-            />
-          </div>
-          <FloatingButtons links={shownFooterLinks(await loadFooter())} />
-        </Providers>
+        <HTMLParserProvider imageOrigins={allowedImageOrigins()}>
+          {isTagPossible && consentText !== null ? (
+            <ConsentGate tagManagerId={tagManagerId} nonce={nonce} text={consentText} />
+          ) : null}
+          <Providers>
+            <div className="flex min-h-dvh flex-col">
+              <SiteHeader />
+              <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
+                {children}
+              </main>
+              <SiteFooter
+                isCvPage={requestHeaders.has(CV_PAGE_HEADER)}
+                {...(isTagPossible && consentText !== null
+                  ? { bottomLineEnd: <ConsentSettingsButton label={consentText.settings} /> }
+                  : {})}
+              />
+            </div>
+            <FloatingButtons links={shownFooterLinks(await loadFooter())} />
+          </Providers>
+        </HTMLParserProvider>
       </body>
     </html>
   );

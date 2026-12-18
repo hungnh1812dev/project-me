@@ -14,6 +14,8 @@
 // Modules that import a selected module are affected too (transitive, module-deps usedBy).
 //
 // Usage: node scripts/e2e-affected/select.mjs [--base <git ref>] [--files a,b,c] [--run]
+//   With --base (or --files) the selection is trusted: changed files are the commits since <ref>
+//   that still exist, and each source file selects the specs that ran it (spec-source-files.json).
 //   default: files changed in the working tree and untracked files, against HEAD
 //   --base  : files changed between <ref> and the working tree (a phase base); also the base for manifest diffs
 //   --files : use this comma-separated list of repo paths instead of git
@@ -29,7 +31,8 @@ const DATA = join(E2E, 'affected');
 const SHELLS = new Set(['admin-shell', 'web-shell']);
 const IGNORED = /^(docs\/|\.agent-state\/)|\.md$/;
 const SOURCE = /\.(ts|tsx|mjs|cjs|js)$/;
-const TEST_FILE = /\.(spec|test)\.[mc]?[jt]sx?$|\/test\//;
+const TEST_FILE =
+  /\.(spec|test)\.[mc]?[jt]sx?$|\/test\/|^(?!apps\/e2e\/).*\.fixture\.[mc]?[jt]sx?$/;
 const MAX_WALK = 2000;
 
 const load = (name) => JSON.parse(readFileSync(join(DATA, name), 'utf8'));
@@ -49,9 +52,19 @@ const answersPath = join(DATA, 'answers.json');
 const answers = existsSync(answersPath) ? load('answers.json') : {};
 delete specFlows._comment;
 delete configPackages._comment;
+const channels = load('hidden-channels.json').channels;
 
 const errors = [];
 const onDisk = readdirSync(join(E2E, 'tests')).filter((f) => f.endsWith('.e2e.spec.ts'));
+// Other spec files under tests/ (e.g. Constants.contract.spec.ts, which reads a published file and runs
+// without a browser). Answers may select them, so they are known specs too.
+const contractSpecs = readdirSync(join(E2E, 'tests')).filter(
+  (f) => f.endsWith('.spec.ts') && !f.endsWith('.e2e.spec.ts'),
+);
+for (const [file, answer] of Object.entries(answers))
+  for (const spec of answer.specs ?? [])
+    if (!onDisk.includes(spec) && !contractSpecs.includes(spec))
+      errors.push(`answers.json: ${file} names spec ${spec}, which is not in apps/e2e/tests`);
 for (const spec of onDisk)
   if (!specFlows[spec]) errors.push(`spec ${spec} has no flow in spec-flows.json`);
 for (const spec of Object.keys(specFlows)) {
@@ -66,17 +79,79 @@ for (const spec of Object.keys(specFlows)) {
     }
   }
 }
+// hidden-channels.json: every participant exists, every flow is known, and a file that uses the
+// literal key of a channel is listed as one of its participants.
+const CHANNEL_KINDS = new Set(['storage-key', 'broadcast-channel', 'graphql-field', 'env-var']);
+const channelIds = new Set();
+for (const channel of channels) {
+  if (channelIds.has(channel.id)) errors.push(`channel ${channel.id} is listed twice`);
+  channelIds.add(channel.id);
+  if (!CHANNEL_KINDS.has(channel.kind))
+    errors.push(`channel ${channel.id} has unknown kind ${channel.kind}`);
+  if (channel.participants.length < 2)
+    errors.push(`channel ${channel.id} needs at least two participants`);
+  for (const file of channel.participants)
+    if (!existsSync(join(ROOT, file)))
+      errors.push(`channel ${channel.id} names ${file}, which does not exist`);
+  for (const flow of channel.flows)
+    if (!flowModules[flow] && !SHELLS.has(flow))
+      errors.push(`channel ${channel.id} names unknown flow ${flow}`);
+  if (!channel.full && channel.flows.length === 0)
+    errors.push(`channel ${channel.id} has no flow and is not full`);
+  for (const spec of channel.specs ?? [])
+    if (!onDisk.includes(spec))
+      errors.push(`channel ${channel.id} names spec ${spec}, which is not in apps/e2e/tests`);
+}
+const keyedChannels = channels.filter((channel) => channel.key);
+if (keyedChannels.length) {
+  const sourceFiles = execFileSync('git', ['ls-files', 'apps', 'packages'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  })
+    .split('\n')
+    .filter((file) => SOURCE.test(file) && !TEST_FILE.test(file));
+  for (const file of sourceFiles) {
+    const text = readFileSync(join(ROOT, file), 'utf8');
+    for (const channel of keyedChannels)
+      if (!channel.participants.includes(file) && text.includes(channel.key))
+        errors.push(
+          `${file} uses the key of channel ${channel.id} but is not listed in hidden-channels.json`,
+        );
+  }
+}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
 
 const folders = modules.map((m) => m.module).sort((a, b) => b.length - a.length);
-const moduleOf = (file) => folders.find((f) => file === f || file.startsWith(`${f}/`));
+// A file in a module folder belongs to that folder's module. A file outside every folder (a locale
+// file, see build-lists.mjs) belongs to every module that lists it in its `files`.
+const folderOf = (file) => folders.find((f) => file === f || file.startsWith(`${f}/`));
+const listedOwners = new Map();
+for (const m of modules) {
+  for (const file of m.files ?? []) {
+    if (folderOf(file)) continue;
+    listedOwners.set(file, [...(listedOwners.get(file) ?? []), m.module]);
+  }
+}
+const modulesOf = (file) => {
+  const folder = folderOf(file);
+  return folder ? [folder] : (listedOwners.get(file) ?? []);
+};
 const byFolder = Object.fromEntries(modules.map((m) => [m.module, m]));
 
 function changedFiles() {
   if (option('--files')) return option('--files').split(',').filter(Boolean);
+  if (BASE) {
+    // The phase: the commits since its base that still exist (deleted files are not run).
+    return execFileSync('git', ['diff', '--name-only', '--diff-filter=d', `${BASE}...HEAD`], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter(Boolean);
+  }
   const git = (...a) =>
     execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
   const files = BASE ? git('diff', '--name-only', BASE) : git('diff', '--name-only', 'HEAD');
@@ -124,6 +199,7 @@ const acc = {
   specs: new Set(),
   full: false,
   unknown: [],
+  unmeasured: [],
   reasons: [],
 };
 const seen = new Set();
@@ -177,7 +253,7 @@ function useUsersOf(packageName, origin, configFile = null) {
 
 function applyAnswer(file, answer) {
   if (answer.full) acc.full = true;
-  for (const mod of answer.modules ?? []) acc.modules.add(mod);
+  for (const mod of answer.modules ?? []) useModule(mod, file);
   for (const spec of answer.specs ?? []) acc.specs.add(spec);
   for (const shell of answer.shells ?? []) acc.shells.add(shell);
   acc.reasons.push(`${file}: answered earlier (answers.json)`);
@@ -193,8 +269,8 @@ function walkUp(file) {
     for (const importer of importersOf[current] ?? []) {
       if (visited.has(importer)) continue;
       visited.add(importer);
-      const mod = moduleOf(importer);
-      if (mod) found.add(mod);
+      const mods = modulesOf(importer);
+      if (mods.length) for (const mod of mods) found.add(mod);
       else queue.push(importer);
     }
   }
@@ -220,8 +296,11 @@ function classify(file, origin = null) {
   }
   if (TEST_FILE.test(file) && !file.startsWith('apps/e2e/')) return; // unit tests do not run in the e2e suite
 
-  const mod = moduleOf(file);
-  if (mod) return useModule(mod, label);
+  const mods = modulesOf(file);
+  if (mods.length) {
+    for (const mod of mods) useModule(mod, label);
+    return;
+  }
 
   const name = basename(file);
   if (name === 'package.json') {
@@ -273,8 +352,60 @@ function classify(file, origin = null) {
   acc.unknown.push({ file, why: 'no module, importer or package found' });
 }
 
+const ANSWERED = (file) => Object.hasOwn(answers, file);
 const changed = changedFiles();
-for (const file of changed) classify(file);
+const TRUSTED = Boolean(BASE || option('--files'));
+// Trusted: a changed source file selects the specs that ran it in spec-source-files.json. A source
+// file the map does not know (new, or in noSpec) is not trusted: it runs the full suite unless an
+// answer covers it. Non-source files keep the classification below.
+const trustedSpecs = new Set();
+const trustedMap = TRUSTED ? load('spec-source-files.json') : null;
+const specsRunning = new Map();
+if (TRUSTED) {
+  for (const [spec, files] of Object.entries(trustedMap)) {
+    if (spec.startsWith('_') || spec === 'noSpec' || !Array.isArray(files)) continue;
+    for (const file of files) specsRunning.set(file, [...(specsRunning.get(file) ?? []), spec]);
+  }
+}
+for (const file of changed) {
+  if (!TRUSTED || !SOURCE.test(file) || TEST_FILE.test(file)) {
+    classify(file);
+    continue;
+  }
+  const specs = specsRunning.get(file);
+  if (specs) {
+    for (const spec of specs) trustedSpecs.add(spec);
+    acc.reasons.push(`${file}: spec-source-files.json -> ${specs.length} spec(s)`);
+  } else if (ANSWERED(file)) {
+    classify(file);
+  } else {
+    acc.unmeasured.push(file);
+  }
+}
+
+// A hidden channel: a changed participant selects the other source participants (not e2e code,
+// which its specs reach through their own flows) and the channel's flows.
+const channelFlows = new Set();
+for (const channel of channels) {
+  const touched = channel.participants.filter((file) => changed.includes(file));
+  if (!touched.length) continue;
+  if (channel.full) {
+    acc.full = true;
+    acc.reasons.push(`${touched[0]}: hidden channel ${channel.id} -> full suite`);
+    continue;
+  }
+  // Trusted mode takes the specs from spec-source-files.json and the channel's own specs, not its flows.
+  if (!TRUSTED) for (const flow of channel.flows) channelFlows.add(flow);
+  for (const spec of channel.specs ?? []) acc.specs.add(spec);
+  for (const file of channel.participants) {
+    if (TRUSTED || changed.includes(file) || !SOURCE.test(file) || file.startsWith('apps/e2e/'))
+      continue;
+    classify(file, `hidden channel ${channel.id}`);
+  }
+  acc.reasons.push(
+    `${touched[0]}: hidden channel ${channel.id} -> flows ${channel.flows.join(', ') || '-'}`,
+  );
+}
 
 // Modules that import a selected module are affected too (transitive).
 const closure = new Set(acc.modules);
@@ -292,15 +423,32 @@ while (queue.length) {
 const flows = new Set();
 for (const mod of closure) for (const flow of byFolder[mod].flows) flows.add(flow);
 for (const shell of acc.shells) flows.add(shell);
+for (const flow of channelFlows) flows.add(flow);
 
-const specs = new Set(acc.specs);
+const specs = new Set([...acc.specs, ...trustedSpecs]);
 if (acc.full || acc.unknown.length) for (const spec of onDisk) specs.add(spec);
 else
   for (const [spec, names] of Object.entries(specFlows)) {
     if (names.some((flow) => flows.has(flow))) specs.add(spec);
   }
 
+// A source file the coverage map does not know: nothing is selected until someone answers it in
+// answers.json (specs, full, or ignore). The run stops here and writes no selection.
+if (acc.unmeasured.length && !flag('--json')) {
+  console.log(
+    'UNMEASURED source files: not in spec-source-files.json. Answer each in apps/e2e/affected/answers.json, then run again:',
+  );
+  for (const file of acc.unmeasured) console.log(`  ${file}`);
+  process.exit(2);
+}
+
 const selected = [...specs].sort().map((s) => `tests/${s}`);
+// --json: the machine form for build-spec-source.mjs. Writes nothing; full means every spec runs.
+if (flag('--json')) {
+  const full = acc.full || acc.unknown.length > 0;
+  console.log(JSON.stringify({ specs: full ? onDisk.sort() : [...specs].sort(), full }));
+  process.exit(0);
+}
 writeFileSync(join(DATA, 'selected.txt'), `${selected.join('\n')}\n`);
 
 console.log(`modules selected: ${[...acc.modules].sort().join(', ') || '-'}`);

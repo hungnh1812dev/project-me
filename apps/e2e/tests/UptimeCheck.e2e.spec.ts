@@ -3,6 +3,9 @@ import { expect, test } from '@playwright/test';
 import { BFF_PATHS, HEALTH_OTHER_PATH, HEALTH_PATHS } from '../src/Api.endpoints';
 import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const UPTIME_PATH = HEALTH_PATHS.UPTIME;
 const UPTIME_BODY = { status: 'ok' };

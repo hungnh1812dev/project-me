@@ -1,4 +1,5 @@
-import { hasText, Richtext, techNamesOf, type CvCommonText } from '@/features/cv';
+import { hasText, techNamesOf, type CvCommonText } from '@/features/cv';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 
 import type { PageCvB } from '../PageCvB.graphql';
 import {
@@ -69,7 +70,7 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
         ) : null}
         {hasText(project.impact) ? (
           <div className="mt-3">
-            <Richtext html={project.impact} className={CV_B_RICHTEXT_CLASS} />
+            <HTMLParser content={project.impact} className={CV_B_RICHTEXT_CLASS} />
           </div>
         ) : null}
         <div className="border-cv-b-line mt-3 flex flex-col gap-2.5 border-t pt-3 empty:hidden">

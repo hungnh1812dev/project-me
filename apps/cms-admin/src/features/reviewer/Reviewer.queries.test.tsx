@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { AxiosError, type AxiosResponse } from 'axios';
 
 import type { ReviewerApi } from './Reviewer.api';
-import { useReviewerAccessQuery } from './Reviewer.queries';
+import {
+  markReviewerEntryClosed,
+  REVIEWER_QUERY_KEYS,
+  useReviewerAccessQuery,
+} from './Reviewer.queries';
 import { ReviewerApiProvider } from './ReviewerApi.context';
 
 function failedWith(status: number): AxiosError {
@@ -12,8 +16,7 @@ function failedWith(status: number): AxiosError {
   return new AxiosError('failed', AxiosError.ERR_BAD_REQUEST, undefined, undefined, response);
 }
 
-function setup(getStatus: ReviewerApi['getStatus']) {
-  const client = new QueryClient();
+function setup(getStatus: ReviewerApi['getStatus'], client = new QueryClient()) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <ReviewerApiProvider api={{ getStatus } as ReviewerApi}>{children}</ReviewerApiProvider>
@@ -49,5 +52,36 @@ describe('useReviewerAccessQuery', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.isOpen).toBe(false);
     expect(getStatus).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the kept entry status', () => {
+  const OPEN = { enabled: true, isOpen: true };
+
+  it('sends one request for two mounts within the read cache length', async () => {
+    const getStatus = vi.fn<ReviewerApi['getStatus']>().mockResolvedValue(OPEN);
+    const client = new QueryClient();
+    const first = setup(getStatus, client);
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+    first.unmount();
+    const second = setup(getStatus, client);
+    expect(second.result.current.isOpen).toBe(true);
+    expect(getStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the entry at once when marked closed, then asks again on the next visit', async () => {
+    const getStatus = vi.fn<ReviewerApi['getStatus']>().mockResolvedValue(OPEN);
+    const client = new QueryClient();
+    const first = setup(getStatus, client);
+    await waitFor(() => expect(first.result.current.isOpen).toBe(true));
+
+    act(() => markReviewerEntryClosed(client));
+    await waitFor(() => expect(first.result.current.isOpen).toBe(false));
+    expect(getStatus).toHaveBeenCalledTimes(1);
+    expect(client.getQueryState(REVIEWER_QUERY_KEYS.access)?.isInvalidated).toBe(true);
+
+    first.unmount();
+    setup(getStatus, client);
+    await waitFor(() => expect(getStatus).toHaveBeenCalledTimes(2));
   });
 });

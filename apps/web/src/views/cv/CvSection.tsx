@@ -2,7 +2,14 @@
 
 import { createContext, useContext, type ReactNode } from 'react';
 
-import { hasText, isMaskedField, Richtext, techNamesOf, type CvCommonText } from '@/features/cv';
+import {
+  CV_A_RICHTEXT_CLASS,
+  hasText,
+  isMaskedField,
+  techNamesOf,
+  type CvCommonText,
+} from '@/features/cv';
+import { HTMLParser } from '@/libs/html-parser/HTMLParser';
 
 import type { PageCvA, PageCvSkill } from './PageCv.graphql';
 
@@ -86,7 +93,11 @@ export function SummarySection({ cv, text }: SectionProps) {
   if (isMasked ? maskedText === null : !hasText(cv.summary)) return null;
   return (
     <CvSection title={text?.summary}>
-      {isMasked || !hasText(cv.summary) ? <MaskedPlaceholder /> : <Richtext html={cv.summary} />}
+      {isMasked || !hasText(cv.summary) ? (
+        <MaskedPlaceholder />
+      ) : (
+        <HTMLParser content={cv.summary} className={CV_A_RICHTEXT_CLASS} />
+      )}
     </CvSection>
   );
 }

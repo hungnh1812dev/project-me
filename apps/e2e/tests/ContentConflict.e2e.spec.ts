@@ -24,6 +24,9 @@ import {
   toast,
 } from '../src/Locators.fixture';
 import { ownerApiToken, signInAs } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.content;
 const merge = copy.conflict;

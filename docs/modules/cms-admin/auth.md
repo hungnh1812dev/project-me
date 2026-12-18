@@ -34,6 +34,8 @@ A reviewer session (`sessionKind: 'reviewer'`) has a token and `readableSubjects
 
 **Idle end (RV-16, D32).** The grant keeps `idleTimeoutSeconds`. `ReviewerIdleTimer` counts that length from the console's last cms-api request (the interceptor's `onRequestSent`; the entry, the pass renewal and leave are not requests); when it passes, the session checks the pass with one renewal: a valid pass keeps the console and counts a full length again (another tab is active), `401 REVIEWER_SESSION_IDLE` ends the session with the `reviewer-session-idle` notice, any other refusal with `reviewer-session-ended`, no answer keeps it. `401 REVIEWER_SESSION_IDLE` from any call, from the renewal, or from the restore on reload ends it the same way. The sign-in page reads the minutes from `endNoticeIdleSeconds` (null after a reload: the text then names no minutes).
 
+**Read cache (RV-17, D33).** `followReviewerReadCache` (wired once in `app/AppServices.setup.ts`) sets the query client's default query options to `staleTime` and `gcTime` of `REVIEWER_READ_CACHE_MS` (5 minutes) while the session kind is `reviewer`, and puts the client's own defaults back for any other kind; `onSessionEnded` clears every kept answer. No screen sets its own cache time, so a new screen a reviewer may read is covered; a query with `staleTime: 0` or `refetchOnMount: 'always'` on a reviewer screen would defeat it.
+
 ## Where to change what
 
 Token header or refresh rules: `Auth.interceptor.ts` only. A new call that must not expire mid-flight sets `shouldRefreshExpiringToken: true`.
@@ -44,10 +46,10 @@ Token header or refresh rules: `Auth.interceptor.ts` only. A new call that must 
 <!-- prettier-ignore-start -->
 
 ```
-auth/ (29 files)
+auth/ (30 files)
 ```
 
-Tests: 13 files (not listed).
+Tests: 14 files (not listed).
 
 | File | Description |
 |---|---|
@@ -56,7 +58,7 @@ Tests: 13 files (not listed).
 | `Auth.interceptor.ts` | Bearer header, 401 refresh-and-retry, fresh token before flagged uploads and, while `shouldRenewEveryCall` says so (reviewer), before every call; `onRequestSent` per call, and `401 REVIEWER_SESSION_IDLE` ends the session with the idle notice |
 | `Auth.slice.ts` | Session state and current user (with `avatar`); `currentUserReplaced` swaps in the answer of a profile change; `sessionKind` (`account` or `reviewer`) and `readableSubjects` (reviewer only, reset on sign-out) with `reviewerGrantReceived`; `reviewerIdleEnded` and `endNoticeIdleSeconds` for the idle end |
 | `AuthStore.fixture.ts` | Test store |
-| `AuthWiring.setup.ts` | Builds the auth API, reducer and cross-tab options; hands `app/` the `ReviewerPassPort` type and `sessionKindOf` |
+| `AuthWiring.setup.ts` | Builds the auth API, reducer and cross-tab options; hands `app/` the `ReviewerPassPort` type, `sessionKindOf` and `followReviewerReadCache` |
 | `BackToSignIn.tsx` | Link back to sign-in |
 | `CrossTabRefresh.ts` | Cross-tab single refresh via locks and channel; a reviewer tab (`isReviewerSession`) neither adopts nor broadcasts tokens |
 | `Login.errors.ts` | Maps login failures to kinds (human check refusals have their own); takes the `login` screen text as its last parameter |
@@ -67,6 +69,7 @@ Tests: 13 files (not listed).
 | `PasswordApi.context.tsx` | Context for the password API |
 | `ProtectedRoute.tsx` | Route guard: sign-in, and the reviewer's blocked routes go home |
 | `ReviewerIdleTimer.ts` | Reviewer idle countdown (armed by a grant, restarted by each request, off without `idleTimeoutSeconds`) and `isReviewerSessionIdle` (a `401 REVIEWER_SESSION_IDLE` answer) |
+| `ReviewerReadCache.rules.ts` | Query defaults of a reviewer session (`readCacheDefaultsFor`: reads kept for `REVIEWER_READ_CACHE_MS`) and `followReviewerReadCache`, which applies them on each session kind change |
 | `Session.context.tsx` | Session provider and hook |
 | `Session.ts` | Session lifecycle (restore, refresh, logout, set or remove the avatar); `startReviewerSession`, reviewer renewal through the injected `ReviewerPassPort`, reviewer leave, idle timer and pass check |
 | `SessionLoading.tsx` | Loading state while the session restores |

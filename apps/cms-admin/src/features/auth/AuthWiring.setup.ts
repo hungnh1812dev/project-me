@@ -8,6 +8,7 @@ import type { AuthRootState } from './useAuthSelector';
 export { createAuthApi } from './Auth.api';
 export { browserCrossTabOptions } from './CrossTabRefresh';
 export { installAuthInterceptor } from './Auth.interceptor';
+export { followReviewerReadCache } from './ReviewerReadCache.rules';
 export { createSession, type ReviewerPassPort } from './Session';
 
 /** Reducer map, so the state key stays owned by auth. */

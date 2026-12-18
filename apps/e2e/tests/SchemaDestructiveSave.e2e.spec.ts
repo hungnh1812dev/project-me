@@ -6,6 +6,9 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { restoreTrackedFiles } from '../src/SmokeDatabase.client';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.schemaBuilder;
 const save = copy.export.save;

@@ -16,6 +16,9 @@ import {
   signInAsOwner,
   signInAsOwnerWithRole,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.content;
 const actions = copy.actions;

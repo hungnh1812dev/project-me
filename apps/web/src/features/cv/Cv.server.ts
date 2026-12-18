@@ -12,9 +12,9 @@ import type { NotFoundText } from '@/features/not-found/NotFoundPage.graphql';
 import { loadNotFoundText } from '@/features/not-found/NotFoundPage.server';
 import { readSealedSessionRole, withSetCookies } from '@/features/session/SealedCookie.server';
 import { isOwnerAccount, readWebSession } from '@/features/session/WebSession.server';
-import { sanitizeRichtextOnServer } from '@/libs/SafeRichtext.server';
+import { hasHtmlText } from '@/libs/html-parser/HTMLParser.server';
 
-import { CV_COMMON_TEXT_QUERY, CvCommonText, CvCommonTextRaw, sanitizedOrNull } from './Cv.graphql';
+import { CV_COMMON_TEXT_QUERY, CvCommonText, CvCommonTextRaw } from './Cv.graphql';
 
 /** The meta tag of every `/cv` response, the not-found one included (public-site PS-5). */
 export const CV_ROBOTS_METADATA: Metadata = {
@@ -44,7 +44,7 @@ export interface CvPageText {
 }
 
 /**
- * The labels of every CV page, `noCvText` sanitized, and the not-found text; each fails alone, so
+ * The labels of every CV page, `noCvText` null when it has no text, and the not-found text; each fails alone, so
  * one failure never fails the page (public-site PS-2). One read per render.
  */
 export const loadCvPageText = cache(async (): Promise<CvPageText> => {
@@ -62,7 +62,7 @@ async function loadCvCommonText(): Promise<Record<string, string | null> | null>
     const text = cvCommonText.text;
 
     if (text) {
-      text['noCvText'] = sanitizedOrNull(cvCommonText.noCvText, sanitizeRichtextOnServer);
+      text['noCvText'] = hasHtmlText(cvCommonText.noCvText) ? cvCommonText.noCvText : null;
     }
     return text;
   } catch {

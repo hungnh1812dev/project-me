@@ -10,6 +10,9 @@ import {
   signInAsOwnerWithRole,
   signOutFromUserMenu,
 } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const nav = ADMIN_COPY.access.nav;
 const DESKTOP = { width: 1280, height: 800 };
@@ -17,7 +20,7 @@ const TABLET = { width: 768, height: 900 };
 const PHONE = { width: 375, height: 700 };
 
 // Every content type of the stack: the six seeded ones plus site, sign-in, status page and CV page text.
-const EXPECTED_CONTENT_TYPE_COUNT = 11;
+const EXPECTED_CONTENT_TYPE_COUNT = 12;
 const EDITOR_ROLE = 'editor';
 
 const mainMenu = (page: Page) => page.getByRole('navigation', { name: nav.label });

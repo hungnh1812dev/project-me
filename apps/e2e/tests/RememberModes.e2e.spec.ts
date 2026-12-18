@@ -11,6 +11,9 @@ import {
 import { e2eEnv } from '../src/E2e.env';
 import { clickAfterHumanCheck, webAccountMenuTrigger, webSignOut } from '../src/Session.fixture';
 import { newestRefreshTokenMode } from '../src/SmokeDatabase.client';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 /**
  * One reader account signed in to the admin API (ticked) and to the web (unticked): each

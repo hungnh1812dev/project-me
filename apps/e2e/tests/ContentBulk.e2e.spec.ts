@@ -11,6 +11,9 @@ import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constan
 import { e2eEnv } from '../src/E2e.env';
 import { toast } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAs, withHumanCheck } from '../src/Session.fixture';
+import { declareSpecSetup } from '../src/SpecSetup.fixture';
+
+declareSpecSetup({ limited: false });
 
 const copy = ADMIN_COPY.content;
 const bulk = copy.bulk;
