@@ -11,6 +11,9 @@ import {
 } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
+/** cms-api routes as the admin app calls them through its dev origin. */
+const CMS_API_PREFIX = '/api/v1/';
+
 declareSpecSetup({ limited: false });
 
 const accounts = ADMIN_COPY.access.accounts;
@@ -323,7 +326,8 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
 
   test('FormAlert: soft tone background, no hard frame (page error state)', async () => {
     await page.route(
-      (url) => url.pathname.includes('/api/') && !url.pathname.includes(API_PATHS.AUTH_PREFIX),
+      (url) =>
+        url.pathname.startsWith(CMS_API_PREFIX) && !url.pathname.includes(API_PATHS.AUTH_PREFIX),
       (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
     );
     await page.goto('/accounts');
