@@ -6,8 +6,8 @@ import type {
   DefinitionValidation,
 } from '@features/content-types';
 
-import { fieldIdOfErrorPath, formatErrorPath } from './SchemaJson.rules';
-import type { SchemaTree } from './SchemaTree.reducer';
+import type { SchemaTree } from '../canvas/SchemaTree.reducer';
+import { fieldIdOfErrorPath, formatErrorPath } from '../rules/SchemaJson.rules';
 
 interface ValidationPanelProps {
   tree: SchemaTree;

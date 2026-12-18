@@ -9,7 +9,7 @@ import {
 import { useScreenText } from '@config/locales';
 import { ArrowDown, ArrowUp, CircleAlert, Copy, FolderInput, Pencil, Trash2 } from 'lucide-react';
 
-import { findFieldType, variantOf } from './FieldTypes.registry';
+import { findFieldType, variantOf } from '../rules/FieldTypes.registry';
 import type { ListOwnerId, SchemaField } from './SchemaTree.reducer';
 
 export interface MoveTarget {

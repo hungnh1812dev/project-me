@@ -6,7 +6,7 @@ import {
   paletteItems,
   titleFieldCandidates,
   variantOf,
-} from './FieldTypes.registry';
+} from '../rules/FieldTypes.registry';
 import {
   canPlaceComponentIn,
   createNewSchemaTree,

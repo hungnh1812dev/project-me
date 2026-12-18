@@ -35,10 +35,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 
-import { conflictDetailsOf, type ConflictDetails } from './Conflict.rules';
-import { ConflictMergeModal } from './ConflictMergeModal';
 import { DocumentActions } from './DocumentActions';
-import { maskedPathsOf, visibleEntries } from './Merge.reducer';
+import { conflictDetailsOf, type ConflictDetails } from './merge/Conflict.rules';
+import { ConflictMergeModal } from './merge/ConflictMergeModal';
+import { maskedPathsOf, visibleEntries } from './merge/Merge.reducer';
 import { PresenceBanner } from './PresenceBanner';
 
 const DOCUMENT_TOAST_KEY = { saved: 'document-saved' } as const;

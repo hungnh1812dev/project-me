@@ -28,13 +28,13 @@ import {
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 
-import { PALETTE_ID_PREFIX } from './FieldPalette';
+import { PALETTE_ID_PREFIX } from '../panels/FieldPalette';
 import {
   COMPONENT_FIELD_TYPE,
   paletteItemLabel,
   paletteItemOfType,
   type FieldTypeName,
-} from './FieldTypes.registry';
+} from '../rules/FieldTypes.registry';
 import {
   canPlaceComponentIn,
   findField,

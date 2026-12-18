@@ -3,7 +3,7 @@ import type { ScreenText } from '@config/locales';
 import type { ApiToken } from '@features/access/api/Access.api';
 import { formatDate } from '@lib/DateFormat.rules';
 
-import { scopeSummary } from './TokenScope.rules';
+import { scopeSummary } from './rules/TokenScope.rules';
 
 const STATUS_CLASS: Record<ApiToken['status'], string> = {
   active: 'bg-success-soft text-success-strong',

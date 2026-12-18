@@ -19,12 +19,12 @@ import { useCallerAccess } from '@features/access/useCallerAccess';
 import { useCurrentUser } from '@features/auth';
 
 import { apiTokenColumns } from './ApiToken.columns';
-import { RevokeTokenDialog, type RevokeOutcome } from './RevokeTokenDialog';
+import { RevokeTokenDialog, type RevokeOutcome } from './dialogs/RevokeTokenDialog';
 import {
   TokenFormDialog,
   type TokenDialogOutcome,
   type TokenDialogTarget,
-} from './TokenFormDialog';
+} from './dialogs/TokenFormDialog';
 
 const TOKEN_TOAST_KEY = 'api-token-outcome';
 

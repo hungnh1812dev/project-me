@@ -1,4 +1,3 @@
-import { COMPONENT_FIELD_TYPE } from './FieldTypes.registry';
 import {
   MAX_IMPORT_DEPTH,
   MAX_IMPORT_FIELDS,
@@ -8,7 +7,8 @@ import {
   type OptionalTypeKey,
   type SchemaField,
   type SchemaTree,
-} from './SchemaTree.reducer';
+} from '../canvas/SchemaTree.reducer';
+import { COMPONENT_FIELD_TYPE } from './FieldTypes.registry';
 
 /** Why an import is refused; the screen copy maps each to one message (SB-3). */
 export type ImportRefusal =

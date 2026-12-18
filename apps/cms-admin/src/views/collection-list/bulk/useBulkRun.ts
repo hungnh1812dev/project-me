@@ -9,9 +9,9 @@ import { useContentApi } from '@features/content/api/ContentApi.context';
 import { BULK_ACTION, type BulkAction } from '@features/content/Content.constants';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { documentNameOf } from '../Collection.columns';
 import { failedItems, itemReason, toBulkFailure } from './Bulk.rules';
 import type { Banner } from './BulkBanner.rules';
-import { documentNameOf } from './Collection.columns';
 
 function toItem(action: BulkAction, row: DocumentListItem): BulkItem {
   return action === BULK_ACTION.PUBLISH

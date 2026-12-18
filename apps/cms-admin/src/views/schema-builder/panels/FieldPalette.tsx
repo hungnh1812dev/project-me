@@ -17,7 +17,7 @@ import {
   paletteItems,
   type FieldTypeName,
   type PaletteItem,
-} from './FieldTypes.registry';
+} from '../rules/FieldTypes.registry';
 
 interface FieldPaletteProps {
   /** Component is left out where a new component would pass the depth limit (SB-7). */

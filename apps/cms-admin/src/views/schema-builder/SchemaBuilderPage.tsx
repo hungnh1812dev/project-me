@@ -13,15 +13,8 @@ import {
   type DefinitionValidationMode,
 } from '@features/content-types';
 
-import { ExportPanel } from './ExportPanel';
-import { FieldPalette } from './FieldPalette';
-import { FieldPropertiesDialog } from './FieldPropertiesDialog';
-import type { FieldTypeName } from './FieldTypes.registry';
-import { ImportSchemaDialog } from './ImportSchemaDialog';
-import { OpenSchemaDialog } from './OpenSchemaDialog';
-import { SchemaCanvas } from './SchemaCanvas';
-import { SchemaDragContext } from './SchemaDragContext';
-import { fieldIdOfErrorPath, serializeSchemaTree, type LocatedError } from './SchemaJson.rules';
+import { SchemaCanvas } from './canvas/SchemaCanvas';
+import { SchemaDragContext } from './canvas/SchemaDragContext';
 import {
   canPlaceComponentIn,
   createNewSchemaTree,
@@ -29,9 +22,20 @@ import {
   schemaTreeReducer,
   type ImportedTree,
   type ListOwnerId,
-} from './SchemaTree.reducer';
-import { TypeKeysForm } from './TypeKeysForm';
-import { ValidationPanel } from './ValidationPanel';
+} from './canvas/SchemaTree.reducer';
+import { FieldPropertiesDialog } from './dialogs/FieldPropertiesDialog';
+import { ImportSchemaDialog } from './dialogs/ImportSchemaDialog';
+import { OpenSchemaDialog } from './dialogs/OpenSchemaDialog';
+import { ExportPanel } from './panels/ExportPanel';
+import { FieldPalette } from './panels/FieldPalette';
+import { TypeKeysForm } from './panels/TypeKeysForm';
+import { ValidationPanel } from './panels/ValidationPanel';
+import type { FieldTypeName } from './rules/FieldTypes.registry';
+import {
+  fieldIdOfErrorPath,
+  serializeSchemaTree,
+  type LocatedError,
+} from './rules/SchemaJson.rules';
 
 type StartKind = 'new' | 'import' | 'open';
 

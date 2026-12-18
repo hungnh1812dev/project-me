@@ -16,10 +16,10 @@ import {
   type SchemaSaveResult,
 } from '@features/content-types';
 
-import { DestructiveSaveDialog } from './DestructiveSaveDialog';
-import { SaveSchemaDialog } from './SaveSchemaDialog';
-import { serializeSchemaTree } from './SchemaJson.rules';
-import type { SchemaTree } from './SchemaTree.reducer';
+import type { SchemaTree } from '../canvas/SchemaTree.reducer';
+import { DestructiveSaveDialog } from '../dialogs/DestructiveSaveDialog';
+import { SaveSchemaDialog } from '../dialogs/SaveSchemaDialog';
+import { serializeSchemaTree } from '../rules/SchemaJson.rules';
 
 const JSON_MIME_TYPE = 'application/json';
 const COPY_TOAST_KEY = 'schema-builder-copy';

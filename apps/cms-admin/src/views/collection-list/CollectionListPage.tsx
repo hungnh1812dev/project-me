@@ -27,12 +27,12 @@ import { BULK_ACTION } from '@features/content/Content.constants';
 import { isMissing } from '@features/content/Content.errors';
 import { Link, useParams } from 'react-router';
 
-import { BulkBanner } from './BulkBanner';
-import { BulkCreateDialog } from './BulkCreateDialog';
-import { BulkDeleteDialog } from './BulkDeleteDialog';
+import { BulkBanner } from './bulk/BulkBanner';
+import { BulkCreateDialog } from './bulk/BulkCreateDialog';
+import { BulkDeleteDialog } from './bulk/BulkDeleteDialog';
+import { useBulkRun } from './bulk/useBulkRun';
 import { collectionColumnsOf, documentNameOf } from './Collection.columns';
 import { SingleTypeRedirect } from './SingleTypeRedirect';
-import { useBulkRun } from './useBulkRun';
 import { useCollectionList } from './useCollectionList';
 
 /**

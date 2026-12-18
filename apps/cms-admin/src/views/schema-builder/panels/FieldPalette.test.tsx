@@ -3,8 +3,8 @@ import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { paletteItems, type FieldTypeName } from '../rules/FieldTypes.registry';
 import { AddFieldMenu, FieldPalette } from './FieldPalette';
-import { paletteItems, type FieldTypeName } from './FieldTypes.registry';
 
 const copy = EN_TEXT.schemaBuilder;
 

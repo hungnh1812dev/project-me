@@ -1,7 +1,7 @@
 import { Card, Checkbox, Field, Input, Label, NativeSelect } from '@abyss/form-commons';
 import { useScreenText } from '@config/locales';
 
-import type { SchemaTree } from './SchemaTree.reducer';
+import type { SchemaTree } from '../canvas/SchemaTree.reducer';
 
 const KIND_VALUES = ['collection', 'single'] as const;
 const DEFAULT_KIND = 'collection';

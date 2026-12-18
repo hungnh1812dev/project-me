@@ -4,8 +4,8 @@ import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { FieldPalette } from './FieldPalette';
-import type { FieldTypeName } from './FieldTypes.registry';
+import { FieldPalette } from '../panels/FieldPalette';
+import type { FieldTypeName } from '../rules/FieldTypes.registry';
 import { SchemaCanvas } from './SchemaCanvas';
 import {
   allowedOwnersOf,

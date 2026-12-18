@@ -30,7 +30,7 @@ Routes `APP_ROUTES.CONTENT_NEW` and `APP_ROUTES.CONTENT_EDIT`.
 
 ## Where to change what
 
-Field types and their inputs live in `features/content` (`features/content/fields/Field.registry.tsx`); merge rules in `Merge.reducer.ts` / `MergeTree.rules.ts`; merge labels in `MergeDescribe.rules.ts`.
+Field types and their inputs live in `features/content` (`features/content/fields/Field.registry.tsx`); merge rules in `merge/Merge.reducer.ts` / `merge/MergeTree.rules.ts`; merge labels in `merge/MergeDescribe.rules.ts`.
 
 ## Files
 
@@ -38,22 +38,23 @@ Field types and their inputs live in `features/content` (`features/content/field
 <!-- prettier-ignore-start -->
 
 ```
-document-edit/ (9 files)
+document-edit/ (3 files)
+  merge/ (6 files)
 ```
 
 Tests: 8 files (not listed).
 
 | File | Description |
 |---|---|
-| `Conflict.rules.ts` | `conflictDetailsOf` and the 409 conflict types (server and submitted records, diff entries) |
-| `ConflictMergeModal.tsx` | `ConflictMergeModal`: field-by-field merge dialog, resends the resolved tree |
-| `DiffViewerBlock.tsx` | `DiffViewerBlock`: one changed field shown server vs mine with a side choice |
 | `DocumentActions.tsx` | `DocumentActions`: row: Discard apart at the left end, then Unpublish, Save and Publish with the two confirm dialogs (shared `components/ConfirmDialog`, SPEC §16.4) |
 | `DocumentEditPage.tsx` | `DocumentEditPage`: loads the document and type, renders the form, save/publish, conflict and error states |
-| `Merge.reducer.ts` | `mergeReducer` and helpers: chosen side per entry path, masked paths, visible entries |
-| `MergeDescribe.rules.ts` | `entryTitle`, `changeLabel`, `formatValue`, `sideContent`: text shown for each merge entry |
-| `MergeTree.rules.ts` | `buildResolvedTree`: the document tree to resend from the choices |
 | `PresenceBanner.tsx` | `PresenceBanner`: who else has this document open (presence query) |
+| `merge/Conflict.rules.ts` | `conflictDetailsOf` and the 409 conflict types (server and submitted records, diff entries) |
+| `merge/ConflictMergeModal.tsx` | `ConflictMergeModal`: field-by-field merge dialog, resends the resolved tree |
+| `merge/DiffViewerBlock.tsx` | `DiffViewerBlock`: one changed field shown server vs mine with a side choice |
+| `merge/Merge.reducer.ts` | `mergeReducer` and helpers: chosen side per entry path, masked paths, visible entries |
+| `merge/MergeDescribe.rules.ts` | `entryTitle`, `changeLabel`, `formatValue`, `sideContent`: text shown for each merge entry |
+| `merge/MergeTree.rules.ts` | `buildResolvedTree`: the document tree to resend from the choices |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

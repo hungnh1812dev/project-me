@@ -13,15 +13,8 @@ import { useScreenText } from '@config/locales';
 import { FieldValueInput } from '@features/content';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 
-import { AllowedKindsCheckboxes } from './AllowedKindsCheckboxes';
-import {
-  paletteItemLabel,
-  paletteItems,
-  variantOf,
-  type FieldGroupKey,
-} from './FieldTypes.registry';
-import { ItemTitleSelects } from './ItemTitleSelects';
-import type { LocatedError } from './SchemaJson.rules';
+import { AllowedKindsCheckboxes } from '../canvas/AllowedKindsCheckboxes';
+import { ItemTitleSelects } from '../canvas/ItemTitleSelects';
 import {
   typeChangeRefusal,
   type FieldKeyValue,
@@ -29,7 +22,14 @@ import {
   type SchemaField,
   type SchemaTree,
   type TypeChangeRefusal,
-} from './SchemaTree.reducer';
+} from '../canvas/SchemaTree.reducer';
+import {
+  paletteItemLabel,
+  paletteItems,
+  variantOf,
+  type FieldGroupKey,
+} from '../rules/FieldTypes.registry';
+import type { LocatedError } from '../rules/SchemaJson.rules';
 
 /** The copy key of the variant select's label, per group. */
 const VARIANT_SELECT_LABELS = {

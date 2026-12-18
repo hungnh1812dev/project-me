@@ -6,8 +6,8 @@ import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { createNewSchemaTree, type SchemaTree } from '../canvas/SchemaTree.reducer';
 import { ExportPanel } from './ExportPanel';
-import { createNewSchemaTree, type SchemaTree } from './SchemaTree.reducer';
 
 const copy = EN_TEXT.schemaBuilder.export;
 const VALID = { valid: true, errors: [] };

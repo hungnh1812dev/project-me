@@ -3,8 +3,12 @@ import { Button, FormAlert, Input, JsonCodeEditor, Label } from '@abyss/form-com
 import { Modal, ModalActions } from '@components/Modal';
 import { useScreenText } from '@config/locales';
 
-import { parseSchemaJson, type ImportRefusal } from './SchemaJson.rules';
-import { MAX_IMPORT_DEPTH, MAX_IMPORT_FIELDS, type ImportedTree } from './SchemaTree.reducer';
+import {
+  MAX_IMPORT_DEPTH,
+  MAX_IMPORT_FIELDS,
+  type ImportedTree,
+} from '../canvas/SchemaTree.reducer';
+import { parseSchemaJson, type ImportRefusal } from '../rules/SchemaJson.rules';
 
 interface ImportSchemaDialogProps {
   onLoad: (tree: ImportedTree) => void;

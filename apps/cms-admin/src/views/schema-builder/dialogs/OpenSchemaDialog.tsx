@@ -4,9 +4,9 @@ import { Modal, ModalActions } from '@components/Modal';
 import { useScreenText } from '@config/locales';
 import { useLoadSchemaFile, useSchemaFiles, type SchemaFileEntry } from '@features/content-types';
 
+import type { ImportedTree } from '../canvas/SchemaTree.reducer';
+import { parseSchemaJson } from '../rules/SchemaJson.rules';
 import { useImportRefusalMessage } from './ImportSchemaDialog';
-import { parseSchemaJson } from './SchemaJson.rules';
-import type { ImportedTree } from './SchemaTree.reducer';
 
 interface OpenSchemaDialogProps {
   onLoad: (tree: ImportedTree) => void;

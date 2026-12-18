@@ -9,13 +9,13 @@ import { cellIssues, cellsAt, type CellRef } from '@features/access/matrix/Permi
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseFormReturn } from 'react-hook-form';
 
-import { expiryIso, localDateOf } from './TokenExpiry.rules';
+import { expiryIso, localDateOf } from './rules/TokenExpiry.rules';
 import {
   sameScopeEntries,
   serializeScope,
   type ScopeState,
   type SerializedScope,
-} from './TokenScope.rules';
+} from './rules/TokenScope.rules';
 
 type TokenFormCopy = ScreenText<'access'>['access']['tokenForm'];
 

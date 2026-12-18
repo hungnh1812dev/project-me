@@ -15,7 +15,7 @@ import {
   setScopeFieldList,
   toggleScopeCell,
   type ScopeState,
-} from './TokenScope.rules';
+} from '../rules/TokenScope.rules';
 
 type MatrixCopy = ScreenText<'access'>['access']['matrix'];
 

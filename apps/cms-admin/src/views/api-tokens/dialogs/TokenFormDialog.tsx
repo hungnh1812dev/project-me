@@ -22,13 +22,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-import { endOfDay, localDateOf } from './TokenExpiry.rules';
+import { endOfDay, localDateOf } from '../rules/TokenExpiry.rules';
+import { scopeFromEntries, scopeSubjectOrder, type ScopeState } from '../rules/TokenScope.rules';
+import { useTokenSubmit, type TokenDialogOutcome } from '../useTokenSubmit';
 import { TokenReveal } from './TokenReveal';
-import { scopeFromEntries, scopeSubjectOrder, type ScopeState } from './TokenScope.rules';
 import { TokenScopeEditor } from './TokenScopeEditor';
-import { useTokenSubmit, type TokenDialogOutcome } from './useTokenSubmit';
 
-export type { TokenDialogOutcome } from './useTokenSubmit';
+export type { TokenDialogOutcome } from '../useTokenSubmit';
 
 type TokenFormCopy = ScreenText<'access'>['access']['tokenForm'];
 

@@ -1,4 +1,8 @@
-import { COMPONENT_FIELD_TYPE, findVariant, type FieldTypeName } from './FieldTypes.registry';
+import {
+  COMPONENT_FIELD_TYPE,
+  findVariant,
+  type FieldTypeName,
+} from '../rules/FieldTypes.registry';
 
 /** Components nest at most this deep (canonical-values "Component depth"). */
 export const MAX_COMPONENT_DEPTH = 3;

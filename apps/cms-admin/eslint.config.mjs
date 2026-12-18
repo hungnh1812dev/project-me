@@ -1,3 +1,6 @@
+import { readdirSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import baseEslint from '@abyss/base-config/eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
@@ -24,8 +27,19 @@ const VIEWS_BAN = {
   group: ['@views/**', '**/views/**'],
   message: 'Only app/ reads views/ (through views/Views.registry); views sit above features.',
 };
+// View folder names; a relative `../<view>` reaches another view only from a view's top level,
+// so a view's own sub-folders (`../canvas/x` inside schema-builder/) stay allowed.
+const VIEWS_DIR = fileURLToPath(new URL('./src/views', import.meta.url));
+const VIEW_NAMES = readdirSync(VIEWS_DIR).filter((name) =>
+  statSync(`${VIEWS_DIR}/${name}`).isDirectory(),
+);
 const OTHER_VIEW_BAN = {
-  group: ['@views/**', '../**'],
+  regex: `^(\\.\\./)+(${VIEW_NAMES.join('|')})(/|$)`,
+  message:
+    'A view folder imports no other view; move a part two pages share to features/ or components/.',
+};
+const VIEW_ALIAS_BAN = {
+  group: ['@views/**'],
   message:
     'A view folder imports no other view; move a part two pages share to features/ or components/.',
 };
@@ -164,7 +178,11 @@ export default [
   ...importBoundary(['src/features/**'], [WIRING_BAN, APP_BAN, API_CLIENT_BAN, VIEWS_BAN]),
   ...importBoundary(['src/components/**'], [WIRING_BAN, APP_BAN, VIEWS_BAN]),
   ...importBoundary(['src/views/**'], [WIRING_BAN, APP_BAN]),
-  ...importBoundary(['src/views/*/**'], [WIRING_BAN, APP_BAN, OTHER_VIEW_BAN], TEST_FILES),
+  ...importBoundary(
+    ['src/views/*/**'],
+    [WIRING_BAN, APP_BAN, OTHER_VIEW_BAN, VIEW_ALIAS_BAN],
+    TEST_FILES,
+  ),
   ...importBoundary(['src/app/**'], [FEATURE_CONSTANTS_BAN]),
   ...importBoundary(
     ['src/lib/**', 'src/config/**'],

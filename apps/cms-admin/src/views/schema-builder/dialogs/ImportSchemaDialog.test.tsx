@@ -3,8 +3,8 @@ import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { MAX_IMPORT_FIELDS } from '../canvas/SchemaTree.reducer';
 import { ImportSchemaDialog } from './ImportSchemaDialog';
-import { MAX_IMPORT_FIELDS } from './SchemaTree.reducer';
 
 const copy = EN_TEXT.schemaBuilder.import;
 

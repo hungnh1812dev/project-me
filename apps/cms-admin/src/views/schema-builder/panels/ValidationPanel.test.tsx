@@ -4,7 +4,7 @@ import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { createNewSchemaTree, schemaTreeReducer } from './SchemaTree.reducer';
+import { createNewSchemaTree, schemaTreeReducer } from '../canvas/SchemaTree.reducer';
 import { ValidationPanel } from './ValidationPanel';
 
 const copy = EN_TEXT.schemaBuilder.validation;

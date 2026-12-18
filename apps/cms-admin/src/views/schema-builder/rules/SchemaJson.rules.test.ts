@@ -4,20 +4,20 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-  fieldIdOfErrorPath,
-  formatErrorPath,
-  parseSchemaJson,
-  serializeSchemaTree,
-} from './SchemaJson.rules';
-import {
   createNewSchemaTree,
   MAX_IMPORT_DEPTH,
   MAX_IMPORT_FIELDS,
   schemaTreeReducer,
   type SchemaTree,
-} from './SchemaTree.reducer';
+} from '../canvas/SchemaTree.reducer';
+import {
+  fieldIdOfErrorPath,
+  formatErrorPath,
+  parseSchemaJson,
+  serializeSchemaTree,
+} from './SchemaJson.rules';
 
-const SCHEMAS_DIR = join(__dirname, '../../../../cms-api/content/schemas');
+const SCHEMAS_DIR = join(__dirname, '../../../../../cms-api/content/schemas');
 const schemaFiles = readdirSync(SCHEMAS_DIR, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);

@@ -6,11 +6,11 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';
 
-import { AddFieldMenu } from './FieldPalette';
+import { AddFieldMenu } from '../panels/FieldPalette';
+import type { FieldTypeName } from '../rules/FieldTypes.registry';
+import type { LocatedError } from '../rules/SchemaJson.rules';
 import { FieldRow, type MoveTarget } from './FieldRow';
-import type { FieldTypeName } from './FieldTypes.registry';
 import { listDropId, useIsListOffered } from './SchemaDragContext';
-import type { LocatedError } from './SchemaJson.rules';
 import {
   canPlaceComponentIn,
   findField,

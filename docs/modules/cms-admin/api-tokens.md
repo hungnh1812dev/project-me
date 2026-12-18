@@ -30,7 +30,7 @@ Route `/api-tokens`, page `ApiTokensPage`.
 
 ## Where to change what
 
-Scope model rules: `TokenScope.rules.ts`; expiry dates: `TokenExpiry.rules.ts`; API error mapping of the form: `useTokenSubmit.ts`.
+Scope model rules: `rules/TokenScope.rules.ts`; expiry dates: `rules/TokenExpiry.rules.ts`; API error mapping of the form: `useTokenSubmit.ts`.
 
 ## Files
 
@@ -38,7 +38,9 @@ Scope model rules: `TokenScope.rules.ts`; expiry dates: `TokenExpiry.rules.ts`; 
 <!-- prettier-ignore-start -->
 
 ```
-api-tokens/ (9 files)
+api-tokens/ (3 files)
+  dialogs/ (4 files)
+  rules/ (2 files)
 ```
 
 Tests: 3 files (not listed).
@@ -47,13 +49,13 @@ Tests: 3 files (not listed).
 |---|---|
 | `ApiToken.columns.tsx` | Table columns; the creator column only when someone else made a token (exports `apiTokenColumns`) |
 | `ApiTokensPage.tsx` | The page: list, create, edit, revoke (exports `ApiTokensPage`) |
-| `RevokeTokenDialog.tsx` | Confirmation for revoking a token (exports `RevokeOutcome`, `RevokeTokenDialog`) |
-| `TokenExpiry.rules.ts` | Expiry date conversions for the form and the API (exports `endOfDay`, `expiryIso`, `localDateOf`) |
-| `TokenFormDialog.tsx` | Create or edit dialog; switches to the reveal after creation (exports `TokenDialogTarget`, `TokenFormDialog`, `TokenDialogOutcome`) |
-| `TokenReveal.tsx` | Shows the raw token once (exports `TokenReveal`) |
-| `TokenScope.rules.ts` | Editing model of a token scope and its order (exports `ScopeCell`, `ScopeState`, `scopeFromEntries`, `scopeSubjectOrder` +7) |
-| `TokenScopeEditor.tsx` | Permission grid of a token with field pickers (exports `TokenScopeEditorProps`, `TokenScopeEditor`) |
 | `useTokenSubmit.ts` | Create and update mutation with the API error mapping (exports `TokenDialogOutcome`, `TokenFormValues`, `useTokenSubmit`) |
+| `dialogs/RevokeTokenDialog.tsx` | Confirmation for revoking a token (exports `RevokeOutcome`, `RevokeTokenDialog`) |
+| `dialogs/TokenFormDialog.tsx` | Create or edit dialog; switches to the reveal after creation (exports `TokenDialogTarget`, `TokenFormDialog`, `TokenDialogOutcome`) |
+| `dialogs/TokenReveal.tsx` | Shows the raw token once (exports `TokenReveal`) |
+| `dialogs/TokenScopeEditor.tsx` | Permission grid of a token with field pickers (exports `TokenScopeEditorProps`, `TokenScopeEditor`) |
+| `rules/TokenExpiry.rules.ts` | Expiry date conversions for the form and the API (exports `endOfDay`, `expiryIso`, `localDateOf`) |
+| `rules/TokenScope.rules.ts` | Editing model of a token scope and its order (exports `ScopeCell`, `ScopeState`, `scopeFromEntries`, `scopeSubjectOrder` +7) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
