@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Fix(cms-admin): Reviewer Mode infinity loading when re-enter old page
+
 ## 0.13.1 (2026-12-19)
 
 | App / package | Version |
