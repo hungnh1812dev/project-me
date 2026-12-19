@@ -3,14 +3,14 @@ import 'server-only';
 import type { MetadataRoute } from 'next';
 import { connection } from 'next/server';
 
+import type { AppEnv } from '@/config/env/AppEnv.rules';
+import { getServerEnv } from '@/config/env/Server.env';
 import {
   CRAWLER_FILE_PATHS,
   CV_PAGE_PATH,
   isCvPagePath,
   SITEMAP_PAGE_PATHS,
-} from '@/configs/Api.endpoints';
-import type { AppEnv } from '@/configs/AppEnv.rules';
-import { getServerEnv } from '@/configs/Server.env';
+} from '@/config/http/Api.endpoints';
 
 const ROBOTS_USER_AGENT_ALL = '*';
 const ALLOW_ALL_PATH = '/';

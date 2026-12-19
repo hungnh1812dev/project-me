@@ -2,11 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Button, FormAlert, useToast } from '@abyss/form-commons';
 import { LoadError, PageHeader, TableSkeleton, TitleSkeleton } from '@components/PageStates';
-import { contentEditPath } from '@configs/App.routes';
-import { useScreenText } from '@configs/locales';
+import { contentEditPath } from '@config/App.routes';
+import { useScreenText } from '@config/locales';
 import { useCallerAccess } from '@features/access';
 import { ItemOpenStateProvider, useItemOpenControls } from '@features/content';
-import type { DocumentRecord, DocumentTree } from '@features/content/Content.api';
+import type { DocumentRecord, DocumentTree } from '@features/content/api/Content.api';
+import {
+  CONTENT_QUERY_KEYS,
+  invalidateDocumentQueries,
+  useDocumentQuery,
+} from '@features/content/api/Content.queries';
+import { useContentApi } from '@features/content/api/ContentApi.context';
 import {
   invalidItemChainsOf,
   isMissing,
@@ -14,27 +20,25 @@ import {
   type SaveError,
 } from '@features/content/Content.errors';
 import {
-  CONTENT_QUERY_KEYS,
-  invalidateDocumentQueries,
-  useDocumentQuery,
-} from '@features/content/Content.queries';
-import { useContentApi } from '@features/content/ContentApi.context';
-import { toDocumentTree, toFormValues, type FormValues } from '@features/content/Document.form';
-import { DynamicFormRenderer } from '@features/content/DynamicFormRenderer';
+  toDocumentTree,
+  toFormValues,
+  type FormValues,
+} from '@features/content/fields/Document.form';
+import { DynamicFormRenderer } from '@features/content/fields/DynamicFormRenderer';
 import {
   buildFieldTree,
   withMaskedFields,
   type FieldNode,
-} from '@features/content/FieldTree.rules';
-import { PublishStateBadge } from '@features/content/PublishStateBadge';
+} from '@features/content/fields/FieldTree.rules';
+import { PublishStateBadge } from '@features/content/items/PublishStateBadge';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 
-import { conflictDetailsOf, type ConflictDetails } from './Conflict.rules';
-import { ConflictMergeModal } from './ConflictMergeModal';
 import { DocumentActions } from './DocumentActions';
-import { maskedPathsOf, visibleEntries } from './Merge.reducer';
+import { conflictDetailsOf, type ConflictDetails } from './merge/Conflict.rules';
+import { ConflictMergeModal } from './merge/ConflictMergeModal';
+import { maskedPathsOf, visibleEntries } from './merge/Merge.reducer';
 import { PresenceBanner } from './PresenceBanner';
 
 const DOCUMENT_TOAST_KEY = { saved: 'document-saved' } as const;

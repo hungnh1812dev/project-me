@@ -19,7 +19,7 @@
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
   },
-  "apps/cms-admin/src/apis/client/Api.client.ts": {
+  "apps/cms-admin/src/lib/Api.client.ts": {
     "modules": [
       "apps/cms-admin/src/features/access",
       "apps/cms-admin/src/features/audit-logs",
@@ -54,7 +54,7 @@
     "shells": ["admin-shell"],
     "note": "user 2026-12-17: admin app shell; every admin spec runs it"
   },
-  "apps/cms-admin/src/configs/locales/en/CopySnapshot.fixture.ts": {
+  "apps/cms-admin/src/config/locales/en/CopySnapshot.fixture.ts": {
     "ignore": true,
     "note": "user 2026-12-17: test helper imported by the unit test index.test.ts only"
   },
@@ -62,11 +62,11 @@
     "full": true,
     "note": "user 2026-12-17: feature list that builds the app; every screen depends on it"
   },
-  "apps/cms-admin/src/libs/QueryClient.setup.ts": {
+  "apps/cms-admin/src/lib/QueryClient.setup.ts": {
     "shells": ["admin-shell"],
     "note": "user 2026-12-17: admin app shell; every admin spec runs it"
   },
-  "apps/cms-admin/src/libs/Zod.setup.ts": {
+  "apps/cms-admin/src/lib/Zod.setup.ts": {
     "shells": ["admin-shell"],
     "specs": ["AdminCsp.e2e.spec.ts"],
     "note": "user 2026-12-17: disables Zod's eval probe, a CSP concern the AdminCsp spec checks"
@@ -245,14 +245,6 @@
     "specs": ["CvB.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
   },
-  "apps/web/src/app/api/v1/health/live/route.ts": {
-    "specs": ["HealthRoutes.e2e.spec.ts"],
-    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
-  },
-  "apps/web/src/app/api/v1/health/ready/route.ts": {
-    "specs": ["HealthRoutes.e2e.spec.ts"],
-    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
-  },
   "apps/web/src/app/api/v1/health/route.ts": {
     "specs": ["HealthRoutes.e2e.spec.ts", "UptimeCheck.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
@@ -338,43 +330,43 @@
     "modules": ["apps/web/src/views/status", "apps/web/src/features/status"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
-  "apps/web/src/components/layouts/AccountMenu.tsx": {
+  "apps/web/src/components/layouts/account/AccountMenu.tsx": {
     "specs": ["WebAccountMenu.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/components/layouts/AppProviders.tsx": {
+  "apps/web/src/components/layouts/shell/AppProviders.tsx": {
     "shells": ["web-shell"],
     "note": "user 2026-12-17: web providers that wrap every page"
   },
-  "apps/web/src/components/layouts/CspNonce.tsx": {
+  "apps/web/src/components/layouts/shell/CspNonce.tsx": {
     "specs": ["CrawlerFiles.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/components/layouts/FloatingButtons.tsx": {
+  "apps/web/src/components/layouts/footer/FloatingButtons.tsx": {
     "specs": ["SiteFooterFloating.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/components/layouts/MobileNavDrawer.tsx": {
+  "apps/web/src/components/layouts/header/MobileNavDrawer.tsx": {
     "specs": ["MobileNavDrawer.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/components/layouts/SiteBrand.tsx": {
+  "apps/web/src/components/layouts/header/SiteBrand.tsx": {
     "specs": ["SiteHeaderNav.e2e.spec.ts", "SiteFooterFloating.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/components/layouts/SiteFooter.tsx": {
+  "apps/web/src/components/layouts/footer/SiteFooter.tsx": {
     "specs": ["SiteFooterFloating.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/components/layouts/SiteHeader.tsx": {
+  "apps/web/src/components/layouts/header/SiteHeader.tsx": {
     "specs": ["SiteHeaderNav.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/components/layouts/SiteNav.tsx": {
+  "apps/web/src/components/layouts/header/SiteNav.tsx": {
     "specs": ["SiteHeaderNav.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
-  "apps/web/src/configs/SecurityHeaders.constants.ts": {
+  "apps/web/src/config/security/SecurityHeaders.constants.ts": {
     "full": true,
     "note": "user 2026-12-17: values of the security headers next.config.ts sends on every page; no e2e spec checks them yet"
   },
@@ -382,15 +374,15 @@
     "ignore": true,
     "note": "user 2026-12-17: server start hook; runs once at start, covered by the stack start"
   },
-  "apps/web/src/libs/PageScroll.ts": {
+  "apps/web/src/lib/page/PageScroll.ts": {
     "specs": ["SiteFooterFloating.e2e.spec.ts"],
     "note": "user 2026-12-17: the back-to-top scroll it drives is tested by the listed spec"
   },
-  "apps/web/src/libs/QueryClient.setup.ts": {
+  "apps/web/src/lib/QueryClient.setup.ts": {
     "shells": ["web-shell"],
     "note": "user 2026-12-17: query client created by the web providers that wrap every page"
   },
-  "apps/web/src/libs/SiteFonts.ts": {
+  "apps/web/src/lib/page/SiteFonts.ts": {
     "specs": ["CvB.e2e.spec.ts"],
     "note": "user 2026-12-17: the font faces are loaded from the static media path the listed spec checks"
   },
@@ -399,11 +391,11 @@
     "specs": ["CrawlerFiles.e2e.spec.ts"],
     "note": "user 2026-12-17: per-request CSP nonce and tag-manager gate; CrawlerFiles checks the nonce CSP"
   },
-  "apps/web/src/utils/ContentSecurityPolicy.rules.ts": {
+  "apps/web/src/lib/security/ContentSecurityPolicy.rules.ts": {
     "specs": ["CrawlerFiles.e2e.spec.ts"],
     "note": "user 2026-12-17: CSP the nonce proxy builds; CrawlerFiles checks it"
   },
-  "apps/web/src/utils/NavActive.rules.ts": {
+  "apps/web/src/lib/page/NavActive.rules.ts": {
     "specs": ["SiteHeaderNav.e2e.spec.ts", "MobileNavDrawer.e2e.spec.ts"],
     "note": "user 2026-12-17: active-entry rule of the site nav; the listed specs check the nav"
   },
@@ -667,15 +659,15 @@
     "ignore": true,
     "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
   },
-  "apps/web/src/libs/html-parser/HTMLParser.rules.ts": {
+  "apps/web/src/lib/html-parser/HTMLParser.rules.ts": {
     "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
-  "apps/web/src/libs/html-parser/HTMLParser.server.ts": {
+  "apps/web/src/lib/html-parser/HTMLParser.server.ts": {
     "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
-  "apps/web/src/libs/html-parser/HTMLParser.tsx": {
+  "apps/web/src/lib/html-parser/HTMLParser.tsx": {
     "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
@@ -690,5 +682,9 @@
   "apps/web/package.json": {
     "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): this feature swaps the richtext dependencies (html-react-parser added, sanitizer packages removed); only the richtext specs show it"
+  },
+  "apps/cms-admin/src/config/locales/en/index.ts": {
+    "ignore": true,
+    "note": "user 2026-12-19: English copy barrel, a summary file that only re-exports the per-screen copy files; no e2e spec of its own"
   }
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { APP_ROUTES } from '@configs/App.routes';
+import { APP_ROUTES } from '@config/App.routes';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 

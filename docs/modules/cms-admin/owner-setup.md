@@ -30,7 +30,7 @@ Route `/setup`, page `OwnerSetupPage`.
 
 ## Where to change what
 
-Fields and their errors: `OwnerSetupPage.tsx`; the setup calls: `features/auth` (`Setup.api.ts`, `useSetupStatus.ts`).
+Fields and their errors: `OwnerSetupPage.tsx`; the setup calls: `features/auth` (`features/auth/setup/Setup.api.ts`, `features/auth/setup/useSetupStatus.ts`).
 
 ## Files
 

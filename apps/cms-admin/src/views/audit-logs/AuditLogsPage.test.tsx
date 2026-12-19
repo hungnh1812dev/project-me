@@ -1,9 +1,9 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { APP_ROUTES } from '@configs/App.routes';
-import { EN_TEXT } from '@configs/locales/en';
-import type { Role } from '@features/access/Access.api';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { APP_ROUTES } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
+import type { Role } from '@features/access/api/Access.api';
 import type { AuditLogRow, AuditLogsPage } from '@features/audit-logs/AuditLogs.api';
-import type { CurrentUser } from '@features/auth/Auth.slice';
+import type { CurrentUser } from '@features/auth/session/store/Auth.slice';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';
 import { screen, waitFor, within } from '@testing-library/react';

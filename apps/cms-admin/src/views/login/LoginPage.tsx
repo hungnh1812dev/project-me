@@ -10,26 +10,26 @@ import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-com
 import { HumanCheckField } from '@components/HumanCheckField';
 import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { APP_ROUTES } from '@configs/App.routes';
-import { useScreenText, type ScreenText } from '@configs/locales';
-import type { TwoFactorChallenge } from '@features/auth/Auth.api';
-import {
-  selectEndNotice,
-  selectEndNoticeIdleSeconds,
-  selectSessionStatus,
-} from '@features/auth/Auth.slice';
-import { toLoginError, type LoginError } from '@features/auth/Login.errors';
+import { APP_ROUTES } from '@config/App.routes';
+import { useScreenText, type ScreenText } from '@config/locales';
+import type { TwoFactorChallenge } from '@features/auth/login/Auth.api';
+import { toLoginError, type LoginError } from '@features/auth/login/Login.errors';
 import {
   idleMinutesOf,
   loginEmailOf,
   loginNoticeOf,
   type LoginNotice,
-} from '@features/auth/LoginNotice.rules';
-import type { LoginLocationState } from '@features/auth/ProtectedRoute';
-import { useSession } from '@features/auth/Session.context';
-import { SessionLoading } from '@features/auth/SessionLoading';
-import { useAuthSelector } from '@features/auth/useAuthSelector';
-import { useSetupStatus } from '@features/auth/useSetupStatus';
+} from '@features/auth/login/LoginNotice.rules';
+import type { LoginLocationState } from '@features/auth/session/ProtectedRoute';
+import { useSession } from '@features/auth/session/Session.context';
+import { SessionLoading } from '@features/auth/session/SessionLoading';
+import {
+  selectEndNotice,
+  selectEndNoticeIdleSeconds,
+  selectSessionStatus,
+} from '@features/auth/session/store/Auth.slice';
+import { useAuthSelector } from '@features/auth/session/store/useAuthSelector';
+import { useSetupStatus } from '@features/auth/setup/useSetupStatus';
 import { useReviewerAccessQuery } from '@features/reviewer/Reviewer.queries';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';

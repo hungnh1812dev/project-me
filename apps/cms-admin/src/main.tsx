@@ -1,13 +1,13 @@
-import '@libs/Zod.setup';
+import '@lib/Zod.setup';
 import '@styles/global.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CSP_NONCE_META_NAME } from '@abyss/form-commons';
 import { configureTurnstile } from '@abyss/form-commons/human-check';
-import { apiClient } from '@apis/client/Api.client';
-import { appEnv } from '@configs/App.env';
-import { createQueryClient } from '@libs/QueryClient.setup';
+import { appEnv } from '@config/App.env';
+import { apiClient } from '@lib/Api.client';
+import { createQueryClient } from '@lib/QueryClient.setup';
 import { setNonce } from 'get-nonce';
 import { BrowserRouter } from 'react-router';
 

@@ -4,15 +4,15 @@ import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/Pa
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
+import { isForbidden } from '@features/access/Access.errors';
 import {
   isReviewerAccountRows,
   type Account,
   type InvitedAccount,
   type ReviewerAccount,
-} from '@features/access/Access.api';
-import { isForbidden } from '@features/access/Access.errors';
-import { useAccountsQuery, useRolesQuery } from '@features/access/Access.queries';
+} from '@features/access/api/Access.api';
+import { useAccountsQuery, useRolesQuery } from '@features/access/api/Access.queries';
 import { useCallerAccess } from '@features/access/useCallerAccess';
 import { useCurrentUser } from '@features/auth';
 

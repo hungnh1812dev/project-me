@@ -30,7 +30,7 @@ Route `/audit-logs` (`APP_ROUTES.AUDIT_LOGS`), screen text `auditLogs`, register
 
 ## Where to change what
 
-A new column: add it to `columnsOf` and the copy. A new action label: add it to `actions` in `configs/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
+A new column: add it to `columnsOf` and the copy. A new action label: add it to `actions` in `config/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
 
 ## Files
 

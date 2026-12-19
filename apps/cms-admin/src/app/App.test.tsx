@@ -1,6 +1,6 @@
 import { useToast } from '@abyss/form-commons';
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { EN_TEXT } from '@configs/locales/en';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { EN_TEXT } from '@config/locales/en';
 import { healthUrl } from '@features/status/Health.api';
 import { deferred, type FakeHandler, type FakeReply } from '@test/FakeApi.fixture';
 import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';

@@ -69,7 +69,7 @@ export default defineConfig(({ mode }) => {
         VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
       },
       setupFiles: ['./test/Vitest.setup.ts'],
-      include: ['src/**/*.test.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
       testTimeout: TEST_TIMEOUT_MS,
     },
     build: {

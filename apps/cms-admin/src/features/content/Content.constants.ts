@@ -1,4 +1,4 @@
-import type { NavSectionId } from '@configs/NavSections.constants';
+import type { NavSectionId } from '@config/NavSections.constants';
 
 import type { FieldWidth } from '../content-types';
 

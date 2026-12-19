@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
-import { COMMON_TEXT, loadScreenText } from '@configs/locales';
+import { COMMON_TEXT, loadScreenText } from '@config/locales';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScreenTextBoundary } from './ScreenTextBoundary';
 
-vi.mock('@configs/locales', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@configs/locales')>()),
+vi.mock('@config/locales', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@config/locales')>()),
   loadScreenText: vi.fn<typeof loadScreenText>(),
 }));
 

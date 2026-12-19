@@ -9,8 +9,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@abyss/form-commons';
-import { APP_ROUTES } from '@configs/App.routes';
-import { COMMON_TEXT } from '@configs/locales';
+import { APP_ROUTES } from '@config/App.routes';
+import { COMMON_TEXT } from '@config/locales';
 import { useCurrentUser, useReviewerSession, useSession } from '@features/auth';
 import { Link } from 'react-router';
 

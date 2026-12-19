@@ -33,7 +33,7 @@ Added by planner DESIGN reviewer-empty-sidebar (2026-11-10, feature `admin-ui-pr
 
 - **Rule.** Every menu item needs `read` on its subject (`caller.can(subject, 'read')`); a page the caller cannot read has no item. The menu is empty when caller access is ready, no data-backed source (`NavSource.hooks`) is loading or failed, and no item is visible after filtering. Then `SideMenu` shows the Welcome panel in place of the `<nav>`: a heading (`NAV_COPY.welcomeTitle`, "Welcome to the system") and one line (`NAV_COPY.welcomeText`, "Contact the administrator to be granted access."), with no link or control, and no nav landmark. While anything loads, the skeleton rows show; a failed source keeps its retry row; neither shows the panel.
 - **Why a panel, not a hidden sidebar or a Home item.** The user chose a default Welcome sidebar so a caller without rights learns why the menu is empty and whom to ask. A Home item would repeat the app-name link for every role; hiding the frame left the caller with no explanation.
-- **Owner.** `components/layouts/SideMenu.tsx` decides emptiness from the same `useMenuState` the menu renders and draws the panel. The sidebar (`AppShell.tsx`) and the mobile sheet (`MobileMenu.tsx`) render `SideMenu`, so both show it without change; the Menu button stays. Copy in `configs/locales/en/Common.ts` `NAV_COPY`.
+- **Owner.** `components/layouts/SideMenu.tsx` decides emptiness from the same `useMenuState` the menu renders and draws the panel. The sidebar (`AppShell.tsx`) and the mobile sheet (`MobileMenu.tsx`) render `SideMenu`, so both show it without change; the Menu button stays. Copy in `config/locales/en/Common.ts` `NAV_COPY`.
 - **Landing route.** Every signed-in role lands on `APP_ROUTES.HOME` (`/`, the status home, the shell's index view); the app-name link goes there.
 - **Extension path.** A new item or section makes the menu non-empty by itself; nothing in the rule changes. Another text for the panel is one copy key.
 - **Reviewer (closed).** A reviewer session never asks `GET /roles`: `useCallerAccess` reads its subjects from the entry or renewal answer (`readableSubjects`, read only), so the menu shows the content types, media, roles, accounts and backups it may read. Routes it may not open (`REVIEWER_BLOCKED_PATHS` in `App.routes.ts`) go home through `ProtectedRoute`.
@@ -48,7 +48,7 @@ Added by planner DESIGN reviewer-empty-sidebar (2026-11-10, feature `admin-ui-pr
 - `features/content` owns the content-type links (`useContentNavItems`, exposed through `contentFeature.useNavItems`), because it owns the `/content/:slug` routes; it reads the catalog through the `content-types` facade (allowed by the tier order).
 - `features/access`, `features/media`, `features/reviewer` only add `section` to their existing nav items.
 - `app/` owns the layout: `AppShell.tsx` (frame), `SideMenu.tsx` (renders sections from `NAV_SECTIONS` plus every feature's items, filtered by `caller.can`), `MobileMenu.tsx` (sheet). `app/` is the composition root, so it may import features.
-- Copy: `configs/locales/en/Common.ts` (`COMMON_TEXT`) gains the section labels and `users`, `mediaLibrary`, `menu`, `closeMenu`.
+- Copy: `config/locales/en/Common.ts` (`COMMON_TEXT`) gains the section labels and `users`, `mediaLibrary`, `menu`, `closeMenu`.
 
 ## Extension path
 

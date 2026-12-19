@@ -1,4 +1,4 @@
-import { REFRESH_LOCK_NAME, SESSION_CHANNEL_NAME } from '@configs/Auth.constants';
+import { REFRESH_LOCK_NAME, SESSION_CHANNEL_NAME } from '@config/Auth.constants';
 import {
   accessTokenOf,
   browserCrossTabOptions,

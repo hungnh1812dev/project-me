@@ -8,15 +8,15 @@ import { SITE_HEADER_MOCK } from '../../web/src/apis/server/graphql/mocks/SiteHe
  * these names from here, so a move or rename inside an app changes this file
  * only. Enforced by the `no-restricted-imports` rule in `eslint.config.mjs`.
  */
-export { EN_TEXT as ADMIN_COPY } from '../../cms-admin/src/configs/locales/en';
-export { API_ENDPOINTS, API_ROOT_ENDPOINTS } from '../../cms-admin/src/configs/Api.endpoints';
-export { API_ERROR_CODES } from '../../cms-admin/src/configs/Http.constants';
+export { EN_TEXT as ADMIN_COPY } from '../../cms-admin/src/config/locales/en';
+export { API_ENDPOINTS, API_ROOT_ENDPOINTS } from '../../cms-admin/src/config/Api.endpoints';
+export { API_ERROR_CODES } from '../../cms-admin/src/config/Http.constants';
 export {
   APP_ROUTES,
   contentEditPath,
   contentListPath,
   contentNewPath,
-} from '../../cms-admin/src/configs/App.routes';
+} from '../../cms-admin/src/config/App.routes';
 export {
   CONTENT_LIST_PAGE_SIZE,
   PRESENCE_HEARTBEAT_MS,

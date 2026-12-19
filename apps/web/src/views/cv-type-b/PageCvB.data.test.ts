@@ -1,6 +1,6 @@
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
-import { readWebSession } from '@/features/session/WebSession.server';
+import { readWebSession } from '@/features/session/state/WebSession.server';
 
 import { answerCvBRead, loadPageCvBForOwner } from './PageCvB.data';
 import { PAGE_CV_B_VISITOR_QUERY } from './PageCvB.graphql';
@@ -10,7 +10,7 @@ vi.mock('@/apis/server/graphql/Graphql.server', () => ({
   requireRootField: () => (data: unknown) => data,
 }));
 
-vi.mock('@/features/session/WebSession.server', () => ({
+vi.mock('@/features/session/state/WebSession.server', () => ({
   readWebSession: vi.fn<typeof readWebSession>(),
   isOwnerAccount: (account: { role: string }) => account.role === 'owner',
 }));

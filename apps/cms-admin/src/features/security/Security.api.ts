@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import type { TwoFactorMethod } from '@configs/Auth.constants';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import type { TwoFactorMethod } from '@config/Auth.constants';
 import type { AxiosInstance } from 'axios';
 
 /** `POST /auth/2fa/totp/setup`: the QR is drawn here from the URI. */

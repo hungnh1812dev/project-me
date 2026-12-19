@@ -3,19 +3,19 @@ import { Button, FormAlert, TextInput } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
 import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
-import { APP_ROUTES } from '@configs/App.routes';
+import { APP_ROUTES } from '@config/App.routes';
 import {
   OWNER_DISPLAY_NAME_MAX_LENGTH,
   PASSWORD_LENGTH,
   SETUP_TOKEN_MAX_LENGTH,
-} from '@configs/Auth.constants';
-import { useScreenText, type ScreenText } from '@configs/locales';
-import { BackToSignIn } from '@features/auth/BackToSignIn';
-import type { LoginNoticeState } from '@features/auth/LoginNotice.rules';
-import { emailField } from '@features/auth/Password.form';
-import { toSetupError } from '@features/auth/Setup.errors';
-import { useSetupApi } from '@features/auth/SetupApi.context';
-import { SETUP_STATUS_QUERY_KEY, useSetupStatus } from '@features/auth/useSetupStatus';
+} from '@config/Auth.constants';
+import { useScreenText, type ScreenText } from '@config/locales';
+import { BackToSignIn } from '@features/auth/login/BackToSignIn';
+import type { LoginNoticeState } from '@features/auth/login/LoginNotice.rules';
+import { emailField } from '@features/auth/password/Password.form';
+import { toSetupError } from '@features/auth/setup/Setup.errors';
+import { useSetupApi } from '@features/auth/setup/SetupApi.context';
+import { SETUP_STATUS_QUERY_KEY, useSetupStatus } from '@features/auth/setup/useSetupStatus';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';

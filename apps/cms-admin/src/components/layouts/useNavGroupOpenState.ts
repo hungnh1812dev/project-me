@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { NAV_GROUP_OPEN_STORAGE_KEY } from '@configs/NavSections.constants';
+import { NAV_GROUP_OPEN_STORAGE_KEY } from '@config/NavSections.constants';
 
 type OpenState = Record<string, boolean>;
 

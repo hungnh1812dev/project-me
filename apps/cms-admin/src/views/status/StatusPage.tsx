@@ -1,5 +1,5 @@
-import { APP_ROUTES } from '@configs/App.routes';
-import { COMMON_TEXT, useScreenText } from '@configs/locales';
+import { APP_ROUTES } from '@config/App.routes';
+import { COMMON_TEXT, useScreenText } from '@config/locales';
 import { useCallerAccess } from '@features/access';
 import { useCurrentUser } from '@features/auth';
 import { ArrowUpRight, FileText, Image as ImageIcon, Shield, Sparkles } from 'lucide-react';

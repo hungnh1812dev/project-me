@@ -1,4 +1,4 @@
-import { getServerEnv } from './configs/Server.env';
+import { getServerEnv } from './config/env/Server.env';
 
 /**
  * Node-runtime start check. An invalid server env exits the process (Next

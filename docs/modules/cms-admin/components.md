@@ -18,7 +18,7 @@ UI pieces used by several pages of cms-admin: the app shell with the grouped sid
 
 ## Techniques
 
-Menu items come from `configs/NavSections.constants.ts` and the views registry, filtered by caller permissions (`useCallerAccess`); group open state persists in storage (all open when storage is unreadable). `useClampedPage` keeps the page in range after deletes; `useRestoreFocus` returns focus after a dialog. The leave guard (`layouts/LeaveGuard.tsx`) stops the shell's own links (menu, app name, user menu, Sign out) while a page holds unsaved work; the browser back and forward buttons are not guarded (`BrowserRouter` has no blocker, Q-SCB2).
+Menu items come from `config/NavSections.constants.ts` and the views registry, filtered by caller permissions (`useCallerAccess`); group open state persists in storage (all open when storage is unreadable). `useClampedPage` keeps the page in range after deletes; `useRestoreFocus` returns focus after a dialog. The leave guard (`layouts/LeaveGuard.tsx`) stops the shell's own links (menu, app name, user menu, Sign out) while a page holds unsaved work; the browser back and forward buttons are not guarded (`BrowserRouter` has no blocker, Q-SCB2).
 
 ## Technologies
 

@@ -1,15 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { isCvPagePath } from './configs/Api.endpoints';
+import { allowedImageOrigins, getServerEnv } from './config/env/Server.env';
+import { isCvPagePath } from './config/http/Api.endpoints';
 import {
   CSP_HEADER,
   CV_PAGE_HEADER,
   NONCE_HEADER,
   TAG_MANAGER_CSP_SOURCES,
   TAG_MANAGER_ID_HEADER,
-} from './configs/Security.constants';
-import { allowedImageOrigins, getServerEnv } from './configs/Server.env';
-import { buildContentSecurityPolicy, generateNonce } from './utils/ContentSecurityPolicy.rules';
+} from './config/security/Security.constants';
+import {
+  buildContentSecurityPolicy,
+  generateNonce,
+} from './lib/security/ContentSecurityPolicy.rules';
 
 /** The container ID when the tag manager may run on this path: `WEB_GTM_ID` set and the path outside `/cv`. */
 function tagManagerIdFor(pathname: string): string | undefined {

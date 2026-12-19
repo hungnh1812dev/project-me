@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 
 import { isValidElement, type ReactElement } from 'react';
 import { ScreenTextBoundary } from '@components/ScreenTextBoundary';
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { APP_ROUTES, REVIEWER_BLOCKED_PATHS } from '@configs/App.routes';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { APP_ROUTES, REVIEWER_BLOCKED_PATHS } from '@config/App.routes';
 import { FEATURES } from '@features/Features.registry';
 import {
   createTestServices,

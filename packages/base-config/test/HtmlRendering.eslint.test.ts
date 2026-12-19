@@ -6,7 +6,7 @@ import { Linter } from 'eslint';
 import tseslint from 'typescript-eslint';
 
 const linter = new Linter({ configType: 'flat' });
-const RENDERER_FILE = 'src/libs/html-parser/HTMLParser.tsx';
+const RENDERER_FILE = 'src/lib/html-parser/HTMLParser.tsx';
 const OTHER_FILE = 'src/features/home/Home.tsx';
 
 function lint(fileName: string, code: string, htmlRendererFiles?: string[]): string[] {

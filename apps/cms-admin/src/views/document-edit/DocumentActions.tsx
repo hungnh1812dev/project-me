@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { Button, useToast } from '@abyss/form-commons';
 import { ConfirmDialog } from '@components/ConfirmDialog';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import type { PermissionAction } from '@features/access';
 import { useCallerAccess } from '@features/access/useCallerAccess';
-import type { DocumentRecord } from '@features/content/Content.api';
+import type { DocumentRecord } from '@features/content/api/Content.api';
+import { invalidateDocumentQueries } from '@features/content/api/Content.queries';
+import { useContentApi } from '@features/content/api/ContentApi.context';
 import { PUBLISH_STATE } from '@features/content/Content.constants';
 import { toSaveError } from '@features/content/Content.errors';
-import { invalidateDocumentQueries } from '@features/content/Content.queries';
-import { useContentApi } from '@features/content/ContentApi.context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 const LIFECYCLE_TOAST_KEY = 'document-lifecycle';

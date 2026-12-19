@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Card, FormAlert, TextInput, type FormAlertTone } from '@abyss/form-commons';
-import { PASSWORD_LENGTH } from '@configs/Auth.constants';
-import { COMMON_TEXT, useScreenText, type ScreenText } from '@configs/locales';
+import { PASSWORD_LENGTH } from '@config/Auth.constants';
+import { COMMON_TEXT, useScreenText, type ScreenText } from '@config/locales';
 import {
   newPasswordShape,
   PASSWORDS_MATCH_ISSUE,

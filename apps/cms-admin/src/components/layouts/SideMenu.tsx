@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Button, CONTROL_FOCUS_RING_ONLY_CLASSES } from '@abyss/form-commons';
-import { APP_ICON_PATHS, APP_ROUTES } from '@configs/App.routes';
-import { COMMON_TEXT } from '@configs/locales';
+import { APP_ICON_PATHS, APP_ROUTES } from '@config/App.routes';
+import { COMMON_TEXT } from '@config/locales';
 import {
   collectLeafIds,
   DATA_BACKED_SECTION_ID,
@@ -9,7 +9,7 @@ import {
   type NavItem,
   type NavItemsState,
   type NavSource,
-} from '@configs/NavSections.constants';
+} from '@config/NavSections.constants';
 import { useCallerAccess } from '@features/access/useCallerAccess';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { Link, NavLink } from 'react-router';

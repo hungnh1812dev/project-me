@@ -4,7 +4,7 @@ import {
   WebApiError,
   type ApiErrorCode,
 } from '@/apis/WebApi.errors';
-import { HTTP_STATUS } from '@/configs/Http.constants';
+import { HTTP_STATUS } from '@/config/http/Http.constants';
 
 const OPERATION_NAME_PATTERN = /\b(?:query|mutation)\s+([A-Za-z_]\w*)/;
 const UNNAMED_OPERATION = 'anonymous';

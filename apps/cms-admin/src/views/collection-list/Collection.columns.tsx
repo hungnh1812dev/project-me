@@ -1,8 +1,8 @@
 import { Button, type SheetColumn } from '@abyss/form-commons';
-import { contentEditPath } from '@configs/App.routes';
-import type { ScreenText } from '@configs/locales';
+import { contentEditPath } from '@config/App.routes';
+import type { ScreenText } from '@config/locales';
 import type { ContentTypeField } from '@features/content-types';
-import type { DocumentListItem } from '@features/content/Content.api';
+import type { DocumentListItem } from '@features/content/api/Content.api';
 import {
   LIST_MAX_VALUE_COLUMNS,
   LIST_PUBLISH_STATE_KEY,
@@ -12,9 +12,9 @@ import {
   formatListValue,
   isSortableListType,
   listAlignmentOf,
-} from '@features/content/Field.registry';
-import { PublishStateBadge } from '@features/content/PublishStateBadge';
-import { formatDateTime } from '@utils/DateFormat.rules';
+} from '@features/content/fields/Field.registry';
+import { PublishStateBadge } from '@features/content/items/PublishStateBadge';
+import { formatDateTime } from '@lib/DateFormat.rules';
 import { Link } from 'react-router';
 
 export function listValueFieldsOf(fields: readonly ContentTypeField[]): ContentTypeField[] {

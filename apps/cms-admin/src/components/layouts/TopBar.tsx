@@ -1,4 +1,4 @@
-import type { NavSource } from '@configs/NavSections.constants';
+import type { NavSource } from '@config/NavSections.constants';
 
 import { MobileMenu } from './MobileMenu';
 import { AppNameLink } from './SideMenu';

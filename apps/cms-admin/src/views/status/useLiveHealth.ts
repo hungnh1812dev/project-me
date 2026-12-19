@@ -1,4 +1,4 @@
-import { HEALTH_STATUS_OK } from '@configs/Http.constants';
+import { HEALTH_STATUS_OK } from '@config/Http.constants';
 import { HEALTH_QUERY_KEYS } from '@features/status/Health.api';
 import { useHealthApi } from '@features/status/HealthApi.context';
 import { useQuery } from '@tanstack/react-query';

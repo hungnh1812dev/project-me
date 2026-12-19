@@ -1,9 +1,9 @@
 import { FormAlert } from '@abyss/form-commons';
 import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
-import { contentEditPath, contentNewPath } from '@configs/App.routes';
-import { useScreenText } from '@configs/locales';
+import { contentEditPath, contentNewPath } from '@config/App.routes';
+import { useScreenText } from '@config/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
-import { useDocumentListQuery } from '@features/content/Content.queries';
+import { useDocumentListQuery } from '@features/content/api/Content.queries';
 import { Navigate } from 'react-router';
 
 /**

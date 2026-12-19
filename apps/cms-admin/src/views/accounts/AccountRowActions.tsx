@@ -1,10 +1,10 @@
 import { Button, useToast, type ToastTone } from '@abyss/form-commons';
-import { API_ERROR_CODES } from '@configs/Http.constants';
-import { useScreenText } from '@configs/locales';
-import type { Account } from '@features/access/Access.api';
+import { API_ERROR_CODES } from '@config/Http.constants';
+import { useScreenText } from '@config/locales';
 import { toAccessError } from '@features/access/Access.errors';
-import { ACCESS_QUERY_KEYS } from '@features/access/Access.queries';
-import { useAccessApi } from '@features/access/AccessApi.context';
+import type { Account } from '@features/access/api/Access.api';
+import { ACCESS_QUERY_KEYS } from '@features/access/api/Access.queries';
+import { useAccessApi } from '@features/access/api/AccessApi.context';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 const ROW_TOAST_KEY = 'account-row-action';

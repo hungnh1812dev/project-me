@@ -1,5 +1,5 @@
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
-import { HTMLParser } from '@/libs/html-parser/HTMLParser';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import type { NotFoundText } from './NotFoundPage.graphql';
 

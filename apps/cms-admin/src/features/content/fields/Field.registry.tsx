@@ -1,0 +1,255 @@
+import type { ReactNode } from 'react';
+import {
+  DatePicker,
+  DateTimePicker,
+  JsonInput,
+  NumberInput,
+  SelectInput,
+  SwitchInput,
+  TextAreaInput,
+  TextInput,
+  TimePicker,
+} from '@abyss/form-commons';
+import type { ScreenText } from '@config/locales';
+import { formatDateTime } from '@lib/DateFormat.rules';
+import { get, useFormContext, useWatch } from 'react-hook-form';
+
+import { MediaField, mediaToApi, mediaToForm } from '../../media';
+import { FIELD_TYPE, MASKED_VALUE } from '../Content.constants';
+import {
+  booleanToForm,
+  datetimeToApi,
+  datetimeToForm,
+  jsonToApi,
+  jsonToForm,
+  numberToApi,
+  numberToForm,
+  textToApi,
+  textToForm,
+} from './FieldValues.rules';
+import { RichtextField } from './RichtextField';
+
+type ContentCopy = ScreenText<'content'>['content'];
+
+export interface FieldRenderProps {
+  /** Form path including item indexes (`experience.0.company`). */
+  name: string;
+  label: string;
+  /** Allowed values of an `enumeration` field. */
+  options?: readonly string[] | undefined;
+  /** Kinds a `media` field allows; other types ignore it. */
+  allowedKinds?: readonly string[] | undefined;
+  copy: ContentCopy;
+}
+
+/** How one scalar field type is shown, edited and sent. */
+export interface FieldAdapter {
+  /** False: shown read-only and never sent (editor not built yet). */
+  editable: boolean;
+  toForm: (value: unknown) => unknown;
+  /** Form value -> API value; null clears the field. */
+  toApi: (value: unknown) => unknown;
+  render: (props: FieldRenderProps) => ReactNode;
+  /** Text for a present list cell; defaults to plain strings and numbers. */
+  formatForList?: (value: unknown, copy: ContentCopy) => string | null;
+  /** True: the type can be a list column the API sorts by. */
+  isSortable?: boolean;
+  /** Column alignment in the list; defaults to left. */
+  listAlignment?: 'left' | 'right';
+}
+
+const identity = (value: unknown): unknown => value ?? null;
+
+const text: FieldAdapter = {
+  editable: true,
+  isSortable: true,
+  toForm: textToForm,
+  toApi: textToApi,
+  render: ({ name, label }) => <TextInput name={name} label={label} />,
+};
+
+const longText: FieldAdapter = {
+  ...text,
+  render: ({ name, label }) => <TextAreaInput name={name} label={label} rows={4} />,
+};
+
+const floatingPoint: FieldAdapter = {
+  editable: true,
+  isSortable: true,
+  listAlignment: 'right',
+  toForm: numberToForm,
+  toApi: numberToApi,
+  render: ({ name, label, copy }) => (
+    <NumberInput name={name} label={label} mode="decimal" invalidMessage={copy.invalidDecimal} />
+  ),
+};
+
+/** Types without an editor yet: shown read-only and never sent. */
+const notEditable: FieldAdapter = {
+  editable: false,
+  toForm: identity,
+  toApi: () => undefined,
+  render: () => null,
+};
+
+function datetimeForList(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : formatDateTime(date);
+}
+
+function plainForList(value: unknown): string | null {
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+}
+
+/**
+ * Choices are the field's options. A stored value no longer listed stays as an
+ * extra "not allowed" choice until another value is picked (CE-2).
+ */
+function EnumerationField({ name, label, options = [], copy }: FieldRenderProps) {
+  const { formState } = useFormContext();
+  const stored: unknown = get(formState.defaultValues, name);
+  const current: unknown = useWatch({ name });
+  const isStaleValue =
+    typeof stored === 'string' && stored !== '' && !options.includes(stored) && current === stored;
+  const choices = options.map((option) => ({ value: option, label: option }));
+  if (isStaleValue) {
+    choices.push({ value: stored, label: copy.enumeration.notAllowed(stored) });
+  }
+  return (
+    <SelectInput
+      name={name}
+      label={label}
+      options={choices}
+      placeholder={copy.enumeration.emptyChoice}
+    />
+  );
+}
+
+/** The single map from field type to its input (SPEC: registry, not a switch). */
+export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
+  [FIELD_TYPE.TEXT]: text,
+  [FIELD_TYPE.STRING]: longText,
+  [FIELD_TYPE.INTEGER]: {
+    editable: true,
+    isSortable: true,
+    listAlignment: 'right',
+    toForm: numberToForm,
+    toApi: numberToApi,
+    render: ({ name, label, copy }) => (
+      <NumberInput name={name} label={label} mode="integer" invalidMessage={copy.invalidInteger} />
+    ),
+  },
+  [FIELD_TYPE.DECIMAL]: {
+    editable: true,
+    isSortable: true,
+    listAlignment: 'right',
+    toForm: numberToForm,
+    toApi: textToApi,
+    render: ({ name, label, copy }) => (
+      <NumberInput name={name} label={label} mode="decimal" invalidMessage={copy.invalidDecimal} />
+    ),
+  },
+  [FIELD_TYPE.BIGINTEGER]: {
+    editable: true,
+    isSortable: true,
+    listAlignment: 'right',
+    toForm: numberToForm,
+    toApi: textToApi,
+    render: ({ name, label, copy }) => (
+      <NumberInput name={name} label={label} mode="integer" invalidMessage={copy.invalidInteger} />
+    ),
+  },
+  [FIELD_TYPE.FLOAT]: floatingPoint,
+  [FIELD_TYPE.DOUBLE]: floatingPoint,
+  [FIELD_TYPE.TIME]: {
+    editable: true,
+    isSortable: true,
+    toForm: textToForm,
+    toApi: textToApi,
+    render: ({ name, label }) => <TimePicker name={name} label={label} />,
+  },
+  [FIELD_TYPE.ENUMERATION]: {
+    editable: true,
+    isSortable: true,
+    toForm: textToForm,
+    toApi: textToApi,
+    render: (props) => <EnumerationField {...props} />,
+  },
+  [FIELD_TYPE.BOOLEAN]: {
+    editable: true,
+    isSortable: true,
+    formatForList: (value, copy) => (value ? copy.collection.yes : copy.collection.no),
+    toForm: booleanToForm,
+    toApi: (value) => value === true,
+    render: ({ name, label }) => <SwitchInput name={name} label={label} />,
+  },
+  [FIELD_TYPE.DATE]: {
+    editable: true,
+    isSortable: true,
+    toForm: textToForm,
+    toApi: textToApi,
+    render: ({ name, label }) => <DatePicker name={name} label={label} />,
+  },
+  [FIELD_TYPE.DATETIME]: {
+    editable: true,
+    isSortable: true,
+    formatForList: datetimeForList,
+    toForm: datetimeToForm,
+    toApi: datetimeToApi,
+    render: ({ name, label }) => <DateTimePicker name={name} label={label} />,
+  },
+  [FIELD_TYPE.JSON]: {
+    editable: true,
+    toForm: jsonToForm,
+    toApi: jsonToApi,
+    render: ({ name, label, copy }) => (
+      <JsonInput name={name} label={label} invalidMessage={copy.invalidJson} />
+    ),
+  },
+  [FIELD_TYPE.RICHTEXT]: {
+    editable: true,
+    toForm: textToForm,
+    toApi: textToApi,
+    render: ({ name, label, copy }) => (
+      <RichtextField
+        name={name}
+        label={label}
+        labels={copy.richtext}
+        loadingLabel={copy.richtextLoading}
+      />
+    ),
+  },
+  [FIELD_TYPE.MEDIA]: {
+    editable: true,
+    toForm: mediaToForm,
+    toApi: mediaToApi,
+    render: ({ name, label, allowedKinds }) => (
+      <MediaField name={name} label={label} allowedKinds={allowedKinds} />
+    ),
+  },
+};
+
+/** Adapter for a type; unknown types are read-only rather than guessed. */
+export function adapterFor(type: string): FieldAdapter {
+  return FIELD_REGISTRY[type] ?? notEditable;
+}
+
+export function isSortableListType(type: string): boolean {
+  return adapterFor(type).isSortable === true;
+}
+
+export function listAlignmentOf(type: string): 'left' | 'right' {
+  return adapterFor(type).listAlignment ?? 'left';
+}
+
+/** Cell text for a list column: empty and masked values are shared by all types. */
+export function formatListValue(type: string, value: unknown, copy: ContentCopy): string {
+  const listCopy = copy.collection;
+  if (value === null || value === undefined || value === '') {
+    return listCopy.emptyValue;
+  }
+  if (value === MASKED_VALUE) return listCopy.protectedValue;
+  const format = adapterFor(type).formatForList ?? plainForList;
+  return format(value, copy) ?? listCopy.emptyValue;
+}

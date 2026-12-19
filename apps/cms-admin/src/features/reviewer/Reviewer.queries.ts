@@ -1,6 +1,6 @@
-import { apiFailureOf } from '@apis/client/ApiFailure.errors';
-import { REVIEWER_READ_CACHE_MS } from '@configs/Auth.constants';
-import { API_ERROR_CODES, HEALTH_QUERY_RETRY, HTTP_STATUS } from '@configs/Http.constants';
+import { REVIEWER_READ_CACHE_MS } from '@config/Auth.constants';
+import { API_ERROR_CODES, HEALTH_QUERY_RETRY, HTTP_STATUS } from '@config/Http.constants';
+import { apiFailureOf } from '@lib/ApiFailure.errors';
 import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 
 import { REVIEWER_SESSIONS_PAGE_SIZE } from './Reviewer.constants';

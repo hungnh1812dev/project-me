@@ -6,7 +6,7 @@ module.exports = {
     {
       files: ['./src/**'],
       options: {
-        tailwindStylesheet: './src/assets/styles/global.css',
+        tailwindStylesheet: './src/styles/global.css',
         tailwindFunctions: ['clsx', 'cn', 'cva'],
       },
     },

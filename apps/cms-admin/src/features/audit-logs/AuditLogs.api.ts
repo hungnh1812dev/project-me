@@ -1,4 +1,4 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
 import type { AxiosInstance } from 'axios';
 
 const { AUDIT_LOGS } = API_ENDPOINTS;

@@ -2,15 +2,18 @@ import path from 'node:path';
 
 import type { NextConfig } from 'next';
 
-import { CRAWLER_FILE_PATHS, CV_PAGE_PATH } from './src/configs/Api.endpoints';
-import { APP_ENV_BUILD_KEY, parseAppEnv } from './src/configs/AppEnv.rules';
-import { CACHE_CONTROL_HEADER, CRAWLER_FILES_CACHE_CONTROL } from './src/configs/Http.constants';
+import { APP_ENV_BUILD_KEY, parseAppEnv } from './src/config/env/AppEnv.rules';
+import { CRAWLER_FILE_PATHS, CV_PAGE_PATH } from './src/config/http/Api.endpoints';
+import {
+  CACHE_CONTROL_HEADER,
+  CRAWLER_FILES_CACHE_CONTROL,
+} from './src/config/http/Http.constants';
 import {
   BFF_RESPONSE_HEADERS,
   CV_RESPONSE_HEADERS,
   CV_ROBOTS_HEADER,
   SECURITY_RESPONSE_HEADERS,
-} from './src/configs/SecurityHeaders.constants';
+} from './src/config/security/SecurityHeaders.constants';
 
 /** The standalone trace must include workspace packages (form-commons). */
 const MONOREPO_ROOT = path.join(import.meta.dirname, '../..');

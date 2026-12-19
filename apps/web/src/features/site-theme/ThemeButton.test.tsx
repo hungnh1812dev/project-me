@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { SITE_ICON_PATHS } from '@/components/SiteIcon';
-import { SITE_CONTROL_TEXT } from '@/configs/LastResort.constants';
+import { SITE_CONTROL_TEXT } from '@/config/fallback/LastResort.constants';
 
 import { ThemeButton } from './ThemeButton';
 

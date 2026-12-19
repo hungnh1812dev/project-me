@@ -1,3 +1,6 @@
+import { readdirSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import baseEslint from '@abyss/base-config/eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
@@ -11,34 +14,45 @@ const APP_BAN = {
   message: 'Only app/ wires the app; nothing else imports from it.',
 };
 const API_CLIENT_BAN = {
-  group: ['**/apis/client/Api.client'],
+  group: ['**/lib/Api.client'],
   allowTypeImports: true,
   message:
-    'Features receive an axios client from app/ and never import apis/client/Api.client (type imports such as PageMeta are fine).',
+    'Features receive an axios client from app/ and never import lib/Api.client (type imports such as PageMeta are fine).',
 };
 const FEATURES_BAN = {
   group: ['**/features', '**/features/**'],
-  message: 'libs/, apis/, utils/ and configs/ never depend on features.',
+  message: 'lib/ and config/ never depend on features.',
 };
 const VIEWS_BAN = {
   group: ['@views/**', '**/views/**'],
   message: 'Only app/ reads views/ (through views/Views.registry); views sit above features.',
 };
+// View folder names; a relative `../<view>` reaches another view only from a view's top level,
+// so a view's own sub-folders (`../canvas/x` inside schema-builder/) stay allowed.
+const VIEWS_DIR = fileURLToPath(new URL('./src/views', import.meta.url));
+const VIEW_NAMES = readdirSync(VIEWS_DIR).filter((name) =>
+  statSync(`${VIEWS_DIR}/${name}`).isDirectory(),
+);
 const OTHER_VIEW_BAN = {
-  group: ['@views/**', '../**'],
+  regex: `^(\\.\\./)+(${VIEW_NAMES.join('|')})(/|$)`,
+  message:
+    'A view folder imports no other view; move a part two pages share to features/ or components/.',
+};
+const VIEW_ALIAS_BAN = {
+  group: ['@views/**'],
   message:
     'A view folder imports no other view; move a part two pages share to features/ or components/.',
 };
 
 const LOCALE_FILE_BAN = {
-  group: ['**/configs/locales/*/*', '@configs/locales/*/*'],
+  group: ['**/config/locales/*/*', '@config/locales/*/*'],
   message:
-    'Read text through @configs/locales (loadScreenText, useScreenText, COMMON_TEXT); a locale file belongs to configs/locales/ only.',
+    'Read text through @config/locales (loadScreenText, useScreenText, COMMON_TEXT); a locale file belongs to config/locales/ only.',
 };
 const LOCALE_LANGUAGE_BAN = {
-  group: ['**/configs/locales/*', '@configs/locales/*'],
+  group: ['**/config/locales/*', '@config/locales/*'],
   message:
-    'Product code reads text through @configs/locales; only tests import @configs/locales/en (EN_TEXT).',
+    'Product code reads text through @config/locales; only tests import @config/locales/en (EN_TEXT).',
 };
 const LOCALE_SIBLING_BAN = {
   regex: '^\\./(?!Common$)[^/]+$',
@@ -51,7 +65,7 @@ const FEATURE_CONSTANTS_BAN = {
     'A feature constants file belongs to its feature; export what others need through its index.ts.',
 };
 const SIBLING_FEATURE_CONSTANTS_BAN = {
-  regex: '^\\.\\./(?!configs/)[^./][^/]*/[^/]+\\.constants$',
+  regex: '^\\.\\./(?!config/)[^./][^/]*/[^/]+\\.constants$',
   message:
     'A feature constants file belongs to its feature; export what others need through its index.ts.',
 };
@@ -109,13 +123,13 @@ const featureOrderBoundary = (feature) => {
     VIEWS_BAN,
     SIBLING_FEATURE_CONSTANTS_BAN,
     {
-      regex: '^\\.\\./[^./][^/]*/',
+      regex: `^(\\.\\./)+(${ALL_FEATURES.join('|')})/`,
       message: 'Import another feature through its index.ts, not a deep path.',
     },
   ];
   if (forbidden.length > 0) {
     patterns.push({
-      regex: `^\\.\\./(${forbidden.join('|')})$`,
+      regex: `^(\\.\\./)+(${forbidden.join('|')})$`,
       message: `${feature} may not import this feature (SPEC §2 order).`,
     });
   }
@@ -124,7 +138,7 @@ const featureOrderBoundary = (feature) => {
 
 const NO_DATE_FORMATTER = {
   selector: "NewExpression[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
-  message: 'Format dates through utils/DateFormat.rules.ts.',
+  message: 'Format dates through lib/DateFormat.rules.ts.',
 };
 const NO_RAW_RADIO = {
   selector:
@@ -159,26 +173,30 @@ export default [
   ...importBoundary(
     ['src/**'],
     [WIRING_BAN, FEATURE_CONSTANTS_BAN],
-    ['src/app/**', 'src/views/**', 'src/FeatureTiers.architecture.test.ts'],
+    ['src/app/**', 'src/views/**', 'test/architecture/**'],
   ),
   ...importBoundary(['src/features/**'], [WIRING_BAN, APP_BAN, API_CLIENT_BAN, VIEWS_BAN]),
   ...importBoundary(['src/components/**'], [WIRING_BAN, APP_BAN, VIEWS_BAN]),
   ...importBoundary(['src/views/**'], [WIRING_BAN, APP_BAN]),
-  ...importBoundary(['src/views/*/**'], [WIRING_BAN, APP_BAN, OTHER_VIEW_BAN], TEST_FILES),
+  ...importBoundary(
+    ['src/views/*/**'],
+    [WIRING_BAN, APP_BAN, OTHER_VIEW_BAN, VIEW_ALIAS_BAN],
+    TEST_FILES,
+  ),
   ...importBoundary(['src/app/**'], [FEATURE_CONSTANTS_BAN]),
   ...importBoundary(
-    ['src/libs/**', 'src/apis/**', 'src/utils/**', 'src/configs/**'],
+    ['src/lib/**', 'src/config/**'],
     [WIRING_BAN, APP_BAN, FEATURES_BAN, VIEWS_BAN],
   ),
   ...ALL_FEATURES.flatMap(featureOrderBoundary),
-  // Tests build a real client with createApiClient, so only they may reach apis/client/Api.client.
+  // Tests build a real client with createApiClient, so only they may reach lib/Api.client.
   ...importBoundary(
     TEST_FILES.map((pattern) => `src/features/${pattern}`),
     [WIRING_BAN, APP_BAN, VIEWS_BAN, SIBLING_FEATURE_CONSTANTS_BAN],
   ),
   {
     files: ['src/**'],
-    ignores: [...TEST_FILES, ...QUERY_KEY_OWNERS, 'src/utils/DateFormat.rules.ts'],
+    ignores: [...TEST_FILES, ...QUERY_KEY_OWNERS, 'src/lib/DateFormat.rules.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -191,11 +209,11 @@ export default [
     },
   },
   {
-    files: ['src/configs/locales/*/*.ts'],
+    files: ['src/config/locales/*/*.ts'],
     ignores: [
-      'src/configs/locales/*/index.ts',
-      'src/configs/locales/*/index.test.ts',
-      'src/configs/locales/*/CopySnapshot.fixture.ts',
+      'src/config/locales/*/index.ts',
+      'src/config/locales/*/index.test.ts',
+      'src/config/locales/*/CopySnapshot.fixture.ts',
     ],
     rules: {
       'no-restricted-imports': ['error', { patterns: [LOCALE_SIBLING_BAN] }],

@@ -5,29 +5,29 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
 
-import { Providers } from '@/components/layouts/AppProviders';
-import { CspNonce } from '@/components/layouts/CspNonce';
-import { FloatingButtons } from '@/components/layouts/FloatingButtons';
-import { SiteFooter } from '@/components/layouts/SiteFooter';
-import { SiteHeader } from '@/components/layouts/SiteHeader';
-import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import { FloatingButtons } from '@/components/layouts/footer/FloatingButtons';
+import { SiteFooter } from '@/components/layouts/footer/SiteFooter';
+import { SiteHeader } from '@/components/layouts/header/SiteHeader';
+import { Providers } from '@/components/layouts/shell/AppProviders';
+import { CspNonce } from '@/components/layouts/shell/CspNonce';
+import { allowedImageOrigins, getServerEnv } from '@/config/env/Server.env';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { APP_ICON_PATHS } from '@/config/http/Api.endpoints';
 import {
   CV_PAGE_HEADER,
   NONCE_HEADER,
   PREFETCH_HEADERS,
   PREFETCH_PURPOSE_VALUE,
   TAG_MANAGER_ID_HEADER,
-} from '@/configs/Security.constants';
-import { allowedImageOrigins, getServerEnv } from '@/configs/Server.env';
+} from '@/config/security/Security.constants';
 import { ConsentGate, ConsentSettingsButton } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { DEFAULT_THEME_ATTRIBUTE, THEME_BOOT_SCRIPT } from '@/features/site-theme/SiteTheme.rules';
-import { HTMLParserProvider } from '@/libs/html-parser/HTMLParser';
-import { SITE_FONT_VARIABLES } from '@/libs/SiteFonts';
+import { HTMLParserProvider } from '@/lib/html-parser/HTMLParser';
+import { SITE_FONT_VARIABLES } from '@/lib/page/SiteFonts';
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteHeader = await loadSiteHeader();

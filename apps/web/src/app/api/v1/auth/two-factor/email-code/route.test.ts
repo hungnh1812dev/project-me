@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { emailCodeBodySchema, sendTwoFactorEmailCode } from '@/features/session/SignIn.server';
+import {
+  emailCodeBodySchema,
+  sendTwoFactorEmailCode,
+} from '@/features/session/sign-in/SignIn.server';
 
 const defineBffRoute = vi.hoisted(() =>
   vi.fn<() => Record<string, unknown>>(() => ({ POST: vi.fn<() => void>() })),

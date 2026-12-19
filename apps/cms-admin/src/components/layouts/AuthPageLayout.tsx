@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Card } from '@abyss/form-commons';
-import { COMMON_TEXT } from '@configs/locales';
+import { COMMON_TEXT } from '@config/locales';
 
 /** Narrow single-column frame of the signed-out pages (sign in, reset, set). */
 export function AuthPageLayout({ children }: { children: ReactNode }) {

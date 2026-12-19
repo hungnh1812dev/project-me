@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { Button, DateTimePicker, FormAlert, useToast } from '@abyss/form-commons';
-import { apiFailureOf, apiIssuesOf } from '@apis/client/ApiFailure.errors';
 import { Modal, ModalActions } from '@components/Modal';
-import { APP_ROUTES } from '@configs/App.routes';
-import { HTTP_STATUS } from '@configs/Http.constants';
-import { useScreenText } from '@configs/locales';
+import { APP_ROUTES } from '@config/App.routes';
+import { HTTP_STATUS } from '@config/Http.constants';
+import { useScreenText } from '@config/locales';
 import { useAuditLogRangeCount, usePurgeAuditLogs } from '@features/audit-logs/AuditLogs.queries';
 import { useCurrentUser, useEmailCode } from '@features/auth';
 import { ConfirmWithCodeForm, useSecurityApi } from '@features/security';
+import { apiFailureOf, apiIssuesOf } from '@lib/ApiFailure.errors';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 

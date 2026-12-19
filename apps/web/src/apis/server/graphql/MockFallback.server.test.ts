@@ -4,7 +4,7 @@ import { readMock } from './MockFallback.server';
 import type { MockKey } from './mocks/MockView';
 
 const env = vi.hoisted(() => ({ isMockFallbackOn: true }));
-vi.mock('../../../configs/Server.env', () => ({ getServerEnv: () => env }));
+vi.mock('../../../config/env/Server.env', () => ({ getServerEnv: () => env }));
 vi.mock('./mocks/MockView', () => ({
   MOCK_VIEW: { 'site-header': { header: { name: 'mock name' } } },
 }));

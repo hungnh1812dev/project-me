@@ -1,11 +1,11 @@
 import { useCurrentUser, useReviewerSession } from '../auth';
-import type { Role } from './Access.api';
 import {
   CONTENT_WILDCARD_SUBJECT,
   OWNER_ROLE_SLUG,
   type PermissionAction,
 } from './Access.constants';
-import { useRolesQuery } from './Access.queries';
+import type { Role } from './api/Access.api';
+import { useRolesQuery } from './api/Access.queries';
 
 /**
  * What the signed-in account may do on system subjects, for hiding actions.

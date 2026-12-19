@@ -18,7 +18,7 @@ import {
 import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
-import { useScreenText, type ScreenText } from '@configs/locales';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden, toAccessError, useCallerAccess } from '@features/access';
 import type { ReviewerSession } from '@features/reviewer/Reviewer.api';
 import {
@@ -32,8 +32,8 @@ import {
   useReviewerSessionsQuery,
 } from '@features/reviewer/Reviewer.queries';
 import { useReviewerApi } from '@features/reviewer/ReviewerApi.context';
+import { formatDateTime } from '@lib/DateFormat.rules';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { formatDateTime } from '@utils/DateFormat.rules';
 
 type ReviewerCopy = ScreenText<'reviewer'>['reviewer'];
 

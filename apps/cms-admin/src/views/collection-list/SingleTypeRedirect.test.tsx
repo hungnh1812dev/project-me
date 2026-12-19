@@ -1,8 +1,8 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { contentListPath } from '@configs/App.routes';
-import { EN_TEXT } from '@configs/locales/en';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { contentListPath } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
 import type { ContentType } from '@features/content-types';
-import { CONTENT_QUERY_KEYS } from '@features/content/Content.queries';
+import { CONTENT_QUERY_KEYS } from '@features/content/api/Content.queries';
 import { deferred, type FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, renderApp, renderInApp, TEST_USER } from '@test/RenderApp.fixture';
 import { screen, waitFor } from '@testing-library/react';

@@ -17,7 +17,7 @@ Features (`src/features/`):
 
 ## Auth (D14)
 
-- **Session state**: Redux Toolkit `authSlice` (`src/features/auth/Auth.slice.ts`):
+- **Session state**: Redux Toolkit `authSlice` (`src/features/auth/session/store/Auth.slice.ts`):
   `status` (`unknown` until the start-up refresh settles, then
   `authenticated` / `anonymous`), the access token and the `/me` user. The
   access token lives **in memory only**: never in localStorage,
@@ -30,7 +30,7 @@ Features (`src/features/`):
   auth < security < content-types < access < media < content, reviewer, backups
   (`content-types` and `status` import no feature). ESLint
   (`eslint.config.mjs`, `FEATURE_TIERS`) enforces both; test files may go deep
-  for `vi.mock`. `src/FeatureTiers.architecture.test.ts` pins each facade's export list and
+  for `vi.mock`. `test/architecture/FeatureTiers.architecture.test.ts` pins each facade's export list and
   checks every cross-feature import targets an `index.ts`.
 - **Auth facade**: besides `useCurrentUser`, `useSession` and the `Session`
   type, it shares `useEmailCode` and the password form pieces
@@ -39,11 +39,11 @@ Features (`src/features/`):
   `createAuthApi`, `authReducer`, `accessTokenOf`, interceptor and cross-tab
   helpers) is for `src/app/**` only; ESLint blocks `app/**` imports from
   features and lib, and features imports from lib.
-- **Session lifecycle**: `src/features/auth/Session.ts` (`restore`, `signIn`,
+- **Session lifecycle**: `src/features/auth/session/Session.ts` (`restore`, `signIn`,
   `signOut`, `expire`), wired in `src/app/AppServices.setup.ts`. Every refresh goes
   through one single-flight call. The cookie rotates on use, so two parallel
   refreshes would look like token reuse and revoke the session.
-- **Across tabs**: `src/features/auth/CrossTabRefresh.ts`. Tabs take turns
+- **Across tabs**: `src/features/auth/session/refresh/CrossTabRefresh.ts`. Tabs take turns
   under the Web Lock `abyss-admin:refresh`; the tab that refreshes posts the
   new access token on the BroadcastChannel `abyss-admin:session`, and a tab
   that waited uses it instead of sending its own refresh. If the message is
@@ -54,7 +54,7 @@ Features (`src/features/`):
 - **Start-up**: `main.tsx` calls `session.restore()` once, outside React. Until
   it settles, protected routes show "Restoring your session" instead of the
   login page.
-- **Interceptor**: `src/features/auth/Auth.interceptor.ts` adds `Authorization: Bearer`.
+- **Interceptor**: `src/features/auth/session/refresh/Auth.interceptor.ts` adds `Authorization: Bearer`.
   On a 401 from a protected call it refreshes once, and concurrent 401s wait
   for that same refresh. It then retries each call once. If the refresh fails,
   or a retried call gets 401 again, the session ends and the router shows
@@ -121,7 +121,7 @@ Features (`src/features/`):
   depth limit; each item keeps its `componentUid` in form state
   (`ITEM_UID_KEY`). Masked fields (`_maskedFields`) show "Protected (***)",
   read-only, and are never sent. Richtext uses the Tiptap `RichtextInput` (sent as HTML,
-  blank = null). Media fields (`features/media/MediaField.tsx`) hold the embedded file
+  blank = null). Media fields (`features/media/field/MediaField.tsx`) hold the embedded file
   the API returns and send only its uuid (null detaches); the field offers
   the library picker (`MediaPickerDialog`, needs `media:read`) and upload
   (needs `media:create`).
@@ -183,20 +183,20 @@ Features (`src/features/`):
   time. Success clears the form and goes to `/login` with a notice and the email
   prefilled. The login page shows a "no owner yet" notice with a link to `/setup`
   while the status is open (nothing when closed or when the call fails).
-- **Routes** (`src/configs/App.routes.ts`): `/login`, `/setup`, `/reset-password`,
+- **Routes** (`src/config/App.routes.ts`): `/login`, `/setup`, `/reset-password`,
   `/set-password`, and `/`, `/settings/security`, `/accounts`, `/roles`,
   `/roles/:roleId`, `/api-tokens`, `/content/:slug`, `/content/:slug/new`,
   `/content/:slug/:documentId` behind `ProtectedRoute` + `AppShell` (side menu from `md` up, top bar on every
   width with the user menu (initials avatar: Profile, Change password, Security settings, Sign out; reviewers
   see Profile and Sign out) and, below `md`, the Menu button with its sheet; sections from
-  `configs/NavSections.constants.ts`, empty sections hidden;
+  `config/NavSections.constants.ts`, empty sections hidden;
   `components/layouts/`).
 - **Folders** (`code-standards` §4.6): `app/` wires store, providers and routes;
   `views/<page>/` holds one page and every part only it uses; `features/<name>/`
   holds a feature's API, queries, state, hooks and parts shared by several pages;
-  `components/` shared UI (`layouts/` for the shells); `apis/client/` the HTTP
-  client and API service wiring; `configs/`, `libs/` (library setup), `utils/`.
-  Imports go down only: app → views → features → components / apis / libs / utils / configs.
+  `components/` shared UI (`layouts/` for the shells); `lib/` the HTTP
+  client, API service wiring, library setup and helpers; `config/` the constants and locale text.
+  Imports go down only: app → views → features → components / lib / config.
   A view folder imports no other view (ESLint).
 - **View registry** (`src/views/Views.registry.ts`): every page with its `path`,
   optional `navItems` (label, path, permission subject and action) and optional
@@ -211,7 +211,7 @@ Features (`src/features/`):
   `views/<page>/` folder plus one entry in the registry.
 - **Feature registry** (`src/features/Features.registry.ts`): each feature folder
   has a `<Name>.feature.ts` with its optional `apiServices`
-  (`defineApiService(createXApi, XApiProvider)`, `apis/client/ApiService.setup.tsx`).
+  (`defineApiService(createXApi, XApiProvider)`, `lib/ApiService.setup.tsx`).
   `app/AppServices.setup.ts` builds each feature API from the registry and
   `AppProviders` nests the providers inside the session provider.
 
@@ -249,25 +249,25 @@ pnpm --filter @abyss/cms-admin dev       # http://localhost:5173 (DEV_SERVER_POR
 
 ## Config
 
-- `src/configs/App.env.ts` is the only module that reads `import.meta.env`. Every
+- `src/config/App.env.ts` is the only module that reads `import.meta.env`. Every
   key is documented in [`.env.example`](.env.example). `VITE_*` values are
   baked in at build time, so they are public: never put secrets there.
-- `src/configs/Api.endpoints.ts` is the single map of API paths.
-- `src/configs/locales/` holds the user-facing text. `en/` has one file per
+- `src/config/Api.endpoints.ts` is the single map of API paths.
+- `src/config/locales/` holds the user-facing text. `en/` has one file per
   screen (`Login.ts`, `Content.ts`, ...) plus `Common.ts` (shared text, always
-  loaded). Product code reads it only through `@configs/locales`
+  loaded). Product code reads it only through `@config/locales`
   (`loadScreenText`, `useScreenText`, `COMMON_TEXT`); tests may also import
-  `@configs/locales/en` (`EN_TEXT`). ESLint rejects any other import of a
+  `@config/locales/en` (`EN_TEXT`). ESLint rejects any other import of a
   locale folder or file.
-- `src/configs/` keeps only cross-feature constants (`Http.constants`,
+- `src/config/` keeps only cross-feature constants (`Http.constants`,
   `Auth.constants`, `App.routes`). A feature's own constants live in
   `src/features/<name>/<Name>.constants.ts`; other code reads them through
   that feature's `index.ts` (ESLint forbids importing another feature's
   constants file).
-- `src/apis/client/Api.client.ts` is the Axios instance. It strips trailing slashes
-  from every request path (`src/configs/StripTrailingSlashes.rules.ts`, SPEC §6), so no proxy can answer with a redirect.
+- `src/lib/Api.client.ts` is the Axios instance. It strips trailing slashes
+  from every request path (`src/config/StripTrailingSlashes.rules.ts`, SPEC §6), so no proxy can answer with a redirect.
 
-Styling: Tailwind v4 with the form-commons theme. `src/main.tsx` imports only `src/assets/styles/global.css`, which pulls in the theme, `base.css` (element styles) and `app.css` (app styles).
+Styling: Tailwind v4 with the form-commons theme. `src/main.tsx` imports only `src/styles/global.css`, which pulls in the theme, `base.css` (element styles) and `app.css` (app styles).
 Components use semantic tokens only (`bg-card`, `text-muted-foreground`).
 
 ## Docker
@@ -287,7 +287,7 @@ Health routes (SPEC ADM-12, reached in the cluster only): nginx answers `GET /he
 
 `public/robots.txt` disallows every crawler on the admin host (public-site PS-4); Vite copies it to the root of `dist/` and nginx serves it before the SPA fallback.
 
-The app icon set (D27) is `public/favicon.ico`, `public/icon.png` and `public/apple-touch-icon.png`, byte-identical copies of the `apps/web/public/` files (steps to make a new icon: `apps/web/README.md`). `index.html` links all three; `APP_ICON_PATHS` in `src/configs/App.routes.ts` names the same paths, and `App.routes.test.ts` checks the two agree. The app name link of the side menu and top bar shows `icon.png`.
+The app icon set (D27) is `public/favicon.ico`, `public/icon.png` and `public/apple-touch-icon.png`, byte-identical copies of the `apps/web/public/` files (steps to make a new icon: `apps/web/README.md`). `index.html` links all three; `APP_ICON_PATHS` in `src/config/App.routes.ts` names the same paths, and `App.routes.test.ts` checks the two agree. The app name link of the side menu and top bar shows `icon.png`.
 
 ## Scripts
 
@@ -334,5 +334,5 @@ and adds `<meta name="csp-nonce">` to the HTML shell (`sub_filter`);
 
 The CSP has no `'unsafe-eval'`, so the bundle must not use `eval` or
 `new Function`. Zod runs with `jitless` for that reason: its eval probe would
-log a CSP violation on every page (`src/libs/Zod.setup.ts`, imported first in
+log a CSP violation on every page (`src/lib/Zod.setup.ts`, imported first in
 `src/main.tsx`, ADR 0015).

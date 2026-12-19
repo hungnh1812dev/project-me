@@ -1,7 +1,7 @@
 import { type FormAlertTone } from '@abyss/form-commons';
-import { apiFailureOf, rateLimitedMessage } from '@apis/client/ApiFailure.errors';
-import { API_ERROR_CODES, HTTP_STATUS } from '@configs/Http.constants';
-import { COMMON_TEXT } from '@configs/locales';
+import { API_ERROR_CODES, HTTP_STATUS } from '@config/Http.constants';
+import { COMMON_TEXT } from '@config/locales';
+import { apiFailureOf, rateLimitedMessage } from '@lib/ApiFailure.errors';
 
 /**
  * What a failed security call means for the form: a field to mark, a state

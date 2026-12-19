@@ -1,4 +1,4 @@
-import { createApiContext } from '@apis/client/ApiContext.setup';
+import { createApiContext } from '@lib/ApiContext.setup';
 
 import type { BackupsApi } from './Backups.api';
 

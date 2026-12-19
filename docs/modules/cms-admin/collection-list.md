@@ -30,7 +30,7 @@ React 19, TanStack Query, react-router, `@abyss/form-commons`.
 
 ## Where to change what
 
-A new bulk action: `useBulkRun.ts` and `Bulk.rules.ts`, with its copy in `configs/copy/Content.copy.ts`. Titles and captions take the display name, never the slug.
+A new bulk action: `bulk/useBulkRun.ts` and `bulk/Bulk.rules.ts`, with its copy in `config/copy/Content.copy.ts`. Titles and captions take the display name, never the slug.
 
 ## Files
 
@@ -38,23 +38,24 @@ A new bulk action: `useBulkRun.ts` and `Bulk.rules.ts`, with its copy in `config
 <!-- prettier-ignore-start -->
 
 ```
-collection-list/ (10 files)
+collection-list/ (4 files)
+  bulk/ (6 files)
 ```
 
-Tests: 3 files (not listed).
+Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|
-| `Bulk.rules.ts` | Bulk item errors to messages (exports `itemReason`, `BulkFailure`, `toBulkFailure`, `failedItems`) |
-| `BulkBanner.rules.ts` | Banner tone rules (exports `Banner`, `bannerTone`) |
-| `BulkBanner.tsx` | Result banner of a bulk run (exports `BulkBanner`) |
-| `BulkCreateDialog.tsx` | JSON import dialog (a `JsonInput editor="code"`) and its parser (exports `parseImportText`, `BulkCreateDialog`) |
-| `BulkDeleteDialog.tsx` | Confirm dialog for bulk delete (exports `BulkDeleteDialog`) |
 | `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); a non-sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState` |
 | `CollectionListPage.tsx` | The list page (exports `CollectionListPage`) |
 | `SingleTypeRedirect.tsx` | Redirect of a single type to its document (exports `SingleTypeRedirect`) |
-| `useBulkRun.ts` | Runs bulk actions (exports `BulkRunInput`, `useBulkRun`) |
 | `useCollectionList.ts` | Type, page, sort and selection state (exports `useCollectionList`) |
+| `bulk/Bulk.rules.ts` | Bulk item errors to messages (exports `itemReason`, `BulkFailure`, `toBulkFailure`, `failedItems`) |
+| `bulk/BulkBanner.rules.ts` | Banner tone rules (exports `Banner`, `bannerTone`) |
+| `bulk/BulkBanner.tsx` | Result banner of a bulk run (exports `BulkBanner`) |
+| `bulk/BulkCreateDialog.tsx` | JSON import dialog (a `JsonInput editor="code"`) and its parser (exports `parseImportText`, `BulkCreateDialog`) |
+| `bulk/BulkDeleteDialog.tsx` | Confirm dialog for bulk delete (exports `BulkDeleteDialog`) |
+| `bulk/useBulkRun.ts` | Runs bulk actions (exports `BulkRunInput`, `useBulkRun`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -3,7 +3,7 @@ import 'server-only';
 import { connection } from 'next/server';
 
 import type { ApiErrorCode } from '@/apis/WebApi.errors';
-import { getServerEnv } from '@/configs/Server.env';
+import { getServerEnv } from '@/config/env/Server.env';
 
 import type { MockKey } from './mocks/MockView';
 

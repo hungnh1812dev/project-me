@@ -3,12 +3,12 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
-import { CLOUDINARY_IMAGE_ORIGIN } from '@/configs/Security.constants';
+import { CLOUDINARY_IMAGE_ORIGIN } from '@/config/security/Security.constants';
 
 // Tests run without the server env: images come from Cloudinary only, as with WEB_MEDIA_ORIGIN unset.
 // A test of a media origin mocks `allowedImageOrigins` itself.
-vi.mock('@/configs/Server.env', async (importActual) => ({
-  ...(await importActual<typeof import('@/configs/Server.env')>()),
+vi.mock('@/config/env/Server.env', async (importActual) => ({
+  ...(await importActual<typeof import('@/config/env/Server.env')>()),
   allowedImageOrigins: () => [CLOUDINARY_IMAGE_ORIGIN],
 }));
 

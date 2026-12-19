@@ -1,7 +1,7 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { APP_ROUTES } from '@configs/App.routes';
-import { EN_TEXT } from '@configs/locales/en';
-import type { MediaFile } from '@features/media/Media.api';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { APP_ROUTES } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
+import type { MediaFile } from '@features/media/api/Media.api';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import {
   createTestServices,

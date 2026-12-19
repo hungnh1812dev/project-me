@@ -1,7 +1,7 @@
 import { Button, type SheetColumn } from '@abyss/form-commons';
-import type { ScreenText } from '@configs/locales';
-import type { Account, ReviewerAccount } from '@features/access/Access.api';
-import { formatDate } from '@utils/DateFormat.rules';
+import type { ScreenText } from '@config/locales';
+import type { Account, ReviewerAccount } from '@features/access/api/Access.api';
+import { formatDate } from '@lib/DateFormat.rules';
 
 import { AccountRowActions } from './AccountRowActions';
 

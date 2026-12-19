@@ -1,6 +1,6 @@
 'use client';
 
-import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
+import { BFF_ENDPOINTS } from '@/config/http/Api.endpoints';
 import {
   CvPrintButton,
   CvReadFallback,
@@ -10,13 +10,13 @@ import {
 } from '@/features/cv';
 import type { NotFoundText } from '@/features/not-found';
 
-import { ContactCard, ProfileAvatar } from './ContactCard';
-import { LanguagesSection, SkillsSection, SummarySection } from './CvSection';
-import { EducationsSection } from './EducationsSection';
-import { ExperiencesSection } from './ExperiencesSection';
+import { ContactCard, ProfileAvatar } from './contact/ContactCard';
 import type { PageCvData } from './PageCv.graphql';
-import { ProjectsSection } from './ProjectsSection';
-import { ReferencesSection } from './ReferencesSection';
+import { LanguagesSection, SkillsSection, SummarySection } from './sections/CvSection';
+import { EducationsSection } from './sections/EducationsSection';
+import { ExperiencesSection } from './sections/ExperiencesSection';
+import { ProjectsSection } from './sections/ProjectsSection';
+import { ReferencesSection } from './sections/ReferencesSection';
 
 export interface PageCvClientProps {
   /** The id of the CV on this page, the one the BFF read asks for. */

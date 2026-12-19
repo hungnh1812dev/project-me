@@ -10,15 +10,11 @@
     "declaration": false,
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "paths": {
-      "@configs/*": ["./src/configs/*"],
+      "@config/*": ["./src/config/*"],
       "@features/*": ["./src/features/*"],
-      "@apis/*": ["./src/apis/*"],
       "@components/*": ["./src/components/*"],
-      "@libs/*": ["./src/libs/*"],
-      "@assets/*": ["./src/assets/*"],
-      "@styles/*": ["./src/assets/styles/*"],
-      "@images/*": ["./src/assets/images/*"],
-      "@utils/*": ["./src/utils/*"],
+      "@lib/*": ["./src/lib/*"],
+      "@styles/*": ["./src/styles/*"],
       "@views/*": ["./src/views/*"],
       "@test/*": ["./test/*"],
       "@/*": ["./src/*"]

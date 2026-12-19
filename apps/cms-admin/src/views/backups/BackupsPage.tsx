@@ -3,7 +3,7 @@ import { Button, Card, FormAlert, SortableSheet, type SheetColumn } from '@abyss
 import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { useScreenText, type ScreenText } from '@configs/locales';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden } from '@features/access';
 import {
   isOwnerBackupsList,
@@ -18,7 +18,7 @@ import {
   useBackupsQuery,
   useCanReadBackups,
 } from '@features/backups/Backups.queries';
-import { formatDateTime } from '@utils/DateFormat.rules';
+import { formatDateTime } from '@lib/DateFormat.rules';
 
 import { DownloadBackupDialog } from './DownloadBackupDialog';
 

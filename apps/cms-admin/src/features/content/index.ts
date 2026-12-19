@@ -1,8 +1,8 @@
-export { FieldValueInput } from './FieldValueInput';
-export type { FieldValueInputProps } from './FieldValueInput';
+export { FieldValueInput } from './fields/FieldValueInput';
+export type { FieldValueInputProps } from './fields/FieldValueInput';
 export {
   ItemOpenStateProvider,
   rekeyOpenItems,
   useItemOpenControls,
   useItemOpenState,
-} from './ItemOpenState.context';
+} from './items/ItemOpenState.context';

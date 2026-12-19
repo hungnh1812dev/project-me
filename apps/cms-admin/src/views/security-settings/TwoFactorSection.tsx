@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Button, Card, FormAlert, useToast, type ToastTone } from '@abyss/form-commons';
-import { useScreenText } from '@configs/locales';
+import { useScreenText } from '@config/locales';
 import { useCurrentUser, useSession } from '@features/auth';
 
 import { DisableTwoFactorDialog, EmailTwoFactorDialog, TotpSetupDialog } from './TwoFactorDialogs';

@@ -9,13 +9,13 @@ import {
   WebApiError,
   type ApiErrorCode,
 } from '@/apis/WebApi.errors';
+import { getServerEnv } from '@/config/env/Server.env';
 import {
   API_TIMEOUT_MS,
   DEFAULT_REVALIDATE_SECONDS,
   HTTP_STATUS,
   REDIRECT_STATUS_MIN,
-} from '@/configs/Http.constants';
-import { getServerEnv } from '@/configs/Server.env';
+} from '@/config/http/Http.constants';
 
 export interface ServerApiAnswer {
   status: number;

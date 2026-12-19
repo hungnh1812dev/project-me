@@ -1,6 +1,6 @@
-import { retryAfterSecondsOf } from '@apis/client/ApiFailure.errors';
-import { API_ERROR_CODES, HTTP_STATUS, RETRY_AFTER_HEADER } from '@configs/Http.constants';
-import type { ScreenText } from '@configs/locales';
+import { API_ERROR_CODES, HTTP_STATUS, RETRY_AFTER_HEADER } from '@config/Http.constants';
+import type { ScreenText } from '@config/locales';
+import { retryAfterSecondsOf } from '@lib/ApiFailure.errors';
 import { isAxiosError } from 'axios';
 
 const CLOSED_ENTRY_CODES: ReadonlySet<unknown> = new Set([

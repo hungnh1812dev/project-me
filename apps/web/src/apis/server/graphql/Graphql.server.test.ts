@@ -13,7 +13,7 @@ const env = vi.hoisted(() => {
   };
   return state;
 });
-vi.mock('../../../configs/Server.env', () => ({ getServerEnv: () => env }));
+vi.mock('../../../config/env/Server.env', () => ({ getServerEnv: () => env }));
 
 type PostOptions = {
   headers: Record<string, string>;

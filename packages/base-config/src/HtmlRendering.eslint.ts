@@ -3,11 +3,11 @@ import { isAbsolute, matchesGlob, relative } from 'node:path';
 import type { Rule } from 'eslint';
 
 export interface HtmlRenderingRuleOptions {
-  /** Files that may hold the HTML renderer, as globs relative to the lint working directory. Default `['src/libs/html-parser/**']`. */
+  /** Files that may hold the HTML renderer, as globs relative to the lint working directory. Default `['src/lib/html-parser/**']`. */
   rendererFiles?: string[];
 }
 
-export const DEFAULT_RENDERER_FILES = ['src/libs/html-parser/**'];
+export const DEFAULT_RENDERER_FILES = ['src/lib/html-parser/**'];
 const UNSAFE_ATTRIBUTE = 'dangerouslySetInnerHTML';
 const RENDERER_PACKAGE = /^(dompurify|isomorphic-dompurify|html-react-parser)(\/|$)/;
 const REQUIRE_NAME = 'require';

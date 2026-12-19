@@ -1,13 +1,13 @@
 import { type FormAlertTone } from '@abyss/form-commons';
+import { API_ERROR_CODES, HTTP_STATUS } from '@config/Http.constants';
+import type { ScreenText } from '@config/locales';
 import {
   apiDetailsOf,
   apiFailureOf,
   apiIssuesOf,
   rateLimitedMessage,
   type ApiIssue,
-} from '@apis/client/ApiFailure.errors';
-import { API_ERROR_CODES, HTTP_STATUS } from '@configs/Http.constants';
-import type { ScreenText } from '@configs/locales';
+} from '@lib/ApiFailure.errors';
 
 /** A failed accounts/roles call, reduced to what the pages branch on. */
 export interface AccessError {

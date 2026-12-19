@@ -1,11 +1,11 @@
+import { API_ERROR_CODES, HTTP_STATUS } from '@config/Http.constants';
+import type { ScreenText } from '@config/locales';
 import {
   apiFailureOf,
   isRequestCanceled,
   isRequestTimeout,
   rateLimitedMessage,
-} from '@apis/client/ApiFailure.errors';
-import { API_ERROR_CODES, HTTP_STATUS } from '@configs/Http.constants';
-import type { ScreenText } from '@configs/locales';
+} from '@lib/ApiFailure.errors';
 
 export type MediaErrorKind = 'in-use' | 'gone' | 'canceled' | 'other';
 

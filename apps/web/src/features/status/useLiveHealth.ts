@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { HEALTH_STATUS_OK } from '@/configs/Http.constants';
+import { HEALTH_STATUS_OK } from '@/config/http/Http.constants';
 
 import { fetchLiveHealth, HEALTH_QUERY_KEYS } from './Health.api';
 

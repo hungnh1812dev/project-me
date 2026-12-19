@@ -30,7 +30,7 @@ Facade `index.ts`: `WebLoginDialog` (opened from the account menu).
 
 ## Where to change what
 
-Alert mapping: `LoginAlerts.rules.ts`, which takes the sign-in error text as a parameter. The sign-in text comes from the `SignIn` query (`SignIn.graphql.ts`, `loadSignInText`; the `signInText` alias of the cms-api root field `moduleAuth`, which also holds `signedInAs` and `signOutFailed` for the account menu), never from `Copy.constants`. `components/layouts/SiteHeader.tsx` loads it and `AccountMenu` reads those two texts from it and passes it down as the `text` prop of `WebLoginDialog`, and `TwoFactorStep`; no component reads text from a context. With no sign-in text the account menu renders no sign-in button, no dialog, no signed-in line and no sign-out failure text, and a signed-in visitor keeps the sign-out button (Q-PS1b, Q-PS4). The calls: `features/session` (`Auth.api.ts`).
+Alert mapping: `LoginAlerts.rules.ts`, which takes the sign-in error text as a parameter. The sign-in text comes from the `SignIn` query (`SignIn.graphql.ts`, `loadSignInText`; the `signInText` alias of the cms-api root field `moduleAuth`, which also holds `signedInAs` and `signOutFailed` for the account menu), never from `Copy.constants`. `components/layouts/header/SiteHeader.tsx` loads it and `AccountMenu` reads those two texts from it and passes it down as the `text` prop of `WebLoginDialog`, and `TwoFactorStep`; no component reads text from a context. With no sign-in text the account menu renders no sign-in button, no dialog, no signed-in line and no sign-out failure text, and a signed-in visitor keeps the sign-out button (Q-PS1b, Q-PS4). The calls: `features/session` (`Auth.api.ts`).
 
 ## Files
 
@@ -38,7 +38,10 @@ Alert mapping: `LoginAlerts.rules.ts`, which takes the sign-in error text as a p
 <!-- prettier-ignore-start -->
 
 ```
-auth/ (8 files)
+auth/ (2 files)
+  email-code/ (1 file)
+  login/ (3 files)
+  sign-in/ (2 files)
 ```
 
 Tests: 5 files (not listed).
@@ -46,13 +49,13 @@ Tests: 5 files (not listed).
 | File | Description |
 |---|---|
 | `HumanCheck.fixture.tsx` | Test fake of the form-commons human-check kit: a mount or a reset issues a token per form id (exports `humanCheckFake`, `resetHumanCheckFake`, `fakeHumanCheckKit`) |
-| `LoginAlerts.rules.ts` | Maps a `WebApiError` of a sign-in step (its `errorCode` and `retryAfterSeconds`) to its alert (exports `rateLimitedMessage`, `loginErrorAlertOf`, `credentialAlertOf`) |
-| `SignIn.graphql.ts` | Client-safe `SignIn` query: the sign-in text type and the query string (exports `SignInText`, `SignIn`, `SIGN_IN_QUERY`) |
-| `SignIn.server.ts` | `server-only` cached `loadSignInText`: `executeGraphql` with the mock key `sign-in`, `null` when the read fails (exports `loadSignInText`) |
-| `TwoFactorStep.tsx` | Second sign-in step (code check; the BFF holds the temp token) (exports `TwoFactorStep`) |
-| `WebLoginDialog.tsx` | The sign-in dialog (exports `WebLoginDialog`) |
 | `index.ts` | Public facade of the feature (exports `WebLoginDialog`) |
-| `useEmailCode.ts` | Sends emailed 2FA codes, once when ready and on request (exports `useEmailCode`) |
+| `email-code/useEmailCode.ts` | TODO (exports `useEmailCode`) |
+| `login/LoginAlerts.rules.ts` | TODO (exports `SignInErrorText`, `rateLimitedMessage`, `loginErrorAlertOf`, `sharedFailureAlertOf` +1) |
+| `login/TwoFactorStep.tsx` | TODO (exports `TwoFactorStep`) |
+| `login/WebLoginDialog.tsx` | TODO (exports `WebLoginDialog`) |
+| `sign-in/SignIn.graphql.ts` | TODO (exports `SignInText`, `SignIn`, `SIGN_IN_QUERY`) |
+| `sign-in/SignIn.server.ts` | TODO (exports `loadSignInText`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

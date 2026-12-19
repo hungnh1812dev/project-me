@@ -12,13 +12,13 @@ import {
   SelectInput,
   TextInput,
 } from '@abyss/form-commons';
-import { ACCOUNT_LIMITS, API_ERROR_CODES } from '@configs/Http.constants';
-import { useScreenText, type ScreenText } from '@configs/locales';
-import type { InvitedAccount, Role } from '@features/access/Access.api';
+import { ACCOUNT_LIMITS, API_ERROR_CODES } from '@config/Http.constants';
+import { useScreenText, type ScreenText } from '@config/locales';
 import { OWNER_ROLE_SLUG, UNASSIGNABLE_ROLE_SLUGS } from '@features/access/Access.constants';
 import { toAccessError } from '@features/access/Access.errors';
-import { ACCESS_QUERY_KEYS } from '@features/access/Access.queries';
-import { useAccessApi } from '@features/access/AccessApi.context';
+import type { InvitedAccount, Role } from '@features/access/api/Access.api';
+import { ACCESS_QUERY_KEYS } from '@features/access/api/Access.queries';
+import { useAccessApi } from '@features/access/api/AccessApi.context';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';

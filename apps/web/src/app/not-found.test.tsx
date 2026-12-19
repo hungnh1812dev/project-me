@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import { LAST_RESORT_TEXT } from '../configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '../config/fallback/LastResort.constants';
 import { loadNotFoundText } from '../features/not-found/NotFoundPage.server';
 import NotFound from './not-found';
 

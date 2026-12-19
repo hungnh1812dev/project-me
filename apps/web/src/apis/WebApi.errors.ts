@@ -1,4 +1,4 @@
-import { API_ERROR_LOG_PREFIX } from '@/configs/Http.constants';
+import { API_ERROR_LOG_PREFIX } from '@/config/http/Http.constants';
 
 export const API_ERROR_SOURCES = {
   CMS_API_REST: 'cms-api-rest',

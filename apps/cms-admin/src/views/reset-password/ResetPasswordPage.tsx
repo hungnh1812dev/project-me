@@ -3,12 +3,12 @@ import { Button, CONTROL_FOCUS_RING_ONLY_CLASSES, FormAlert, TextInput } from '@
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
 import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
-import { APP_ROUTES } from '@configs/App.routes';
-import { OTP_CODE_LENGTH } from '@configs/Auth.constants';
-import { COMMON_TEXT } from '@configs/locales';
-import { BackToSignIn } from '@features/auth/BackToSignIn';
-import type { LoginNoticeState } from '@features/auth/LoginNotice.rules';
-import { toPasswordError, type PasswordError } from '@features/auth/Password.errors';
+import { APP_ROUTES } from '@config/App.routes';
+import { OTP_CODE_LENGTH } from '@config/Auth.constants';
+import { COMMON_TEXT } from '@config/locales';
+import { BackToSignIn } from '@features/auth/login/BackToSignIn';
+import type { LoginNoticeState } from '@features/auth/login/LoginNotice.rules';
+import { toPasswordError, type PasswordError } from '@features/auth/password/Password.errors';
 import {
   ALERT_TONE_BY_ERROR,
   codeField,
@@ -17,8 +17,8 @@ import {
   optionalTotpField,
   PASSWORDS_MATCH_ISSUE,
   passwordsMatch,
-} from '@features/auth/Password.form';
-import { usePasswordApi } from '@features/auth/PasswordApi.context';
+} from '@features/auth/password/Password.form';
+import { usePasswordApi } from '@features/auth/password/PasswordApi.context';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';

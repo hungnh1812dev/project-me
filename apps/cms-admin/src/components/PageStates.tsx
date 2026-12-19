@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button, Card, FormAlert } from '@abyss/form-commons';
-import { COMMON_TEXT } from '@configs/locales';
+import { COMMON_TEXT } from '@config/locales';
 
 /** Skeleton rows shown while a table loads. */
 const TABLE_SKELETON_ROWS = 3;

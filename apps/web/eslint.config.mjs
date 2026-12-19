@@ -26,8 +26,14 @@ const FRAMEWORK_FILE_NAMES = [
 
 const TEST_FILES = ['**/*.test.{ts,tsx}'];
 
+// A file at a feature's root reaches a sibling feature with `../<feature>/`; a file in a
+// sub-folder reaches it with `../../<feature>/` (`../<part>/` stays inside the feature).
 const DEEP_FEATURE_IMPORT_BAN = {
   regex: '^\\.\\./[^./][^/]*/',
+  message: 'Import another feature through its index.ts, not a deep path.',
+};
+const PART_DEEP_FEATURE_IMPORT_BAN = {
+  regex: '^\\.\\./\\.\\./[^./][^/]*/',
   message: 'Import another feature through its index.ts, not a deep path.',
 };
 const TEST_UTILS_BAN = {
@@ -90,10 +96,10 @@ export default [
   // A later config replaces earlier no-restricted-imports options, so each
   // block below repeats the bans that apply to its files.
   restrictImports(['src/**'], [TEST_UTILS_BAN], [...TEST_FILES, 'src/features/**']),
-  // configs is the lowest layer: it may use pure utils, never the API
+  // config is the lowest layer: it may use pure helpers, never the API
   // client, a feature or a view.
   restrictImports(
-    ['src/configs/**'],
+    ['src/config/**'],
     [
       TEST_UTILS_BAN,
       VIEWS_BAN,
@@ -109,7 +115,7 @@ export default [
     TEST_FILES,
   ),
   restrictImports(
-    ['src/configs/Security.constants.ts'],
+    ['src/config/security/Security.constants.ts'],
     [
       TEST_UTILS_BAN,
       VIEWS_BAN,
@@ -121,13 +127,18 @@ export default [
     TEST_FILES,
   ),
   restrictImports(
-    ['src/features/**'],
+    ['src/features/*/*.ts', 'src/features/*/*.tsx'],
     [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN],
+    TEST_FILES,
+  ),
+  restrictImports(
+    ['src/features/*/*/**'],
+    [PART_DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN],
     TEST_FILES,
   ),
   restrictImports(['src/components/**'], [TEST_UTILS_BAN, VIEWS_BAN], TEST_FILES),
   restrictImports(
-    ['src/libs/**', 'src/apis/**', 'src/utils/**'],
+    ['src/lib/**', 'src/apis/**'],
     [TEST_UTILS_BAN, VIEWS_BAN, FEATURES_BAN],
     TEST_FILES,
   ),
@@ -137,19 +148,40 @@ export default [
   restrictImports(['src/views/*/*/**'], [TEST_UTILS_BAN, PART_OTHER_VIEW_BAN], TEST_FILES),
   // auth and reviewer both build on session and never on each other.
   restrictImports(
-    ['src/features/auth/**'],
+    ['src/features/auth/*.ts', 'src/features/auth/*.tsx'],
     [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('reviewer')],
     TEST_FILES,
   ),
   restrictImports(
-    ['src/features/reviewer/**'],
+    ['src/features/auth/*/**'],
+    [PART_DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('reviewer')],
+    TEST_FILES,
+  ),
+  restrictImports(
+    ['src/features/reviewer/*.ts', 'src/features/reviewer/*.tsx'],
     [DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('auth')],
     TEST_FILES,
   ),
   restrictImports(
-    ['src/features/session/**'],
+    ['src/features/reviewer/*/**'],
+    [PART_DEEP_FEATURE_IMPORT_BAN, TEST_UTILS_BAN, VIEWS_BAN, siblingFeatureBan('auth')],
+    TEST_FILES,
+  ),
+  restrictImports(
+    ['src/features/session/*.ts', 'src/features/session/*.tsx'],
     [
       DEEP_FEATURE_IMPORT_BAN,
+      TEST_UTILS_BAN,
+      VIEWS_BAN,
+      siblingFeatureBan('auth'),
+      siblingFeatureBan('reviewer'),
+    ],
+    TEST_FILES,
+  ),
+  restrictImports(
+    ['src/features/session/*/**'],
+    [
+      PART_DEEP_FEATURE_IMPORT_BAN,
       TEST_UTILS_BAN,
       VIEWS_BAN,
       siblingFeatureBan('auth'),

@@ -1,8 +1,8 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { APP_ROUTES } from '@configs/App.routes';
-import { API_ERROR_CODES } from '@configs/Http.constants';
-import { EN_TEXT } from '@configs/locales/en';
-import { REVIEWER_NOTE_LIMITS } from '@features/reviewer/Reviewer.constants';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { APP_ROUTES } from '@config/App.routes';
+import { API_ERROR_CODES } from '@config/Http.constants';
+import { EN_TEXT } from '@config/locales/en';
+import { REVIEWER_NOTE_LIMITS } from '@config/Reviewer.constants';
 import type { FakeReply } from '@test/FakeApi.fixture';
 import { humanCheckFake } from '@test/HumanCheck.fixture';
 import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';

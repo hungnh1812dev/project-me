@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
-import { HUMAN_CHECK_ERROR_CODES } from '@/configs/Auth.constants';
+import { HUMAN_CHECK_ERROR_CODES } from '@/config/auth/Auth.constants';
 import {
   ALLOW_HEADER,
   CACHE_CONTROL_HEADER,
@@ -9,7 +9,7 @@ import {
   HTTP_STATUS,
   RETRY_AFTER_HEADER,
   SET_COOKIE_HEADER,
-} from '@/configs/Http.constants';
+} from '@/config/http/Http.constants';
 
 /** Every refusal of the BFF (ADR 0018 section 3): one row per code. */
 export const BFF_ERROR_CODES = {

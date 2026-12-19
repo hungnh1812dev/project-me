@@ -1,6 +1,6 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { APP_ROUTES } from '@configs/App.routes';
-import type { Role } from '@features/access/Access.api';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { APP_ROUTES } from '@config/App.routes';
+import type { Role } from '@features/access/api/Access.api';
 import {
   createTestServices,
   renderApp,

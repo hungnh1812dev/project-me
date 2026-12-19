@@ -1,7 +1,7 @@
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { contentEditPath } from '@configs/App.routes';
-import { EN_TEXT } from '@configs/locales/en';
-import { CONTENT_QUERY_KEYS } from '@features/content/Content.queries';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { contentEditPath } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
+import { CONTENT_QUERY_KEYS } from '@features/content/api/Content.queries';
 import { CV_PAGE_TYPE } from '@test/CvPage.fixture';
 import type { FakeHandler } from '@test/FakeApi.fixture';
 import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';

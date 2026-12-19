@@ -1,4 +1,4 @@
-import type { Role } from './Access.api';
+import type { Role } from './api/Access.api';
 import { callerAccessOf, reviewerAccessOf } from './useCallerAccess';
 
 const admin: Role = {

@@ -1,6 +1,6 @@
-import { createApiClient } from '@apis/client/Api.client';
-import { API_ENDPOINTS } from '@configs/Api.endpoints';
-import { installAuthInterceptor } from '@features/auth/Auth.interceptor';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { installAuthInterceptor } from '@features/auth/session/refresh/Auth.interceptor';
+import { createApiClient } from '@lib/Api.client';
 import { createFakeApi, TEST_API_BASE_URL } from '@test/FakeApi.fixture';
 
 import { createReviewerApi } from './Reviewer.api';
