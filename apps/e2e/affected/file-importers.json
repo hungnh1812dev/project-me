@@ -366,6 +366,10 @@
   "apps/cms-admin/src/config/PermissionAction.constants.ts": [
     "apps/cms-admin/src/features/access/Access.constants.ts"
   ],
+  "apps/cms-admin/src/config/Reviewer.constants.ts": [
+    "apps/cms-admin/src/config/locales/en/Reviewer.ts",
+    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx"
+  ],
   "apps/cms-admin/src/config/StripTrailingSlashes.rules.ts": [
     "apps/cms-admin/src/config/App.env.ts",
     "apps/cms-admin/src/lib/Api.client.ts"
