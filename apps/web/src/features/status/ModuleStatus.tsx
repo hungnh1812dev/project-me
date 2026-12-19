@@ -2,8 +2,8 @@
 
 import { Button } from '@abyss/form-commons';
 
-import { BFF_BASE_PATH, BFF_ENDPOINTS } from '@/configs/Api.endpoints';
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { BFF_BASE_PATH, BFF_ENDPOINTS } from '@/config/http/Api.endpoints';
 
 import type { ModuleStatusText } from './ModuleStatus.graphql';
 import { useLiveHealth, type LiveHealthState } from './useLiveHealth';

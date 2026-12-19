@@ -42,23 +42,25 @@ A field or label (the print button label is `cv-common-text.print`): `PageCv.gra
 <!-- prettier-ignore-start -->
 
 ```
-cv/ (10 files)
+cv/ (4 files)
+  contact/ (1 file)
+  sections/ (5 files)
 ```
 
 Tests: 10 files (not listed).
 
 | File | Description |
 |---|---|
-| `ContactCard.tsx` | Contact list of the `cvProfile` with icons, link targets and masked values, and the profile avatar (initials around the shared `ProfilePhoto`) (exports `ContactCard`, `ProfileAvatar`) |
-| `CvSection.tsx` | CV-A section frame, masked placeholder and context, tech stack, summary, skills and languages sections (exports `MUTED_CLASS`, `MaskedTextContext`, `MaskedPlaceholder`, `ExternalLink` +8) |
-| `EducationsSection.tsx` | The education section (the single education component of the CV) (exports `EducationsSection`) |
-| `ExperiencesSection.tsx` | Experiences with their roles; the company masks by `experiences.company` (exports `ExperiencesSection`) |
 | `PageCv.client.tsx` | The client view: the CV layout over the owner's read (`useOwnerCvRead`) with its fallback states (the print button is the shared `CvPrintButton`) (exports `PageCvClient`) |
 | `PageCv.data.ts` | Server-only: `loadPageCvForOwner` (the owner's `PageCvVisitor` read, the stored value; `summary` and `responsibilities` are rendered with `HTMLParser`) and `answerCvRead` for the BFF route (exports `loadPageCvForOwner`, `answerCvRead`) |
 | `PageCv.graphql.ts` | Query string of `PageCvVisitor`, result types (`PageCvData` holds one `pageCvA`); client-safe (exports `PageCvSkill`, `PageCvRole`, `PageCvExperience`, `PageCvProject` +12) |
 | `PageCv.tsx` | The page: `notFound()` for a malformed id or a non-owner session, else the owner's shell with the labels (exports `PageCv`, `PageCvProps`) |
-| `ProjectsSection.tsx` | The top-level projects of the CV, with safe links and tech stack (exports `ProjectsSection`) |
-| `ReferencesSection.tsx` | The references with role and phone; the phone masks by `references.phone` (exports `ReferencesSection`) |
+| `contact/ContactCard.tsx` | TODO (exports `ProfileAvatar`, `ContactCard`) |
+| `sections/CvSection.tsx` | TODO (exports `MUTED_CLASS`, `KEEP_TOGETHER_CLASS`, `MaskedTextContext`, `useMaskedText` +7) |
+| `sections/EducationsSection.tsx` | TODO (exports `EducationsSection`) |
+| `sections/ExperiencesSection.tsx` | TODO (exports `ExperiencesSection`) |
+| `sections/ProjectsSection.tsx` | TODO (exports `ProjectsSection`) |
+| `sections/ReferencesSection.tsx` | TODO (exports `ReferencesSection`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { BFF_RATE_LIMITS } from '../../../configs/Http.constants';
+import { BFF_RATE_LIMITS } from '../../../config/http/Http.constants';
 import { defineBffRoute } from './BffRoute.server';
 
 const OVERRIDDEN_AUTH_LIMIT = BFF_RATE_LIMITS.auth.limit + 5;
 const VISITOR_IP = '198.51.100.200';
 
-vi.mock('../../../configs/Server.env', () => ({
+vi.mock('../../../config/env/Server.env', () => ({
   getServerEnv: () => ({
     webOrigin: 'https://site.test',
     trustProxyHops: 1,

@@ -1,6 +1,6 @@
 'use client';
 
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
 import { DEFAULT_THEME_ATTRIBUTE } from '@/features/site-theme/SiteTheme.rules';
 
 /**

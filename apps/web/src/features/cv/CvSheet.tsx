@@ -3,14 +3,14 @@
 import type { ReactNode } from 'react';
 import { Button } from '@abyss/form-commons';
 
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { isSafeLinkTarget } from '@/config/security/SafeLinkTarget.rules';
 import {
   LAST_RESORT_NOT_FOUND_TEXT,
   NotFoundMessage,
   type NotFoundText,
 } from '@/features/not-found';
-import { HTMLParser } from '@/libs/html-parser/HTMLParser';
-import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
+import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import type { CvCommonText, CvProfile } from './Cv.graphql';
 import type { OwnerCvRead } from './useOwnerCvRead';

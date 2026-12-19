@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getServerEnv } from '@/configs/Server.env';
+import { getServerEnv } from '@/config/env/Server.env';
 
 import { buildRobots, buildSitemap, readRobots, readSitemap } from './CrawlerFiles.server';
 
 const connectionMock = vi.hoisted(() => vi.fn<() => Promise<void>>(() => Promise.resolve()));
 vi.mock('next/server', () => ({ connection: connectionMock }));
-vi.mock('@/configs/Server.env', () => ({
+vi.mock('@/config/env/Server.env', () => ({
   getServerEnv: vi.fn<() => ReturnType<typeof getServerEnv>>(),
 }));
 

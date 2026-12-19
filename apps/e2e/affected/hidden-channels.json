@@ -45,7 +45,7 @@
         "apps/web/src/features/cv/Cv.graphql.ts",
         "apps/web/src/features/cv/CvSheet.tsx",
         "apps/web/src/views/cv-type-b/header/Header.tsx",
-        "apps/web/src/views/cv/ContactCard.tsx",
+        "apps/web/src/views/cv/contact/ContactCard.tsx",
         "apps/e2e/tests/SensitiveFieldDefault.e2e.spec.ts"
       ],
       "specs": ["SensitiveFieldDefault.e2e.spec.ts"],

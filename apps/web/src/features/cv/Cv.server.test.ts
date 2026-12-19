@@ -3,10 +3,10 @@ import { cookies } from 'next/headers';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { NOT_FOUND_PAGE_MOCK } from '@/apis/server/graphql/mocks/NotFoundPage.mock';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
-import { WEB_SESSION_COOKIE_NAME } from '@/configs/Auth.constants';
+import { WEB_SESSION_COOKIE_NAME } from '@/config/auth/Auth.constants';
 import { loadNotFoundText } from '@/features/not-found/NotFoundPage.server';
-import { readSealedSessionRole } from '@/features/session/SealedCookie.server';
-import { readWebSession } from '@/features/session/WebSession.server';
+import { readSealedSessionRole } from '@/features/session/cookie/SealedCookie.server';
+import { readWebSession } from '@/features/session/state/WebSession.server';
 
 import { CV_COMMON_TEXT_QUERY } from './Cv.graphql';
 import {
@@ -31,14 +31,14 @@ vi.mock('next/headers', () => ({ cookies: vi.fn<typeof cookies>() }));
 vi.mock('@/features/not-found/NotFoundPage.server', () => ({
   loadNotFoundText: vi.fn<typeof loadNotFoundText>(),
 }));
-vi.mock('@/features/session/SealedCookie.server', () => ({
+vi.mock('@/features/session/cookie/SealedCookie.server', () => ({
   readSealedSessionRole: vi.fn<typeof readSealedSessionRole>(),
   withSetCookies: (response: Response, setCookies: string[]) => {
     for (const line of setCookies) response.headers.append('Set-Cookie', line);
     return response;
   },
 }));
-vi.mock('@/features/session/WebSession.server', () => ({
+vi.mock('@/features/session/state/WebSession.server', () => ({
   readWebSession: vi.fn<typeof readWebSession>(),
   isOwnerAccount: (account: { role: string }) => account.role === 'owner',
 }));

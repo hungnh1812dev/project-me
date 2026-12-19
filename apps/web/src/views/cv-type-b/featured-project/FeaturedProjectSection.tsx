@@ -1,5 +1,5 @@
 import { hasText, techNamesOf, type CvCommonText } from '@/features/cv';
-import { HTMLParser } from '@/libs/html-parser/HTMLParser';
+import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import type { PageCvB } from '../PageCvB.graphql';
 import {

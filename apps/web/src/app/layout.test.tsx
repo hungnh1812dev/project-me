@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { render, screen } from '@testing-library/react';
 
 import { SITE_HEADER_MOCK } from '../apis/server/graphql/mocks/SiteHeader.mock';
-import { LAST_RESORT_TEXT } from '../configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '../config/fallback/LastResort.constants';
 import { loadModuleConsent } from '../features/consent/ModuleConsent.server';
 import { loadFooter } from '../features/site-footer/Footer.server';
 import { loadSiteHeader } from '../features/site-header/SiteHeader.server';
@@ -32,8 +32,10 @@ vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
 }));
-vi.mock('../components/layouts/SiteHeader', () => ({ SiteHeader: () => <header>header</header> }));
-vi.mock('../components/layouts/FloatingButtons', () => ({
+vi.mock('../components/layouts/header/SiteHeader', () => ({
+  SiteHeader: () => <header>header</header>,
+}));
+vi.mock('../components/layouts/footer/FloatingButtons', () => ({
   FloatingButtons: ({ links }: { links: { label: string }[] }) => (
     <aside data-testid="floating">{links.map((link) => link.label).join(',')}</aside>
   ),
@@ -42,7 +44,7 @@ vi.mock('../features/site-footer/Footer.server', () => ({
   loadFooter: vi.fn<typeof loadFooter>(),
 }));
 const footerProps = vi.hoisted(() => ({ current: null as { isCvPage?: boolean } | null }));
-vi.mock('../components/layouts/SiteFooter', () => ({
+vi.mock('../components/layouts/footer/SiteFooter', () => ({
   SiteFooter: (props: { isCvPage?: boolean }) => {
     footerProps.current = props;
     return <footer>footer</footer>;
@@ -50,7 +52,7 @@ vi.mock('../components/layouts/SiteFooter', () => ({
 }));
 const serverEnv = vi.hoisted(() => ({ id: undefined as string | undefined }));
 const providersRendered = vi.fn<() => void>();
-vi.mock('../components/layouts/AppProviders', () => ({
+vi.mock('../components/layouts/shell/AppProviders', () => ({
   Providers: ({ children }: { children: React.ReactNode }) => {
     providersRendered();
     return <>{children}</>;
@@ -69,11 +71,11 @@ vi.mock('../features/consent/ConsentGate', () => ({
     </button>
   ),
 }));
-vi.mock('../configs/Server.env', () => ({
+vi.mock('../config/env/Server.env', () => ({
   getServerEnv: () => ({ tagManagerId: serverEnv.id }),
   allowedImageOrigins: () => [],
 }));
-vi.mock('../components/layouts/CspNonce', () => ({ CspNonce: () => null }));
+vi.mock('../components/layouts/shell/CspNonce', () => ({ CspNonce: () => null }));
 
 describe('RootLayout', () => {
   beforeEach(() => {

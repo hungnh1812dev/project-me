@@ -1,2 +1,2 @@
-export type { SignInText } from './SignIn.graphql';
-export { WebLoginDialog } from './WebLoginDialog';
+export type { SignInText } from './sign-in/SignIn.graphql';
+export { WebLoginDialog } from './login/WebLoginDialog';

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
+import { BFF_ENDPOINTS } from '@/config/http/Api.endpoints';
 import {
   CvReadFallback,
   hasText,

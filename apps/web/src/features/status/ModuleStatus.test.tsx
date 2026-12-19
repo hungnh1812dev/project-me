@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { MODULE_STATUS_MOCK } from '@/apis/server/graphql/mocks/ModuleStatus.mock';
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
 
 import { fetchLiveHealth } from './Health.api';
 import { ModuleStatus } from './ModuleStatus';

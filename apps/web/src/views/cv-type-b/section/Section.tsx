@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 
 import { ExternalLink, hasText, teamSizeText, techNamesOf, type CvCommonText } from '@/features/cv';
-import { HTMLParser } from '@/libs/html-parser/HTMLParser';
+import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import { CvBIcon, CvBIconName } from '../CvBIcon';
 import { PageCvB, skillGroupsOf } from '../PageCvB.graphql';

@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { OWNER_ROLE_SLUG } from '@/configs/Auth.constants';
+import { OWNER_ROLE_SLUG } from '@/config/auth/Auth.constants';
 import { useWebSession } from '@/features/session';
 
 import { CV_QUERY_KEY } from './useOwnerCvRead';

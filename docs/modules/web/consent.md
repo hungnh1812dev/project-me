@@ -24,7 +24,7 @@ Choice lifecycle: no choice, the banner shows after mount; Accept stores `grante
 
 Server GraphQL layer with mock key `module-consent` (WEB-5); React `cache` per render; no built-in fallback text: a failed read or an empty field gives `null` and no banner.
 
-HTML text (D13, D34): `loadModuleConsent` passes `message` on as stored and uses `hasHtmlText` to count a message with no text as an empty field (no banner). `ConsentGate` renders it with `HTMLParser` (`libs/html-parser`) inside the element that `aria-labelledby` names; no `SafeRichtext.server` or `components/Richtext` import is left in this feature.
+HTML text (D13, D34): `loadModuleConsent` passes `message` on as stored and uses `hasHtmlText` to count a message with no text as an empty field (no banner). `ConsentGate` renders it with `HTMLParser` (`lib/html-parser`) inside the element that `aria-labelledby` names; no `SafeRichtext.server` or `components/Richtext` import is left in this feature.
 
 ## Technologies
 
@@ -36,7 +36,7 @@ React `cache`, `server-only`, `@next/third-parties/google` (`GoogleTagManager`),
 
 ## Where to change what
 
-To add a text field, change the query, the type, the field list in `isCompleteConsentText` and the mock. The storage key, the age and the cookie prefix are constants at the top of `useConsentChoice.ts` (values: canonical-values "Analytics consent"). Banner look: `ConsentGate.tsx`. The banner region carries `CONSENT_BANNER_ATTRIBUTE` (`data-consent-banner`, exported by `ConsentGate.tsx`); `components/layouts/FloatingButtons.tsx` finds the banner by it (a `MutationObserver` on `body`, a `ResizeObserver` on the banner) and lifts the floating stack above it (PS-18). Rename the attribute only in `ConsentGate.tsx`.
+To add a text field, change the query, the type, the field list in `isCompleteConsentText` and the mock. The storage key, the age and the cookie prefix are constants at the top of `useConsentChoice.ts` (values: canonical-values "Analytics consent"). Banner look: `ConsentGate.tsx`. The banner region carries `CONSENT_BANNER_ATTRIBUTE` (`data-consent-banner`, exported by `ConsentGate.tsx`); `components/layouts/footer/FloatingButtons.tsx` finds the banner by it (a `MutationObserver` on `body`, a `ResizeObserver` on the banner) and lifts the floating stack above it (PS-18). Rename the attribute only in `ConsentGate.tsx`.
 
 ## Files
 

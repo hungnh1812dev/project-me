@@ -1,7 +1,7 @@
 'use client';
 
 import { SiteIcon } from '@/components/SiteIcon';
-import { SITE_CONTROL_TEXT } from '@/configs/LastResort.constants';
+import { SITE_CONTROL_TEXT } from '@/config/fallback/LastResort.constants';
 
 import { useSiteTheme } from './useSiteTheme';
 

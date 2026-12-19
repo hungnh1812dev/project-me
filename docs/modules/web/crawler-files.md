@@ -30,7 +30,7 @@ Next.js (`MetadataRoute`, `connection`), `server-only`.
 
 ## Where to change what
 
-- A new public page: add its path to `SITEMAP_PAGE_PATHS` (`configs/Api.endpoints.ts`); public pages only.
+- A new public page: add its path to `SITEMAP_PAGE_PATHS` (`config/http/Api.endpoints.ts`); public pages only.
 - A new rule (another disallowed prefix): the named constants in `CrawlerFiles.server.ts`.
 - A new crawler file: one `CRAWLER_FILE_PATHS` entry, its route file in `app/`, and the proxy matcher entry; the `headers()` entry follows from the map.
 - `CRAWLER_FILE_PATHS` and `CRAWLER_FILES_CACHE_CONTROL` live in files `next.config.ts` loads, so they keep no `@/` import.

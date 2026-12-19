@@ -1,4 +1,4 @@
-import { isSafeLinkTarget } from '@/utils/SafeLinkTarget.rules';
+import { isSafeLinkTarget } from '@/config/security/SafeLinkTarget.rules';
 
 export interface FooterLink {
   label: string | null;

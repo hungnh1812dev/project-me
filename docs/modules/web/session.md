@@ -38,21 +38,24 @@ Server side (BFF, D21, ADR 0018 section 4): `SealedCookie.server.ts` is the only
 <!-- prettier-ignore-start -->
 
 ```
-session/ (8 files)
+session/ (2 files)
+  cookie/ (1 file)
+  sign-in/ (2 files)
+  state/ (3 files)
 ```
 
 Tests: 6 files (not listed).
 
 | File | Description |
 |---|---|
-| `Auth.api.ts` | Session read, login, 2FA verify, email code and logout calls to the BFF with their types (exports `LoginCredentials`, `CurrentUser`, `TwoFactorChallenge`, `TwoFactorVerification` +5) |
-| `RoleDisplay.rules.ts` | `isVisibleTo(requiresRole, viewer)`: whether a page, nav item or section that declares a role shows to the viewer; display only, never access control (D3) (exports `RoleViewer`, `isVisibleTo`) |
-| `SealedCookie.server.ts` | AES-256-GCM sealing of the two `__Host-` cookies, their one writer and clearer, and the request readers; the session cookie carries `Max-Age` (30 days) only when its sealed `rememberMe` is true; `readSealedSessionRole` opens a cookie value for its `role` only (exports `SealedWebSession`, `SealedTwoFactorChallenge`, `sealCookieValue`, `openCookieValue` +6) |
 | `Session.fixture.tsx` | Test user (with an avatar), one without, and a fake auth API for tests (exports `TEST_USER`, `FakeApi`, `fakeApi` +2) |
-| `SignIn.server.ts` | The sign-in, 2FA, email-code and sign-out handlers of the BFF routes with their body schemas; seals the session (with the role) and refuses privileged accounts other than the owner; `rememberMe` comes from the login body and travels in the sealed 2FA state, never the verify body (exports `loginBodySchema`, `emailCodeBodySchema`, `verifyBodySchema`, `logInVisitor` +3) |
-| `WebSession.context.tsx` | The session context and its provider plus `useCanSee`, the role display hook (exports `SessionStatus`, `WebSession`, `WebSessionProvider` +2) |
-| `WebSession.server.ts` | Server session read: refresh 30 s before expiry shared per refresh token, current account, privileged-account refusal (the owner passes: `isRefusedOnWeb`, `isOwnerAccount`); a refresh copies `rememberMe` and `role` into the rewritten session, and a read rewrites the cookie when its role differs from the account's (exports `WebSessionRead`, `accessExpiryOf`, `isPrivilegedAccount`, `isRefusedOnWeb`, `readWebSession` +3); also `publicUserOf` (`id`, `email`, `displayName`, `role`, `avatar`: `{ url, thumbnailUrl }` or `null`, from `GET /auth/me`, AP-6; sent only when `url` and `thumbnailUrl` are both on an `allowedImageOrigins()` origin, else `null`) and the `GET /api/v1/session` handler |
 | `index.ts` | Public facade of the feature (exports `PrivilegedAccessError`, `CurrentUser`, `LoginCredentials`, `LoginOutcome` +5) |
+| `cookie/SealedCookie.server.ts` | TODO (exports `SealedWebSession`, `SealedTwoFactorChallenge`, `sealCookieValue`, `openCookieValue` +8) |
+| `sign-in/Auth.api.ts` | TODO (exports `CurrentUser`, `HumanCheckInput`, `LoginCredentials`, `TwoFactorChallenge` +5) |
+| `sign-in/SignIn.server.ts` | TODO (exports `loginBodySchema`, `emailCodeBodySchema`, `verifyBodySchema`, `logInVisitor` +3) |
+| `state/RoleDisplay.rules.ts` | TODO (exports `RoleViewer`, `isVisibleTo`) |
+| `state/WebSession.context.tsx` | TODO (exports `SessionStatus`, `WebSession`, `WebSessionProvider`, `useWebSession` +1) |
+| `state/WebSession.server.ts` | TODO (exports `WebSessionRead`, `accessExpiryOf`, `isPrivilegedAccount`, `isOwnerAccount` +4) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import { logApiError, WebApiError } from '@/apis/WebApi.errors';
+import { getServerEnv } from '@/config/env/Server.env';
 import {
   BFF_BODY_MAX_BYTES,
   BFF_RATE_LIMITS,
@@ -15,8 +16,7 @@ import {
   RATE_LIMIT_MAX_KEYS,
   SEC_FETCH_SITE_HEADER,
   SEC_FETCH_SITE_SAME_ORIGIN,
-} from '@/configs/Http.constants';
-import { getServerEnv } from '@/configs/Server.env';
+} from '@/config/http/Http.constants';
 
 import { BffError, bffErrorOf, bffErrorResponse } from './Bff.errors';
 import { visitorIpOf } from './ClientIp.rules';

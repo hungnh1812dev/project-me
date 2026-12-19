@@ -6,7 +6,7 @@ import {
   CACHE_CONTROL_NO_STORE,
   HEALTH_CHECK_TIMEOUT_MS,
   HTTP_STATUS,
-} from '@/configs/Http.constants';
+} from '@/config/http/Http.constants';
 
 const HEALTH_BODIES = {
   up: { status: 'ok' },
