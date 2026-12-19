@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { REVIEWER_NOTE_LIMITS } from '@features/reviewer/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS } from '@config/Reviewer.constants';
 
 import {
   OTP_CODE_LENGTH,

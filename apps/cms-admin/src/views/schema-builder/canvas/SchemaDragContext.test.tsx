@@ -178,7 +178,11 @@ describe('SchemaDragContext by keyboard', () => {
     await userEvent.keyboard(' ');
     // The stub layout draws the dragged item away from its row, so the first arrow moves it onto its row.
     const listLabel = copy.fields.listLabel('f1');
-    for (let step = 0; step < 6 && !announcement()?.includes(listLabel); step += 1) {
+    for (
+      let step = 0;
+      step < 6 && !announcement()?.includes(copy.fields.listLabel('f1'));
+      step += 1
+    ) {
       await userEvent.keyboard('{ArrowUp}');
     }
     await userEvent.keyboard(' ');
@@ -215,7 +219,11 @@ describe('palette drag by keyboard into an empty component box', () => {
     screen.getByRole('button', { name: copy.dnd.paletteHandle(copy.fieldTypes.boolean) }).focus();
     await userEvent.keyboard(' ');
     const listLabel = copy.fields.listLabel('f1');
-    for (let step = 0; step < 12 && !announcement()?.includes(listLabel); step += 1) {
+    for (
+      let step = 0;
+      step < 12 && !announcement()?.includes(copy.fields.listLabel('f1'));
+      step += 1
+    ) {
       await userEvent.keyboard('{ArrowUp}');
     }
     expect(announcement()).toContain(listLabel);
@@ -241,7 +249,11 @@ describe('field drag by keyboard into an empty component box', () => {
     screen.getByRole('button', { name: copy.dnd.fieldHandle('f2') }).focus();
     await userEvent.keyboard(' ');
     const listLabel = copy.fields.listLabel('f1');
-    for (let step = 0; step < 6 && !announcement()?.includes(listLabel); step += 1) {
+    for (
+      let step = 0;
+      step < 6 && !announcement()?.includes(copy.fields.listLabel('f1'));
+      step += 1
+    ) {
       await userEvent.keyboard('{ArrowUp}');
     }
     expect(announcement()).toContain(listLabel);

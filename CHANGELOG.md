@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - Chore(cms-admin): the schema-builder, document-edit, collection-list and api-tokens views group their files into sub-folders (canvas, dialogs, panels, rules, merge, bulk); the view import lint rule reads sub-folders of one view as local - no branch
 - Chore(cms-admin): the large test files of the accounts, document-edit, collection-list, api-tokens, schema-builder and schema tree areas split by screen area, with their shared setup in `test/*.fixture`; the schema tree types move to `SchemaTree.model.ts` and the upload row to `UploadRow.tsx`; no behaviour change - no branch
 - Chore(cms-admin): the architecture guard and the entry test move from `src/` to `test/architecture/`; a new import-layer test reads the import statements of each layer; one known import of a feature constant from a locale file is listed as an exception - no behaviour change - no branch
+- Chore(cms-admin): the reviewer note limits move from features/reviewer to config/Reviewer.constants.ts, so the English copy no longer imports a feature; the architecture test has no exception left; the sign-in and affected-e2e docs point to config/ paths; a loop condition in the schema drag test no longer triggers a lint warning - no behaviour change - no branch
 
 ## 0.12.1 (2026-12-18)
 

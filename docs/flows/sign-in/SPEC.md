@@ -65,7 +65,7 @@ The fix (RM-8) is chosen only after RM-7 names the cause.
 
 **RM-4 Audit (cms-api, security-audit through identity).** `auth.login_succeeded` metadata gains `rememberMe` next to `twoFactorMethod` (D15). No new audit action.
 
-**RM-5 Sign-in form (cms-admin).** Owners: `views/login/LoginPage.tsx`, `features/auth/Auth.api.ts` (`LoginCredentials` gains `rememberMe`), `config/copy/Login.copy.ts` (and `copy.snapshot.json`).
+**RM-5 Sign-in form (cms-admin).** Owners: `views/login/LoginPage.tsx`, `features/auth/login/Auth.api.ts` (`LoginCredentials` gains `rememberMe`), `config/locales/en/Login.ts` (and `config/locales/en/copy.snapshot.json`).
 - A checkbox under the password field, using form-commons `CheckboxInput` (the react-hook-form-bound checkbox, whose `description` is linked by `aria-describedby`; no new component): label `COPY.login.rememberMe` = "Keep me signed in", hint `COPY.login.rememberMeHint` = "Use this only on a device you trust." Unticked on every visit to the page.
 - The value is sent as `rememberMe` with the email and password; the 2FA modal is unchanged (the choice is already in the temp token).
 - Keyboard and screen reader: the label is the checkbox's accessible name, the hint is linked with `aria-describedby`; Space toggles; the tab order is email, password, checkbox, submit.

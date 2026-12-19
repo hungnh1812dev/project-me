@@ -867,7 +867,6 @@
     "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts"
   ],
   "apps/cms-admin/src/features/reviewer/Reviewer.constants.ts": [
-    "apps/cms-admin/src/config/locales/en/Reviewer.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/views/Views.registry.ts",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",

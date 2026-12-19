@@ -1,4 +1,4 @@
-import { REVIEWER_NOTE_LIMITS } from '@features/reviewer/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS } from '@config/Reviewer.constants';
 
 import { HUMAN_CHECK_COPY, RICHTEXT_COPY } from './Common';
 
