@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { loginBodySchema, logInVisitor } from '@/features/session/SignIn.server';
+import { loginBodySchema, logInVisitor } from '@/features/session/sign-in/SignIn.server';
 
 const defineBffRoute = vi.hoisted(() =>
   vi.fn<() => Record<string, unknown>>(() => ({

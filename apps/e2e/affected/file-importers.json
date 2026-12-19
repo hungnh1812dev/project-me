@@ -3258,13 +3258,13 @@
   "apps/e2e/src/SpecState.client.ts": ["apps/e2e/src/SpecSetup.fixture.ts"],
   "apps/web/src/apis/client/Api.client.ts": [
     "apps/web/src/features/cv/useOwnerCvRead.ts",
-    "apps/web/src/features/session/WebSession.context.tsx",
+    "apps/web/src/features/session/state/WebSession.context.tsx",
     "apps/web/src/features/status/Health.api.ts"
   ],
   "apps/web/src/apis/client/ClientApi.errors.ts": [
     "apps/web/src/apis/client/Api.client.ts",
-    "apps/web/src/features/auth/LoginAlerts.rules.ts",
-    "apps/web/src/features/auth/useEmailCode.ts"
+    "apps/web/src/features/auth/email-code/useEmailCode.ts",
+    "apps/web/src/features/auth/login/LoginAlerts.rules.ts"
   ],
   "apps/web/src/apis/GraphqlResponse.rules.ts": [
     "apps/web/src/apis/server/graphql/Graphql.server.ts"
@@ -3273,8 +3273,8 @@
     "apps/web/src/apis/server/bff/BffRoute.server.ts",
     "apps/web/src/apis/server/restful/CmsApi.client.ts",
     "apps/web/src/features/cv/Cv.server.ts",
-    "apps/web/src/features/session/SignIn.server.ts",
-    "apps/web/src/features/session/WebSession.server.ts"
+    "apps/web/src/features/session/sign-in/SignIn.server.ts",
+    "apps/web/src/features/session/state/WebSession.server.ts"
   ],
   "apps/web/src/apis/server/bff/BffRoute.server.ts": [
     "apps/web/src/app/api/v1/auth/login/route.ts",
@@ -3285,17 +3285,17 @@
     "apps/web/src/app/api/v1/cv/b/[documentId]/route.ts",
     "apps/web/src/app/api/v1/health/route.ts",
     "apps/web/src/app/api/v1/session/route.ts",
-    "apps/web/src/features/session/SignIn.server.ts"
+    "apps/web/src/features/session/sign-in/SignIn.server.ts"
   ],
   "apps/web/src/apis/server/bff/ClientIp.rules.ts": [
     "apps/web/src/apis/server/bff/BffRoute.server.ts",
-    "apps/web/src/features/session/WebSession.server.ts"
+    "apps/web/src/features/session/state/WebSession.server.ts"
   ],
   "apps/web/src/apis/server/bff/RateLimit.rules.ts": [
     "apps/web/src/apis/server/bff/BffRoute.server.ts"
   ],
   "apps/web/src/apis/server/graphql/Graphql.server.ts": [
-    "apps/web/src/features/auth/SignIn.server.ts",
+    "apps/web/src/features/auth/sign-in/SignIn.server.ts",
     "apps/web/src/features/consent/ModuleConsent.server.ts",
     "apps/web/src/features/cv/Cv.server.ts",
     "apps/web/src/features/not-found/NotFoundPage.server.ts",
@@ -3337,8 +3337,8 @@
     "apps/web/src/apis/server/graphql/mocks/MockView.ts"
   ],
   "apps/web/src/apis/server/restful/CmsApi.client.ts": [
-    "apps/web/src/features/session/SignIn.server.ts",
-    "apps/web/src/features/session/WebSession.server.ts",
+    "apps/web/src/features/session/sign-in/SignIn.server.ts",
+    "apps/web/src/features/session/state/WebSession.server.ts",
     "apps/web/src/features/status/Health.server.ts"
   ],
   "apps/web/src/apis/server/restful/ServerApi.client.ts": [
@@ -3354,46 +3354,95 @@
     "apps/web/src/apis/server/graphql/Graphql.server.ts",
     "apps/web/src/apis/server/restful/CmsApi.client.ts",
     "apps/web/src/apis/server/restful/ServerApi.client.ts",
-    "apps/web/src/features/auth/LoginAlerts.rules.ts",
-    "apps/web/src/features/auth/SignIn.server.ts",
-    "apps/web/src/features/auth/TwoFactorStep.tsx",
+    "apps/web/src/features/auth/login/LoginAlerts.rules.ts",
+    "apps/web/src/features/auth/login/TwoFactorStep.tsx",
+    "apps/web/src/features/auth/sign-in/SignIn.server.ts",
     "apps/web/src/features/consent/ModuleConsent.server.ts",
     "apps/web/src/features/cv/useOwnerCvRead.ts",
     "apps/web/src/features/not-found/NotFoundPage.server.ts",
-    "apps/web/src/features/session/Auth.api.ts",
+    "apps/web/src/features/session/sign-in/Auth.api.ts",
     "apps/web/src/features/site-footer/Footer.server.ts",
     "apps/web/src/features/site-header/SiteHeader.server.ts",
     "apps/web/src/features/status/ModuleStatus.server.ts"
   ],
   "apps/web/src/assets/styles/global.css": ["apps/web/src/app/layout.tsx"],
-  "apps/web/src/components/layouts/AccountMenu.tsx": [
-    "apps/web/src/components/layouts/SiteHeader.tsx"
+  "apps/web/src/components/layouts/account/AccountMenu.tsx": [
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
   ],
-  "apps/web/src/components/layouts/AppProviders.tsx": ["apps/web/src/app/layout.tsx"],
-  "apps/web/src/components/layouts/CspNonce.tsx": ["apps/web/src/app/layout.tsx"],
-  "apps/web/src/components/layouts/FloatingButtons.tsx": ["apps/web/src/app/layout.tsx"],
-  "apps/web/src/components/layouts/MobileNavDrawer.tsx": [
-    "apps/web/src/components/layouts/SiteHeader.tsx"
+  "apps/web/src/components/layouts/footer/FloatingButtons.tsx": ["apps/web/src/app/layout.tsx"],
+  "apps/web/src/components/layouts/footer/SiteFooter.tsx": ["apps/web/src/app/layout.tsx"],
+  "apps/web/src/components/layouts/header/MobileNavDrawer.tsx": [
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
   ],
-  "apps/web/src/components/layouts/SiteBrand.tsx": [
-    "apps/web/src/components/layouts/FloatingButtons.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx",
-    "apps/web/src/components/layouts/SiteHeader.tsx"
+  "apps/web/src/components/layouts/header/SiteBrand.tsx": [
+    "apps/web/src/components/layouts/footer/FloatingButtons.tsx",
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx",
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
   ],
-  "apps/web/src/components/layouts/SiteFooter.tsx": ["apps/web/src/app/layout.tsx"],
-  "apps/web/src/components/layouts/SiteHeader.tsx": ["apps/web/src/app/layout.tsx"],
-  "apps/web/src/components/layouts/SiteNav.tsx": [
-    "apps/web/src/components/layouts/MobileNavDrawer.tsx",
-    "apps/web/src/components/layouts/SiteHeader.tsx"
+  "apps/web/src/components/layouts/header/SiteHeader.tsx": ["apps/web/src/app/layout.tsx"],
+  "apps/web/src/components/layouts/header/SiteNav.tsx": [
+    "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
   ],
+  "apps/web/src/components/layouts/shell/AppProviders.tsx": ["apps/web/src/app/layout.tsx"],
+  "apps/web/src/components/layouts/shell/CspNonce.tsx": ["apps/web/src/app/layout.tsx"],
   "apps/web/src/components/SiteIcon.tsx": [
-    "apps/web/src/components/layouts/AccountMenu.tsx",
-    "apps/web/src/components/layouts/FloatingButtons.tsx",
-    "apps/web/src/components/layouts/MobileNavDrawer.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx",
+    "apps/web/src/components/layouts/account/AccountMenu.tsx",
+    "apps/web/src/components/layouts/footer/FloatingButtons.tsx",
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx",
+    "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
     "apps/web/src/features/site-theme/ThemeButton.tsx"
   ],
-  "apps/web/src/configs/Api.endpoints.ts": [
+  "apps/web/src/config/auth/Auth.constants.ts": [
+    "apps/web/src/apis/server/bff/Bff.errors.ts",
+    "apps/web/src/apis/server/graphql/Graphql.server.ts",
+    "apps/web/src/apis/server/restful/CmsApi.client.ts",
+    "apps/web/src/features/auth/login/TwoFactorStep.tsx",
+    "apps/web/src/features/cv/Cv.server.ts",
+    "apps/web/src/features/cv/CvSessionReload.tsx",
+    "apps/web/src/features/session/cookie/SealedCookie.server.ts",
+    "apps/web/src/features/session/sign-in/SignIn.server.ts",
+    "apps/web/src/features/session/state/WebSession.server.ts"
+  ],
+  "apps/web/src/config/env/AppEnv.rules.ts": [
+    "apps/web/next.config.ts",
+    "apps/web/src/config/env/Server.env.ts"
+  ],
+  "apps/web/src/config/env/Browser.env.ts": ["apps/web/src/features/auth/login/WebLoginDialog.tsx"],
+  "apps/web/src/config/env/RequireEnv.rules.ts": [
+    "apps/web/src/config/env/Browser.env.ts",
+    "apps/web/src/config/env/Server.env.ts"
+  ],
+  "apps/web/src/config/env/Server.env.ts": [
+    "apps/web/src/InstrumentationNode.setup.ts",
+    "apps/web/src/apis/server/bff/BffRoute.server.ts",
+    "apps/web/src/apis/server/graphql/Graphql.server.ts",
+    "apps/web/src/apis/server/graphql/MockFallback.server.ts",
+    "apps/web/src/apis/server/restful/CmsApi.client.ts",
+    "apps/web/src/apis/server/restful/ServerApi.client.ts",
+    "apps/web/src/app/layout.tsx",
+    "apps/web/src/features/crawler-files/CrawlerFiles.server.ts",
+    "apps/web/src/features/session/cookie/SealedCookie.server.ts",
+    "apps/web/src/features/session/state/WebSession.server.ts",
+    "apps/web/src/features/site-header/SiteHeader.server.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.server.ts",
+    "apps/web/src/proxy.ts"
+  ],
+  "apps/web/src/config/fallback/LastResort.constants.ts": [
+    "apps/web/src/app/error.tsx",
+    "apps/web/src/app/global-error.tsx",
+    "apps/web/src/app/layout.tsx",
+    "apps/web/src/components/layouts/account/AccountMenu.tsx",
+    "apps/web/src/components/layouts/footer/FloatingButtons.tsx",
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx",
+    "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
+    "apps/web/src/components/layouts/header/SiteHeader.tsx",
+    "apps/web/src/features/cv/CvSheet.tsx",
+    "apps/web/src/features/not-found/NotFoundMessage.tsx",
+    "apps/web/src/features/site-theme/ThemeButton.tsx",
+    "apps/web/src/features/status/ModuleStatus.tsx"
+  ],
+  "apps/web/src/config/http/Api.endpoints.ts": [
     "apps/web/next.config.ts",
     "apps/web/src/apis/client/Api.client.ts",
     "apps/web/src/apis/server/graphql/Graphql.server.ts",
@@ -3401,7 +3450,7 @@
     "apps/web/src/app/layout.tsx",
     "apps/web/src/features/consent/ConsentGate.tsx",
     "apps/web/src/features/crawler-files/CrawlerFiles.server.ts",
-    "apps/web/src/features/session/Auth.api.ts",
+    "apps/web/src/features/session/sign-in/Auth.api.ts",
     "apps/web/src/features/site-header/SiteHeader.server.ts",
     "apps/web/src/features/status/Health.api.ts",
     "apps/web/src/features/status/ModuleStatus.tsx",
@@ -3409,23 +3458,7 @@
     "apps/web/src/views/cv-type-b/PageCvB.client.tsx",
     "apps/web/src/views/cv/PageCv.client.tsx"
   ],
-  "apps/web/src/configs/AppEnv.rules.ts": [
-    "apps/web/next.config.ts",
-    "apps/web/src/configs/Server.env.ts"
-  ],
-  "apps/web/src/configs/Auth.constants.ts": [
-    "apps/web/src/apis/server/bff/Bff.errors.ts",
-    "apps/web/src/apis/server/graphql/Graphql.server.ts",
-    "apps/web/src/apis/server/restful/CmsApi.client.ts",
-    "apps/web/src/features/auth/TwoFactorStep.tsx",
-    "apps/web/src/features/cv/Cv.server.ts",
-    "apps/web/src/features/cv/CvSessionReload.tsx",
-    "apps/web/src/features/session/SealedCookie.server.ts",
-    "apps/web/src/features/session/SignIn.server.ts",
-    "apps/web/src/features/session/WebSession.server.ts"
-  ],
-  "apps/web/src/configs/Browser.env.ts": ["apps/web/src/features/auth/WebLoginDialog.tsx"],
-  "apps/web/src/configs/Http.constants.ts": [
+  "apps/web/src/config/http/Http.constants.ts": [
     "apps/web/next.config.ts",
     "apps/web/src/apis/GraphqlResponse.rules.ts",
     "apps/web/src/apis/WebApi.errors.ts",
@@ -3438,73 +3471,57 @@
     "apps/web/src/apis/server/graphql/Graphql.server.ts",
     "apps/web/src/apis/server/restful/CmsApi.client.ts",
     "apps/web/src/apis/server/restful/ServerApi.client.ts",
-    "apps/web/src/configs/Server.env.ts",
-    "apps/web/src/features/auth/useEmailCode.ts",
-    "apps/web/src/features/session/SealedCookie.server.ts",
-    "apps/web/src/features/session/SignIn.server.ts",
+    "apps/web/src/config/env/Server.env.ts",
+    "apps/web/src/features/auth/email-code/useEmailCode.ts",
+    "apps/web/src/features/session/cookie/SealedCookie.server.ts",
+    "apps/web/src/features/session/sign-in/SignIn.server.ts",
     "apps/web/src/features/status/Health.server.ts",
     "apps/web/src/features/status/useLiveHealth.ts",
-    "apps/web/src/libs/QueryClient.setup.ts"
+    "apps/web/src/lib/QueryClient.setup.ts"
   ],
-  "apps/web/src/configs/LastResort.constants.ts": [
-    "apps/web/src/app/error.tsx",
-    "apps/web/src/app/global-error.tsx",
-    "apps/web/src/app/layout.tsx",
-    "apps/web/src/components/layouts/AccountMenu.tsx",
-    "apps/web/src/components/layouts/FloatingButtons.tsx",
-    "apps/web/src/components/layouts/MobileNavDrawer.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx",
-    "apps/web/src/components/layouts/SiteHeader.tsx",
+  "apps/web/src/config/http/StripTrailingSlashes.rules.ts": [
+    "apps/web/src/apis/client/Api.client.ts",
+    "apps/web/src/config/env/RequireEnv.rules.ts",
+    "apps/web/src/config/env/Server.env.ts"
+  ],
+  "apps/web/src/config/security/SafeLinkTarget.rules.ts": [
+    "apps/web/src/components/layouts/header/SiteNav.tsx",
+    "apps/web/src/config/env/RequireEnv.rules.ts",
     "apps/web/src/features/cv/CvSheet.tsx",
-    "apps/web/src/features/not-found/NotFoundMessage.tsx",
-    "apps/web/src/features/site-theme/ThemeButton.tsx",
-    "apps/web/src/features/status/ModuleStatus.tsx"
+    "apps/web/src/features/site-footer/Footer.graphql.ts",
+    "apps/web/src/lib/page/NavActive.rules.ts"
   ],
-  "apps/web/src/configs/RequireEnv.rules.ts": [
-    "apps/web/src/configs/Browser.env.ts",
-    "apps/web/src/configs/Server.env.ts"
-  ],
-  "apps/web/src/configs/Security.constants.ts": [
+  "apps/web/src/config/security/Security.constants.ts": [
     "apps/web/src/app/layout.tsx",
-    "apps/web/src/configs/Server.env.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
-    "apps/web/src/proxy.ts",
-    "apps/web/src/utils/ContentSecurityPolicy.rules.ts"
-  ],
-  "apps/web/src/configs/SecurityHeaders.constants.ts": ["apps/web/next.config.ts"],
-  "apps/web/src/configs/Server.env.ts": [
-    "apps/web/src/InstrumentationNode.setup.ts",
-    "apps/web/src/apis/server/bff/BffRoute.server.ts",
-    "apps/web/src/apis/server/graphql/Graphql.server.ts",
-    "apps/web/src/apis/server/graphql/MockFallback.server.ts",
-    "apps/web/src/apis/server/restful/CmsApi.client.ts",
-    "apps/web/src/apis/server/restful/ServerApi.client.ts",
-    "apps/web/src/app/layout.tsx",
-    "apps/web/src/features/crawler-files/CrawlerFiles.server.ts",
-    "apps/web/src/features/session/SealedCookie.server.ts",
-    "apps/web/src/features/session/WebSession.server.ts",
-    "apps/web/src/features/site-header/SiteHeader.server.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
+    "apps/web/src/config/env/Server.env.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/lib/security/ContentSecurityPolicy.rules.ts",
     "apps/web/src/proxy.ts"
   ],
-  "apps/web/src/configs/StripTrailingSlashes.rules.ts": [
-    "apps/web/src/apis/client/Api.client.ts",
-    "apps/web/src/configs/RequireEnv.rules.ts",
-    "apps/web/src/configs/Server.env.ts"
+  "apps/web/src/config/security/SecurityHeaders.constants.ts": ["apps/web/next.config.ts"],
+  "apps/web/src/features/auth/email-code/useEmailCode.ts": [
+    "apps/web/src/features/auth/login/TwoFactorStep.tsx"
   ],
-  "apps/web/src/features/auth/index.ts": ["apps/web/src/components/layouts/AccountMenu.tsx"],
-  "apps/web/src/features/auth/LoginAlerts.rules.ts": [
-    "apps/web/src/features/auth/TwoFactorStep.tsx",
-    "apps/web/src/features/auth/WebLoginDialog.tsx"
+  "apps/web/src/features/auth/index.ts": [
+    "apps/web/src/components/layouts/account/AccountMenu.tsx"
   ],
-  "apps/web/src/features/auth/SignIn.graphql.ts": ["apps/web/src/features/auth/SignIn.server.ts"],
-  "apps/web/src/features/auth/SignIn.server.ts": ["apps/web/src/components/layouts/SiteHeader.tsx"],
-  "apps/web/src/features/auth/TwoFactorStep.tsx": ["apps/web/src/features/auth/WebLoginDialog.tsx"],
-  "apps/web/src/features/auth/useEmailCode.ts": ["apps/web/src/features/auth/TwoFactorStep.tsx"],
-  "apps/web/src/features/auth/WebLoginDialog.tsx": ["apps/web/src/features/auth/index.ts"],
+  "apps/web/src/features/auth/login/LoginAlerts.rules.ts": [
+    "apps/web/src/features/auth/login/TwoFactorStep.tsx",
+    "apps/web/src/features/auth/login/WebLoginDialog.tsx"
+  ],
+  "apps/web/src/features/auth/login/TwoFactorStep.tsx": [
+    "apps/web/src/features/auth/login/WebLoginDialog.tsx"
+  ],
+  "apps/web/src/features/auth/login/WebLoginDialog.tsx": ["apps/web/src/features/auth/index.ts"],
+  "apps/web/src/features/auth/sign-in/SignIn.graphql.ts": [
+    "apps/web/src/features/auth/sign-in/SignIn.server.ts"
+  ],
+  "apps/web/src/features/auth/sign-in/SignIn.server.ts": [
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
+  ],
   "apps/web/src/features/consent/ConsentGate.tsx": [
     "apps/web/src/app/layout.tsx",
-    "apps/web/src/components/layouts/FloatingButtons.tsx"
+    "apps/web/src/components/layouts/footer/FloatingButtons.tsx"
   ],
   "apps/web/src/features/consent/ModuleConsent.graphql.ts": [
     "apps/web/src/features/consent/ModuleConsent.server.ts"
@@ -3539,14 +3556,14 @@
     "apps/web/src/views/cv-type-b/section/Section.tsx",
     "apps/web/src/views/cv-type-b/toolbar/Toolbar.tsx",
     "apps/web/src/views/cv-type-b/work-experiences/WorkExperienceSection.tsx",
-    "apps/web/src/views/cv/ContactCard.tsx",
-    "apps/web/src/views/cv/CvSection.tsx",
-    "apps/web/src/views/cv/EducationsSection.tsx",
-    "apps/web/src/views/cv/ExperiencesSection.tsx",
     "apps/web/src/views/cv/PageCv.client.tsx",
     "apps/web/src/views/cv/PageCv.graphql.ts",
-    "apps/web/src/views/cv/ProjectsSection.tsx",
-    "apps/web/src/views/cv/ReferencesSection.tsx"
+    "apps/web/src/views/cv/contact/ContactCard.tsx",
+    "apps/web/src/views/cv/sections/CvSection.tsx",
+    "apps/web/src/views/cv/sections/EducationsSection.tsx",
+    "apps/web/src/views/cv/sections/ExperiencesSection.tsx",
+    "apps/web/src/views/cv/sections/ProjectsSection.tsx",
+    "apps/web/src/views/cv/sections/ReferencesSection.tsx"
   ],
   "apps/web/src/features/cv/useOwnerCvRead.ts": [
     "apps/web/src/features/cv/CvSessionReload.tsx",
@@ -3568,57 +3585,57 @@
     "apps/web/src/app/[...unknownPath]/not-found.tsx",
     "apps/web/src/features/cv/Cv.server.ts"
   ],
-  "apps/web/src/features/session/Auth.api.ts": [
-    "apps/web/src/features/session/WebSession.context.tsx",
-    "apps/web/src/features/session/index.ts"
+  "apps/web/src/features/session/cookie/SealedCookie.server.ts": [
+    "apps/web/src/features/cv/Cv.server.ts",
+    "apps/web/src/features/session/sign-in/SignIn.server.ts",
+    "apps/web/src/features/session/state/WebSession.server.ts"
   ],
   "apps/web/src/features/session/index.ts": [
-    "apps/web/src/components/layouts/AccountMenu.tsx",
-    "apps/web/src/components/layouts/AppProviders.tsx",
-    "apps/web/src/features/auth/LoginAlerts.rules.ts",
-    "apps/web/src/features/auth/TwoFactorStep.tsx",
-    "apps/web/src/features/auth/WebLoginDialog.tsx",
+    "apps/web/src/components/layouts/account/AccountMenu.tsx",
+    "apps/web/src/components/layouts/shell/AppProviders.tsx",
+    "apps/web/src/features/auth/login/LoginAlerts.rules.ts",
+    "apps/web/src/features/auth/login/TwoFactorStep.tsx",
+    "apps/web/src/features/auth/login/WebLoginDialog.tsx",
     "apps/web/src/features/cv/CvSessionReload.tsx",
     "apps/web/src/features/cv/useOwnerCvRead.ts"
   ],
-  "apps/web/src/features/session/RoleDisplay.rules.ts": [
-    "apps/web/src/features/session/WebSession.context.tsx"
+  "apps/web/src/features/session/sign-in/Auth.api.ts": [
+    "apps/web/src/features/session/index.ts",
+    "apps/web/src/features/session/state/WebSession.context.tsx"
   ],
-  "apps/web/src/features/session/SealedCookie.server.ts": [
-    "apps/web/src/features/cv/Cv.server.ts",
-    "apps/web/src/features/session/SignIn.server.ts",
-    "apps/web/src/features/session/WebSession.server.ts"
-  ],
-  "apps/web/src/features/session/SignIn.server.ts": [
+  "apps/web/src/features/session/sign-in/SignIn.server.ts": [
     "apps/web/src/app/api/v1/auth/login/route.ts",
     "apps/web/src/app/api/v1/auth/logout/route.ts",
     "apps/web/src/app/api/v1/auth/two-factor/email-code/route.ts",
     "apps/web/src/app/api/v1/auth/two-factor/verify/route.ts"
   ],
-  "apps/web/src/features/session/WebSession.context.tsx": [
+  "apps/web/src/features/session/state/RoleDisplay.rules.ts": [
+    "apps/web/src/features/session/state/WebSession.context.tsx"
+  ],
+  "apps/web/src/features/session/state/WebSession.context.tsx": [
     "apps/web/src/features/session/index.ts"
   ],
-  "apps/web/src/features/session/WebSession.server.ts": [
+  "apps/web/src/features/session/state/WebSession.server.ts": [
     "apps/web/src/app/api/v1/session/route.ts",
     "apps/web/src/features/cv/Cv.server.ts",
-    "apps/web/src/features/session/SignIn.server.ts"
+    "apps/web/src/features/session/sign-in/SignIn.server.ts"
   ],
   "apps/web/src/features/site-footer/Footer.graphql.ts": [
     "apps/web/src/app/layout.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx",
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx",
     "apps/web/src/features/site-footer/Footer.server.ts"
   ],
   "apps/web/src/features/site-footer/Footer.server.ts": [
     "apps/web/src/app/layout.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx"
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx"
   ],
   "apps/web/src/features/site-header/SiteHeader.graphql.ts": [
     "apps/web/src/features/site-header/SiteHeader.server.ts"
   ],
   "apps/web/src/features/site-header/SiteHeader.server.ts": [
     "apps/web/src/app/layout.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx",
-    "apps/web/src/components/layouts/SiteHeader.tsx"
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx",
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
   ],
   "apps/web/src/features/site-theme/SiteTheme.rules.ts": [
     "apps/web/src/app/global-error.tsx",
@@ -3626,7 +3643,7 @@
     "apps/web/src/features/site-theme/useSiteTheme.ts"
   ],
   "apps/web/src/features/site-theme/ThemeButton.tsx": [
-    "apps/web/src/components/layouts/SiteHeader.tsx"
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
   ],
   "apps/web/src/features/site-theme/useSiteTheme.ts": [
     "apps/web/src/features/site-theme/ThemeButton.tsx"
@@ -3653,48 +3670,45 @@
     "apps/web/src/features/status/ModuleStatus.tsx"
   ],
   "apps/web/src/InstrumentationNode.setup.ts": ["apps/web/src/instrumentation.ts"],
-  "apps/web/src/libs/html-parser/HTMLParser.rules.ts": [
-    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+  "apps/web/src/lib/html-parser/HTMLParser.rules.ts": [
+    "apps/web/src/lib/html-parser/HTMLParser.server.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
-  "apps/web/src/libs/html-parser/HTMLParser.server.ts": [
+  "apps/web/src/lib/html-parser/HTMLParser.server.ts": [
     "apps/web/src/features/consent/ModuleConsent.server.ts",
     "apps/web/src/features/cv/Cv.server.ts",
     "apps/web/src/features/not-found/NotFoundPage.server.ts",
     "apps/web/src/features/site-footer/Footer.server.ts"
   ],
-  "apps/web/src/libs/html-parser/HTMLParser.tsx": [
+  "apps/web/src/lib/html-parser/HTMLParser.tsx": [
     "apps/web/src/app/layout.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx",
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx",
     "apps/web/src/features/consent/ConsentGate.tsx",
     "apps/web/src/features/cv/CvSheet.tsx",
     "apps/web/src/features/not-found/NotFoundMessage.tsx",
     "apps/web/src/views/cv-type-b/featured-project/FeaturedProjectSection.tsx",
     "apps/web/src/views/cv-type-b/section/Section.tsx",
     "apps/web/src/views/cv-type-b/work-experiences/WorkExperienceSection.tsx",
-    "apps/web/src/views/cv/CvSection.tsx",
-    "apps/web/src/views/cv/ExperiencesSection.tsx",
-    "apps/web/src/views/cv/ProjectsSection.tsx"
+    "apps/web/src/views/cv/sections/CvSection.tsx",
+    "apps/web/src/views/cv/sections/ExperiencesSection.tsx",
+    "apps/web/src/views/cv/sections/ProjectsSection.tsx"
   ],
-  "apps/web/src/libs/PageScroll.ts": ["apps/web/src/components/layouts/FloatingButtons.tsx"],
-  "apps/web/src/libs/QueryClient.setup.ts": ["apps/web/src/components/layouts/AppProviders.tsx"],
-  "apps/web/src/libs/SiteFonts.ts": ["apps/web/src/app/layout.tsx"],
-  "apps/web/src/utils/ContentSecurityPolicy.rules.ts": ["apps/web/src/proxy.ts"],
-  "apps/web/src/utils/NavActive.rules.ts": [
-    "apps/web/src/components/layouts/MobileNavDrawer.tsx",
-    "apps/web/src/components/layouts/SiteNav.tsx"
+  "apps/web/src/lib/page/NavActive.rules.ts": [
+    "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
+    "apps/web/src/components/layouts/header/SiteNav.tsx"
   ],
-  "apps/web/src/utils/SafeLinkTarget.rules.ts": [
-    "apps/web/src/components/layouts/SiteNav.tsx",
-    "apps/web/src/configs/RequireEnv.rules.ts",
-    "apps/web/src/features/cv/CvSheet.tsx",
-    "apps/web/src/features/site-footer/Footer.graphql.ts",
-    "apps/web/src/utils/NavActive.rules.ts"
+  "apps/web/src/lib/page/PageScroll.ts": [
+    "apps/web/src/components/layouts/footer/FloatingButtons.tsx"
   ],
-  "apps/web/src/utils/TextTemplate.rules.ts": [
-    "apps/web/src/components/layouts/AccountMenu.tsx",
-    "apps/web/src/components/layouts/SiteFooter.tsx",
-    "apps/web/src/features/auth/LoginAlerts.rules.ts"
+  "apps/web/src/lib/page/SiteFonts.ts": ["apps/web/src/app/layout.tsx"],
+  "apps/web/src/lib/QueryClient.setup.ts": [
+    "apps/web/src/components/layouts/shell/AppProviders.tsx"
+  ],
+  "apps/web/src/lib/security/ContentSecurityPolicy.rules.ts": ["apps/web/src/proxy.ts"],
+  "apps/web/src/lib/text/TextTemplate.rules.ts": [
+    "apps/web/src/components/layouts/account/AccountMenu.tsx",
+    "apps/web/src/components/layouts/footer/SiteFooter.tsx",
+    "apps/web/src/features/auth/login/LoginAlerts.rules.ts"
   ],
   "apps/web/src/views/cv-type-b/CvBIcon.tsx": [
     "apps/web/src/views/cv-type-b/header/Header.tsx",
@@ -3731,27 +3745,33 @@
   "apps/web/src/views/cv-type-b/work-experiences/WorkExperienceSection.tsx": [
     "apps/web/src/views/cv-type-b/PageCvB.client.tsx"
   ],
-  "apps/web/src/views/cv/ContactCard.tsx": ["apps/web/src/views/cv/PageCv.client.tsx"],
-  "apps/web/src/views/cv/CvSection.tsx": [
-    "apps/web/src/views/cv/ContactCard.tsx",
-    "apps/web/src/views/cv/EducationsSection.tsx",
-    "apps/web/src/views/cv/ExperiencesSection.tsx",
-    "apps/web/src/views/cv/PageCv.client.tsx",
-    "apps/web/src/views/cv/ProjectsSection.tsx",
-    "apps/web/src/views/cv/ReferencesSection.tsx"
-  ],
-  "apps/web/src/views/cv/EducationsSection.tsx": ["apps/web/src/views/cv/PageCv.client.tsx"],
-  "apps/web/src/views/cv/ExperiencesSection.tsx": ["apps/web/src/views/cv/PageCv.client.tsx"],
+  "apps/web/src/views/cv/contact/ContactCard.tsx": ["apps/web/src/views/cv/PageCv.client.tsx"],
   "apps/web/src/views/cv/PageCv.client.tsx": ["apps/web/src/views/cv/PageCv.tsx"],
   "apps/web/src/views/cv/PageCv.data.ts": ["apps/web/src/app/api/v1/cv/[documentId]/route.ts"],
   "apps/web/src/views/cv/PageCv.graphql.ts": [
-    "apps/web/src/views/cv/ExperiencesSection.tsx",
     "apps/web/src/views/cv/PageCv.data.ts",
-    "apps/web/src/views/cv/ReferencesSection.tsx"
+    "apps/web/src/views/cv/sections/ExperiencesSection.tsx",
+    "apps/web/src/views/cv/sections/ReferencesSection.tsx"
   ],
   "apps/web/src/views/cv/PageCv.tsx": ["apps/web/src/app/cv/[documentId]/page.tsx"],
-  "apps/web/src/views/cv/ProjectsSection.tsx": ["apps/web/src/views/cv/PageCv.client.tsx"],
-  "apps/web/src/views/cv/ReferencesSection.tsx": ["apps/web/src/views/cv/PageCv.client.tsx"],
+  "apps/web/src/views/cv/sections/CvSection.tsx": [
+    "apps/web/src/views/cv/PageCv.client.tsx",
+    "apps/web/src/views/cv/contact/ContactCard.tsx",
+    "apps/web/src/views/cv/sections/EducationsSection.tsx",
+    "apps/web/src/views/cv/sections/ExperiencesSection.tsx",
+    "apps/web/src/views/cv/sections/ProjectsSection.tsx",
+    "apps/web/src/views/cv/sections/ReferencesSection.tsx"
+  ],
+  "apps/web/src/views/cv/sections/EducationsSection.tsx": [
+    "apps/web/src/views/cv/PageCv.client.tsx"
+  ],
+  "apps/web/src/views/cv/sections/ExperiencesSection.tsx": [
+    "apps/web/src/views/cv/PageCv.client.tsx"
+  ],
+  "apps/web/src/views/cv/sections/ProjectsSection.tsx": ["apps/web/src/views/cv/PageCv.client.tsx"],
+  "apps/web/src/views/cv/sections/ReferencesSection.tsx": [
+    "apps/web/src/views/cv/PageCv.client.tsx"
+  ],
   "apps/web/src/views/home/PageHome.tsx": ["apps/web/src/app/page.tsx"],
   "apps/web/src/views/status/PageStatus.tsx": ["apps/web/src/app/status/page.tsx"],
   "packages/base-config/src/Eslint.setup.ts": ["packages/base-config/eslint.config.ts"],
@@ -4023,10 +4043,10 @@
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx",
-    "apps/web/src/features/auth/TwoFactorStep.tsx",
-    "apps/web/src/features/auth/WebLoginDialog.tsx",
-    "apps/web/src/features/session/SignIn.server.ts",
-    "apps/web/src/utils/ContentSecurityPolicy.rules.ts",
+    "apps/web/src/features/auth/login/TwoFactorStep.tsx",
+    "apps/web/src/features/auth/login/WebLoginDialog.tsx",
+    "apps/web/src/features/session/sign-in/SignIn.server.ts",
+    "apps/web/src/lib/security/ContentSecurityPolicy.rules.ts",
     "packages/form-commons/src/index.ts"
   ],
   "packages/form-commons/src/human-check/Turnstile.client.ts": [
@@ -4129,11 +4149,11 @@
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx",
     "apps/cms-admin/src/views/status/StatusCard.tsx",
     "apps/web/src/app/error.tsx",
-    "apps/web/src/components/layouts/AccountMenu.tsx",
-    "apps/web/src/components/layouts/FloatingButtons.tsx",
-    "apps/web/src/components/layouts/MobileNavDrawer.tsx",
-    "apps/web/src/features/auth/TwoFactorStep.tsx",
-    "apps/web/src/features/auth/WebLoginDialog.tsx",
+    "apps/web/src/components/layouts/account/AccountMenu.tsx",
+    "apps/web/src/components/layouts/footer/FloatingButtons.tsx",
+    "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
+    "apps/web/src/features/auth/login/TwoFactorStep.tsx",
+    "apps/web/src/features/auth/login/WebLoginDialog.tsx",
     "apps/web/src/features/consent/ConsentGate.tsx",
     "apps/web/src/features/cv/CvSheet.tsx",
     "apps/web/src/features/status/ModuleStatus.tsx",

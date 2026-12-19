@@ -6,8 +6,8 @@ import type { Mock } from 'vitest';
 import { clientErrorOf } from '@/apis/client/Api.client';
 import type { WebApiError } from '@/apis/WebApi.errors';
 
-import type { AuthApi, CurrentUser } from './Auth.api';
-import { WebSessionProvider } from './WebSession.context';
+import type { AuthApi, CurrentUser } from './sign-in/Auth.api';
+import { WebSessionProvider } from './state/WebSession.context';
 
 export const TEST_USER: CurrentUser = {
   id: 'acc-1',

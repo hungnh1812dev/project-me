@@ -578,7 +578,7 @@
     "usedBy": []
   },
   "apps/web/src/features/consent": {
-    "uses": ["apps/web/src/apis/server", "apps/web/src/libs/html-parser"],
+    "uses": ["apps/web/src/apis/server", "apps/web/src/lib/html-parser"],
     "usedBy": []
   },
   "apps/web/src/features/crawler-files": {
@@ -590,12 +590,12 @@
       "apps/web/src/apis/server",
       "apps/web/src/features/not-found",
       "apps/web/src/features/session",
-      "apps/web/src/libs/html-parser"
+      "apps/web/src/lib/html-parser"
     ],
     "usedBy": ["apps/web/src/views/cv", "apps/web/src/views/cv-type-b"]
   },
   "apps/web/src/features/not-found": {
-    "uses": ["apps/web/src/apis/server", "apps/web/src/libs/html-parser"],
+    "uses": ["apps/web/src/apis/server", "apps/web/src/lib/html-parser"],
     "usedBy": ["apps/web/src/features/cv"]
   },
   "apps/web/src/features/session": {
@@ -603,7 +603,7 @@
     "usedBy": ["apps/web/src/features/auth", "apps/web/src/features/cv"]
   },
   "apps/web/src/features/site-footer": {
-    "uses": ["apps/web/src/apis/server", "apps/web/src/libs/html-parser"],
+    "uses": ["apps/web/src/apis/server", "apps/web/src/lib/html-parser"],
     "usedBy": []
   },
   "apps/web/src/features/site-header": {
@@ -618,7 +618,7 @@
     "uses": ["apps/web/src/apis/server"],
     "usedBy": ["apps/web/src/views/home", "apps/web/src/views/status"]
   },
-  "apps/web/src/libs/html-parser": {
+  "apps/web/src/lib/html-parser": {
     "uses": [],
     "usedBy": [
       "apps/web/src/features/consent",
@@ -633,7 +633,7 @@
     "uses": [
       "apps/web/src/apis/server",
       "apps/web/src/features/cv",
-      "apps/web/src/libs/html-parser"
+      "apps/web/src/lib/html-parser"
     ],
     "usedBy": []
   },
@@ -641,7 +641,7 @@
     "uses": [
       "apps/web/src/apis/server",
       "apps/web/src/features/cv",
-      "apps/web/src/libs/html-parser"
+      "apps/web/src/lib/html-parser"
     ],
     "usedBy": []
   },

@@ -1,5 +1,5 @@
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
-import { SECONDS_PER_MINUTE } from '@/configs/Http.constants';
+import { SECONDS_PER_MINUTE } from '@/config/http/Http.constants';
 
 export type AlertTone = 'error' | 'warning';
 

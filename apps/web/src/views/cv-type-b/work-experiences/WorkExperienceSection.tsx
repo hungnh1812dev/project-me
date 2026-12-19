@@ -1,5 +1,5 @@
 import { hasText, type CvCommonText } from '@/features/cv';
-import { HTMLParser } from '@/libs/html-parser/HTMLParser';
+import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import { CvBIcon } from '../CvBIcon';
 import type { PageCvB, PageCvBExperience, PageCvBProject, PageCvBRole } from '../PageCvB.graphql';

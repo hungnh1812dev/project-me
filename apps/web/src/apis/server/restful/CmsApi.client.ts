@@ -8,12 +8,13 @@ import {
   WebApiError,
   type ApiErrorCode,
 } from '@/apis/WebApi.errors';
-import { API_ENDPOINTS, API_ROOT_ENDPOINTS } from '@/configs/Api.endpoints';
 import {
   API_ERROR_CODES,
   BEARER_PREFIX,
   CMS_API_REFRESH_COOKIE_NAME,
-} from '@/configs/Auth.constants';
+} from '@/config/auth/Auth.constants';
+import { getServerEnv } from '@/config/env/Server.env';
+import { API_ENDPOINTS, API_ROOT_ENDPOINTS } from '@/config/http/Api.endpoints';
 import {
   ACCEPT_HEADER,
   AUTHORIZATION_HEADER,
@@ -26,8 +27,7 @@ import {
   ORIGIN_HEADER,
   RETRY_AFTER_HEADER,
   SECONDS_PER_MINUTE,
-} from '@/configs/Http.constants';
-import { getServerEnv } from '@/configs/Server.env';
+} from '@/config/http/Http.constants';
 
 import { BffError } from '../bff/Bff.errors';
 import { serverApi, type ServerApiAnswer } from './ServerApi.client';

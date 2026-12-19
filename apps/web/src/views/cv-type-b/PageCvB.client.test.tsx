@@ -7,10 +7,10 @@ import type { AxiosResponse } from 'axios';
 import { clientApi } from '@/apis/client/Api.client';
 import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
-import { BFF_ENDPOINTS } from '@/configs/Api.endpoints';
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
-import type { AuthApi } from '@/features/session/Auth.api';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { BFF_ENDPOINTS } from '@/config/http/Api.endpoints';
 import { bffError, fakeApi, TEST_USER, Wrapper } from '@/features/session/Session.fixture';
+import type { AuthApi } from '@/features/session/sign-in/Auth.api';
 
 import { PageCvBClient } from './PageCvB.client';
 import type { PageCvBData } from './PageCvB.graphql';

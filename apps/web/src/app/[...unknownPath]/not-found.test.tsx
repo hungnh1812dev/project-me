@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import { NOT_FOUND_PAGE_MOCK } from '../../apis/server/graphql/mocks/NotFoundPage.mock';
-import { LAST_RESORT_TEXT } from '../../configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '../../config/fallback/LastResort.constants';
 import { loadNotFoundText } from '../../features/not-found/NotFoundPage.server';
 import UnknownPathNotFound from './not-found';
 

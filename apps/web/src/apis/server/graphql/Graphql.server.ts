@@ -5,10 +5,10 @@ import { readMock } from '@/apis/server/graphql/MockFallback.server';
 import type { MockKey } from '@/apis/server/graphql/mocks/MockView';
 import { serverApi, type ServerApiNextOptions } from '@/apis/server/restful/ServerApi.client';
 import { API_ERROR_CODES, API_ERROR_SOURCES, logApiError, WebApiError } from '@/apis/WebApi.errors';
-import { API_ENDPOINTS } from '@/configs/Api.endpoints';
-import { BEARER_PREFIX } from '@/configs/Auth.constants';
-import { ACCEPT_HEADER, AUTHORIZATION_HEADER, JSON_MEDIA_TYPE } from '@/configs/Http.constants';
-import { getServerEnv } from '@/configs/Server.env';
+import { BEARER_PREFIX } from '@/config/auth/Auth.constants';
+import { getServerEnv } from '@/config/env/Server.env';
+import { API_ENDPOINTS } from '@/config/http/Api.endpoints';
+import { ACCEPT_HEADER, AUTHORIZATION_HEADER, JSON_MEDIA_TYPE } from '@/config/http/Http.constants';
 
 export interface ExecuteGraphqlOptions<T> {
   /** The key of this query's answer in `MOCK_VIEW`, used where the mocks are on when the read fails. */

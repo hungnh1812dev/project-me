@@ -5,8 +5,8 @@ import { usePathname } from 'next/navigation';
 import { Button } from '@abyss/form-commons';
 import { GoogleTagManager } from '@next/third-parties/google';
 
-import { isCvPagePath } from '@/configs/Api.endpoints';
-import { HTMLParser } from '@/libs/html-parser/HTMLParser';
+import { isCvPagePath } from '@/config/http/Api.endpoints';
+import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import type { ModuleConsentText } from './ModuleConsent.graphql';
 import { useConsentChoice } from './useConsentChoice';

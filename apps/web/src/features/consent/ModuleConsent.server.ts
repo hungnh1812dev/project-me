@@ -4,7 +4,7 @@ import { cache } from 'react';
 
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
 import { WebApiError } from '@/apis/WebApi.errors';
-import { hasHtmlText } from '@/libs/html-parser/HTMLParser.server';
+import { hasHtmlText } from '@/lib/html-parser/HTMLParser.server';
 
 import {
   isCompleteConsentText,

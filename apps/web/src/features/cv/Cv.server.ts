@@ -7,12 +7,15 @@ import { cookies } from 'next/headers';
 import { BffError } from '@/apis/server/bff/Bff.errors';
 import type { BffContext } from '@/apis/server/bff/BffRoute.server';
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
-import { OWNER_ROLE_SLUG, WEB_SESSION_COOKIE_NAME } from '@/configs/Auth.constants';
+import { OWNER_ROLE_SLUG, WEB_SESSION_COOKIE_NAME } from '@/config/auth/Auth.constants';
 import type { NotFoundText } from '@/features/not-found/NotFoundPage.graphql';
 import { loadNotFoundText } from '@/features/not-found/NotFoundPage.server';
-import { readSealedSessionRole, withSetCookies } from '@/features/session/SealedCookie.server';
-import { isOwnerAccount, readWebSession } from '@/features/session/WebSession.server';
-import { hasHtmlText } from '@/libs/html-parser/HTMLParser.server';
+import {
+  readSealedSessionRole,
+  withSetCookies,
+} from '@/features/session/cookie/SealedCookie.server';
+import { isOwnerAccount, readWebSession } from '@/features/session/state/WebSession.server';
+import { hasHtmlText } from '@/lib/html-parser/HTMLParser.server';
 
 import { CV_COMMON_TEXT_QUERY, CvCommonText, CvCommonTextRaw } from './Cv.graphql';
 

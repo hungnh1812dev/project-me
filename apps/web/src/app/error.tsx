@@ -2,7 +2,7 @@
 
 import { Button } from '@abyss/form-commons';
 
-import { LAST_RESORT_TEXT } from '@/configs/LastResort.constants';
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
 
 /**
  * Shown when a page fails to load. It never reads the thrown error, so no

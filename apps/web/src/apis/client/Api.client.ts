@@ -6,9 +6,9 @@ import {
   WebApiError,
   type ApiErrorCode,
 } from '@/apis/WebApi.errors';
-import { BFF_BASE_PATH, BFF_ENDPOINTS } from '@/configs/Api.endpoints';
-import { API_TIMEOUT_MS, HTTP_STATUS, RETRY_AFTER_HEADER } from '@/configs/Http.constants';
-import { stripTrailingSlashes } from '@/configs/StripTrailingSlashes.rules';
+import { BFF_BASE_PATH, BFF_ENDPOINTS } from '@/config/http/Api.endpoints';
+import { API_TIMEOUT_MS, HTTP_STATUS, RETRY_AFTER_HEADER } from '@/config/http/Http.constants';
+import { stripTrailingSlashes } from '@/config/http/StripTrailingSlashes.rules';
 
 import { retryAfterSecondsOf, webApiErrorOf } from './ClientApi.errors';
 

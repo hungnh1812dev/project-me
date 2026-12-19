@@ -8,9 +8,9 @@ const env = vi.hoisted(() => ({
   revalidateOverrideSeconds: undefined as number | undefined,
 }));
 
-vi.mock('@/configs/Server.env', () => ({ getServerEnv: () => env }));
-vi.mock('@/configs/Http.constants', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/configs/Http.constants')>()),
+vi.mock('@/config/env/Server.env', () => ({ getServerEnv: () => env }));
+vi.mock('@/config/http/Http.constants', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/config/http/Http.constants')>()),
   API_TIMEOUT_MS: 20,
 }));
 

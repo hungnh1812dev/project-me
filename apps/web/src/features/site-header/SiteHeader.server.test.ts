@@ -3,8 +3,8 @@ import { headers } from 'next/headers';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { SITE_HEADER_MOCK } from '@/apis/server/graphql/mocks/SiteHeader.mock';
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
-import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
-import { CLOUDINARY_IMAGE_ORIGIN } from '@/configs/Security.constants';
+import { APP_ICON_PATHS } from '@/config/http/Api.endpoints';
+import { CLOUDINARY_IMAGE_ORIGIN } from '@/config/security/Security.constants';
 
 import { SITE_HEADER_QUERY, type SiteHeader } from './SiteHeader.graphql';
 import { chooseHeaderIconSrc, loadSiteHeader } from './SiteHeader.server';
@@ -15,7 +15,7 @@ vi.mock('../../apis/server/graphql/Graphql.server', () => ({
 }));
 
 const imageOrigins = vi.hoisted(() => ({ current: ['https://res.cloudinary.com'] as string[] }));
-vi.mock('@/configs/Server.env', () => ({ allowedImageOrigins: () => imageOrigins.current }));
+vi.mock('@/config/env/Server.env', () => ({ allowedImageOrigins: () => imageOrigins.current }));
 
 vi.mock('next/headers', () => ({ headers: vi.fn<typeof headers>() }));
 

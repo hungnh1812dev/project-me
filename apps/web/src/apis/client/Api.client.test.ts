@@ -6,7 +6,7 @@ import {
 } from 'axios';
 
 import { WebApiError } from '@/apis/WebApi.errors';
-import { BFF_BASE_PATH, BFF_ENDPOINTS } from '@/configs/Api.endpoints';
+import { BFF_BASE_PATH, BFF_ENDPOINTS } from '@/config/http/Api.endpoints';
 
 import { clientApi } from './Api.client';
 

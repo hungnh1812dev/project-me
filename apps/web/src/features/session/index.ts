@@ -1,4 +1,4 @@
-export { PrivilegedAccessError } from './Auth.api';
+export { PrivilegedAccessError } from './sign-in/Auth.api';
 export type {
   CurrentUser,
   HumanCheckInput,
@@ -6,6 +6,6 @@ export type {
   LoginOutcome,
   TwoFactorChallenge,
   TwoFactorVerification,
-} from './Auth.api';
-export { useCanSee, useWebSession, WebSessionProvider } from './WebSession.context';
-export type { WebSession } from './WebSession.context';
+} from './sign-in/Auth.api';
+export { useCanSee, useWebSession, WebSessionProvider } from './state/WebSession.context';
+export type { WebSession } from './state/WebSession.context';

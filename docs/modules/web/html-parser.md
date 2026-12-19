@@ -1,5 +1,5 @@
 ---
-module: apps/web/src/libs/html-parser
+module: apps/web/src/lib/html-parser
 app: web
 summary: The one place the web turns HTML into React elements: DOMPurify with the D13 render allowlist, then html-react-parser, plus the empty-text check for loaders.
 ---

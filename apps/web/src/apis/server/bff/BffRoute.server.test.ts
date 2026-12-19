@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { z } from 'zod';
 
-import { BFF_BODY_MAX_BYTES, BFF_RATE_LIMITS } from '../../../configs/Http.constants';
+import { BFF_BODY_MAX_BYTES, BFF_RATE_LIMITS } from '../../../config/http/Http.constants';
 import { defineBffRoute } from './BffRoute.server';
 
 const WEB_ORIGIN = 'https://site.test';
 
-vi.mock('../../../configs/Server.env', () => ({
+vi.mock('../../../config/env/Server.env', () => ({
   getServerEnv: () => ({
     webOrigin: 'https://site.test',
     trustProxyHops: 1,

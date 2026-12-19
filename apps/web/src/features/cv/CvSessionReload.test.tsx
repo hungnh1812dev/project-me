@@ -1,8 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 
-import type { AuthApi } from '@/features/session/Auth.api';
 import { fakeApi, TEST_USER, Wrapper } from '@/features/session/Session.fixture';
+import type { AuthApi } from '@/features/session/sign-in/Auth.api';
 
 import { CvSessionReload } from './CvSessionReload';
 

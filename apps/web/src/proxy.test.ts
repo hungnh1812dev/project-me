@@ -7,7 +7,7 @@ import { config, proxy } from './proxy';
 
 const env = vi.hoisted(() => ({ tagManagerId: undefined as string | undefined }));
 
-vi.mock('./configs/Server.env', () => ({
+vi.mock('./config/env/Server.env', () => ({
   allowedImageOrigins: () => ['https://res.cloudinary.com'],
   getServerEnv: () => ({ tagManagerId: env.tagManagerId }),
 }));

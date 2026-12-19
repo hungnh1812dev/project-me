@@ -5,8 +5,8 @@ import { headers } from 'next/headers';
 
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
 import { WebApiError } from '@/apis/WebApi.errors';
-import { APP_ICON_PATHS } from '@/configs/Api.endpoints';
-import { allowedImageOrigins } from '@/configs/Server.env';
+import { allowedImageOrigins } from '@/config/env/Server.env';
+import { APP_ICON_PATHS } from '@/config/http/Api.endpoints';
 
 import { SITE_HEADER_QUERY, type SiteHeader } from './SiteHeader.graphql';
 

@@ -26,17 +26,17 @@
   "ContentListPaging.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentSingleType.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "CvPage.e2e.spec.ts": [
-    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+    "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.server.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
   "DialogFooters.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "HtmlParserHostile.e2e.spec.ts": [
-    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+    "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.server.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
   "LinkOnlyList.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
@@ -67,9 +67,9 @@
   ],
   "RichtextImageAccess.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "RichtextImages.e2e.spec.ts": [
-    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+    "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.server.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
   "SchemaBuilder.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "SchemaBuilderValidateApi.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
@@ -77,9 +77,9 @@
   "SchemaOpenReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "SideMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "SiteRichtextFields.e2e.spec.ts": [
-    "apps/web/src/libs/html-parser/HTMLParser.rules.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.server.ts",
-    "apps/web/src/libs/html-parser/HTMLParser.tsx"
+    "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.server.ts",
+    "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
   "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
