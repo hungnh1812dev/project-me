@@ -19,7 +19,7 @@ const LIST_KEY = `GET ${DOCUMENTS.BY_SLUG(SLUG)}`;
 const DOC_KEY = `GET ${DOCUMENTS.BY_ID(SLUG, 'doc_1')}`;
 const LIST_QUERY_KEY = [
   ...CONTENT_QUERY_KEYS.list(SLUG),
-  { page: 1, sort: undefined, draft: true },
+  { page: 1, sort: undefined, readMode: 'draft', draft: true },
 ];
 
 const SINGLE_TYPE: ContentType = {
@@ -53,7 +53,11 @@ const listOf = (rows: unknown[]) => ({
   data: { data: rows, meta: { page: 1, pageSize: 20, total: rows.length } },
 });
 
-async function open(handlers: Record<string, FakeHandler>, seededRows?: unknown[]) {
+async function open(
+  handlers: Record<string, FakeHandler>,
+  seededRows?: unknown[],
+  cacheMs?: number,
+) {
   const { api, services } = createTestServices({
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
     [`GET ${ME}`]: () => ({ status: 200, data: TEST_USER }),
@@ -65,6 +69,11 @@ async function open(handlers: Record<string, FakeHandler>, seededRows?: unknown[
     }),
     ...handlers,
   });
+  if (cacheMs !== undefined) {
+    services.queryClient.setDefaultOptions({
+      queries: { ...services.queryClient.getDefaultOptions().queries, staleTime: cacheMs },
+    });
+  }
   if (seededRows !== undefined) {
     services.queryClient.setQueryData(LIST_QUERY_KEY, listOf(seededRows).data);
   }
@@ -95,6 +104,23 @@ describe('SingleTypeRedirect', () => {
     expect(api.callsTo(DOC_KEY)).toHaveLength(0);
     fresh.resolve(listOf([ONLY_DOCUMENT]));
     expect(await editHeading()).toBeInTheDocument();
+  });
+
+  it('opens the cached document without a refetch when the cache is still valid', async () => {
+    const { api } = await open(
+      { [LIST_KEY]: () => listOf([ONLY_DOCUMENT]) },
+      [ONLY_DOCUMENT],
+      60_000,
+    );
+    expect(await editHeading()).toBeInTheDocument();
+    expect(api.callsTo(LIST_KEY)).toHaveLength(0);
+  });
+
+  it('shows nothing published from a valid cached empty list for a reviewer', async () => {
+    const { api } = await open({ [LIST_KEY]: () => listOf([]) }, [], 60_000);
+    expect(createHeading()).toBeNull();
+    expect(await screen.findByText(copy.collection.loading)).toBeInTheDocument();
+    expect(api.callsTo(LIST_KEY)).toHaveLength(0);
   });
 
   it('shows the skeleton, then the create form, with no cache and an empty answer', async () => {
