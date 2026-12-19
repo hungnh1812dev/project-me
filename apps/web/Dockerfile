@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build from the repo root:
 #   docker build -f apps/web/Dockerfile --build-arg APP_ENV=... --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=... .
-ARG NODE_IMAGE=node:24.18-alpine
+ARG NODE_IMAGE=node:24.24-alpine
 
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm

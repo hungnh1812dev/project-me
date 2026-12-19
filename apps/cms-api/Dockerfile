@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build from the repo root: docker build -f apps/cms-api/Dockerfile .
-ARG NODE_IMAGE=node:24.18-alpine
+ARG NODE_IMAGE=node:24.24-alpine
 # Major of the PostgreSQL client tools in the runtime stage; keep equal to the server image (checked by pins-check.sh).
 ARG POSTGRES_MAJOR=17
 

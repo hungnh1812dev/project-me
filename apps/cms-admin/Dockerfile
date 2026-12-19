@@ -2,7 +2,7 @@
 # Build from the repo root:
 #   docker build -f apps/cms-admin/Dockerfile --build-arg VITE_API_BASE_URL=... \
 #     --build-arg VITE_TURNSTILE_SITE_KEY=... .
-ARG NODE_IMAGE=node:24.18-alpine
+ARG NODE_IMAGE=node:24.24-alpine
 ARG NGINX_IMAGE=nginx/nginx-unprivileged:1.30.7-alpine
 
 FROM ${NODE_IMAGE} AS base
