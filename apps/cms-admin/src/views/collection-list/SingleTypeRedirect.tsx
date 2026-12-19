@@ -24,9 +24,10 @@ export function SingleTypeRedirect({
   const { isReadOnly } = useCallerAccess();
   const documents = useDocumentListQuery(slug, 1, undefined, draftAndPublish, true);
 
+  // A cache still inside its stale time (a reviewer session) makes no mount fetch, so it counts as fresh.
   const hasFreshList =
     documents.isSuccess &&
-    documents.isFetchedAfterMount &&
+    (documents.isFetchedAfterMount || !documents.isStale) &&
     !documents.isFetching &&
     !documents.isPlaceholderData;
 
