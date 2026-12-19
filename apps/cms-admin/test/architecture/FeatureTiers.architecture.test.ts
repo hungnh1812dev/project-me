@@ -232,14 +232,10 @@ function layerImports() {
   );
 }
 
-// Known imports the table forbids, each to be removed. config/locales/en/Reviewer.ts reads
-// the note length limit from features/reviewer; moving that number into config/ clears it.
-const KNOWN_LAYER_IMPORTS = ['config/locales/en/Reviewer.ts'];
-
 describe('import layers', () => {
   it('keeps lower layers from importing the layers above them', () => {
     const violations = layerImports()
-      .filter(({ forbidden, file }) => forbidden && !KNOWN_LAYER_IMPORTS.includes(file))
+      .filter(({ forbidden }) => forbidden)
       .map(({ file, spec }) => `${file} imports '${spec}'`);
     expect(violations).toEqual([]);
   });

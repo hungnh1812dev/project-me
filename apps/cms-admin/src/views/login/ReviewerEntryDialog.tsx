@@ -4,8 +4,9 @@ import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-com
 import { HumanCheckField } from '@components/HumanCheckField';
 import { Modal, ModalActions } from '@components/Modal';
 import { useScreenText, type ScreenText } from '@config/locales';
+import { REVIEWER_NOTE_LIMITS } from '@config/Reviewer.constants';
 import { useSession } from '@features/auth/session/Session.context';
-import { REVIEWER_NOTE_LIMITS, REVIEWER_NOTE_TOOLS } from '@features/reviewer/Reviewer.constants';
+import { REVIEWER_NOTE_TOOLS } from '@features/reviewer/Reviewer.constants';
 import { isReviewerEntryClosed, reviewerAccessMessageOf } from '@features/reviewer/Reviewer.errors';
 import { markReviewerEntryClosed } from '@features/reviewer/Reviewer.queries';
 import { useReviewerApi } from '@features/reviewer/ReviewerApi.context';

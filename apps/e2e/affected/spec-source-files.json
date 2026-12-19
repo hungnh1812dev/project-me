@@ -33054,6 +33054,7 @@
     "apps/e2e/src/SpecState.client.ts"
   ],
   "ReviewerConsole.e2e.spec.ts": [
+    "apps/cms-admin/src/config/Reviewer.constants.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-api/src/App.module.ts",
@@ -34010,6 +34011,7 @@
   "ReviewerReadCache.e2e.spec.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts",
     "apps/cms-admin/src/config/Auth.constants.ts",
+    "apps/cms-admin/src/config/Reviewer.constants.ts",
     "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
@@ -45031,6 +45033,7 @@
     "PaginationAdapter.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
     "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
     "ReviewerConsole.e2e.spec.ts": [
+      "apps/cms-admin/src/config/Reviewer.constants.ts",
       "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
       "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
       "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
@@ -45038,6 +45041,7 @@
     "ReviewerReadCache.e2e.spec.ts": [
       "apps/cms-admin/src/app/AppServices.setup.ts",
       "apps/cms-admin/src/config/Auth.constants.ts",
+      "apps/cms-admin/src/config/Reviewer.constants.ts",
       "apps/cms-admin/src/features/auth/AuthWiring.setup.ts",
       "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
       "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
@@ -46737,6 +46741,7 @@
     "apps/cms-admin/src/config/Http.constants.ts": "52716a1312931ea8f32b2a945395ef54ce8312ef78e1daec8f2113002249a5c9",
     "apps/cms-admin/src/config/NavSections.constants.ts": "6849bf5aa81da98ca612ab3d69b34844c18d5680978f83cfa54902a2cf5e726c",
     "apps/cms-admin/src/config/PermissionAction.constants.ts": "f88be53797cfb4a60f62742f5c3db42496084bd6ae693c4fc359c97c33de51f5",
+    "apps/cms-admin/src/config/Reviewer.constants.ts": "6c6040d0c02a3fdcfafd7b9ff9fd1c039e97f582b40e32b901072058d5641131",
     "apps/cms-admin/src/config/StripTrailingSlashes.rules.ts": "57bc0149107e0623aa0e52be1e69ee8b3cb760e51f9c70c82534e91eee6b9b5c",
     "apps/cms-admin/src/config/locales/en/Access.ts": "3a30d016c50554277bb2f5092cbe2cadc261e7dcb237d9dd3d37ff96ab2eb611",
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts": "6d431cfa781026dfca20ed4b0d69468014939fdc27fbfdbcdbabca4ef5ac6757",
@@ -46745,7 +46750,7 @@
     "apps/cms-admin/src/config/locales/en/Content.ts": "634112deb8046878480df5e9e1d75348c9820a20612a5fb86acc9cbc895e0fa6",
     "apps/cms-admin/src/config/locales/en/Login.ts": "b1a1fb475f94bd51f9a9982dd6cd2ca51babbb02d9c8f19593a45ce671de3a49",
     "apps/cms-admin/src/config/locales/en/Media.ts": "903482359d2cee8bda2e7627f972aae9b6afea8ba8a08291ecd32142e84b4c0c",
-    "apps/cms-admin/src/config/locales/en/Reviewer.ts": "8f527b78bda80b09e47cdb512a7f35ce1ae117c50e225d0484963f36797afccb",
+    "apps/cms-admin/src/config/locales/en/Reviewer.ts": "7beb845202e0287f23a0942565ce9e6728ec13df5a12167392f692b12346e75d",
     "apps/cms-admin/src/config/locales/en/SchemaBuilder.ts": "e6757d7318b9c191b4bbcafe96dc6e56fb90600a17f4259723ba088309bb03ef",
     "apps/cms-admin/src/config/locales/en/Security.ts": "f3fae71493d4cf3fa6327e4220f582b8946af5f9f31158ab2e530b185374e1b2",
     "apps/cms-admin/src/config/locales/en/Setup.ts": "94a98488e8d7d233865341f2619eda4c380ab47199f55ef9a7d6888549fb6a6e",
@@ -46846,7 +46851,7 @@
     "apps/cms-admin/src/features/media/upload/UploadRow.tsx": "47e502089e2a48c1ff0aa9bd04ebf0fc6a4a0f756ce7e4018f5786a6734b3c87",
     "apps/cms-admin/src/features/media/upload/useUploadQueue.ts": "246abdf3f7036cac713b5d6eacb515d728b8e5270136394f12aebdacca36ea4a",
     "apps/cms-admin/src/features/reviewer/Reviewer.api.ts": "1e33be1f7ee2021db051c580934219b48994279cca96b61af90298b31c276a73",
-    "apps/cms-admin/src/features/reviewer/Reviewer.constants.ts": "233444b7d663e9e05cd9694195501f5fee4f304a89f9938a7421d902d2a10498",
+    "apps/cms-admin/src/features/reviewer/Reviewer.constants.ts": "04419d16294d311a259cd0ef1e1b861a5a3a88b839b54678ca28bbd312e69370",
     "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts": "791c0a5790ee25f1b66765dbbb1b573dac5a89614c33dfc394c276130d67b75e",
     "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts": "202512cd89f783e786e8cdaca359e87220b4e38e2cb831b94e33cb1f3e10cb6b",
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts": "10a85291f1412481e0dc0de5622a732c7d6ef2cd6a8804b4975921bf3f1efd4d",
@@ -46910,7 +46915,7 @@
     "apps/cms-admin/src/views/document-edit/merge/MergeDescribe.rules.ts": "6c40003ce71306d423b97d2a477d12419a14fd2bd2de5f4042951ac10b695117",
     "apps/cms-admin/src/views/document-edit/merge/MergeTree.rules.ts": "d546a98d6032a8b103a9a01b9ca3b0796fe39981751022d3912f466803831c59",
     "apps/cms-admin/src/views/login/LoginPage.tsx": "c6b71d9156bec691d754f7b91e11a968619d20c9b31b25372bdbe843797bf5d4",
-    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx": "9add0a5589abe541fbda7c98ee448e594c6a09a8602456b7a5bfe0344095abc6",
+    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx": "2b47ff9f09bfc999d1e9cbf55b80ea43a6d41f4a2d7410cb6b3f3e6cfdcbbb51",
     "apps/cms-admin/src/views/login/TwoFactorModal.tsx": "0323da7451d58aaeb21d9b77876acf32ce56d1f2dc7b6b12fcfe1db5ede045e5",
     "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx": "ad1150e69ba0193147ae43fe44df2d5cddbc6e586c96200ce07f29aeebe8ed8e",
     "apps/cms-admin/src/views/media-library/EditAltDialog.tsx": "b1a1c562bd0c6a4b6e11c9e7b3b5e33372332a0f24da6207ffa525e3b555da3b",
