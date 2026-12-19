@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ## Unreleased
 
 - Chore(cms-api, cms-admin, web): DevOps - Docker base image `NODE_IMAGE` moves from node:24.18-alpine to node:24.24-alpine (Node 24.24.0 carries the Oct-Dec 2026 security releases); Node stays on major 24 - no branch
+- Chore(cms-admin): DevOps - runtime nginx image `NGINX_IMAGE` moves from nginx-unprivileged 1.30.7-alpine to 1.30.9-alpine (latest 1.30.x stable) - no branch
 
 - Fix(cms-api): the `ContentRepository` integration spec's expected registry slugs now include `en-vocab`, added by the English Vocabulary collection type - no branch
 
