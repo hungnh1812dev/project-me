@@ -178,6 +178,7 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
         'common-text',
         'cv-common-text',
         'cv-profile',
+        'en-vocab',
         'footer',
         'header',
         'module-auth',

@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Fix(cms-api): the `ContentRepository` integration spec's expected registry slugs now include `en-vocab`, added by the English Vocabulary collection type - no branch
+
 - Chore(cms-admin): source folders regrouped - `configs/` is `config/`, `libs/`, `utils/` and `apis/client/` are `lib/`, `assets/styles/` is `styles/`; no behaviour change - no branch
 - Chore(cms-admin): the auth, content, media and access features group their files into sub-folders by role and area, their `index.ts` facades unchanged; the feature boundary lint and architecture guard read sub-folders as one feature - no branch
 - Chore(cms-admin): auth session files split into `session/store/` (slice, store fixture, selector) and `session/refresh/` (interceptor, cross-tab refresh, single flight) - no branch
