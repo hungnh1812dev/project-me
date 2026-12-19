@@ -203,7 +203,7 @@ export class ReviewerAccessService {
       input,
       { ipHmac, uaHmac, reviewerKey, passHash: hashPass(passValue) },
       userAgent,
-      new Date(now + REVIEWER_PASS_TTL_MS),
+      now,
     );
 
     return {
@@ -311,9 +311,9 @@ export class ReviewerAccessService {
     input: CreateReviewerSessionInput,
     identity: { ipHmac: string; uaHmac: string; reviewerKey: string; passHash: string },
     userAgent: string | undefined,
-    expiresAt: Date,
+    now: number,
   ) {
-    const now = this.clock.now();
+    const expiresAt = new Date(now + REVIEWER_PASS_TTL_MS);
     const { ipHmac, uaHmac, reviewerKey, passHash } = identity;
     return this.transactions.run(async (unit) => {
       // One creation at a time: the seat counts are then exact.
