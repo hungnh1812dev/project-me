@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Fix(cms-api): a reviewer pass's expiry is computed from the same clock read as its creation time, so the 48 h pass lasts exactly its TTL (the integration spec was off by 1 ms) - no branch
+
 ## 0.13.0 (2026-12-19)
 
 | App / package | Version |
