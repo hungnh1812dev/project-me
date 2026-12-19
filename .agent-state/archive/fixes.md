@@ -9,3 +9,4 @@ FX8 Fix failing `pnpm typecheck` in apps/e2e · 7283b2ae
 FX9 Fix cms-admin PublicConstants contract test for the new AVATAR_NOT_AN_IMAGE auth code · 6cf59ad5
 FX10 Fix the failing GET /auth/me integration test (avatar field) · b5c92346
 FX11 release.sh tag fails with an empty app tag list · 6eec6dc2
+FX12 Reviewer single-type page loads forever when revisited (cache hit) · 624b489b · fixed/reviewer-single-type-redirect
