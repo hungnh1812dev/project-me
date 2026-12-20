@@ -198,9 +198,9 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
   }
 
   function readOffsets(): number[] {
-    const position = motion.position;
+    if (isActive) return layout.offsets(measurement, motion.position, isLoop);
     return layout.slides.map((_, slideIndex) =>
-      slideOffset(slideIndex, position, layout.slides.length, isLoop),
+      slideOffset(slideIndex, motion.position, layout.slides.length, isLoop),
     );
   }
 

@@ -6,6 +6,9 @@ import {
   indexAtPosition,
   isFilled,
   lastIndexFor,
+  loopSlideOffset,
+  loopSlideStartPx,
+  loopWindowStartPx,
   shortestLoopStep,
   slideOffset,
   snapTarget,
@@ -123,6 +126,84 @@ describe('slideOffset', () => {
 
   it('is 0 with one slide in a loop', () => {
     expect(slideOffset(0, 3.2, 1, true)).toBe(0);
+  });
+});
+
+describe('loop placement (AS-43)', () => {
+  const ALIGNS: Record<string, (root: number, item: number) => number> = {
+    start: () => 0,
+    center: (root, item) => (root - item) / 2,
+    end: (root, item) => root - item,
+  };
+
+  function starts(count: number, slide: number, root: number, align: string, position: number) {
+    const selectedShiftPx = ALIGNS[align]!(root, slide);
+    return Array.from({ length: count }, (_, slideIndex) =>
+      loopSlideStartPx({
+        slideIndex,
+        position,
+        count,
+        rootLengthPx: root,
+        slideLengthPx: slide,
+        selectedShiftPx,
+      }),
+    );
+  }
+
+  function largestStrip(placed: number[], slide: number, root: number): number {
+    const sorted = [...placed].sort((a, b) => a - b);
+    const leftStrip = Math.max(0, sorted[0]!);
+    const rightStrip = Math.max(0, root - (sorted[sorted.length - 1]! + slide));
+    return Math.max(leftStrip, rightStrip);
+  }
+
+  it('starts the window half of root - track - slide from the root start', () => {
+    expect(loopWindowStartPx(870, 1305, 261)).toBe(-348);
+  });
+
+  it.each([
+    ['3 slides at 50%', 3, 435],
+    ['5 slides at 30%', 5, 261],
+    ['10 slides at 30%', 10, 261],
+  ])('leaves no strip for %s at any align and position', (_name, count, slide) => {
+    for (const align of Object.keys(ALIGNS)) {
+      for (let step = 0; step <= 2 * count * 20; step += 1) {
+        const placed = starts(count, slide, 870, align, step / 20);
+        expect(largestStrip(placed, slide, 870)).toBeLessThanOrEqual(1e-6);
+      }
+    }
+  });
+
+  it('keeps a strip within half of (root + slide - track) for 2 slides at 70%', () => {
+    const bound = (870 + 609 - 1218) / 2;
+    for (const align of Object.keys(ALIGNS)) {
+      for (let step = 0; step <= 80; step += 1) {
+        const strip = largestStrip(starts(2, 609, 870, align, step / 20), 609, 870);
+        expect(strip).toBeLessThanOrEqual(bound + 1e-6);
+      }
+    }
+    expect(largestStrip(starts(2, 609, 870, 'start', 0), 609, 870)).toBe(0);
+    expect(largestStrip(starts(2, 609, 870, 'end', 0), 609, 870)).toBe(0);
+  });
+
+  it('keeps the selected slide at its align place', () => {
+    for (const align of Object.keys(ALIGNS)) {
+      const placed = starts(5, 261, 870, align, 3);
+      expect(placed[3]).toBeCloseTo(ALIGNS[align]!(870, 261), 6);
+    }
+  });
+
+  it('gives each slide its placed distance as the offset, in slides', () => {
+    const input = {
+      slideIndex: 4,
+      position: 0,
+      count: 5,
+      rootLengthPx: 870,
+      slideLengthPx: 261,
+      selectedShiftPx: 0,
+    };
+    expect(loopSlideOffset(input)).toBe(-1);
+    expect(loopSlideOffset({ ...input, slideIndex: 2 })).toBe(2);
   });
 });
 

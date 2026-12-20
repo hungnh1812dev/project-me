@@ -88,6 +88,46 @@ export function slideOffset(
   return Math.round(signed * OFFSET_DECIMALS) / OFFSET_DECIMALS;
 }
 
+export interface LoopSlideInput {
+  slideIndex: number;
+  position: number;
+  count: number;
+  rootLengthPx: number;
+  slideLengthPx: number;
+  /** Where the selected slide starts at its `align` place. */
+  selectedShiftPx: number;
+}
+
+/**
+ * Start of the loop window (AS-43): one track long, so the slide starts, one slide apart, always
+ * cover `[firstStart, firstStart + track)` with `firstStart` in `[start, start + slide)`. With a
+ * track at least root + slide that range lies in `[root - track, 0]`: no strip at either edge;
+ * a shorter track splits the uncovered length evenly between the edges.
+ */
+export function loopWindowStartPx(
+  rootLengthPx: number,
+  trackLengthPx: number,
+  slideLengthPx: number,
+): number {
+  return (rootLengthPx - trackLengthPx - slideLengthPx) / 2;
+}
+
+/** Placed start of a loop slide: its distance from the selected slot, shifted by whole tracks into the window. */
+export function loopSlideStartPx(input: LoopSlideInput): number {
+  const { slideIndex, position, count, rootLengthPx, slideLengthPx, selectedShiftPx } = input;
+  const trackLengthPx = slideLengthPx * count;
+  const windowStartPx = loopWindowStartPx(rootLengthPx, trackLengthPx, slideLengthPx);
+  const unwrappedPx = selectedShiftPx + (slideIndex - position) * slideLengthPx;
+  const wrapped = (unwrappedPx - windowStartPx) % trackLengthPx;
+  return windowStartPx + (wrapped < 0 ? wrapped + trackLengthPx : wrapped);
+}
+
+/** Placed distance of a loop slide from the selected slot, in slides, two decimals (AS-16, AS-43). */
+export function loopSlideOffset(input: LoopSlideInput): number {
+  const slides = (loopSlideStartPx(input) - input.selectedShiftPx) / input.slideLengthPx;
+  return Math.round(slides * OFFSET_DECIMALS) / OFFSET_DECIMALS;
+}
+
 export interface FillInput {
   slidesLengthPx: number;
   rootLengthPx: number;

@@ -1,4 +1,10 @@
-import { clampIndex, isFilled, slideOffset } from './Position.rules';
+import {
+  clampIndex,
+  isFilled,
+  loopSlideOffset,
+  loopSlideStartPx,
+  slideOffset,
+} from './Position.rules';
 import {
   SAVED_ATTRIBUTES,
   SLIDER_CLASS,
@@ -42,6 +48,8 @@ export interface Layout {
   setEdgeClasses(isAtStart: boolean, isAtEnd: boolean): void;
   markSelected(index: number): void;
   place(measurement: Measurement, placement: Placement): void;
+  /** Placed distance of each slide from the selected slot, in slides (AS-16, AS-43). */
+  offsets(measurement: Measurement, position: number, isLoop: boolean): number[];
   restore(): void;
 }
 
@@ -157,14 +165,42 @@ export function createLayout(root: HTMLElement, config: LayoutConfig): Layout {
       const slidesLengthPx = slideLengthPx * slides.length;
       const inactiveShiftPx = alignShiftPx(rootLengthPx, slidesLengthPx);
       const selectedShiftPx = alignShiftPx(rootLengthPx, slideLengthPx);
+      function activePx(slideIndex: number): number {
+        if (!isLoop) {
+          return (
+            selectedShiftPx +
+            slideOffset(slideIndex, position, slides.length, false) * slideLengthPx
+          );
+        }
+        return loopSlideStartPx({
+          slideIndex,
+          position,
+          count: slides.length,
+          rootLengthPx,
+          slideLengthPx,
+          selectedShiftPx,
+        });
+      }
       slides.forEach((slide, slideIndex) => {
-        const px = isActive
-          ? selectedShiftPx +
-            slideOffset(slideIndex, position, slides.length, isLoop) * slideLengthPx
-          : inactiveShiftPx + slideIndex * slideLengthPx;
+        const px = isActive ? activePx(slideIndex) : inactiveShiftPx + slideIndex * slideLengthPx;
         slide.style.transform =
           direction === 'horizontal' ? `translate3d(${px}px, 0, 0)` : `translate3d(0, ${px}px, 0)`;
       });
+    },
+    offsets({ slideLengthPx, rootLengthPx }, position, isLoop) {
+      const selectedShiftPx = alignShiftPx(rootLengthPx, slideLengthPx);
+      return slides.map((_, slideIndex) =>
+        isLoop && slideLengthPx > 0
+          ? loopSlideOffset({
+              slideIndex,
+              position,
+              count: slides.length,
+              rootLengthPx,
+              slideLengthPx,
+              selectedShiftPx,
+            })
+          : slideOffset(slideIndex, position, slides.length, false),
+      );
     },
     restore() {
       addedClasses.forEach(([element, className]) => element.classList.remove(className));

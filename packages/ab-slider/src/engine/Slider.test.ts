@@ -59,7 +59,7 @@ describe('createSlider', () => {
   it('returns a ready slider with the default options', () => {
     const slider = createSlider(buildRoot(5));
     expect(slider.state).toMatchObject({ index: 0, count: 5, lastIndex: 4, isActive: true });
-    expect(slider.state.offsets).toEqual([0, 1, 2, -2, -1]);
+    expect(slider.state.offsets).toEqual([0, 1, 2, 3, -1]);
   });
 
   it('clamps initialIndex past the last slide (B4)', () => {
