@@ -35,7 +35,7 @@ import {
   type WriteResult,
   type WrittenRef,
 } from '../application/DocumentsCommand.service';
-import { DocumentsQueryService, type DocumentPage } from '../application/DocumentsQuery.service';
+import { DocumentsQueryService, type DocumentRowPage } from '../application/DocumentsQuery.service';
 import { PresenceService, type PresenceEntry } from '../application/Presence.service';
 import { PublishService } from '../application/Publish.service';
 import { DEFAULT_DOCUMENT_STATUS } from '../domain/Documents.constants';
@@ -90,8 +90,8 @@ export class DocumentsController {
     @Req() req: DocumentRequest,
     @Param(SLUG_PARAM) slug: string,
     @Query() query: unknown,
-  ): Promise<DocumentPage> {
-    return this.documents.list(req.user.actor, slug, parseListQuery(query));
+  ): Promise<DocumentRowPage> {
+    return this.documents.listRows(req.user.actor, slug, parseListQuery(query));
   }
 
   @Get(DOCUMENTS_ROUTES.BY_ID)

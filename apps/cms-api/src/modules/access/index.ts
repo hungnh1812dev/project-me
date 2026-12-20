@@ -51,6 +51,7 @@ export {
   type SerializedComponent,
   type SerializedComponents,
   type SerializedRecord,
+  type SerializedRowRecord,
 } from './domain/RecordSerializer.rules';
 export {
   ADMIN_ROLE_SLUG,

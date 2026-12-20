@@ -571,13 +571,9 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       expect(first?.values.body).toBe('***');
       expect(first?.values.priority).toBeNull();
       expect(first?.values.meta).toBeNull();
-      expect(first?.components.reference?.[0]?.values).toEqual({
-        name: 'Ann',
-        phone: '***',
-      });
-      expect(first?.[MASKED_FIELDS_KEY]).toEqual(
-        expect.arrayContaining(['body', 'priority', 'reference.phone']),
-      );
+      expect(first?.[MASKED_FIELDS_KEY]).toEqual(expect.arrayContaining(['body', 'priority']));
+      expect(first).not.toHaveProperty('components');
+      expect(first?.[MASKED_FIELDS_KEY]).not.toContain('reference.phone');
       expect(JSON.stringify(res.body)).not.toContain('RAW');
       expect(JSON.stringify(res.body)).not.toContain('2026-03-01');
     });
@@ -624,6 +620,14 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       expect(body.components.reference?.[0]?.values.phone).toBe(RAW_PHONE);
       const narrow = await detail(ids.alpha, '', bearer(narrowReader));
       expect(JSON.stringify(narrow.body)).not.toContain('RAW');
+    });
+
+    it('masks component fields for a narrow reader (components are read here, not in the list)', async () => {
+      const res = await detail(ids.alpha, '', bearer(narrowReader));
+      expect(res.status).toBe(200);
+      const body = res.body as DocRecord;
+      expect(body.components.reference?.[0]?.values).toEqual({ name: 'Ann', phone: '***' });
+      expect(body[MASKED_FIELDS_KEY]).toEqual(expect.arrayContaining(['reference.phone']));
     });
 
     it('serves the draft and the published row of one document apart', async () => {

@@ -18,5 +18,9 @@ export {
 } from './domain/Documents.constants';
 export { DOCUMENT_QUERY_KEYS, DOCUMENTS_RATE_LIMIT_POLICIES } from './http/DocumentsHttp.constants';
 export { DocumentsModule } from './Documents.module';
-export { DocumentsQueryService, type DocumentPage } from './application/DocumentsQuery.service';
+export {
+  DocumentsQueryService,
+  type DocumentPage,
+  type DocumentRowPage,
+} from './application/DocumentsQuery.service';
 export { normalizeListQuery, queryKindOfField } from './domain/ListQuery.rules';

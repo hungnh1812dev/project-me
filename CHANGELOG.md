@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Change(cms-api): the REST document list `GET /api/v1/documents/:slug` no longer returns component items (`components`) or component paths in `_maskedFields`, and skips the component queries; read them from the detail route. Only cms-admin uses the REST list. GraphQL list and single-type roots are unchanged
 - Fix(web): CV type B print keeps the education period on the right edge, aligned with work experience and featured projects
 - Fix(web): CV type B period chips share one colour (the work-experience role period no longer uses the primary tone)
 

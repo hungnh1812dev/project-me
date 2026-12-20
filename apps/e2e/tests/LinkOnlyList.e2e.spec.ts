@@ -238,13 +238,28 @@ test.describe(
       }
     });
 
-    test('cms-admin CV list opens for the owner', async ({ page }) => {
-      const errors: string[] = [];
-      page.on('pageerror', (error) => errors.push(error.message));
-      await signInAsOwner(page);
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
-      await expect(page.getByText(CV_NAME)).toBeVisible();
-      expect(errors).toEqual([]);
+    test('cms-admin CV list opens for the owner', async ({ page, request }) => {
+      // The admin list shows drafts (status=draft); the document made in beforeAll is published,
+      // so this test makes its own draft and removes it when done.
+      const draftName = `E2E LinkOnly draft ${RUN_ID}`;
+      const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+        headers: bearer(ownerToken),
+        data: { values: { name: draftName, position: 'E2E', isMain: false, summary: '<p>x</p>' } },
+      });
+      expect(created.status()).toBe(HTTP.CREATED);
+      const draftId = ((await created.json()) as { documentId: string }).documentId;
+      try {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await signInAsOwner(page);
+        await page.goto(contentListPath(PAGE_CV_A_SLUG));
+        await expect(page.getByText(draftName)).toBeVisible();
+        expect(errors).toEqual([]);
+      } finally {
+        await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draftId)), {
+          headers: bearer(ownerToken),
+        });
+      }
     });
   },
 );

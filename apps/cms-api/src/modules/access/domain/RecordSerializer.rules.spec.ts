@@ -163,6 +163,23 @@ describe('RecordSerializer', () => {
     expect(out).toHaveLength(2);
     expect(out[1]?.values.bio).toBe(MASK_SENTINEL);
   });
+
+  it('serializeRow keeps root values and system fields, with no components and no component masks', () => {
+    const access = accountAccess(only('name', 'experience.years'));
+    const row = serializer.serializeRow(record, access);
+    expect(row).not.toHaveProperty('components');
+    expect(row.values.name).toBe(record.values.name);
+    expect(row.values.bio).toBe(MASK_SENTINEL);
+    expect(row.documentId).toBe(record.documentId);
+    expect(row[MASKED_FIELDS_KEY]).toEqual(maskedFieldPaths(type.root, access.fields, '', false));
+    expect(row[MASKED_FIELDS_KEY]).not.toContain('experience.company');
+  });
+
+  it('serializeRowMany serializes each row', () => {
+    const rows = serializer.serializeRowMany([record, record], accountAccess(only('name')));
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).not.toHaveProperty('components');
+  });
 });
 
 /** Pseudo-loads a record through the projection, as the T20 query will. */

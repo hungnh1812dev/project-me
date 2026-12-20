@@ -652,7 +652,11 @@ updatedAt createdBy updatedBy`); components, nested paths and `json` are
   read (including `createdBy` / `updatedBy` for anonymous and reviewer) `FIELD_NOT_READABLE`; unknown
   parameter, operator or malformed value `ACCESS_INVALID_REQUEST` / `BAD_REQUEST`.
   Errors never echo the submitted value.
-- **Body**: a `SerializedRecord` ([masking](../../docs/modules/access-control.md)):
+- **Rows**: each list row carries the root values and system fields only: no
+  `components` key, and no component path in `_maskedFields`. Component items
+  are read by the detail route (`GET /documents/:slug/:documentId`). The GraphQL
+  `<type>List` and single-type roots still return components.
+- **Body**: a `SerializedRecord` ([masking](../../docs/modules/access-control.md)), without `components` for a list row:
   unreadable fields are `"***"` / `null` and listed in `_maskedFields`; their
   columns are never selected. The role's row conditions apply to list, total
   and detail (a hidden row is a 404). `date` fields are `"YYYY-MM-DD"`
