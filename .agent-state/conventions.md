@@ -93,3 +93,4 @@ Product behaviour (spec-owned)
 - `pnpm audit` known dev-only findings: sprintf-js (moderate), braces 3.0.3 (high, no patch).
 - CI: run `.github/scripts/affected.test.sh` after changing `affected.sh` or workflow routing; no CI file references docker compose.
 - Publish: build args (VITE_API_BASE_URL, NEXT_PUBLIC_*) come from `vars` in `_publish.yml`, never secrets.
+- Prettier (`@abyss/base-config`) trims whitespace inside `className` template literals (`pg-box${x ? ' a' : ''}` loses the space); build conditional class lists with `[...].filter(Boolean).join(' ')`.

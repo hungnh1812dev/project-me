@@ -60,6 +60,10 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 ### Movement
 
 - **AS-10 Loop and bounded modes.** Loop: the slides wrap around with no visible jump at any align. Bounded: the first slide cannot go before the start and the last slide cannot go past its end position; with `fillEdges` the last reachable index is `lastIndex` (fewer than `count - 1` when several slides show at once).
+- **AS-43 Loop covers the root.** In loop mode every slide is one element (the engine makes no copies, D35); each frame it places every slide at its distance from the selected slot, shifted by whole track lengths (track length = slide count × slide length) into one window, so the selected slide always sits at its `align` place. Whether the root can stay covered depends on the track length against the root length plus one slide length:
+  - **Track at least root plus one slide** (for example 3 slides at 50 %, 5 slides at 30 %, 10 slides): no blank strip at either edge in any frame, at rest and while moving (drag, throw, `slideTo`, `slideNext`, `slidePrev`, wheel, keys, controls), at every align and in both directions. A seam of at most 1 px from sub-pixel rounding does not count.
+  - **Track shorter than that** (few slides that are large against the root, for example 2 slides at 70 %; still active by AS-7): one slide element cannot be at both edges at once, so a blank strip may show; it is never wider than half of (root + one slide − track) at either edge (2 slides at 70 % of an 870 px root: 130 px), and it is 0 at rest whenever the align leaves room for it (align start and end with 2 slides at 70 % rest with no strip; align center cannot, and rests with the same bound). Loop and the shortest way round (AS-11) stay on; the slider does not switch to bounded mode or go inactive.
+  - Each slide's `offset` (AS-16) is its placed distance from the selected slot in slides, so plugins draw a slide where it is placed.
 - **AS-11 Go to a slide.** `slideTo(index, { durationS })` (default 1 s, `0` jumps), `slideNext()`, `slidePrev()`. In loop mode it takes the shortest way round, also with two or three slides; in bounded mode it clamps to `0..lastIndex`.
 - **AS-12 Drag and throw.** Mouse, touch and pen drag the slides after 8 px of movement. Releasing throws by the speed at release time (InertiaPlugin) in both directions, capped by `maxThrowSlides`, and snaps to the nearest slide position (with `fillEdges`, to the edge position at the ends). Bounded mode resists past the ends and bounces back on release. A drag past the 8 px threshold does not also fire a click on a link or button inside the slide; a click without a drag does.
 - **AS-13 Wheel.** A horizontal slider reacts when the horizontal delta is the larger one, a vertical slider when the vertical delta is; one gesture moves one slide; the page does not scroll along the slider's axis while the pointer is over an active slider, and scrolls normally along the other axis.
@@ -105,11 +109,11 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 ### Styles
 
-- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D) and the controls. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal. A vertical slider's height is `--ab-slider-height` (default 200 px).
+- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D) and the controls. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal, not even as a last fallback. The host loads `tokens.css` (or defines those semantic tokens) before `styles.css`; without it a colour falls back to the browser default, by design. Two size properties have fixed defaults: `--ab-slider-height`, the height of the slider root in both directions (default 200 px; a vertical slider needs it to have a length to slide along), and `--ab-slider-slide-size`, the length of one slide along the direction, its width when horizontal and its height when vertical (default 100 % of the root).
 
 ### Checking it
 
-- **AS-38 Playground.** `pnpm --filter @abyss/ab-slider dev` serves a local page with one section per feature: loop and bounded, each align, both directions, `fillEdges`, the inactive case, each plugin, virtual slides with 1000 items, each control and autoplay, and a destroy-and-create button. It is not built into any app and not published.
+- **AS-38 Playground.** `pnpm --filter @abyss/ab-slider dev` serves a local page with one section per feature: loop and bounded, each align, both directions, `fillEdges`, the inactive case, each plugin, virtual slides with 1000 items, each control and autoplay, and a destroy-and-create button. It loads styles as a host does (AS-37): form-commons `tokens.css`, then every package stylesheet that `styles.css` joins, in the same order. It is not built into any app and not published.
 - **AS-39 Unit tests.** Vitest covers the logic that needs no layout: index wrap and clamp, the shortest loop path, `lastIndex`, snap targets, slide offsets, autoplay remaining time, virtual item mapping, destroy cleanup and listener removal.
 
 ### Fixes and renames
@@ -182,6 +186,8 @@ Criteria marked **(unit)** run in the package's Vitest suite. Criteria marked **
 18. **(static)** Every control is a `button`; texts come from `labels` (no English string literal in a control file outside the defaults module).
 19. **(unit)** Changing `AbSlider`'s `onChange` prop calls the new handler on the next change; adding a child calls `refresh()` and keeps the selected slide.
 20. **(static)** `.claude/bin/module-index --check` prints nothing; each module of this flow has its doc.
+21. **(browser)** Loop, horizontal and vertical, align start, center and end, 3 slides at 50 % and 5 slides at 30 %: per frame of Go to every slide, Next and Prev through two full rounds, a drag and a flick-throw both ways, the slides cover the root with no strip over 1 px; 2 slides at 70 %: no strip at rest at align start and end, and no frame (rest or move, any align) shows a strip wider than the AS-43 bound.
+22. **(unit)** The loop placement rule of AS-43: for a track at least root plus one slide, every placed slide start set covers the root at positions sampled every 0.05 slide over two rounds; for a shorter track, the largest strip equals half of (root + one slide − track); the selected slide stays at its align place; each `offset` equals its placed distance in slides.
 
 ## Decisions
 

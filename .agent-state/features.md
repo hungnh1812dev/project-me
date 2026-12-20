@@ -57,7 +57,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 80 | reviewer-read-cache | done (Type Feature; branch feature/reviewer-read-cache; order 2 of 3) | features/reviewer-read-cache/ | apps/cms-admin, apps/e2e (qc) | 52517980 | features/reviewer-read-cache/SUMMARY.md |
 | 81 | html-parser | done 2026-12-18 (Type Feature; planner PLAN 2026-12-17; order 3 of 3; branch feature/html-parser from feature/reviewer-read-cache) | features/html-parser/ | apps/web, packages/base-config, docs/modules | Base: 8792aa54359db802852f9c3a24553e5d33fcebff | features/html-parser/SUMMARY.md |
 | 82 | reviewer-read-cache-reopen | dropped (user 2026-12-20: no commit or closure found for it; removed from the queue; Type BugFixed) | features/reviewer-read-cache-reopen/ | apps/cms-admin, apps/e2e (qc) | - | - |
-| 83 | ab-slider | in-progress (Type Feature, size large; branch feature/ab-slider; base f80d8597; SPEC docs/flows/ab-slider; `tasks/plan.md` "Feature ab-slider") | features/ab-slider/ | packages/ab-slider (new), pnpm-lock.yaml, apps/e2e/affected/answers.json, docs/modules | Base: f80d8597 | - |
+| 83 | ab-slider | done 2026-12-20 (Type Feature, size large; branch feature/ab-slider; base f80d8597; head 738a94a2; SPEC docs/flows/ab-slider; `tasks/plan.md` "Feature ab-slider") | features/ab-slider/SUMMARY.md | packages/ab-slider (new), pnpm-lock.yaml, apps/e2e/affected/answers.json, docs/modules | Base: f80d8597 | - |
 | 10 | launch-gate | todo (stopped by user 2026-11-16; not resumed until the user asks; resume: ask for TOTP secret CLG-15/16, CLG-56 stage 2 data, Q2/Q3) | features/launch-gate/ | whole project | 9d6a334 | - |
 | 13 | deploy-docs | dropped (user 2026-11-04; folder kept as record, empty) | features/deploy-docs/ | docs/deployments | 1e7cab92 | - |
 | 42 | hotfix-cms-admin-nginx | done 2026-11-23 (user 2026-11-22: hotfix of the v0.3.1 image build; release 0.3.2 follows) | features/hotfix-cms-admin-nginx/ | apps/cms-admin (Dockerfile), CHANGELOG.md, docs/deployments | 1d8f90ac28e2bd519d659af12c6b4f570649cb1b | features/hotfix-cms-admin-nginx/SUMMARY.md |
@@ -85,6 +85,8 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
 ## Follow-ups
+- ab-slider: `scripts/e2e-coverage/run-coverage.mjs` EPIPE bug (keep-alive to the cms-api hook after restart-api; workaround Connection: close; stack needs `E2E_COVERAGE=1 pnpm dev:stack`) -> its own bug fix (user decided 2026-12-20).
+- ab-slider: browser walk of SL-15 (virtual slides, loop and bounded recenter, criterion 14) was not done by the builder -> user decides whether it still needs a check (CSLX-5 covers the playground section).
 - backups-list (qc observation): `GET /media-files/...` returns 404 in AdminCardScreens on a kept stack (not a backups path) -> unscheduled.
 - backups-list: apps/cms-api/.gitignore was untracked during the feature (not this feature; state unchecked at close) -> user decides, unscheduled.
 - audit-logs: security observations AL-B-12 (open): (a) live reviewer `reviewer.request` rows show actor `deleted_account` on valid-token rows while the session shows the reviewer; (b) `/documents/:slug` rows have `subject` null; SA-4 wants the content type slug -> unscheduled.

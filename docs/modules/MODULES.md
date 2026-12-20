@@ -109,6 +109,15 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 |---|---|---|---|---|---|
 | src | `apps/e2e/src` | `docs/modules/e2e/src.md` | complete | [`affected-e2e`](../flows/affected-e2e/FLOW.md) | Shared Playwright fixtures, env, constants and clients (Mailpit, smoke DB) for the e2e specs |
 
+## ab-slider
+
+| Module | Folder | Doc | Doc status | Flows | Summary |
+|---|---|---|---|---|---|
+| engine | `packages/ab-slider/src/engine` | `docs/modules/ab-slider/engine.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Framework-free slider engine: measures, moves, reads drag, wheel and keys, keeps state and cleans up |
+| plugins | `packages/ab-slider/src/plugins` | `docs/modules/ab-slider/plugins.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Slide effect plugins (coverflow, focus, spring, stack, top card, virtual slides) that draw through the engine hooks |
+| react | `packages/ab-slider/src/react` | `docs/modules/ab-slider/react.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | React component and state hook for the slider |
+| controls | `packages/ab-slider/src/controls` | `docs/modules/ab-slider/controls.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Slider controls: dots, counter, progress rings, autoplay and its indicator |
+
 ## Topic docs
 
 | Doc | Title |

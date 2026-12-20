@@ -6,6 +6,7 @@
     { "name": "@apps/web", "path": "apps/web" },
     { "name": "@abyss/form-commons", "path": "packages/form-commons" },
     { "name": "@abyss/base-config", "path": "packages/base-config" },
+    { "name": "@abyss/ab-slider", "path": "packages/ab-slider" },
   ],
   "settings": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",

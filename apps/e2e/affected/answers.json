@@ -686,5 +686,197 @@
   "apps/cms-admin/src/config/locales/en/index.ts": {
     "ignore": true,
     "note": "user 2026-12-19: English copy barrel, a summary file that only re-exports the per-screen copy files; no e2e spec of its own"
+  },
+  "packages/ab-slider/.prettierrc.cjs": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/.turbo/turbo-lint.log": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/README.md": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/eslint.config.mjs": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/oxlint.config.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/package.json": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/React.entry.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/index.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/Autoplay.rules.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/AutoplayIndicator.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/Controls.css": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/SliderCounter.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/SliderProgressRings.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/SliderDots.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/useAutoplay.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/playground/ControlSections.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/src/engine/Drag.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/KeyInput.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/Layout.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/Motion.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/Position.rules.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/Slider.constants.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/Slider.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/WheelInput.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/index.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/index.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/CoverflowPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/FocusPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/SlideStyle.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/index.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/react/index.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/tsconfig.json": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/tsup.config.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/vitest.config.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/Slider.css": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/vite.config.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/index.html": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/main.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/Playground.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/PluginSections.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/playground/EngineSections.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/src/plugins/SpringPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/StackPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/TopCardPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/react/AbSlider.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/react/useSliderState.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/playground/ReactSections.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/src/plugins/VirtualSlidesPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   }
 }

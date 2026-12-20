@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Feature(ab-slider): new shared package `@abyss/ab-slider` with the slider engine (loop or bounded, drag and throw, wheel and keys, reduced motion), effect plugins (coverflow, focus, spring, stack, top card, virtual slides), the React `AbSlider` component and controls (dots, counter, autoplay, progress rings)
 - Change(cms-api): the REST document list `GET /api/v1/documents/:slug` no longer returns component items (`components`) or component paths in `_maskedFields`, and skips the component queries; read them from the detail route. Only cms-admin uses the REST list. GraphQL list and single-type roots are unchanged
 - Perf(cms-api): content root tables get partial indexes on `updated_at` (`<root>_draft_upd_idx`, `<root>_pub_upd_idx`, `(updated_at DESC NULLS LAST, id)`), the admin list's default order; migration `0039_sort_indexes` adds them to the existing tables
 - Fix(web): CV type B print keeps the education period on the right edge, aligned with work experience and featured projects
