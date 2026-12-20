@@ -11,6 +11,8 @@ export const DOCUMENT_ERROR_CODES = {
   NOT_PUBLISHABLE: 'DOCUMENT_NOT_PUBLISHABLE',
   /** Discard on a document whose draft already equals the published copy, or that has none. */
   NOT_MODIFIED: 'DOCUMENT_NOT_MODIFIED',
+  /** Create on a single type that already has a document (CE-15). */
+  SINGLE_EXISTS: 'DOCUMENT_SINGLE_EXISTS',
   /** A bulk request on a single type (SPEC §9: bulk is for collections). */
   BULK_NOT_COLLECTION: 'DOCUMENT_BULK_NOT_COLLECTION',
   /** A bulk request over the item, component row or body limits. */
@@ -30,6 +32,7 @@ export const DOCUMENT_ERROR_MESSAGES = {
   REQUIRED: 'is required',
   INVALID_TYPE: 'does not match the type of the field',
   LIST_NOT_ALLOWED: 'This content type cannot be listed.',
+  SINGLE_EXISTS: 'This single type already has its document.',
   DRAFTS_FORBIDDEN: 'You may not read drafts of this content type.',
   BULK_NOT_COLLECTION: 'Bulk requests are only available for collections.',
   BULK_DUPLICATE_DOCUMENT: 'The same document appears twice in the request.',

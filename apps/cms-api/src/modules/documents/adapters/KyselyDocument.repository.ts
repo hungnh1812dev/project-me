@@ -35,6 +35,9 @@ import type {
 import type { FilterClause } from '../domain/ListQuery.rules';
 import { filterExpression, queryColumnOf, sortTarget } from './DocumentFilterSql.adapter';
 
+/** First key of the advisory lock that serialises creates of one single type (second key: its slug). */
+const SINGLE_CREATE_LOCK_CLASS = 4307;
+
 /** Tie-break of every list order, so pages never overlap. */
 const LIST_TIEBREAK_COLUMN = 'id';
 
@@ -208,6 +211,20 @@ export class KyselyDocumentRepository implements DocumentRepository {
     }
     const updated = await update.returning('id').executeTakeFirst();
     return updated === undefined ? undefined : { id: updated.id as number };
+  }
+
+  async lockTypeIsEmpty(unit: UnitOfWork, type: RegisteredContentType): Promise<boolean> {
+    const db = this.handle(unit);
+    await sql`select pg_advisory_xact_lock(${SINGLE_CREATE_LOCK_CLASS}, hashtext(${type.definition.slug}))`.execute(
+      db,
+    );
+    const row = await db
+      .withSchema(CONTENT_DB_SCHEMA)
+      .selectFrom(type.root.plan.name)
+      .select('id')
+      .limit(1)
+      .executeTakeFirst();
+    return row === undefined;
   }
 
   async lockRow(

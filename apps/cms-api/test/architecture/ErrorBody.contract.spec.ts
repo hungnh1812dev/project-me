@@ -4,6 +4,7 @@ import { GraphQLError } from 'graphql';
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../src/common/errors/Domain.errors';
 import { HttpExceptionFilter } from '../../src/common/filters/HttpException.filter';
 import { itemError } from '../../src/modules/documents/application/BulkItem.errors';
+import { singleExists } from '../../src/modules/documents/domain/Documents.errors';
 import { toBulkBody } from '../../src/modules/documents/http/Bulk.controller';
 import { formatGraphqlError } from '../../src/modules/graphql/http/GraphqlError.filter';
 
@@ -64,5 +65,20 @@ describe('one DomainError through every error reader', () => {
       code: expected.errorCode,
       details: expected.details,
     });
+  });
+
+  it('gives DOCUMENT_SINGLE_EXISTS as a 409 with a fixed message and no details', () => {
+    const [bulk] = toBulkBody({
+      atomic: false,
+      succeeded: 0,
+      failed: 1,
+      results: [itemError(0, singleExists())],
+    }).results;
+    expect(bulk).toMatchObject({
+      statusCode: 409,
+      errorCode: 'DOCUMENT_SINGLE_EXISTS',
+      message: 'This single type already has its document.',
+    });
+    expect(bulk).not.toHaveProperty('details');
   });
 });

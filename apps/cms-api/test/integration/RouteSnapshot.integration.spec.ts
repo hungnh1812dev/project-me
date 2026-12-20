@@ -68,6 +68,7 @@ const EXPECTED_ROUTES: string[] = [
   'POST /api/v1/documents/:slug/bulk/unpublish',
   'POST /api/v1/documents/:slug/bulk/delete',
   'GET /api/v1/documents/single/:slug',
+  'POST /api/v1/documents/single/:slug',
   'GET /api/v1/documents/collection/:slug',
   'GET /api/v1/documents/collection/:slug/:documentId',
   'GET /api/v1/documents/:slug',

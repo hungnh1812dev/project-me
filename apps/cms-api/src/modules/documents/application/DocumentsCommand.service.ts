@@ -34,6 +34,7 @@ import {
   documentNotFound,
   forbidden,
   mapContentErrors,
+  singleExists,
   unknownContentType,
   versionConflict,
 } from '../domain/Documents.errors';
@@ -127,16 +128,22 @@ export class DocumentsCommandService {
     const access = recordReadAccess(actor, readable);
 
     const documentId = randomUUID();
-    const id = await this.transactions.run((unit) =>
-      mapContentErrors(() =>
+    const id = await this.transactions.run(async (unit) => {
+      if (
+        type.definition.kind === 'single' &&
+        !(await this.documents.lockTypeIsEmpty(unit, type))
+      ) {
+        throw singleExists();
+      }
+      return mapContentErrors(() =>
         this.documents.insertTree(unit, slug, {
           ...stored,
           documentId,
           publishedAt: type.definition.draftAndPublish ? null : new Date(this.clock.now()),
           createdBy: actor.accountId,
         }),
-      ),
-    );
+      );
+    });
     return this.writeResult(actor, slug, type, access, id, documentId, 1);
   }
 

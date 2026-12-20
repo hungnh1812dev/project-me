@@ -22,12 +22,15 @@ interface Fakes {
   canCreate?: boolean;
   isRowBumped?: boolean;
   hasDraftAndPublish?: boolean;
+  kind?: 'single' | 'collection';
+  isTypeEmpty?: boolean;
   replaceTree?: () => Promise<number>;
 }
 
 function build(fakes: Fakes = {}) {
   const documents = {
     insertTree: jest.fn(() => Promise.resolve(5)),
+    lockTypeIsEmpty: jest.fn(() => Promise.resolve(fakes.isTypeEmpty ?? true)),
     bumpVersion: jest.fn(() =>
       Promise.resolve(fakes.isRowBumped === false ? undefined : { id: 5 }),
     ),
@@ -36,7 +39,10 @@ function build(fakes: Fakes = {}) {
     findOne: jest.fn(() => Promise.resolve(undefined)),
   };
   const type = {
-    definition: { draftAndPublish: fakes.hasDraftAndPublish ?? true },
+    definition: {
+      draftAndPublish: fakes.hasDraftAndPublish ?? true,
+      kind: fakes.kind ?? 'collection',
+    },
     root: {
       plan: { name: SLUG },
       columnsByField: new Map(),
@@ -85,6 +91,28 @@ describe('DocumentsCommandService', () => {
     await expect(build({ canCreate: false }).service.create(ACTOR, SLUG, {})).rejects.toMatchObject(
       { kind: DOMAIN_ERROR_KINDS.FORBIDDEN },
     );
+  });
+
+  it('creates the document of an empty single type under the type lock', async () => {
+    const { service, documents } = build({ kind: 'single', isTypeEmpty: true });
+    await service.create(ACTOR, SLUG, {});
+    expect(documents.lockTypeIsEmpty).toHaveBeenCalledTimes(1);
+    expect(documents.insertTree).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 409 DOCUMENT_SINGLE_EXISTS and writes nothing when a single type has a document', async () => {
+    const { service, documents } = build({ kind: 'single', isTypeEmpty: false });
+    await expect(service.create(ACTOR, SLUG, {})).rejects.toMatchObject({
+      kind: DOMAIN_ERROR_KINDS.CONFLICT,
+      errorCode: DOCUMENT_ERROR_CODES.SINGLE_EXISTS,
+    });
+    expect(documents.insertTree).not.toHaveBeenCalled();
+  });
+
+  it('never locks or checks a collection type on create', async () => {
+    const { service, documents } = build({ kind: 'collection', isTypeEmpty: false });
+    await service.create(ACTOR, SLUG, {});
+    expect(documents.lockTypeIsEmpty).not.toHaveBeenCalled();
   });
 
   it('stamps a live row of a type without draft and publish with the clock', async () => {

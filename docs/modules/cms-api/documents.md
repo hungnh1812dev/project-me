@@ -26,7 +26,7 @@ NestJS 11, Kysely 0.28 (content schema), Prisma 7 (presence accounts), zod (requ
 
 ## Entry points
 
-Kind routes (CE-10..CE-12, D36): `GET /api/v1/documents/single/:slug` (`{ data }`, `status` only), `GET /api/v1/documents/collection/:slug` and `GET /api/v1/documents/collection/:slug/:documentId`; wrong-kind types answer the unknown-type `404`. Old routes until CR-12: `GET/POST /api/v1/documents/:slug`, `GET/PUT/DELETE /api/v1/documents/:slug/:documentId`, `POST .../publish`, `.../unpublish`, `.../discard` (body `{ expectedVersion }`, answers `{ documentId, version }`; no bulk route), `.../presence`, `POST /api/v1/documents/:slug/bulk/{create,publish,unpublish,delete}`; `parseListQuery` and limits exported for graphql.
+Kind routes (CE-10..CE-12, D36): `GET /api/v1/documents/single/:slug` (`{ data }`, `status` only), `GET /api/v1/documents/collection/:slug` and `GET /api/v1/documents/collection/:slug/:documentId`, and `POST /api/v1/documents/single/:slug` (create, CE-15); wrong-kind types answer the unknown-type `404`. Old routes until CR-12: `GET/POST /api/v1/documents/:slug`, `GET/PUT/DELETE /api/v1/documents/:slug/:documentId`, `POST .../publish`, `.../unpublish`, `.../discard` (body `{ expectedVersion }`, answers `{ documentId, version }`; no bulk route), `.../presence`, `POST /api/v1/documents/:slug/bulk/{create,publish,unpublish,delete}`; `parseListQuery` and limits exported for graphql.
 
 ## Where to change what
 
@@ -77,7 +77,7 @@ Tests: 17 files (not listed).
 | `http/Documents.controller.ts` | `DocumentsController`: list, read, create, save, publish, unpublish, discard, delete, presence |
 | `http/Documents.requests.ts` | Request parsers: list query, status query, create, update, publish, presence bodies |
 | `http/DocumentsHttp.constants.ts` | Routes (kind roots included), `DOCUMENT_KINDS`, query keys, filter/sort syntax, body keys |
-| `http/SingleDocuments.controller.ts` | `SingleDocumentsController`: single type read (`documents/single/:slug`, `{ data }` or `null`) |
+| `http/SingleDocuments.controller.ts` | `SingleDocumentsController`: single type read (`documents/single/:slug`, `{ data }` or `null`) and create (`POST`, `409 DOCUMENT_SINGLE_EXISTS` when the type has a document; the check is in `DocumentsCommandService.create`, under the `lockTypeIsEmpty` advisory lock, and covers the old create route too) |
 | `http/TypeKind.guard.ts` | `TypeKindGuard`, `DocumentsOfKind(kind)`: auth, permission, then the kind check; a type of the other kind answers the unknown-type 404 |
 
 <!-- prettier-ignore-end -->
