@@ -14,6 +14,7 @@ export const CONTROL_SECTION_LINKS = [
   { id: 'controls-autoplay', title: 'Autoplay and indicator, two sliders' },
   { id: 'controls-dots-counter', title: 'Dots and counter, loop and bounded' },
   { id: 'controls-rings', title: 'Progress rings, each pause option' },
+  { id: 'controls-vertical', title: 'Vertical slider with controls' },
 ];
 
 const SLIDE_COUNT = 5;
@@ -168,11 +169,43 @@ function RingsSection() {
   );
 }
 
+const VERTICAL_TITLE = 'Vertical slider with controls';
+
+function VerticalControlsSection() {
+  const [slider, setSlider] = useState<Slider>();
+  return (
+    <section className="pg-section" id="controls-vertical">
+      <h2>{VERTICAL_TITLE}</h2>
+      <p className="pg-note">
+        Drag, wheel, ArrowUp and ArrowDown, Home and End move the slides along the vertical axis;
+        dots, counter and rings follow the same slider.
+      </p>
+      <div className="pg-box pg-vertical">
+        <AbSlider
+          label={VERTICAL_TITLE}
+          options={{ loop: false, direction: 'vertical' }}
+          onReady={setSlider}
+        >
+          {Array.from({ length: SLIDE_COUNT }, (_, at) => (
+            <div key={at} className="pg-slide">{`Vertical ${at + 1}`}</div>
+          ))}
+        </AbSlider>
+      </div>
+      <div className="pg-controls">
+        <SliderDots slider={slider} />
+        <SliderCounter slider={slider} arrowStyle="chevron" />
+        <SliderProgressRings slider={slider} intervalS={RINGS_INTERVAL_S} paused />
+      </div>
+    </section>
+  );
+}
+
 export function ControlSections() {
   return (
     <>
       <AutoplaySection />
       <RingsSection />
+      <VerticalControlsSection />
       <section className="pg-section" id="controls-dots-counter">
         <h2>Dots and counter, loop and bounded</h2>
         <p className="pg-note">
