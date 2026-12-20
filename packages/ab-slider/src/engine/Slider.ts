@@ -95,8 +95,17 @@ export interface SlideToOptions {
   durationS?: number;
 }
 
+/** The resolved options a plugin may read (AS-20); it never changes them. */
+export interface SliderSettings {
+  readonly align: SliderAlign;
+  readonly direction: SliderDirection;
+  /** True only when the slider really loops (`loop` without `fillEdges`). */
+  readonly isLoop: boolean;
+}
+
 export interface Slider {
   readonly root: HTMLElement;
+  readonly settings: SliderSettings;
   readonly track: HTMLElement;
   readonly slides: readonly HTMLElement[];
   readonly state: SliderState;
@@ -215,6 +224,13 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
   const slider: Slider = {
     get root() {
       return root;
+    },
+    get settings() {
+      return Object.freeze({
+        align: settings.align,
+        direction: settings.direction,
+        isLoop,
+      });
     },
     get track() {
       return layout.track;

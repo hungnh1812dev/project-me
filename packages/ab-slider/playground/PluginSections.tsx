@@ -1,7 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 import { createSlider, type Slider, type SliderOptions } from '../src/engine';
-import { CoverflowPlugin, FocusPlugin, SpringPlugin } from '../src/plugins';
+import {
+  CoverflowPlugin,
+  FocusPlugin,
+  SpringPlugin,
+  StackPlugin,
+  TopCardPlugin,
+} from '../src/plugins';
 
 interface PluginSection {
   id: string;
@@ -69,6 +75,41 @@ const SECTIONS: readonly PluginSection[] = [
     note: 'The same move along the vertical axis.',
     isVertical: true,
     createOptions: () => ({ direction: 'vertical', plugins: [new SpringPlugin()] }),
+  },
+  {
+    id: 'stack-horizontal',
+    title: 'Stack horizontal',
+    note: 'Cards pile up behind the selected one; the top card leaves turned and faded.',
+    createOptions: () => ({ loop: false, plugins: [new StackPlugin()] }),
+  },
+  {
+    id: 'stack-vertical',
+    title: 'Stack vertical',
+    note: 'The same pile along the vertical axis.',
+    isVertical: true,
+    createOptions: () => ({
+      loop: false,
+      direction: 'vertical',
+      plugins: [new StackPlugin({ topRotateZ: 0, topRotateX: 10 })],
+    }),
+  },
+  {
+    id: 'top-card-horizontal',
+    title: 'Top card horizontal',
+    note: 'Only the top card moves and fades; the next card waits under it.',
+    createOptions: () => ({
+      plugins: [new TopCardPlugin({ topStretchX: 0.6, topRotateZ: 12, topProgress: 1 })],
+    }),
+  },
+  {
+    id: 'top-card-vertical',
+    title: 'Top card vertical',
+    note: 'The same effect along the vertical axis.',
+    isVertical: true,
+    createOptions: () => ({
+      direction: 'vertical',
+      plugins: [new TopCardPlugin({ topStretchX: 0.6, topRotateX: 12 })],
+    }),
   },
   {
     id: 'focus-inactive',

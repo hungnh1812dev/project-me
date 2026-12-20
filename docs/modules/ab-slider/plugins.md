@@ -14,17 +14,19 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-Effect plugins the engine calls through its plugin hooks (AS-20). Coverflow, Focus (SL-8) and Spring (SL-9) exist; Stack, Top card (SL-10) and virtual slides (SL-15) are planned.
+Effect plugins the engine calls through its plugin hooks (AS-20). Coverflow, Focus (SL-8), Spring (SL-9), Stack and Top card (SL-10) exist; virtual slides (SL-15) are planned.
 
 ## Techniques
 
 A plugin is a class with hooks (`setup`, `afterSetup`, `update`, `resize`, `drag`, `release`, `destroy`); it takes its own options in the constructor (merged over a `*_DEFAULTS` constant) and never changes the slider options.
 
-**Drawing (AS-21).** `SlideStyle.ts` owns it: `createSlideStyles(weightProperty)` makes, once per slide and per plugin, a `SlideStyle` of reused `gsap.quickSetter` setters (shift in percent and px, cross shift, z, rotate, scale, opacity, weight custom property), so a frame creates no tween. The setters work on the slide's first child element (the content element), not the slide: the engine writes the slide's own `transform` every frame. Direction picks `xPercent`/`x`/`rotationY` (horizontal) or `yPercent`/`y`/`rotationX` (vertical). `reset()` clears the transform, opacity and weight property.
+**Drawing (AS-21).** `SlideStyle.ts` owns it: `createSlideStyles(weightProperty)` makes, once per slide and per plugin, a `SlideStyle` of reused `gsap.quickSetter` setters (shift in percent and px, cross shift, z, rotate, rotateX/Y/Z, scale, opacity, weight custom property), so a frame creates no tween. The setters work on the slide's first child element (the content element), not the slide: the engine writes the slide's own `transform` every frame. Direction picks `xPercent`/`x`/`rotationY` (horizontal) or `yPercent`/`y`/`rotationX` (vertical). `reset()` clears the transform, opacity and weight property.
 
 **Offsets.** Each plugin draws from `slider.state.offsets` (slides from the selected one). Coverflow lengths are numbers in px or strings ending `%` (of the slide length); it adds the `ab-slider--3d` class on setup and removes it on destroy. Focus resets every slide while the slider is inactive.
 
 **Spring (AS-24).** `SpringPlugin.ts` takes over `drag`, `release` and `slideTo` (returns `true`). A release moves one slide (drag of 0.15 slide, or a flick). `slideTo` records the offsets, lets the engine jump to the target with `durationS: 0` (guarded by a flag so its own hook returns `false`), then tweens each slide's content element from its old place to 0 on one timeline: `xPercent` / `yPercent` plus a short tilt, `delay` seconds per rank from the leading edge (rank from the slide's offset, capped), `durationS` (default 1.3) each, with a `CustomEase` spring curve. Offsets that wrapped round a loop move the short way. The timeline is killed on a new drag or move and on `destroy`; a duration of 0 or reduced motion jumps with no tween.
+
+**Top card and Stack (AS-25, AS-26).** Both overlay the cards: each card's own slide shift is cancelled (`shiftPercent(-offset * 100)`) so cards sit on the selected place, then drawn by offset. `drawTopCard` (in `TopCardPlugin.ts`, exported) moves, turns (`topRotateX/Y/Z`), scales and fades one card by its offset; `TopCardPlugin` draws it on the card nearest the selected place, the card it is going to (the next) gets `z` -1 and the rest -2. `StackPlugin` stacks the other cards by depth (`z`), fade and stretch up to `maxStack` (the rest opacity 0); the card leaving on the side of the start (`align: start`) or end (`align: end`) within `topProgress` is drawn with `drawTopCard` and the `top*` options. In a loop the leaving side wraps to the back of the stack (`offset +/- count`); in a bounded slider it is hidden. With `align: center` Stack does nothing and warns once (`slider.settings.align`, read only). Both add the `ab-slider--3d` class.
 
 ## Technologies
 
@@ -32,7 +34,7 @@ GSAP through the engine; no direct DOM access outside the slides it is given.
 
 ## Entry points
 
-The `.` entry of the package (`src/index.ts`): `CoverflowPlugin`, `FocusPlugin`, `SpringPlugin` and their option types.
+The `.` entry of the package (`src/index.ts`): `CoverflowPlugin`, `FocusPlugin`, `SpringPlugin`, `StackPlugin`, `TopCardPlugin`, `drawTopCard` and their option types.
 
 ## Where to change what
 
@@ -44,7 +46,7 @@ A new effect is one file here (drawing through `createSlideStyles`) and one line
 <!-- prettier-ignore-start -->
 
 ```
-plugins/ (5 files)
+plugins/ (7 files)
 ```
 
 Tests: 1 file (not listed).
@@ -53,9 +55,11 @@ Tests: 1 file (not listed).
 |---|---|
 | `CoverflowPlugin.ts` | Coverflow effect (AS-22): depth, stretch, rotate, scale and fade by each slide's offset, sets `--ab-coverflow-weight` (exports `CoverflowLength`, `CoverflowOptions`, `COVERFLOW_DEFAULTS`, `COVERFLOW_WEIGHT_PROPERTY` +1) |
 | `FocusPlugin.ts` | Focus effect (AS-23): scale and weight by offset, resets when inactive, sets `--ab-focus-weight` (exports `FocusOptions`, `FOCUS_DEFAULTS`, `FOCUS_WEIGHT_PROPERTY`, `FocusPlugin`) |
-| `SlideStyle.ts` | Reused per-slide setters and the per-plugin set of them (AS-21) (exports `SlideStyle`, `createSlideStyle`, `directionOf`, `contentOf`, `SlideStyles` +1) |
+| `SlideStyle.ts` | Reused per-slide setters (incl. fixed-axis rotations and `crossLengthPxOf`) and the per-plugin set of them (AS-21) (exports `SlideStyle`, `createSlideStyle`, `directionOf`, `contentOf`, `SlideStyles` +1) |
 | `SpringPlugin.ts` | Spring move (AS-24): one slide per drag, staggered settle with tilt on a `CustomEase` curve (exports `SpringOptions`, `SPRING_DEFAULTS`, `SpringPlugin`) |
-| `index.ts` | Public exports of the module: Coverflow, Focus and Spring |
+| `StackPlugin.ts` | Stack effect (AS-25): cards piled behind the selected one by depth, fade and stretch, the leaving top card drawn with the top options; align start or end only (exports `StackOptions`, `STACK_DEFAULTS`, `STACK_WEIGHT_PROPERTY`, `StackPlugin`) |
+| `TopCardPlugin.ts` | Top card effect (AS-26) and the shared `drawTopCard`: only the card on top moves, turns and fades, the next waits under it (exports `TopCardOptions`, `TOP_CARD_DEFAULTS`, `TOP_CARD_WEIGHT_PROPERTY`, `drawTopCard` +1) |
+| `index.ts` | Public exports of the module: Coverflow, Focus, Spring, Stack, Top card |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

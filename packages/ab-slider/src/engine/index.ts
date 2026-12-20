@@ -22,5 +22,6 @@ export type {
   SliderListener,
   SliderOptions,
   SliderPlugin,
+  SliderSettings,
   SliderState,
 } from './Slider';

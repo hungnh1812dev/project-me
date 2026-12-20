@@ -12,6 +12,10 @@ export interface SlideStyle {
   z(value: number): void;
   /** Degrees around the axis across the direction (`rotationY` horizontal, `rotationX` vertical). */
   rotate(value: number): void;
+  /** Degrees around the fixed x, y and z axes, whatever the direction. */
+  rotateX(value: number): void;
+  rotateY(value: number): void;
+  rotateZ(value: number): void;
   scale(value: number): void;
   opacity(value: number): void;
   weight(value: number): void;
@@ -38,6 +42,9 @@ export function createSlideStyle(
   const crossPx = setterFor(target, isVertical ? 'x' : 'y', 'px');
   const z = setterFor(target, 'z', 'px');
   const rotate = setterFor(target, isVertical ? 'rotationX' : 'rotationY');
+  const rotateX = setterFor(target, 'rotationX');
+  const rotateY = setterFor(target, 'rotationY');
+  const rotateZ = setterFor(target, 'rotationZ');
   const scaleX = setterFor(target, 'scaleX');
   const scaleY = setterFor(target, 'scaleY');
   const opacity = setterFor(target, 'opacity');
@@ -48,6 +55,9 @@ export function createSlideStyle(
     crossPx,
     z,
     rotate,
+    rotateX,
+    rotateY,
+    rotateZ,
     scale(value) {
       scaleX(value);
       scaleY(value);
@@ -63,6 +73,13 @@ export function createSlideStyle(
 
 export function directionOf(slider: Slider): SliderDirection {
   return slider.root.classList.contains(SLIDER_CLASS.vertical) ? 'vertical' : 'horizontal';
+}
+
+/** Length of a slide across the slider's direction, in px. */
+export function crossLengthPxOf(slider: Slider): number {
+  const slide = slider.slides[0];
+  if (!slide) return 0;
+  return slider.settings.direction === 'vertical' ? slide.offsetWidth : slide.offsetHeight;
 }
 
 /** The element a plugin draws on: the slide's first child, because the engine owns the slide's own transform. */

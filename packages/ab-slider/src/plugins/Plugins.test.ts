@@ -2,9 +2,12 @@ import { gsap } from 'gsap';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createSlider, SLIDER_CLASS, type Slider } from '../engine';
+import * as publicApi from '../index';
 import { CoverflowPlugin } from './CoverflowPlugin';
 import { FocusPlugin } from './FocusPlugin';
 import { SpringPlugin } from './SpringPlugin';
+import { StackPlugin } from './StackPlugin';
+import { TopCardPlugin } from './TopCardPlugin';
 
 const SLIDE_PX = 100;
 const ROOT_PX = 500;
@@ -223,5 +226,100 @@ describe('SpringPlugin', () => {
     slider.destroy();
     expect(gsap.getTweensOf(contentOf(slider, 1)).length).toBe(0);
     expect(contentOf(slider, 1).style.transform).toBe('');
+  });
+});
+
+function opacityOf(slider: Slider, slideIndex: number): number {
+  return Number(gsap.getProperty(contentOf(slider, slideIndex), 'opacity'));
+}
+
+describe('StackPlugin', () => {
+  it('does nothing with align center, warns once and keeps the align (AS-20, B13)', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const slider = createSlider(buildRoot(7), { align: 'center', plugins: [new StackPlugin()] });
+    slider.slideNext({ durationS: 0 });
+    slider.refresh();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('align');
+    expect(slider.settings.align).toBe('center');
+    expect(slider.root.classList.contains(SLIDER_CLASS.threeD)).toBe(false);
+    expect(Number(gsap.getProperty(contentOf(slider, 1), 'z'))).toBe(0);
+  });
+
+  it('stacks cards behind the selected one with depth and fade, hiding past maxStack', () => {
+    const slider = createSlider(buildRoot(9), {
+      align: 'start',
+      loop: false,
+      plugins: [new StackPlugin({ maxStack: 3 })],
+    });
+    expect(Number(gsap.getProperty(contentOf(slider, 1), 'z'))).toBe(-150);
+    expect(opacityOf(slider, 1)).toBeCloseTo(0.85);
+    expect(opacityOf(slider, 2)).toBeCloseTo(0.7);
+    expect(opacityOf(slider, 3)).toBe(0);
+    expect(slider.root.classList.contains(SLIDER_CLASS.threeD)).toBe(true);
+  });
+
+  it('keeps its own maxStack on each slider (B9)', () => {
+    const small = createSlider(buildRoot(9), {
+      align: 'start',
+      loop: false,
+      plugins: [new StackPlugin({ maxStack: 2 })],
+    });
+    const large = createSlider(buildRoot(9), {
+      align: 'start',
+      loop: false,
+      plugins: [new StackPlugin({ maxStack: 6 })],
+    });
+    expect(opacityOf(small, 2)).toBe(0);
+    expect(opacityOf(large, 2)).toBeGreaterThan(0);
+  });
+
+  it('draws the leaving card with the top card options', () => {
+    const slider = createSlider(buildRoot(9), {
+      align: 'start',
+      loop: false,
+      plugins: [new StackPlugin({ topRotateZ: 20, topProgress: 0.5 })],
+    });
+    slider.slideTo(1, { durationS: 0 });
+    expect(slider.state.offsets[0]).toBe(-1);
+    expect(opacityOf(slider, 0)).toBe(0);
+  });
+
+  it('works vertically', () => {
+    const slider = createSlider(buildRoot(9), {
+      align: 'end',
+      direction: 'vertical',
+      loop: false,
+      plugins: [new StackPlugin()],
+    });
+    slider.slideTo(8, { durationS: 0 });
+    expect(Number(gsap.getProperty(contentOf(slider, 7), 'z'))).toBe(-150);
+    expect(Number(gsap.getProperty(contentOf(slider, 7), 'yPercent'))).toBeCloseTo(50);
+  });
+});
+
+describe('TopCardPlugin', () => {
+  it('is exported from the package entry (B10)', () => {
+    expect(publicApi.TopCardPlugin).toBe(TopCardPlugin);
+    expect(typeof publicApi.drawTopCard).toBe('function');
+  });
+
+  it('moves and fades only the top card, the next waits under it', () => {
+    const slider = createSlider(buildRoot(9), {
+      plugins: [new TopCardPlugin({ topStretchX: 0.4, topRotateZ: 10 })],
+    });
+    expect(opacityOf(slider, 0)).toBe(1);
+    expect(Number(gsap.getProperty(contentOf(slider, 0), 'rotationZ'))).toBe(0);
+    expect(Number(gsap.getProperty(contentOf(slider, 1), 'z'))).toBe(-1);
+    expect(Number(gsap.getProperty(contentOf(slider, 2), 'z'))).toBe(-2);
+    expect(Number(gsap.getProperty(contentOf(slider, 1), 'xPercent'))).toBeCloseTo(-100);
+  });
+
+  it('draws vertically on the y axis', () => {
+    const slider = createSlider(buildRoot(9), {
+      direction: 'vertical',
+      plugins: [new TopCardPlugin()],
+    });
+    expect(Number(gsap.getProperty(contentOf(slider, 1), 'yPercent'))).toBeCloseTo(-100);
   });
 });

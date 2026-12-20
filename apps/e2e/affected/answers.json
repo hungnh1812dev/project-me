@@ -822,5 +822,13 @@
   "packages/ab-slider/src/plugins/SpringPlugin.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/StackPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/TopCardPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   }
 }
