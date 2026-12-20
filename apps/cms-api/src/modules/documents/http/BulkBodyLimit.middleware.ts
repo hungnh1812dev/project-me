@@ -13,7 +13,10 @@ import { BULK_LIMITS, BULK_MESSAGES } from '../domain/Documents.constants';
 import { DOCUMENTS_ROUTES } from './DocumentsHttp.constants';
 
 /** Where `App.setup.ts` mounts the limit: before Nest's JSON parser, so never via `configure(consumer)`. */
-export const BULK_BODY_LIMIT_MOUNT_PATH = `/${API_PREFIX}/${DOCUMENTS_ROUTES.ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`;
+export const BULK_BODY_LIMIT_MOUNT_PATHS = [
+  `/${API_PREFIX}/${DOCUMENTS_ROUTES.COLLECTION_ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`,
+  `/${API_PREFIX}/${DOCUMENTS_ROUTES.ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`,
+];
 
 function reject(
   req: RequestWithId,
@@ -33,7 +36,7 @@ function reject(
 }
 
 /**
- * Reads the JSON body of `POST /documents/:slug/bulk/*` up to
+ * Reads the JSON body of `POST /documents/collection/:slug/bulk/*` and the old `/documents/:slug/bulk/*` up to
  * `BULK_LIMITS.MAX_BODY_BYTES` (1 MB, SPEC §6), ahead of Nest's global parser
  * (100 KB). Once the stream is consumed that parser skips the request. A
  * declared `Content-Length` over the limit is refused without reading; a

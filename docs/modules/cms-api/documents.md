@@ -26,7 +26,7 @@ NestJS 11, Kysely 0.28 (content schema), Prisma 7 (presence accounts), zod (requ
 
 ## Entry points
 
-Kind routes (CE-10..CE-12, D36): `GET /api/v1/documents/single/:slug` (`{ data }`, `status` only), `GET /api/v1/documents/collection/:slug` and `GET /api/v1/documents/collection/:slug/:documentId`, and `POST /api/v1/documents/single/:slug` (create, CE-15); wrong-kind types answer the unknown-type `404`. Old routes until CR-12: `GET/POST /api/v1/documents/:slug`, `GET/PUT/DELETE /api/v1/documents/:slug/:documentId`, `POST .../publish`, `.../unpublish`, `.../discard` (body `{ expectedVersion }`, answers `{ documentId, version }`; no bulk route), `.../presence`, `POST /api/v1/documents/:slug/bulk/{create,publish,unpublish,delete}`; `parseListQuery` and limits exported for graphql.
+Kind routes (CE-10..CE-12, D36): `GET /api/v1/documents/single/:slug` (`{ data }`, `status` only), `GET /api/v1/documents/collection/:slug` and `GET /api/v1/documents/collection/:slug/:documentId`, `POST /api/v1/documents/single/:slug` (create, CE-15), and the collection writes (CE-16): `POST /api/v1/documents/collection/:slug`, `PUT` and `DELETE .../:documentId`, `POST .../:documentId/{publish,unpublish,discard,presence}` and `POST /api/v1/documents/collection/:slug/bulk/{create,publish,unpublish,delete}`; wrong-kind types answer the unknown-type `404`. Old routes until CR-12: `GET/POST /api/v1/documents/:slug`, `GET/PUT/DELETE /api/v1/documents/:slug/:documentId`, `POST .../publish`, `.../unpublish`, `.../discard` (body `{ expectedVersion }`, answers `{ documentId, version }`; no bulk route), `.../presence`, `POST /api/v1/documents/:slug/bulk/{create,publish,unpublish,delete}`; `parseListQuery` and limits exported for graphql.
 
 ## Where to change what
 
@@ -49,7 +49,7 @@ Tests: 17 files (not listed).
 
 | File | Description |
 |---|---|
-| `Documents.module.ts` | `DocumentsModule`: wiring; `BulkController` registered first so bulk routes match, then the single and collection controllers, then `DocumentsController` |
+| `Documents.module.ts` | `DocumentsModule`: wiring; `CollectionBulkController` and `BulkController` registered first so bulk routes match, then the single and collection controllers, then `DocumentsController` |
 | `index.ts` | Public exports: list query parsing, bulk body limit, document constants (used by graphql and the app) |
 | `adapters/DocumentFilterSql.adapter.ts` | `filterExpression`, `sortTarget`, `queryColumnOf`: list filters and sorts to SQL |
 | `adapters/KyselyDocument.repository.ts` | `KyselyDocumentRepository`: list, read, write and delete documents with projections and row filters |
@@ -71,10 +71,10 @@ Tests: 17 files (not listed).
 | `domain/PublishState.rules.ts` | `publishStateOf`, `writesEveryField`: draft, modified or published from the two row versions; whether a field selection covers every root field |
 | `domain/TreeCloner.rules.ts` | `cloneTree`: copies a document tree for publish |
 | `domain/ValueValidator.rules.ts` | `validateTreeValues`, `countComponentRows`: values against field types and limits; each `DOCUMENT_INVALID` carries `details.path`, the refused input path (never a value) |
-| `http/Bulk.controller.ts` | `BulkController`: the bulk routes |
+| `http/Bulk.controller.ts` | `BulkHandlers` (the four bulk handlers once), `CollectionBulkController` (`documents/collection/:slug/bulk`, kind guard) and `BulkController` (old `documents/:slug/bulk`, removed in CR-12) |
 | `http/Bulk.requests.ts` | Bulk request body parsers |
-| `http/BulkBodyLimit.middleware.ts` | `bulkBodyLimit`: byte limit for bulk bodies before the JSON parser |
-| `http/CollectionDocuments.controller.ts` | `CollectionDocumentsController`: collection list and item read (`documents/collection/:slug...`) |
+| `http/BulkBodyLimit.middleware.ts` | `bulkBodyLimit`: byte limit for bulk bodies before the JSON parser; mounted on the kind and the old bulk path (`BULK_BODY_LIMIT_MOUNT_PATHS`) |
+| `http/CollectionDocuments.controller.ts` | `CollectionDocumentsController`: collection list, item read and writes (`documents/collection/:slug...`) |
 | `http/Documents.controller.ts` | `DocumentsController`: list, read, create, save, publish, unpublish, discard, delete, presence |
 | `http/Documents.requests.ts` | Request parsers: list query, status query, create, update, publish, presence bodies |
 | `http/DocumentsHttp.constants.ts` | Routes (kind roots included), `DOCUMENT_KINDS`, query keys, filter/sort syntax, body keys |

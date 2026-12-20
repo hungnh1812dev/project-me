@@ -60,8 +60,8 @@ export const DOCUMENTS_ROUTES = {
   DISCARD: ':slug/:documentId/discard',
   PRESENCE: ':slug/:documentId/presence',
   /**
-   * SPEC §9 bulk: `BulkController` lives under `documents/:slug/bulk`
-   * and is registered before `DocumentsController` (`bulk` is no document id).
+   * SPEC §9 bulk: the controllers live under `documents/collection/:slug/bulk` and
+   * `documents/:slug/bulk` and are registered before `DocumentsController` (`bulk` is no document id).
    */
   BULK_PREFIX: ':slug/bulk',
   BULK_CREATE: 'create',

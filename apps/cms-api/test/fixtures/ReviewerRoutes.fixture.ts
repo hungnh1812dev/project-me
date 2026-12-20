@@ -40,6 +40,19 @@ function guardsOf(target: object): readonly unknown[] {
   return (Reflect.getMetadata(GUARDS_METADATA, target) as unknown[] | undefined) ?? [];
 }
 
+/** Own and inherited method names: a controller may take its handlers from a base class. */
+function handlerNamesOf(type: { prototype: object }): string[] {
+  const names = new Set<string>();
+  for (
+    let proto: object | null = type.prototype;
+    proto !== null && proto !== Object.prototype;
+    proto = Object.getPrototypeOf(proto) as object | null
+  ) {
+    for (const name of Object.getOwnPropertyNames(proto)) names.add(name);
+  }
+  return [...names];
+}
+
 /** The URL of a route with every `:param` filled by `valueOf(param name)`. */
 export function routeUrl(route: WalkedRoute, valueOf: (param: string) => string): string {
   return `${API}/${route.template.replace(/:(\w+)/g, (_match, key: string) => valueOf(key))}`;
@@ -52,7 +65,7 @@ export function authenticatedRoutes(app: NestExpressApplication): WalkedRoute[] 
     const type = wrapper.metatype;
     if (type === null) continue;
     const base = String(Reflect.getMetadata(PATH_METADATA, type) ?? '');
-    for (const name of Object.getOwnPropertyNames(type.prototype)) {
+    for (const name of handlerNamesOf(type)) {
       const handler = (type.prototype as Record<string, unknown>)[name] as Handler;
       if (typeof handler !== 'function') continue;
       const methodIndex = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;

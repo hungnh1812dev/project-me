@@ -20,7 +20,7 @@ import { DocumentsQueryService } from './application/DocumentsQuery.service';
 import { PresenceService } from './application/Presence.service';
 import { PublishService } from './application/Publish.service';
 import { SingleDocumentService } from './application/SingleDocument.service';
-import { BulkController } from './http/Bulk.controller';
+import { BulkController, CollectionBulkController } from './http/Bulk.controller';
 import { CollectionDocumentsController } from './http/CollectionDocuments.controller';
 import { DocumentsController } from './http/Documents.controller';
 import { SingleDocumentsController } from './http/SingleDocuments.controller';
@@ -37,6 +37,7 @@ const NO_ACTIVITY_RECORDER: ActivityRecorder = {
   // BulkController first: `documents/:slug/bulk/publish` must not match `:slug/:documentId/publish`.
   // The kind controllers come before DocumentsController so `single` and `collection` never match its `:slug`.
   controllers: [
+    CollectionBulkController,
     BulkController,
     SingleDocumentsController,
     CollectionDocumentsController,
