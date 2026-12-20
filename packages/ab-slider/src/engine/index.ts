@@ -7,3 +7,19 @@ export {
   SLIDER_CLASS,
   SLIDER_DIRECTIONS,
 } from './Slider.constants';
+export { createSlider } from './Slider';
+export type {
+  Labels,
+  MotionState,
+  SlideToOptions,
+  Slider,
+  SliderAlign,
+  SliderDirection,
+  SliderDragEvent,
+  SliderEventMap,
+  SliderEventName,
+  SliderListener,
+  SliderOptions,
+  SliderPlugin,
+  SliderState,
+} from './Slider';

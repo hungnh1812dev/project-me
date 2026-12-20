@@ -49,3 +49,15 @@ export const DEFAULT_LABELS = {
   play: 'Play',
   pause: 'Pause',
 } as const;
+
+export type Labels = { [Key in keyof typeof DEFAULT_LABELS]: string };
+
+/** Attributes the engine writes; each one is put back to its first value on destroy (AS-19). */
+export const SAVED_ATTRIBUTES = [
+  'style',
+  'role',
+  'tabindex',
+  'aria-roledescription',
+  'aria-label',
+  'aria-current',
+] as const;

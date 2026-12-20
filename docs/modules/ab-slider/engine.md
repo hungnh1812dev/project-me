@@ -14,7 +14,7 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-The slider engine (`createSlider`, AS-18) with no React: layout, movement, input, state, events and plugin hooks. Used by `plugins` (hooks), `react` (the component) and `controls` (state). Planned from SL-2 to SL-7; this task holds the scaffold only.
+The slider engine (`createSlider`, AS-18) with no React: layout, movement, input, state, events and plugin hooks. Used by `plugins` (hooks), `react` (the component) and `controls` (state). Planned from SL-2 to SL-7; today it holds the position rules, `createSlider`, layout, state, events and destroy (movement is a jump until SL-4).
 
 ## Techniques
 
@@ -26,7 +26,7 @@ GSAP (core, `Draggable`, `InertiaPlugin`, `CustomEase`), registered when the fir
 
 ## Entry points
 
-The `.` entry of the package (`src/index.ts`). Today: `SLIDER_CLASS`, option defaults, `DEFAULT_LABELS` and the drag and resize constants.
+The `.` entry of the package (`src/index.ts`). Today: `createSlider` and its types, `SLIDER_CLASS`, option defaults, `DEFAULT_LABELS` and the drag and resize constants.
 
 ## Where to change what
 
@@ -38,15 +38,17 @@ A new option is one field in `SliderOptions` and its default in `Slider.constant
 <!-- prettier-ignore-start -->
 
 ```
-engine/ (3 files)
+engine/ (5 files)
 ```
 
-Tests: 1 file (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
+| `Layout.ts` | The slider's DOM: finds track and slides (AS-5), writes roles, labels and classes (AS-41, AS-42), measures, places slides (placeholder transform), and restores every attribute, style and class on destroy (exports `SliderAlign`, `SliderDirection`, `LayoutConfig`, `Measurement` +3) |
 | `Position.rules.ts` | Pure position rules: wrap and clamp, shortest loop path, `lastIndex` and end position, snap target with throw cap, slide offsets, fill check (AS-7) (exports `MoveMode`, `wrapIndex`, `clampIndex`, `shortestLoopStep` +7) |
 | `Slider.constants.ts` | Class names (AS-41), drag threshold (8 px), resize debounce (200 ms), option defaults (AS-9) and `DEFAULT_LABELS` (AS-36, AS-42) (exports `SLIDER_CLASS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS`, `SLIDER_ALIGNS` +3) |
+| `Slider.ts` | `createSlider` and the types `SliderOptions`, `SliderState`, `SliderPlugin`, event map: options merge, state snapshot, events, resize watch, `refresh`, plugin hooks, `destroy` (AS-9, AS-16 to AS-20); movement is a jump until SL-4 (exports `MotionState`, `SliderState`, `SliderEventMap`, `SliderEventName` +10) |
 | `index.ts` | Public exports of the module (exports `DEFAULT_LABELS`, `DEFAULT_OPTIONS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS` +3) |
 
 <!-- prettier-ignore-end -->
