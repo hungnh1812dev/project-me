@@ -1,7 +1,7 @@
 # Handoff - ab-slider
 
 ## In progress / next
-SL-1 Package scaffold - awaiting checks/commit; next: SL-2 .. SL-7, then checkpoint CSLA.
+SL-2 Position rules - awaiting checks/commit; next: SL-3.
 Branch: feature/ab-slider; develop fast-forwarded to 30515bec (spec, board, CSLA checklist in tasks/plan.md, which is gitignored and stays local).
 
 ## Open questions

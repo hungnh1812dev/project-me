@@ -11,8 +11,8 @@ Base: 30515bec · Phase checks: qc pending · security pending · Checkpoint: pe
 
 | ID | Title | Scope | Status | Commit |
 |---|---|---|---|---|
-| SL-1 | Package scaffold and the four module roots | ui-builder | ready-for-commit (tier 1 checks through CSLA; Risk normal) | - |
-| SL-2 | Position rules | ui-builder | todo (after SL-1) | - |
+| SL-1 | Package scaffold and the four module roots | ui-builder | done | 068a3e23 |
+| SL-2 | Position rules | ui-builder | in-progress | - |
 | SL-3 | `createSlider`, layout, state, events and destroy | ui-builder | todo (after SL-2) | - |
 | SL-4 | Move timeline, `slideTo` and the frame update | ui-builder | todo (after SL-3) | - |
 | SL-5 | Playground and the layout stylesheet | ui-builder | todo (after SL-4) | - |
@@ -42,6 +42,7 @@ Base: pending · Phase checks: qc pending · security pending · Checkpoint: pen
 ## Direct requests
 
 ## Built
+SL-1: new workspace package `@abyss/ab-slider` 0.1.0 with its four module roots, option and label defaults, a server-import test and module docs.
 
 ## Notes
 - Checklist CSLA is in `tasks/plan.md` (25 rows, planner, uncommitted).

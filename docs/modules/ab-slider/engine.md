@@ -38,13 +38,14 @@ A new option is one field in `SliderOptions` and its default in `Slider.constant
 <!-- prettier-ignore-start -->
 
 ```
-engine/ (2 files)
+engine/ (3 files)
 ```
 
-Tests: 0 files (not listed).
+Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
+| `Position.rules.ts` | Pure position rules: wrap and clamp, shortest loop path, `lastIndex` and end position, snap target with throw cap, slide offsets, fill check (AS-7) (exports `MoveMode`, `wrapIndex`, `clampIndex`, `shortestLoopStep` +7) |
 | `Slider.constants.ts` | Class names (AS-41), drag threshold (8 px), resize debounce (200 ms), option defaults (AS-9) and `DEFAULT_LABELS` (AS-36, AS-42) (exports `SLIDER_CLASS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS`, `SLIDER_ALIGNS` +3) |
 | `index.ts` | Public exports of the module (exports `DEFAULT_LABELS`, `DEFAULT_OPTIONS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS` +3) |
 

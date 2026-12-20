@@ -719,6 +719,10 @@
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
+  "packages/ab-slider/src/engine/Position.rules.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
   "packages/ab-slider/src/engine/Slider.constants.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
