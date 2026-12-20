@@ -8,6 +8,7 @@ export {
   SLIDER_DIRECTIONS,
 } from './Slider.constants';
 export { createSlider } from './Slider';
+export { shortestLoopStep, wrapIndex } from './Position.rules';
 export { fillLabel } from './Layout';
 export { prefersReducedMotion } from './Motion';
 export type {

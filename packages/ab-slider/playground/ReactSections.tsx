@@ -1,12 +1,13 @@
 import { useState } from 'react';
 
 import type { Slider, SliderAlign } from '../src/engine';
-import { AbSlider, useSliderState } from '../src/react';
+import { AbSlider, useSliderState, type VirtualSlides } from '../src/react';
 
 export const REACT_SECTION_LINKS = [
   { id: 'react-loop', title: 'React loop' },
   { id: 'react-bounded', title: 'React bounded, children and options' },
   { id: 'react-rows', title: 'React two rows' },
+  { id: 'react-virtual', title: 'React virtual slides, 1000 items' },
 ];
 
 const MIN_SLIDES = 2;
@@ -139,12 +140,57 @@ function ReactRowsSection() {
   );
 }
 
+const VIRTUAL_ITEM_COUNT = 1000;
+const VIRTUAL_JUMP_ITEM = 500;
+
+function VirtualBox({ isLoop }: { isLoop: boolean }) {
+  const [virtual, setVirtual] = useState<VirtualSlides>();
+  const [itemIndex, setItemIndex] = useState(0);
+  const modeName = isLoop ? 'loop' : 'bounded';
+  return (
+    <div>
+      <h3>{modeName}</h3>
+      <div className="pg-box" style={{ ['--ab-slider-slide-size' as string]: SLIDE_SIZE }}>
+        <AbSlider
+          label={`React virtual ${modeName}`}
+          options={{ loop: isLoop }}
+          itemCount={VIRTUAL_ITEM_COUNT}
+          renderItem={(item) => <SlideBox id={String(item)} label="Item" />}
+          onReady={(_slider, handle) => {
+            setVirtual(handle);
+            setItemIndex(handle?.itemIndex ?? 0);
+          }}
+          onChange={() => setItemIndex(virtual?.itemIndex ?? 0)}
+        />
+      </div>
+      <p className="pg-readout">item {itemIndex}</p>
+      <div className="pg-controls">
+        <button type="button" onClick={() => virtual?.slideToItem(VIRTUAL_JUMP_ITEM)}>
+          {`Go to item ${VIRTUAL_JUMP_ITEM}`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ReactVirtualSection() {
+  return (
+    <section className="pg-section" id="react-virtual">
+      <h2>React virtual slides, 1000 items</h2>
+      <p className="pg-note">Ten slide elements show 1000 items; React owns every node.</p>
+      <VirtualBox isLoop />
+      <VirtualBox isLoop={false} />
+    </section>
+  );
+}
+
 export function ReactSections() {
   return (
     <>
       <ReactLoopSection />
       <ReactBoundedSection />
       <ReactRowsSection />
+      <ReactVirtualSection />
     </>
   );
 }

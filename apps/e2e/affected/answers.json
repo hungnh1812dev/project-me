@@ -874,5 +874,9 @@
   "packages/ab-slider/playground/ReactSections.tsx": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/src/plugins/VirtualSlidesPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   }
 }

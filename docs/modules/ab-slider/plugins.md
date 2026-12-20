@@ -14,7 +14,7 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-Effect plugins the engine calls through its plugin hooks (AS-20). Coverflow, Focus (SL-8), Spring (SL-9), Stack and Top card (SL-10) exist; virtual slides (SL-15) are planned.
+Effect plugins the engine calls through its plugin hooks (AS-20). Coverflow, Focus (SL-8), Spring (SL-9), Stack and Top card (SL-10), and virtual slides (SL-15) exist.
 
 ## Techniques
 
@@ -26,6 +26,8 @@ A plugin is a class with hooks (`setup`, `afterSetup`, `update`, `resize`, `drag
 
 **Spring (AS-24).** `SpringPlugin.ts` takes over `drag`, `release` and `slideTo` (returns `true`). A release moves one slide (drag of 0.15 slide, or a flick). `slideTo` records the offsets, lets the engine jump to the target with `durationS: 0` (guarded by a flag so its own hook returns `false`), then tweens each slide's content element from its old place to 0 on one timeline: `xPercent` / `yPercent` plus a short tilt, `delay` seconds per rank from the leading edge (rank from the slide's offset, capped), `durationS` (default 1.3) each, with a `CustomEase` spring curve. Offsets that wrapped round a loop move the short way. The timeline is killed on a new drag or move and on `destroy`; a duration of 0 or reduced motion jumps with no tween.
 
+**Virtual slides (AS-27).** `VirtualSlidesPlugin.ts`. The caller supplies exactly `windowSize` slides (default 10); the plugin calls `renderItem` only when a slide's item changes and never removes, moves or swaps a node (B12). Loop: `change` steps the selected item by `shortestLoopStep` and every slide shows the item its ring distance from the selected slide away, wrapped over `itemCount`. Bounded: the window is consecutive items (slide `k` shows `itemIndex - selectedSlide + k`); when a motion ends within a third of the window of an end, the plugin refills the window around the selection and jumps the slider (`durationS` 0) to the matching slide. `slideToItem` slides when the item is in reach, else moves the window. Below `minItems` (default `windowSize + 4`) it does nothing and `itemIndex` is the slide index; a slide count other than `windowSize` logs one warning and does nothing.
+
 **Top card and Stack (AS-25, AS-26).** Both overlay the cards: each card's own slide shift is cancelled (`shiftPercent(-offset * 100)`) so cards sit on the selected place, then drawn by offset. `drawTopCard` (in `TopCardPlugin.ts`, exported) moves, turns (`topRotateX/Y/Z`), scales and fades one card by its offset; `TopCardPlugin` draws it on the card nearest the selected place, the card it is going to (the next) gets `z` -1 and the rest -2. `StackPlugin` stacks the other cards by depth (`z`), fade and stretch up to `maxStack` (the rest opacity 0); the card leaving on the side of the start (`align: start`) or end (`align: end`) within `topProgress` is drawn with `drawTopCard` and the `top*` options. In a loop the leaving side wraps to the back of the stack (`offset +/- count`); in a bounded slider it is hidden. With `align: center` Stack does nothing and warns once (`slider.settings.align`, read only). Both add the `ab-slider--3d` class.
 
 ## Technologies
@@ -34,7 +36,7 @@ GSAP through the engine; no direct DOM access outside the slides it is given.
 
 ## Entry points
 
-The `.` entry of the package (`src/index.ts`): `CoverflowPlugin`, `FocusPlugin`, `SpringPlugin`, `StackPlugin`, `TopCardPlugin`, `drawTopCard` and their option types.
+The `.` entry of the package (`src/index.ts`): `CoverflowPlugin`, `FocusPlugin`, `SpringPlugin`, `StackPlugin`, `TopCardPlugin`, `drawTopCard`, `VirtualSlidesPlugin`, `itemsOfSlides`, `isVirtualActive` and their option types.
 
 ## Where to change what
 
@@ -46,10 +48,10 @@ A new effect is one file here (drawing through `createSlideStyles`) and one line
 <!-- prettier-ignore-start -->
 
 ```
-plugins/ (7 files)
+plugins/ (8 files)
 ```
 
-Tests: 1 file (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
@@ -59,6 +61,7 @@ Tests: 1 file (not listed).
 | `SpringPlugin.ts` | Spring move (AS-24): one slide per drag, staggered settle with tilt on a `CustomEase` curve (exports `SpringOptions`, `SPRING_DEFAULTS`, `SpringPlugin`) |
 | `StackPlugin.ts` | Stack effect (AS-25): cards piled behind the selected one by depth, fade and stretch, the leaving top card drawn with the top options; align start or end only (exports `StackOptions`, `STACK_DEFAULTS`, `STACK_WEIGHT_PROPERTY`, `StackPlugin`) |
 | `TopCardPlugin.ts` | Top card effect (AS-26) and the shared `drawTopCard`: only the card on top moves, turns and fades, the next waits under it (exports `TopCardOptions`, `TOP_CARD_DEFAULTS`, `TOP_CARD_WEIGHT_PROPERTY`, `drawTopCard` +1) |
+| `VirtualSlidesPlugin.ts` | Virtual slides (AS-27): `VirtualSlidesPlugin` keeps `windowSize` slide elements filled by `renderItem(slideElement, itemIndex)`; pure `itemsOfSlides` (loop and bounded mapping) and `isVirtualActive`; gives `itemIndex` and `slideToItem` |
 | `index.ts` | Public exports of the module: Coverflow, Focus, Spring, Stack, Top card |
 
 <!-- prettier-ignore-end -->

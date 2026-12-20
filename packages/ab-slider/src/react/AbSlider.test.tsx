@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as engine from '../engine';
-import { AbSlider } from './AbSlider';
+import { AbSlider, type AbSliderProps } from './AbSlider';
 
 type Slider = engine.Slider;
 
@@ -132,5 +132,69 @@ describe('AbSlider', () => {
     const destroy = vi.spyOn(slider, 'destroy');
     unmount();
     expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  describe('virtual slides (AS-27)', () => {
+    const ITEMS = 1000;
+    const WINDOW = 10;
+    const renderItem = (itemIndex: number) => <span>{`item ${itemIndex}`}</span>;
+
+    function virtualSlider(isLoop: boolean, onReady?: AbSliderProps['onReady']) {
+      return (
+        <AbSlider
+          options={isLoop ? {} : { loop: false }}
+          itemCount={ITEMS}
+          renderItem={renderItem}
+          {...(onReady ? { onReady } : {})}
+        />
+      );
+    }
+
+    it('renders windowSize slide elements for 1000 items and fills the first ones', () => {
+      render(virtualSlider(true));
+      const track = document.querySelector('.ab-slider__track');
+      expect(track?.children).toHaveLength(WINDOW);
+      expect(screen.getByText('item 0')).toBeInTheDocument();
+      expect(screen.getByText('item 5')).toBeInTheDocument();
+      expect(screen.getByText('item 996')).toBeInTheDocument();
+    });
+
+    it.each([true, false])('slideToItem(500) shows item 500 (loop %s)', (isLoop) => {
+      let virtual: Parameters<NonNullable<AbSliderProps['onReady']>>[1];
+      render(
+        virtualSlider(isLoop, (_slider, handle) => {
+          virtual = handle;
+        }),
+      );
+      act(() => virtual?.slideToItem(500));
+      expect(virtual?.itemIndex).toBe(500);
+      expect(screen.getByText('item 500')).toBeInTheDocument();
+      const slider = created[0];
+      const selected = slider?.slides[slider.state.index];
+      expect(selected?.textContent).toBe('item 500');
+    });
+
+    it('logs no React error when the page unmounts', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { unmount } = render(virtualSlider(true));
+      unmount();
+      expect(error).not.toHaveBeenCalled();
+    });
+
+    it('renders every item as a normal slide below minItems', () => {
+      let virtual: Parameters<NonNullable<AbSliderProps['onReady']>>[1];
+      render(
+        <AbSlider
+          itemCount={12}
+          renderItem={renderItem}
+          onReady={(_slider, handle) => {
+            virtual = handle;
+          }}
+        />,
+      );
+      expect(document.querySelector('.ab-slider__track')?.children).toHaveLength(12);
+      expect(screen.getByText('item 11')).toBeInTheDocument();
+      expect(virtual?.isVirtual).toBe(false);
+    });
   });
 });

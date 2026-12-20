@@ -1,4 +1,13 @@
-import { Children, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Children,
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { flushSync } from 'react-dom';
 
 import {
   createSlider,
@@ -7,6 +16,11 @@ import {
   type SliderEventMap,
   type SliderOptions,
 } from '../engine';
+import {
+  isVirtualActive,
+  VIRTUAL_DEFAULTS,
+  VirtualSlidesPlugin,
+} from '../plugins/VirtualSlidesPlugin';
 
 export interface AbSliderClassNames {
   root?: string;
@@ -16,6 +30,9 @@ export interface AbSliderClassNames {
   inactive?: string;
 }
 
+/** What a virtual slider reports and accepts; with too few items it falls back to the slide index. */
+export type VirtualSlides = Pick<VirtualSlidesPlugin, 'itemIndex' | 'slideToItem' | 'isVirtual'>;
+
 export interface AbSliderProps {
   options?: SliderOptions;
   /** Accessible name of the region (AS-42). */
@@ -23,12 +40,19 @@ export interface AbSliderProps {
   /** Children grouped into one column of `rows` items per slide. */
   rows?: number;
   classNames?: AbSliderClassNames;
-  onReady?: (slider: Slider) => void;
+  /** `virtual` is set when `itemCount` is given: `itemIndex` and `slideToItem` (AS-27). */
+  onReady?: (slider: Slider, virtual?: VirtualSlides) => void;
   onChange?: (payload: SliderEventMap['change']) => void;
   onActiveChange?: (payload: SliderEventMap['activeChange']) => void;
   onMove?: (payload: SliderEventMap['move']) => void;
   /** `false` renders the children in a plain wrapper and creates no slider. */
   enabled?: boolean;
+  /** Virtual slides (AS-27): `itemCount` items shown through `windowSize` slide elements; children are ignored. */
+  itemCount?: number;
+  /** Content of one item; React owns every node, the slider only moves them. */
+  renderItem?: (itemIndex: number) => ReactNode;
+  windowSize?: number;
+  minItems?: number;
   children?: ReactNode;
 }
 
@@ -92,6 +116,10 @@ export function AbSlider({
   onActiveChange,
   onMove,
   enabled = true,
+  itemCount,
+  renderItem,
+  windowSize = VIRTUAL_DEFAULTS.windowSize,
+  minItems = windowSize + VIRTUAL_DEFAULTS.extraItems,
   children,
 }: AbSliderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -105,7 +133,16 @@ export function AbSlider({
     handlersRef.current = { onReady, onChange, onActiveChange, onMove };
   });
 
-  const items = Children.toArray(children);
+  const hasItems = itemCount !== undefined && renderItem !== undefined;
+  const isVirtual = hasItems && isVirtualActive(itemCount, windowSize, minItems);
+  const keptItemRef = useRef<number | undefined>(undefined);
+  const [slideItems, setSlideItems] = useState<number[]>([]);
+
+  const items: ReactNode[] = hasItems
+    ? Array.from({ length: isVirtual ? windowSize : itemCount }, (_, at) => (
+        <Fragment key={at}>{renderItem(isVirtual ? (slideItems[at] ?? at) : at)}</Fragment>
+      ))
+    : Children.toArray(children);
   const columnSize = Math.max(DEFAULT_ROWS, Math.floor(rows));
   const columns = chunk(items, columnSize);
   const columnCount = columns.length;
@@ -115,24 +152,51 @@ export function AbSlider({
   useEffect(() => {
     const root = rootRef.current;
     if (!enabled || !root) return undefined;
+    let isLive = false;
+    const showItem = (slide: HTMLElement, itemIndex: number) => {
+      const slideAt = Array.from(slide.parentElement?.children ?? []).indexOf(slide);
+      const apply = () =>
+        setSlideItems((previous) => {
+          if (previous[slideAt] === itemIndex) return previous;
+          const next = [...previous];
+          next[slideAt] = itemIndex;
+          return next;
+        });
+      // Once live, the content must be in the DOM before the slider paints a moved window.
+      if (isLive) flushSync(apply);
+      else apply();
+    };
+    const virtualPlugin = hasItems
+      ? new VirtualSlidesPlugin({
+          windowSize,
+          itemCount,
+          minItems,
+          ...(keptItemRef.current === undefined ? {} : { initialItem: keptItemRef.current }),
+          renderItem: showItem,
+        })
+      : undefined;
     const slider = createSlider(root, {
       ...stableOptions,
       initialIndex: keptIndexRef.current ?? stableOptions?.initialIndex,
+      ...(virtualPlugin ? { plugins: [...(stableOptions?.plugins ?? []), virtualPlugin] } : {}),
     } as SliderOptions);
+    isLive = true;
     sliderRef.current = slider;
     const unsubscribers = [
       slider.on('change', (payload) => handlersRef.current.onChange?.(payload)),
       slider.on('activeChange', (payload) => handlersRef.current.onActiveChange?.(payload)),
       slider.on('move', (payload) => handlersRef.current.onMove?.(payload)),
     ];
-    handlersRef.current.onReady?.(slider);
+    if (virtualPlugin) handlersRef.current.onReady?.(slider, virtualPlugin);
+    else handlersRef.current.onReady?.(slider);
     return () => {
-      keptIndexRef.current = slider.state.index;
+      keptIndexRef.current = virtualPlugin?.isVirtual ? undefined : slider.state.index;
+      keptItemRef.current = virtualPlugin?.isVirtual ? virtualPlugin.itemIndex : undefined;
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       slider.destroy();
       sliderRef.current = null;
     };
-  }, [enabled, stableOptions]);
+  }, [enabled, stableOptions, hasItems, itemCount, windowSize, minItems]);
 
   useEffect(() => {
     if (!enabled) keptIndexRef.current = undefined;
