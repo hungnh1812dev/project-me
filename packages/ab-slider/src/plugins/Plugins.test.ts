@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSlider, SLIDER_CLASS, type Slider } from '../engine';
 import { CoverflowPlugin } from './CoverflowPlugin';
 import { FocusPlugin } from './FocusPlugin';
+import { SpringPlugin } from './SpringPlugin';
 
 const SLIDE_PX = 100;
 const ROOT_PX = 500;
@@ -155,5 +156,72 @@ describe('FocusPlugin', () => {
     slider.destroy();
     expect(content.style.transform).toBe('');
     expect(content.style.getPropertyValue('--ab-focus-weight')).toBe('');
+  });
+});
+
+function tweenOf(slider: Slider, slideIndex: number): gsap.core.Tween {
+  const tween = gsap.getTweensOf(contentOf(slider, slideIndex))[0];
+  if (!tween) throw new Error(`slide ${slideIndex} has no tween`);
+  return tween;
+}
+
+describe('SpringPlugin', () => {
+  it('takes slideTo over: the engine starts no move and the index changes at once', () => {
+    const slider = createSlider(buildRoot(7), { plugins: [new SpringPlugin()] });
+    const motions: string[] = [];
+    slider.on('move', ({ motion }) => motions.push(motion));
+    slider.slideTo(3);
+    expect(slider.state.index).toBe(3);
+    expect(motions).not.toContain('moving');
+    expect(gsap.getTweensOf(contentOf(slider, 3)).length).toBe(1);
+  });
+
+  it('starts each slide after the one before it, from the leading edge of the move (B11)', () => {
+    const slider = createSlider(buildRoot(7), { plugins: [new SpringPlugin({ delay: 0.2 })] });
+    slider.slideTo(1);
+    const forward = [0, 1, 2, 3].map((slideIndex) => tweenOf(slider, slideIndex).startTime());
+    expect(forward[0]).toBeLessThan(forward[1] ?? 0);
+    expect(forward[1]).toBeLessThan(forward[2] ?? 0);
+    slider.destroy();
+    const back = createSlider(buildRoot(7), { plugins: [new SpringPlugin({ delay: 0.2 })] });
+    back.slideTo(6);
+    expect(tweenOf(back, 1).startTime()).toBeLessThan(tweenOf(back, 0).startTime());
+    expect(tweenOf(back, 0).startTime()).toBeLessThan(tweenOf(back, 6).startTime());
+  });
+
+  it('honours durationS and moves along yPercent when vertical', () => {
+    const slider = createSlider(buildRoot(7), {
+      direction: 'vertical',
+      plugins: [new SpringPlugin({ durationS: 2 })],
+    });
+    slider.slideTo(1);
+    const tween = tweenOf(slider, 1);
+    expect(tween.duration()).toBe(2);
+    expect(tween.vars).toHaveProperty('yPercent', 0);
+    expect(Number(gsap.getProperty(contentOf(slider, 1), 'yPercent'))).toBe(100);
+  });
+
+  it('moves one slide per drag, in both directions', () => {
+    const plugin = new SpringPlugin();
+    const slider = createSlider(buildRoot(7), { plugins: [plugin] });
+    plugin.dragStart(slider, { position: 0, velocity: 0 });
+    expect(plugin.drag()).toBe(true);
+    expect(plugin.release(slider, { position: 2.7, velocity: 0 })).toBe(true);
+    expect(slider.state.index).toBe(1);
+    plugin.dragStart(slider, { position: 1, velocity: 0 });
+    plugin.release(slider, { position: 0.3, velocity: 0 });
+    expect(slider.state.index).toBe(0);
+  });
+
+  it('jumps without tweens when the duration is 0, and leaves no tween after destroy', () => {
+    const slider = createSlider(buildRoot(7), { plugins: [new SpringPlugin()] });
+    slider.slideTo(2, { durationS: 0 });
+    expect(gsap.getTweensOf(contentOf(slider, 1)).length).toBe(0);
+    slider.slideTo(3);
+    slider.slideTo(4);
+    expect(gsap.getTweensOf(contentOf(slider, 1)).length).toBe(1);
+    slider.destroy();
+    expect(gsap.getTweensOf(contentOf(slider, 1)).length).toBe(0);
+    expect(contentOf(slider, 1).style.transform).toBe('');
   });
 });

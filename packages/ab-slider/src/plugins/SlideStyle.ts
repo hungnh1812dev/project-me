@@ -66,7 +66,7 @@ export function directionOf(slider: Slider): SliderDirection {
 }
 
 /** The element a plugin draws on: the slide's first child, because the engine owns the slide's own transform. */
-function contentOf(slide: HTMLElement): HTMLElement | null {
+export function contentOf(slide: HTMLElement): HTMLElement | null {
   const content = slide.firstElementChild;
   return content instanceof HTMLElement ? content : null;
 }

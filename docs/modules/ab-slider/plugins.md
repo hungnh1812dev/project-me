@@ -14,7 +14,7 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-Effect plugins the engine calls through its plugin hooks (AS-20). Coverflow and Focus exist (SL-8); Spring, Stack, Top card (SL-9, SL-10) and virtual slides (SL-15) are planned.
+Effect plugins the engine calls through its plugin hooks (AS-20). Coverflow, Focus (SL-8) and Spring (SL-9) exist; Stack, Top card (SL-10) and virtual slides (SL-15) are planned.
 
 ## Techniques
 
@@ -24,13 +24,15 @@ A plugin is a class with hooks (`setup`, `afterSetup`, `update`, `resize`, `drag
 
 **Offsets.** Each plugin draws from `slider.state.offsets` (slides from the selected one). Coverflow lengths are numbers in px or strings ending `%` (of the slide length); it adds the `ab-slider--3d` class on setup and removes it on destroy. Focus resets every slide while the slider is inactive.
 
+**Spring (AS-24).** `SpringPlugin.ts` takes over `drag`, `release` and `slideTo` (returns `true`). A release moves one slide (drag of 0.15 slide, or a flick). `slideTo` records the offsets, lets the engine jump to the target with `durationS: 0` (guarded by a flag so its own hook returns `false`), then tweens each slide's content element from its old place to 0 on one timeline: `xPercent` / `yPercent` plus a short tilt, `delay` seconds per rank from the leading edge (rank from the slide's offset, capped), `durationS` (default 1.3) each, with a `CustomEase` spring curve. Offsets that wrapped round a loop move the short way. The timeline is killed on a new drag or move and on `destroy`; a duration of 0 or reduced motion jumps with no tween.
+
 ## Technologies
 
 GSAP through the engine; no direct DOM access outside the slides it is given.
 
 ## Entry points
 
-The `.` entry of the package (`src/index.ts`): `CoverflowPlugin`, `FocusPlugin` and their option types.
+The `.` entry of the package (`src/index.ts`): `CoverflowPlugin`, `FocusPlugin`, `SpringPlugin` and their option types.
 
 ## Where to change what
 
@@ -42,7 +44,7 @@ A new effect is one file here (drawing through `createSlideStyles`) and one line
 <!-- prettier-ignore-start -->
 
 ```
-plugins/ (4 files)
+plugins/ (5 files)
 ```
 
 Tests: 1 file (not listed).
@@ -51,8 +53,9 @@ Tests: 1 file (not listed).
 |---|---|
 | `CoverflowPlugin.ts` | Coverflow effect (AS-22): depth, stretch, rotate, scale and fade by each slide's offset, sets `--ab-coverflow-weight` (exports `CoverflowLength`, `CoverflowOptions`, `COVERFLOW_DEFAULTS`, `COVERFLOW_WEIGHT_PROPERTY` +1) |
 | `FocusPlugin.ts` | Focus effect (AS-23): scale and weight by offset, resets when inactive, sets `--ab-focus-weight` (exports `FocusOptions`, `FOCUS_DEFAULTS`, `FOCUS_WEIGHT_PROPERTY`, `FocusPlugin`) |
-| `SlideStyle.ts` | Reused per-slide setters and the per-plugin set of them (AS-21) (exports `SlideStyle`, `createSlideStyle`, `directionOf`, `SlideStyles` +1) |
-| `index.ts` | Public exports of the module: Coverflow and Focus |
+| `SlideStyle.ts` | Reused per-slide setters and the per-plugin set of them (AS-21) (exports `SlideStyle`, `createSlideStyle`, `directionOf`, `contentOf`, `SlideStyles` +1) |
+| `SpringPlugin.ts` | Spring move (AS-24): one slide per drag, staggered settle with tilt on a `CustomEase` curve (exports `SpringOptions`, `SPRING_DEFAULTS`, `SpringPlugin`) |
+| `index.ts` | Public exports of the module: Coverflow, Focus and Spring |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

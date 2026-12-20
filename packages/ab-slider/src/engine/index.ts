@@ -8,6 +8,7 @@ export {
   SLIDER_DIRECTIONS,
 } from './Slider.constants';
 export { createSlider } from './Slider';
+export { prefersReducedMotion } from './Motion';
 export type {
   Labels,
   MotionState,

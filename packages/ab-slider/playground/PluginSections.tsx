@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { createSlider, type Slider, type SliderOptions } from '../src/engine';
-import { CoverflowPlugin, FocusPlugin } from '../src/plugins';
+import { CoverflowPlugin, FocusPlugin, SpringPlugin } from '../src/plugins';
 
 interface PluginSection {
   id: string;
@@ -56,6 +56,19 @@ const SECTIONS: readonly PluginSection[] = [
       direction: 'vertical',
       plugins: [new FocusPlugin()],
     }),
+  },
+  {
+    id: 'spring-horizontal',
+    title: 'Spring horizontal',
+    note: 'One drag moves one slide; each slide follows with a stagger from the leading edge and a short tilt.',
+    createOptions: () => ({ plugins: [new SpringPlugin()] }),
+  },
+  {
+    id: 'spring-vertical',
+    title: 'Spring vertical',
+    note: 'The same move along the vertical axis.',
+    isVertical: true,
+    createOptions: () => ({ direction: 'vertical', plugins: [new SpringPlugin()] }),
   },
   {
     id: 'focus-inactive',
