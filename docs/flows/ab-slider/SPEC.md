@@ -109,11 +109,11 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 ### Styles
 
-- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D) and the controls. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal. A vertical slider's height is `--ab-slider-height` (default 200 px).
+- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D) and the controls. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal, not even as a last fallback. The host loads `tokens.css` (or defines those semantic tokens) before `styles.css`; without it a colour falls back to the browser default, by design. A vertical slider's height is `--ab-slider-height` (default 200 px).
 
 ### Checking it
 
-- **AS-38 Playground.** `pnpm --filter @abyss/ab-slider dev` serves a local page with one section per feature: loop and bounded, each align, both directions, `fillEdges`, the inactive case, each plugin, virtual slides with 1000 items, each control and autoplay, and a destroy-and-create button. It is not built into any app and not published.
+- **AS-38 Playground.** `pnpm --filter @abyss/ab-slider dev` serves a local page with one section per feature: loop and bounded, each align, both directions, `fillEdges`, the inactive case, each plugin, virtual slides with 1000 items, each control and autoplay, and a destroy-and-create button. It loads styles as a host does (AS-37): form-commons `tokens.css`, then every package stylesheet that `styles.css` joins, in the same order. It is not built into any app and not published.
 - **AS-39 Unit tests.** Vitest covers the logic that needs no layout: index wrap and clamp, the shortest loop path, `lastIndex`, snap targets, slide offsets, autoplay remaining time, virtual item mapping, destroy cleanup and listener removal.
 
 ### Fixes and renames
