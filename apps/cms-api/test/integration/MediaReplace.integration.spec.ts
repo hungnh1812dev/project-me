@@ -22,6 +22,7 @@ import {
 import { MediaPurgeJob } from '../../src/modules/media/jobs/MediaPurge.job';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -323,7 +324,7 @@ describe('media replace in place (UIL-2; Postgres 17 via Testcontainers)', () =>
     const before = await rowOf(id);
     await replace(editor, id, [imagePart(png, 'fresh.png', 'image/png')]).expect(200);
     const created = await http()
-      .post('/api/v1/documents/gallery')
+      .post(`${COLLECTION_DOCUMENTS}/gallery`)
       .set(bearer(editor))
       .send({ values: { cover: id } });
     expect(created.status).toBe(201);

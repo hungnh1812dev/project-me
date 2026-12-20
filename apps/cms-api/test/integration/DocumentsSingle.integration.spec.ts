@@ -27,6 +27,7 @@ import {
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { SINGLE_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -50,12 +51,10 @@ const SETTINGS_DEFINITION = {
 } as const;
 const WRITE_DEFINITION = { ...SETTINGS_DEFINITION, slug: 'write-settings' } as const;
 const EMPTY_DEFINITION = { ...SETTINGS_DEFINITION, slug: 'empty-settings' } as const;
-const OLD_ROUTE_DEFINITION = { ...SETTINGS_DEFINITION, slug: 'old-route-settings' } as const;
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
-const SINGLE = `${API}/documents/single`;
-const OLD_ROOT = `${API}/documents`;
+const SINGLE = SINGLE_DOCUMENTS;
 const STALE_VERSION = 99;
 const OCTET_RANGE = 250;
 const PARALLEL_CREATES = 4;
@@ -92,7 +91,6 @@ describe('single type create (CE-15; Postgres 17 via Testcontainers)', () => {
       ARTICLE_DEFINITION,
       NOTE_DEFINITION,
       SETTINGS_DEFINITION,
-      OLD_ROUTE_DEFINITION,
       WRITE_DEFINITION,
       EMPTY_DEFINITION,
     ]);
@@ -191,20 +189,6 @@ describe('single type create (CE-15; Postgres 17 via Testcontainers)', () => {
     expect(code(res)).toBe('DOCUMENT_SINGLE_EXISTS');
     expect(JSON.stringify(res.body)).not.toMatch(/documentId/);
     expect(await countRows(SETTINGS_DEFINITION.slug)).toEqual(before);
-  });
-
-  it('applies the same check to the old create route of a single type', async () => {
-    const first = await http()
-      .post(`${OLD_ROOT}/${OLD_ROUTE_DEFINITION.slug}`)
-      .set(bearer(owner))
-      .send({ values: { title: 'A' } });
-    expect(first.status).toBe(201);
-    const second = await http()
-      .post(`${OLD_ROOT}/${OLD_ROUTE_DEFINITION.slug}`)
-      .set(bearer(owner))
-      .send({ values: { title: 'B' } });
-    expect(second.status).toBe(409);
-    expect(code(second)).toBe('DOCUMENT_SINGLE_EXISTS');
   });
 
   it('leaves exactly one document when creates arrive at once', async () => {

@@ -18,6 +18,7 @@ import { hashPassword } from '../../src/modules/identity/application/Password.se
 import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS, SINGLE_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -268,7 +269,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
       data: { avatarMediaId: media.id },
     });
     const created = await http()
-      .post(`${API}/documents/${GALLERY_SLUG}`)
+      .post(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}`)
       .set(as(owner))
       .send({
         values: {
@@ -280,18 +281,18 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
     const document = created.body as { documentId: string; version: number };
     documentId = document.documentId;
     const published = await http()
-      .post(`${API}/documents/${GALLERY_SLUG}/${documentId}/publish`)
+      .post(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}/${documentId}/publish`)
       .set(as(owner))
       .send({ expectedVersion: document.version });
     if (published.status !== 200) throw new Error(`document publish failed: ${published.status}`);
     const single = await http()
-      .post(`${API}/documents/${SINGLE_SLUG}`)
+      .post(`${SINGLE_DOCUMENTS}/${SINGLE_SLUG}`)
       .set(as(owner))
       .send({ values: { body: '<p>single</p>' } });
     if (single.status !== 201) throw new Error(`single create failed: ${single.status}`);
     const singleDocument = single.body as { documentId: string; version: number };
     const singlePublished = await http()
-      .post(`${API}/documents/${SINGLE_SLUG}/${singleDocument.documentId}/publish`)
+      .post(`${SINGLE_DOCUMENTS}/${SINGLE_SLUG}/publish`)
       .set(as(owner))
       .send({ expectedVersion: singleDocument.version });
     if (singlePublished.status !== 200) throw new Error('single publish failed');
@@ -425,14 +426,17 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
 
   it('leaves no storage URL in richtext data attributes, error bodies or a Location header for a reviewer', async () => {
     const token = await reviewerToken();
-    const doc = await http().get(`${API}/documents/${GALLERY_SLUG}/${documentId}`).set(as(token));
+    const doc = await http()
+      .get(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}/${documentId}`)
+      .set(as(token));
     const body = String((doc.body as { values: { body: string } }).values.body);
     expect([...new Set(body.match(DATA_ATTRIBUTE) ?? [])].map((name) => name.trim())).toEqual([
       'data-media-id',
     ]);
     const probes: (() => request.Test)[] = [
-      () => http().get(`${API}/documents/${GALLERY_SLUG}/00000000-0000-4000-8000-000000000000`),
-      () => http().get(`${API}/documents/missing-type`),
+      () =>
+        http().get(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}/00000000-0000-4000-8000-000000000000`),
+      () => http().get(`${COLLECTION_DOCUMENTS}/missing-type`),
       () => http().get(`${API}/media-placeholders/unknown.svg`),
       () => http().get(`${API}/media-files/other.png`),
       () => http().get(`${API}/media/${documentId}`),

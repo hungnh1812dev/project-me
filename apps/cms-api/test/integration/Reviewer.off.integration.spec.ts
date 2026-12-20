@@ -9,6 +9,7 @@ import { AccessTokenService } from '../../src/modules/identity/application/Acces
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -152,7 +153,7 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     });
 
     it('gets 401 on a REST read', async () => {
-      const res = await http().get('/api/v1/documents/article').set(reviewerHeader);
+      const res = await http().get(`${COLLECTION_DOCUMENTS}/article`).set(reviewerHeader);
       expect(res.status).toBe(401);
     });
 

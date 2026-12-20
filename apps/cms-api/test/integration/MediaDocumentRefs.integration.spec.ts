@@ -22,6 +22,7 @@ import {
   systemRole,
 } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -214,7 +215,7 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
     return { id, internalId: row.id, url: row.url };
   }
 
-  const DOCS = '/api/v1/documents/gallery';
+  const DOCS = `${COLLECTION_DOCUMENTS}/gallery`;
   const FILE_KEYS = [
     'id',
     'fileName',
@@ -568,7 +569,7 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
   });
 
   describe('allowed kinds of a media field (MU-10)', () => {
-    const IMAGE_ONLY_DOCS = '/api/v1/documents/imageonly';
+    const IMAGE_ONLY_DOCS = `${COLLECTION_DOCUMENTS}/imageonly`;
     const KIND_REFUSAL = /accepts only image/;
     const uploadedPdf = () =>
       uploaded({ fileName: 'a.pdf', data: MINIMAL_PDF, contentType: 'application/pdf' });

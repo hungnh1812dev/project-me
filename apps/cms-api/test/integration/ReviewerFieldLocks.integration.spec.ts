@@ -45,6 +45,7 @@ import {
 } from '../fixtures/Access.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -58,7 +59,7 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
-const PAGES = `${API}/documents/review-page`;
+const PAGES = `${COLLECTION_DOCUMENTS}/review-page`;
 const GRAPHQL = `${API}/graphql`;
 const SLUG = 'review-page';
 const RAW_MEDIA_ID = 987_654_321;
@@ -508,7 +509,7 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
     });
 
     it('owner-only types stay closed under the wildcard row', async () => {
-      const ownerOnly = `${API}/documents/page-cv-a`;
+      const ownerOnly = `${COLLECTION_DOCUMENTS}/page-cv-a`;
       for (const url of [ownerOnly, `${ownerOnly}/${OWNER_ONLY_ID}`]) {
         const res = await http().get(url).set(bearer(token));
         expect(res.status).toBe(404);

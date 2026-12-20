@@ -34,6 +34,7 @@ import {
 } from '../fixtures/Access.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS, SINGLE_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -59,8 +60,8 @@ const EMPTY_SINGLE_DEFINITION = { ...SETTINGS_DEFINITION, slug: 'empty-settings'
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
-const SINGLE = `${API}/documents/single`;
-const COLLECTION = `${API}/documents/collection`;
+const SINGLE = SINGLE_DOCUMENTS;
+const COLLECTION = COLLECTION_DOCUMENTS;
 const OCTET_RANGE = 250;
 const UNKNOWN_SLUG = 'no-such-type';
 const REVIEWER_READ_ONLY = 'REVIEWER_READ_ONLY';
@@ -320,20 +321,17 @@ describe('document reads by kind (CE-10..CE-12, CE-17; Postgres 17 via Testconta
   });
 
   describe('collection list and item read (CE-11, CE-12)', () => {
-    it('lists as the old list route does', async () => {
+    it('lists drafts with no-store caching', async () => {
       const url = `${COLLECTION}/article?status=draft&page=1&pageSize=20&sort=-updatedAt`;
       const kind = await getAs(url, bearer(editor));
-      const old = await getAs(`${API}/documents/article?status=draft`, bearer(editor));
       expect(kind.status).toBe(200);
-      expect(kind.body).toEqual(old.body);
       expect(kind.headers['cache-control']).toContain('no-store');
     });
 
-    it('reads one item as the old item route does', async () => {
+    it('reads one item', async () => {
       const kind = await getAs(`${COLLECTION}/article/${ids.article}`, anonymous());
-      const old = await getAs(`${API}/documents/article/${ids.article}`, anonymous());
       expect(kind.status).toBe(200);
-      expect(kind.body).toEqual(old.body);
+      expect((kind.body as { documentId: string }).documentId).toBe(ids.article);
     });
 
     it('keeps the list query rules (400 on an unknown key)', async () => {
@@ -403,7 +401,7 @@ describe('document reads by kind (CE-10..CE-12, CE-17; Postgres 17 via Testconta
     it('reads the new routes and still gets 403 REVIEWER_READ_ONLY on a write', async () => {
       const read = await getAs(`${COLLECTION}/article`, bearer(reviewer));
       expect(read.status).toBe(200);
-      const write = await http().post(`${API}/documents/article`).set(bearer(reviewer)).send({});
+      const write = await http().post(`${COLLECTION}/article`).set(bearer(reviewer)).send({});
       expect(write.status).toBe(403);
       expect(code(write)).toBe(REVIEWER_READ_ONLY);
     });

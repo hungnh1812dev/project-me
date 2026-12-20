@@ -27,6 +27,7 @@ import {
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -55,7 +56,7 @@ const SETTINGS_DEFINITION = {
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
-const COLLECTION = `${API}/documents/collection`;
+const COLLECTION = COLLECTION_DOCUMENTS;
 const STALE_VERSION = 99;
 const OCTET_RANGE = 250;
 const BULK_MAX_ITEMS = 50;
@@ -334,14 +335,6 @@ describe('collection writes and bulk by kind (CE-16; Postgres 17 via Testcontain
       });
       expect(res.status).toBe(200);
       expect((res.body as { succeeded: number }).succeeded).toBe(1);
-    });
-
-    it('still serves the old bulk path', async () => {
-      const res = await http()
-        .post(`${API}/documents/${PAGE}/bulk/create`)
-        .set(bearer(owner))
-        .send({ atomic: false, items: items(1, 'old') });
-      expect(res.status).toBe(200);
     });
   });
 });

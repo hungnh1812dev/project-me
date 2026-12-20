@@ -23,6 +23,7 @@ import {
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -35,7 +36,7 @@ import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
-const DOCUMENTS = '/api/v1/documents';
+const DOCUMENTS = COLLECTION_DOCUMENTS;
 const ROLES = '/api/v1/roles';
 const LOGIN = '/api/v1/auth/login';
 const OCTET_RANGE = 250;
