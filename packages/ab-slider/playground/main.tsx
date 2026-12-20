@@ -1,5 +1,6 @@
 import '@abyss/form-commons/tokens.css';
 import '../src/engine/Slider.css';
+import '../src/controls/Controls.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

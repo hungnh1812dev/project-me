@@ -25,6 +25,15 @@
         align-self: start;
         font-size: 0.875rem;
       }
+      @media (max-width: 48rem) {
+        .pg-page {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 1rem;
+        }
+        .pg-nav {
+          position: static;
+        }
+      }
       .pg-nav ul {
         margin: 0;
         padding: 0;

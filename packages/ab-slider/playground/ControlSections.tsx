@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   AutoplayIndicator,
@@ -8,6 +8,7 @@ import {
   useAutoplay,
 } from '../src/controls';
 import type { Slider } from '../src/engine';
+import { CoverflowPlugin } from '../src/plugins';
 import { AbSlider } from '../src/react';
 
 export const CONTROL_SECTION_LINKS = [
@@ -15,6 +16,10 @@ export const CONTROL_SECTION_LINKS = [
   { id: 'controls-dots-counter', title: 'Dots and counter, loop and bounded' },
   { id: 'controls-rings', title: 'Progress rings, each pause option' },
   { id: 'controls-vertical', title: 'Vertical slider with controls' },
+  { id: 'controls-plugin', title: 'Plugin with dots, counter and autoplay' },
+  { id: 'controls-virtual', title: 'Virtual slides with controls' },
+  { id: 'controls-side-by-side', title: 'Plugin slider beside an autoplay slider' },
+  { id: 'controls-remount', title: 'Unmount and remount with controls' },
 ];
 
 const SLIDE_COUNT = 5;
@@ -200,12 +205,138 @@ function VerticalControlsSection() {
   );
 }
 
+const VIRTUAL_ITEM_COUNT = 1000;
+
+interface FullControlsSliderProps {
+  title: string;
+  hasPlugin?: boolean;
+  hasAutoplay?: boolean;
+  itemCount?: number;
+}
+
+/** Dots, counter and (optionally) autoplay on one slider; a plugin or virtual items are optional. */
+function FullControlsSlider({
+  title,
+  hasPlugin = false,
+  hasAutoplay = true,
+  itemCount,
+}: FullControlsSliderProps) {
+  const [slider, setSlider] = useState<Slider>();
+  const options = useMemo(
+    () => ({
+      loop: true,
+      align: 'center' as const,
+      plugins: hasPlugin ? [new CoverflowPlugin()] : [],
+    }),
+    [hasPlugin],
+  );
+  const autoplay = useAutoplay(slider, { intervalS: AUTOPLAY_INTERVAL_S, playing: hasAutoplay });
+  const slides =
+    itemCount === undefined
+      ? Array.from({ length: SLIDE_COUNT }, (_, at) => (
+          <div key={at} className="pg-slide">{`${title} ${at + 1}`}</div>
+        ))
+      : undefined;
+  return (
+    <div>
+      <h3>{title}</h3>
+      <div className="pg-box" style={{ ['--ab-slider-slide-size' as string]: SLIDE_SIZE }}>
+        <AbSlider
+          label={title}
+          options={options}
+          onReady={setSlider}
+          {...(itemCount === undefined
+            ? {}
+            : {
+                itemCount,
+                renderItem: (item: number) => <div className="pg-slide">{`${title} ${item}`}</div>,
+              })}
+        >
+          {slides}
+        </AbSlider>
+      </div>
+      <div className="pg-controls">
+        <SliderDots slider={slider} />
+        <SliderCounter slider={slider} arrowStyle="chevron" />
+        {hasAutoplay ? (
+          <AutoplayIndicator slider={slider} autoplay={autoplay} icon={renderPlayPauseIcon} />
+        ) : null}
+      </div>
+      {hasAutoplay ? (
+        <p className="pg-readout">autoplay {autoplay.isPlaying ? 'on' : 'off'}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function PluginControlsSection() {
+  return (
+    <section className="pg-section" id="controls-plugin">
+      <h2>Plugin with dots, counter and autoplay</h2>
+      <p className="pg-note">
+        Coverflow with every control on the same slider: dots, counter and the autoplay indicator
+        follow the selected slide.
+      </p>
+      <FullControlsSlider title="Coverflow with controls" hasPlugin />
+    </section>
+  );
+}
+
+function VirtualControlsSection() {
+  return (
+    <section className="pg-section" id="controls-virtual">
+      <h2>Virtual slides with controls</h2>
+      <p className="pg-note">
+        {VIRTUAL_ITEM_COUNT} items through a few slide elements; dots, counter and autoplay follow
+        the slider.
+      </p>
+      <FullControlsSlider title="Virtual with controls" itemCount={VIRTUAL_ITEM_COUNT} />
+    </section>
+  );
+}
+
+function SideBySideSection() {
+  return (
+    <section className="pg-section" id="controls-side-by-side">
+      <h2>Plugin slider beside an autoplay slider</h2>
+      <p className="pg-note">
+        The plugin slider never autoplays; Space on the autoplay slider toggles only that slider.
+      </p>
+      <FullControlsSlider title="Coverflow, no autoplay" hasPlugin hasAutoplay={false} />
+      <FullControlsSlider title="Plain, autoplay" />
+    </section>
+  );
+}
+
+function RemountSection() {
+  const [isMounted, setIsMounted] = useState(true);
+  return (
+    <section className="pg-section" id="controls-remount">
+      <h2>Unmount and remount with controls</h2>
+      <p className="pg-note">
+        Remove the slider and bring it back: the controls and autoplay start again with no duplicate
+        timers or listeners.
+      </p>
+      <div className="pg-controls">
+        <button type="button" onClick={() => setIsMounted((current) => !current)}>
+          {isMounted ? 'Unmount slider' : 'Mount slider'}
+        </button>
+      </div>
+      {isMounted ? <FullControlsSlider title="Remount with controls" hasPlugin /> : null}
+    </section>
+  );
+}
+
 export function ControlSections() {
   return (
     <>
       <AutoplaySection />
       <RingsSection />
       <VerticalControlsSection />
+      <PluginControlsSection />
+      <VirtualControlsSection />
+      <SideBySideSection />
+      <RemountSection />
       <section className="pg-section" id="controls-dots-counter">
         <h2>Dots and counter, loop and bounded</h2>
         <p className="pg-note">
