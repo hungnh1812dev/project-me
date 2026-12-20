@@ -1,8 +1,8 @@
 # Handoff - ab-slider
 
 ## In progress / next
-Next: planner `CHECKLIST CSLA` (plan-checklist-CSLA, sonnet). Then core-builder `TASK SL-1`.
-Branch: feature/ab-slider (from fixed/cv-b-period-chips, base f80d8597). The SPEC and board state sit on that branch's commits 61237be0 and f80d8597; develop does not have them.
+SL-1 Package scaffold - awaiting checks/commit; next: SL-2 .. SL-7, then checkpoint CSLA.
+Branch: feature/ab-slider; develop fast-forwarded to 30515bec (spec, board, CSLA checklist in tasks/plan.md, which is gitignored and stays local).
 
 ## Open questions
 - none

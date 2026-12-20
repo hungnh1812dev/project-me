@@ -16,3 +16,7 @@ base-config packages/base-config/src
 e2e apps/e2e/src
 web apps/web/src/apis/server
 web apps/web/src/lib/html-parser
+ab-slider packages/ab-slider/src/engine
+ab-slider packages/ab-slider/src/plugins
+ab-slider packages/ab-slider/src/react
+ab-slider packages/ab-slider/src/controls

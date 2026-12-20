@@ -44,10 +44,10 @@ flowchart TD
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `packages/ab-slider/src/engine` | `createSlider` and the `Slider` it returns: measure, move timeline, drag and throw, wheel, keys, state, events, plugin hooks, destroy, the label defaults `DEFAULT_LABELS` (AS-5 to AS-20, AS-36, AS-42) | none yet |
-| `packages/ab-slider/src/plugins` | Effect plugins (coverflow, focus, spring, stack, top card) and virtual slides, through the engine's plugin hooks only (AS-20 to AS-27) | none yet |
-| `packages/ab-slider/src/react` | `AbSlider` component and `useSliderState` (AS-28, AS-29) | none yet |
-| `packages/ab-slider/src/controls` | Dots, counter, progress rings, `useAutoplay`, autoplay indicator; texts from `labels` over the engine's defaults (AS-30 to AS-36) | none yet |
+| `packages/ab-slider/src/engine` | `createSlider` and the `Slider` it returns: measure, move timeline, drag and throw, wheel, keys, state, events, plugin hooks, destroy, the label defaults `DEFAULT_LABELS` (AS-5 to AS-20, AS-36, AS-42) | [engine.md](../../modules/ab-slider/engine.md) |
+| `packages/ab-slider/src/plugins` | Effect plugins (coverflow, focus, spring, stack, top card) and virtual slides, through the engine's plugin hooks only (AS-20 to AS-27) | [plugins.md](../../modules/ab-slider/plugins.md) |
+| `packages/ab-slider/src/react` | `AbSlider` component and `useSliderState` (AS-28, AS-29) | [react.md](../../modules/ab-slider/react.md) |
+| `packages/ab-slider/src/controls` | Dots, counter, progress rings, `useAutoplay`, autoplay indicator; texts from `labels` over the engine's defaults (AS-30 to AS-36) | [controls.md](../../modules/ab-slider/controls.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

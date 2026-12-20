@@ -7,11 +7,11 @@ Breaks: after SL-4, after SL-7, after SL-10, after SL-13
 Open risks: -
 
 ## Phase 1: Engine
-Base: pending · Phase checks: qc pending · security pending · Checkpoint: pending (CSLA: SL-1..SL-7)
+Base: 30515bec · Phase checks: qc pending · security pending · Checkpoint: pending (CSLA: SL-1..SL-7)
 
 | ID | Title | Scope | Status | Commit |
 |---|---|---|---|---|
-| SL-1 | Package scaffold and the four module roots | ui-builder | todo | - |
+| SL-1 | Package scaffold and the four module roots | ui-builder | ready-for-commit (tier 1 checks through CSLA; Risk normal) | - |
 | SL-2 | Position rules | ui-builder | todo (after SL-1) | - |
 | SL-3 | `createSlider`, layout, state, events and destroy | ui-builder | todo (after SL-2) | - |
 | SL-4 | Move timeline, `slideTo` and the frame update | ui-builder | todo (after SL-3) | - |
