@@ -14,11 +14,11 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-Controls that read the slider state through `useSliderState` (SL-13 to SL-14), plus autoplay (SL-12). Empty in this task.
+Controls that read the slider state through `useSliderState` (SL-13 to SL-14), plus autoplay (SL-12: timer, `useAutoplay`, `AutoplayIndicator`). Dots, counter and rings come in SL-13 and SL-14.
 
 ## Techniques
 
-Each control is one component that takes the slider and reads its state; the autoplay timing has one owner shared by `useAutoplay` and the rings.
+Each control is one component that takes the slider and reads its state; the autoplay timing has one owner (`Autoplay.rules.ts`, time from an injected clock) shared by `useAutoplay` and the rings. `AutoplayIndicator` takes the `useAutoplay` result as a prop, so several sliders on one page stay independent and no element id is used.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ React 19 (peer dependency); plain CSS (`Controls.css`) built into `styles.css`.
 
 ## Entry points
 
-The `./react` entry of the package (`src/React.entry.ts`). Nothing exported yet.
+The `./react` entry of the package (`src/React.entry.ts`). `useAutoplay`, `AutoplayIndicator` and `DEFAULT_AUTOPLAY_INTERVAL_S`, re-exported by `src/React.entry.ts`.
 
 ## Where to change what
 
@@ -38,14 +38,17 @@ A new control is one component here reading `useSliderState`. This module import
 <!-- prettier-ignore-start -->
 
 ```
-controls/ (1 file)
+controls/ (4 files)
 ```
 
-Tests: 0 files (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `index.ts` | Public exports of the module (none yet) |
+| `Autoplay.rules.ts` | The one pausable interval timer (start, pause with exact remainder, resume, restart, elapsed fraction) on an injected clock; the autoplay constants |
+| `AutoplayIndicator.tsx` | Play/pause button shown while the slider has keyboard focus; Space inside that slider toggles autoplay |
+| `index.ts` | Public exports of the module |
+| `useAutoplay.ts` | Hook that moves the slider next on the timer; pauses on hidden tab, inactive slider, hover or focus; stops at the end in bounded mode |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

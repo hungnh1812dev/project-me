@@ -28,6 +28,24 @@ import '@abyss/ab-slider/styles.css';
 
 Props: `options`, `label`, `rows`, `classNames`, `onReady(slider)`, `onChange`, `onActiveChange`, `onMove`, `enabled`. A new handler is used from the next event; a changed number of children refreshes the slider; a changed option value (plugins and labels compared by item) recreates it and keeps the selected index; `enabled={false}` renders the children in a plain `inactive` wrapper. `useSliderState(slider)` returns `index`, `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd` (the empty state for `undefined`).
 
+### Autoplay
+
+```tsx
+import { AutoplayIndicator, useAutoplay } from '@abyss/ab-slider/react';
+
+const [slider, setSlider] = useState<Slider>();
+const autoplay = useAutoplay(slider, { intervalS: 5, pauseOnHover: true });
+
+<AbSlider onReady={setSlider}>{slides}</AbSlider>;
+<AutoplayIndicator
+  slider={slider}
+  autoplay={autoplay}
+  icon={(isPlaying) => (isPlaying ? <PauseIcon /> : <PlayIcon />)}
+/>;
+```
+
+`useAutoplay(slider, { intervalS, playing, pauseOnHover, pauseOnFocus })` returns `isPlaying`, `play`, `pause`, `toggle`. It moves next every `intervalS` (default 5), restarts the full interval on any slide change, pauses while the tab is hidden or the slider is inactive, and stops at the last slide in bounded mode. Under reduced motion it stays off until `play()`. `AutoplayIndicator` is a `<button>` shown while the slider has keyboard focus; Space inside that slider toggles it. It takes its texts from `labels` (`play`, `pause`).
+
 ## GSAP
 
 `gsap` (public npm package, standard no-charge license) is a peer dependency; the first app that uses the slider adds it. The package uses the core, `Draggable`, `InertiaPlugin` and `CustomEase` only. No registry setting or token is needed. Importing an entry point touches no `window` or `document`; GSAP plugins register when the first slider is created in a browser.

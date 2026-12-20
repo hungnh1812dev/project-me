@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { CONTROL_SECTION_LINKS, ControlSections } from './ControlSections';
 import { ENGINE_SECTION_LINKS, EngineSections } from './EngineSections';
 import { PLUGIN_SECTION_LINKS, PluginSections } from './PluginSections';
 import { REACT_SECTION_LINKS, ReactSections } from './ReactSections';
@@ -16,6 +17,7 @@ const GROUPS: readonly PlaygroundGroup[] = [
   { id: 'engine', title: 'Engine', Sections: EngineSections, links: ENGINE_SECTION_LINKS },
   { id: 'plugins', title: 'Plugins', Sections: PluginSections, links: PLUGIN_SECTION_LINKS },
   { id: 'react', title: 'React', Sections: ReactSections, links: REACT_SECTION_LINKS },
+  { id: 'controls', title: 'Controls', Sections: ControlSections, links: CONTROL_SECTION_LINKS },
 ];
 
 export function Playground() {
