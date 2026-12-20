@@ -79,6 +79,8 @@ export const INTERNAL_COPY_FILES = [
   join(MODULES, 'documents', 'application', 'Discard.service.ts'),
   join(MODULES, 'documents', 'domain', 'TreeCloner.rules.ts'),
   join(MODULES, 'documents', 'application', 'Bulk.service.ts'),
+  // Reads only the document id of a single type; no record.
+  join(MODULES, 'documents', 'application', 'SingleDocument.service.ts'),
 ];
 
 export const VALUE_KIND_SWITCH_FILES = [

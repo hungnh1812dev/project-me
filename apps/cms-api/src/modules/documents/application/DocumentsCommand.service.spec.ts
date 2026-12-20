@@ -3,6 +3,7 @@ import type { ActorContext, RolePolicy } from '../../access';
 import { DocumentNotFoundError } from '../../content-engine';
 import { DOCUMENT_ERROR_CODES } from '../domain/Documents.constants';
 import { DocumentsCommandService } from './DocumentsCommand.service';
+import { SINGLE_DOCUMENT, SingleDocumentService } from './SingleDocument.service';
 
 const ROLE: RolePolicy = {
   id: 1,
@@ -19,6 +20,7 @@ const SLUG = 'article';
 const DOC = 'doc-1';
 
 interface Fakes {
+  singleDocumentId?: string;
   canCreate?: boolean;
   isRowBumped?: boolean;
   hasDraftAndPublish?: boolean;
@@ -37,6 +39,7 @@ function build(fakes: Fakes = {}) {
     replaceTree: jest.fn(fakes.replaceTree ?? (() => Promise.resolve(5))),
     findVersion: jest.fn(() => Promise.resolve(undefined)),
     findOne: jest.fn(() => Promise.resolve(undefined)),
+    findSingleDocumentId: jest.fn(() => Promise.resolve(fakes.singleDocumentId)),
   };
   const type = {
     definition: {
@@ -75,6 +78,7 @@ function build(fakes: Fakes = {}) {
       richtextImageOrigins: () => Promise.resolve([]),
     } as never,
     { now: () => NOW_MS },
+    new SingleDocumentService(documents as never),
   );
   return { service, documents };
 }
@@ -135,7 +139,7 @@ describe('DocumentsCommandService', () => {
           }),
         ),
     });
-    await expect(service.update(ACTOR, SLUG, DOC, 1, {})).rejects.toMatchObject({
+    await expect(service.update(ACTOR, SLUG, { documentId: DOC }, 1, {})).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.NOT_FOUND,
       errorCode: DOCUMENT_ERROR_CODES.NOT_FOUND,
     });
@@ -143,10 +147,29 @@ describe('DocumentsCommandService', () => {
 
   it('answers 404 when no row matches the version and the row is gone', async () => {
     await expect(
-      build({ isRowBumped: false }).service.update(ACTOR, SLUG, DOC, 1, {}),
+      build({ isRowBumped: false }).service.update(ACTOR, SLUG, { documentId: DOC }, 1, {}),
     ).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.NOT_FOUND,
       errorCode: DOCUMENT_ERROR_CODES.NOT_FOUND,
     });
+  });
+
+  it("updates the type's one document when the target is the single document", async () => {
+    const { service, documents } = build({ singleDocumentId: DOC });
+    await service.update(ACTOR, SLUG, SINGLE_DOCUMENT, 1, {});
+    expect(documents.bumpVersion).toHaveBeenCalledWith(
+      UNIT,
+      expect.anything(),
+      expect.objectContaining({ documentId: DOC }),
+      1,
+    );
+  });
+
+  it('answers 404 for a single type with no document', async () => {
+    await expect(build().service.update(ACTOR, SLUG, SINGLE_DOCUMENT, 1, {})).rejects.toMatchObject(
+      {
+        errorCode: DOCUMENT_ERROR_CODES.NOT_FOUND,
+      },
+    );
   });
 });

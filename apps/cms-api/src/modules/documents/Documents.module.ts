@@ -19,6 +19,7 @@ import { DocumentsCommandService } from './application/DocumentsCommand.service'
 import { DocumentsQueryService } from './application/DocumentsQuery.service';
 import { PresenceService } from './application/Presence.service';
 import { PublishService } from './application/Publish.service';
+import { SingleDocumentService } from './application/SingleDocument.service';
 import { BulkController } from './http/Bulk.controller';
 import { CollectionDocumentsController } from './http/CollectionDocuments.controller';
 import { DocumentsController } from './http/Documents.controller';
@@ -49,6 +50,7 @@ const NO_ACTIVITY_RECORDER: ActivityRecorder = {
     DiscardService,
     BulkService,
     PresenceService,
+    SingleDocumentService,
     { provide: DOCUMENT_REPOSITORY, useClass: KyselyDocumentRepository },
     {
       provide: PRESENCE_ACCOUNT_LOOKUP,

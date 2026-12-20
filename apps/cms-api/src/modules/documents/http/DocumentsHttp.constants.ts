@@ -50,6 +50,11 @@ export const DOCUMENTS_ROUTES = {
   COLLECTION_ROOT: `documents/${DOCUMENT_KINDS.COLLECTION}`,
   BY_SLUG: ':slug',
   BY_ID: ':slug/:documentId',
+  /** Single type writes: the type's one document, no id in the path (CE-15). */
+  SINGLE_PUBLISH: ':slug/publish',
+  SINGLE_UNPUBLISH: ':slug/unpublish',
+  SINGLE_DISCARD: ':slug/discard',
+  SINGLE_PRESENCE: ':slug/presence',
   PUBLISH: ':slug/:documentId/publish',
   UNPUBLISH: ':slug/:documentId/unpublish',
   DISCARD: ':slug/:documentId/discard',

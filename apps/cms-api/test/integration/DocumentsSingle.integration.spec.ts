@@ -48,12 +48,15 @@ const SETTINGS_DEFINITION = {
     { name: 'phone', type: 'string' },
   ],
 } as const;
+const WRITE_DEFINITION = { ...SETTINGS_DEFINITION, slug: 'write-settings' } as const;
+const EMPTY_DEFINITION = { ...SETTINGS_DEFINITION, slug: 'empty-settings' } as const;
 const OLD_ROUTE_DEFINITION = { ...SETTINGS_DEFINITION, slug: 'old-route-settings' } as const;
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
 const SINGLE = `${API}/documents/single`;
 const OLD_ROOT = `${API}/documents`;
+const STALE_VERSION = 99;
 const OCTET_RANGE = 250;
 const PARALLEL_CREATES = 4;
 const REVIEWER_READ_ONLY = 'REVIEWER_READ_ONLY';
@@ -90,6 +93,8 @@ describe('single type create (CE-15; Postgres 17 via Testcontainers)', () => {
       NOTE_DEFINITION,
       SETTINGS_DEFINITION,
       OLD_ROUTE_DEFINITION,
+      WRITE_DEFINITION,
+      EMPTY_DEFINITION,
     ]);
     const definitions = registry.slugs().map((slug) => registry.resolve(slug).definition);
     const client = new Client({ connectionString: databaseUrl });
@@ -226,5 +231,124 @@ describe('single type create (CE-15; Postgres 17 via Testcontainers)', () => {
   it('answers 404 for a collection type on the single route', async () => {
     const res = await createSingle('article', owner);
     expect(res.status).toBe(404);
+  });
+
+  describe('writes without a document id (CE-15, CR-4)', () => {
+    const slug = WRITE_DEFINITION.slug;
+    const url = (suffix = '') => `${SINGLE}/${slug}${suffix}`;
+    const write = (
+      method: 'put' | 'post' | 'delete',
+      token: string,
+      suffix = '',
+      body: object = {},
+      target: string = slug,
+    ) => http()[method](`${SINGLE}/${target}${suffix}`).set(bearer(token)).send(body);
+    const draftVersion = async (): Promise<number> => {
+      const res = await http().get(`${url()}?status=draft`).set(bearer(owner));
+      return (res.body as { data: { version: number } }).data.version;
+    };
+
+    it('answers 404 for every write while the type has no document', async () => {
+      const empty = EMPTY_DEFINITION.slug;
+      const calls = [
+        write('put', owner, '', { version: 1, values: { title: 'x' } }, empty),
+        write('post', owner, '/publish', { expectedVersion: 1 }, empty),
+        write('post', owner, '/unpublish', {}, empty),
+        write('post', owner, '/discard', { expectedVersion: 1 }, empty),
+        write('post', owner, '/presence', { state: 'editing' }, empty),
+        write('delete', owner, '', {}, empty),
+      ];
+      for (const res of await Promise.all(calls)) {
+        expect(res.status).toBe(404);
+        expect(code(res)).toBe('DOCUMENT_NOT_FOUND');
+      }
+    });
+
+    it('saves, publishes, discards, unpublishes, shows presence and deletes', async () => {
+      expect((await createSingle(slug, owner, 'One')).status).toBe(201);
+      const saved = await write('put', owner, '', { version: 1, values: { title: 'Two' } });
+      expect(saved.status).toBe(200);
+      expect((saved.body as { version: number }).version).toBe(2);
+
+      const published = await write('post', owner, '/publish', { expectedVersion: 2 });
+      expect(published.status).toBe(200);
+      expect(published.body).toMatchObject({ version: 2 });
+      expect((published.body as { documentId: string }).documentId).toEqual(expect.any(String));
+
+      const edited = await write('put', owner, '', { version: 2, values: { title: 'Three' } });
+      expect(edited.status).toBe(200);
+      const discarded = await write('post', owner, '/discard', { expectedVersion: 3 });
+      expect(discarded.status).toBe(200);
+
+      const presence = await write('post', owner, '/presence', { state: 'editing' });
+      expect(presence.status).toBe(200);
+      expect(presence.body as unknown[]).toHaveLength(1);
+
+      expect((await write('post', owner, '/unpublish')).status).toBe(204);
+      expect((await write('delete', owner)).status).toBe(204);
+      const after = await http().get(`${url()}?status=draft`).set(bearer(owner));
+      expect((after.body as { data: unknown }).data).toBeNull();
+    });
+
+    it('answers a stale version 409 DOCUMENT_VERSION_CONFLICT on save, publish and discard', async () => {
+      await createSingle(slug, owner, 'Stale');
+      const save = await write('put', owner, '', {
+        version: STALE_VERSION,
+        values: { title: 'x' },
+      });
+      expect(save.status).toBe(409);
+      expect(code(save)).toBe('DOCUMENT_VERSION_CONFLICT');
+      const publish = await write('post', owner, '/publish', { expectedVersion: STALE_VERSION });
+      expect(publish.status).toBe(409);
+      expect(code(publish)).toBe('DOCUMENT_VERSION_CONFLICT');
+      const discard = await write('post', owner, '/discard', { expectedVersion: STALE_VERSION });
+      expect(discard.status).toBe(409);
+      expect(code(discard)).toBe('DOCUMENT_VERSION_CONFLICT');
+    });
+
+    it('acts on the most recently updated document when a type holds two', async () => {
+      const table = rootTableName(slug);
+      await db.prisma.$executeRawUnsafe(
+        `insert into content."${table}" (document_id, title, updated_at)
+         values ('00000000-0000-7000-8000-000000000001', 'Old', now() - interval '1 day')`,
+      );
+      const current = await draftVersion();
+      const res = await write('put', owner, '', { version: current, values: { title: 'Newest' } });
+      expect(res.status).toBe(200);
+      const old = await db.prisma.$queryRawUnsafe<{ title: string }[]>(
+        `select title from content."${table}" where document_id = '00000000-0000-7000-8000-000000000001'`,
+      );
+      expect(old[0]?.title).toBe('Old');
+    });
+
+    it('never acts on another row when a delete races a save', async () => {
+      const table = rootTableName(slug);
+      const current = await draftVersion();
+      const [saved, removed] = await Promise.all([
+        write('put', owner, '', { version: current, values: { title: 'Race' } }),
+        write('delete', owner),
+      ]);
+      expect([200, 404]).toContain(saved.status);
+      expect(removed.status).toBe(204);
+      const rows = await db.prisma.$queryRawUnsafe<{ title: string }[]>(
+        `select title from content."${table}" order by id`,
+      );
+      expect(rows.map((row) => row.title)).toEqual(['Old']);
+    });
+
+    it('answers a reviewer 403 REVIEWER_READ_ONLY on every write route', async () => {
+      const calls = [
+        write('put', reviewer, '', { version: 1, values: {} }),
+        write('post', reviewer, '/publish', { expectedVersion: 1 }),
+        write('post', reviewer, '/unpublish'),
+        write('post', reviewer, '/discard', { expectedVersion: 1 }),
+        write('post', reviewer, '/presence', { state: 'editing' }),
+        write('delete', reviewer),
+      ];
+      for (const res of await Promise.all(calls)) {
+        expect(res.status).toBe(403);
+        expect(code(res)).toBe(REVIEWER_READ_ONLY);
+      }
+    });
   });
 });

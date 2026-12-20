@@ -139,7 +139,7 @@ export class DocumentsController {
     return this.commands.update(
       req.user.actor,
       slug,
-      parseRequest(documentIdSchema, documentId),
+      { documentId: parseRequest(documentIdSchema, documentId) },
       version,
       tree,
     );
@@ -162,7 +162,7 @@ export class DocumentsController {
     return this.publishing.publish(
       req.user.actor,
       slug,
-      parseRequest(documentIdSchema, documentId),
+      { documentId: parseRequest(documentIdSchema, documentId) },
       parsePublishBody(body),
     );
   }
@@ -184,7 +184,7 @@ export class DocumentsController {
     return this.discarding.discard(
       req.user.actor,
       slug,
-      parseRequest(documentIdSchema, documentId),
+      { documentId: parseRequest(documentIdSchema, documentId) },
       parsePublishBody(body),
     );
   }
@@ -201,11 +201,9 @@ export class DocumentsController {
     @Param(SLUG_PARAM) slug: string,
     @Param(DOCUMENT_ID_PARAM) documentId: string,
   ): Promise<void> {
-    return this.publishing.unpublish(
-      req.user.actor,
-      slug,
-      parseRequest(documentIdSchema, documentId),
-    );
+    return this.publishing.unpublish(req.user.actor, slug, {
+      documentId: parseRequest(documentIdSchema, documentId),
+    });
   }
 
   /** SPEC §9: removes the draft and the published row. */
@@ -220,7 +218,9 @@ export class DocumentsController {
     @Param(SLUG_PARAM) slug: string,
     @Param(DOCUMENT_ID_PARAM) documentId: string,
   ): Promise<void> {
-    return this.publishing.remove(req.user.actor, slug, parseRequest(documentIdSchema, documentId));
+    return this.publishing.remove(req.user.actor, slug, {
+      documentId: parseRequest(documentIdSchema, documentId),
+    });
   }
 
   /**
@@ -243,7 +243,7 @@ export class DocumentsController {
     return this.presence.heartbeat(
       req.user.actor,
       slug,
-      parseRequest(documentIdSchema, documentId),
+      { documentId: parseRequest(documentIdSchema, documentId) },
       parsePresenceBody(body),
     );
   }

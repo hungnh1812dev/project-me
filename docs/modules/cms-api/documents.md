@@ -40,7 +40,7 @@ A new filter operator: `OPERATORS_BY_KIND` in `domain/Documents.constants.ts` + 
 ```
 documents/ (2 files)
   adapters/ (3 files)
-  application/ (8 files)
+  application/ (9 files)
   domain/ (8 files)
   http/ (9 files)
 ```
@@ -56,12 +56,13 @@ Tests: 17 files (not listed).
 | `adapters/PrismaPresenceAccount.adapter.ts` | `PrismaPresenceAccountAdapter`: account names for presence |
 | `application/Bulk.service.ts` | `BulkService`: bulk create, publish, unpublish, delete with per-item results |
 | `application/BulkItem.errors.ts` | `itemError`, `asItemError`, `atomicFailure`: bulk item errors |
-| `application/Discard.service.ts` | `DiscardService`: restores the published tree into the draft (discard) |
+| `application/Discard.service.ts` | `DiscardService`: restores the published tree into the draft (discard); takes a `DocumentTarget` |
 | `application/Documents.port.ts` | Ports and tokens: document repository, presence account lookup, content activity |
-| `application/DocumentsCommand.service.ts` | `DocumentsCommandService`: create, draft save with version check, delete |
+| `application/DocumentsCommand.service.ts` | `DocumentsCommandService`: create, draft save with version check (the save takes a `DocumentTarget`) |
 | `application/DocumentsQuery.service.ts` | `DocumentsQueryService`: list and read with access rules applied, the link-only list rule (`canList`), plus `publishState` for draft readers; `getSingle` reads a single type's one document. `list` (GraphQL) keeps components; `listRows` (REST list) skips the component queries and the `components` key |
-| `application/Presence.service.ts` | `PresenceService`: in-memory editing presence per document |
-| `application/Publish.service.ts` | `PublishService`: publish and unpublish one document |
+| `application/Presence.service.ts` | `PresenceService`: in-memory editing presence per document; takes a `DocumentTarget` |
+| `application/Publish.service.ts` | `PublishService`: publish, unpublish and delete one document; take a `DocumentTarget` |
+| `application/SingleDocument.service.ts` | `SingleDocumentService.idWithin`: turns a `DocumentTarget` (`{ documentId }` or `SINGLE_DOCUMENT`) into the document id inside the caller's transaction (the type's most recently updated document, row locked, else 404) |
 | `domain/Diff.rules.ts` | `diffRecords`, `overlaySubmitted`: diff of a version conflict (masked parts stay masked) |
 | `domain/DocumentFilter.rules.ts` | `coerceFilterValue`, `typedFilterValues`: filter values typed per field kind |
 | `domain/Documents.constants.ts` | Error codes and messages, filter operators per kind, sort default, query limits, system fields, publish states |
@@ -77,7 +78,7 @@ Tests: 17 files (not listed).
 | `http/Documents.controller.ts` | `DocumentsController`: list, read, create, save, publish, unpublish, discard, delete, presence |
 | `http/Documents.requests.ts` | Request parsers: list query, status query, create, update, publish, presence bodies |
 | `http/DocumentsHttp.constants.ts` | Routes (kind roots included), `DOCUMENT_KINDS`, query keys, filter/sort syntax, body keys |
-| `http/SingleDocuments.controller.ts` | `SingleDocumentsController`: single type read (`documents/single/:slug`, `{ data }` or `null`) and create (`POST`, `409 DOCUMENT_SINGLE_EXISTS` when the type has a document; the check is in `DocumentsCommandService.create`, under the `lockTypeIsEmpty` advisory lock, and covers the old create route too) |
+| `http/SingleDocuments.controller.ts` | `SingleDocumentsController`: single type read (`documents/single/:slug`, `{ data }` or `null`) and create (`POST`, `409 DOCUMENT_SINGLE_EXISTS` when the type has a document), and save, delete, publish, unpublish, discard and presence with no document id (CE-15; `SINGLE_DOCUMENT` target) (create: the check is in `DocumentsCommandService.create`, under the `lockTypeIsEmpty` advisory lock, and covers the old create route too) |
 | `http/TypeKind.guard.ts` | `TypeKindGuard`, `DocumentsOfKind(kind)`: auth, permission, then the kind check; a type of the other kind answers the unknown-type 404 |
 
 <!-- prettier-ignore-end -->

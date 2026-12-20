@@ -3,6 +3,7 @@ import type { Clock } from '../../../common/time/Clock.service';
 import { type ActorContext, type RolePolicy } from '../../access';
 import { PRESENCE_MAX_ENTRIES, PRESENCE_TTL_MS } from '../domain/Documents.constants';
 import { PresenceService } from './Presence.service';
+import { SINGLE_DOCUMENT, SingleDocumentService } from './SingleDocument.service';
 
 const ROLE: RolePolicy = {
   id: 1,
@@ -28,7 +29,7 @@ const clock: Clock = { now: () => nowMs };
 /** Moves the fake clock, then sends the heartbeat. */
 function beat(service: PresenceService, actor: ActorContext, documentId: string, at: number) {
   nowMs = at;
-  return service.heartbeat(actor, SLUG, documentId, 'editing');
+  return service.heartbeat(actor, SLUG, { documentId }, 'editing');
 }
 
 function build(): PresenceService {
@@ -48,7 +49,10 @@ function build(): PresenceService {
         }),
       }),
   };
-  const documents = { findVersion: () => Promise.resolve(1) };
+  const documents = {
+    findVersion: () => Promise.resolve(1),
+    findSingleDocumentId: () => Promise.resolve('single-doc'),
+  };
   const accounts = {
     findByAccountId: (accountId: number) =>
       Promise.resolve({
@@ -62,6 +66,8 @@ function build(): PresenceService {
     documents as never,
     accounts,
     clock,
+    { run: (work: (unit: unknown) => Promise<unknown>) => work({}) } as never,
+    new SingleDocumentService(documents as never),
   );
 }
 
@@ -85,6 +91,13 @@ describe('PresenceService', () => {
     const list = await beat(service, account(2), DOC, START + PRESENCE_TTL_MS + 5);
     expect(ids(list)).toEqual([publicId(1), publicId(2)]);
     expect(list[0]?.displayName).toMatch(/^User /);
+  });
+
+  it('shares one presence group between a single target and its document id', async () => {
+    const service = build();
+    await beat(service, account(1), 'single-doc', START);
+    const list = await service.heartbeat(account(2), SLUG, SINGLE_DOCUMENT, 'editing');
+    expect(ids(list)).toEqual([publicId(1), publicId(2)]);
   });
 
   it('keeps documents apart', async () => {

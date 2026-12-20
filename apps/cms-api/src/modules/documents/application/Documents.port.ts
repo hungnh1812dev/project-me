@@ -85,6 +85,12 @@ export interface DocumentRepository extends ContentRepository {
    */
   lockTypeIsEmpty(unit: UnitOfWork, type: RegisteredContentType): Promise<boolean>;
 
+  /**
+   * The document id of the most recently updated document of the type, its row locked
+   * (`FOR UPDATE`; the draft row for a type with draft and publish); `undefined` when none.
+   */
+  findSingleDocumentId(unit: UnitOfWork, type: RegisteredContentType): Promise<string | undefined>;
+
   /** Locks the matching row (`FOR UPDATE`) and returns its id and version. */
   lockRow(
     unit: UnitOfWork,

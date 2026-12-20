@@ -227,6 +227,23 @@ export class KyselyDocumentRepository implements DocumentRepository {
     return row === undefined;
   }
 
+  async findSingleDocumentId(
+    unit: UnitOfWork,
+    type: RegisteredContentType,
+  ): Promise<string | undefined> {
+    let query = this.handle(unit).withSchema(CONTENT_DB_SCHEMA).selectFrom(type.root.plan.name);
+    const status = statusPredicate(type.definition.draftAndPublish ? 'draft' : null);
+    if (status !== null) query = query.where(status);
+    const row = await query
+      .select('document_id')
+      .orderBy('updated_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(1)
+      .forUpdate()
+      .executeTakeFirst();
+    return row === undefined ? undefined : (row.document_id as string);
+  }
+
   async lockRow(
     unit: UnitOfWork,
     type: RegisteredContentType,

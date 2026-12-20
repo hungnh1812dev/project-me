@@ -3,6 +3,7 @@ import { FieldSelection, type ActorContext, type RolePolicy } from '../../access
 import { DOCUMENT_ERROR_CODES } from '../domain/Documents.constants';
 import { DiscardService } from './Discard.service';
 import { PublishService } from './Publish.service';
+import { SINGLE_DOCUMENT, SingleDocumentService } from './SingleDocument.service';
 
 const ROLE: RolePolicy = {
   id: 1,
@@ -27,6 +28,7 @@ interface Fakes {
   publishedInScope?: boolean;
   hasDraftAndPublish?: boolean;
   activityFails?: boolean;
+  singleDocumentId?: string;
 }
 
 function build(fakes: Fakes = {}) {
@@ -45,6 +47,7 @@ function build(fakes: Fakes = {}) {
         publishedVersion === null ? undefined : { id: 2, version: publishedVersion },
       );
     }),
+    findSingleDocumentId: jest.fn(() => Promise.resolve(fakes.singleDocumentId)),
     isRowInScope: jest.fn(() => Promise.resolve(fakes.publishedInScope ?? true)),
     loadTrees: jest.fn(() => Promise.resolve([PUBLISHED_TREE])),
     replaceTree: jest.fn(() => Promise.resolve(1)),
@@ -97,20 +100,38 @@ function build(fakes: Fakes = {}) {
     activity,
     { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
     { now: () => 0 },
+    new SingleDocumentService(documents as never),
   );
   const service = new DiscardService(
     access as never,
     publishing,
     transactions as never,
     documents as never,
+    new SingleDocumentService(documents as never),
   );
   return { service, documents, activity, calls };
 }
 
 describe('DiscardService', () => {
+  it('resolves a single type target to its document inside the transaction', async () => {
+    const { service, documents } = build({ singleDocumentId: DOC });
+    await expect(service.discard(ACTOR, SLUG, SINGLE_DOCUMENT, 3)).resolves.toEqual({
+      documentId: DOC,
+      version: 4,
+    });
+    expect(documents.findSingleDocumentId).toHaveBeenCalledWith(UNIT, expect.anything());
+  });
+
+  it('is a 404 when a single type has no document', async () => {
+    const { service } = build();
+    await expect(service.discard(ACTOR, SLUG, SINGLE_DOCUMENT, 3)).rejects.toMatchObject({
+      kind: DOMAIN_ERROR_KINDS.NOT_FOUND,
+    });
+  });
+
   it('copies the published tree into the draft and gives both rows the next version', async () => {
     const { service, documents, calls } = build();
-    await expect(service.discard(ACTOR, SLUG, DOC, 3)).resolves.toEqual({
+    await expect(service.discard(ACTOR, SLUG, { documentId: DOC }, 3)).resolves.toEqual({
       documentId: DOC,
       version: 4,
     });
@@ -137,13 +158,18 @@ describe('DiscardService', () => {
 
   it('is 403 for anonymous, a reviewer and an actor without update', async () => {
     await expect(
-      build().service.discard({ kind: 'anonymous', role: ROLE }, SLUG, DOC, 3),
+      build().service.discard({ kind: 'anonymous', role: ROLE }, SLUG, { documentId: DOC }, 3),
     ).rejects.toMatchObject({ kind: DOMAIN_ERROR_KINDS.FORBIDDEN });
     await expect(
-      build().service.discard({ kind: 'reviewer', role: ROLE } as never, SLUG, DOC, 3),
+      build().service.discard(
+        { kind: 'reviewer', role: ROLE } as never,
+        SLUG,
+        { documentId: DOC },
+        3,
+      ),
     ).rejects.toMatchObject({ kind: DOMAIN_ERROR_KINDS.FORBIDDEN });
     await expect(
-      build({ allowed: false }).service.discard(ACTOR, SLUG, DOC, 3),
+      build({ allowed: false }).service.discard(ACTOR, SLUG, { documentId: DOC }, 3),
     ).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.FORBIDDEN,
     });
@@ -151,7 +177,7 @@ describe('DiscardService', () => {
 
   it('is 400 DOCUMENT_NOT_PUBLISHABLE for a type without draft and publish', async () => {
     await expect(
-      build({ hasDraftAndPublish: false }).service.discard(ACTOR, SLUG, DOC, 3),
+      build({ hasDraftAndPublish: false }).service.discard(ACTOR, SLUG, { documentId: DOC }, 3),
     ).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.INVALID_INPUT,
       errorCode: DOCUMENT_ERROR_CODES.NOT_PUBLISHABLE,
@@ -160,7 +186,7 @@ describe('DiscardService', () => {
 
   it('is 403 before any row is read when a root field is not writable', async () => {
     const { service, documents } = build({ writable: FieldSelection.of(['title']) });
-    await expect(service.discard(ACTOR, SLUG, DOC, 3)).rejects.toMatchObject({
+    await expect(service.discard(ACTOR, SLUG, { documentId: DOC }, 3)).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.FORBIDDEN,
     });
     expect(documents.lockRow).not.toHaveBeenCalled();
@@ -168,7 +194,7 @@ describe('DiscardService', () => {
 
   it('is 404 when the draft row is missing or outside the conditions', async () => {
     await expect(
-      build({ hasDraft: false }).service.discard(ACTOR, SLUG, DOC, 3),
+      build({ hasDraft: false }).service.discard(ACTOR, SLUG, { documentId: DOC }, 3),
     ).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.NOT_FOUND,
     });
@@ -176,7 +202,7 @@ describe('DiscardService', () => {
 
   it('is a 409 conflict naming the current version for a stale expected version', async () => {
     const { service, documents } = build({ draftVersion: 5 });
-    await expect(service.discard(ACTOR, SLUG, DOC, 3)).rejects.toMatchObject({
+    await expect(service.discard(ACTOR, SLUG, { documentId: DOC }, 3)).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.CONFLICT,
       errorCode: DOCUMENT_ERROR_CODES.VERSION_CONFLICT,
       details: { currentVersion: 5 },
@@ -187,7 +213,7 @@ describe('DiscardService', () => {
   it('is 409 DOCUMENT_NOT_MODIFIED without a published row or with equal versions', async () => {
     for (const fakes of [{ publishedVersion: null }, { publishedVersion: 3 }]) {
       const { service, documents } = build(fakes);
-      await expect(service.discard(ACTOR, SLUG, DOC, 3)).rejects.toMatchObject({
+      await expect(service.discard(ACTOR, SLUG, { documentId: DOC }, 3)).rejects.toMatchObject({
         kind: DOMAIN_ERROR_KINDS.CONFLICT,
         errorCode: DOCUMENT_ERROR_CODES.NOT_MODIFIED,
       });
@@ -197,7 +223,7 @@ describe('DiscardService', () => {
 
   it('is 404 when the published row is outside the actor conditions', async () => {
     const { service, documents } = build({ publishedInScope: false });
-    await expect(service.discard(ACTOR, SLUG, DOC, 3)).rejects.toMatchObject({
+    await expect(service.discard(ACTOR, SLUG, { documentId: DOC }, 3)).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.NOT_FOUND,
     });
     expect(documents.replaceTree).not.toHaveBeenCalled();
@@ -205,12 +231,16 @@ describe('DiscardService', () => {
 
   it('records the activity only after commit and never fails on a recorder error', async () => {
     const failing = build({ activityFails: true });
-    await expect(failing.service.discard(ACTOR, SLUG, DOC, 3)).resolves.toBeDefined();
+    await expect(
+      failing.service.discard(ACTOR, SLUG, { documentId: DOC }, 3),
+    ).resolves.toBeDefined();
     const refused = build({ draftVersion: 5 });
-    await expect(refused.service.discard(ACTOR, SLUG, DOC, 3)).rejects.toBeDefined();
+    await expect(
+      refused.service.discard(ACTOR, SLUG, { documentId: DOC }, 3),
+    ).rejects.toBeDefined();
     expect(refused.activity.record).not.toHaveBeenCalled();
     const ok = build();
-    await ok.service.discard(ACTOR, SLUG, DOC, 3);
+    await ok.service.discard(ACTOR, SLUG, { documentId: DOC }, 3);
     expect(ok.activity.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'discard', subject: SLUG, documentId: DOC, version: 4 }),
     );
