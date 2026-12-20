@@ -5,10 +5,13 @@ import {
   type SliderAlign,
   type SliderDirection,
 } from './Layout';
+import { createMotion, prefersReducedMotion, type MotionState } from './Motion';
 import {
   clampIndex,
   endPositionFor,
+  indexAtPosition,
   lastIndexFor,
+  shortestLoopStep,
   slideOffset,
   wrapIndex,
   type MoveMode,
@@ -16,13 +19,12 @@ import {
 import {
   DEFAULT_LABELS,
   DEFAULT_OPTIONS,
+  DEFAULT_SLIDE_DURATION_S,
   RESIZE_DEBOUNCE_MS,
   type Labels,
 } from './Slider.constants';
 
-export type { Labels, SliderAlign, SliderDirection };
-
-export type MotionState = 'dragging' | 'moving' | 'idle';
+export type { Labels, MotionState, SliderAlign, SliderDirection };
 
 /** What a slider reports about itself (AS-16); a new frozen snapshot on every read. */
 export interface SliderState {
@@ -105,6 +107,8 @@ export interface Slider {
   on<Name extends SliderEventName>(name: Name, listener: SliderListener<Name>): () => void;
   off<Name extends SliderEventName>(name: Name, listener: SliderListener<Name>): void;
   slideTo(index: number, options?: SlideToOptions): void;
+  slideNext(options?: SlideToOptions): void;
+  slidePrev(options?: SlideToOptions): void;
   refresh(): void;
   destroy(): void;
 }
@@ -139,6 +143,7 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
   let isActive = true;
   const isKeyboardFocused = false;
   let isDestroyed = false;
+  const motion = createMotion(handleFrame);
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   let resizeObserver: ResizeObserver | undefined;
 
@@ -156,7 +161,7 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
   }
 
   function readOffsets(): number[] {
-    const position = positionOf(index);
+    const position = motion.position;
     return layout.slides.map((_, slideIndex) =>
       slideOffset(slideIndex, position, layout.slides.length, isLoop),
     );
@@ -201,10 +206,21 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     off(name, listener) {
       listeners.get(name)?.delete(listener);
     },
-    slideTo(target) {
+    slideTo(target, { durationS = DEFAULT_SLIDE_DURATION_S } = {}) {
       if (isDestroyed || !isActive) return;
       const next = isLoop ? wrapIndex(target, layout.slides.length) : clampIndex(target, lastIndex);
-      selectIndex(next);
+      if (plugins.some((plugin) => plugin.slideTo?.(slider, next, durationS) === true)) return;
+      const targetPosition = targetPositionOf(next);
+      if (plugins.some((plugin) => plugin.snapTo?.(slider, targetPosition) === true)) return;
+      if (targetPosition === motion.position) return;
+      if (durationS <= 0 || prefersReducedMotion()) motion.jumpTo(targetPosition);
+      else motion.moveTo(targetPosition, { durationS, ease: settings.snapEase });
+    },
+    slideNext(slideOptions) {
+      slider.slideTo(index + 1, slideOptions);
+    },
+    slidePrev(slideOptions) {
+      slider.slideTo(index - 1, slideOptions);
     },
     refresh() {
       if (isDestroyed) return;
@@ -221,6 +237,7 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
       clearTimeout(resizeTimer);
       resizeTimer = undefined;
       resizeObserver?.disconnect();
+      motion.kill();
       plugins.forEach((plugin) => plugin.destroy?.(slider));
       layout.restore();
       listeners.clear();
@@ -235,20 +252,32 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     return !isLoop && index === lastIndex;
   }
 
-  /** Placeholder movement: jumps, no animation. SL-4 replaces it with the move timeline. */
-  function selectIndex(next: number): void {
-    if (next === index) return;
-    const previousIndex = index;
-    index = next;
-    placeSelected();
-    emit('change', { index, previousIndex });
+  /** Where the track rests for a selected index; with loop it is the shortest way round from here. */
+  function targetPositionOf(next: number): number {
+    if (isLoop) {
+      return motion.position + shortestLoopStep(motion.position, next, layout.slides.length);
+    }
+    return positionOf(next);
   }
 
-  function placeSelected(): void {
-    layout.place(measurement, { position: positionOf(index), isActive, isLoop });
+  /** Maps the position to the slides, the state and the edge classes, then fires `change` (FLOW step 4). */
+  function renderFrame(): void {
+    const previousIndex = index;
+    index = indexAtPosition(motion.position, layout.slides.length, measurement.slidesInView, mode);
+    layout.place(measurement, { position: motion.position, isActive, isLoop });
     layout.markSelected(index);
     layout.setEdgeClasses(isActive && isAtStart(), isActive && isAtEnd());
+    if (index !== previousIndex) emit('change', { index, previousIndex });
     plugins.forEach((plugin) => plugin.update?.(slider));
+  }
+
+  function handleFrame(motionState: MotionState): void {
+    if (isDestroyed) return;
+    if (motionState === 'idle' && isLoop) {
+      motion.setPosition(wrapIndex(motion.position, layout.slides.length));
+    }
+    renderFrame();
+    emit('move', { motion: motionState });
   }
 
   function measureAndPlace(): void {
@@ -257,8 +286,10 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     isActive = measurement.isFilled;
     lastIndex = lastIndexFor(layout.slides.length, measurement.slidesInView, mode);
     index = clampIndex(index, lastIndex);
+    motion.stop();
+    motion.setPosition(positionOf(index));
     layout.setInactiveClass(!isActive);
-    placeSelected();
+    renderFrame();
     if (wasActive !== isActive) emit('activeChange', { isActive });
     emit('resize', { isActive });
     plugins.forEach((plugin) => plugin.resize?.(slider));

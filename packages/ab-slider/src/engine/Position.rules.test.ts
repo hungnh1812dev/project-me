@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clampIndex,
   endPositionFor,
+  indexAtPosition,
   isFilled,
   lastIndexFor,
   shortestLoopStep,
@@ -132,5 +133,24 @@ describe('isFilled', () => {
 
   it('is inactive one pixel below the margin', () => {
     expect(isFilled({ slidesLengthPx: 579, rootLengthPx: 500, fillMarginPx: 80 })).toBe(false);
+  });
+});
+
+describe('indexAtPosition', () => {
+  it('rounds and wraps in loop mode', () => {
+    expect(indexAtPosition(1.4, 5, 1, 'loop')).toBe(1);
+    expect(indexAtPosition(4.6, 5, 1, 'loop')).toBe(0);
+    expect(indexAtPosition(-0.6, 5, 1, 'loop')).toBe(4);
+  });
+
+  it('rounds and clamps when bounded', () => {
+    expect(indexAtPosition(2.6, 5, 1, 'bounded')).toBe(3);
+    expect(indexAtPosition(9, 5, 1, 'bounded')).toBe(4);
+    expect(indexAtPosition(-2, 5, 1, 'bounded')).toBe(0);
+  });
+
+  it('selects lastIndex at the end position with fillEdges', () => {
+    expect(indexAtPosition(2.31, 5, 2.7, 'fillEdges')).toBe(3);
+    expect(indexAtPosition(1.2, 5, 2.7, 'fillEdges')).toBe(1);
   });
 });

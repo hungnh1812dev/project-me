@@ -12,6 +12,9 @@ export const SLIDER_CLASS = {
   vertical: 'ab-slider--vertical',
 } as const;
 
+/** Length of a `slideTo` move when the caller gives no `durationS` (AS-11). */
+export const DEFAULT_SLIDE_DURATION_S = 1;
+
 /** Pointer movement that turns a press into a drag (AS-12). */
 export const DRAG_THRESHOLD_PX = 8;
 

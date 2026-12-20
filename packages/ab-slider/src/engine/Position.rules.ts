@@ -36,6 +36,19 @@ export function endPositionFor(count: number, slidesInView: number, mode: MoveMo
   return Math.max(count - slidesInView, 0);
 }
 
+/** Selected index for a position; with `fillEdges` the end position selects `lastIndex`. */
+export function indexAtPosition(
+  position: number,
+  count: number,
+  slidesInView: number,
+  mode: MoveMode,
+): number {
+  if (mode === 'loop') return wrapIndex(Math.round(position), count);
+  const lastIndex = lastIndexFor(count, slidesInView, mode);
+  if (position >= endPositionFor(count, slidesInView, mode)) return lastIndex;
+  return clampIndex(Math.round(position), lastIndex);
+}
+
 export interface SnapInput {
   /** Position the release would reach without snapping. */
   position: number;

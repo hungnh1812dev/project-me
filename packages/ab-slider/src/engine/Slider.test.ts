@@ -1,3 +1,4 @@
+import { gsap } from 'gsap';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createSlider, type SliderOptions, type SliderPlugin } from './Slider';
@@ -111,25 +112,25 @@ describe('events and state', () => {
     const slider = createSlider(buildRoot(5));
     const listener = vi.fn<(payload?: unknown) => void>();
     const remove = slider.on('change', listener);
-    slider.slideTo(2);
-    slider.slideTo(2);
+    slider.slideTo(2, { durationS: 0 });
+    slider.slideTo(2, { durationS: 0 });
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenCalledWith({ index: 2, previousIndex: 0 });
     remove();
-    slider.slideTo(3);
+    slider.slideTo(3, { durationS: 0 });
     expect(listener).toHaveBeenCalledTimes(1);
     slider.on('change', listener);
     slider.off('change', listener);
-    slider.slideTo(4);
+    slider.slideTo(4, { durationS: 0 });
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('wraps in loop mode and clamps in bounded mode', () => {
     const loop = createSlider(buildRoot(5));
-    loop.slideTo(-1);
+    loop.slideTo(-1, { durationS: 0 });
     expect(loop.state.index).toBe(4);
     const bounded = createSlider(buildRoot(5), { loop: false });
-    bounded.slideTo(9);
+    bounded.slideTo(9, { durationS: 0 });
     expect(bounded.state).toMatchObject({ index: 4, isAtEnd: true, isAtStart: false });
   });
 
@@ -152,7 +153,7 @@ describe('events and state', () => {
     expect(slider.state).toMatchObject({ isActive: false, index: 2 });
     expect(slider.root.classList.contains(SLIDER_CLASS.inactive)).toBe(true);
     expect(activeChange).toHaveBeenLastCalledWith({ isActive: false });
-    slider.slideTo(4);
+    slider.slideTo(4, { durationS: 0 });
     expect(slider.state.index).toBe(2);
     resizeTo(300);
     expect(slider.state).toMatchObject({ isActive: true, index: 2 });
@@ -221,7 +222,7 @@ describe('destroy', () => {
     const root = buildRoot(5);
     const before = snapshotDom(root);
     const slider = createSlider(root, { loop: false });
-    slider.slideTo(3);
+    slider.slideTo(3, { durationS: 0 });
     expect(snapshotDom(root)).not.toBe(before);
     slider.destroy();
     expect(snapshotDom(root)).toBe(before);
@@ -263,10 +264,160 @@ describe('destroy', () => {
     const second = createSlider(root);
     const secondListener = vi.fn<(payload?: unknown) => void>();
     second.on('change', secondListener);
-    second.slideTo(1);
+    second.slideTo(1, { durationS: 0 });
     expect(secondListener).toHaveBeenCalledTimes(1);
     expect(firstListener).not.toHaveBeenCalled();
-    first.slideTo(2);
+    first.slideTo(2, { durationS: 0 });
     expect(second.state.index).toBe(1);
+  });
+});
+
+function stubReducedMotion(isReduced: boolean): void {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({ matches: isReduced && query.includes('reduce') })),
+  );
+}
+
+/** GSAP's ticker holds the real timer functions, so animated moves wait in real time. */
+async function waitMs(ms: number): Promise<void> {
+  vi.useRealTimers();
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function trackIndexes(slider: ReturnType<typeof createSlider>): number[] {
+  const seen: number[] = [];
+  slider.on('change', ({ index }) => seen.push(index));
+  return seen;
+}
+
+describe('movement', () => {
+  it('jumps with durationS 0 and fires change once', () => {
+    const slider = createSlider(buildRoot(5));
+    const change = vi.fn<(payload?: unknown) => void>();
+    slider.on('change', change);
+    slider.slideTo(3, { durationS: 0 });
+    expect(slider.state.index).toBe(3);
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(change).toHaveBeenCalledWith({ index: 3, previousIndex: 0 });
+  });
+
+  it.each([
+    [2, 1, 1],
+    [3, 2, 2],
+    [3, 1, 1],
+    [10, 7, 7],
+    [10, 8, 8],
+  ])('takes the shortest way in a loop of %i slides from 0 to %i', (count, target) => {
+    rootPx = SLIDE_PX;
+    const slider = createSlider(buildRoot(count));
+    slider.slideTo(target, { durationS: 0 });
+    expect(slider.state.index).toBe(target);
+    const offsets = slider.state.offsets;
+    expect(offsets[target]).toBe(0);
+    expect(Math.max(...offsets.map(Math.abs))).toBeLessThanOrEqual(count / 2);
+  });
+
+  it('goes the short way round: 0 to 9 of 10 is one step back', async () => {
+    const slider = createSlider(buildRoot(10));
+    const moves: number[] = [];
+    slider.on('move', () => moves.push(slider.state.offsets[0] ?? 0));
+    slider.slideTo(9, { durationS: 0.1 });
+    await waitMs(300);
+    expect(slider.state.index).toBe(9);
+    expect(moves.every((offset) => offset >= 0 && offset <= 1.01)).toBe(true);
+    expect(slider.state.offsets[0]).toBe(1);
+  });
+
+  it('slideNext and slidePrev wrap in a loop and clamp when bounded', () => {
+    const loop = createSlider(buildRoot(5));
+    loop.slidePrev({ durationS: 0 });
+    expect(loop.state.index).toBe(4);
+    loop.slideNext({ durationS: 0 });
+    expect(loop.state.index).toBe(0);
+    const bounded = createSlider(buildRoot(5), { loop: false });
+    bounded.slidePrev({ durationS: 0 });
+    expect(bounded.state).toMatchObject({ index: 0, isAtStart: true });
+    bounded.slideTo(4, { durationS: 0 });
+    bounded.slideNext({ durationS: 0 });
+    expect(bounded.state).toMatchObject({ index: 4, isAtEnd: true });
+    expect(bounded.root.classList.contains(SLIDER_CLASS.atEnd)).toBe(true);
+    bounded.slideTo(1, { durationS: 0 });
+    expect(bounded.root.classList.contains(SLIDER_CLASS.atEnd)).toBe(false);
+  });
+
+  it('stops at lastIndex with fillEdges', () => {
+    const slider = createSlider(buildRoot(5), { loop: false, fillEdges: true });
+    slider.slideTo(4, { durationS: 0 });
+    expect(slider.state).toMatchObject({ index: 2, lastIndex: 2, isAtEnd: true });
+  });
+
+  it('animates a move: change per slide passed, moving frames, then one idle', async () => {
+    const slider = createSlider(buildRoot(5));
+    const change = trackIndexes(slider);
+    const motions: string[] = [];
+    slider.on('move', ({ motion }) => motions.push(motion));
+    slider.slideTo(2, { durationS: 0.2 });
+    expect(slider.state.index).toBe(0);
+    await waitMs(500);
+    expect(slider.state.index).toBe(2);
+    expect(change).toEqual([1, 2]);
+    expect(motions.filter((motion) => motion === 'idle')).toHaveLength(1);
+    expect(motions.at(-1)).toBe('idle');
+    expect(motions.includes('moving')).toBe(true);
+  });
+
+  it('jumps under prefers-reduced-motion (AS-15)', () => {
+    stubReducedMotion(true);
+    const slider = createSlider(buildRoot(5));
+    const motions: string[] = [];
+    slider.on('move', ({ motion }) => motions.push(motion));
+    slider.slideTo(3);
+    expect(slider.state.index).toBe(3);
+    expect(motions).toEqual(['idle']);
+  });
+
+  it('places the slides at the offsets of the moved position', () => {
+    const slider = createSlider(buildRoot(5), { align: 'center' });
+    slider.slideTo(2, { durationS: 0 });
+    expect(slider.state.offsets).toEqual([-2, -1, 0, 1, 2]);
+    expect(slider.slides[2]?.style.transform).toBe('translate3d(100px, 0, 0)');
+    expect(slider.slides[3]?.style.transform).toBe('translate3d(200px, 0, 0)');
+  });
+
+  it('lets a plugin slideTo or snapTo returning true take the move over', () => {
+    const takeSlideTo: SliderPlugin = { slideTo: () => true };
+    const first = createSlider(buildRoot(5), { plugins: [takeSlideTo] });
+    first.slideTo(3, { durationS: 0 });
+    expect(first.state.index).toBe(0);
+    const takeSnap: SliderPlugin = { snapTo: () => true };
+    const second = createSlider(buildRoot(5), { plugins: [takeSnap] });
+    second.slideTo(3, { durationS: 0 });
+    expect(second.state.index).toBe(0);
+    const passThrough: SliderPlugin = { slideTo: () => undefined, snapTo: () => false };
+    const third = createSlider(buildRoot(5), { plugins: [passThrough] });
+    third.slideTo(3, { durationS: 0 });
+    expect(third.state.index).toBe(3);
+  });
+
+  it('calls each plugin update on every frame', () => {
+    const update = vi.fn<(payload?: unknown) => void>();
+    const slider = createSlider(buildRoot(5), { plugins: [{ update }] });
+    update.mockClear();
+    slider.slideTo(1, { durationS: 0 });
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves no live tween after destroy', async () => {
+    const before = gsap.globalTimeline.getChildren(true, true, true).length;
+    const slider = createSlider(buildRoot(5));
+    slider.slideTo(3, { durationS: 0.2 });
+    await waitMs(60);
+    slider.destroy();
+    const move = vi.fn<(payload?: unknown) => void>();
+    slider.on('move', move);
+    await waitMs(400);
+    expect(move).not.toHaveBeenCalled();
+    expect(gsap.globalTimeline.getChildren(true, true, true).length).toBeLessThanOrEqual(before);
   });
 });
