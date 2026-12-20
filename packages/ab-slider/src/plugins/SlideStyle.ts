@@ -29,6 +29,10 @@ function setterFor(target: HTMLElement, property: string, unit?: string): ValueS
   return gsap.quickSetter(target, property, unit) as ValueSetter;
 }
 
+const DEGREES = 'deg';
+/** A unit-less quickSetter on a rotation or scale drops it from the transform once x or z is also set. */
+const NO_UNIT = '';
+
 const CLEARED_PROPS = 'transform,opacity';
 
 export function createSlideStyle(
@@ -41,12 +45,12 @@ export function createSlideStyle(
   const shiftPx = setterFor(target, isVertical ? 'y' : 'x', 'px');
   const crossPx = setterFor(target, isVertical ? 'x' : 'y', 'px');
   const z = setterFor(target, 'z', 'px');
-  const rotate = setterFor(target, isVertical ? 'rotationX' : 'rotationY');
-  const rotateX = setterFor(target, 'rotationX');
-  const rotateY = setterFor(target, 'rotationY');
-  const rotateZ = setterFor(target, 'rotationZ');
-  const scaleX = setterFor(target, 'scaleX');
-  const scaleY = setterFor(target, 'scaleY');
+  const rotate = setterFor(target, isVertical ? 'rotationX' : 'rotationY', DEGREES);
+  const rotateX = setterFor(target, 'rotationX', DEGREES);
+  const rotateY = setterFor(target, 'rotationY', DEGREES);
+  const rotateZ = setterFor(target, 'rotationZ', DEGREES);
+  const scaleX = setterFor(target, 'scaleX', NO_UNIT);
+  const scaleY = setterFor(target, 'scaleY', NO_UNIT);
   const opacity = setterFor(target, 'opacity');
   const weight = setterFor(target, weightProperty);
   return {

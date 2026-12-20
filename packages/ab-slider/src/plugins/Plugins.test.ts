@@ -1,10 +1,11 @@
 import { gsap } from 'gsap';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSlider, SLIDER_CLASS, type Slider } from '../engine';
+import { createSlider, SLIDER_CLASS, type Slider, type SliderPlugin } from '../engine';
 import * as publicApi from '../index';
 import { CoverflowPlugin } from './CoverflowPlugin';
 import { FocusPlugin } from './FocusPlugin';
+import { createSlideStyle } from './SlideStyle';
 import { SpringPlugin } from './SpringPlugin';
 import { StackPlugin } from './StackPlugin';
 import { TopCardPlugin } from './TopCardPlugin';
@@ -321,5 +322,69 @@ describe('TopCardPlugin', () => {
       plugins: [new TopCardPlugin()],
     });
     expect(Number(gsap.getProperty(contentOf(slider, 1), 'yPercent'))).toBeCloseTo(-100);
+  });
+});
+
+const PLUGIN_FACTORIES: Record<string, () => SliderPlugin> = {
+  Coverflow: () => new CoverflowPlugin(),
+  Focus: () => new FocusPlugin(),
+  Spring: () => new SpringPlugin(),
+  Stack: () => new StackPlugin(),
+  TopCard: () => new TopCardPlugin(),
+};
+
+describe.each(Object.entries(PLUGIN_FACTORIES))('%s plugin lifecycle', (_name, makePlugin) => {
+  it('leaves slider.settings unchanged through create, update and destroy', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const withoutPlugin = createSlider(buildRoot(9), { align: 'start', loop: false });
+    const before = structuredClone(withoutPlugin.settings);
+    withoutPlugin.destroy();
+    const slider = createSlider(buildRoot(9), {
+      align: 'start',
+      loop: false,
+      plugins: [makePlugin()],
+    });
+    expect(slider.settings).toEqual(before);
+    slider.slideTo(2, { durationS: 0 });
+    slider.refresh();
+    slider.destroy();
+    expect(slider.settings).toEqual(before);
+  });
+
+  it('creates no tween on a frame update and clears its styles on destroy', () => {
+    const slider = createSlider(buildRoot(9), {
+      align: 'start',
+      loop: false,
+      plugins: [makePlugin()],
+    });
+    const tweenCount = gsap.globalTimeline.getChildren().length;
+    slider.slideTo(2, { durationS: 0 });
+    slider.slideTo(3, { durationS: 0 });
+    expect(gsap.globalTimeline.getChildren().length).toBe(tweenCount);
+    slider.destroy();
+    for (const slide of slider.slides) {
+      const content = slide.firstElementChild;
+      if (!(content instanceof HTMLElement)) throw new Error('slide has no content');
+      expect(content.style.transform).toBe('');
+      expect(content.style.opacity).toBe('');
+      expect(content.getAttribute('style') ?? '').not.toContain('--ab-');
+    }
+    expect(gsap.globalTimeline.getChildren().length).toBeLessThanOrEqual(tweenCount);
+  });
+});
+
+describe('slide style setters', () => {
+  it('draws rotation and scale together with x and z', () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const style = createSlideStyle(target, 'horizontal', '--w');
+    style.shiftPx(-60);
+    style.z(-250);
+    style.rotate(35);
+    style.scale(0.85);
+    expect(target.style.transform).toContain('rotateY(35deg)');
+    expect(target.style.transform).toContain('scale(0.85, 0.85)');
+    style.rotateZ(12);
+    expect(target.style.transform).toContain('rotate(12deg)');
   });
 });

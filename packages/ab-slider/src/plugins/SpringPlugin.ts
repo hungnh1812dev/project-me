@@ -109,7 +109,7 @@ export class SpringPlugin implements SliderPlugin {
   private stop(): void {
     this.timeline?.kill();
     this.timeline = undefined;
-    gsap.set(this.animated, { clearProps: 'transform' });
+    if (this.animated.length > 0) gsap.set(this.animated, { clearProps: 'transform' });
     this.animated = [];
   }
 

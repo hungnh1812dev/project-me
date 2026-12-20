@@ -222,7 +222,11 @@ function EngineDemo({ section }: { section: EngineSection }) {
 
   const readout = useSyncExternalStore(subscribeReadout, () => describeState(sliderRef.current));
 
-  const boxClass = ['pg-box', section.isResizable ? 'pg-box--resizable' : '']
+  const boxClass = [
+    'pg-box',
+    section.isResizable ? 'pg-box--resizable' : '',
+    section.isVertical ? 'pg-vertical' : '',
+  ]
     .filter(Boolean)
     .join(' ');
 
@@ -230,7 +234,7 @@ function EngineDemo({ section }: { section: EngineSection }) {
     <section className="pg-section" id={section.id}>
       <h2>{section.title}</h2>
       <p className="pg-note">{section.note}</p>
-      <div ref={boxRef} className={`${boxClass}${section.isVertical ? 'pg-vertical' : ''}`}>
+      <div ref={boxRef} className={boxClass}>
         <div ref={rootRef} aria-label={section.title}>
           <div>
             {Array.from({ length: section.slideCount }, (_, slideIndex) => (

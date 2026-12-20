@@ -142,7 +142,9 @@ function PluginDemo({ section }: { section: PluginSection }) {
     <section className="pg-section" id={section.id}>
       <h2>{section.title}</h2>
       <p className="pg-note">{section.note}</p>
-      <div className={`pg-box${section.isVertical ? 'pg-vertical' : ''}`}>
+      <div
+        className={['pg-box', section.isVertical ? 'pg-vertical' : ''].filter(Boolean).join(' ')}
+      >
         <div ref={rootRef} aria-label={section.title}>
           <div>
             {Array.from({ length: slideCount }, (_, slideIndex) => (
