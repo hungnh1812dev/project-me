@@ -14,7 +14,7 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-The slider engine (`createSlider`, AS-18) with no React: layout, movement, input, state, events and plugin hooks. Used by `plugins` (hooks), `react` (the component) and `controls` (state). Planned from SL-2 to SL-7; today it holds the position rules, `createSlider`, layout, state, events, the move timeline (`slideTo`, `slideNext`, `slidePrev`), drag and throw (`setDraggable`) and destroy.
+The slider engine (`createSlider`, AS-18) with no React: layout, movement, input, state, events and plugin hooks. Used by `plugins` (hooks), `react` (the component) and `controls` (state). Built in SL-2 to SL-7; it holds the position rules, `createSlider`, layout, state, events, the move timeline (`slideTo`, `slideNext`, `slidePrev`), drag and throw (`setDraggable`), wheel, keys and keyboard focus, and destroy.
 
 ## Techniques
 
@@ -38,7 +38,7 @@ A new section for the playground (`packages/ab-slider/playground/`, `pnpm --filt
 <!-- prettier-ignore-start -->
 
 ```
-engine/ (8 files)
+engine/ (10 files)
 ```
 
 Tests: 3 files (not listed).
@@ -46,12 +46,14 @@ Tests: 3 files (not listed).
 | File | Description |
 |---|---|
 | `Drag.ts` | One Draggable on `dragArea` (8 px threshold) through a proxy element: maps pointer travel to position in slides, resists past the ends in bounded modes, throws by the speed at release (InertiaPlugin, `throwResistance`, `maxThrowSlides`) and snaps with `Position.rules`; stops the click that ends a drag; calls the plugin hooks; `destroy` kills the Draggable and the throw (AS-12, AS-20) (exports `SliderDragEvent`, `DragMeasure`, `DragHooks`, `DragConfig` +2) |
+| `KeyInput.ts` | Tracks whether focus inside the root came from the keyboard (a focus after a pointer press does not count, focus moving inside the root keeps it) and fires `keyboardFocusChange`; while it did and the slider is active maps the arrows of the direction, Home and End to previous, next, first and last; ignores modifier keys and text fields; `destroy` removes the listeners (AS-14, B5) (exports `KeyInputConfig`, `KeyInput`, `createKeyInput`) |
 | `Layout.ts` | The slider's DOM: finds track and slides (AS-5), writes roles, labels and classes (AS-41, AS-42), measures, places slides (placeholder transform), and restores every attribute, style and class on destroy (exports `SliderAlign`, `SliderDirection`, `LayoutConfig`, `Measurement` +3) |
 | `Motion.ts` | Registers GSAP `Draggable`, `InertiaPlugin` and `CustomEase` once in the browser (AS-3), owns the position in slides and the one move timeline (`jumpTo`, `moveTo`, `stop`, `kill`), reports `moving` and `idle` frames, reads reduced motion (AS-15) (exports `MotionState`, `prefersReducedMotion`, `MoveOptions`, `Motion` +1) |
 | `Position.rules.ts` | Pure position rules: wrap and clamp, shortest loop path, `lastIndex` and end position, snap target with throw cap, slide offsets, fill check (AS-7) (exports `MoveMode`, `wrapIndex`, `clampIndex`, `shortestLoopStep` +7) |
 | `Slider.constants.ts` | Class names (AS-41), drag threshold (8 px), resize debounce (200 ms), option defaults (AS-9) and `DEFAULT_LABELS` (AS-36, AS-42) (exports `SLIDER_CLASS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS`, `SLIDER_ALIGNS` +3) |
 | `Slider.css` | Layout part of the stylesheet (AS-37): root, track, slides placed at the track origin, `--vertical`, `--3d`, `--inactive`, `--drag-off`; `--ab-slider-*` properties with semantic-token fallbacks, no colour literal |
 | `Slider.ts` | `createSlider` and the types `SliderOptions`, `SliderState`, `SliderPlugin`, event map: options merge, state snapshot, events, resize watch, `refresh`, plugin hooks, `destroy` (AS-9, AS-16 to AS-20); `slideTo`, `slideNext`, `slidePrev` and the frame update (exports `MotionState`, `SliderState`, `SliderEventMap`, `SliderEventName` +10) |
+| `WheelInput.ts` | A non-passive wheel listener on the root: reacts to the slider's axis when its delta is the larger, cancels only that axis, moves one slide per gesture (every event restarts the `wheelGapMs` quiet time, so trackpad inertia stays one gesture); `destroy` removes the listener (AS-13, B1) (exports `WheelInputConfig`, `WheelInput`, `createWheelInput`) |
 | `index.ts` | Public exports of the module (exports `DEFAULT_LABELS`, `DEFAULT_OPTIONS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS` +3) |
 
 <!-- prettier-ignore-end -->

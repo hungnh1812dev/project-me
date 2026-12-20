@@ -1,4 +1,5 @@
 import { createDrag, type Drag, type SliderDragEvent } from './Drag';
+import { createKeyInput, type KeyInput } from './KeyInput';
 import {
   createLayout,
   type Layout,
@@ -24,6 +25,7 @@ import {
   RESIZE_DEBOUNCE_MS,
   type Labels,
 } from './Slider.constants';
+import { createWheelInput, type WheelInput } from './WheelInput';
 
 export type { Labels, MotionState, SliderAlign, SliderDirection, SliderDragEvent };
 
@@ -137,7 +139,6 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
   let lastIndex = layout.slides.length - 1;
   let isActive = true;
   let isDraggable = settings.draggable;
-  const isKeyboardFocused = false;
   let isDestroyed = false;
   const motion = createMotion(handleFrame);
   const drag: Drag = createDrag({
@@ -159,6 +160,27 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
       snapTo: (position) => plugins.some((plugin) => plugin.snapTo?.(slider, position) === true),
     },
   });
+  const keyInput: KeyInput = createKeyInput({
+    root,
+    direction: settings.direction,
+    areKeysEnabled: settings.keyboard,
+    isActive: () => isActive,
+    onPrevious: () => slider.slidePrev(),
+    onNext: () => slider.slideNext(),
+    onFirst: () => slider.slideTo(0),
+    onLast: () => slider.slideTo(lastIndex),
+    onKeyboardFocusChange: (isKeyboardFocused) =>
+      emit('keyboardFocusChange', { isKeyboardFocused }),
+  });
+  const wheelInput: WheelInput | undefined = settings.wheel
+    ? createWheelInput({
+        root,
+        direction: settings.direction,
+        gapMs: settings.wheelGapMs,
+        isActive: () => isActive,
+        onGesture: (step) => slider.slideTo(index + step),
+      })
+    : undefined;
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   let resizeObserver: ResizeObserver | undefined;
 
@@ -208,7 +230,7 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
         isActive,
         isAtStart: isAtStart(),
         isAtEnd: isAtEnd(),
-        isKeyboardFocused,
+        isKeyboardFocused: keyInput.isKeyboardFocused,
         offsets: Object.freeze(readOffsets()),
       });
     },
@@ -258,6 +280,8 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
       resizeTimer = undefined;
       resizeObserver?.disconnect();
       drag.destroy();
+      keyInput.destroy();
+      wheelInput?.destroy();
       motion.kill();
       plugins.forEach((plugin) => plugin.destroy?.(slider));
       layout.restore();
