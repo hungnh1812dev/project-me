@@ -37,7 +37,8 @@ export function AutoplayIndicator({
   useEffect(() => {
     if (!slider) return undefined;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== ' ' || isInteractiveTarget(event.target)) return;
+      if (event.key !== ' ' || !slider.state.isKeyboardFocused) return;
+      if (isInteractiveTarget(event.target)) return;
       event.preventDefault();
       toggle();
     };

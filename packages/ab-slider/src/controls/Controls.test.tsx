@@ -234,6 +234,15 @@ describe('AutoplayIndicator', () => {
     expect(second.slideNext).toHaveBeenCalledTimes(1);
   });
 
+  it('Space does nothing while the slider has no keyboard focus', () => {
+    const first = makeFakeSlider();
+    const second = makeFakeSlider();
+    render(<Pair first={first} second={second} />);
+    fireEvent.keyDown(first.slider.root, { key: ' ' });
+    act(() => first.emit('keyboardFocusChange', { isKeyboardFocused: true }));
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  });
+
   it('a click toggles and takes its labels from the labels prop', () => {
     const fake = makeFakeSlider();
     function Single() {
