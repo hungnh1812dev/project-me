@@ -13,7 +13,6 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { z } from 'zod';
 
 import { SLUG_PARAM } from '../../../common/constants/Api.constants';
 import { NO_STORE_HEADER } from '../../../common/constants/Http.constants';
@@ -28,7 +27,6 @@ import {
   type SerializedRecord,
 } from '../../access';
 import { DocumentAuthGuard, type DocumentRequest } from '../../access/document-auth';
-import { CONTENT_STATUSES } from '../../content-engine';
 import { DiscardService } from '../application/Discard.service';
 import {
   DocumentsCommandService,
@@ -38,28 +36,20 @@ import {
 import { DocumentsQueryService, type DocumentRowPage } from '../application/DocumentsQuery.service';
 import { PresenceService, type PresenceEntry } from '../application/Presence.service';
 import { PublishService } from '../application/Publish.service';
-import { DEFAULT_DOCUMENT_STATUS } from '../domain/Documents.constants';
 import {
   parseCreateBody,
   parseListQuery,
   parsePresenceBody,
   parsePublishBody,
+  parseStatusQuery,
   parseUpdateBody,
 } from './Documents.requests';
 import {
   DOCUMENT_ID_PARAM,
-  DOCUMENT_QUERY_KEYS,
   DOCUMENTS_RATE_LIMIT_POLICIES,
   DOCUMENTS_ROUTES,
   FILTER_KEY_PREFIX,
 } from './DocumentsHttp.constants';
-
-const detailQuerySchema = z.strictObject({
-  [DOCUMENT_QUERY_KEYS.STATUS]: z
-    .enum(CONTENT_STATUSES)
-    .optional()
-    .transform((value) => value ?? DEFAULT_DOCUMENT_STATUS),
-});
 
 /**
  * SPEC §9 document reads. `DocumentAuthGuard` accepts a JWT session,
@@ -108,7 +98,7 @@ export class DocumentsController {
     @Param(DOCUMENT_ID_PARAM) documentId: string,
     @Query() query: unknown,
   ): Promise<SerializedRecord> {
-    const { status } = parseRequest(detailQuerySchema, query);
+    const { status } = parseStatusQuery(query);
     return this.documents.get(
       req.user.actor,
       slug,

@@ -3,7 +3,14 @@ import {
   RATE_LIMIT_KEY_SOURCES,
   type RateLimitRule,
 } from '../../../common/constants/Limits.constants';
+import type { ContentTypeKind } from '../../content-engine';
 import { LIST_QUERY_PARTS } from '../domain/Documents.constants';
+
+/** The kind segment of a document route (CE-13, D36); each kind has its own controller. */
+export const DOCUMENT_KINDS = {
+  SINGLE: 'single',
+  COLLECTION: 'collection',
+} as const satisfies Record<string, ContentTypeKind>;
 
 /** Route param holding a record's document_id in DOCUMENTS_ROUTES. */
 export const DOCUMENT_ID_PARAM = 'documentId';
@@ -38,6 +45,9 @@ export const BULK_BODY_KEYS = {
 /** SPEC §9 documents (read). `:documentId` is the record's document_id. */
 export const DOCUMENTS_ROUTES = {
   ROOT: 'documents',
+  /** Controller paths of the kind routes (CE-10..CE-12); their handlers reuse `BY_SLUG` and `BY_ID`. */
+  SINGLE_ROOT: `documents/${DOCUMENT_KINDS.SINGLE}`,
+  COLLECTION_ROOT: `documents/${DOCUMENT_KINDS.COLLECTION}`,
   BY_SLUG: ':slug',
   BY_ID: ':slug/:documentId',
   PUBLISH: ':slug/:documentId/publish',

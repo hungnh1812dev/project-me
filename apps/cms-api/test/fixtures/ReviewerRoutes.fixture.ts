@@ -19,6 +19,9 @@ export interface WalkedRoute {
 
 /** Routes a reviewer may use (RVC-7, RVC-9..RVC-11): the full `@ReviewerReadable()` list of authenticated routes. */
 export const OPENED_REVIEWER_ROUTES: readonly string[] = [
+  'GET /documents/single/:slug',
+  'GET /documents/collection/:slug',
+  'GET /documents/collection/:slug/:documentId',
   'GET /documents/:slug',
   'GET /documents/:slug/:documentId',
   'GET /content-types',

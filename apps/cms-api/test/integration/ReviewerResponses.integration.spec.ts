@@ -80,6 +80,15 @@ const GALLERY_DEFINITION = {
   ],
 } as const;
 
+const SINGLE_SLUG = 'gallery-single';
+const SINGLE_DEFINITION = {
+  slug: SINGLE_SLUG,
+  displayName: 'Gallery single',
+  kind: 'single',
+  draftAndPublish: true,
+  fields: [{ name: 'body', type: 'richtext' }],
+} as const;
+
 const fakeStorage: BackupStorage = {
   list: (prefix) =>
     Promise.resolve([{ key: BACKUP_KEY, sizeBytes: 2048 }].filter((o) => o.key.startsWith(prefix))),
@@ -169,7 +178,10 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
   }
 
   const urlOf = (route: WalkedRoute) =>
-    routeUrl(route, (param) => (param === 'slug' ? GALLERY_SLUG : documentId));
+    routeUrl(route, (param) => {
+      if (param !== 'slug') return documentId;
+      return route.template.startsWith('documents/single') ? SINGLE_SLUG : GALLERY_SLUG;
+    });
 
   const allowedIdKeysOf = (route: WalkedRoute): ReadonlySet<string> =>
     ALLOWED_ID_KEYS_BY_TEMPLATE_PREFIX.find(([prefix]) => route.template.startsWith(prefix))?.[1] ??
@@ -193,13 +205,14 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
         },
       },
     });
-    const registry = ContentTypeRegistry.fromDefinitions([GALLERY_DEFINITION]);
+    const registry = ContentTypeRegistry.fromDefinitions([GALLERY_DEFINITION, SINGLE_DEFINITION]);
     const client = new Client({ connectionString: databaseUrl });
     await client.connect();
     await client.query(
-      planMigration(emptySnapshot(), [registry.resolve(GALLERY_SLUG).definition]).statements.join(
-        '\n',
-      ),
+      planMigration(
+        emptySnapshot(),
+        [GALLERY_SLUG, SINGLE_SLUG].map((slug) => registry.resolve(slug).definition),
+      ).statements.join('\n'),
     );
     await client.end();
     app = await createTestApp(
@@ -271,6 +284,17 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
       .set(as(owner))
       .send({ expectedVersion: document.version });
     if (published.status !== 200) throw new Error(`document publish failed: ${published.status}`);
+    const single = await http()
+      .post(`${API}/documents/${SINGLE_SLUG}`)
+      .set(as(owner))
+      .send({ values: { body: '<p>single</p>' } });
+    if (single.status !== 201) throw new Error(`single create failed: ${single.status}`);
+    const singleDocument = single.body as { documentId: string; version: number };
+    const singlePublished = await http()
+      .post(`${API}/documents/${SINGLE_SLUG}/${singleDocument.documentId}/publish`)
+      .set(as(owner))
+      .send({ expectedVersion: singleDocument.version });
+    if (singlePublished.status !== 200) throw new Error('single publish failed');
     mediaUrl = media.url;
     forbiddenStrings = [
       new URL(media.url).host,
