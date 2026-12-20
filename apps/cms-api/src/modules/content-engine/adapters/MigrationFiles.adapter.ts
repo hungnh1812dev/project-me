@@ -10,6 +10,7 @@ import {
   COMPONENT_FIELD_TYPE,
   HASH_ALGORITHM,
   SNAPSHOT_FORMAT_VERSION,
+  SQL_IDENTIFIER_PATTERN,
 } from '../domain/ContentEngine.constants';
 import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
 import { formatDefinitionPath, validateDefinitions } from '../domain/DefinitionValidator.rules';
@@ -210,7 +211,14 @@ const keptEntrySchema = z.strictObject({
 
 const snapshotSchema = z.strictObject({
   formatVersion: z.literal(SNAPSHOT_FORMAT_VERSION),
-  contentTypes: z.record(z.string(), z.strictObject({ hash: z.string(), definition: z.unknown() })),
+  contentTypes: z.record(
+    z.string(),
+    z.strictObject({
+      hash: z.string(),
+      definition: z.unknown(),
+      indexes: z.array(z.string().regex(SQL_IDENTIFIER_PATTERN)).optional(),
+    }),
+  ),
   kept: z.array(keptEntrySchema).optional(),
 });
 
@@ -280,7 +288,11 @@ export async function readSnapshot(migrationsDir: string): Promise<DefinitionSna
         `${MIGRATION_SNAPSHOT_FILE}: entry "${key}" does not match its definition`,
       );
     }
-    snapshot.contentTypes[key] = { hash: hashDefinition(definition), definition };
+    snapshot.contentTypes[key] = {
+      hash: hashDefinition(definition),
+      definition,
+      ...(stored?.indexes === undefined ? {} : { indexes: stored.indexes }),
+    };
   });
   return snapshot;
 }
