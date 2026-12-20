@@ -1,0 +1,79 @@
+/*
+ * AbSlider controls (AS-37). Colours, sizes and durations come from `--ab-slider-*`
+ * custom properties; each fallback is a semantic token of form-commons `tokens.css` (D23).
+ *
+ * Public properties:
+ *   --ab-slider-control-color        Idle colour of dots and arrows.
+ *   --ab-slider-control-active-color Colour of the current dot and of the hovered arrow.
+ *   --ab-slider-control-size         Size of a dot.
+ *   --ab-slider-control-gap          Gap between dots and counter parts.
+ *   --ab-slider-control-duration     Duration of colour and size changes.
+ *   --ab-slider-control-text-color   Colour of the counter text and indicator.
+ */
+.ab-slider-dots,
+.ab-slider-counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ab-slider-control-gap, 0.5rem);
+}
+
+.ab-slider-dots__dot {
+  box-sizing: border-box;
+  width: var(--ab-slider-control-size, 0.5rem);
+  height: var(--ab-slider-control-size, 0.5rem);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ab-slider-control-color, var(--border));
+  cursor: pointer;
+  transition: background-color var(--ab-slider-control-duration, 0.2s);
+}
+
+.ab-slider-dots__dot:hover {
+  background: var(--ab-slider-control-active-color, var(--primary-hover));
+}
+
+.ab-slider-dots__dot[aria-current='true'] {
+  background: var(--ab-slider-control-active-color, var(--primary));
+}
+
+.ab-slider-counter__text {
+  min-width: 5ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--ab-slider-control-text-color, var(--muted-foreground));
+}
+
+.ab-slider-counter__button,
+.ab-slider-autoplay-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ab-slider-control-color, var(--border));
+  border-radius: var(--ab-slider-radius, var(--radius-surface, 0));
+  background: transparent;
+  color: var(--ab-slider-control-text-color, var(--foreground));
+  cursor: pointer;
+  transition: color var(--ab-slider-control-duration, 0.2s);
+}
+
+.ab-slider-counter__button:hover:not(:disabled),
+.ab-slider-autoplay-indicator:hover {
+  color: var(--ab-slider-control-active-color, var(--primary));
+}
+
+.ab-slider-counter__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ab-slider-dots__dot:focus-visible,
+.ab-slider-counter__button:focus-visible,
+.ab-slider-autoplay-indicator:focus-visible {
+  outline: 2px solid var(--ab-slider-focus-ring, var(--ring));
+  outline-offset: 2px;
+}

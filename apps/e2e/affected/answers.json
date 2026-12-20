@@ -727,6 +727,18 @@
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
+  "packages/ab-slider/src/controls/Controls.css": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/SliderCounter.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/controls/SliderDots.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
   "packages/ab-slider/src/controls/useAutoplay.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"

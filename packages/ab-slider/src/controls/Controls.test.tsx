@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Slider, SliderEventMap, SliderEventName } from '../engine';
 import { AutoplayIndicator } from './AutoplayIndicator';
+import { SliderCounter } from './SliderCounter';
+import { SliderDots } from './SliderDots';
 import { useAutoplay, type UseAutoplayOptions } from './useAutoplay';
 
 const INTERVAL_S = 2;
@@ -11,6 +13,8 @@ const INTERVAL_MS = INTERVAL_S * 1000;
 interface FakeSlider {
   slider: Slider;
   slideNext: ReturnType<typeof vi.fn<() => void>>;
+  slidePrev: ReturnType<typeof vi.fn<() => void>>;
+  slideTo: ReturnType<typeof vi.fn<(index: number) => void>>;
   emit<Name extends SliderEventName>(name: Name, payload: SliderEventMap[Name]): void;
   setState(patch: Partial<Slider['state']>): void;
 }
@@ -31,11 +35,15 @@ function makeFakeSlider(isLoop = true): FakeSlider {
     offsets: [],
   };
   const slideNext = vi.fn<() => void>();
+  const slidePrev = vi.fn<() => void>();
+  const slideTo = vi.fn<(index: number) => void>();
   const slider = {
     root,
     settings: { isLoop },
     state,
     slideNext,
+    slidePrev,
+    slideTo,
     on(name: string, listener: (payload: never) => void) {
       const set = listeners.get(name) ?? new Set();
       set.add(listener);
@@ -46,6 +54,8 @@ function makeFakeSlider(isLoop = true): FakeSlider {
   return {
     slider,
     slideNext,
+    slidePrev,
+    slideTo,
     emit: (name, payload) => {
       if (name === 'keyboardFocusChange') {
         state.isKeyboardFocused = (
@@ -240,5 +250,83 @@ describe('AutoplayIndicator', () => {
     act(() => fake.emit('keyboardFocusChange', { isKeyboardFocused: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
+  });
+});
+
+describe('SliderDots', () => {
+  it('renders lastIndex + 1 buttons, marks only the current one and follows change', () => {
+    const fake = makeFakeSlider();
+    render(<SliderDots slider={fake.slider} />);
+    const dots = screen.getAllByRole('button');
+    expect(dots).toHaveLength(5);
+    expect(dots[0]).toHaveAttribute('aria-current', 'true');
+    expect(dots.filter((dot) => dot.hasAttribute('aria-current'))).toHaveLength(1);
+    expect(dots[2]).toHaveAccessibleName('Go to slide 3');
+    fake.setState({ index: 3 });
+    act(() => fake.emit('change', { index: 3, previousIndex: 0 }));
+    const updated = screen.getAllByRole('button');
+    expect(updated[3]).toHaveAttribute('aria-current', 'true');
+    expect(updated[0]).not.toHaveAttribute('aria-current');
+  });
+
+  it('goes to the clicked position, uses custom labels and hides while inactive', () => {
+    const fake = makeFakeSlider();
+    render(<SliderDots slider={fake.slider} labels={{ goToSlide: 'Aller a {n}' }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Aller a 2' }));
+    expect(fake.slideTo).toHaveBeenCalledWith(1);
+    fake.setState({ isActive: false });
+    act(() => fake.emit('activeChange', { isActive: false }));
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+});
+
+describe('SliderCounter', () => {
+  it('shows two-digit padded text and moves with the buttons', () => {
+    const fake = makeFakeSlider();
+    const { container } = render(<SliderCounter slider={fake.slider} />);
+    expect(container.textContent).toContain('01 / 05');
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+    expect(fake.slidePrev).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables previous at the start and next at the end in bounded mode, live', () => {
+    const fake = makeFakeSlider(false);
+    render(<SliderCounter slider={fake.slider} />);
+    expect(screen.getByRole('button', { name: 'Previous slide' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next slide' })).toBeEnabled();
+    fake.setState({ index: 4, isAtStart: false, isAtEnd: true });
+    act(() => fake.emit('change', { index: 4, previousIndex: 0 }));
+    expect(screen.getByRole('button', { name: 'Previous slide' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next slide' })).toBeDisabled();
+  });
+
+  it('never disables a button in loop mode', () => {
+    const fake = makeFakeSlider(true);
+    fake.setState({ isAtStart: true, isAtEnd: true });
+    render(<SliderCounter slider={fake.slider} />);
+    expect(screen.getByRole('button', { name: 'Previous slide' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Next slide' })).toBeEnabled();
+  });
+
+  it('replaces the text, the arrows and the labels', () => {
+    const fake = makeFakeSlider();
+    const { container } = render(
+      <SliderCounter
+        slider={fake.slider}
+        renderCount={(index, count) => `${index + 1} of ${count}`}
+        arrowIcon={(direction) => `icon-${direction}`}
+        labels={{ next: 'Suivant' }}
+      />,
+    );
+    expect(container.textContent).toContain('1 of 5');
+    expect(screen.getByRole('button', { name: 'Suivant' })).toHaveTextContent('icon-next');
+  });
+
+  it('draws chevrons when arrowStyle is chevron', () => {
+    const fake = makeFakeSlider();
+    render(<SliderCounter slider={fake.slider} arrowStyle="chevron" />);
+    expect(screen.getByRole('button', { name: 'Next slide' })).toHaveTextContent('\u203A');
   });
 });

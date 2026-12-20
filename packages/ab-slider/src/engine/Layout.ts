@@ -67,6 +67,11 @@ function lengthOf(element: HTMLElement, direction: SliderDirection): number {
   return direction === 'horizontal' ? element.offsetWidth : element.offsetHeight;
 }
 
+/** Fills `{name}` placeholders of a label template (AS-36). */
+export function fillLabel(template: string, values: Record<string, number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+}
+
 export function createLayout(root: HTMLElement, config: LayoutConfig): Layout {
   const { direction, align, fillMarginPx, labels } = config;
   const track = findTrack(root);
@@ -95,10 +100,6 @@ export function createLayout(root: HTMLElement, config: LayoutConfig): Layout {
     else if (addedClasses.some(([item, name]) => item === element && name === className)) {
       element.classList.remove(className);
     }
-  }
-
-  function fillLabel(template: string, values: Record<string, number>): string {
-    return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
   }
 
   [root, track, ...slides].forEach(remember);
