@@ -109,7 +109,7 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 ### Styles
 
-- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D) and the controls. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal, not even as a last fallback. The host loads `tokens.css` (or defines those semantic tokens) before `styles.css`; without it a colour falls back to the browser default, by design. A vertical slider's height is `--ab-slider-height` (default 200 px).
+- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D) and the controls. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal, not even as a last fallback. The host loads `tokens.css` (or defines those semantic tokens) before `styles.css`; without it a colour falls back to the browser default, by design. Two size properties have fixed defaults: `--ab-slider-height`, the height of the slider root in both directions (default 200 px; a vertical slider needs it to have a length to slide along), and `--ab-slider-slide-size`, the length of one slide along the direction, its width when horizontal and its height when vertical (default 100 % of the root).
 
 ### Checking it
 
