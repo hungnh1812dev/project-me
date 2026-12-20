@@ -693,7 +693,7 @@ describe('validateDefinition', () => {
     });
 
     it('rejects a slug whose root index name exceeds 63 bytes', () => {
-      // `<slug>_published_idx` adds 14 bytes, so 49 is the longest root table.
+      // `<slug>_published_idx` and `<slug>_draft_upd_idx` add 14 bytes, so 49 is the longest root table.
       const field = [{ name: 'a', type: 'string' }];
       expect(validateDefinition(definition(field, bytes(49))).ok).toBe(true);
       expect(errorsOf(definition(field, bytes(50)))).toEqual([
@@ -701,6 +701,11 @@ describe('validateDefinition', () => {
           path: ['slug'],
           rule: DEFINITION_RULES.IDENTIFIER_TOO_LONG,
           message: containing(`${bytes(50)}_published_idx`),
+        }),
+        expect.objectContaining({
+          path: ['slug'],
+          rule: DEFINITION_RULES.IDENTIFIER_TOO_LONG,
+          message: containing(`${bytes(50)}_draft_upd_idx`),
         }),
       ]);
     });

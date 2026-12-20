@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Perf(cms-api): content root tables get partial indexes on `updated_at` (`<root>_draft_upd_idx`, `<root>_pub_upd_idx`, `(updated_at DESC NULLS LAST, id)`), the admin list's default order; migration `0039_sort_indexes` adds them to the existing tables
 - Fix(web): CV type B print keeps the education period on the right edge, aligned with work experience and featured projects
 - Fix(web): CV type B period chips share one colour (the work-experience role period no longer uses the primary tone)
 

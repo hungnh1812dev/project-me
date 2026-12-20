@@ -161,6 +161,7 @@ snake_case form.
 | Primary key            | `<table>_pk`                                      | `page_cv_a_pk`                     |
 | Draft / published uniq | `<root>_draft_uq`, `<root>_published_uq`          | `page_cv_a_published_uq`           |
 | Published list index   | `<root>_published_idx`                            | `page_cv_a_published_idx`          |
+| Sort indexes (updated) | `<root>_draft_upd_idx`, `<root>_pub_upd_idx`      | `page_cv_a_pub_upd_idx`            |
 | Parent FK / index      | `<component>_parent_fk`, `<component>_parent_idx` | `page_cv_a__experience_parent_idx` |
 | Media FK               | `<table>_<column>_media_fk`                       | `post_cover_image_media_fk`        |
 
@@ -202,7 +203,7 @@ starts with the file's index in the list.
 | `component.depth_exceeded` | A component sits deeper than level 3.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Length budget: the longest suffix decides. A root table may be at most 49
-bytes (`_published_idx` adds 14), a component table at most 52 bytes
+bytes (`_published_idx` and `_draft_upd_idx` add 14), a component table at most 52 bytes
 (`_parent_idx` adds 11). Shape errors are reported alone; length and
 collision checks run only once every name is well formed.
 
