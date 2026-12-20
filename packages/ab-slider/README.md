@@ -18,4 +18,6 @@ Modules (docs in `docs/modules/ab-slider/`): `engine`, `plugins`, `react`, `cont
 
 ## Commands
 
-`pnpm --filter @abyss/ab-slider build | test | lint | typecheck`. The playground command (`dev`) is added with the playground.
+`pnpm --filter @abyss/ab-slider build | test | lint | typecheck | dev`.
+
+`dev` serves the playground (`playground/`, Vite, port 5175) at `http://localhost:5175/playground/index.html`: one section per feature on plain markup, with previous, next and go-to buttons and a state readout. It is a local page: not in `files`, not built into `dist`, not published.

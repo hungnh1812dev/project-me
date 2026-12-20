@@ -64,7 +64,11 @@ export function createMotion(onFrame: (state: MotionState) => void): Motion {
         duration: durationS,
         ease,
         onUpdate: () => onFrame('moving'),
-        onComplete: () => onFrame('idle'),
+        onComplete: () => {
+          // The tween's last value can miss the target by a float error; the end position must be exact.
+          cursor.position = position;
+          onFrame('idle');
+        },
       });
       timeline.play(0);
     },

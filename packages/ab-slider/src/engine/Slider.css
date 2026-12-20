@@ -1,0 +1,72 @@
+/*
+ * AbSlider layout (AS-37). Colours, radii and durations come from `--ab-slider-*`
+ * custom properties; each fallback is a semantic token of form-commons `tokens.css` (D23).
+ *
+ * Public properties:
+ *   --ab-slider-height       Height of the root (default 200px; a vertical slider needs it).
+ *   --ab-slider-slide-size   Length of a slide along the direction (default 100% of the root).
+ *   --ab-slider-perspective  Perspective of a `--3d` slider (default 1000px).
+ *   --ab-slider-radius       Corner radius of the root.
+ *   --ab-slider-focus-ring   Colour of the keyboard focus ring.
+ */
+.ab-slider {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--ab-slider-height, 200px);
+  overflow: hidden;
+  border-radius: var(--ab-slider-radius, var(--radius-surface, 0));
+  outline: none;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.ab-slider:focus-visible {
+  outline: 2px solid var(--ab-slider-focus-ring, var(--ring));
+  outline-offset: 2px;
+}
+
+.ab-slider--vertical {
+  touch-action: pan-x;
+}
+
+.ab-slider__track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Every slide sits at the track origin; the engine moves it with a transform. */
+.ab-slider__slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--ab-slider-slide-size, 100%);
+  height: 100%;
+  will-change: transform;
+}
+
+.ab-slider--vertical .ab-slider__slide {
+  width: 100%;
+  height: var(--ab-slider-slide-size, 100%);
+}
+
+.ab-slider--3d {
+  perspective: var(--ab-slider-perspective, 1000px);
+}
+
+.ab-slider--3d .ab-slider__track {
+  transform-style: preserve-3d;
+}
+
+.ab-slider--3d .ab-slider__slide {
+  transform-style: preserve-3d;
+}
+
+.ab-slider--inactive,
+.ab-slider--drag-off {
+  touch-action: auto;
+  cursor: default;
+}

@@ -367,6 +367,26 @@ describe('movement', () => {
     expect(motions.includes('moving')).toBe(true);
   });
 
+  it('ends an animated fillEdges move exactly at the end position', async () => {
+    rootPx = SLIDE_PX * 3 - 1;
+    const slider = createSlider(buildRoot(8), {
+      loop: false,
+      fillEdges: true,
+      snapEase: 'power2.out',
+    });
+    const isIdle = new Promise<void>((resolve) => {
+      slider.on('move', ({ motion }) => {
+        if (motion === 'idle') resolve();
+      });
+    });
+    vi.useRealTimers();
+    // Earlier tests leave the ticker's wake-up on a fake timer.
+    gsap.ticker.wake();
+    slider.slideTo(7, { durationS: 0.1 });
+    await isIdle;
+    expect(slider.state).toMatchObject({ index: 6, lastIndex: 6, isAtEnd: true });
+  });
+
   it('jumps under prefers-reduced-motion (AS-15)', () => {
     stubReducedMotion(true);
     const slider = createSlider(buildRoot(5));

@@ -766,5 +766,29 @@
   "packages/ab-slider/vitest.config.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/engine/Slider.css": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/vite.config.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/index.html": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/main.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/Playground.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/EngineSections.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
   }
 }

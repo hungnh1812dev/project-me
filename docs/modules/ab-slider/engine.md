@@ -26,11 +26,11 @@ GSAP (core, `Draggable`, `InertiaPlugin`, `CustomEase`), registered when the fir
 
 ## Entry points
 
-The `.` entry of the package (`src/index.ts`). Today: `createSlider` and its types, `SLIDER_CLASS`, option defaults, `DEFAULT_LABELS` and the drag and resize constants.
+The `.` entry of the package (`src/index.ts`). Styles: `Slider.css` is joined into `dist/styles.css` by `tsup.config.ts`. Today: `createSlider` and its types, `SLIDER_CLASS`, option defaults, `DEFAULT_LABELS` and the drag and resize constants.
 
 ## Where to change what
 
-A new option is one field in `SliderOptions` and its default in `Slider.constants.ts`; a new class name goes into `SLIDER_CLASS` and the stylesheet. Keep the module free of React and of imports from `plugins`, `react` and `controls`.
+A new section for the playground (`packages/ab-slider/playground/`, `pnpm --filter @abyss/ab-slider dev`) is one entry in `EngineSections.tsx`. A new option is one field in `SliderOptions` and its default in `Slider.constants.ts`; a new class name goes into `SLIDER_CLASS` and the stylesheet. Keep the module free of React and of imports from `plugins`, `react` and `controls`.
 
 ## Files
 
@@ -38,7 +38,7 @@ A new option is one field in `SliderOptions` and its default in `Slider.constant
 <!-- prettier-ignore-start -->
 
 ```
-engine/ (6 files)
+engine/ (7 files)
 ```
 
 Tests: 2 files (not listed).
@@ -49,6 +49,7 @@ Tests: 2 files (not listed).
 | `Motion.ts` | Registers GSAP `Draggable`, `InertiaPlugin` and `CustomEase` once in the browser (AS-3), owns the position in slides and the one move timeline (`jumpTo`, `moveTo`, `stop`, `kill`), reports `moving` and `idle` frames, reads reduced motion (AS-15) (exports `MotionState`, `prefersReducedMotion`, `MoveOptions`, `Motion` +1) |
 | `Position.rules.ts` | Pure position rules: wrap and clamp, shortest loop path, `lastIndex` and end position, snap target with throw cap, slide offsets, fill check (AS-7) (exports `MoveMode`, `wrapIndex`, `clampIndex`, `shortestLoopStep` +7) |
 | `Slider.constants.ts` | Class names (AS-41), drag threshold (8 px), resize debounce (200 ms), option defaults (AS-9) and `DEFAULT_LABELS` (AS-36, AS-42) (exports `SLIDER_CLASS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS`, `SLIDER_ALIGNS` +3) |
+| `Slider.css` | Layout part of the stylesheet (AS-37): root, track, slides placed at the track origin, `--vertical`, `--3d`, `--inactive`, `--drag-off`; `--ab-slider-*` properties with semantic-token fallbacks, no colour literal |
 | `Slider.ts` | `createSlider` and the types `SliderOptions`, `SliderState`, `SliderPlugin`, event map: options merge, state snapshot, events, resize watch, `refresh`, plugin hooks, `destroy` (AS-9, AS-16 to AS-20); `slideTo`, `slideNext`, `slidePrev` and the frame update (exports `MotionState`, `SliderState`, `SliderEventMap`, `SliderEventName` +10) |
 | `index.ts` | Public exports of the module (exports `DEFAULT_LABELS`, `DEFAULT_OPTIONS`, `DRAG_THRESHOLD_PX`, `RESIZE_DEBOUNCE_MS` +3) |
 
