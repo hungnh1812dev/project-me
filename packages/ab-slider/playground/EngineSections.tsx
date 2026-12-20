@@ -14,6 +14,8 @@ interface EngineSection {
   isResizable?: boolean;
   isSlideSizeAdjustable?: boolean;
   isRecreatable?: boolean;
+  /** Each slide holds a link, to check that a drag does not click it. */
+  hasLinks?: boolean;
 }
 
 const MIN_SLIDE_SIZE_PX = 80;
@@ -104,6 +106,23 @@ const SECTIONS: readonly EngineSection[] = [
     options: { loop: true },
   },
   {
+    id: 'links',
+    title: 'Links in slides',
+    note: 'Click a link: it opens. Drag from a link past 8 px: it does not.',
+    slideCount: 5,
+    slideSize: '40%',
+    options: { loop: true },
+    hasLinks: true,
+  },
+  {
+    id: 'throw-limit',
+    title: 'Throw limit',
+    note: 'maxThrowSlides is 1: a hard flick moves one slide, never more. Bounded, so the ends resist and bounce back.',
+    slideCount: 8,
+    slideSize: '40%',
+    options: { loop: false, maxThrowSlides: 1 },
+  },
+  {
     id: 'inactive',
     title: 'Inactive',
     note: 'The slides do not fill the box, so the slider is inactive. Drag the box corner or widen the slides to turn it active.',
@@ -145,6 +164,7 @@ function EngineDemo({ section }: { section: EngineSection }) {
   const unbindRef = useRef<() => void>(() => undefined);
   const readoutListenersRef = useRef(new Set<() => void>());
   const [createdCount, setCreatedCount] = useState(1);
+  const [clickedLink, setClickedLink] = useState<number | null>(null);
   const [slideSizePx, setSlideSizePx] = useState(INACTIVE_SLIDE_SIZE_PX);
   const { options } = section;
 
@@ -215,7 +235,21 @@ function EngineDemo({ section }: { section: EngineSection }) {
           <div>
             {Array.from({ length: section.slideCount }, (_, slideIndex) => (
               <div key={slideIndex}>
-                <div className="pg-slide">{slideIndex + 1}</div>
+                <div className="pg-slide">
+                  {section.hasLinks ? (
+                    <a
+                      href={`#${section.id}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setClickedLink(slideIndex + 1);
+                      }}
+                    >
+                      Open {slideIndex + 1}
+                    </a>
+                  ) : (
+                    slideIndex + 1
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -261,6 +295,7 @@ function EngineDemo({ section }: { section: EngineSection }) {
         {section.isRecreatable
           ? ` · created ${createdCount} time${createdCount === 1 ? '' : 's'}`
           : ''}
+        {section.hasLinks ? ` · last link clicked: ${clickedLink ?? 'none'}` : ''}
       </p>
     </section>
   );

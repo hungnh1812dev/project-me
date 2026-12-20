@@ -38,6 +38,7 @@ export interface Layout {
   readonly rootLengthPx: number;
   measure(): Measurement;
   setInactiveClass(isInactive: boolean): void;
+  setDragOffClass(isDragOff: boolean): void;
   setEdgeClasses(isAtStart: boolean, isAtEnd: boolean): void;
   markSelected(index: number): void;
   place(measurement: Measurement, placement: Placement): void;
@@ -137,6 +138,9 @@ export function createLayout(root: HTMLElement, config: LayoutConfig): Layout {
     },
     setInactiveClass(isInactive) {
       toggleClass(root, SLIDER_CLASS.inactive, isInactive);
+    },
+    setDragOffClass(isDragOff) {
+      toggleClass(root, SLIDER_CLASS.dragOff, isDragOff);
     },
     setEdgeClasses(isAtStart, isAtEnd) {
       toggleClass(root, SLIDER_CLASS.atStart, isAtStart);

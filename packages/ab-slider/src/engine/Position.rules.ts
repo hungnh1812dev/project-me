@@ -57,7 +57,7 @@ export interface SnapInput {
   count: number;
   slidesInView: number;
   mode: MoveMode;
-  maxThrowSlides?: number;
+  maxThrowSlides?: number | undefined;
 }
 
 /** Position the track settles at after a release (AS-12). */

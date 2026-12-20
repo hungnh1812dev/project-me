@@ -28,6 +28,10 @@ export interface MoveOptions {
 /** Owns the slider's position (in slides) and the one GSAP timeline that moves it. */
 export interface Motion {
   readonly position: number;
+  /** True while the move timeline is running. */
+  readonly isMoving: boolean;
+  /** Sets the position and reports one frame in the given state (drag and throw frames). */
+  renderAt(position: number, state: MotionState): void;
   /** Sets the position without any frame or event. */
   setPosition(position: number): void;
   /** Sets the position and reports one idle frame. */
@@ -48,6 +52,13 @@ export function createMotion(onFrame: (state: MotionState) => void): Motion {
   return {
     get position() {
       return cursor.position;
+    },
+    get isMoving() {
+      return timeline.isActive();
+    },
+    renderAt(position, state) {
+      cursor.position = position;
+      onFrame(state);
     },
     setPosition(position) {
       cursor.position = position;

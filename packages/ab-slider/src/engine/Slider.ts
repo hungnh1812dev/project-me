@@ -1,3 +1,4 @@
+import { createDrag, type Drag, type SliderDragEvent } from './Drag';
 import {
   createLayout,
   type Layout,
@@ -24,7 +25,7 @@ import {
   type Labels,
 } from './Slider.constants';
 
-export type { Labels, MotionState, SliderAlign, SliderDirection };
+export type { Labels, MotionState, SliderAlign, SliderDirection, SliderDragEvent };
 
 /** What a slider reports about itself (AS-16); a new frozen snapshot on every read. */
 export interface SliderState {
@@ -49,13 +50,6 @@ export interface SliderEventMap {
 
 export type SliderEventName = keyof SliderEventMap;
 export type SliderListener<Name extends SliderEventName> = (payload: SliderEventMap[Name]) => void;
-
-export interface SliderDragEvent {
-  /** Position in slides the pointer has dragged the track to. */
-  position: number;
-  /** Speed in slides per second; positive moves toward later slides. */
-  velocity: number;
-}
 
 /** Hooks of AS-20. `drag`, `release`, `slideTo` and `snapTo` return `true` to take that movement over. */
 export interface SliderPlugin {
@@ -109,6 +103,7 @@ export interface Slider {
   slideTo(index: number, options?: SlideToOptions): void;
   slideNext(options?: SlideToOptions): void;
   slidePrev(options?: SlideToOptions): void;
+  setDraggable(isDraggable: boolean): void;
   refresh(): void;
   destroy(): void;
 }
@@ -141,9 +136,29 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
   let index = clampIndex(settings.initialIndex, layout.slides.length - 1);
   let lastIndex = layout.slides.length - 1;
   let isActive = true;
+  let isDraggable = settings.draggable;
   const isKeyboardFocused = false;
   let isDestroyed = false;
   const motion = createMotion(handleFrame);
+  const drag: Drag = createDrag({
+    dragArea: settings.dragArea ?? root,
+    direction: settings.direction,
+    mode,
+    throwResistance: settings.throwResistance,
+    maxThrowSlides: settings.maxThrowSlides,
+    motion,
+    measure: () => ({
+      slideLengthPx: measurement.slideLengthPx,
+      slidesInView: measurement.slidesInView,
+      count: layout.slides.length,
+    }),
+    hooks: {
+      dragStart: (event) => plugins.forEach((plugin) => plugin.dragStart?.(slider, event)),
+      drag: (event) => plugins.some((plugin) => plugin.drag?.(slider, event) === true),
+      release: (event) => plugins.some((plugin) => plugin.release?.(slider, event) === true),
+      snapTo: (position) => plugins.some((plugin) => plugin.snapTo?.(slider, position) === true),
+    },
+  });
   let resizeTimer: ReturnType<typeof setTimeout> | undefined;
   let resizeObserver: ResizeObserver | undefined;
 
@@ -222,6 +237,11 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     slidePrev(slideOptions) {
       slider.slideTo(index - 1, slideOptions);
     },
+    setDraggable(next) {
+      if (isDestroyed) return;
+      isDraggable = next;
+      syncDrag();
+    },
     refresh() {
       if (isDestroyed) return;
       const selectedSlide = layout.slides[index];
@@ -237,12 +257,18 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
       clearTimeout(resizeTimer);
       resizeTimer = undefined;
       resizeObserver?.disconnect();
+      drag.destroy();
       motion.kill();
       plugins.forEach((plugin) => plugin.destroy?.(slider));
       layout.restore();
       listeners.clear();
     },
   };
+
+  function syncDrag(): void {
+    drag.setEnabled(isDraggable && isActive);
+    layout.setDragOffClass(!isDraggable);
+  }
 
   function isAtStart(): boolean {
     return !isLoop && index === 0;
@@ -287,8 +313,10 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     lastIndex = lastIndexFor(layout.slides.length, measurement.slidesInView, mode);
     index = clampIndex(index, lastIndex);
     motion.stop();
+    drag.stop();
     motion.setPosition(positionOf(index));
     layout.setInactiveClass(!isActive);
+    syncDrag();
     renderFrame();
     if (wasActive !== isActive) emit('activeChange', { isActive });
     emit('resize', { isActive });

@@ -18,6 +18,13 @@ export const DEFAULT_SLIDE_DURATION_S = 1;
 /** Pointer movement that turns a press into a drag (AS-12). */
 export const DRAG_THRESHOLD_PX = 8;
 
+/** Draggable settings of the reference feel (reference `GsapSlider`): how much the pointer lags, and how hard the ends resist. */
+export const DRAG_RESISTANCE = 0.2;
+export const EDGE_RESISTANCE = 0.65;
+
+/** Shortest and longest time of a release throw, so a slow release still settles smoothly. */
+export const THROW_DURATION_S = { min: 0.3, max: 1.5 } as const;
+
 /** Quiet time after the last resize event before the slider measures again. */
 export const RESIZE_DEBOUNCE_MS = 200;
 
