@@ -77,3 +77,46 @@
   outline: 2px solid var(--ab-slider-focus-ring, var(--ring));
   outline-offset: 2px;
 }
+
+/*
+ * Progress rings (AS-32), extra public properties:
+ *   --ab-slider-ring-track-color     Colour of the empty ring.
+ *   --ab-slider-ring-progress-color  Colour of the filling arc.
+ */
+.ab-slider-rings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ab-slider-control-gap, 0.5rem);
+}
+
+.ab-slider-rings__ring {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ab-slider-control-text-color, var(--muted-foreground));
+  cursor: pointer;
+}
+
+.ab-slider-rings__ring[aria-current='true'] {
+  color: var(--ab-slider-control-active-color, var(--foreground));
+}
+
+.ab-slider-rings__track {
+  stroke: var(--ab-slider-ring-track-color, var(--border));
+}
+
+.ab-slider-rings__progress {
+  stroke: var(--ab-slider-ring-progress-color, var(--primary));
+}
+
+.ab-slider-rings__number {
+  fill: currentColor;
+  font-variant-numeric: tabular-nums;
+}
+
+.ab-slider-rings__ring:focus-visible {
+  outline: 2px solid var(--ab-slider-focus-ring, var(--ring));
+  outline-offset: 2px;
+}

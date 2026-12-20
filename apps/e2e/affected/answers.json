@@ -735,6 +735,10 @@
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
+  "packages/ab-slider/src/controls/SliderProgressRings.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
   "packages/ab-slider/src/controls/SliderDots.tsx": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"

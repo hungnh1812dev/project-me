@@ -5,6 +5,7 @@ import type { Slider, SliderEventMap, SliderEventName } from '../engine';
 import { AutoplayIndicator } from './AutoplayIndicator';
 import { SliderCounter } from './SliderCounter';
 import { SliderDots } from './SliderDots';
+import { SliderProgressRings } from './SliderProgressRings';
 import { useAutoplay, type UseAutoplayOptions } from './useAutoplay';
 
 const INTERVAL_S = 2;
@@ -328,5 +329,140 @@ describe('SliderCounter', () => {
     const fake = makeFakeSlider();
     render(<SliderCounter slider={fake.slider} arrowStyle="chevron" />);
     expect(screen.getByRole('button', { name: 'Next slide' })).toHaveTextContent('\u203A');
+  });
+});
+
+const RESUME_DELAY_MS = 500;
+const FRAME_TOLERANCE = 0.05;
+
+function selectedRingFill(container: HTMLElement): number {
+  const circle = container.querySelector(
+    '[aria-current="true"] .ab-slider-rings__progress',
+  ) as SVGCircleElement;
+  const circumference = Number(circle.getAttribute('stroke-dasharray'));
+  return 1 - Number(circle.getAttribute('stroke-dashoffset')) / circumference;
+}
+
+function renderRings(
+  fake: FakeSlider,
+  props: Partial<React.ComponentProps<typeof SliderProgressRings>> = {},
+) {
+  return render(
+    <SliderProgressRings
+      slider={fake.slider}
+      intervalS={INTERVAL_S}
+      resumeDelayMs={RESUME_DELAY_MS}
+      {...props}
+    />,
+  );
+}
+
+describe('SliderProgressRings', () => {
+  it('renders one labelled button per position, one current, and does not call slideTo on mount', () => {
+    const fake = makeFakeSlider();
+    renderRings(fake);
+    const rings = screen.getAllByRole('button');
+    expect(rings).toHaveLength(5);
+    expect(rings[2]).toHaveAccessibleName('Go to slide 3');
+    expect(rings[0]).toHaveAttribute('aria-current', 'true');
+    expect(rings[0]).toHaveAttribute('type', 'button');
+    expect(fake.slideTo).not.toHaveBeenCalled();
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    fireEvent.click(rings[3] as HTMLElement);
+    expect(fake.slideTo).toHaveBeenCalledWith(3);
+  });
+
+  it('fills over exactly intervalS, then moves next', () => {
+    const fake = makeFakeSlider();
+    const { container } = renderRings(fake);
+    advance(INTERVAL_MS / 2);
+    expect(Math.abs(selectedRingFill(container) - 0.5)).toBeLessThan(FRAME_TOLERANCE);
+    advance(INTERVAL_MS / 2 - 1);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    advance(1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('fillTwice fills, empties in the same time, then moves next', () => {
+    const fake = makeFakeSlider();
+    const { container } = renderRings(fake, { fillTwice: true });
+    advance(INTERVAL_MS);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    advance(INTERVAL_MS / 2);
+    expect(Math.abs(selectedRingFill(container) - 0.5)).toBeLessThan(FRAME_TOLERANCE);
+    advance(INTERVAL_MS / 2 - 1);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    advance(1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('hover pauses and resumes resumeDelayMs after it ends, with the exact remainder', () => {
+    const fake = makeFakeSlider();
+    renderRings(fake, { pauseOnHover: true });
+    advance(INTERVAL_MS - 400);
+    fireEvent.mouseEnter(fake.slider.root);
+    advance(INTERVAL_MS * 3);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    fireEvent.mouseLeave(fake.slider.root);
+    advance(RESUME_DELAY_MS + 399);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    advance(1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('press pauses until release plus the resume delay; hover is ignored unless asked', () => {
+    const fake = makeFakeSlider();
+    renderRings(fake, { pauseOnPress: true });
+    fireEvent.mouseEnter(fake.slider.root);
+    fireEvent.pointerDown(fake.slider.root);
+    advance(INTERVAL_MS * 2);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window);
+    advance(RESUME_DELAY_MS + INTERVAL_MS - 1);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    advance(1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('the paused prop pauses, and resume counts from the last cause', () => {
+    const fake = makeFakeSlider();
+    const { rerender } = renderRings(fake, { paused: true });
+    advance(INTERVAL_MS * 2);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    rerender(
+      <SliderProgressRings
+        slider={fake.slider}
+        intervalS={INTERVAL_S}
+        resumeDelayMs={RESUME_DELAY_MS}
+      />,
+    );
+    advance(RESUME_DELAY_MS + INTERVAL_MS - 1);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    advance(1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses while the slider is inactive and restarts the fill on change', () => {
+    const fake = makeFakeSlider();
+    renderRings(fake);
+    advance(INTERVAL_MS - 100);
+    act(() => fake.emit('change', { index: 1, previousIndex: 0 }));
+    advance(INTERVAL_MS - 1);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    fake.setState({ isActive: false });
+    act(() => fake.emit('activeChange', { isActive: false }));
+    advance(INTERVAL_MS * 3);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+  });
+
+  it('replaces the default number with renderRingContent', () => {
+    const fake = makeFakeSlider();
+    const { container } = renderRings(fake, {
+      renderRingContent: (index, radius, innerRadius) => (
+        <text data-testid={`content-${index}`}>{`${radius}-${innerRadius}`}</text>
+      ),
+    });
+    expect(container.querySelector('.ab-slider-rings__number')).toBeNull();
+    expect(screen.getByTestId('content-0').textContent).toBe('20-17');
   });
 });

@@ -1,6 +1,9 @@
 /** Default time between automatic moves, in seconds (AS-33). */
 export const DEFAULT_AUTOPLAY_INTERVAL_S = 5;
 
+/** Wait after the last pause cause ends before the progress rings run again, in milliseconds (AS-32). */
+export const DEFAULT_RESUME_DELAY_MS = 2000;
+
 /** Shortest period or remainder the timer ever waits, so it never runs at zero or below (B17). */
 export const MIN_AUTOPLAY_WAIT_MS = 1;
 

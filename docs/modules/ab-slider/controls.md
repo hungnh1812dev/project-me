@@ -26,7 +26,7 @@ React 19 (peer dependency); plain CSS (`Controls.css`) built into `styles.css`.
 
 ## Entry points
 
-The `./react` entry of the package (`src/React.entry.ts`). `SliderDots`, `SliderCounter`, `useAutoplay`, `AutoplayIndicator` and `DEFAULT_AUTOPLAY_INTERVAL_S`, re-exported by `src/React.entry.ts`.
+The `./react` entry of the package (`src/React.entry.ts`). `SliderDots`, `SliderCounter`, `SliderProgressRings`, `useAutoplay`, `AutoplayIndicator` and `DEFAULT_AUTOPLAY_INTERVAL_S`, re-exported by `src/React.entry.ts`.
 
 ## Where to change what
 
@@ -38,7 +38,7 @@ A new control is one component here reading `useSliderState`. This module import
 <!-- prettier-ignore-start -->
 
 ```
-controls/ (7 files)
+controls/ (8 files)
 ```
 
 Tests: 2 files (not listed).
@@ -47,9 +47,10 @@ Tests: 2 files (not listed).
 |---|---|
 | `Autoplay.rules.ts` | The one pausable interval timer (start, pause with exact remainder, resume, restart, elapsed fraction) on an injected clock; the autoplay constants |
 | `AutoplayIndicator.tsx` | Play/pause button shown while the slider has keyboard focus; Space inside that slider toggles autoplay |
-| `Controls.css` | Styles of dots, counter and the autoplay indicator through `--ab-slider-*` properties with semantic-token fallbacks; joined into `dist/styles.css` |
+| `Controls.css` | Styles of dots, counter, rings and the autoplay indicator through `--ab-slider-*` properties with semantic-token fallbacks; joined into `dist/styles.css` |
 | `SliderCounter.tsx` | Previous and next buttons around the two-digit `01 / 05` text; `renderCount`, `arrowIcon`, `arrowStyle`; ends disable in bounded mode (exports `ARROW_STYLES`, `ArrowStyle`, `SliderCounterProps`, `SliderCounter`) |
 | `SliderDots.tsx` | One button per position, `aria-current` on the current one, hidden while inactive (exports `SliderDotsProps`, `SliderDots`) |
+| `SliderProgressRings.tsx` | One ring per position; the selected one fills over `intervalS` on the shared timer, then moves next; `fillTwice`, pause on `paused`, hover, press, hidden tab, inactive, resume after `resumeDelayMs`, `renderRingContent` (exports `SliderProgressRingsProps`, `SliderProgressRings`) |
 | `index.ts` | Public exports of the module |
 | `useAutoplay.ts` | Hook that moves the slider next on the timer; pauses on hidden tab, inactive slider, hover or focus; stops at the end in bounded mode |
 

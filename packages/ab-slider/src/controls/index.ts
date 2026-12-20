@@ -7,3 +7,5 @@ export { SliderDots } from './SliderDots';
 export type { SliderDotsProps } from './SliderDots';
 export { SliderCounter } from './SliderCounter';
 export type { ArrowStyle, SliderCounterProps } from './SliderCounter';
+export { SliderProgressRings } from './SliderProgressRings';
+export type { SliderProgressRingsProps } from './SliderProgressRings';

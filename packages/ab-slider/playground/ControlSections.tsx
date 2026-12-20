@@ -1,12 +1,19 @@
 import { useState } from 'react';
 
-import { AutoplayIndicator, SliderCounter, SliderDots, useAutoplay } from '../src/controls';
+import {
+  AutoplayIndicator,
+  SliderCounter,
+  SliderDots,
+  SliderProgressRings,
+  useAutoplay,
+} from '../src/controls';
 import type { Slider } from '../src/engine';
 import { AbSlider } from '../src/react';
 
 export const CONTROL_SECTION_LINKS = [
   { id: 'controls-autoplay', title: 'Autoplay and indicator, two sliders' },
   { id: 'controls-dots-counter', title: 'Dots and counter, loop and bounded' },
+  { id: 'controls-rings', title: 'Progress rings, each pause option' },
 ];
 
 const SLIDE_COUNT = 5;
@@ -88,10 +95,84 @@ function DotsCounterSlider({ title, isLoop, arrowStyle }: DotsCounterSliderProps
   );
 }
 
+const RINGS_INTERVAL_S = 4;
+const RINGS_RESUME_DELAY_MS = 2000;
+
+interface RingsSliderProps {
+  title: string;
+  fillTwice?: boolean;
+  pauseOnHover?: boolean;
+  pauseOnPress?: boolean;
+  withContent?: boolean;
+}
+
+function RingsSlider({
+  title,
+  fillTwice = false,
+  pauseOnHover = false,
+  pauseOnPress = false,
+  withContent = false,
+}: RingsSliderProps) {
+  const [slider, setSlider] = useState<Slider>();
+  const [isPaused, setIsPaused] = useState(false);
+  return (
+    <div>
+      <h3>{title}</h3>
+      <div className="pg-box" style={{ ['--ab-slider-slide-size' as string]: SLIDE_SIZE }}>
+        <AbSlider label={title} options={{ loop: true }} onReady={setSlider}>
+          {Array.from({ length: SLIDE_COUNT }, (_, at) => (
+            <div key={at} className="pg-slide">{`${title} ${at + 1}`}</div>
+          ))}
+        </AbSlider>
+      </div>
+      <div className="pg-controls">
+        <SliderProgressRings
+          slider={slider}
+          intervalS={RINGS_INTERVAL_S}
+          resumeDelayMs={RINGS_RESUME_DELAY_MS}
+          fillTwice={fillTwice}
+          paused={isPaused}
+          pauseOnHover={pauseOnHover}
+          pauseOnPress={pauseOnPress}
+          renderRingContent={
+            withContent
+              ? (index, radius) => (
+                  <text x={radius} y={radius} textAnchor="middle" dominantBaseline="central">
+                    {String.fromCharCode(65 + index)}
+                  </text>
+                )
+              : undefined
+          }
+        />
+        <button type="button" onClick={() => setIsPaused((current) => !current)}>
+          {isPaused ? 'Resume rings' : 'Pause rings'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RingsSection() {
+  return (
+    <section className="pg-section" id="controls-rings">
+      <h2>Progress rings, each pause option</h2>
+      <p className="pg-note">
+        The selected ring fills over {RINGS_INTERVAL_S} s, then the slider moves next. After a pause
+        cause ends, rings wait {RINGS_RESUME_DELAY_MS / 1000} s before running again.
+      </p>
+      <RingsSlider title="Default" />
+      <RingsSlider title="Pause on hover" pauseOnHover />
+      <RingsSlider title="Pause on press" pauseOnPress />
+      <RingsSlider title="Fill twice, custom content" fillTwice withContent />
+    </section>
+  );
+}
+
 export function ControlSections() {
   return (
     <>
       <AutoplaySection />
+      <RingsSection />
       <section className="pg-section" id="controls-dots-counter">
         <h2>Dots and counter, loop and bounded</h2>
         <p className="pg-note">
