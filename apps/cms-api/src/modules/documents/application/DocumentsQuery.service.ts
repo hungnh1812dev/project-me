@@ -9,6 +9,7 @@ import {
   type ActorContext,
   type RowCondition,
   type SerializedRecord,
+  type SerializedRowRecord,
 } from '../../access';
 import {
   ContentRegistry,
@@ -36,9 +37,27 @@ import {
 /** A serialized record; `publishState` is present only for draft readers of draft-and-publish types (SPEC §16.2). */
 export type DocumentRecord = SerializedRecord & { publishState?: PublishState };
 
-export interface DocumentPage {
-  data: DocumentRecord[];
+/** A list row (REST list): the same without `components`, which only the detail read carries. */
+export type DocumentRowRecord = SerializedRowRecord & { publishState?: PublishState };
+
+export interface DocumentPage<R = DocumentRecord> {
+  data: R[];
   meta: { page: number; pageSize: number; total: number };
+}
+
+export type DocumentRowPage = DocumentPage<DocumentRowRecord>;
+
+/** Sets `publishState` on each serialized row, from the row it came from, when the reads carry it. */
+function markPublishState(
+  records: readonly { publishState?: PublishState }[],
+  documents: readonly DocumentWithCounterpart[],
+  scope: Pick<ReadScope, 'includesPublishState'>,
+): void {
+  if (!scope.includesPublishState) return;
+  records.forEach((record, index) => {
+    const document = documents[index];
+    if (document !== undefined) record.publishState = publishStateOfRow(document);
+  });
 }
 
 /** Everything one read needs, decided before any SQL runs. */
@@ -76,7 +95,41 @@ export class DocumentsQueryService {
     private readonly media: DocumentMediaService,
   ) {}
 
+  /** Full records with their component items (GraphQL list and single-type roots). */
   async list(actor: ActorContext, slug: string, query: ListDocumentsQuery): Promise<DocumentPage> {
+    const { scope, documents, total } = await this.readList(actor, slug, query, true);
+    const records: DocumentRecord[] = new RecordSerializer(scope.type).serializeMany(
+      documents,
+      scope.access,
+    );
+    await this.media.embed(scope.type.root, records, actor);
+    markPublishState(records, documents, scope);
+    return { data: records, meta: { page: query.page, pageSize: query.pageSize, total } };
+  }
+
+  /** REST list rows: root values and system fields only; components are read by the detail route. */
+  async listRows(
+    actor: ActorContext,
+    slug: string,
+    query: ListDocumentsQuery,
+  ): Promise<DocumentRowPage> {
+    const { scope, documents, total } = await this.readList(actor, slug, query, false);
+    const rows: DocumentRowRecord[] = new RecordSerializer(scope.type).serializeRowMany(
+      documents,
+      scope.access,
+    );
+    await this.media.embed(scope.type.root, rows, actor);
+    markPublishState(rows, documents, scope);
+    return { data: rows, meta: { page: query.page, pageSize: query.pageSize, total } };
+  }
+
+  /** The checks, the field guard and the reads shared by both lists; nothing is serialized here. */
+  private async readList(
+    actor: ActorContext,
+    slug: string,
+    query: ListDocumentsQuery,
+    withComponents: boolean,
+  ): Promise<{ scope: ReadScope; documents: DocumentWithCounterpart[]; total: number }> {
     const scope = await this.scope(actor, slug, query.status);
     const { type, access } = scope;
     if (!scope.canList) throw listNotAllowed();
@@ -97,22 +150,9 @@ export class DocumentsQueryService {
       page: query.page,
       pageSize: query.pageSize,
       includePublishState: scope.includesPublishState,
+      withComponents,
     });
-    const serializedRecords: DocumentRecord[] = new RecordSerializer(type).serializeMany(
-      documents,
-      access,
-    );
-    await this.media.embed(type.root, serializedRecords, actor);
-    if (scope.includesPublishState) {
-      serializedRecords.forEach((record, index) => {
-        const document = documents[index];
-        if (document !== undefined) record.publishState = publishStateOfRow(document);
-      });
-    }
-    return {
-      data: serializedRecords,
-      meta: { page: query.page, pageSize: query.pageSize, total },
-    };
+    return { scope, documents, total };
   }
 
   /** CM-13: a link-only type is listed only by an actor with a write action; the list refuses before any query. */

@@ -34,6 +34,8 @@ import { planTables, relationNames, type ColumnPlan, type TablePlan } from './Na
 export interface SnapshotEntry {
   hash: string;
   definition: ContentTypeDefinition;
+  /** Names of the root table's sort indexes; absent in snapshots written before they existed. */
+  indexes?: string[];
 }
 
 /** State of all definitions as of the latest generated migration. */
@@ -141,10 +143,48 @@ export function buildSnapshot(definitions: readonly ContentTypeDefinition[]): De
     contentTypes: Object.fromEntries(
       sorted.map((definition) => [
         definition.slug,
-        { hash: hashDefinition(definition), definition },
+        {
+          hash: hashDefinition(definition),
+          definition,
+          indexes: sortIndexPlans(rootTableNameOfDefinition(definition)).map(({ name }) => name),
+        },
       ]),
     ),
   };
+}
+
+function rootTableNameOfDefinition(definition: ContentTypeDefinition): string {
+  const root = planTables(definition).find((table) => table.kind === 'root');
+  if (root === undefined) throw new Error(`Content type "${definition.slug}" has no root table`);
+  return root.name;
+}
+
+/**
+ * Partial indexes on a root table for the admin list's default order
+ * (`updatedAt` descending, then `id`), one per publish state. A list page of
+ * either state reads the index in order instead of sorting the whole table.
+ */
+function sortIndexPlans(table: string): { name: string; sql: string }[] {
+  const target = qualified(table);
+  const order = '("updated_at" DESC NULLS LAST, "id")';
+  const draft = relationNames.draftUpdatedIndex(table);
+  const published = relationNames.publishedUpdatedIndex(table);
+  return [
+    {
+      name: draft,
+      sql: `CREATE INDEX ${quoteIdentifier(draft)} ON ${target} ${order} WHERE "published_at" IS NULL;`,
+    },
+    {
+      name: published,
+      sql: `CREATE INDEX ${quoteIdentifier(published)} ON ${target} ${order} WHERE "published_at" IS NOT NULL;`,
+    },
+  ];
+}
+
+function sameNames(a: readonly string[], b: readonly string[]): boolean {
+  const left = [...a].sort();
+  const right = [...b].sort();
+  return left.length === right.length && left.every((name, index) => name === right[index]);
 }
 
 function createTableSql(table: TablePlan): string[] {
@@ -170,6 +210,7 @@ function createTableSql(table: TablePlan): string[] {
       `CREATE UNIQUE INDEX ${quoteIdentifier(relationNames.draftUnique(table.name))} ON ${target} ("document_id") WHERE "published_at" IS NULL;`,
       `CREATE UNIQUE INDEX ${quoteIdentifier(relationNames.publishedUnique(table.name))} ON ${target} ("document_id") WHERE "published_at" IS NOT NULL;`,
       `CREATE INDEX ${quoteIdentifier(relationNames.publishedListIndex(table.name))} ON ${target} ("published_at", "created_at" DESC);`,
+      ...sortIndexPlans(table.name).map(({ sql }) => sql),
     );
   } else {
     statements.push(
@@ -382,6 +423,21 @@ export function planMigration(
     }
   }
 
+  // Sort indexes of root tables that already existed: create the missing ones
+  // (a snapshot from before they existed has none), drop the ones no longer planned.
+  for (const [slug, entry] of Object.entries(nextSnapshot.contentTypes)) {
+    const root = rootTableNameOfDefinition(entry.definition);
+    if (!previousTables.has(root)) continue;
+    const before = previous.contentTypes[slug]?.indexes ?? [];
+    const wanted = entry.indexes ?? [];
+    for (const { name, sql } of sortIndexPlans(root)) {
+      if (!before.includes(name)) statements.push(sql);
+    }
+    for (const name of before) {
+      if (!wanted.includes(name)) statements.push(`DROP INDEX ${qualified(name)};`);
+    }
+  }
+
   const dropped = [...previousTables.values()]
     .filter((table) => !nextNames.has(table.name) && !renamedFromNames.has(table.name))
     .reverse();
@@ -424,7 +480,14 @@ export function planMigration(
     ...Object.keys(nextSnapshot.contentTypes),
   ]);
   const changedSlugs = [...slugs]
-    .filter((slug) => previous.contentTypes[slug]?.hash !== nextSnapshot.contentTypes[slug]?.hash)
+    .filter(
+      (slug) =>
+        previous.contentTypes[slug]?.hash !== nextSnapshot.contentTypes[slug]?.hash ||
+        !sameNames(
+          previous.contentTypes[slug]?.indexes ?? [],
+          nextSnapshot.contentTypes[slug]?.indexes ?? [],
+        ),
+    )
     .sort();
 
   return {

@@ -59,7 +59,7 @@ Tests: 16 files (not listed).
 | `application/Discard.service.ts` | `DiscardService`: restores the published tree into the draft (discard) |
 | `application/Documents.port.ts` | Ports and tokens: document repository, presence account lookup, content activity |
 | `application/DocumentsCommand.service.ts` | `DocumentsCommandService`: create, draft save with version check, delete |
-| `application/DocumentsQuery.service.ts` | `DocumentsQueryService`: list and read with access rules applied, the link-only list rule (`canList`), plus `publishState` for draft readers |
+| `application/DocumentsQuery.service.ts` | `DocumentsQueryService`: list and read with access rules applied, the link-only list rule (`canList`), plus `publishState` for draft readers. `list` (GraphQL) keeps components; `listRows` (REST list) skips the component queries and the `components` key |
 | `application/Presence.service.ts` | `PresenceService`: in-memory editing presence per document |
 | `application/Publish.service.ts` | `PublishService`: publish and unpublish one document |
 | `domain/Diff.rules.ts` | `diffRecords`, `overlaySubmitted`: diff of a version conflict (masked parts stay masked) |

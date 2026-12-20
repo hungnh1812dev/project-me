@@ -114,6 +114,8 @@ export const RELATION_NAME_SUFFIXES = {
   draftUnique: '_draft_uq',
   publishedUnique: '_published_uq',
   publishedListIndex: '_published_idx',
+  draftUpdatedIndex: '_draft_upd_idx',
+  publishedUpdatedIndex: '_pub_upd_idx',
   mediaForeignKey: '_media_fk',
 } as const;
 
