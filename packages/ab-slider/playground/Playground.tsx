@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import { ENGINE_SECTION_LINKS, EngineSections } from './EngineSections';
+import { PLUGIN_SECTION_LINKS, PluginSections } from './PluginSections';
 
 interface PlaygroundGroup {
   id: string;
@@ -12,6 +13,7 @@ interface PlaygroundGroup {
 /** One entry per module; a later module adds its sections here (AS-38). */
 const GROUPS: readonly PlaygroundGroup[] = [
   { id: 'engine', title: 'Engine', Sections: EngineSections, links: ENGINE_SECTION_LINKS },
+  { id: 'plugins', title: 'Plugins', Sections: PluginSections, links: PLUGIN_SECTION_LINKS },
 ];
 
 export function Playground() {

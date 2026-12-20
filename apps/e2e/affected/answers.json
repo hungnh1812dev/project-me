@@ -759,6 +759,18 @@
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
+  "packages/ab-slider/src/plugins/CoverflowPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/FocusPlugin.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "packages/ab-slider/src/plugins/SlideStyle.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
   "packages/ab-slider/src/plugins/index.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
@@ -798,6 +810,10 @@
   "packages/ab-slider/playground/Playground.tsx": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
+  },
+  "packages/ab-slider/playground/PluginSections.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
   "packages/ab-slider/playground/EngineSections.tsx": {
     "ignore": true,

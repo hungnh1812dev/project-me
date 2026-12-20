@@ -45012,6 +45012,7 @@
     "packages/ab-slider/oxlint.config.ts",
     "packages/ab-slider/playground/EngineSections.tsx",
     "packages/ab-slider/playground/Playground.tsx",
+    "packages/ab-slider/playground/PluginSections.tsx",
     "packages/ab-slider/playground/main.tsx",
     "packages/ab-slider/src/React.entry.ts",
     "packages/ab-slider/src/controls/index.ts",
@@ -45025,6 +45026,9 @@
     "packages/ab-slider/src/engine/WheelInput.ts",
     "packages/ab-slider/src/engine/index.ts",
     "packages/ab-slider/src/index.ts",
+    "packages/ab-slider/src/plugins/CoverflowPlugin.ts",
+    "packages/ab-slider/src/plugins/FocusPlugin.ts",
+    "packages/ab-slider/src/plugins/SlideStyle.ts",
     "packages/ab-slider/src/plugins/index.ts",
     "packages/ab-slider/src/react/index.ts",
     "packages/ab-slider/tsup.config.ts",
@@ -46708,6 +46712,10 @@
       "ignore": true,
       "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
     },
+    "packages/ab-slider/playground/PluginSections.tsx": {
+      "ignore": true,
+      "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+    },
     "packages/ab-slider/playground/main.tsx": {
       "ignore": true,
       "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
@@ -46757,6 +46765,18 @@
       "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
     },
     "packages/ab-slider/src/index.ts": {
+      "ignore": true,
+      "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+    },
+    "packages/ab-slider/src/plugins/CoverflowPlugin.ts": {
+      "ignore": true,
+      "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+    },
+    "packages/ab-slider/src/plugins/FocusPlugin.ts": {
+      "ignore": true,
+      "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+    },
+    "packages/ab-slider/src/plugins/SlideStyle.ts": {
       "ignore": true,
       "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
     },
@@ -46838,6 +46858,10 @@
     }
   },
   "_fileHashes": {
+    "packages/ab-slider/playground/PluginSections.tsx": "d856669a98bbea4ecc3c4c71d43ae6872d2e39a604652e1cb5c90034f6c3a92e",
+    "packages/ab-slider/src/plugins/CoverflowPlugin.ts": "bbc7640da386c0432d96d45874b96767ae416f7e27f06d9aac20b078b037a43a",
+    "packages/ab-slider/src/plugins/FocusPlugin.ts": "77541ba43d951ae189ab9e2166b245739fcdf9a0d6091bb9164434b43917ee52",
+    "packages/ab-slider/src/plugins/SlideStyle.ts": "4b7c7d7a889cfdcaa5cbb38b6e7d387eb196b598c091c750971c901f25e663ee",
     "apps/cms-admin/.prettierrc.cjs": "559828ac30c21692e500644fb60ec8dd8f3a0a2a842cc093362d9482343b708c",
     "apps/cms-admin/eslint.config.mjs": "912ba792d420be71d40d3737b0a9900623d8ef7831052f1e14253ba0f04705c7",
     "apps/cms-admin/oxlint.config.ts": "3ac3f3c80776a035afa06e181d6b5a455fc4ca2dc13eb31b29c803c6f5e30fcc",
@@ -47591,21 +47615,21 @@
     "packages/ab-slider/eslint.config.mjs": "80be543ea813b6e4c11aeb6c462eccb3676cae0473d086b3aad157bf9ba42f47",
     "packages/ab-slider/oxlint.config.ts": "3ac3f3c80776a035afa06e181d6b5a455fc4ca2dc13eb31b29c803c6f5e30fcc",
     "packages/ab-slider/playground/EngineSections.tsx": "8186a2cdf7ac18e0718b469675cbfb6f31455a922ea6573c1b4b46f26d47c082",
-    "packages/ab-slider/playground/Playground.tsx": "b31d18880e6579b5211b4fbcc96a1daa6eb9013566f6a196cbf5c9e77a0f0938",
+    "packages/ab-slider/playground/Playground.tsx": "7b066f57746db7ee2f8e796dfb9b995c22c9d8e37db587061c40baa84b4059c3",
     "packages/ab-slider/playground/main.tsx": "670d80ecf6820f73819a6ebd61cb9a05ff742594f507f01445afed4f6bd59a0e",
     "packages/ab-slider/src/React.entry.ts": "b8bfd1d734f13304426fae2c37aba20391cabade039ad0cbf77d72a2cb9d61bc",
     "packages/ab-slider/src/controls/index.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
     "packages/ab-slider/src/engine/Drag.ts": "e7d05f793db73cf1216c5ca124c9a2797f4cf253dea25bf19100045d352d3d5c",
     "packages/ab-slider/src/engine/KeyInput.ts": "8f473371d22a05d05417929cc6c5e2b0ce07e415f5e1398eea4d77cd4e2b2b51",
-    "packages/ab-slider/src/engine/Layout.ts": "bfbe80db55642f1f05a1b0da8b45c788dd0a039168baaab707bd0d49712c4892",
+    "packages/ab-slider/src/engine/Layout.ts": "78ad317c4c19fcfee93e7528ef2be15b388e90f501e39f36b56056dbd2342fa8",
     "packages/ab-slider/src/engine/Motion.ts": "20ca47544de671b63926abc64b932d65e5b0eca3e0578078048289027a9a8f95",
-    "packages/ab-slider/src/engine/Position.rules.ts": "98e0ba73fba634b29190f1734351e9da10dee1c0e1b313459a9825e07953c265",
+    "packages/ab-slider/src/engine/Position.rules.ts": "18d10a6f7f5664aa7e7be6e29b2064206a9de5a08a5d08e3cfd274c50a2dd7a4",
     "packages/ab-slider/src/engine/Slider.constants.ts": "c09b130ed461f8cc2dc14dbee3d7bd55552d170962e9a3008550d02da65419ad",
-    "packages/ab-slider/src/engine/Slider.ts": "06265e7cdf75e5e79670f4a55251955303f4b8b9f0713862cbf4a5b2b0490c8f",
+    "packages/ab-slider/src/engine/Slider.ts": "7ad6fa10dbd759ecfe751e697ef88c25d06f1b7009e53ecbed7f553310a3a829",
     "packages/ab-slider/src/engine/WheelInput.ts": "99c290ea9266901302f13f96bb7084533e3b5989f2841bc651f35affc64e045d",
     "packages/ab-slider/src/engine/index.ts": "477bba03357c2659c6cc094d11ff53cb286075949ad35c818e81c30da4a64d74",
     "packages/ab-slider/src/index.ts": "dbbb6c735fb69814d55acf0b353721adee352abe540a1990e85beeb6d6b961f6",
-    "packages/ab-slider/src/plugins/index.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+    "packages/ab-slider/src/plugins/index.ts": "2d418c6ec80a12d89607dcb2358dbeab36eea022845727a23fc2ee35fa7e77cb",
     "packages/ab-slider/src/react/index.ts": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
     "packages/ab-slider/tsup.config.ts": "a8613a6de8b633cf84f682703b297b9ee619162b90983e9e9c3a19cbb99fec64",
     "packages/ab-slider/vite.config.ts": "e42e524a9e9b4489ad562e3b1b82e409c255612e73050ebf0fc02505a28dff2e",

@@ -14,11 +14,15 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-Effect plugins the engine calls through its plugin hooks (AS-20). Planned in SL-8 to SL-10 and SL-15; empty in this task.
+Effect plugins the engine calls through its plugin hooks (AS-20). Coverflow and Focus exist (SL-8); Spring, Stack, Top card (SL-9, SL-10) and virtual slides (SL-15) are planned.
 
 ## Techniques
 
-A plugin is an object with hooks (`setup`, `afterSetup`, `drag`, `release`, slide updates); it never changes the slider options.
+A plugin is a class with hooks (`setup`, `afterSetup`, `update`, `resize`, `drag`, `release`, `destroy`); it takes its own options in the constructor (merged over a `*_DEFAULTS` constant) and never changes the slider options.
+
+**Drawing (AS-21).** `SlideStyle.ts` owns it: `createSlideStyles(weightProperty)` makes, once per slide and per plugin, a `SlideStyle` of reused `gsap.quickSetter` setters (shift in percent and px, cross shift, z, rotate, scale, opacity, weight custom property), so a frame creates no tween. The setters work on the slide's first child element (the content element), not the slide: the engine writes the slide's own `transform` every frame. Direction picks `xPercent`/`x`/`rotationY` (horizontal) or `yPercent`/`y`/`rotationX` (vertical). `reset()` clears the transform, opacity and weight property.
+
+**Offsets.** Each plugin draws from `slider.state.offsets` (slides from the selected one). Coverflow lengths are numbers in px or strings ending `%` (of the slide length); it adds the `ab-slider--3d` class on setup and removes it on destroy. Focus resets every slide while the slider is inactive.
 
 ## Technologies
 
@@ -26,11 +30,11 @@ GSAP through the engine; no direct DOM access outside the slides it is given.
 
 ## Entry points
 
-The `.` entry of the package (`src/index.ts`). Nothing exported yet.
+The `.` entry of the package (`src/index.ts`): `CoverflowPlugin`, `FocusPlugin` and their option types.
 
 ## Where to change what
 
-A new effect is one file here and one line in `index.ts`. This module imports only from `engine`, through its `index.ts`.
+A new effect is one file here (drawing through `createSlideStyles`) and one line in `index.ts`. This module imports only from `engine`, through its `index.ts`.
 
 ## Files
 
@@ -38,14 +42,17 @@ A new effect is one file here and one line in `index.ts`. This module imports on
 <!-- prettier-ignore-start -->
 
 ```
-plugins/ (1 file)
+plugins/ (4 files)
 ```
 
-Tests: 0 files (not listed).
+Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `index.ts` | Public exports of the module (none yet) |
+| `CoverflowPlugin.ts` | Coverflow effect (AS-22): depth, stretch, rotate, scale and fade by each slide's offset, sets `--ab-coverflow-weight` (exports `CoverflowLength`, `CoverflowOptions`, `COVERFLOW_DEFAULTS`, `COVERFLOW_WEIGHT_PROPERTY` +1) |
+| `FocusPlugin.ts` | Focus effect (AS-23): scale and weight by offset, resets when inactive, sets `--ab-focus-weight` (exports `FocusOptions`, `FOCUS_DEFAULTS`, `FOCUS_WEIGHT_PROPERTY`, `FocusPlugin`) |
+| `SlideStyle.ts` | Reused per-slide setters and the per-plugin set of them (AS-21) (exports `SlideStyle`, `createSlideStyle`, `directionOf`, `SlideStyles` +1) |
+| `index.ts` | Public exports of the module: Coverflow and Focus |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
