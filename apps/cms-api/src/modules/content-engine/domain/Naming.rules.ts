@@ -44,6 +44,9 @@ export const relationNames = {
   draftUnique: (table: string) => `${table}${RELATION_NAME_SUFFIXES.draftUnique}`,
   publishedUnique: (table: string) => `${table}${RELATION_NAME_SUFFIXES.publishedUnique}`,
   publishedListIndex: (table: string) => `${table}${RELATION_NAME_SUFFIXES.publishedListIndex}`,
+  draftUpdatedIndex: (table: string) => `${table}${RELATION_NAME_SUFFIXES.draftUpdatedIndex}`,
+  publishedUpdatedIndex: (table: string) =>
+    `${table}${RELATION_NAME_SUFFIXES.publishedUpdatedIndex}`,
   mediaForeignKey: (table: string, column: string) =>
     `${table}_${column}${RELATION_NAME_SUFFIXES.mediaForeignKey}`,
 } as const;
@@ -97,6 +100,8 @@ function ownRelationNames(
           relationNames.draftUnique(table),
           relationNames.publishedUnique(table),
           relationNames.publishedListIndex(table),
+          relationNames.draftUpdatedIndex(table),
+          relationNames.publishedUpdatedIndex(table),
         ]
       : [
           relationNames.primaryKey(table),

@@ -50,6 +50,7 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 | D32 | Reviewer idle end | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
 | D33 | Reviewer read cache | [flows/reviewer/SPEC.md](../flows/reviewer/SPEC.md) |
 | D34 | One HTML renderer | below |
+| D35 | AbSlider package | [flows/ab-slider/SPEC.md](../flows/ab-slider/SPEC.md) |
 <!-- prettier-ignore-end -->
 <!-- decision-index:end -->
 

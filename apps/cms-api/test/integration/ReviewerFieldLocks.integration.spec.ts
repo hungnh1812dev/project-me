@@ -336,15 +336,20 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
         cover: null,
         secretNote: MASK_SENTINEL,
       });
-      expect(record?.components.info?.[0]?.values).toMatchObject({
+      expect(record).not.toHaveProperty('components');
+      expect(record?.[MASKED_FIELDS_KEY]).toEqual(['summary', 'body', 'cover', 'secretNote']);
+
+      // Components are read by the detail route; the same locks hold there.
+      const detail = (await rest(token, '', `${PAGES}/${PUBLISHED_ID}`)).body as RestRecord;
+      expect(detail.components.info?.[0]?.values).toMatchObject({
         label: 'Info label',
         hidden: MASK_SENTINEL,
       });
-      expect(record?.components.links?.map((link) => link.values.label)).toEqual([
+      expect(detail.components.links?.map((link) => link.values.label)).toEqual([
         'First',
         'Second',
       ]);
-      expect(record?.[MASKED_FIELDS_KEY]).toEqual([
+      expect(detail[MASKED_FIELDS_KEY]).toEqual([
         'summary',
         'body',
         'cover',
@@ -448,12 +453,17 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
         rank: 7,
         secretNote: MASK_SENTINEL,
       });
-      expect(record?.components.links?.map((link) => link.values)).toEqual([
+      expect(record).not.toHaveProperty('components');
+      expect(record?.[MASKED_FIELDS_KEY]).toEqual(['secretNote']);
+      expectNoRaw(res.body, RAW.secretNote, RAW.token);
+
+      const detail = (await rest(token, '', `${PAGES}/${PUBLISHED_ID}`)).body as RestRecord;
+      expect(detail.components.links?.map((link) => link.values)).toEqual([
         { label: 'First', url: RAW.url, token: MASK_SENTINEL },
         { label: 'Second', url: RAW.url, token: MASK_SENTINEL },
       ]);
-      expect(record?.[MASKED_FIELDS_KEY]).toEqual(['secretNote', 'links.token']);
-      expectNoRaw(res.body, RAW.secretNote, RAW.token);
+      expect(detail[MASKED_FIELDS_KEY]).toEqual(['secretNote', 'links.token']);
+      expectNoRaw(detail, RAW.secretNote, RAW.token);
     });
 
     it('does the same in GraphQL', async () => {

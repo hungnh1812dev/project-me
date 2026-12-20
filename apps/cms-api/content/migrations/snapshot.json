@@ -14,7 +14,8 @@
             "type": "json"
           }
         ]
-      }
+      },
+      "indexes": ["common_text_draft_upd_idx", "common_text_pub_upd_idx"]
     },
     "cv-common-text": {
       "hash": "6535ea509cc871b9af71278d73bfd6f2aa6d1947772df42b23a5b9311c10f5e9",
@@ -35,7 +36,8 @@
             "type": "richtext"
           }
         ]
-      }
+      },
+      "indexes": ["cv_common_text_draft_upd_idx", "cv_common_text_pub_upd_idx"]
     },
     "cv-profile": {
       "hash": "a8ab1fc890fa4100e1aa47384e1e671861bcb84e556dba8e60fa63cb9c1825bc",
@@ -84,7 +86,8 @@
             "type": "media"
           }
         ]
-      }
+      },
+      "indexes": ["cv_profile_draft_upd_idx", "cv_profile_pub_upd_idx"]
     },
     "en-vocab": {
       "hash": "57b70413984edefd6dd9871edab6b44c4fc11b79ce7b98828be1c7e961bdb374",
@@ -205,7 +208,8 @@
             ]
           }
         ]
-      }
+      },
+      "indexes": ["en_vocab_draft_upd_idx", "en_vocab_pub_upd_idx"]
     },
     "footer": {
       "hash": "10fcc6313197b3fe2bef034803a7e5b1fb3785639163743ed7c9436729931f9b",
@@ -251,7 +255,8 @@
             ]
           }
         ]
-      }
+      },
+      "indexes": ["footer_draft_upd_idx", "footer_pub_upd_idx"]
     },
     "header": {
       "hash": "d01745d16c1b4608d54dacc0c7f9e41774471e06460446739ae7ea6b6ceefec4",
@@ -342,7 +347,8 @@
             ]
           }
         ]
-      }
+      },
+      "indexes": ["header_draft_upd_idx", "header_pub_upd_idx"]
     },
     "module-auth": {
       "hash": "880240b1d60e2c44bda0777588994ebd74f2bd6d0f1fea87cb6cb33bee99f30b",
@@ -569,7 +575,8 @@
             "type": "text"
           }
         ]
-      }
+      },
+      "indexes": ["module_auth_draft_upd_idx", "module_auth_pub_upd_idx"]
     },
     "module-consent": {
       "hash": "fde56a9cbdfb03b294d8fef9c8d79f56f9c8fc0f33b39e4d26c48a5a4e562435",
@@ -600,7 +607,8 @@
             "width": "1/2"
           }
         ]
-      }
+      },
+      "indexes": ["module_consent_draft_upd_idx", "module_consent_pub_upd_idx"]
     },
     "page-cv-a": {
       "hash": "5668a521bb9638e19b8d3346e0b2d398f38722863adeb42bac7aad4528176ba4",
@@ -826,7 +834,8 @@
             ]
           }
         ]
-      }
+      },
+      "indexes": ["page_cv_a_draft_upd_idx", "page_cv_a_pub_upd_idx"]
     },
     "page-cv-b": {
       "hash": "64a450a766f6db5c9b6b38af84677be224c23b9cdf7d2b8e858b26f1263d3268",
@@ -1077,7 +1086,8 @@
             ]
           }
         ]
-      }
+      },
+      "indexes": ["page_cv_b_draft_upd_idx", "page_cv_b_pub_upd_idx"]
     },
     "page-not-found": {
       "hash": "20116e13524f77a648c4e33d40966c73f31c0e32c8aa1a603990bb4713b4b738",
@@ -1098,7 +1108,8 @@
             "width": "full"
           }
         ]
-      }
+      },
+      "indexes": ["page_not_found_draft_upd_idx", "page_not_found_pub_upd_idx"]
     },
     "page-status": {
       "hash": "f41fe0de51b0a295b0cac6a34a6127bb107ea6f96ad666934bdc2281e2b3a05e",
@@ -1169,7 +1180,8 @@
             "width": "1/2"
           }
         ]
-      }
+      },
+      "indexes": ["page_status_draft_upd_idx", "page_status_pub_upd_idx"]
     }
   }
 }

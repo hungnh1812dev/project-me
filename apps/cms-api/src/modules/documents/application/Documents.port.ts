@@ -30,6 +30,8 @@ export interface ListSelection {
   pageSize: number;
   /** Also read the other copy's version (SPEC §16.2); additive, off by default. */
   includePublishState?: boolean;
+  /** Load each row's component items; `false` for REST list rows. Default `true`. */
+  withComponents?: boolean;
 }
 
 /** A document row plus, when asked for, the version of the document's other copy (`null` = none). */

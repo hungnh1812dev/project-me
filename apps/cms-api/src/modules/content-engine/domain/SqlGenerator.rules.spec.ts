@@ -174,6 +174,52 @@ describe('sql-generator', () => {
     });
   });
 
+  describe('sort indexes on updated_at', () => {
+    const UPDATED_AT_INDEX_SQL = [
+      'CREATE INDEX "page_cv_a_draft_upd_idx" ON "content"."page_cv_a" ("updated_at" DESC NULLS LAST, "id") WHERE "published_at" IS NULL;',
+      'CREATE INDEX "page_cv_a_pub_upd_idx" ON "content"."page_cv_a" ("updated_at" DESC NULLS LAST, "id") WHERE "published_at" IS NOT NULL;',
+    ];
+
+    it('creates a new root table with both partial indexes', () => {
+      const sql = renderMigrationSql(planMigration(emptySnapshot(), [PAGE_CV_A]));
+      for (const statement of UPDATED_AT_INDEX_SQL) expect(sql).toContain(statement);
+    });
+
+    it('records the index names in the snapshot of a root table', () => {
+      expect(buildSnapshot([PAGE_CV_A]).contentTypes['page-cv-a']?.indexes).toEqual([
+        'page_cv_a_draft_upd_idx',
+        'page_cv_a_pub_upd_idx',
+      ]);
+    });
+
+    it('adds the indexes to an existing root table whose snapshot has none', () => {
+      const previous = buildSnapshot([PAGE_CV_A]);
+      const entry = previous.contentTypes['page-cv-a'];
+      if (entry === undefined) throw new Error('missing entry');
+      delete entry.indexes;
+      const plan = planMigration(previous, [PAGE_CV_A]);
+      expect(plan.statements).toEqual(UPDATED_AT_INDEX_SQL);
+      expect(plan.destructiveStatements).toEqual([]);
+      expect(plan.changedSlugs).toEqual(['page-cv-a']);
+    });
+
+    it('plans nothing once the snapshot records the indexes', () => {
+      const plan = diff([PAGE_CV_A], [PAGE_CV_A]);
+      expect(plan.statements).toEqual([]);
+      expect(plan.changedSlugs).toEqual([]);
+    });
+
+    it('drops a recorded index the definitions no longer plan', () => {
+      const previous = buildSnapshot([PAGE_CV_A]);
+      const entry = previous.contentTypes['page-cv-a'];
+      if (entry === undefined) throw new Error('missing entry');
+      entry.indexes = [...(entry.indexes ?? []), 'page_cv_a_old_idx'];
+      const plan = planMigration(previous, [PAGE_CV_A]);
+      expect(plan.statements).toEqual(['DROP INDEX "content"."page_cv_a_old_idx";']);
+      expect(plan.destructiveStatements).toEqual([]);
+    });
+  });
+
   it('adds a column without flagging it destructive', () => {
     const plan = diff([post([TITLE])], [post([TITLE, { name: 'publishedOn', type: 'date' }])]);
     expect(plan.statements).toEqual([

@@ -383,6 +383,17 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
       .get(`${DOCUMENTS}/article${query}`)
       .set(headers as Record<string, string>);
 
+  /** REST list rows carry no components (SPEC D3 list), so the expected items come from each row's REST detail. */
+  const restDetailsShaped = async (rows: DocRecord[], headers: JsonObject) =>
+    Promise.all(
+      rows.map(async (row) => {
+        const res = await http()
+          .get(`${DOCUMENTS}/article/${row.documentId}`)
+          .set(headers as Record<string, string>);
+        return shaped(res.body as DocRecord);
+      }),
+    );
+
   interface GqlBody {
     data?: Record<string, unknown> | null;
     errors?: {
@@ -461,7 +472,7 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
         meta: unknown;
       };
       const restPage = viaRest.body as Page;
-      expect(page.data).toEqual(restPage.data.map(shaped));
+      expect(page.data).toEqual(await restDetailsShaped(restPage.data, headers()));
       expect(page.meta).toEqual(restPage.meta);
     });
 
@@ -474,7 +485,9 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
         variables: sortTitle,
       });
       const viaRest = await rest('?sort=title', bearer(token));
-      expect(listOf(viaGraphql)).toEqual((viaRest.body as Page).data.map(shaped));
+      expect(listOf(viaGraphql)).toEqual(
+        await restDetailsShaped((viaRest.body as Page).data, bearer(token)),
+      );
       expect(JSON.stringify(viaGraphql.body)).not.toContain('RAW');
       expect(listOf(viaGraphql)[0]?.body).toBe('***');
     });

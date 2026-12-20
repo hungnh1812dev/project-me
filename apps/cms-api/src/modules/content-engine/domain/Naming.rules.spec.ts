@@ -131,6 +131,8 @@ describe('naming', () => {
         'cv_page_draft_uq',
         'cv_page_published_uq',
         'cv_page_published_idx',
+        'cv_page_draft_upd_idx',
+        'cv_page_pub_upd_idx',
       ]);
     });
   });

@@ -9,6 +9,7 @@ import {
   ContentDbProvider,
   ContentRegistry,
   contentTrxOf,
+  type ComponentTrees,
   type ContentDocument,
   type DocumentRef,
   type InsertTreeInput,
@@ -119,11 +120,15 @@ export class KyselyDocumentRepository implements DocumentRepository {
       .execute();
     const counted = await countQuery.executeTakeFirstOrThrow();
 
-    const trees = await loadComponentTrees(
-      this.content.db,
-      projected,
-      rows.map((row) => row.id as number),
-    );
+    // Rows without components (REST list) skip the one query per component table.
+    const trees =
+      selection.withComponents === false
+        ? new Map<number, ComponentTrees>()
+        : await loadComponentTrees(
+            this.content.db,
+            projected,
+            rows.map((row) => row.id as number),
+          );
     return {
       documents: rows.map((row) =>
         withCounterpart(
