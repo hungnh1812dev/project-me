@@ -14,11 +14,11 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md).
 
 ## Purpose
 
-`AbSlider` and `useSliderState`: mount the engine on a root, keep it in step with props and read its state in React (SL-11). Empty in this task.
+`AbSlider` and `useSliderState`: mount the engine on a root, keep it in step with props and read its state in React (SL-11).
 
 ## Techniques
 
-The engine is created in an effect and destroyed on unmount; only option changes recreate it. The module imports from `engine` through its `index.ts` only.
+The engine is created in an effect and destroyed on unmount; only a change of an option value recreates it (options compared by value, `plugins` and `labels` by item) and the selected index is kept. Handlers are read from a ref, so a new handler needs no recreation. A change of the slide count calls `refresh()`. Each track child is one column of `rows` children (the `ab-slider__column` class only when `rows` is above 1). `useSliderState` reads `slider.state` into React state on `change`, `activeChange` and `resize`. The module imports from `engine` through its `index.ts` only.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ React 19 (peer dependency), GSAP through the engine.
 
 ## Entry points
 
-The `./react` entry of the package (`src/React.entry.ts`, a client module). Nothing exported yet.
+The `./react` entry of the package (`src/React.entry.ts`, a client module). Exports `AbSlider`, `useSliderState` and their types.
 
 ## Where to change what
 
@@ -38,14 +38,16 @@ A new React binding is one file here, exported from `index.ts`. It never imports
 <!-- prettier-ignore-start -->
 
 ```
-react/ (1 file)
+react/ (3 files)
 ```
 
-Tests: 0 files (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `index.ts` | Public exports of the module (none yet) |
+| `AbSlider.tsx` | The `AbSlider` component: markup, columns, handler refs, recreate and refresh rules |
+| `index.ts` | Public exports of the module |
+| `useSliderState.ts` | `useSliderState`: the slider state as React state, empty state for `undefined` |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

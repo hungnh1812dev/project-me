@@ -12,6 +12,22 @@ Framework-free slider engine on GSAP, with effect plugins, a React component and
 
 Modules (docs in `docs/modules/ab-slider/`): `engine`, `plugins`, `react`, `controls`.
 
+## React
+
+```tsx
+import { AbSlider, useSliderState } from '@abyss/ab-slider/react';
+
+import '@abyss/ab-slider/styles.css';
+
+<AbSlider label="Gallery" options={{ loop: true }} rows={1} onChange={({ index }) => save(index)}>
+  {items.map((item) => (
+    <Card key={item.id} item={item} />
+  ))}
+</AbSlider>;
+```
+
+Props: `options`, `label`, `rows`, `classNames`, `onReady(slider)`, `onChange`, `onActiveChange`, `onMove`, `enabled`. A new handler is used from the next event; a changed number of children refreshes the slider; a changed option value (plugins and labels compared by item) recreates it and keeps the selected index; `enabled={false}` renders the children in a plain `inactive` wrapper. `useSliderState(slider)` returns `index`, `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd` (the empty state for `undefined`).
+
 ## GSAP
 
 `gsap` (public npm package, standard no-charge license) is a peer dependency; the first app that uses the slider adds it. The package uses the core, `Draggable`, `InertiaPlugin` and `CustomEase` only. No registry setting or token is needed. Importing an entry point touches no `window` or `document`; GSAP plugins register when the first slider is created in a browser.
