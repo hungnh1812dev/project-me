@@ -204,7 +204,9 @@ disables it.
 shows the tooltip on keyboard focus of its wrapper. `Tooltip` (Radix, opens after
 `TOOLTIP_DELAY_MS` = 700 ms, no app-level provider needed), `DropdownMenu`
 (trigger, content, item, label, separator) and `Popover` (trigger, content) are
-shadcn components on the semantic tokens. Icons come from `lucide-react`.
+shadcn components on the semantic tokens. `DropdownMenuItem` takes an optional
+`variant` (`'default'` or `'destructive'`, exposed as `data-variant`): the
+destructive one shows red text and a soft red highlight. Icons come from `lucide-react`.
 
 ### Dialog
 

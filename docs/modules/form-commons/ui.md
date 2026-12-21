@@ -54,7 +54,7 @@ Tests: 13 files (not listed).
 | `CodeTextarea.tsx` | `CodeTextarea`: `Textarea` on a dark code surface (`bg-code` tokens) with a line-number gutter, no wrap; grows with its text between the JSON height tokens (`field-sizing: content`, else a `scrollHeight` measure) |
 | `Control.constants.ts` | Shared focus (3 px ring plus 1 px `focus-edge` edge, exported), focus-within, destructive focus and invalid class sets for controls |
 | `Dialog.tsx` | `Dialog` and its parts (content, header, footer, title, description, overlay) |
-| `DropdownMenu.tsx` | `DropdownMenu` and its parts (trigger, content, item, label, separator) |
+| `DropdownMenu.tsx` | `DropdownMenu` and its parts (trigger, content, item, label, separator); the item takes `variant` `default` or `destructive` |
 | `IconButton.tsx` | `IconButton`: icon-only button with an accessible label |
 | `Input.tsx` | `Input`: text input |
 | `JsonCodeEditor.setup.ts` | `createJsonEditor`: builds the CodeMirror JSON editor (language, syntax colours from the `--code-syntax-*` tokens, line numbers, folding, bracket closing, parse-error mark, history, no Tab capture, `EditorView.cspNonce` from `readCspNonce`); loaded only by a dynamic `import()` |
