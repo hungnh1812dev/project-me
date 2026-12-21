@@ -65,6 +65,7 @@ const FACADE_EXPORTS: Record<string, string[]> = {
     'useCallerAccess',
   ],
   auth: [
+    'OwnRolePermission',
     'PASSWORDS_MATCH_ISSUE',
     'Session',
     'newPasswordShape',

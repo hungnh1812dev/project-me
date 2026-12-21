@@ -93,7 +93,7 @@ async function open(
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
     [`GET ${ME}`]: () => ({
       status: 200,
-      data: limitedTo ? { ...TEST_USER, role: 'editor' } : TEST_USER,
+      data: limitedTo ? { ...TEST_USER, role: 'editor', rolePermissions: limitedTo } : TEST_USER,
     }),
     [`GET ${ROLES.LIST}`]: () => ({
       status: 200,

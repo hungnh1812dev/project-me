@@ -41,11 +41,11 @@ The matrix and its rules: `features/access`.
 role-permissions/ (1 file)
 ```
 
-Tests: 0 files (not listed).
+Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `RolePermissionsPage.tsx` | Loads the role, shows and saves its matrix (exports `RolePermissionsPage`) |
+| `RolePermissionsPage.tsx` | Loads the role, shows and saves its matrix; re-reads the session user after the caller saves its own role (exports `RolePermissionsPage`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

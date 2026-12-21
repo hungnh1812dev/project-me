@@ -61,7 +61,10 @@ async function open(
 ) {
   const { api, services } = createTestServices({
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
-    [`GET ${ME}`]: () => ({ status: 200, data: { ...TEST_USER, role } }),
+    [`GET ${ME}`]: () => ({
+      status: 200,
+      data: { ...TEST_USER, role, rolePermissions: permissions },
+    }),
     [`GET ${ROLES.LIST}`]: () => ({
       status: 200,
       data: { data: [{ id: 'r1', slug: role, name: role, rank: 5, permissions }] },
