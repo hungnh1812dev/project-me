@@ -359,7 +359,7 @@ test.describe(
       const editor = await editorPage(browser);
       const writes: string[] = [];
       editor.on('request', (sent) => {
-        if (sent.method() !== 'GET' && sent.url().includes('/documents/'))
+        if (sent.method() !== 'GET' && sent.url().includes(API_PATHS.DOCUMENTS))
           writes.push(`${sent.method()} ${new URL(sent.url()).pathname}`);
       });
       await editor.goto(`/content/${NOT_FOUND_SLUG}`);
@@ -374,7 +374,8 @@ test.describe(
         original.filter((row) => row.action === 'read'),
       );
       const refusedWrite = editor.waitForResponse(
-        (answer) => answer.request().method() !== 'GET' && answer.url().includes('/documents/'),
+        (answer) =>
+          answer.request().method() !== 'GET' && answer.url().includes(API_PATHS.DOCUMENTS),
       );
       await contentSaveButton(editor).click();
       expect((await refusedWrite).status()).toBe(HTTP.FORBIDDEN);
