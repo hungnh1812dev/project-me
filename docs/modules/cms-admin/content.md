@@ -48,19 +48,20 @@ A new field type: one adapter in `fields/Field.registry.tsx` (plus value convert
 <!-- prettier-ignore-start -->
 
 ```
-content/ (5 files)
+content/ (6 files)
   api/ (3 files)
   fields/ (7 files)
   items/ (4 files)
 ```
 
-Tests: 14 files (not listed).
+Tests: 15 files (not listed).
 
 | File | Description |
 |---|---|
 | `Content.constants.ts` | Field types, field column spans, document status, publish states, component limits, mask keys, presence timing, page size, `CONTENT_TYPE_SCHEMA_CACHE_MS`, the list keys `LIST_ID_KEY` / `LIST_PUBLISH_STATE_KEY`, the list filter limits (`LIST_FILTER_DEBOUNCE_MS`, `MAX_LIST_FILTERS`, `LIST_FILTER_VALUE_MAX_LENGTH`) and `LIST_FILTER_METHODS` (per kind text, number, date, datetime, choice: method id, copy key, API operator, value count) |
 | `Content.errors.ts` | `toSaveError`, `SaveError` (with the items of a refused save), `refusedItemPathOf` (the items on `details.path`), `invalidItemChainsOf` (the items holding each field the form itself refused, from the react-hook-form error tree), `serverMessage`, `isMissing`: API errors to form errors (incl. `DOCUMENT_NOT_MODIFIED` and `DOCUMENT_SINGLE_EXISTS`) |
 | `Content.feature.ts` | `contentFeature`: feature registration (API service) |
+| `DocumentLifecycle.rules.ts` | `lifecycleActionsOf`: the one rule for which of edit, publish, unpublish, discard and delete a document shows and enables, from the caller's rights, the `publishState`, draft-and-publish and whether every root field is writable (CE-18, CE-22); read by `DocumentActions` and the collection list row menu |
 | `index.ts` | public exports of the feature: `FieldValueInput` |
 | `useContentNavItems.ts` | `useContentNavItems`, `contentNavItemsOf`: content menu items per readable content type |
 | `api/Content.api.ts` | `createContentApi` and the collection document, list, presence, bulk, publish, unpublish and discard calls, the single-type calls, and their types |

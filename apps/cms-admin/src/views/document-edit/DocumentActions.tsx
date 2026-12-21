@@ -15,8 +15,8 @@ import { useCallerAccess } from '@features/access/useCallerAccess';
 import type { DocumentRecord } from '@features/content/api/Content.api';
 import { invalidateDocumentQueries } from '@features/content/api/Content.queries';
 import { useContentApi } from '@features/content/api/ContentApi.context';
-import { PUBLISH_STATE } from '@features/content/Content.constants';
 import { toSaveError } from '@features/content/Content.errors';
+import { lifecycleActionsOf } from '@features/content/DocumentLifecycle.rules';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { EllipsisVertical } from 'lucide-react';
 
@@ -70,8 +70,17 @@ export function DocumentActions({
     setConfirming(action);
   };
   const holds = (action: PermissionAction) => access.can(slug, action) || access.can('*', action);
-  const state = record?.publishState;
-  const hasLifecycle = record !== null && draftAndPublish && state !== undefined;
+  const actions = lifecycleActionsOf({
+    rights: {
+      update: holds('update'),
+      publish: holds('publish'),
+      unpublish: holds('unpublish'),
+      delete: holds('delete'),
+    },
+    publishState: record?.publishState,
+    draftAndPublish,
+    writesEveryField: access.canWriteEveryField(slug, rootFieldNames),
+  });
 
   const refetch = () => invalidateDocumentQueries(queryClient, slug, record?.documentId);
   const lifecycle = useMutation({
@@ -112,13 +121,9 @@ export function DocumentActions({
     },
   });
   const busy = lifecycle.isPending || isSaving;
-  const isDraftOrModified = state === PUBLISH_STATE.DRAFT || state === PUBLISH_STATE.MODIFIED;
-  const isLive = state === PUBLISH_STATE.MODIFIED || state === PUBLISH_STATE.PUBLISHED;
   const dialogText = lastConfirmed === 'discard' ? copy.discardDialog : copy.unpublishDialog;
-  const canDiscard =
-    holds('update') && access.canWriteEveryField(slug, rootFieldNames) && hasLifecycle;
-
-  const canUnpublish = hasLifecycle && holds('unpublish');
+  const canDiscard = actions.discard.isShown;
+  const canUnpublish = actions.unpublish.isShown;
   const moreActions = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -130,7 +135,7 @@ export function DocumentActions({
         {canUnpublish ? (
           <DropdownMenuItem
             variant="destructive"
-            disabled={!isLive || busy}
+            disabled={!actions.unpublish.isEnabled || busy}
             onSelect={() => askToConfirm('unpublish')}
           >
             {copy.unpublish}
@@ -139,7 +144,7 @@ export function DocumentActions({
         {canDiscard ? (
           <DropdownMenuItem
             variant="destructive"
-            disabled={state !== PUBLISH_STATE.MODIFIED || busy}
+            disabled={!actions.discard.isEnabled || busy}
             onSelect={() => askToConfirm('discard')}
           >
             {copy.discard}
@@ -160,12 +165,12 @@ export function DocumentActions({
       >
         {content.content.save}
       </Button>
-      {hasLifecycle && holds('publish') ? (
+      {actions.publish.isShown ? (
         <Button
           type="button"
           variant="success"
           loading={lifecycle.isPending && lifecycle.variables === 'publish'}
-          disabled={!isDraftOrModified || isFormDirty || busy}
+          disabled={!actions.publish.isEnabled || isFormDirty || busy}
           title={isFormDirty ? copy.publishNeedsSave : undefined}
           onClick={() => lifecycle.mutate('publish')}
         >

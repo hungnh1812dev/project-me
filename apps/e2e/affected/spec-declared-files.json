@@ -41,14 +41,16 @@
     "apps/cms-admin/src/views/document-edit/DocumentPanelHeader.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
-    "packages/form-commons/src/components/ui/DropdownMenu.tsx"
+    "packages/form-commons/src/components/ui/DropdownMenu.tsx",
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts"
   ],
   "DocumentLifecycle.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
-    "apps/cms-admin/src/views/ContentRoutes.tsx"
+    "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts"
   ],
   "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
