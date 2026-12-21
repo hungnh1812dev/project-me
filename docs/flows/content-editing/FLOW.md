@@ -14,7 +14,7 @@ Part of the [project spec](../../../SPEC.md). Flow `content-editing`: [SPEC.md](
 
 ## Steps
 
-1. Read by kind (D36): a single type reads its one document with `GET /documents/single/:slug` (CE-10); a collection lists with `GET /documents/collection/:slug` with status, filter, sort, page (CE-11) and reads one document with `GET /documents/collection/:slug/:documentId` (CE-12); unreadable fields come back masked, filter or sort on them is `400 FIELD_NOT_READABLE`.
+1. Read by kind (D36): a single type reads its one document with `GET /documents/single/:slug` (CE-10); a collection lists with `GET /documents/collection/:slug` with status, filter, sort, page (CE-11) and reads one document with `GET /documents/collection/:slug/:documentId` (CE-12); unreadable fields come back masked, filter or sort on them is `400 FIELD_NOT_READABLE`. The collection list page shows the ID column, the sortable Status, the filter rows and the row actions menu (CE-19..CE-22) over the shared pagination (cms-admin ADM-16).
 2. Edit: the form sends `PUT /documents/collection/:slug/:documentId` (a single type: `PUT /documents/single/:slug`, CE-15) with `version`; a create on a single type that already has a document answers `409 DOCUMENT_SINGLE_EXISTS`; a stale version answers `409 DOCUMENT_VERSION_CONFLICT` with masked `server`, `submitted` and `diff`, and the merge dialog resubmits.
 3. Presence: the editor sends a heartbeat every 20 s; the banner lists other active editors.
 4. Publish: `POST /documents/collection/:slug/:documentId/publish` or `POST /documents/single/:slug/publish` with `expectedVersion`; one CONTENT transaction replaces the published rows with a deep clone of the draft.

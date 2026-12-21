@@ -62,6 +62,16 @@ fi
 # The baseline snapshot: taken by the stack script after seeding. Here only if it is missing.
 bash "$ROOT_DIR/scripts/e2e-snapshot.sh" ensure || { echo "Could not prepare the baseline snapshot." >&2; exit 1; }
 
-echo "e2e:spec: $stack stack"
+# Announce the run before it starts: how many spec files and test cases it will execute.
+# Counted by Playwright's own list of the same arguments, so -g and file paths are honored.
+run_total="$(pnpm --dir "$ROOT_DIR" --filter @abyss/e2e exec playwright test --list "$@" \
+  | sed -nE 's/^Total: ([0-9]+) tests? in ([0-9]+) files?.*/\1 \2/p')"
+if [[ -z "$run_total" ]]; then
+  echo "Could not count the e2e tests to run." >&2
+  exit 1
+fi
+read -r run_tests run_files <<<"$run_total"
+echo "e2e:spec: $stack stack. This run will execute $run_files spec files and $run_tests test cases."
+
 PLAYWRIGHT_HTML_OUTPUT_DIR="playwright-report" \
   pnpm --dir "$ROOT_DIR" --filter @abyss/e2e test --output="test-results" "$@"
