@@ -1,4 +1,4 @@
-import { sql, type Expression, type SqlBool } from 'kysely';
+import { sql, type Expression, type RawBuilder, type SqlBool } from 'kysely';
 
 import {
   RECORD_SYSTEM_COLUMNS,
@@ -6,19 +6,102 @@ import {
   type ConditionValueKind,
   type RecordSystemField,
 } from '../../access';
-import type { RegisteredContentType } from '../../content-engine';
-import { filterRefused, typedFilterValues } from '../domain/DocumentFilter.rules';
-import { DOCUMENT_ERROR_MESSAGES, SYSTEM_FIELD_KINDS } from '../domain/Documents.constants';
+import { CONTENT_DB_SCHEMA, type RegisteredContentType } from '../../content-engine';
+import { filterRefused, typedFilterValues, type FilterValue } from '../domain/DocumentFilter.rules';
+import {
+  CHOICE_OPERATORS,
+  DOCUMENT_ERROR_MESSAGES,
+  isListOnlyKey,
+  LIST_ONLY_KEYS,
+  SYSTEM_FIELD_KINDS,
+  type ListOnlyKey,
+} from '../domain/Documents.constants';
 import { queryKindOfField, type FilterClause, type SortKey } from '../domain/ListQuery.rules';
 
 /** Characters `contains` must escape so the value matches literally. */
 const LIKE_SPECIALS_PATTERN = /[\\%_]/g;
 
-/** A root column a list query may filter or sort on. */
+/** What a list query filters or sorts on: a root column or a derived SQL expression. */
 export interface QueryColumn {
-  column: string;
+  expression: RawBuilder<unknown>;
   kind: ConditionValueKind;
+  /** Accepted filter values, in the order of the sort value they stand for (`publishState`). */
+  choices?: readonly string[];
 }
+
+const COUNTERPART_VERSION_ALIAS = 'counterpart_version';
+const DRAFT_ID_ALIAS = 'draft_id';
+
+/** Where the repository finds the two derived values on a selected row. */
+export const DERIVED_COLUMN_ALIASES = {
+  counterpartVersion: COUNTERPART_VERSION_ALIAS,
+  draftId: DRAFT_ID_ALIAS,
+} as const;
+
+/** A column of the row a list or read query is about. */
+function outerColumn(table: string, column: string) {
+  return sql.ref(`${table}.${column}`);
+}
+
+/** The document's other copy, in a correlated subquery over the same table (draft for published and the reverse). */
+function otherCopy(table: string) {
+  const other = sql.id(CONTENT_DB_SCHEMA, table);
+  const outer = (column: string) => outerColumn(table, column);
+  return {
+    from: sql`${other} o`,
+    isCounterpart: sql`o.document_id = ${outer('document_id')}
+      and (o.published_at is null) <> (${outer('published_at')} is null)`,
+  };
+}
+
+/**
+ * Correlated subquery: the version of the document's other copy (the draft
+ * row for a published row and the reverse). Only the version is read, with
+ * no row condition applied to that other row.
+ */
+export function counterpartVersionSql(table: string): RawBuilder<number | null> {
+  const copy = otherCopy(table);
+  return sql<
+    number | null
+  >`(select o.version from ${copy.from} where ${copy.isCounterpart} limit 1)`;
+}
+
+/**
+ * The id of the document's draft row (CE-19): the row's own id on a draft
+ * row, a lookup of the draft by `document_id` on a published row. A published
+ * row with no draft cannot occur; it reads as its own id.
+ */
+export function draftIdSql(table: string): RawBuilder<number> {
+  const copy = otherCopy(table);
+  const own = outerColumn(table, 'id');
+  return sql<number>`(case when ${outerColumn(table, 'published_at')} is null then ${own}
+    else coalesce((select o.id from ${copy.from} where ${copy.isCounterpart} limit 1), ${own}) end)`;
+}
+
+/**
+ * The position of the row in the lifecycle, draft 0, modified 1, published 2
+ * (SPEC §16.2): the other copy's version against the row's own, read in one
+ * subquery; no other copy reads as draft for a draft row and published for a
+ * published row.
+ */
+function publishStateSql(table: string): RawBuilder<number> {
+  const copy = otherCopy(table);
+  const version = outerColumn(table, 'version');
+  const draftState = LIST_ONLY_KEYS.publishState.choices.indexOf('draft');
+  const publishedState = LIST_ONLY_KEYS.publishState.choices.indexOf('published');
+  const modifiedState = LIST_ONLY_KEYS.publishState.choices.indexOf('modified');
+  return sql<number>`coalesce(
+    (select case when o.version = ${version} then ${sql.lit(publishedState)} else ${sql.lit(modifiedState)} end
+      from ${copy.from} where ${copy.isCounterpart} limit 1),
+    case when ${outerColumn(table, 'published_at')} is null then ${sql.lit(draftState)} else ${sql.lit(publishedState)} end)`;
+}
+
+/** The SQL of each list-only key; a new key is one entry here and one in `LIST_ONLY_KEYS`. */
+const LIST_ONLY_EXPRESSIONS: Readonly<Record<ListOnlyKey, (table: string) => RawBuilder<unknown>>> =
+  {
+    id: draftIdSql,
+    publishState: publishStateSql,
+  };
 
 const SYSTEM_FIELDS: ReadonlySet<string> = new Set(RECORD_SYSTEM_FIELDS);
 
@@ -31,10 +114,17 @@ const SYSTEM_FIELDS: ReadonlySet<string> = new Set(RECORD_SYSTEM_FIELDS);
  * @throws DomainError (invalid_input) when the path cannot be filtered or sorted.
  */
 export function queryColumnOf(type: RegisteredContentType, path: string): QueryColumn {
+  if (isListOnlyKey(path)) {
+    const key = LIST_ONLY_KEYS[path];
+    const expression = LIST_ONLY_EXPRESSIONS[path](type.root.plan.name);
+    return 'choices' in key
+      ? { expression, kind: key.kind, choices: key.choices }
+      : { expression, kind: key.kind };
+  }
   if (SYSTEM_FIELDS.has(path)) {
     const field = path as RecordSystemField;
     return {
-      column: RECORD_SYSTEM_COLUMNS[field],
+      expression: sql.ref(RECORD_SYSTEM_COLUMNS[field]),
       kind: SYSTEM_FIELD_KINDS[field],
     };
   }
@@ -43,11 +133,25 @@ export function queryColumnOf(type: RegisteredContentType, path: string): QueryC
   if (column === undefined || kind === undefined) {
     throw filterRefused(DOCUMENT_ERROR_MESSAGES.UNSUPPORTED_FIELD);
   }
-  return { column: column.name, kind };
+  return { expression: sql.ref(column.name), kind };
 }
 
 function escapeLike(raw: string): string {
   return raw.replace(LIKE_SPECIALS_PATTERN, '\\$&');
+}
+
+/** A key with `choices` takes each choice's position as its value, and only the equality operators. */
+function typedValuesOf(target: QueryColumn, clause: FilterClause): FilterValue[] {
+  if (target.choices === undefined) return typedFilterValues(target.kind, clause);
+  const { choices } = target;
+  if (!CHOICE_OPERATORS.includes(clause.op)) {
+    throw filterRefused(DOCUMENT_ERROR_MESSAGES.UNSUPPORTED_OPERATOR);
+  }
+  return clause.values.map((raw) => {
+    const position = choices.indexOf(raw);
+    if (position < 0) throw filterRefused(DOCUMENT_ERROR_MESSAGES.INVALID_VALUE);
+    return position;
+  });
 }
 
 /**
@@ -57,8 +161,8 @@ function escapeLike(raw: string): string {
  * @throws DomainError (invalid_input) on an operator or value the field cannot take.
  */
 export function filterExpression(target: QueryColumn, clause: FilterClause): Expression<SqlBool> {
-  const typed = typedFilterValues(target.kind, clause);
-  const column = sql.ref(target.column);
+  const typed = typedValuesOf(target, clause);
+  const column = target.expression;
   const [first] = typed;
   switch (clause.op) {
     case 'in':

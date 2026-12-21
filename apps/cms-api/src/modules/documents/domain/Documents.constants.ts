@@ -40,6 +40,7 @@ export const DOCUMENT_ERROR_MESSAGES = {
     'The field cannot be used in a filter or sort: only top-level scalar fields and system fields can.',
   UNSUPPORTED_OPERATOR: 'The operator cannot be used with this field.',
   INVALID_VALUE: 'The value does not match the type of the field.',
+  LIST_ONLY_KEY_REFUSED: 'This key cannot be used in this list.',
 } as const;
 
 /** `status` default when a request names none: what the public sees. */
@@ -157,3 +158,22 @@ export type BulkOperation = (typeof BULK_OPERATIONS)[number];
 /** SPEC §16.2: derived from the two row versions, never stored. */
 export const PUBLISH_STATES = ['draft', 'modified', 'published'] as const;
 export type PublishState = (typeof PUBLISH_STATES)[number];
+
+/**
+ * Keys only the REST document list and read know (CE-19, CE-20): never stored,
+ * never in GraphQL. `kind` is what they compare and sort as; `choices` (in
+ * lifecycle order) are the filter values of a key whose sort value is the
+ * choice's position.
+ */
+export const LIST_ONLY_KEYS = {
+  id: { kind: 'integer' },
+  publishState: { kind: 'integer', choices: PUBLISH_STATES },
+} as const satisfies Record<string, { kind: ConditionValueKind; choices?: readonly string[] }>;
+export type ListOnlyKey = keyof typeof LIST_ONLY_KEYS;
+
+export function isListOnlyKey(path: string): path is ListOnlyKey {
+  return Object.hasOwn(LIST_ONLY_KEYS, path);
+}
+
+/** Operators a key with `choices` supports. */
+export const CHOICE_OPERATORS: readonly FilterOperator[] = ['eq', 'ne', 'in'];

@@ -30,12 +30,20 @@ export interface ListSelection {
   pageSize: number;
   /** Also read the other copy's version (SPEC §16.2); additive, off by default. */
   includePublishState?: boolean;
+  /** Also read the draft row's id (CE-19); additive, off by default. */
+  includeDraftId?: boolean;
   /** Load each row's component items; `false` for REST list rows. Default `true`. */
   withComponents?: boolean;
 }
 
-/** A document row plus, when asked for, the version of the document's other copy (`null` = none). */
-export type DocumentWithCounterpart = ContentDocument & { counterpartVersion?: number | null };
+/**
+ * A document row plus, when asked for, the version of the document's other
+ * copy (`null` = none) and the id of the document's draft row.
+ */
+export type DocumentWithCounterpart = ContentDocument & {
+  counterpartVersion?: number | null;
+  draftId?: number;
+};
 
 export interface ListedDocuments {
   documents: DocumentWithCounterpart[];
@@ -62,7 +70,7 @@ export interface DocumentRepository extends ContentRepository {
     lookup: DocumentLookup,
     rowCondition: RowCondition | null,
     unit?: UnitOfWork,
-    options?: { includePublishState?: boolean },
+    options?: { includePublishState?: boolean; includeDraftId?: boolean },
   ): Promise<DocumentWithCounterpart | undefined>;
 
   findVersion(

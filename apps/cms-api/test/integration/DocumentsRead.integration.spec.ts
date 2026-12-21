@@ -76,6 +76,7 @@ function nextIp(): string {
 }
 
 interface DocRecord {
+  id?: number;
   documentId: string;
   version: number;
   values: JsonObject;
@@ -717,9 +718,73 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       expect(published.data.every((record) => 'publishState' in record)).toBe(true);
     });
 
-    it('is not filterable or sortable', async () => {
-      expect((await list('?filter[publishState]=draft', bearer(editor))).status).toBe(400);
-      expect((await list('?sort=publishState', bearer(editor))).status).toBe(400);
+    it('is sortable and filterable on the draft list only', async () => {
+      await createDraft('Order draft');
+      const published = await createDraft('Order published');
+      const modified = await createDraft('Order modified');
+      for (const doc of [published, modified]) {
+        const res = await http()
+          .post(`${DOCUMENTS}/article/${doc.documentId}/publish`)
+          .set(bearer(editor))
+          .send({ expectedVersion: doc.version });
+        expect(res.status).toBe(200);
+      }
+      const save = await http()
+        .put(`${DOCUMENTS}/article/${modified.documentId}`)
+        .set(bearer(editor))
+        .send({ version: modified.version, values: { title: 'Order modified' } });
+      expect(save.status).toBe(200);
+      const inOrder = (res: request.Response) =>
+        (res.body as Page).data.map((record) => record.values.title);
+      const scope = '?status=draft&filter[title][contains]=Order%20';
+
+      expect(inOrder(await list(`${scope}&sort=publishState`, bearer(editor)))).toEqual([
+        'Order draft',
+        'Order modified',
+        'Order published',
+      ]);
+      expect(inOrder(await list(`${scope}&sort=-publishState`, bearer(editor)))).toEqual([
+        'Order published',
+        'Order modified',
+        'Order draft',
+      ]);
+      expect(inOrder(await list(`${scope}&filter[publishState]=modified`, bearer(editor)))).toEqual(
+        ['Order modified'],
+      );
+      expect(
+        inOrder(
+          await list(
+            `${scope}&filter[publishState][in]=draft&filter[publishState][in]=published&sort=title`,
+            bearer(editor),
+          ),
+        ),
+      ).toEqual(['Order draft', 'Order published']);
+    });
+
+    it('is refused as a sort or filter on the published list, for anonymous and for a type without drafts', async () => {
+      for (const query of [
+        '?status=published&sort=publishState',
+        '?status=published&filter[publishState]=draft',
+        '?filter[publishState]=draft',
+      ]) {
+        const res = await list(query, bearer(editor));
+        expect(res.status).toBe(400);
+        expect(code(res)).toBe('FIELD_NOT_READABLE');
+      }
+      expect((await list('?sort=publishState')).status).toBe(400);
+      const note = await http().get(`${DOCUMENTS}/note?sort=publishState`).set(bearer(editor));
+      expect(note.status).toBe(400);
+    });
+
+    it('refuses a filter value that is not a state, or an operator that is not equality', async () => {
+      for (const query of [
+        '?status=draft&filter[publishState]=live',
+        '?status=draft&filter[publishState]=1',
+        '?status=draft&filter[publishState][gt]=draft',
+        '?status=draft&filter[publishState]=%27%3B%20drop%20table%20article%3B--',
+      ]) {
+        expect((await list(query, bearer(editor))).status).toBe(400);
+      }
     });
 
     it('runs the same statements for a list of 1 and of 20 rows', async () => {
@@ -735,6 +800,111 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
         }
       };
       expect(await statementsOf(MANY_DOCUMENTS)).toBe(await statementsOf(1));
+    });
+  });
+
+  describe('id (CE-19)', () => {
+    const create = async (title: string) => {
+      const res = await http()
+        .post(`${DOCUMENTS}/article`)
+        .set(bearer(editor))
+        .send({ values: { title } });
+      expect(res.status).toBe(201);
+      return res.body as DocRecord;
+    };
+    const idOf = async (documentId: string, status: 'draft' | 'published') => {
+      const res = await http()
+        .get(`${DOCUMENTS}/article/${documentId}?status=${status}`)
+        .set(bearer(editor));
+      return (res.body as DocRecord).id;
+    };
+    const listedId = async (title: string, status: 'draft' | 'published') => {
+      const res = await list(
+        `?status=${status}&filter[title]=${encodeURIComponent(title)}`,
+        bearer(editor),
+      );
+      return (res.body as Page).data[0]?.id;
+    };
+
+    it('is the draft row id, the same on both copies, in the list and the item read, across publish, unpublish and discard', async () => {
+      const doc = await create('Id walk');
+      const id = await idOf(doc.documentId, 'draft');
+      expect(typeof id).toBe('number');
+      expect(await listedId('Id walk', 'draft')).toBe(id);
+
+      const publish = await http()
+        .post(`${DOCUMENTS}/article/${doc.documentId}/publish`)
+        .set(bearer(editor))
+        .send({ expectedVersion: doc.version });
+      expect(publish.status).toBe(200);
+      expect(await idOf(doc.documentId, 'published')).toBe(id);
+      expect(await listedId('Id walk', 'published')).toBe(id);
+      expect(await idOf(doc.documentId, 'draft')).toBe(id);
+
+      const save = await http()
+        .put(`${DOCUMENTS}/article/${doc.documentId}`)
+        .set(bearer(editor))
+        .send({ version: doc.version, values: { title: 'Id walk' } });
+      expect(save.status).toBe(200);
+      const discard = await http()
+        .post(`${DOCUMENTS}/article/${doc.documentId}/discard`)
+        .set(bearer(editor))
+        .send({ expectedVersion: (save.body as DocRecord).version });
+      expect(discard.status).toBe(200);
+      expect(await idOf(doc.documentId, 'draft')).toBe(id);
+      expect(await idOf(doc.documentId, 'published')).toBe(id);
+
+      const unpublish = await http()
+        .post(`${DOCUMENTS}/article/${doc.documentId}/unpublish`)
+        .set(bearer(editor));
+      expect(unpublish.status).toBe(204);
+      expect(await idOf(doc.documentId, 'draft')).toBe(id);
+    });
+
+    it('sorts and filters as an integer', async () => {
+      const first = await create('Id sort one');
+      const second = await create('Id sort two');
+      const firstId = (await idOf(first.documentId, 'draft')) as number;
+      const secondId = (await idOf(second.documentId, 'draft')) as number;
+      const scope = '?status=draft&filter[title][contains]=Id%20sort%20';
+      expect(titles(await list(`${scope}&sort=id`, bearer(editor)))).toEqual([
+        'Id sort one',
+        'Id sort two',
+      ]);
+      expect(titles(await list(`${scope}&sort=-id`, bearer(editor)))).toEqual([
+        'Id sort two',
+        'Id sort one',
+      ]);
+      expect(titles(await list(`${scope}&filter[id][gt]=${firstId}`, bearer(editor)))).toEqual([
+        'Id sort two',
+      ]);
+      expect(titles(await list(`${scope}&filter[id]=${secondId}`, bearer(editor)))).toEqual([
+        'Id sort two',
+      ]);
+      expect((await list(`${scope}&filter[id]=abc`, bearer(editor))).status).toBe(400);
+      expect((await list(`${scope}&filter[id][contains]=1`, bearer(editor))).status).toBe(400);
+    });
+
+    it('is answered to an API token and refused to an anonymous caller', async () => {
+      const token = await apiToken([{ subject: 'article', action: 'read' }]);
+      const tokenList = (await list('', bearer(token))).body as Page;
+      expect(tokenList.data.every((record) => typeof record.id === 'number')).toBe(true);
+
+      const anonymous = await list('');
+      expect(JSON.stringify(anonymous.body)).not.toContain('"id"');
+      for (const query of ['?sort=id', '?filter[id]=1', '?filter[id][gt]=0']) {
+        const res = await list(query);
+        expect(res.status).toBe(400);
+        expect(code(res)).toBe('FIELD_NOT_READABLE');
+      }
+    });
+
+    it('is not written: a body with id is refused as an unknown key', async () => {
+      const res = await http()
+        .post(`${DOCUMENTS}/article`)
+        .set(bearer(editor))
+        .send({ id: 1, values: { title: 'Id write' } });
+      expect(res.status).toBe(400);
     });
   });
 
