@@ -48,6 +48,8 @@ function TablePagination({
   labels,
   className,
 }: TablePaginationProps) {
+  const navRef = React.useRef<HTMLElement>(null);
+  const pressedStepLabel = React.useRef<string | null>(null);
   const rowsPerPageId = React.useId();
   const pageSelectId = React.useId();
   const from = (page - 1) * pageSize + 1;
@@ -56,8 +58,27 @@ function TablePagination({
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const showRowsPerPage = pageSizeOptions !== undefined && onPageSizeChange !== undefined;
   const { pageSelect } = labels;
+
+  // A pressed step button that becomes disabled is swapped for a wrapper and drops focus to
+  // the page body, so move focus to the other step button.
+  React.useEffect(() => {
+    const pressed = pressedStepLabel.current;
+    pressedStepLabel.current = null;
+    if (pressed === null || navRef.current === null) return;
+    const otherLabel = pressed === labels.next ? labels.previous : labels.next;
+    const isPressedDisabled = pressed === labels.next ? !hasNext : page <= 1;
+    if (!isPressedDisabled) return;
+    const buttons = Array.from(navRef.current.querySelectorAll('button'));
+    buttons.find((button) => button.getAttribute('aria-label') === otherLabel)?.focus();
+  }, [page, hasNext, labels.next, labels.previous]);
+
+  const goToStep = (stepLabel: string, nextPage: number) => {
+    pressedStepLabel.current = stepLabel;
+    onPageChange(nextPage);
+  };
   return (
     <nav
+      ref={navRef}
       aria-label={labels.nav}
       className={cn(
         'border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-3 py-2 text-sm sm:flex-nowrap sm:justify-start',
@@ -114,11 +135,15 @@ function TablePagination({
         <IconButton
           label={labels.previous}
           disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
+          onClick={() => goToStep(labels.previous, page - 1)}
         >
           <ChevronLeft />
         </IconButton>
-        <IconButton label={labels.next} disabled={!hasNext} onClick={() => onPageChange(page + 1)}>
+        <IconButton
+          label={labels.next}
+          disabled={!hasNext}
+          onClick={() => goToStep(labels.next, page + 1)}
+        >
           <ChevronRight />
         </IconButton>
       </span>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -146,5 +147,26 @@ describe('TablePagination', () => {
       />,
     );
     expect(screen.getByRole('combobox', { name: 'Page' })).toBeDisabled();
+  });
+
+  it('moves focus to the other step button when the pressed one becomes disabled', async () => {
+    function Harness() {
+      const [page, setPage] = useState(2);
+      return (
+        <TablePagination
+          page={page}
+          pageSize={20}
+          total={45}
+          count={page === 3 ? 5 : 20}
+          onPageChange={setPage}
+          labels={LABELS}
+        />
+      );
+    }
+    render(<Harness />);
+    const user = userEvent.setup();
+    screen.getByRole('button', { name: 'Next' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveFocus();
   });
 });
