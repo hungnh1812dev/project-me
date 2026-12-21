@@ -52,9 +52,9 @@ export function DocumentPanelHeader({
   return (
     <div
       ref={headerRef}
-      className="sticky top-(--top-bar-height) z-10 flex items-center justify-between gap-3 rounded-surface border border-border bg-card/85 px-4 py-3 shadow-card backdrop-blur-md sm:px-6 forced-colors:border"
+      className="sticky top-(--top-bar-height) z-10 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-surface border border-border bg-card/85 px-4 py-3 shadow-card backdrop-blur-md sm:px-6 forced-colors:border"
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
         <h1
           tabIndex={-1}
           className="m-0 min-w-0 truncate text-xl font-bold tracking-tight text-foreground outline-none sm:text-2xl"
