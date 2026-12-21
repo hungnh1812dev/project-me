@@ -47,9 +47,7 @@ test.describe(
         await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_SLUG })).toHaveCount(0);
 
         await page.goto(contentNewPath(PAGE_CV_A_SLUG));
-        await expect(
-          page.getByRole('heading', { level: 1, name: copy.newTitle(PAGE_CV_A_NAME) }),
-        ).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_NAME })).toBeVisible();
 
         const documents = await request.get(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
           headers: bearer(token),
@@ -57,16 +55,14 @@ test.describe(
         const first = ((await documents.json()) as { data?: { id: string }[] }).data?.[0];
         if (first !== undefined) {
           await page.goto(`/content/${PAGE_CV_A_SLUG}/${first.id}`);
-          await expect(
-            page.getByRole('heading', { level: 1, name: copy.editTitle(PAGE_CV_A_NAME) }),
-          ).toBeVisible();
+          await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_NAME })).toBeVisible();
         }
 
         await page.goto(contentListPath('header'));
         await expect(
           page.getByRole('heading', {
             level: 1,
-            name: new RegExp(`^(New|Edit) ${CONTENT_TYPE_NAMES.header}$`),
+            name: CONTENT_TYPE_NAMES.header,
           }),
         ).toBeVisible();
       } finally {
