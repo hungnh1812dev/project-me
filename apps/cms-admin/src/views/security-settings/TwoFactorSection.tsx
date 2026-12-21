@@ -31,7 +31,7 @@ export function TwoFactorSection() {
       setDialog(null);
       showToast({ tone: next.tone, title: next.message, key: TWO_FACTOR_TOAST_KEY });
       try {
-        await session.reloadUser();
+        await session.refreshCurrentUser();
       } catch {
         // The interceptor signs out if the session is gone; nothing else to do.
       }

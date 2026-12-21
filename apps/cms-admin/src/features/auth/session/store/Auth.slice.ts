@@ -9,6 +9,14 @@ export interface AccountAvatar {
   thumbnailUrl: string | null;
 }
 
+/** One row of the caller's own role as `GET /auth/me` lists it (AA-2); a UI hint only, cms-api checks every request. */
+export interface OwnRolePermission {
+  subject: string;
+  action: string;
+  /** Null: every field. */
+  writableFields: string[] | null;
+}
+
 /** `GET /auth/me` (SPEC §9). */
 export interface CurrentUser {
   id: string;
@@ -22,6 +30,8 @@ export interface CurrentUser {
   avatar: AccountAvatar | null;
   /** Effective `subject:action` permissions of the account, as `GET /auth/me` lists them. */
   permissions: string[];
+  /** Rows of the caller's own role; empty for the owner (who holds everything). Held in memory with the user, never stored. */
+  rolePermissions: OwnRolePermission[];
 }
 
 /**
@@ -105,8 +115,13 @@ export const authSlice = createSlice({
       state.endNotice = null;
       state.endNoticeIdleSeconds = null;
     },
-    /** The user as the server answered after a profile change, so every reader updates without a reload. */
+    /**
+     * The user as the server answered after a profile change or a re-read, so
+     * every reader updates without a reload. An answer for a session that has
+     * ended, or for another account, is dropped.
+     */
     currentUserReplaced(state, action: PayloadAction<CurrentUser>) {
+      if (state.user?.id !== action.payload.id) return;
       state.user = action.payload;
     },
     /**
