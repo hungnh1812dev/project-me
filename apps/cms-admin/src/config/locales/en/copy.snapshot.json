@@ -923,10 +923,7 @@
       "selectAll": "Select all documents on this page",
       "selectRow": "Select SAMPLE",
       "pagination": {
-        "label": "Document pages",
-        "range": "SAMPLE–undefined of undefined",
-        "previous": "Previous",
-        "next": "Next"
+        "label": "Document pages"
       },
       "descriptionReadOnly": "Published documents of this collection, read-only.",
       "nothingPublished": "Nothing is published yet"

@@ -39,9 +39,6 @@ export const CONTENT_COPY = {
     selectRow: (name: string) => `Select ${name}`,
     pagination: {
       label: 'Document pages',
-      range: (from: number, to: number, total: number) => `${from}\u2013${to} of ${total}`,
-      previous: 'Previous',
-      next: 'Next',
     },
   },
   bulk: {

@@ -1,12 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import {
-  BulkActionBar,
-  Button,
-  Card,
-  FormAlert,
-  SortableSheet,
-  TablePagination,
-} from '@abyss/form-commons';
+import { BulkActionBar, Button, Card, FormAlert, SortableSheet } from '@abyss/form-commons';
 import {
   EmptyState,
   LoadError,
@@ -14,6 +7,7 @@ import {
   TableSkeleton,
   TitleSkeleton,
 } from '@components/PageStates';
+import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { contentNewPath } from '@config/App.routes';
 import { useScreenText } from '@config/locales';
@@ -69,7 +63,9 @@ export function CollectionListPage({
     selectedRows,
     setSelected,
     clearSelection,
+    pageSizes,
     changePage,
+    changePageSize,
     changeSort,
     showFirstPageByUpdated,
   } = useCollectionList(slug);
@@ -223,18 +219,13 @@ export function CollectionListPage({
               busy={documents.isFetching && documents.isPlaceholderData}
             />
             {meta === undefined ? null : (
-              <TablePagination
-                page={meta.page}
-                pageSize={meta.pageSize}
-                total={meta.total}
+              <Pagination
+                meta={meta}
                 count={rows.length}
-                onPageChange={changePage}
-                labels={{
-                  nav: list.pagination.label,
-                  previous: list.pagination.previous,
-                  next: list.pagination.next,
-                  range: list.pagination.range,
-                }}
+                onPage={changePage}
+                copy={list.pagination}
+                sizes={pageSizes}
+                onPageSize={changePageSize}
               />
             )}
           </Card>

@@ -21,7 +21,7 @@ import {
   reviewerPassHandlers,
   startReviewerSession,
 } from '@test/RenderApp.fixture';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const SINGLE_KEY = `GET ${DOCUMENTS.SINGLE.BY_SLUG(SLUG)}`;
@@ -87,12 +87,25 @@ describe('CollectionListPage: list', () => {
     await waitFor(() => {
       expect(api.callsTo(LIST_KEY).at(-1)?.params).toEqual({ sort: 'title', status: 'draft' });
     });
-    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
     await waitFor(() => {
       expect(api.callsTo(LIST_KEY).at(-1)?.params).toMatchObject({
         sort: 'title',
         page: 2,
       });
+    });
+  });
+
+  it('sends the chosen rows per page and goes back to page 1', async () => {
+    const user = userEvent.setup();
+    const { api } = await open({
+      [LIST_KEY]: () => ({ status: 200, data: page(rows5, 1, 45) }),
+    });
+    await screen.findByRole('link', { name: 'Post 1' });
+    await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
+    await user.selectOptions(screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage), '50');
+    await waitFor(() => {
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).toEqual({ pageSize: 50, status: 'draft' });
     });
   });
 
@@ -192,6 +205,15 @@ describe('CollectionListPage: reviewer', () => {
     expect(screen.queryByRole('link', { name: copy.newDocument })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: bulk.import })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('offers rows per page only up to the reviewer cap', async () => {
+    openAsReviewer({ [LIST_KEY]: () => ({ status: 200, data: page(rows5) }) });
+    await screen.findByRole('link', { name: 'Post 1' });
+    const options = within(screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+    expect(options).toEqual(['10', '20', '50']);
   });
 
   it('says nothing is published when the list is empty', async () => {

@@ -1,8 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { SheetSort } from '@abyss/form-commons';
 import { useClampedPage } from '@components/useClampedPage';
+import { useTablePaging } from '@components/useTablePaging';
+import { useCallerAccess } from '@features/access';
 import { useContentTypeQuery, useDocumentListQuery } from '@features/content/api/Content.queries';
-import { COLLECTION_KIND, LIST_UPDATED_KEY } from '@features/content/Content.constants';
+import {
+  COLLECTION_KIND,
+  CONTENT_LIST_PAGE_SIZE,
+  CONTENT_REVIEWER_PAGE_SIZE_MAX,
+  LIST_UPDATED_KEY,
+} from '@features/content/Content.constants';
 
 import { listValueFieldsOf } from './Collection.columns';
 
@@ -10,7 +17,11 @@ const DEFAULT_SORT: SheetSort = { key: LIST_UPDATED_KEY, direction: 'desc' };
 
 /** The content type, one page of its drafts, and the page / sort / selection state around them. */
 export function useCollectionList(slug: string) {
-  const [page, setPage] = useState(1);
+  const { isReadOnly } = useCallerAccess();
+  const { page, pageSize, setPage, setPageSize, sizes } = useTablePaging(
+    CONTENT_LIST_PAGE_SIZE,
+    isReadOnly ? CONTENT_REVIEWER_PAGE_SIZE_MAX : undefined,
+  );
   const [sort, setSort] = useState<SheetSort>(DEFAULT_SORT);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
@@ -21,6 +32,7 @@ export function useCollectionList(slug: string) {
   const documents = useDocumentListQuery(
     slug,
     page,
+    pageSize,
     sortParam,
     draftAndPublish,
     type.isSuccess && isCollection,
@@ -42,6 +54,8 @@ export function useCollectionList(slug: string) {
     rows,
     meta,
     page,
+    pageSize,
+    pageSizes: sizes,
     sort,
     selected,
     selectedRows: rows.filter((row) => selected.has(row.documentId)),
@@ -50,6 +64,10 @@ export function useCollectionList(slug: string) {
     changePage: (next: number) => {
       clearSelection();
       setPage(next);
+    },
+    changePageSize: (next: number) => {
+      clearSelection();
+      setPageSize(next);
     },
     changeSort: (next: SheetSort) => {
       clearSelection();

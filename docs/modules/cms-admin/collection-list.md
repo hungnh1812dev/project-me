@@ -47,9 +47,9 @@ Tests: 5 files (not listed).
 | File | Description |
 |---|---|
 | `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); a non-sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState` |
-| `CollectionListPage.tsx` | The list page (exports `CollectionListPage`) |
+| `CollectionListPage.tsx` | The list page with the shared `Pagination` (exports `CollectionListPage`) |
 | `SingleTypeRedirect.tsx` | Redirect from the old single-type addresses to `/content/:slug` (exports `SingleTypeRedirect`) |
-| `useCollectionList.ts` | Type, page, sort and selection state (exports `useCollectionList`) |
+| `useCollectionList.ts` | Type, page, rows per page (capped for a reviewer), sort and selection state (exports `useCollectionList`) |
 | `bulk/Bulk.rules.ts` | Bulk item errors to messages (exports `itemReason`, `BulkFailure`, `toBulkFailure`, `failedItems`) |
 | `bulk/BulkBanner.rules.ts` | Banner tone rules (exports `Banner`, `bannerTone`) |
 | `bulk/BulkBanner.tsx` | Result banner of a bulk run (exports `BulkBanner`) |

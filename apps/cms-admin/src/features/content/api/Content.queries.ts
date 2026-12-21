@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-qu
 
 import { useCallerAccess } from '../../access';
 import {
-  CONTENT_LIST_PAGE_SIZE,
   CONTENT_TYPE_SCHEMA_CACHE_MS,
   DOCUMENT_STATUS,
   type DocumentReadMode,
@@ -49,6 +48,7 @@ export function useDocumentReadMode(): DocumentReadMode {
 export function useDocumentListQuery(
   slug: string,
   page: number,
+  pageSize: number,
   sort: string | undefined,
   draftAndPublish: boolean,
   enabled: boolean,
@@ -57,8 +57,8 @@ export function useDocumentListQuery(
   const readMode = useDocumentReadMode();
   const status = draftAndPublish || readMode === DOCUMENT_STATUS.PUBLISHED ? readMode : undefined;
   return useQuery({
-    queryKey: [...CONTENT_QUERY_KEYS.list(slug), { page, sort, readMode, status }],
-    queryFn: () => api.list(slug, { page, pageSize: CONTENT_LIST_PAGE_SIZE, sort, status }),
+    queryKey: [...CONTENT_QUERY_KEYS.list(slug), { page, pageSize, sort, readMode, status }],
+    queryFn: () => api.list(slug, { page, pageSize, sort, status }),
     placeholderData: keepPreviousData,
     enabled,
   });

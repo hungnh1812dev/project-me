@@ -77,7 +77,7 @@ function SingleProbe() {
 }
 
 function ListProbe({ draftAndPublish }: { draftAndPublish: boolean }) {
-  const list = useDocumentListQuery(SLUG, 1, '-updatedAt', draftAndPublish, true);
+  const list = useDocumentListQuery(SLUG, 1, 20, '-updatedAt', draftAndPublish, true);
   return <p>{list.isSuccess ? 'loaded' : 'loading'}</p>;
 }
 
