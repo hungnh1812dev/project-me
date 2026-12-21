@@ -76,6 +76,7 @@ describe('collection routes', () => {
       [`GET ${byId}`]: reply(RECORD),
       [`POST ${COLLECTION.BY_SLUG(SLUG)}`]: reply(WRITTEN),
       [`PUT ${byId}`]: reply(WRITTEN),
+      [`DELETE ${byId}`]: reply(),
       [`POST ${COLLECTION.PUBLISH(SLUG, DOC_ID)}`]: reply(WRITTEN),
       [`POST ${COLLECTION.UNPUBLISH(SLUG, DOC_ID)}`]: reply(),
       [`POST ${COLLECTION.DISCARD(SLUG, DOC_ID)}`]: reply(WRITTEN),
@@ -85,6 +86,7 @@ describe('collection routes', () => {
     expect((await api.getDocument(SLUG, DOC_ID, 'draft')).maskedFields).toEqual(['a']);
     await api.createDocument(SLUG, TREE);
     await api.updateDocument(SLUG, DOC_ID, 1, TREE);
+    await api.deleteDocument(SLUG, DOC_ID);
     await api.publishDocument(SLUG, DOC_ID, 1);
     await api.unpublishDocument(SLUG, DOC_ID);
     await api.discardDocument(SLUG, DOC_ID, 1);
@@ -94,6 +96,7 @@ describe('collection routes', () => {
       `get ${byId}`,
       `post ${COLLECTION.BY_SLUG(SLUG)}`,
       `put ${byId}`,
+      `delete ${byId}`,
       `post ${COLLECTION.PUBLISH(SLUG, DOC_ID)}`,
       `post ${COLLECTION.UNPUBLISH(SLUG, DOC_ID)}`,
       `post ${COLLECTION.DISCARD(SLUG, DOC_ID)}`,

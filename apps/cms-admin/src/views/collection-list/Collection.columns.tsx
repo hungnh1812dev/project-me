@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { Button, type SheetColumn } from '@abyss/form-commons';
 import { contentEditPath } from '@config/App.routes';
 import type { ScreenText } from '@config/locales';
 import type { ContentTypeField } from '@features/content-types';
 import type { DocumentListItem } from '@features/content/api/Content.api';
 import {
+  LIST_ACTIONS_KEY,
   LIST_ID_KEY,
   LIST_MAX_VALUE_COLUMNS,
   LIST_PUBLISH_STATE_KEY,
@@ -67,6 +69,8 @@ export function collectionColumnsOf(
   valueFields: readonly ContentTypeField[],
   showPublishState: boolean,
   text: ScreenText<'content'>,
+  /** The last "Actions" column; leave it out when no row has a button. */
+  renderRowActions?: (row: DocumentListItem) => ReactNode,
 ): SheetColumn<DocumentListItem>[] {
   const list = text.content.collection;
   const hasValueColumns = valueFields.length > 0;
@@ -126,5 +130,15 @@ export function collectionColumnsOf(
           </EditLink>
         ),
     },
+    ...(renderRowActions === undefined
+      ? []
+      : [
+          {
+            key: LIST_ACTIONS_KEY,
+            header: <span className="sr-only">{list.rowActions.header}</span>,
+            align: 'right',
+            renderCell: renderRowActions,
+          } satisfies SheetColumn<DocumentListItem>,
+        ]),
   ];
 }

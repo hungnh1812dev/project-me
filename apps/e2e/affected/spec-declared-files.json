@@ -50,7 +50,8 @@
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-admin/src/views/ContentRoutes.tsx",
-    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts"
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx"
   ],
   "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
@@ -93,6 +94,7 @@
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
     "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
     "apps/cms-admin/src/features/content/Content.constants.ts"
   ],
   "ReviewerApiLock.e2e.spec.ts": [

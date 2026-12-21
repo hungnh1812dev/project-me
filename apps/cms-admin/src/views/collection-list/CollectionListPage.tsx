@@ -27,6 +27,7 @@ import { BulkDeleteDialog } from './bulk/BulkDeleteDialog';
 import { useBulkRun } from './bulk/useBulkRun';
 import { collectionColumnsOf, documentNameOf } from './Collection.columns';
 import { ListFilters } from './ListFilters';
+import { useRowActions } from './RowActionsMenu';
 import { useCollectionList } from './useCollectionList';
 
 /**
@@ -103,13 +104,31 @@ export function CollectionListPage({
   });
 
   const displayName = type.data?.displayName ?? '';
+  const nameOf = (row: (typeof rows)[number]) => documentNameOf(valueFields, row, text);
+  const {
+    setRegion: setTableRegion,
+    hasAnyActions,
+    renderRowActions,
+    dialog: rowActionsDialog,
+  } = useRowActions({
+    slug,
+    rows,
+    nameOf,
+    draftAndPublish,
+    rights: {
+      update: !caller.isReadOnly && can('update'),
+      publish: allowed.publish,
+      unpublish: allowed.unpublish,
+      delete: allowed.delete,
+    },
+  });
   const columns = collectionColumnsOf(
     slug,
     valueFields,
     draftAndPublish && rows.some((row) => row.publishState !== undefined),
     text,
+    hasAnyActions ? renderRowActions : undefined,
   );
-  const nameOf = (row: (typeof rows)[number]) => documentNameOf(valueFields, row, text);
 
   const heading = (
     <PageHeader
@@ -234,22 +253,24 @@ export function CollectionListPage({
             />
           ) : null}
           <Card padding="flush" className="min-w-0 overflow-hidden shadow-card">
-            <SortableSheet
-              className="rounded-none border-0"
-              caption={list.tableLabel(displayName)}
-              columns={columns}
-              rows={rows}
-              getRowId={(row) => row.documentId}
-              getRowLabel={nameOf}
-              sort={sort}
-              onSortChange={changeSort}
-              {...(selectable ? { selectedIds: selected, onSelectedChange: setSelected } : {})}
-              labels={{
-                selectAll: list.selectAll,
-                selectRow: list.selectRow,
-              }}
-              busy={documents.isFetching && documents.isPlaceholderData}
-            />
+            <div ref={setTableRegion} tabIndex={-1} className="outline-none">
+              <SortableSheet
+                className="rounded-none border-0"
+                caption={list.tableLabel(displayName)}
+                columns={columns}
+                rows={rows}
+                getRowId={(row) => row.documentId}
+                getRowLabel={nameOf}
+                sort={sort}
+                onSortChange={changeSort}
+                {...(selectable ? { selectedIds: selected, onSelectedChange: setSelected } : {})}
+                labels={{
+                  selectAll: list.selectAll,
+                  selectRow: list.selectRow,
+                }}
+                busy={documents.isFetching && documents.isPlaceholderData}
+              />
+            </div>
             {meta === undefined ? null : (
               <Pagination
                 meta={meta}
@@ -274,6 +295,7 @@ export function CollectionListPage({
           bulk.start(BULK_ACTION.DELETE);
         }}
       />
+      {rowActionsDialog}
       <BulkCreateDialog
         onCloseAutoFocus={restoreFocus}
         slug={slug}

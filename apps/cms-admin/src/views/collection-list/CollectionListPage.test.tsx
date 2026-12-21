@@ -332,6 +332,13 @@ describe('CollectionListPage: reviewer', () => {
     expect(screen.getByRole('columnheader', { name: copy.columns.id })).toBeInTheDocument();
   });
 
+  it('shows no row actions button and no Actions column', async () => {
+    openAsReviewer({ [LIST_KEY]: () => ({ status: 200, data: page(rows5) }) });
+    await screen.findByRole('link', { name: 'Post 1' });
+    expect(screen.queryByRole('button', { name: /Row actions for/ })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: copy.rowActions.header })).toBeNull();
+  });
+
   it('offers rows per page only up to the reviewer cap', async () => {
     openAsReviewer({ [LIST_KEY]: () => ({ status: 200, data: page(rows5) }) });
     await screen.findByRole('link', { name: 'Post 1' });
@@ -355,5 +362,68 @@ describe('CollectionListPage: reviewer', () => {
     expect(await screen.findByText(copy.nothingPublished)).toBeInTheDocument();
     expect(api.callsTo(SINGLE_KEY)[0]?.params).toBeUndefined();
     expect(api.callsTo(LIST_KEY)).toHaveLength(0);
+  });
+});
+
+describe('CollectionListPage: row actions', () => {
+  const rowMenu = (n: number) =>
+    screen.getByRole('button', { name: copy.rowActions.menuLabel(`Post ${n}`) });
+
+  it('keeps the selection after a row action', async () => {
+    const user = userEvent.setup();
+    await open({
+      [LIST_KEY]: () => ({
+        status: 200,
+        data: page(rows5.map((r) => row(r.id, { publishState: 'draft' }))),
+      }),
+      [`POST ${DOCUMENTS.COLLECTION.PUBLISH(SLUG, 'doc_2')}`]: () => ({
+        status: 200,
+        data: { documentId: 'doc_2', version: 2 },
+      }),
+    });
+    await screen.findByRole('link', { name: 'Post 1' });
+    await user.click(screen.getByRole('checkbox', { name: 'Select Post 1' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Select Post 3' }));
+    await user.click(rowMenu(2));
+    await user.click(screen.getByRole('menuitem', { name: copy.rowActions.publish }));
+    await screen.findByText(copy.rowActions.published('Post 2'));
+    expect(screen.getByRole('checkbox', { name: 'Select Post 1' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select Post 3' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select Post 2' })).not.toBeChecked();
+  });
+
+  it('goes to the page before when a delete empties the last page', async () => {
+    const user = userEvent.setup();
+    let isDeleted = false;
+    const { api } = await open({
+      [LIST_KEY]: (config) => {
+        const requested = Number((config.params as { page?: number } | undefined)?.page ?? 1);
+        if (requested === 2) {
+          return {
+            status: 200,
+            data: isDeleted
+              ? { data: [], meta: { page: 2, pageSize: 20, total: 20 } }
+              : page([row(21)], 2, 21),
+          };
+        }
+        return { status: 200, data: page(rows5, 1, isDeleted ? 20 : 21) };
+      },
+      [`DELETE ${DOCUMENTS.COLLECTION.BY_ID(SLUG, 'doc_21')}`]: () => {
+        isDeleted = true;
+        return { status: 204 };
+      },
+    });
+    await screen.findByRole('link', { name: 'Post 1' });
+    await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
+    await screen.findByRole('link', { name: 'Post 21' });
+    await user.click(rowMenu(21));
+    await user.click(screen.getByRole('menuitem', { name: copy.rowActions.delete }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: copy.rowActions.deleteDialog.confirm,
+      }),
+    );
+    expect(await screen.findByRole('link', { name: 'Post 1' })).toBeInTheDocument();
+    expect(api.callsTo(LIST_KEY).at(-1)?.params).not.toHaveProperty('page');
   });
 });

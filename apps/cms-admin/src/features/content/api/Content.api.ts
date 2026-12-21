@@ -229,6 +229,11 @@ export function createContentApi(client: AxiosInstance) {
       await client.post(COLLECTION.UNPUBLISH(slug, documentId));
     },
 
+    /** Removes the draft and the published row. */
+    deleteDocument: async (slug: string, documentId: string): Promise<void> => {
+      await client.delete(COLLECTION.BY_ID(slug, documentId));
+    },
+
     /** Restores the published tree into the draft; a stale version is a 409. */
     discardDocument: async (
       slug: string,

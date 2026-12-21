@@ -36,6 +36,24 @@ export const CONTENT_COPY = {
       status: 'Status',
       updated: 'Updated',
     },
+    rowActions: {
+      header: 'Actions',
+      menuLabel: (name: string) => `Row actions for ${name}`,
+      edit: 'Edit',
+      publish: 'Publish',
+      unpublish: 'Unpublish',
+      delete: 'Delete',
+      published: (name: string) => `Published ${name}.`,
+      unpublished: (name: string) => `Unpublished ${name}. The draft is kept.`,
+      deleted: (name: string) => `Deleted ${name}.`,
+      conflict: (name: string) =>
+        `${name} was changed by someone else since this list loaded. The list is reloaded; try again.`,
+      deleteDialog: {
+        title: (name: string) => `Delete ${name}?`,
+        confirm: 'Delete document',
+        cancel: 'Cancel',
+      },
+    },
     selectAll: 'Select all documents on this page',
     selectRow: (name: string) => `Select ${name}`,
     pagination: {

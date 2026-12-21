@@ -118,6 +118,8 @@ export const LIST_UPDATED_KEY = 'updatedAt';
 export const LIST_PUBLISH_STATE_KEY = 'publishState';
 /** Key of the list's ID column: the number of the document's draft row (CE-19). */
 export const LIST_ID_KEY = 'id';
+/** Key of the list's last column, the row actions menu (CE-22); never a sort or filter key. */
+export const LIST_ACTIONS_KEY = 'row-actions';
 
 /** Wait after the last key before a typed filter value is applied (canonical-values "Admin list tables"). */
 export const LIST_FILTER_DEBOUNCE_MS = 300;

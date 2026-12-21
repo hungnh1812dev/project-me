@@ -921,6 +921,23 @@
         "status": "Status",
         "updated": "Updated"
       },
+      "rowActions": {
+        "header": "Actions",
+        "menuLabel": "Row actions for SAMPLE",
+        "edit": "Edit",
+        "publish": "Publish",
+        "unpublish": "Unpublish",
+        "delete": "Delete",
+        "published": "Published SAMPLE.",
+        "unpublished": "Unpublished SAMPLE. The draft is kept.",
+        "deleted": "Deleted SAMPLE.",
+        "conflict": "SAMPLE was changed by someone else since this list loaded. The list is reloaded; try again.",
+        "deleteDialog": {
+          "title": "Delete SAMPLE?",
+          "confirm": "Delete document",
+          "cancel": "Cancel"
+        }
+      },
       "selectAll": "Select all documents on this page",
       "selectRow": "Select SAMPLE",
       "pagination": {
