@@ -186,11 +186,11 @@ describe('AccountsPage enable, resend and paging', () => {
     });
     const user = userEvent.setup();
     expect(await screen.findByText('Linh Pham')).toBeInTheDocument();
-    expect(screen.getByText(copy.accounts.pagination.range(1, 1, 21))).toBeInTheDocument();
+    expect(screen.getByText(EN_TEXT.common.pagination.range(1, 1, 21))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: EN_TEXT.common.pagination.previous })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
     expect(await screen.findByText('Second Person')).toBeInTheDocument();
-    expect(screen.getByText(copy.accounts.pagination.range(21, 21, 21))).toBeInTheDocument();
+    expect(screen.getByText(EN_TEXT.common.pagination.range(21, 21, 21))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: EN_TEXT.common.pagination.next })).toBeDisabled();
     expect(api.callsTo(`GET ${ACCOUNTS.LIST}`).at(-1)?.params).toMatchObject({
       page: 2,
@@ -239,5 +239,34 @@ describe('AccountsPage enable, resend and paging', () => {
     );
     expect(await screen.findByText('Linh Pham')).toBeInTheDocument();
     expect(screen.queryByText(copy.accounts.empty)).not.toBeInTheDocument();
+  });
+
+  it('shows rows per page, asks for the chosen size and goes back to page 1', async () => {
+    const { api } = await open(APP_ROUTES.ACCOUNTS, TEST_USER, {
+      [`GET ${ACCOUNTS.LIST}`]: (config) => {
+        const { page, pageSize } = config.params as { page: number; pageSize: number };
+        return {
+          status: 200,
+          data: { data: [linh], meta: { page, pageSize, total: 75 } },
+        };
+      },
+    });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Linh Pham')).toBeInTheDocument();
+    expect(screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage)).toHaveValue('20');
+    await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
+    await waitFor(() =>
+      expect(api.callsTo(`GET ${ACCOUNTS.LIST}`).at(-1)?.params).toMatchObject({
+        page: 2,
+        pageSize: 20,
+      }),
+    );
+    await user.selectOptions(screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage), '50');
+    await waitFor(() =>
+      expect(api.callsTo(`GET ${ACCOUNTS.LIST}`).at(-1)?.params).toMatchObject({
+        page: 1,
+        pageSize: 50,
+      }),
+    );
   });
 });

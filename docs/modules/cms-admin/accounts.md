@@ -47,7 +47,7 @@ Tests: 3 files (not listed).
 |---|---|
 | `Account.columns.tsx` | Table columns, with the actions column only for allowed actors (exports `accountColumns`, and `reviewerAccountColumns` for the reviewer view: no e-mail, two-factor or actions) |
 | `AccountRowActions.tsx` | Enable and Resend invite of one row, outcomes as toasts (exports `AccountRowActions`) |
-| `AccountsPage.tsx` | The page: list, paging, dialogs, outcome toasts; a reviewer session gets the reviewer rows, no dialogs and no roles request (exports `AccountsPage`) |
+| `AccountsPage.tsx` | The page: list, paging with rows per page (`useTablePaging`), dialogs, outcome toasts; a reviewer session gets the reviewer rows, no dialogs and no roles request (exports `AccountsPage`) |
 | `DisableAccountDialog.tsx` | Confirmation for disabling an account (exports `DisableOutcome`, `DisableAccountDialog`) |
 | `InviteDialog.tsx` | Invite form and the roles the caller may assign (exports `assignableRoles`, `InviteDialog`) |
 

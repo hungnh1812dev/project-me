@@ -1,3 +1,4 @@
+import { EN_TEXT } from '@config/locales/en';
 import {
   API_TOKENS,
   build,
@@ -133,5 +134,30 @@ describe('ApiTokensPage: navigation', () => {
   it('shows the API tokens link only to roles that can read them', async () => {
     await open(TEST_USER, { [`GET ${API_TOKENS.LIST}`]: listHandler });
     expect(await screen.findByRole('link', { name: copy.nav.apiTokens })).toBeInTheDocument();
+  });
+});
+
+describe('ApiTokensPage: rows per page', () => {
+  it('asks for the chosen size and goes back to page 1', async () => {
+    const { api } = await open(TEST_USER, {
+      [`GET ${API_TOKENS.LIST}`]: (config) => {
+        const { page, pageSize } = config.params as { page: number; pageSize: number };
+        return { status: 200, data: { data: [build], meta: { page, pageSize, total: 75 } } };
+      },
+    });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Website build')).toBeInTheDocument();
+    expect(screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage)).toHaveValue('20');
+    await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
+    await waitFor(() =>
+      expect(api.callsTo(`GET ${API_TOKENS.LIST}`).at(-1)?.params).toMatchObject({ page: 2 }),
+    );
+    await user.selectOptions(screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage), '50');
+    await waitFor(() =>
+      expect(api.callsTo(`GET ${API_TOKENS.LIST}`).at(-1)?.params).toMatchObject({
+        page: 1,
+        pageSize: 50,
+      }),
+    );
   });
 });

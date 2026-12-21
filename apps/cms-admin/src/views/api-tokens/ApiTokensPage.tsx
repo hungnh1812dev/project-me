@@ -11,7 +11,9 @@ import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
+import { useTablePaging } from '@components/useTablePaging';
 import { useScreenText } from '@config/locales';
+import { API_TOKENS_PAGE_SIZE } from '@features/access/Access.constants';
 import { isForbidden } from '@features/access/Access.errors';
 import type { ApiToken } from '@features/access/api/Access.api';
 import { useApiTokensQuery } from '@features/access/api/Access.queries';
@@ -32,8 +34,8 @@ const TOKEN_TOAST_KEY = 'api-token-outcome';
 export function ApiTokensPage() {
   const text = useScreenText('access');
   const copy = text.access.apiTokens;
-  const [page, setPage] = useState(1);
-  const tokens = useApiTokensQuery(page);
+  const { page, pageSize, setPage, setPageSize, sizes } = useTablePaging(API_TOKENS_PAGE_SIZE);
+  const tokens = useApiTokensQuery(page, pageSize);
   const caller = useCallerAccess();
   const me = useCurrentUser();
   const [dialog, setDialog] = useState<TokenDialogTarget | null>(null);
@@ -157,6 +159,8 @@ export function ApiTokensPage() {
               count={rows.length}
               onPage={setPage}
               copy={copy.pagination}
+              sizes={sizes}
+              onPageSize={setPageSize}
             />
           )}
         </Card>

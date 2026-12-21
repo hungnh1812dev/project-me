@@ -52,9 +52,6 @@ export const ACCESS_COPY = {
       'That account already set a password, so there is nothing to resend. The list is updated.',
     pagination: {
       label: 'Accounts pages',
-      range: (from: number, to: number, total: number) => `${from}\u2013${to} of ${total}`,
-      previous: 'Previous',
-      next: 'Next',
     },
     disable: 'Disable',
     disableLabel: (name: string) => `Disable ${name}`,
@@ -141,9 +138,6 @@ export const ACCESS_COPY = {
     gone: 'That token no longer exists or you cannot manage it. The list is updated.',
     pagination: {
       label: 'API tokens pages',
-      range: (from: number, to: number, total: number) => `${from}\u2013${to} of ${total}`,
-      previous: 'Previous',
-      next: 'Next',
     },
   },
   tokenForm: {

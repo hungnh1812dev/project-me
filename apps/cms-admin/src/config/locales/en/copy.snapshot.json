@@ -354,10 +354,7 @@
       "resentNoEmail": "A new code was created, but the email could not be sent. They can ask for a code on the Set password page.",
       "notInvited": "That account already set a password, so there is nothing to resend. The list is updated.",
       "pagination": {
-        "label": "Accounts pages",
-        "range": "SAMPLE–undefined of undefined",
-        "previous": "Previous",
-        "next": "Next"
+        "label": "Accounts pages"
       },
       "disable": "Disable",
       "disableLabel": "Disable SAMPLE",
@@ -439,10 +436,7 @@
       "alreadyRevoked": "That token was already revoked. The list is updated.",
       "gone": "That token no longer exists or you cannot manage it. The list is updated.",
       "pagination": {
-        "label": "API tokens pages",
-        "range": "SAMPLE–undefined of undefined",
-        "previous": "Previous",
-        "next": "Next"
+        "label": "API tokens pages"
       }
     },
     "tokenForm": {

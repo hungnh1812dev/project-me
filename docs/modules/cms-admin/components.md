@@ -54,7 +54,7 @@ Tests: 9 files (not listed).
 | `ScreenTextBoundary.tsx` | `ScreenTextBoundary`: holds a route back until its `textScreens` text is loaded (title skeleton), a loading screen throws its promise (no `use`, so no conditional-use warning); an already loaded screen renders at once; shows `LoadError` when the load fails, and its retry clears the failed loads (`retryFailedScreenText`) and loads again; optional `fallback` replaces the skeleton |
 | `useClampedPage.ts` | `useClampedPage`: keeps the current page within the last page |
 | `useRestoreFocus.ts` | `useRestoreFocus`: puts focus back on the opener after a dialog closes |
-| `useTablePaging.ts` | `useTablePaging(defaultPageSize, meta, maxPageSize?)`: page and page size state; a size change goes to page 1, the page is clamped, `sizes` are `TABLE_PAGE_SIZES` up to the cap plus the default |
+| `useTablePaging.ts` | `useTablePaging(defaultPageSize, maxPageSize?)`: page and page size state (the page keeps the page in range with `useClampedPage` after its query); a size change goes to page 1, `sizes` are `TABLE_PAGE_SIZES` up to the cap plus the default |
 | `layouts/AppShell.tsx` | `AppShell`: signed-in layout (sticky full-height white sidebar with a soft edge shadow, side menu, sticky top bar, reviewer banner, outlet in a padded column with section gap) |
 | `layouts/AuthPageLayout.tsx` | `AuthPageLayout`: centered `Card` frame for sign-in and password pages |
 | `layouts/LeaveGuard.tsx` | `LeaveGuardProvider` (in `AppShell`), `useLeaveGuard(shouldConfirm)` (a page with unsaved work registers; adds `beforeunload`), `useConfirmLeave` (`confirmLeave()` resolves `true` at once with no guard), `useGuardedLinkClick` (shell links hold navigation until the user confirms) |
