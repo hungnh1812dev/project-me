@@ -46,7 +46,7 @@ Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|
-| `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); a non-sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState` |
+| `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); an ID column comes first (sortable, right-aligned, tabular figures, the empty value when the caller may not read the id); a sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState` |
 | `CollectionListPage.tsx` | The list page with the shared `Pagination` (exports `CollectionListPage`) |
 | `SingleTypeRedirect.tsx` | Redirect from the old single-type addresses to `/content/:slug` (exports `SingleTypeRedirect`) |
 | `useCollectionList.ts` | Type, page, rows per page (capped for a reviewer), sort and selection state (exports `useCollectionList`) |

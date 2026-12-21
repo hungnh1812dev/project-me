@@ -917,6 +917,7 @@
       "yes": "Yes",
       "no": "No",
       "columns": {
+        "id": "ID",
         "status": "Status",
         "updated": "Updated"
       },

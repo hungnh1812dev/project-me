@@ -43,7 +43,7 @@ describe('CollectionListPage: list', () => {
     expect(call?.params).toEqual({ status: 'draft' });
   });
 
-  it('shows a Status column with one badge per publish state, not sortable', async () => {
+  it('shows a Status column with one badge per publish state, sortable', async () => {
     await open({
       [LIST_KEY]: () => ({
         status: 200,
@@ -56,10 +56,45 @@ describe('CollectionListPage: list', () => {
     });
     await screen.findByRole('link', { name: 'Post 1' });
     expect(screen.getByRole('columnheader', { name: copy.columns.status })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: copy.columns.status })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: copy.columns.status })).toBeInTheDocument();
     expect(screen.getByText(EN_TEXT.content.publishState.draft)).toBeInTheDocument();
     expect(screen.getByText(EN_TEXT.content.publishState.modified)).toBeInTheDocument();
     expect(screen.getByText(EN_TEXT.content.publishState.published)).toBeInTheDocument();
+  });
+
+  it('puts the ID column first, before the name column', async () => {
+    await open({
+      [LIST_KEY]: () => ({
+        status: 200,
+        data: page([row(7), { documentId: 'doc_8', version: 8, values: { title: 'Post 8' } }]),
+      }),
+    });
+    await screen.findByRole('link', { name: 'Post 7' });
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent);
+    expect(headers.indexOf(copy.columns.id)).toBeLessThan(headers.indexOf('title'));
+    const rowOf7 = screen.getByRole('link', { name: 'Post 7' }).closest('tr');
+    const rowOf8 = screen.getByRole('link', { name: 'Post 8' }).closest('tr');
+    expect(within(rowOf7 as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('7');
+    expect(within(rowOf8 as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent(
+      copy.emptyValue,
+    );
+  });
+
+  it('sorts by ID and by Status, sending the key', async () => {
+    const user = userEvent.setup();
+    const { api } = await open({
+      [LIST_KEY]: () => ({ status: 200, data: page([row(1, { publishState: 'draft' })]) }),
+    });
+    await screen.findByRole('link', { name: 'Post 1' });
+    await user.click(screen.getByRole('button', { name: copy.columns.id }));
+    await waitFor(() => {
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).toMatchObject({ sort: 'id' });
+    });
+    await user.click(screen.getByRole('button', { name: copy.columns.status }));
+    await user.click(screen.getByRole('button', { name: copy.columns.status }));
+    await waitFor(() => {
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).toMatchObject({ sort: '-publishState' });
+    });
   });
 
   it('has no Status column when the items carry no publish state', async () => {
@@ -205,6 +240,7 @@ describe('CollectionListPage: reviewer', () => {
     expect(screen.queryByRole('link', { name: copy.newDocument })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: bulk.import })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: copy.columns.id })).toBeInTheDocument();
   });
 
   it('offers rows per page only up to the reviewer cap', async () => {

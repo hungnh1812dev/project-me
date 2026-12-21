@@ -4,6 +4,7 @@ import type { ScreenText } from '@config/locales';
 import type { ContentTypeField } from '@features/content-types';
 import type { DocumentListItem } from '@features/content/api/Content.api';
 import {
+  LIST_ID_KEY,
   LIST_MAX_VALUE_COLUMNS,
   LIST_PUBLISH_STATE_KEY,
   LIST_UPDATED_KEY,
@@ -70,6 +71,15 @@ export function collectionColumnsOf(
   const list = text.content.collection;
   const hasValueColumns = valueFields.length > 0;
   return [
+    {
+      key: LIST_ID_KEY,
+      header: list.columns.id,
+      sortable: true,
+      align: 'right',
+      renderCell: (row) => (
+        <span className="tabular-nums">{row.id === undefined ? list.emptyValue : row.id}</span>
+      ),
+    },
     ...valueFields.map((field, index): SheetColumn<DocumentListItem> => ({
       key: field.path,
       header: field.path,
@@ -90,6 +100,7 @@ export function collectionColumnsOf(
           {
             key: LIST_PUBLISH_STATE_KEY,
             header: list.columns.status,
+            sortable: true,
             renderCell: (row: DocumentListItem) =>
               row.publishState === undefined ? (
                 list.emptyValue

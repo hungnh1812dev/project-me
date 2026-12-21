@@ -32,6 +32,7 @@ export const CONTENT_COPY = {
     yes: 'Yes',
     no: 'No',
     columns: {
+      id: 'ID',
       status: 'Status',
       updated: 'Updated',
     },
