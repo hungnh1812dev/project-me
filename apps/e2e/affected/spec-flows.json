@@ -104,6 +104,7 @@
   "HtmlParserHostile.e2e.spec.ts": ["public-site"],
   "SiteTheme.e2e.spec.ts": ["public-site", "web-shell"],
   "StatusCard.e2e.spec.ts": ["public-site"],
+  "TablePagination.e2e.spec.ts": ["content-editing", "media", "access-admin"],
   "TwoFactor.e2e.spec.ts": ["two-factor-setup"],
   "UptimeCheck.e2e.spec.ts": ["public-site"],
   "UserMenu.e2e.spec.ts": ["account-profile", "password", "admin-shell"],

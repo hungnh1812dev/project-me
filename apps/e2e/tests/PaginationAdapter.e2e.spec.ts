@@ -70,18 +70,22 @@ test.describe('pagination adapter', { tag: ['@cms-admin', '@cms-api', '@media'] 
     await page.goto('/media');
 
     const nav = page.getByRole('navigation', { name: copy.pagination.label });
-    const previous = nav.getByRole('button', { name: copy.pagination.previous });
-    const next = nav.getByRole('button', { name: copy.pagination.next });
-    await expect(nav).toContainText(copy.pagination.range(1, MEDIA_DEFAULT_PAGE_SIZE, TOTAL));
+    const previous = nav.getByRole('button', { name: ADMIN_COPY.common.pagination.previous });
+    const next = nav.getByRole('button', { name: ADMIN_COPY.common.pagination.next });
+    await expect(nav).toContainText(
+      ADMIN_COPY.common.pagination.range(1, MEDIA_DEFAULT_PAGE_SIZE, TOTAL),
+    );
     await expect(previous).toBeDisabled();
     await expect(next).toBeEnabled();
 
     await next.click();
-    await expect(nav).toContainText(copy.pagination.range(TOTAL, TOTAL, TOTAL));
+    await expect(nav).toContainText(ADMIN_COPY.common.pagination.range(TOTAL, TOTAL, TOTAL));
     await expect(next).toBeDisabled();
     await expect(previous).toBeEnabled();
 
     await previous.click();
-    await expect(nav).toContainText(copy.pagination.range(1, MEDIA_DEFAULT_PAGE_SIZE, TOTAL));
+    await expect(nav).toContainText(
+      ADMIN_COPY.common.pagination.range(1, MEDIA_DEFAULT_PAGE_SIZE, TOTAL),
+    );
   });
 });
