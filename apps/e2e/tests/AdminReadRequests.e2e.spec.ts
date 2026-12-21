@@ -12,6 +12,7 @@ import {
   RUN_ID,
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import {
   bearer,
   clickAfterHumanCheck,
@@ -36,6 +37,8 @@ const SINGLE_SLUG = 'common-text';
 const COLLECTION_SLUG = 'en-vocab';
 const VOCAB_VALUES = { partOfSpeech: 'noun', phonetic: '/x/', meaningVi: 'x' };
 const STATUS_SLUG = 'page-status';
+const NOT_FOUND_SLUG = 'page-not-found';
+const NO_LOOP_WAIT_MS = 2_000;
 const PAGES = [PAGE_CV_A_SLUG, PAGE_CV_B_SLUG, SINGLE_SLUG] as const;
 const STATUS_SCHEMA_FILE = new URL(
   `../../cms-api/content/schemas/${STATUS_SLUG}/schema.json`,
@@ -334,6 +337,45 @@ test.describe(
       await setEditorRows(request, token, roleId, original);
       await editor.reload();
       await expect(discard).toBeVisible();
+      await editor.context().close();
+    });
+
+    test('an editor on a single type whose role loses the write is refused once, not in a loop', async ({
+      browser,
+      request,
+    }) => {
+      test.skip(
+        !e2eEnv.editorEmail || !e2eEnv.editorPassword,
+        'E2E_EDITOR_EMAIL / PASSWORD not set',
+      );
+      const token = await ownerApiToken(request);
+      const { id: roleId, rows: original } = await editorRole(request, token);
+      ownData('test', () => setEditorRows(request, token, roleId, original));
+
+      const editor = await editorPage(browser);
+      const writes: string[] = [];
+      editor.on('request', (sent) => {
+        if (sent.method() !== 'GET' && sent.url().includes('/documents/'))
+          writes.push(`${sent.method()} ${new URL(sent.url()).pathname}`);
+      });
+      await editor.goto(`/content/${NOT_FOUND_SLUG}`);
+      const title = fieldByLabel(editor, 'Title');
+      await expect(title).toBeVisible();
+      await title.fill(`Refused ${RUN_ID}`);
+
+      await setEditorRows(
+        request,
+        token,
+        roleId,
+        original.filter((row) => row.action === 'read'),
+      );
+      const refusedWrite = editor.waitForResponse(
+        (answer) => answer.request().method() !== 'GET' && answer.url().includes('/documents/'),
+      );
+      await contentSaveButton(editor).click();
+      expect((await refusedWrite).status()).toBe(HTTP.FORBIDDEN);
+      await editor.waitForTimeout(NO_LOOP_WAIT_MS);
+      expect(writes.length).toBeLessThanOrEqual(1);
       await editor.context().close();
     });
   },
