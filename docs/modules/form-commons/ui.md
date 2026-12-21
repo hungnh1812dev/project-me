@@ -65,7 +65,7 @@ Tests: 13 files (not listed).
 | `Radio.tsx` | `Radio`: radio input |
 | `Switch.tsx` | `Switch`: Radix switch |
 | `Textarea.tsx` | `Textarea`: multi-line input |
-| `Toast.tsx` | `ToastProvider`, `useToast`: Radix toast stack (4 tones, 3 visible, replace by key, pause on hover and focus) |
+| `Toast.tsx` | `ToastProvider` (`topOffset`), `TOAST_TOP_VARIABLE`, `useToast`: Radix toast stack (viewport top is `var(--toast-top, topOffset)`, a page with a pinned header sets the variable on the root; 4 tones, 3 visible, replace by key, pause on hover and focus) |
 | `Tooltip.tsx` | `Tooltip` and parts, `TOOLTIP_DELAY_MS` |
 
 <!-- prettier-ignore-end -->

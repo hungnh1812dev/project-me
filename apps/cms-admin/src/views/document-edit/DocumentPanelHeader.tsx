@@ -1,4 +1,31 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { TOAST_TOP_VARIABLE } from '@abyss/form-commons';
+
+/** Space kept between the header and a toast shown below it. */
+const TOAST_GAP = '0.5rem';
+
+/** Pushes the toasts below the top bar and this header while the header is mounted. */
+function useToastBelowHeader() {
+  const headerRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return undefined;
+    const root = document.documentElement;
+    const update = () =>
+      root.style.setProperty(
+        TOAST_TOP_VARIABLE,
+        `calc(var(--top-bar-height) + ${header.offsetHeight}px + ${TOAST_GAP})`,
+      );
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(header);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty(TOAST_TOP_VARIABLE);
+    };
+  }, []);
+  return headerRef;
+}
 
 /**
  * The edit page's sticky header (CE-18): the type name, cut to one line, then its status
@@ -14,8 +41,12 @@ export function DocumentPanelHeader({
   badge?: ReactNode;
   actions?: ReactNode;
 }) {
+  const headerRef = useToastBelowHeader();
   return (
-    <div className="sticky top-(--top-bar-height) z-10 flex items-center justify-between gap-3 rounded-surface border border-border bg-card/85 px-4 py-3 shadow-card backdrop-blur-md sm:px-6 forced-colors:border">
+    <div
+      ref={headerRef}
+      className="sticky top-(--top-bar-height) z-10 flex items-center justify-between gap-3 rounded-surface border border-border bg-card/85 px-4 py-3 shadow-card backdrop-blur-md sm:px-6 forced-colors:border"
+    >
       <div className="flex min-w-0 items-center gap-3">
         <h1
           tabIndex={-1}
