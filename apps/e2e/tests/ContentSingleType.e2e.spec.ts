@@ -99,7 +99,7 @@ test.describe(
         route.fulfill({ status: HTTP.FORBIDDEN, json: {} }),
       );
       await page.goto(`/content/${SINGLE_SLUG}`);
-      await expect(page.getByText(copy.documentNotFound)).toBeVisible();
+      await expect(page.getByText(list.forbidden)).toBeVisible();
     });
 
     test('shows the loading skeleton while the request is pending', async ({ page }) => {

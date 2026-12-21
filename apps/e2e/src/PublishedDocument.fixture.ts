@@ -36,8 +36,8 @@ export async function publishCollectionDocument(
     { headers: bearer(token), data: { expectedVersion: draft.version } },
   );
   expect(published.status()).toBe(HTTP.OK);
-  const restore: RestoreDocument = async (request) => {
-    const removed = await request.delete(
+  const restore: RestoreDocument = async (apiRequest) => {
+    const removed = await apiRequest.delete(
       apiUrl(API_PATHS.collectionDocument(slug, draft.documentId)),
       { headers: bearer(token) },
     );
@@ -110,15 +110,15 @@ export async function emptySingleType(
   const draft = await readSingle(request, token, slug, 'draft');
   const wasPublished = (await readSingle(request, token, slug, 'published')) !== null;
   if (draft) await removeSingle(request, token, slug);
-  return async (request) => {
-    if ((await readSingle(request, token, slug, 'draft')) !== null)
-      await removeSingle(request, token, slug);
+  return async (apiRequest) => {
+    if ((await readSingle(apiRequest, token, slug, 'draft')) !== null)
+      await removeSingle(apiRequest, token, slug);
     if (!draft) return;
-    const restored = await createSingle(request, token, slug, {
+    const restored = await createSingle(apiRequest, token, slug, {
       values: draft.values,
       components: draft.components,
     });
-    if (wasPublished) await publishSingleDraft(request, token, slug, restored.version);
+    if (wasPublished) await publishSingleDraft(apiRequest, token, slug, restored.version);
   };
 }
 
