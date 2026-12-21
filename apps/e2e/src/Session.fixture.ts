@@ -69,16 +69,41 @@ export const bearer = (token: string): { Authorization: string } => ({
 
 /**
  * Signs in as the owner, but answers `GET /auth/me` with the owner's profile
- * under another seeded role, so the shell is drawn for that role's real rows
- * from `GET /roles`. A reviewer account cannot sign in through the form.
+ * under another seeded role and that role's own rows (`rolePermissions`, read
+ * from `GET /roles` with the owner's token), so the shell is drawn for that
+ * role's real rows, or with `rows` when a test needs other ones. A reviewer
+ * account cannot sign in through the form.
  */
-export async function signInAsOwnerWithRole(page: Page, role: string): Promise<void> {
+export async function signInAsOwnerWithRole(
+  page: Page,
+  role: string,
+  rows?: readonly OwnRoleRow[],
+): Promise<void> {
   await page.route(`**${API_ENDPOINTS.AUTH.ME}`, async (route) => {
     const response = await route.fetch();
     const user = (await response.json()) as Record<string, unknown>;
-    await route.fulfill({ response, json: { ...user, role } });
+    const authorization = route.request().headers().authorization ?? '';
+    const listed = await page.request.get(apiUrl(API_PATHS.ROLES), {
+      headers: { authorization },
+    });
+    const roles = ((await listed.json()) as { data: { slug: string; permissions: OwnRoleRow[] }[] })
+      .data;
+    const rolePermissions = (rows ?? roles.find((row) => row.slug === role)?.permissions ?? []).map(
+      ({ action, subject, writableFields }) => ({
+        action,
+        subject,
+        writableFields: writableFields ?? null,
+      }),
+    );
+    await route.fulfill({ response, json: { ...user, role, rolePermissions } });
   });
   await signInAsOwner(page);
+}
+
+export interface OwnRoleRow {
+  action: string;
+  subject: string;
+  writableFields?: string[] | null;
 }
 
 const REVIEWER_ROLE_SLUG = 'reviewer';

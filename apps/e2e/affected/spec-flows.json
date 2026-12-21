@@ -3,6 +3,7 @@
   "AccessAdmin.e2e.spec.ts": ["access-admin"],
   "AccessAdminLimited.e2e.spec.ts": ["access-admin"],
   "AccountAvatar.e2e.spec.ts": ["account-profile"],
+  "AdminReadRequests.e2e.spec.ts": ["access-admin", "content-editing"],
   "AdminAuth.e2e.spec.ts": ["sign-in", "admin-shell"],
   "AdminCardScreens.e2e.spec.ts": ["admin-shell"],
   "AdminContentCards.e2e.spec.ts": ["content-editing", "admin-shell"],
