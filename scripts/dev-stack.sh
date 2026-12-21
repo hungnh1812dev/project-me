@@ -311,13 +311,13 @@ seed_cv_b() {
   content_dir="$(mktemp -d)"
   node "$DEMO_SEED_CONTENT_SCRIPT" "$content_dir" || { rm -rf "$content_dir"; echo "Dev setup: building the CV-B body failed." >&2; return 1; }
   demo_sign_in_owner || { rm -rf "$content_dir"; return 1; }
-  demo_post_json "$DEMO_DOCUMENTS_PATH/page-cv-b" "$(cat "$content_dir/page-cv-b$DEMO_CONTENT_EXTENSION")"
+  demo_post_json "$(demo_document_path "$DEMO_COLLECTION_KIND" page-cv-b)" "$(cat "$content_dir/$DEMO_COLLECTION_KIND/page-cv-b$DEMO_CONTENT_EXTENSION")"
   if [[ "$DEMO_RESPONSE_STATUS" != 2* ]]; then
     rm -rf "$content_dir"; echo "Dev setup: creating page-cv-b failed (HTTP $DEMO_RESPONSE_STATUS)." >&2; return 1
   fi
   document_id="$(demo_json_field "$DEMO_RESPONSE_BODY" documentId)"
   version="$(demo_json_field "$DEMO_RESPONSE_BODY" version)"
-  demo_post_json "$DEMO_DOCUMENTS_PATH/page-cv-b/$document_id/$DEMO_PUBLISH_SEGMENT" "{\"expectedVersion\":$version}"
+  demo_post_json "$(demo_document_path "$DEMO_COLLECTION_KIND" page-cv-b "$document_id")/$DEMO_PUBLISH_SEGMENT" "{\"expectedVersion\":$version}"
   rm -rf "$content_dir"
   if [[ "$DEMO_RESPONSE_STATUS" != 2* ]]; then
     echo "Dev setup: publishing page-cv-b failed (HTTP $DEMO_RESPONSE_STATUS)." >&2; return 1

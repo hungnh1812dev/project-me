@@ -72,9 +72,10 @@ demo_json_field() {
     'let body = ""; process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => process.stdout.write(String(JSON.parse(body)[process.env.DEMO_FIELD] ?? "")))'
 }
 
-# demo_document_path <kind> <slug> [document id]: a single type has no document id in its path.
+# demo_document_path <kind> <slug> [document id]: a single type has no document id in its path,
+# and a collection create (no id given) posts to the type path.
 demo_document_path() {
-  if [[ "$1" == "$DEMO_SINGLE_KIND" ]]; then echo "$DEMO_DOCUMENTS_PATH/$1/$2"; else echo "$DEMO_DOCUMENTS_PATH/$1/$2/$3"; fi
+  if [[ "$1" == "$DEMO_SINGLE_KIND" || -z "${3:-}" ]]; then echo "$DEMO_DOCUMENTS_PATH/$1/$2"; else echo "$DEMO_DOCUMENTS_PATH/$1/$2/$3"; fi
 }
 
 # demo_seed_content: creates and publishes one document per content type, from the
