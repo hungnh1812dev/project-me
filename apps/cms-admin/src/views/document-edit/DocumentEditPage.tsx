@@ -8,8 +8,8 @@ import { isForbidden, useCallerAccess } from '@features/access';
 import { ItemOpenStateProvider, useItemOpenControls } from '@features/content';
 import type { DocumentRecord, DocumentTree } from '@features/content/api/Content.api';
 import {
-  CONTENT_QUERY_KEYS,
   invalidateDocumentQueries,
+  useContentTypeQuery,
   useDocumentQuery,
   useSingleDocumentQuery,
 } from '@features/content/api/Content.queries';
@@ -34,7 +34,7 @@ import {
   type FieldNode,
 } from '@features/content/fields/FieldTree.rules';
 import { PublishStateBadge } from '@features/content/items/PublishStateBadge';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 
@@ -99,11 +99,7 @@ function DocumentEditView({
   renderSingleTypeAddress?: ((slug: string) => ReactNode) | undefined;
 }) {
   const copy = useScreenText('content').content;
-  const api = useContentApi();
-  const type = useQuery({
-    queryKey: CONTENT_QUERY_KEYS.type(slug),
-    queryFn: () => api.getContentType(slug),
-  });
+  const type = useContentTypeQuery(slug);
   const draftAndPublish = type.data?.draftAndPublish ?? false;
   const isOldSingleAddress = !isSingle && type.data?.kind === SINGLE_KIND;
   const collectionDraft = useDocumentQuery(

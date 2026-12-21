@@ -12,6 +12,8 @@ import {
   type DefinitionError,
   type DefinitionValidationMode,
 } from '@features/content-types';
+import { refreshContentTypeSchema } from '@features/content/api/Content.queries';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { SchemaCanvas } from './canvas/SchemaCanvas';
 import { SchemaDragContext } from './canvas/SchemaDragContext';
@@ -45,6 +47,7 @@ type WorkOrigin = 'new' | 'imported' | 'opened';
 export function SchemaBuilderPage() {
   const copy = useScreenText('schemaBuilder').schemaBuilder;
   const caller = useCallerAccess();
+  const queryClient = useQueryClient();
   const { isEnabled: isSaveEnabled } = useSchemaSaveStatus({ isActive: caller.isOwner });
   const [tree, dispatch] = useReducer(schemaTreeReducer, undefined, createNewSchemaTree);
   const [isStarted, setIsStarted] = useState(false);
@@ -255,7 +258,10 @@ export function SchemaBuilderPage() {
                   setSaveRefusal({ tree: refusedTree, errors })
                 }
                 onExported={() => dispatch({ type: 'snapshotTaken' })}
-                onSaved={() => setWorkOrigin('opened')}
+                onSaved={(savedSlug) => {
+                  setWorkOrigin('opened');
+                  void refreshContentTypeSchema(queryClient, savedSlug);
+                }}
               />
             </div>
           </div>

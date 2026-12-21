@@ -87,6 +87,9 @@ export const CONTENT_LIST_PAGE_SIZE = 20;
 export const LIST_DEFAULT_PAGE = 1;
 export const LIST_DEFAULT_SORT = '-updatedAt';
 
+/** How long a content type's schema read is kept before asking again (canonical "Admin content type schema cache", ADM-14). */
+export const CONTENT_TYPE_SCHEMA_CACHE_MS = 5 * 60 * 1000;
+
 /** Items per bulk request (cms-api `DOCUMENT_BULK_LIMIT`). */
 export const BULK_MAX_ITEMS = 50;
 

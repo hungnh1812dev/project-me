@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-qu
 import { useCallerAccess } from '../../access';
 import {
   CONTENT_LIST_PAGE_SIZE,
+  CONTENT_TYPE_SCHEMA_CACHE_MS,
   DOCUMENT_STATUS,
   type DocumentReadMode,
 } from '../Content.constants';
@@ -98,5 +99,24 @@ export function useContentTypesQuery() {
   return useQuery({
     queryKey: CONTENT_QUERY_KEYS.types,
     queryFn: () => api.listContentTypes(),
+  });
+}
+
+/** One content type's schema, kept for the schema cache length so remounts, focus and reconnects send nothing (ADM-14). */
+export function useContentTypeQuery(slug: string) {
+  const api = useContentApi();
+  return useQuery({
+    queryKey: CONTENT_QUERY_KEYS.type(slug),
+    queryFn: () => api.getContentType(slug),
+    staleTime: CONTENT_TYPE_SCHEMA_CACHE_MS,
+    gcTime: CONTENT_TYPE_SCHEMA_CACHE_MS,
+  });
+}
+
+/** After a saved schema: reads the type again at once when it was kept, else the next open reads it. */
+export function refreshContentTypeSchema(queryClient: QueryClient, slug: string): Promise<void> {
+  return queryClient.invalidateQueries({
+    queryKey: CONTENT_QUERY_KEYS.type(slug),
+    refetchType: 'all',
   });
 }

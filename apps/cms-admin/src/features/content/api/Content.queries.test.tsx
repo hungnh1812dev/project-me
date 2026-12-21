@@ -1,15 +1,19 @@
 import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { focusManager, onlineManager } from '@tanstack/react-query';
 import {
   createTestServices,
   renderInApp,
   reviewerPassHandlers,
   startReviewerSession,
 } from '@test/RenderApp.fixture';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 
+import { CONTENT_TYPE_SCHEMA_CACHE_MS } from '../Content.constants';
 import {
   CONTENT_QUERY_KEYS,
   invalidateDocumentQueries,
+  refreshContentTypeSchema,
+  useContentTypeQuery,
   useDocumentListQuery,
   useDocumentQuery,
   useSingleDocumentQuery,
@@ -127,5 +131,91 @@ describe('document list status', () => {
 
   it('asks no status of a writer on a type without draft and publish', async () => {
     expect(await listOf('editor', false)).toEqual({});
+  });
+});
+
+const TYPE_URL = `GET ${API_ENDPOINTS.CONTENT_TYPES.ONE(SLUG)}`;
+const TYPE = { slug: SLUG, displayName: 'Post', kind: 'collection', draftAndPublish: false };
+
+function TypeProbe() {
+  const type = useContentTypeQuery(SLUG);
+  return <p>{type.isSuccess ? 'type loaded' : 'type loading'}</p>;
+}
+
+function setup() {
+  const { api, services } = createTestServices({
+    [TYPE_URL]: () => ({ status: 200, data: TYPE }),
+  });
+  const view = renderInApp(
+    services,
+    <>
+      <TypeProbe />
+      <TypeProbe />
+      <TypeProbe />
+    </>,
+  );
+  return { api, services, view };
+}
+
+describe('content type schema cache (ADM-14)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    focusManager.setFocused(undefined);
+    onlineManager.setOnline(true);
+  });
+
+  it('sends one request for three views at once', async () => {
+    const { api } = setup();
+    await waitFor(() => expect(screen.getAllByText('type loaded')).toHaveLength(3));
+    expect(api.callsTo(TYPE_URL)).toHaveLength(1);
+  });
+
+  it('keeps the answer across a remount, a focus and a reconnect, and reads again after the length', async () => {
+    const { api, services, view } = setup();
+    await waitFor(() => expect(screen.getAllByText('type loaded')).toHaveLength(3));
+    view.unmount();
+    renderInApp(services, <TypeProbe />);
+    await screen.findByText('type loaded');
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+      onlineManager.setOnline(false);
+      onlineManager.setOnline(true);
+    });
+    expect(api.callsTo(TYPE_URL)).toHaveLength(1);
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + CONTENT_TYPE_SCHEMA_CACHE_MS + 1 });
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(api.callsTo(TYPE_URL)).toHaveLength(2));
+  });
+
+  it('reads again at once after a schema save refresh', async () => {
+    const { api, services } = setup();
+    await waitFor(() => expect(screen.getAllByText('type loaded')).toHaveLength(3));
+    await act(() => refreshContentTypeSchema(services.queryClient, SLUG));
+    expect(api.callsTo(TYPE_URL)).toHaveLength(2);
+  });
+
+  it('sends nothing for a type that was never read when a save refreshes it', async () => {
+    const { api, services } = createTestServices({
+      [TYPE_URL]: () => ({ status: 200, data: TYPE }),
+    });
+    await refreshContentTypeSchema(services.queryClient, SLUG);
+    expect(api.callsTo(TYPE_URL)).toHaveLength(0);
+  });
+
+  it('starts empty after a session clear', async () => {
+    const { api, services, view } = setup();
+    await waitFor(() => expect(screen.getAllByText('type loaded')).toHaveLength(3));
+    view.unmount();
+    services.queryClient.clear();
+    renderInApp(services, <TypeProbe />);
+    await screen.findByText('type loaded');
+    expect(api.callsTo(TYPE_URL)).toHaveLength(2);
   });
 });
