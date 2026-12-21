@@ -41,12 +41,7 @@ describe('DocumentEditPage: reviewer', () => {
     expect(api.callsTo(documentUrl)[0]?.params).toBeUndefined();
     expect(api.callsTo(`POST ${DOCUMENTS.COLLECTION.PRESENCE(SLUG, DOC_ID)}`)).toHaveLength(0);
     expect(screen.getByText(copy.descriptionReadOnly)).toBeInTheDocument();
-    for (const name of [
-      copy.save,
-      copy.actions.publish,
-      copy.actions.unpublish,
-      copy.actions.discard,
-    ]) {
+    for (const name of [copy.save, copy.actions.publish, copy.actions.moreActions]) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
   });

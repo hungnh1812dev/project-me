@@ -80,6 +80,22 @@ async function open(
 }
 
 const button = (name: string) => screen.queryByRole('button', { name });
+const moreActions = () => screen.queryByRole('button', { name: actions.moreActions });
+/** The menu item, opening "More actions" first; null when the menu or the item is absent. */
+async function menuItem(name: string) {
+  const shown = screen.queryByRole('menuitem', { name });
+  if (shown !== null) return shown;
+  const trigger = moreActions();
+  if (trigger === null) return null;
+  await userEvent.click(trigger);
+  return screen.queryByRole('menuitem', { name });
+}
+async function chooseMenuItem(name: string) {
+  const item = await menuItem(name);
+  if (item === null) throw new Error(`No menu item ${name}`);
+  await userEvent.click(item);
+}
+const isDisabled = (item: HTMLElement | null) => item?.getAttribute('aria-disabled') === 'true';
 const dirtyForm = async () => userEvent.type(await screen.findByLabelText('Position'), '!');
 
 describe('DocumentEditPage lifecycle: badge and enabled states', () => {
@@ -93,10 +109,10 @@ describe('DocumentEditPage lifecycle: badge and enabled states', () => {
       await open(state);
       expect(await screen.findByText(label)).toBeInTheDocument();
       expect(button(actions.publish)).toHaveProperty('disabled', !on.publish);
-      expect(button(actions.unpublish)).toHaveProperty('disabled', !on.unpublish);
-      expect(button(actions.discard)).toHaveProperty('disabled', !on.discard);
       // Nothing edited yet: Save is off.
       expect(button(copy.save)).toBeDisabled();
+      expect(isDisabled(await menuItem(actions.unpublish))).toBe(!on.unpublish);
+      expect(isDisabled(await menuItem(actions.discard))).toBe(!on.discard);
     },
   );
 
@@ -112,8 +128,7 @@ describe('DocumentEditPage lifecycle: badge and enabled states', () => {
     await dirtyForm();
     expect(button(copy.save)).toBeEnabled();
     expect(button(actions.publish)).toBeNull();
-    expect(button(actions.unpublish)).toBeNull();
-    expect(button(actions.discard)).toBeNull();
+    expect(moreActions()).toBeNull();
     expect(screen.queryByText(copy.publishState.draft)).toBeNull();
   });
 
@@ -128,8 +143,7 @@ describe('DocumentEditPage lifecycle: badge and enabled states', () => {
     await screen.findByLabelText('Position');
     expect(button(copy.save)).toBeNull();
     expect(button(actions.publish)).toBeNull();
-    expect(button(actions.unpublish)).toBeNull();
-    expect(button(actions.discard)).toBeNull();
+    expect(moreActions()).toBeNull();
   });
 
   it('shows only the actions the role holds', async () => {
@@ -140,14 +154,15 @@ describe('DocumentEditPage lifecycle: badge and enabled states', () => {
     );
     expect(await screen.findByText(copy.publishState.modified)).toBeInTheDocument();
     expect(button(actions.publish)).toBeEnabled();
-    expect(button(actions.unpublish)).toBeNull();
-    // update is held, but not write access to every field.
-    expect(button(actions.discard)).toBeNull();
+    // Neither Unpublish nor Discard (update is held, but not write access to every field).
+    expect(moreActions()).toBeNull();
   });
 
   it('offers Discard when update covers every field', async () => {
     await open('modified', {}, { role: 'editor', permissions: [row('update', null)] });
-    expect(await screen.findByRole('button', { name: actions.discard })).toBeEnabled();
+    await screen.findByRole('button', { name: actions.moreActions });
+    expect(isDisabled(await menuItem(actions.discard))).toBe(false);
+    expect(await menuItem(actions.unpublish)).toBeNull();
     expect(button(actions.publish)).toBeNull();
   });
 });
@@ -178,8 +193,8 @@ describe('DocumentEditPage lifecycle: actions', () => {
         return { status: 204, data: null };
       },
     });
-    const trigger = await screen.findByRole('button', { name: actions.unpublish });
-    await userEvent.click(trigger);
+    const trigger = await screen.findByRole('button', { name: actions.moreActions });
+    await chooseMenuItem(actions.unpublish);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(actions.unpublishDialog.title)).toBeInTheDocument();
     expect(
@@ -190,9 +205,10 @@ describe('DocumentEditPage lifecycle: actions', () => {
       within(dialog).getByRole('button', { name: actions.unpublishDialog.cancel }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(trigger).toHaveFocus();
     expect(api.callsTo(UNPUBLISH)).toHaveLength(0);
 
-    await userEvent.click(trigger);
+    await chooseMenuItem(actions.unpublish);
     await userEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: actions.unpublishDialog.confirm,
@@ -200,7 +216,7 @@ describe('DocumentEditPage lifecycle: actions', () => {
     );
     expect(await findToast(actions.unpublished)).toBeInTheDocument();
     expect(await screen.findByText(copy.publishState.draft)).toBeInTheDocument();
-    expect(button(actions.unpublish)).toBeDisabled();
+    expect(isDisabled(await menuItem(actions.unpublish))).toBe(true);
   });
 
   it('confirms Discard, names the unsaved edits, and shows Published after', async () => {
@@ -215,7 +231,7 @@ describe('DocumentEditPage lifecycle: actions', () => {
       },
     });
     await dirtyForm();
-    await userEvent.click(screen.getByRole('button', { name: actions.discard }));
+    await chooseMenuItem(actions.discard);
     const dialog = await screen.findByRole('dialog');
     expect(
       within(dialog).getByText(new RegExp(actions.discardDialog.unsavedEdits)),
@@ -258,7 +274,8 @@ describe('DocumentEditPage lifecycle: actions', () => {
         };
       },
     });
-    await userEvent.click(await screen.findByRole('button', { name: actions.discard }));
+    await screen.findByRole('button', { name: actions.moreActions });
+    await chooseMenuItem(actions.discard);
     await userEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: actions.discardDialog.confirm,

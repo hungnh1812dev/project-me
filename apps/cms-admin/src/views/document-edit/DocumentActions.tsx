@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react';
-import { Button, useToast } from '@abyss/form-commons';
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  IconButton,
+  useToast,
+} from '@abyss/form-commons';
 import { ConfirmDialog } from '@components/ConfirmDialog';
 import { useScreenText } from '@config/locales';
 import type { PermissionAction } from '@features/access';
@@ -10,6 +18,7 @@ import { useContentApi } from '@features/content/api/ContentApi.context';
 import { PUBLISH_STATE } from '@features/content/Content.constants';
 import { toSaveError } from '@features/content/Content.errors';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { EllipsisVertical } from 'lucide-react';
 
 const LIFECYCLE_TOAST_KEY = 'document-lifecycle';
 
@@ -30,10 +39,9 @@ interface DocumentActionsProps {
 }
 
 /**
- * The action row under the form: Save, and for a saved draft-and-publish
- * document Publish, Unpublish and Discard (SPEC §16.4). The destructive Discard
- * sits apart at the left end, secondary actions then the one primary on the
- * right (ADM-6). Unpublish and Discard confirm first.
+ * The actions in the panel header: Save (the one primary), and for a saved
+ * draft-and-publish document Publish and a "More actions" menu with Unpublish
+ * and Discard (CE-18, ADM-6). Unpublish and Discard confirm first.
  */
 export function DocumentActions({
   slug,
@@ -53,12 +61,11 @@ export function DocumentActions({
   const access = useCallerAccess();
   const [confirming, setConfirming] = useState<ConfirmedAction | null>(null);
   // The dialog stays mounted with its last action so Radix can run its close
-  // focus handling; it only restores focus to a DialogTrigger, which these
-  // buttons are not, so the opening button is remembered here.
+  // focus handling; it only restores focus to a DialogTrigger, which the menu
+  // trigger is not, so focus goes back to it by hand.
   const [lastConfirmed, setLastConfirmed] = useState<ConfirmedAction>('unpublish');
-  const opener = useRef<HTMLElement | null>(null);
-  const askToConfirm = (action: ConfirmedAction, trigger: HTMLElement) => {
-    opener.current = trigger;
+  const menuTrigger = useRef<HTMLButtonElement | null>(null);
+  const askToConfirm = (action: ConfirmedAction) => {
     setLastConfirmed(action);
     setConfirming(action);
   };
@@ -111,33 +118,43 @@ export function DocumentActions({
   const canDiscard =
     holds('update') && access.canWriteEveryField(slug, rootFieldNames) && hasLifecycle;
 
+  const canUnpublish = hasLifecycle && holds('unpublish');
+  const moreActions = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton ref={menuTrigger} type="button" variant="ghost" label={copy.moreActions}>
+          <EllipsisVertical aria-hidden="true" />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {canUnpublish ? (
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={!isLive || busy}
+            onSelect={() => askToConfirm('unpublish')}
+          >
+            {copy.unpublish}
+          </DropdownMenuItem>
+        ) : null}
+        {canDiscard ? (
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={state !== PUBLISH_STATE.MODIFIED || busy}
+            onSelect={() => askToConfirm('discard')}
+          >
+            {copy.discard}
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
     <fieldset className="m-0 flex min-w-0 flex-wrap items-center justify-end gap-3 border-0 p-0">
       <legend className="sr-only">{copy.group}</legend>
-      {canDiscard ? (
-        <Button
-          type="button"
-          variant="destructive"
-          className="mr-auto"
-          disabled={state !== PUBLISH_STATE.MODIFIED || busy}
-          onClick={(event) => askToConfirm('discard', event.currentTarget)}
-        >
-          {copy.discard}
-        </Button>
-      ) : null}
-      {hasLifecycle && holds('unpublish') ? (
-        <Button
-          type="button"
-          variant="warning"
-          disabled={!isLive || busy}
-          onClick={(event) => askToConfirm('unpublish', event.currentTarget)}
-        >
-          {copy.unpublish}
-        </Button>
-      ) : null}
       <Button
         type="submit"
-        variant={hasLifecycle && holds('publish') ? 'secondary' : 'primary'}
+        variant="primary"
         loading={isSaving}
         disabled={(record !== null && !isFormDirty) || lifecycle.isPending}
       >
@@ -146,7 +163,7 @@ export function DocumentActions({
       {hasLifecycle && holds('publish') ? (
         <Button
           type="button"
-          variant="primary"
+          variant="success"
           loading={lifecycle.isPending && lifecycle.variables === 'publish'}
           disabled={!isDraftOrModified || isFormDirty || busy}
           title={isFormDirty ? copy.publishNeedsSave : undefined}
@@ -155,6 +172,7 @@ export function DocumentActions({
           {copy.publish}
         </Button>
       ) : null}
+      {canUnpublish || canDiscard ? moreActions : null}
       <ConfirmDialog
         open={confirming !== null}
         title={dialogText.title}
@@ -164,7 +182,7 @@ export function DocumentActions({
         cancelLabel={dialogText.cancel}
         confirmLabel={dialogText.confirm}
         confirmVariant={lastConfirmed === 'discard' ? 'destructive' : 'warning'}
-        onCloseFocus={() => opener.current?.focus()}
+        onCloseFocus={() => menuTrigger.current?.focus()}
         isRunning={lifecycle.isPending}
         onConfirm={() => lifecycle.mutate(lastConfirmed)}
         onCancel={() => setConfirming(null)}

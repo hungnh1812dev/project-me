@@ -167,7 +167,8 @@ describe('DocumentEditPage: single type', () => {
     await findToast(actions.published);
     expect(bodyOf(api.callsTo(publish)[0])).toEqual({ expectedVersion: 3 });
 
-    await userEvent.click(screen.getByRole('button', { name: actions.unpublish }));
+    await userEvent.click(screen.getByRole('button', { name: actions.moreActions }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: actions.unpublish }));
     await userEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: actions.unpublishDialog.confirm,
@@ -176,7 +177,8 @@ describe('DocumentEditPage: single type', () => {
     await findToast(actions.unpublished);
     expect(api.callsTo(unpublish)).toHaveLength(1);
 
-    await userEvent.click(screen.getByRole('button', { name: actions.discard }));
+    await userEvent.click(screen.getByRole('button', { name: actions.moreActions }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: actions.discard }));
     await userEvent.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: actions.discardDialog.confirm,

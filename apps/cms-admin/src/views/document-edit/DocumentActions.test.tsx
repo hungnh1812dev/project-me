@@ -47,18 +47,23 @@ async function openModifiedDocument(
   return { api, invalidate };
 }
 
-describe('DocumentActions button order', () => {
-  it('puts Discard apart at the left end, then Unpublish, Save and the one primary Publish', async () => {
+describe('DocumentActions layout', () => {
+  it('lists Save, Publish, then the More actions menu with Unpublish before Discard', async () => {
     await openModifiedDocument();
     const group = screen.getByRole('group', { name: copy.actions.group });
-    const labels = Array.from(group.querySelectorAll('button')).map((b) => b.textContent);
-    expect(labels).toEqual([
-      copy.actions.discard,
-      copy.actions.unpublish,
-      copy.save,
-      copy.actions.publish,
-    ]);
-    expect(screen.getByRole('button', { name: copy.actions.discard })).toHaveClass('mr-auto');
+    const labels = Array.from(group.querySelectorAll('button')).map(
+      (b) => b.textContent || b.getAttribute('aria-label'),
+    );
+    expect(labels).toEqual([copy.save, copy.actions.publish, copy.actions.moreActions]);
+    expect(copy.save).toBe('Save');
+    expect(screen.getByRole('button', { name: copy.save })).toHaveAttribute(
+      'data-variant',
+      'primary',
+    );
+    await userEvent.click(screen.getByRole('button', { name: copy.actions.moreActions }));
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((i) => i.textContent)).toEqual([copy.actions.unpublish, copy.actions.discard]);
+    for (const item of items) expect(item).toHaveAttribute('data-variant', 'destructive');
   });
 });
 
@@ -79,7 +84,12 @@ describe('DocumentActions invalidation', () => {
     ['discard', 'modified', DOCUMENTS.COLLECTION.DISCARD(SLUG, DOC_ID)],
   ] as const)('invalidates the list and the draft after %s', async (action, state, path) => {
     const { invalidate } = await openModifiedDocument(state, reply(path, ok));
-    await userEvent.click(screen.getByRole('button', { name: copy.actions[action] }));
+    if (action === 'publish') {
+      await userEvent.click(screen.getByRole('button', { name: copy.actions.publish }));
+    } else {
+      await userEvent.click(screen.getByRole('button', { name: copy.actions.moreActions }));
+      await userEvent.click(screen.getByRole('menuitem', { name: copy.actions[action] }));
+    }
     if (action !== 'publish') await confirmDialog(copy.actions[`${action}Dialog`].confirm);
     await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(3));
     const keys = invalidatedKeys(invalidate);

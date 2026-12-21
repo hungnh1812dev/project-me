@@ -128,6 +128,7 @@ export const CONTENT_COPY = {
   },
   actions: {
     group: 'Document actions',
+    moreActions: 'More actions',
     publish: 'Publish',
     unpublish: 'Unpublish',
     discard: 'Discard changes',
@@ -151,7 +152,7 @@ export const CONTENT_COPY = {
       cancel: 'Cancel',
     },
   },
-  save: 'Save draft',
+  save: 'Save',
   saved: 'Draft saved.',
   created: 'Draft created.',
   noFields: 'Your role cannot see any fields of this content type.',
