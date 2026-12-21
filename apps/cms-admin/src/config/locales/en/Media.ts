@@ -19,9 +19,6 @@ export const MEDIA_COPY = {
   deleteLabel: (name: string) => `Delete ${name}`,
   pagination: {
     label: 'Media pages',
-    range: (from: number, to: number, total: number) => `${from}-${to} of ${total}`,
-    previous: 'Previous',
-    next: 'Next',
   },
   altDialog: {
     title: (name: string) => `Alt text for ${name}`,
@@ -127,8 +124,6 @@ export const MEDIA_COPY = {
     search: 'Search by file name',
     searchPlaceholder: 'File name',
     mimeType: 'Type',
-    pageSize: 'Files per page',
-    pageSizeOption: (count: number) => `${count} per page`,
     mimeOptions: {
       '': 'All types',
       'image/*': 'Images',

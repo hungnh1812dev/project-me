@@ -18,7 +18,7 @@ The File Library for accounts with `media` permissions: a searchable, filterable
 
 ## Techniques
 
-Server state through the media feature (`Media.api`, `Media.queries`, `MediaApi.context`); filters and grid from `features/media`; actions shown by caller permissions (`useCallerAccess`); focus restored after dialogs (`useRestoreFocus`); paging with `Pagination`.
+Server state through the media feature (`Media.api`, `Media.queries`, `MediaApi.context`); filters and grid from `features/media`; actions shown by caller permissions (`useCallerAccess`); focus restored after dialogs (`useRestoreFocus`); paging with `Pagination` (rows per page kept in the URL `pageSize`).
 
 ## Technologies
 

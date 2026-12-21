@@ -10,6 +10,8 @@ import {
 } from '@abyss/form-commons';
 import { LoadError } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
+import { useClampedPage } from '@components/useClampedPage';
+import { useTablePaging } from '@components/useTablePaging';
 import { useScreenText } from '@config/locales';
 
 import { isForbidden } from '../../access';
@@ -43,18 +45,19 @@ export function MediaPickerDialog({
 }) {
   const mediaCopy = useScreenText('media').media;
   const copy = mediaCopy.picker;
-  const [page, setPage] = useState(1);
+  const { page, pageSize, setPage, setPageSize, sizes } = useTablePaging(MEDIA_DEFAULT_PAGE_SIZE);
   const [filters, setFilters] = useState<MediaFiltersValue>({
     search: '',
     mimeType: onlyImages ? IMAGES_ONLY_MIME_TYPE : MEDIA_MIME_ALL,
-    pageSize: MEDIA_DEFAULT_PAGE_SIZE,
   });
   const isAllTypes = filters.mimeType === MEDIA_MIME_ALL;
   const media = useMediaQuery({
     page,
+    pageSize,
     ...filters,
     ...(allowedKinds !== undefined && isAllTypes ? { kinds: allowedKinds } : {}),
   });
+  useClampedPage(page, setPage, media.data?.meta);
   const isSingleKind = allowedKinds?.length === 1;
   const rows = media.data?.data ?? [];
   const isFiltered = filters.search !== '' || (!onlyImages && filters.mimeType !== MEDIA_MIME_ALL);
@@ -101,6 +104,8 @@ export function MediaPickerDialog({
             meta={media.data.meta}
             count={rows.length}
             onPage={setPage}
+            sizes={sizes}
+            onPageSize={setPageSize}
             copy={mediaCopy.pagination}
           />
         )}

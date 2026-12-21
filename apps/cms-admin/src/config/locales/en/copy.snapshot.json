@@ -753,10 +753,7 @@
     "editAltLabel": "Edit alt text of SAMPLE",
     "deleteLabel": "Delete SAMPLE",
     "pagination": {
-      "label": "Media pages",
-      "range": "SAMPLE-undefined of undefined",
-      "previous": "Previous",
-      "next": "Next"
+      "label": "Media pages"
     },
     "altDialog": {
       "title": "Alt text for SAMPLE",
@@ -859,8 +856,6 @@
       "search": "Search by file name",
       "searchPlaceholder": "File name",
       "mimeType": "Type",
-      "pageSize": "Files per page",
-      "pageSizeOption": "SAMPLE per page",
       "mimeOptions": {
         "": "All types",
         "image/*": "Images",
