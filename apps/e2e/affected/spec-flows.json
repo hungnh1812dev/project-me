@@ -56,6 +56,7 @@
   "HealthRoutes.e2e.spec.ts": ["public-site"],
   "HumanCheckGuard.e2e.spec.ts": ["sign-in", "owner-setup", "password", "reviewer"],
   "KitInternals.e2e.spec.ts": ["admin-shell", "web-shell"],
+  "DocumentListQuery.e2e.spec.ts": ["content-editing"],
   "LinkOnlyList.e2e.spec.ts": ["content-modeling"],
   "ListQueryLimits.e2e.spec.ts": ["content-editing"],
   "MediaAttach.e2e.spec.ts": ["media", "account-profile"],

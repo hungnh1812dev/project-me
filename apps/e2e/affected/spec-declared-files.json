@@ -62,9 +62,22 @@
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
   ],
+  "DocumentListQuery.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/adapters/DocumentFilterSql.adapter.ts",
+    "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts",
+    "apps/cms-api/src/modules/documents/application/Documents.port.ts",
+    "apps/cms-api/src/modules/documents/application/DocumentsQuery.service.ts",
+    "apps/cms-api/src/modules/documents/domain/Documents.constants.ts",
+    "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentsHttp.constants.ts"
+  ],
   "ListQueryLimits.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
-    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
+    "apps/cms-api/src/modules/documents/http/Documents.requests.ts"
   ],
   "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
