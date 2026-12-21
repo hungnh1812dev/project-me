@@ -84,9 +84,12 @@ export function EmptyState({
   title,
   hint,
   icon,
+  action,
 }: {
   title: ReactNode;
   hint?: ReactNode;
+  /** What the user can do next, such as clearing a filter. */
+  action?: ReactNode;
   /** Decorative icon above the title; the caller sets `aria-hidden`. */
   icon?: ReactNode;
 }) {
@@ -97,6 +100,7 @@ export function EmptyState({
       {hint === undefined ? null : (
         <p className="m-0 max-w-sm text-xs text-muted-foreground">{hint}</p>
       )}
+      {action === undefined ? null : <div className="mt-2">{action}</div>}
     </Card>
   );
 }

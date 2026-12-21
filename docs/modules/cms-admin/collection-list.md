@@ -14,7 +14,7 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md).
 
 ## Purpose
 
-`/content/:slug`: the draft list of a collection (sort, paging, bulk publish, unpublish, delete, JSON import). A single type makes no list request: the page shows the single-type page its route wiring passes (`renderSingleType`, set in `views/ContentRoutes.tsx`, because a view imports no other view), one `GET /documents/single/:slug`. Filter rows live in the page state (CE-21); the bar that shows them comes with CLT-14. Titles use the content type's `displayName`. A reviewer (`isReadOnly`) sees the published rows with no create, import, selection or bulk bar; a single type with no published document shows "Nothing is published yet" instead of the create redirect.
+`/content/:slug`: the draft list of a collection (sort, paging, bulk publish, unpublish, delete, JSON import). A single type makes no list request: the page shows the single-type page its route wiring passes (`renderSingleType`, set in `views/ContentRoutes.tsx`, because a view imports no other view), one `GET /documents/single/:slug`. Filter rows live in the page state (CE-21) and `ListFilters` shows them above the table; with filters applied and no match the page shows "No documents match these filters" with a Clear filters action instead of the no-documents state. Titles use the content type's `displayName`. A reviewer (`isReadOnly`) sees the published rows with no create, import, selection or bulk bar; a single type with no published document shows "Nothing is published yet" instead of the create redirect.
 
 ## Techniques
 
@@ -38,17 +38,18 @@ A new bulk action: `bulk/useBulkRun.ts` and `bulk/Bulk.rules.ts`, with its copy 
 <!-- prettier-ignore-start -->
 
 ```
-collection-list/ (5 files)
+collection-list/ (6 files)
   bulk/ (6 files)
 ```
 
-Tests: 7 files (not listed).
+Tests: 8 files (not listed).
 
 | File | Description |
 |---|---|
 | `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); an ID column comes first (sortable, right-aligned, tabular figures, the empty value when the caller may not read the id); a sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState` |
-| `CollectionListPage.tsx` | The list page with the shared `Pagination` (exports `CollectionListPage`) |
+| `CollectionListPage.tsx` | The list page with the filter bar and the shared `Pagination` (exports `CollectionListPage`) |
 | `ListFilter.rules.ts` | Pure filter rules (CE-21): the filterable columns and their kind, a row's methods and completeness, a column or method change, rows to API conditions (a date-time day becomes the instants of its local start and end; empty rows skipped; the first applied row joins with `and`), and the AND groups for display (exports `FilterColumn`, `FilterRow`, `filterColumnsOf`, `isTypedFilterKind` +8) |
+| `ListFilters.tsx` | The "Filters" bar above the table (CE-21): Add filter (stays focusable with a tooltip at the limit) and Clear filters, one row per condition (connector from the second row, column, method, value control by kind: text or number input, a select for Status and boolean, one or two day inputs), the AND groups, an incomplete-row mark with text, the refusal under the bar, focus to the new row on add and to Add filter on remove (exports `ListFiltersProps`, `ListFilters`) |
 | `SingleTypeRedirect.tsx` | Redirect from the old single-type addresses to `/content/:slug` (exports `SingleTypeRedirect`) |
 | `useCollectionList.ts` | Type, page, rows per page (capped for a reviewer), sort, selection and filter-row state: typed text and number values apply after `LIST_FILTER_DEBOUNCE_MS`, any other change at once, each applied change goes to page 1 and clears the selection; a `400` keeps the last good rows and its message (exports `FilterRowChange`, `useCollectionList`) |
 | `bulk/Bulk.rules.ts` | Bulk item errors to messages (exports `itemReason`, `BulkFailure`, `toBulkFailure`, `failedItems`) |

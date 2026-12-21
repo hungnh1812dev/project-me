@@ -26,6 +26,7 @@ import { BulkCreateDialog } from './bulk/BulkCreateDialog';
 import { BulkDeleteDialog } from './bulk/BulkDeleteDialog';
 import { useBulkRun } from './bulk/useBulkRun';
 import { collectionColumnsOf, documentNameOf } from './Collection.columns';
+import { ListFilters } from './ListFilters';
 import { useCollectionList } from './useCollectionList';
 
 /**
@@ -68,6 +69,15 @@ export function CollectionListPage({
     changePageSize,
     changeSort,
     showFirstPageByUpdated,
+    filterColumns,
+    filterRows,
+    hasAppliedFilters,
+    filterRefusal,
+    canAddFilter,
+    addFilter,
+    changeFilter,
+    removeFilter,
+    clearFilters,
   } = useCollectionList(slug);
 
   const can = (action: PermissionAction) =>
@@ -169,9 +179,21 @@ export function CollectionListPage({
       {bulk.banner === null ? null : (
         <BulkBanner banner={bulk.banner} onDismiss={bulk.clearBanner} />
       )}
+      {documents.isPending || (documents.isError && isForbidden(documents.error)) ? null : (
+        <ListFilters
+          columns={filterColumns}
+          rows={filterRows}
+          canAdd={canAddFilter}
+          refusal={filterRefusal}
+          onAdd={addFilter}
+          onChange={changeFilter}
+          onRemove={removeFilter}
+          onClear={clearFilters}
+        />
+      )}
       {documents.isPending ? (
         <TableSkeleton label={list.loading} />
-      ) : documents.isError ? (
+      ) : documents.isError && filterRefusal === null ? (
         isForbidden(documents.error) ? (
           <FormAlert tone="info">{list.forbidden}</FormAlert>
         ) : (
@@ -181,6 +203,16 @@ export function CollectionListPage({
             onRetry={() => void documents.refetch()}
           />
         )
+      ) : rows.length === 0 && page === 1 && hasAppliedFilters ? (
+        <EmptyState
+          title={list.filters.noMatch}
+          hint={list.filters.noMatchHint}
+          action={
+            <Button type="button" onClick={clearFilters}>
+              {list.filters.clear}
+            </Button>
+          }
+        />
       ) : rows.length === 0 && page === 1 ? (
         <EmptyState
           title={caller.isReadOnly ? list.nothingPublished : list.empty}

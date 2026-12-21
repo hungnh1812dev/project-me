@@ -49,7 +49,7 @@ Tests: 9 files (not listed).
 | `ConfirmDialog.tsx` | `ConfirmDialog`: two-button confirmation (Cancel focused first, confirm button names the action); used by `DocumentActions` and the leave guard |
 | `HumanCheckField.tsx` | `HumanCheckField`: the Turnstile slot of a form plus its "required" line (D25) |
 | `Modal.tsx` | `Modal`, `ModalActions`: dialog frame with the standard button order; an outside click closes it only with `isDismissedOutside` |
-| `PageStates.tsx` | `PageHeader` (optional `badge`), `PageDescription` (the description line under a title), `TableSkeleton` (neutral rows in a flush `Card`), `LoadError`, `EmptyState` (title, optional hint and icon in a `Card`): page title and loading, error and empty states |
+| `PageStates.tsx` | `PageHeader` (optional `badge`), `PageDescription` (the description line under a title), `TableSkeleton` (neutral rows in a flush `Card`), `LoadError`, `EmptyState` (title, optional hint, icon and action in a `Card`): page title and loading, error and empty states |
 | `Pagination.tsx` | `Pagination`: the kit `TablePagination` driven by the API `meta`; texts from `common.pagination`, optional `sizes` and `onPageSize` show rows per page; `TABLE_PAGE_SIZES` (10, 20, 50, 100) |
 | `ScreenTextBoundary.tsx` | `ScreenTextBoundary`: holds a route back until its `textScreens` text is loaded (title skeleton), a loading screen throws its promise (no `use`, so no conditional-use warning); an already loaded screen renders at once; shows `LoadError` when the load fails, and its retry clears the failed loads (`retryFailedScreenText`) and loads again; optional `fallback` replaces the skeleton |
 | `useClampedPage.ts` | `useClampedPage`: keeps the current page within the last page |

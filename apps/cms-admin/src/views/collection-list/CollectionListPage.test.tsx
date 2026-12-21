@@ -5,6 +5,7 @@ import {
   CONTENT_TYPES,
   copy,
   DOCUMENTS,
+  field,
   LIST_KEY,
   open,
   page,
@@ -215,6 +216,94 @@ describe('CollectionListPage: list', () => {
     await screen.findByRole('link', { name: 'Post 1' });
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: bulk.import })).not.toBeInTheDocument();
+  });
+});
+
+describe('CollectionListPage: filters', () => {
+  const filters = copy.filters;
+  const hasConditions = (call: { params?: unknown }) => {
+    const params = call.params;
+    return (
+      typeof params === 'object' &&
+      params !== null &&
+      Object.keys(params).some((key) => key.startsWith('where['))
+    );
+  };
+  const FILTERABLE_TYPE = {
+    ...POST_TYPE,
+    fields: [
+      { ...field('title', 'string'), conditionKind: 'string' },
+      ...POST_TYPE.fields.slice(1),
+    ],
+  };
+
+  async function openFilterable(handlers: Record<string, FakeHandler>) {
+    const opened = await open({
+      [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: typeHandler(FILTERABLE_TYPE),
+      ...handlers,
+    });
+    await screen.findByRole('link', { name: 'Post 1' });
+    return opened;
+  }
+
+  it('shows the Filters bar above the table with no row to begin with', async () => {
+    await openFilterable({ [LIST_KEY]: () => ({ status: 200, data: page(rows5) }) });
+    expect(screen.getByRole('button', { name: filters.add })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: filters.rowLabel(1) })).toBeNull();
+  });
+
+  it('applies a typed value once, as an ordered condition, and goes to page 1', async () => {
+    const user = userEvent.setup();
+    const { api } = await openFilterable({
+      [LIST_KEY]: () => ({ status: 200, data: page(rows5, 1, 45) }),
+    });
+    await user.click(screen.getByRole('button', { name: filters.add }));
+    const rowGroup = screen.getByRole('group', { name: filters.rowLabel(1) });
+    await user.selectOptions(within(rowGroup).getByRole('combobox', { name: /Column/ }), 'title');
+    await user.type(within(rowGroup).getByRole('textbox', { name: /Value/ }), 'abc');
+    await waitFor(() => {
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).toMatchObject({
+        'where[0][title][contains]': 'abc',
+      });
+    });
+    expect(
+      api.callsTo(LIST_KEY).filter((call) => 'where[0][title][contains]' in (call.params ?? {})),
+    ).toHaveLength(1);
+  });
+
+  it('shows "No documents match these filters" with a Clear action instead of the empty state', async () => {
+    const user = userEvent.setup();
+    let isFiltered = false;
+    await openFilterable({
+      [LIST_KEY]: (call) => {
+        isFiltered = hasConditions(call);
+        return { status: 200, data: page(isFiltered ? [] : rows5) };
+      },
+    });
+    await user.click(screen.getByRole('button', { name: filters.add }));
+    const rowGroup = screen.getByRole('group', { name: filters.rowLabel(1) });
+    await user.type(within(rowGroup).getByRole('spinbutton'), '999');
+    expect(await screen.findByText(filters.noMatch)).toBeInTheDocument();
+    expect(screen.queryByText(copy.empty)).toBeNull();
+    const clearButtons = screen.getAllByRole('button', { name: filters.clear });
+    await user.click(clearButtons[clearButtons.length - 1] as HTMLElement);
+    expect(await screen.findByRole('link', { name: 'Post 1' })).toBeInTheDocument();
+    expect(screen.queryByText(filters.noMatch)).toBeNull();
+  });
+
+  it('shows the refusal under the bar and keeps the last good rows', async () => {
+    const user = userEvent.setup();
+    await openFilterable({
+      [LIST_KEY]: (call) =>
+        hasConditions(call)
+          ? { status: 400, data: { message: 'Filter on this field is not allowed.' } }
+          : { status: 200, data: page(rows5) },
+    });
+    await user.click(screen.getByRole('button', { name: filters.add }));
+    const rowGroup = screen.getByRole('group', { name: filters.rowLabel(1) });
+    await user.type(within(rowGroup).getByRole('spinbutton'), '5');
+    expect(await screen.findByText('Filter on this field is not allowed.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Post 1' })).toBeInTheDocument();
   });
 });
 

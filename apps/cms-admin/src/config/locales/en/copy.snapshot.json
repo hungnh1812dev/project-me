@@ -926,6 +926,48 @@
       "pagination": {
         "label": "Document pages"
       },
+      "filters": {
+        "heading": "Filters",
+        "add": "Add filter",
+        "addLimit": "At most SAMPLE filters",
+        "clear": "Clear filters",
+        "rowLabel": "Filter SAMPLE",
+        "groupLabel": "Group SAMPLE, rows joined by AND",
+        "join": "Joined to the row above by",
+        "joins": {
+          "and": "AND",
+          "or": "OR"
+        },
+        "column": "Column",
+        "method": "Method",
+        "value": "Value",
+        "valueFrom": "From",
+        "valueTo": "To",
+        "remove": "Remove filter SAMPLE",
+        "incomplete": "Needs a value, not applied yet",
+        "choiceAny": "Choose a value",
+        "methods": {
+          "contains": "contains",
+          "notContains": "does not contain",
+          "is": "is",
+          "isNot": "is not",
+          "equals": "=",
+          "notEquals": "≠",
+          "greaterThan": ">",
+          "greaterOrEqual": "≥",
+          "lessThan": "<",
+          "lessOrEqual": "≤",
+          "on": "on",
+          "notOn": "not on",
+          "before": "before",
+          "after": "after",
+          "onOrBefore": "on or before",
+          "onOrAfter": "on or after",
+          "between": "between"
+        },
+        "noMatch": "No documents match these filters",
+        "noMatchHint": "Change a filter or clear them to see every document."
+      },
       "descriptionReadOnly": "Published documents of this collection, read-only.",
       "nothingPublished": "Nothing is published yet"
     },

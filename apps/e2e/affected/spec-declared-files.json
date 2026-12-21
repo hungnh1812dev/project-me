@@ -90,6 +90,7 @@
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
     "apps/cms-admin/src/features/content/Content.constants.ts"
   ],
   "ReviewerApiLock.e2e.spec.ts": [
