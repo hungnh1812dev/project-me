@@ -37,6 +37,12 @@
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
   "DialogFooters.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "DocumentEditHeader.e2e.spec.ts": [
+    "apps/cms-admin/src/views/document-edit/DocumentPanelHeader.tsx",
+    "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
+    "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
+    "packages/form-commons/src/components/ui/DropdownMenu.tsx"
+  ],
   "DocumentLifecycle.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
