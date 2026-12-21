@@ -187,15 +187,15 @@ describe('AccountsPage enable, resend and paging', () => {
     const user = userEvent.setup();
     expect(await screen.findByText('Linh Pham')).toBeInTheDocument();
     expect(screen.getByText(copy.accounts.pagination.range(1, 1, 21))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: copy.accounts.pagination.previous })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: copy.accounts.pagination.next }));
+    expect(screen.getByRole('button', { name: EN_TEXT.common.pagination.previous })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
     expect(await screen.findByText('Second Person')).toBeInTheDocument();
     expect(screen.getByText(copy.accounts.pagination.range(21, 21, 21))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: copy.accounts.pagination.next })).toBeDisabled();
+    expect(screen.getByRole('button', { name: EN_TEXT.common.pagination.next })).toBeDisabled();
     expect(api.callsTo(`GET ${ACCOUNTS.LIST}`).at(-1)?.params).toMatchObject({
       page: 2,
     });
-    await user.click(screen.getByRole('button', { name: copy.accounts.pagination.previous }));
+    await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.previous }));
     expect(await screen.findByText('Linh Pham')).toBeInTheDocument();
   });
 
@@ -223,7 +223,7 @@ describe('AccountsPage enable, resend and paging', () => {
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole('button', {
-        name: copy.accounts.pagination.next,
+        name: EN_TEXT.common.pagination.next,
       }),
     );
     await screen.findByText('Second Person');

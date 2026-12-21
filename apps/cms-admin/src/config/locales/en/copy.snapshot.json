@@ -12,6 +12,14 @@
       "description": "Your changes are not saved. If you leave now, they are lost.",
       "stay": "Stay on this page",
       "leave": "Leave without saving"
+    },
+    "pagination": {
+      "range": "SAMPLE\u2013undefined of undefined",
+      "rowsPerPage": "Rows per page",
+      "page": "Page",
+      "pageOf": "of SAMPLE pages",
+      "previous": "Previous page",
+      "next": "Next page"
     }
   },
   "app": {

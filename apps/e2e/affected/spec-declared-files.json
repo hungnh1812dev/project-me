@@ -69,7 +69,10 @@
   "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "PaginationAdapter.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "PaginationAdapter.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/components/useTablePaging.ts"
+  ],
   "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ReviewerApiLock.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",

@@ -158,7 +158,7 @@ describe('AuditLogsPage', () => {
   it('pages forward', async () => {
     const { api } = await open(TEST_USER, () => pageOf([row()], 45));
     await screen.findByRole('table');
-    await userEvent.click(screen.getByRole('button', { name: copy.pagination.next }));
+    await userEvent.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
     await waitFor(() => expect(lastParams(api)).toMatchObject({ page: 2 }));
   });
 
