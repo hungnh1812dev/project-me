@@ -14,7 +14,7 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md).
 
 ## Purpose
 
-The editor page for one document of a content type (`/content/:slug/new`, `/content/:slug/:documentId`): renders the type's form, saves drafts, publishes, unpublishes and discards draft changes (status badge in the header), shows who else is editing, and resolves a `409 DOCUMENT_VERSION_CONFLICT` with a field-by-field merge.
+The editor page for one document of a content type (`/content/:slug/new`, `/content/:slug/:documentId`; for a single type, `/content/:slug` through `SingleDocumentPage`, with no document id: one `GET /documents/single/:slug`, the create form when it has none, and every write and presence call on the single routes; a create refused with `DOCUMENT_SINGLE_EXISTS` shows its message as a toast and reloads the page's document; a reader with no published document sees that nothing is published; the old single addresses go to `/content/:slug` through `renderSingleTypeAddress`): renders the type's form, saves drafts, publishes, unpublishes and discards draft changes (status badge in the header), shows who else is editing, and resolves a `409 DOCUMENT_VERSION_CONFLICT` with a field-by-field merge.
 
 ## Techniques
 
@@ -26,7 +26,7 @@ React 19, TanStack Query, react-hook-form, `@abyss/form-commons`; text from `con
 
 ## Entry points
 
-Routes `APP_ROUTES.CONTENT_NEW` and `APP_ROUTES.CONTENT_EDIT`.
+Routes `APP_ROUTES.CONTENT_NEW` and `APP_ROUTES.CONTENT_EDIT`; `SingleDocumentPage` (shown by `CollectionListPage` for a single type). Both are wired in `views/ContentRoutes.tsx`.
 
 ## Where to change what
 
@@ -42,13 +42,13 @@ document-edit/ (3 files)
   merge/ (6 files)
 ```
 
-Tests: 10 files (not listed).
+Tests: 11 files (not listed).
 
 | File | Description |
 |---|---|
 | `DocumentActions.tsx` | `DocumentActions`: row: Discard apart at the left end, then Unpublish, Save and Publish with the two confirm dialogs (shared `components/ConfirmDialog`, SPEC §16.4) |
-| `DocumentEditPage.tsx` | `DocumentEditPage`: loads the document and type, renders the form, save/publish, conflict and error states |
-| `PresenceBanner.tsx` | `PresenceBanner`: who else has this document open (presence query) |
+| `DocumentEditPage.tsx` | `DocumentEditPage`, `SingleDocumentPage`: loads the document (collection by id, single type with none) and the type, renders the form, save/publish, conflict and error states |
+| `PresenceBanner.tsx` | `PresenceBanner`: who else has this document open (presence query; the single route when no document id) |
 | `merge/Conflict.rules.ts` | `conflictDetailsOf` and the 409 conflict types (server and submitted records, diff entries) |
 | `merge/ConflictMergeModal.tsx` | `ConflictMergeModal`: field-by-field merge dialog, resends the resolved tree |
 | `merge/DiffViewerBlock.tsx` | `DiffViewerBlock`: one changed field shown server vs mine with a side choice |

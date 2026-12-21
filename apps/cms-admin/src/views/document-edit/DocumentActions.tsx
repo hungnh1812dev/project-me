@@ -17,6 +17,8 @@ type ConfirmedAction = 'unpublish' | 'discard';
 
 interface DocumentActionsProps {
   slug: string;
+  /** A single type: its lifecycle calls carry no document id. */
+  isSingle: boolean;
   /** The loaded draft; null while creating (Save only). */
   record: DocumentRecord | null;
   /** Save, Publish and the rest apply to draft-and-publish types only. */
@@ -35,6 +37,7 @@ interface DocumentActionsProps {
  */
 export function DocumentActions({
   slug,
+  isSingle,
   record,
   draftAndPublish,
   rootFieldNames,
@@ -68,9 +71,17 @@ export function DocumentActions({
     mutationFn: async (action: 'publish' | ConfirmedAction) => {
       const documentId = record?.documentId ?? '';
       const version = record?.version ?? 0;
-      if (action === 'publish') await api.publishDocument(slug, documentId, version);
-      else if (action === 'unpublish') await api.unpublishDocument(slug, documentId);
-      else await api.discardDocument(slug, documentId, version);
+      if (action === 'publish') {
+        await (isSingle
+          ? api.publishSingle(slug, version)
+          : api.publishDocument(slug, documentId, version));
+      } else if (action === 'unpublish') {
+        await (isSingle ? api.unpublishSingle(slug) : api.unpublishDocument(slug, documentId));
+      } else {
+        await (isSingle
+          ? api.discardSingle(slug, version)
+          : api.discardDocument(slug, documentId, version));
+      }
       return action;
     },
     onSuccess: async (action) => {

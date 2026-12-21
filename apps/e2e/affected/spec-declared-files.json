@@ -28,7 +28,8 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
-    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx"
   ],
   "CvPage.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -40,7 +41,8 @@
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
-    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx"
   ],
   "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
@@ -108,5 +110,6 @@
   ],
   "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"]
+  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentForm.e2e.spec.ts": ["apps/cms-admin/src/views/ContentRoutes.tsx"]
 }

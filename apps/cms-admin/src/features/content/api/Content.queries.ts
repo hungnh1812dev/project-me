@@ -18,6 +18,7 @@ export const CONTENT_QUERY_KEYS = {
     ['content', 'document', slug, documentId] as const,
   presence: (slug: string, documentId: string) =>
     ['content', 'presence', slug, documentId] as const,
+  presenceSingle: (slug: string) => ['content', 'presence', slug] as const,
 } as const;
 
 /**
