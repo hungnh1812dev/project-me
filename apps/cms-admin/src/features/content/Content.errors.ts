@@ -109,6 +109,9 @@ export function toSaveError(error: unknown, text: ScreenText<'content'>): SaveEr
       if (failure.errorCode === API_ERROR_CODES.DOCUMENT_NOT_MODIFIED) {
         return { tone: 'warning', conflict: false, message: copy.notModified };
       }
+      if (failure.errorCode === API_ERROR_CODES.DOCUMENT_SINGLE_EXISTS) {
+        return { tone: 'warning', conflict: false, message: copy.singleExists };
+      }
       if (failure.status === HTTP_STATUS.FORBIDDEN) {
         return { tone: 'error', conflict: false, message: copy.forbidden };
       }

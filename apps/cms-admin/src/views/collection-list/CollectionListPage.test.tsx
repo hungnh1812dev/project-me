@@ -38,11 +38,7 @@ describe('CollectionListPage: list', () => {
     expect(screen.getByRole('heading', { name: 'Blog Post' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Blog Post documents' })).toBeInTheDocument();
     const call = api.callsTo(LIST_KEY)[0];
-    expect(call?.params).toMatchObject({
-      page: 1,
-      sort: '-updatedAt',
-      status: 'draft',
-    });
+    expect(call?.params).toEqual({ status: 'draft' });
   });
 
   it('shows a Status column with one badge per publish state, not sortable', async () => {
@@ -87,10 +83,7 @@ describe('CollectionListPage: list', () => {
     await screen.findByRole('link', { name: 'Post 1' });
     await user.click(screen.getByRole('button', { name: 'title' }));
     await waitFor(() => {
-      expect(api.callsTo(LIST_KEY).at(-1)?.params).toMatchObject({
-        sort: 'title',
-        page: 1,
-      });
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).toEqual({ sort: 'title', status: 'draft' });
     });
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => {
@@ -123,13 +116,13 @@ describe('CollectionListPage: list', () => {
         kind: 'single',
       }),
       [LIST_KEY]: () => ({ status: 200, data: page([row(1)]) }),
-      [`GET ${DOCUMENTS.BY_ID(SLUG, 'doc_1')}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, 'doc_1')}`]: () => ({
         status: 200,
         data: { ...row(1), components: {}, _maskedFields: [] },
       }),
     });
     await waitFor(() => {
-      expect(api.callsTo(`GET ${DOCUMENTS.BY_ID(SLUG, 'doc_1')}`)).toHaveLength(1);
+      expect(api.callsTo(`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, 'doc_1')}`)).toHaveLength(1);
     });
   });
 
@@ -186,7 +179,7 @@ describe('CollectionListPage: reviewer', () => {
       [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
     });
     expect(await screen.findByRole('link', { name: 'Post 1' })).toBeInTheDocument();
-    expect(api.callsTo(LIST_KEY)[0]?.params).not.toHaveProperty('status');
+    expect(api.callsTo(LIST_KEY)[0]?.params).toEqual({ status: 'published' });
     expect(screen.getByText(copy.descriptionReadOnly)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: copy.newDocument })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: bulk.import })).not.toBeInTheDocument();
@@ -205,6 +198,6 @@ describe('CollectionListPage: reviewer', () => {
       [LIST_KEY]: () => ({ status: 200, data: page([]) }),
     });
     expect(await screen.findByText(copy.nothingPublished)).toBeInTheDocument();
-    expect(api.callsTo(LIST_KEY)[0]?.params).not.toHaveProperty('status');
+    expect(api.callsTo(LIST_KEY)[0]?.params).toEqual({ status: 'published' });
   });
 });

@@ -15,11 +15,11 @@ const { REFRESH, ME } = API_ENDPOINTS.AUTH;
 const { CONTENT_TYPES, DOCUMENTS, ROLES } = API_ENDPOINTS;
 const copy = EN_TEXT.content;
 const SLUG = 'header';
-const LIST_KEY = `GET ${DOCUMENTS.BY_SLUG(SLUG)}`;
-const DOC_KEY = `GET ${DOCUMENTS.BY_ID(SLUG, 'doc_1')}`;
+const LIST_KEY = `GET ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`;
+const DOC_KEY = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, 'doc_1')}`;
 const LIST_QUERY_KEY = [
   ...CONTENT_QUERY_KEYS.list(SLUG),
-  { page: 1, sort: undefined, readMode: 'draft', draft: true },
+  { page: 1, sort: undefined, readMode: 'draft', status: 'draft' },
 ];
 
 const SINGLE_TYPE: ContentType = {

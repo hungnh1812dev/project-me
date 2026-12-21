@@ -13,6 +13,7 @@ export const CONTENT_QUERY_KEYS = {
   types: ['content', 'types'] as const,
   list: (slug: string) => ['content', 'list', slug] as const,
   type: (slug: string) => ['content', 'type', slug] as const,
+  single: (slug: string) => ['content', 'single', slug] as const,
   document: (slug: string, documentId: string) =>
     ['content', 'document', slug, documentId] as const,
   presence: (slug: string, documentId: string) =>
@@ -21,7 +22,7 @@ export const CONTENT_QUERY_KEYS = {
 
 /**
  * The one place that says which cached answers a document write makes stale:
- * every list of the type and, with a document id, that document's draft.
+ * every list of the type, its single read and, with a document id, that document's draft.
  */
 export async function invalidateDocumentQueries(
   queryClient: QueryClient,
@@ -30,6 +31,7 @@ export async function invalidateDocumentQueries(
 ): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.list(slug) }),
+    queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.single(slug) }),
     documentId === undefined
       ? undefined
       : queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.document(slug, documentId) }),
@@ -51,10 +53,10 @@ export function useDocumentListQuery(
 ) {
   const api = useContentApi();
   const readMode = useDocumentReadMode();
-  const draft = draftAndPublish && readMode === DOCUMENT_STATUS.DRAFT;
+  const status = draftAndPublish || readMode === DOCUMENT_STATUS.PUBLISHED ? readMode : undefined;
   return useQuery({
-    queryKey: [...CONTENT_QUERY_KEYS.list(slug), { page, sort, readMode, draft }],
-    queryFn: () => api.list(slug, { page, pageSize: CONTENT_LIST_PAGE_SIZE, sort, draft }),
+    queryKey: [...CONTENT_QUERY_KEYS.list(slug), { page, sort, readMode, status }],
+    queryFn: () => api.list(slug, { page, pageSize: CONTENT_LIST_PAGE_SIZE, sort, status }),
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -74,6 +76,18 @@ export function useDocumentQuery(
     queryKey: [...CONTENT_QUERY_KEYS.document(slug, documentId ?? ''), effectiveMode],
     queryFn: () => api.getDocument(slug, documentId ?? '', effectiveMode),
     enabled: documentId !== undefined && enabled,
+  });
+}
+
+/** The one document of a single type (`null` when it has none), read in the caller's read mode. */
+export function useSingleDocumentQuery(slug: string, draftAndPublish: boolean, enabled: boolean) {
+  const api = useContentApi();
+  const readMode = useDocumentReadMode();
+  const effectiveMode = draftAndPublish ? readMode : DOCUMENT_STATUS.PUBLISHED;
+  return useQuery({
+    queryKey: [...CONTENT_QUERY_KEYS.single(slug), effectiveMode],
+    queryFn: () => api.getSingle(slug, effectiveMode),
+    enabled,
   });
 }
 

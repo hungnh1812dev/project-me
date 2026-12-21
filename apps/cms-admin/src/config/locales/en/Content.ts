@@ -189,6 +189,8 @@ export const CONTENT_COPY = {
     conflict:
       'Someone else saved this document first. Reload to see their version, then apply your changes again.',
     notModified: 'There is nothing to discard: the draft already matches the published version.',
+    singleExists:
+      'This document was created by someone else a moment ago. Showing it now; apply your changes to it.',
     reload: 'Reload latest version',
     reviewConflict: 'Review differences',
   },

@@ -83,6 +83,10 @@ export const PRESENCE_STATE = {
 /** Rows per page of the collection list; stays under the bulk item limit. */
 export const CONTENT_LIST_PAGE_SIZE = 20;
 
+/** The list's first page and sort order; a request leaves out a key that holds its default (CE-14). */
+export const LIST_DEFAULT_PAGE = 1;
+export const LIST_DEFAULT_SORT = '-updatedAt';
+
 /** Items per bulk request (cms-api `DOCUMENT_BULK_LIMIT`). */
 export const BULK_MAX_ITEMS = 50;
 

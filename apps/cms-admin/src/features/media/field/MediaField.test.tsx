@@ -121,7 +121,7 @@ async function open(
   return { api };
 }
 
-const put = `PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`;
+const put = `PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
 const sent = (call: { data?: unknown } | undefined) =>
   JSON.parse(String(call?.data)) as Record<string, unknown>;
 
@@ -138,7 +138,7 @@ describe('media field in the document form', () => {
       createdAt: '2026-09-01T10:00:00.000Z',
     };
     const { api } = await open({
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: doc(embedded),
       }),
@@ -164,7 +164,7 @@ describe('media field in the document form', () => {
 
   it('removing the file sends null; an untouched file is not resent', async () => {
     const { api } = await open({
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: doc({ ...library(), mimeType: undefined }),
       }),
@@ -180,7 +180,7 @@ describe('media field in the document form', () => {
 
   it('upload opens the upload dialog and a done file is set on the field', async () => {
     const { api } = await open({
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: doc(null) }),
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: doc(null) }),
       [`POST ${MEDIA.LIST}`]: () => ({ status: 201, data: library() }),
       [put]: () => ({ status: 200, data: doc(library()) }),
     });
@@ -202,7 +202,7 @@ describe('media field in the document form', () => {
 
   it('replace uploads a new file, sets it and never deletes the old one from the library', async () => {
     const { api } = await open({
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: doc(library({ id: 'f0', fileName: 'old.jpg' })),
       }),
@@ -225,7 +225,7 @@ describe('media field in the document form', () => {
 
   it('closing the upload dialog returns focus to the Replace file button', async () => {
     await open({
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: doc({ ...library(), mimeType: undefined }),
       }),
@@ -243,7 +243,10 @@ describe('media field in the document form', () => {
   it('without media:create the upload and replace actions are not offered', async () => {
     await open(
       {
-        [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: doc(null) }),
+        [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
+          status: 200,
+          data: doc(null),
+        }),
       },
       [permission(SLUG, 'read'), permission(SLUG, 'update'), permission('media', 'read')],
     );
@@ -254,7 +257,7 @@ describe('media field in the document form', () => {
 
   it('keeps the embedded type, size and date so the footer shows them after a reload', async () => {
     await open({
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: doc(library({ width: 640, height: 480 })),
       }),
@@ -267,7 +270,10 @@ describe('media field allowed kinds', () => {
   async function openPicker(allowedKinds?: string[]) {
     const { api } = await open(
       {
-        [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: doc(null) }),
+        [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
+          status: 200,
+          data: doc(null),
+        }),
         [`GET ${MEDIA.LIST}`]: () => ({ status: 200, data: page([library()]) }),
       },
       undefined,
@@ -302,7 +308,12 @@ describe('media field allowed kinds', () => {
 
   it('opens the upload dialog with only the images of the field and refuses a PDF', async () => {
     await open(
-      { [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: doc(null) }) },
+      {
+        [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
+          status: 200,
+          data: doc(null),
+        }),
+      },
       undefined,
       profileWith({ ...field('photo', 'media'), allowedKinds: ['image'] }),
     );
@@ -333,7 +344,7 @@ describe('media field for a reviewer', () => {
     const { services } = createTestServices({
       ...reviewerPassHandlers([SLUG, 'media']),
       [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: () => ({ status: 200, data: PROFILE }),
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: doc({ ...library(), isReviewerPreset: true }),
       }),

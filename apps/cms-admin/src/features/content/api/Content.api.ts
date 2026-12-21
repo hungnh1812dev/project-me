@@ -4,8 +4,11 @@ import type { AxiosInstance } from 'axios';
 
 import { getContentTypes, type ContentType } from '../../content-types';
 import {
+  CONTENT_LIST_PAGE_SIZE,
   DOCUMENT_STATUS,
   EXPECTED_VERSION_KEY,
+  LIST_DEFAULT_PAGE,
+  LIST_DEFAULT_SORT,
   MASKED_FIELDS_KEY,
   type BulkAction,
   type DocumentReadMode,
@@ -34,7 +37,7 @@ export interface DocumentRecord {
   publishState?: PublishState;
 }
 
-/** The body of `GET /documents/:slug/:id`. */
+/** The body of `GET /documents/collection/:slug/:id`. */
 type DocumentBody = Omit<DocumentRecord, 'maskedFields'> &
   Record<typeof MASKED_FIELDS_KEY, string[]>;
 
@@ -57,7 +60,7 @@ export interface PresenceEntry {
   lastSeenAt: string;
 }
 
-/** One row of `GET /documents/:slug` (system fields the caller may not see are absent). */
+/** One row of `GET /documents/collection/:slug` (system fields the caller may not see are absent). */
 export interface DocumentListItem {
   documentId: string;
   version: number;
@@ -77,8 +80,8 @@ export interface DocumentListQuery {
   pageSize: number;
   /** `-field` for descending; omitted = the API's default (`-updatedAt`). */
   sort?: string | undefined;
-  /** Draft rows for draft-and-publish types. */
-  draft: boolean;
+  /** The read mode asked as `status`; omitted when the type has no draft and publish and the caller can write. */
+  status?: DocumentReadMode | undefined;
 }
 
 /** An item of a bulk request: a new tree, or a reference to a document. */
@@ -110,6 +113,9 @@ export interface BulkResponse {
 /** Content types and one document. Bearer via the interceptor. */
 export function createContentApi(client: AxiosInstance) {
   const { CONTENT_TYPES, DOCUMENTS } = API_ENDPOINTS;
+  const { SINGLE, COLLECTION } = DOCUMENTS;
+  const statusParams = (readMode: DocumentReadMode) =>
+    readMode === DOCUMENT_STATUS.DRAFT ? { params: { status: DOCUMENT_STATUS.DRAFT } } : {};
   return {
     listContentTypes: () => getContentTypes(client),
 
@@ -120,14 +126,14 @@ export function createContentApi(client: AxiosInstance) {
 
     list: async (
       slug: string,
-      { page, pageSize, sort, draft }: DocumentListQuery,
+      { page, pageSize, sort, status }: DocumentListQuery,
     ): Promise<DocumentList> => {
-      const { data } = await client.get<DocumentList>(DOCUMENTS.BY_SLUG(slug), {
+      const { data } = await client.get<DocumentList>(COLLECTION.BY_SLUG(slug), {
         params: {
-          page,
-          pageSize,
-          ...(sort === undefined ? {} : { sort }),
-          ...(draft ? { status: DOCUMENT_STATUS.DRAFT } : {}),
+          ...(page === LIST_DEFAULT_PAGE ? {} : { page }),
+          ...(pageSize === CONTENT_LIST_PAGE_SIZE ? {} : { pageSize }),
+          ...(sort === undefined || sort === LIST_DEFAULT_SORT ? {} : { sort }),
+          ...(status === undefined ? {} : { status }),
         },
       });
       return data;
@@ -139,7 +145,7 @@ export function createContentApi(client: AxiosInstance) {
       items: readonly BulkItem[],
       atomic: boolean,
     ): Promise<BulkResponse> => {
-      const { data } = await client.post<BulkResponse>(DOCUMENTS.BULK(slug, action), {
+      const { data } = await client.post<BulkResponse>(COLLECTION.BULK(slug, action), {
         atomic,
         items,
       });
@@ -152,15 +158,15 @@ export function createContentApi(client: AxiosInstance) {
       readMode: DocumentReadMode,
     ): Promise<DocumentRecord> => {
       const { data } = await client.get<DocumentBody>(
-        DOCUMENTS.BY_ID(slug, documentId),
-        readMode === DOCUMENT_STATUS.DRAFT ? { params: { status: DOCUMENT_STATUS.DRAFT } } : {},
+        COLLECTION.BY_ID(slug, documentId),
+        statusParams(readMode),
       );
       const { [MASKED_FIELDS_KEY]: maskedFields, ...record } = data;
       return { ...record, maskedFields };
     },
 
     createDocument: async (slug: string, tree: DocumentTree): Promise<WrittenRef> => {
-      const { data } = await client.post<WrittenRef>(DOCUMENTS.BY_SLUG(slug), tree);
+      const { data } = await client.post<WrittenRef>(COLLECTION.BY_SLUG(slug), tree);
       return data;
     },
 
@@ -170,7 +176,7 @@ export function createContentApi(client: AxiosInstance) {
       version: number,
       tree: DocumentTree,
     ): Promise<WrittenRef> => {
-      const { data } = await client.put<WrittenRef>(DOCUMENTS.BY_ID(slug, documentId), {
+      const { data } = await client.put<WrittenRef>(COLLECTION.BY_ID(slug, documentId), {
         ...tree,
         version,
       });
@@ -183,7 +189,7 @@ export function createContentApi(client: AxiosInstance) {
       documentId: string,
       expectedVersion: number,
     ): Promise<WrittenRef> => {
-      const { data } = await client.post<WrittenRef>(DOCUMENTS.PUBLISH(slug, documentId), {
+      const { data } = await client.post<WrittenRef>(COLLECTION.PUBLISH(slug, documentId), {
         [EXPECTED_VERSION_KEY]: expectedVersion,
       });
       return data;
@@ -191,7 +197,7 @@ export function createContentApi(client: AxiosInstance) {
 
     /** Removes the published row; the draft stays (state becomes draft). */
     unpublishDocument: async (slug: string, documentId: string): Promise<void> => {
-      await client.post(DOCUMENTS.UNPUBLISH(slug, documentId));
+      await client.post(COLLECTION.UNPUBLISH(slug, documentId));
     },
 
     /** Restores the published tree into the draft; a stale version is a 409. */
@@ -200,7 +206,7 @@ export function createContentApi(client: AxiosInstance) {
       documentId: string,
       expectedVersion: number,
     ): Promise<WrittenRef> => {
-      const { data } = await client.post<WrittenRef>(DOCUMENTS.DISCARD(slug, documentId), {
+      const { data } = await client.post<WrittenRef>(COLLECTION.DISCARD(slug, documentId), {
         [EXPECTED_VERSION_KEY]: expectedVersion,
       });
       return data;
@@ -208,7 +214,63 @@ export function createContentApi(client: AxiosInstance) {
 
     /** Heartbeat: records the caller and lists everyone active on the draft. */
     sendPresence: async (slug: string, documentId: string): Promise<PresenceEntry[]> => {
-      const { data } = await client.post<PresenceEntry[]>(DOCUMENTS.PRESENCE(slug, documentId), {});
+      const { data } = await client.post<PresenceEntry[]>(
+        COLLECTION.PRESENCE(slug, documentId),
+        {},
+      );
+      return data;
+    },
+
+    /** CE-10: the type's one document in `readMode`, or `null` when it has none. */
+    getSingle: async (slug: string, readMode: DocumentReadMode): Promise<DocumentRecord | null> => {
+      const { data } = await client.get<{ data: DocumentBody | null }>(
+        SINGLE.BY_SLUG(slug),
+        statusParams(readMode),
+      );
+      if (data.data === null) return null;
+      const { [MASKED_FIELDS_KEY]: maskedFields, ...record } = data.data;
+      return { ...record, maskedFields };
+    },
+
+    /** CE-15: `409 DOCUMENT_SINGLE_EXISTS` when the type already has a document. */
+    createSingle: async (slug: string, tree: DocumentTree): Promise<WrittenRef> => {
+      const { data } = await client.post<WrittenRef>(SINGLE.BY_SLUG(slug), tree);
+      return data;
+    },
+
+    updateSingle: async (
+      slug: string,
+      version: number,
+      tree: DocumentTree,
+    ): Promise<WrittenRef> => {
+      const { data } = await client.put<WrittenRef>(SINGLE.BY_SLUG(slug), { ...tree, version });
+      return data;
+    },
+
+    deleteSingle: async (slug: string): Promise<void> => {
+      await client.delete(SINGLE.BY_SLUG(slug));
+    },
+
+    publishSingle: async (slug: string, expectedVersion: number): Promise<WrittenRef> => {
+      const { data } = await client.post<WrittenRef>(SINGLE.PUBLISH(slug), {
+        [EXPECTED_VERSION_KEY]: expectedVersion,
+      });
+      return data;
+    },
+
+    unpublishSingle: async (slug: string): Promise<void> => {
+      await client.post(SINGLE.UNPUBLISH(slug));
+    },
+
+    discardSingle: async (slug: string, expectedVersion: number): Promise<WrittenRef> => {
+      const { data } = await client.post<WrittenRef>(SINGLE.DISCARD(slug), {
+        [EXPECTED_VERSION_KEY]: expectedVersion,
+      });
+      return data;
+    },
+
+    presenceSingle: async (slug: string): Promise<PresenceEntry[]> => {
+      const { data } = await client.post<PresenceEntry[]>(SINGLE.PRESENCE(slug), {});
       return data;
     },
   };

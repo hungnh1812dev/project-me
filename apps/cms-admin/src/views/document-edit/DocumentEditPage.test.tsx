@@ -23,11 +23,11 @@ import { vi } from 'vitest';
 describe('DocumentEditPage: new cv-page', () => {
   it('renders every cv-page field type and creates the draft', async () => {
     const { api } = await open(contentNewPath(SLUG), {
-      [`POST ${DOCUMENTS.BY_SLUG(SLUG)}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`]: () => ({
         status: 201,
         data: { documentId: DOC_ID, version: 1 },
       }),
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: draft(),
       }),
@@ -51,8 +51,10 @@ describe('DocumentEditPage: new cv-page', () => {
     await userEvent.type(screen.getByLabelText('Skill', { selector: 'input' }), 'React');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
 
-    await waitFor(() => expect(api.callsTo(`POST ${DOCUMENTS.BY_SLUG(SLUG)}`)).toHaveLength(1));
-    expect(bodyOf(api.callsTo(`POST ${DOCUMENTS.BY_SLUG(SLUG)}`)[0])).toEqual({
+    await waitFor(() =>
+      expect(api.callsTo(`POST ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`)).toHaveLength(1),
+    );
+    expect(bodyOf(api.callsTo(`POST ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`)[0])).toEqual({
       values: { position: 'Engineer', isMain: true },
       components: { skills: [{ values: { skill: 'React' } }] },
     });
@@ -72,12 +74,12 @@ describe('DocumentEditPage: new cv-page', () => {
 
     expect(await screen.findByText(copy.invalidInteger)).toBeInTheDocument();
     expect(screen.getByText(copy.invalidJson)).toBeInTheDocument();
-    expect(api.callsTo(`POST ${DOCUMENTS.BY_SLUG(SLUG)}`)).toHaveLength(0);
+    expect(api.callsTo(`POST ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`)).toHaveLength(0);
   });
 
   it('shows the server message when the draft is rejected and keeps the input', async () => {
     await open(contentNewPath(SLUG), {
-      [`POST ${DOCUMENTS.BY_SLUG(SLUG)}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`]: () => ({
         status: 400,
         data: {
           errorCode: 'DOCUMENT_INVALID',
@@ -111,24 +113,24 @@ describe('DocumentEditPage: new cv-page', () => {
 
 describe('DocumentEditPage: edit draft', () => {
   const getDraft = (data: unknown): Record<string, FakeHandler> => ({
-    [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data }),
+    [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data }),
   });
 
   it('loads the draft and sends only the changed field with the version', async () => {
     let saved = false;
     const { api } = await open(contentEditPath(SLUG, DOC_ID), {
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: draft({ version: saved ? 4 : 3 }),
       }),
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => {
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => {
         saved = true;
         return { status: 200, data: { documentId: DOC_ID, version: 4 } };
       },
     });
     const position = await screen.findByLabelText('Position');
     expect(position).toHaveValue('Engineer');
-    expect(api.callsTo(`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)[0]?.params).toEqual({
+    expect(api.callsTo(`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)[0]?.params).toEqual({
       status: 'draft',
     });
 
@@ -137,9 +139,9 @@ describe('DocumentEditPage: edit draft', () => {
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
 
     await waitFor(() =>
-      expect(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
+      expect(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
     );
-    expect(bodyOf(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)[0])).toEqual({
+    expect(bodyOf(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)[0])).toEqual({
       version: 3,
       values: { position: 'Lead' },
     });
@@ -167,7 +169,7 @@ describe('DocumentEditPage: edit draft', () => {
           },
         }),
       ),
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: { documentId: DOC_ID, version: 4 },
       }),
@@ -176,9 +178,9 @@ describe('DocumentEditPage: edit draft', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Move skills 1 down' }));
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
     await waitFor(() =>
-      expect(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
+      expect(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
     );
-    const body = bodyOf(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)[0]) as {
+    const body = bodyOf(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)[0]) as {
       components: { skills: { componentUid: string }[] };
     };
     expect(body.components.skills.map((item) => item.componentUid)).toEqual([second, UID_SKILL]);
@@ -208,7 +210,7 @@ describe('DocumentEditPage: edit draft', () => {
           },
         }),
       ),
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 400,
         data: {
           errorCode: 'DOCUMENT_INVALID',
@@ -238,7 +240,7 @@ describe('DocumentEditPage: edit draft', () => {
           _maskedFields: ['name', 'projects'],
         }),
       ),
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: { documentId: DOC_ID, version: 4 },
       }),
@@ -252,9 +254,9 @@ describe('DocumentEditPage: edit draft', () => {
     await userEvent.type(screen.getByLabelText('Position'), '!');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
     await waitFor(() =>
-      expect(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
+      expect(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
     );
-    expect(bodyOf(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)[0])).toEqual({
+    expect(bodyOf(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)[0])).toEqual({
       version: 3,
       values: { position: 'Engineer!' },
     });
@@ -263,14 +265,14 @@ describe('DocumentEditPage: edit draft', () => {
   it('offers a reload on a version conflict', async () => {
     const reads: DocumentRecord[] = [];
     await open(contentEditPath(SLUG, DOC_ID), {
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => {
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => {
         reads.push(draft() as unknown as DocumentRecord);
         return {
           status: 200,
           data: draft({ version: reads.length === 1 ? 3 : 5 }),
         };
       },
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 409,
         data: {
           errorCode: 'DOCUMENT_VERSION_CONFLICT',
@@ -313,11 +315,11 @@ describe('DocumentEditPage: edit draft', () => {
 
     async function conflict(diff: unknown[], puts: unknown[]) {
       await open(contentEditPath(SLUG, DOC_ID), {
-        [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+        [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
           status: 200,
           data: draft({ _maskedFields: ['name'] }),
         }),
-        [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: (config) => {
+        [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: (config) => {
           puts.push(bodyOf(config));
           return puts.length === 1
             ? { status: 409, data: conflictBody(diff) }
@@ -386,11 +388,11 @@ describe('DocumentEditPage: edit draft', () => {
     it('falls back to the reload alert when only masked fields differ', async () => {
       const puts: unknown[] = [];
       await open(contentEditPath(SLUG, DOC_ID), {
-        [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+        [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
           status: 200,
           data: draft({ _maskedFields: ['name'] }),
         }),
-        [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: (config) => {
+        [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: (config) => {
           puts.push(bodyOf(config));
           return {
             status: 409,
@@ -421,7 +423,7 @@ describe('DocumentEditPage: edit draft', () => {
 
   it('shows a retry when the draft cannot be loaded', async () => {
     await open(contentEditPath(SLUG, DOC_ID), {
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 500 }),
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 500 }),
     });
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(copy.loadFailed);
@@ -430,7 +432,7 @@ describe('DocumentEditPage: edit draft', () => {
 
   it('shows a not-found notice for a hidden document', async () => {
     await open(contentEditPath(SLUG, DOC_ID), {
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 404 }),
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 404 }),
     });
     expect(await screen.findByText(copy.documentNotFound)).toBeInTheDocument();
   });

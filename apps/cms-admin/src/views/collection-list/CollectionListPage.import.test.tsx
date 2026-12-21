@@ -13,7 +13,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 describe('CollectionListPage: import', () => {
-  const CREATE = `POST ${DOCUMENTS.BULK(SLUG, 'create')}`;
+  const CREATE = `POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'create')}`;
 
   async function openImport(handlers: Record<string, FakeHandler> = {}) {
     const result = await open({

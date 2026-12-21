@@ -22,10 +22,10 @@ const copy = EN_TEXT.content;
 const actions = copy.actions;
 const SLUG = 'cv-page';
 const DOC_ID = 'doc_1';
-const BY_ID = `GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`;
-const PUBLISH = `POST ${DOCUMENTS.PUBLISH(SLUG, DOC_ID)}`;
-const UNPUBLISH = `POST ${DOCUMENTS.UNPUBLISH(SLUG, DOC_ID)}`;
-const DISCARD = `POST ${DOCUMENTS.DISCARD(SLUG, DOC_ID)}`;
+const BY_ID = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
+const PUBLISH = `POST ${DOCUMENTS.COLLECTION.PUBLISH(SLUG, DOC_ID)}`;
+const UNPUBLISH = `POST ${DOCUMENTS.COLLECTION.UNPUBLISH(SLUG, DOC_ID)}`;
+const DISCARD = `POST ${DOCUMENTS.COLLECTION.DISCARD(SLUG, DOC_ID)}`;
 
 function draftOf(publishState: PublishState | undefined, version = 3) {
   return {

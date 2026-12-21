@@ -29,7 +29,7 @@ describe('CollectionListPage: bulk actions', () => {
         status: 200,
         data: page(rows5.map((r) => ({ ...r, publishState: published ? 'published' : 'draft' }))),
       }),
-      [`POST ${DOCUMENTS.BULK(SLUG, 'publish')}`]: () => {
+      [`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'publish')}`]: () => {
         published = true;
         return {
           status: 200,
@@ -54,7 +54,7 @@ describe('CollectionListPage: bulk actions', () => {
   it('publishes five selected rows with their versions', async () => {
     const { api } = await open({
       [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
-      [`POST ${DOCUMENTS.BULK(SLUG, 'publish')}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'publish')}`]: () => ({
         status: 200,
         data: {
           atomic: false,
@@ -74,7 +74,7 @@ describe('CollectionListPage: bulk actions', () => {
     await user.click(screen.getByRole('button', { name: bulk.publish(5) }));
 
     expect(await screen.findByText(bulk.summary.publish(5, 5))).toBeInTheDocument();
-    const body = bodyOf(api.callsTo(`POST ${DOCUMENTS.BULK(SLUG, 'publish')}`)[0]);
+    const body = bodyOf(api.callsTo(`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'publish')}`)[0]);
     expect(body.atomic).toBe(false);
     expect(body.items).toEqual(
       rows5.map((r) => ({
@@ -88,7 +88,7 @@ describe('CollectionListPage: bulk actions', () => {
   it('reports per-item failures and keeps the failed rows selected', async () => {
     await open({
       [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
-      [`POST ${DOCUMENTS.BULK(SLUG, 'publish')}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'publish')}`]: () => ({
         status: 200,
         data: {
           atomic: false,
@@ -124,7 +124,7 @@ describe('CollectionListPage: bulk actions', () => {
   it('shows a request-level failure', async () => {
     await open({
       [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
-      [`POST ${DOCUMENTS.BULK(SLUG, 'unpublish')}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'unpublish')}`]: () => ({
         status: 403,
         data: { errorCode: 'FORBIDDEN' },
       }),
@@ -139,7 +139,7 @@ describe('CollectionListPage: bulk actions', () => {
   it('asks before deleting and names the count on the button', async () => {
     const { api } = await open({
       [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
-      [`POST ${DOCUMENTS.BULK(SLUG, 'delete')}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'delete')}`]: () => ({
         status: 200,
         data: {
           atomic: false,
@@ -159,17 +159,16 @@ describe('CollectionListPage: bulk actions', () => {
     await user.click(screen.getByRole('button', { name: bulk.delete(2) }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(api.callsTo(`POST ${DOCUMENTS.BULK(SLUG, 'delete')}`)).toHaveLength(0);
+    expect(api.callsTo(`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'delete')}`)).toHaveLength(0);
     await user.click(
       within(dialog).getByRole('button', {
         name: bulk.deleteDialog.confirm(2),
       }),
     );
     expect(await screen.findByText(bulk.summary.delete(2, 2))).toBeInTheDocument();
-    expect(bodyOf(api.callsTo(`POST ${DOCUMENTS.BULK(SLUG, 'delete')}`)[0]).items).toEqual([
-      { documentId: 'doc_1' },
-      { documentId: 'doc_2' },
-    ]);
+    expect(
+      bodyOf(api.callsTo(`POST ${DOCUMENTS.COLLECTION.BULK(SLUG, 'delete')}`)[0]).items,
+    ).toEqual([{ documentId: 'doc_1' }, { documentId: 'doc_2' }]);
   });
 
   it('returns focus to the Delete button after Escape', async () => {
