@@ -43,15 +43,18 @@ function outerColumn(table: string, column: string) {
   return sql.ref(`${table}.${column}`);
 }
 
-/** The document's other copy, in a correlated subquery over the same table (draft for published and the reverse). */
-function otherCopy(table: string) {
+/**
+ * A value read from the document's other copy (draft for published and the
+ * reverse), as a correlated subquery over the same table. Each branch of the
+ * case fixes `published_at` to a constant, so it matches one of the partial
+ * unique indexes on `document_id` instead of scanning the table per row.
+ */
+function counterpartValue<T>(table: string, selected: RawBuilder<unknown>): RawBuilder<T | null> {
   const other = sql.id(CONTENT_DB_SCHEMA, table);
-  const outer = (column: string) => outerColumn(table, column);
-  return {
-    from: sql`${other} o`,
-    isCounterpart: sql`o.document_id = ${outer('document_id')}
-      and (o.published_at is null) <> (${outer('published_at')} is null)`,
-  };
+  const documentId = outerColumn(table, 'document_id');
+  return sql<T | null>`(case when ${outerColumn(table, 'published_at')} is null
+    then (select ${selected} from ${other} o where o.document_id = ${documentId} and o.published_at is not null limit 1)
+    else (select ${selected} from ${other} o where o.document_id = ${documentId} and o.published_at is null limit 1) end)`;
 }
 
 /**
@@ -60,10 +63,7 @@ function otherCopy(table: string) {
  * no row condition applied to that other row.
  */
 export function counterpartVersionSql(table: string): RawBuilder<number | null> {
-  const copy = otherCopy(table);
-  return sql<
-    number | null
-  >`(select o.version from ${copy.from} where ${copy.isCounterpart} limit 1)`;
+  return counterpartValue<number>(table, sql`o.version`);
 }
 
 /**
@@ -72,10 +72,9 @@ export function counterpartVersionSql(table: string): RawBuilder<number | null> 
  * row with no draft cannot occur; it reads as its own id.
  */
 export function draftIdSql(table: string): RawBuilder<number> {
-  const copy = otherCopy(table);
   const own = outerColumn(table, 'id');
   return sql<number>`(case when ${outerColumn(table, 'published_at')} is null then ${own}
-    else coalesce((select o.id from ${copy.from} where ${copy.isCounterpart} limit 1), ${own}) end)`;
+    else coalesce(${counterpartValue<number>(table, sql`o.id`)}, ${own}) end)`;
 }
 
 /**
@@ -85,14 +84,15 @@ export function draftIdSql(table: string): RawBuilder<number> {
  * published row.
  */
 function publishStateSql(table: string): RawBuilder<number> {
-  const copy = otherCopy(table);
   const version = outerColumn(table, 'version');
   const draftState = LIST_ONLY_KEYS.publishState.choices.indexOf('draft');
   const publishedState = LIST_ONLY_KEYS.publishState.choices.indexOf('published');
   const modifiedState = LIST_ONLY_KEYS.publishState.choices.indexOf('modified');
-  return sql<number>`coalesce(
-    (select case when o.version = ${version} then ${sql.lit(publishedState)} else ${sql.lit(modifiedState)} end
-      from ${copy.from} where ${copy.isCounterpart} limit 1),
+  const otherState = counterpartValue<number>(
+    table,
+    sql`case when o.version = ${version} then ${sql.lit(publishedState)} else ${sql.lit(modifiedState)} end`,
+  );
+  return sql<number>`coalesce(${otherState},
     case when ${outerColumn(table, 'published_at')} is null then ${sql.lit(draftState)} else ${sql.lit(publishedState)} end)`;
 }
 
