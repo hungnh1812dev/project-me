@@ -14,4 +14,4 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 - [global/RULES.md](../../global/RULES.md): richtext (D13), boundaries (parameterized SQL).
 - [apps/cms-api/RULES.md](../../apps/cms-api/RULES.md): field-level reads and writes (D3, D4), API tokens (D5), code style.
-- [apps/cms-admin/RULES.md](../../apps/cms-admin/RULES.md): tokens and requests.
+- [apps/cms-admin/RULES.md](../../apps/cms-admin/RULES.md): tokens and requests; look and tokens, buttons and action placement (the document panel header, CE-18).
