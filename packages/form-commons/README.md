@@ -192,7 +192,11 @@ only when it is selectable). `SortableSheet<TRow>`: `columns`
 (new key ascending, same key flips) and applied by the parent (the header shows
 `aria-sort`). Passing `onSelectedChange` adds the checkbox column (header box is
 indeterminate when partly selected); selection is by row id. `TablePagination`
-shows "from-to of total" with previous / next (parent owns `page`).
+shows, in one row, a "Rows per page" select (only with `pageSizeOptions` and
+`onPageSizeChange`; copy `labels.rowsPerPage`), "from-to of total", a page select
+"Page [n] of N pages" (only with `labels.pageSelect`; disabled with one page or
+none) and icon previous / next buttons (named by `labels.previous` / `labels.next`).
+The parent owns `page` and `pageSize`; below the `sm` breakpoint it wraps to two rows.
 `BulkActionBar` shows "n selected" with one button per action (variant by
 meaning) and a clear button; it renders nothing at zero selected, and `busy`
 disables it.
