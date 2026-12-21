@@ -89,6 +89,7 @@
   "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
     "apps/cms-admin/src/features/content/Content.constants.ts"
   ],
   "ReviewerApiLock.e2e.spec.ts": [
