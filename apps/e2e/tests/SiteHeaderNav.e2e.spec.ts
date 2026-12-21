@@ -1,8 +1,9 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { withHumanCheck } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -43,69 +44,49 @@ test.describe(
     const TOUCH_VIEWPORT = { width: 1024, height: 768 };
 
     let ownerToken = '';
-    const created: [string, string][] = [];
-
-    const ownerHeaders = () => ({ authorization: `Bearer ${ownerToken}` });
-
-    const publish = async (
-      request: APIRequestContext,
-      slug: string,
-      data: unknown,
-    ): Promise<void> => {
-      const response = await request.post(apiUrl(API_PATHS.documents(slug)), {
-        headers: ownerHeaders(),
-        data,
-      });
-      const draft = (await response.json()) as { documentId: string; version: number };
-      created.push([slug, draft.documentId]);
-      await request.post(apiUrl(API_PATHS.documentPublish(slug, draft.documentId)), {
-        headers: ownerHeaders(),
-        data: { expectedVersion: draft.version },
-      });
-    };
+    const restores: RestoreDocument[] = [];
 
     test.beforeAll(async ({ request }) => {
       const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
         data: withHumanCheck({ email: e2eEnv.ownerEmail, password: e2eEnv.ownerPassword }),
       });
       ownerToken = ((await login.json()) as { accessToken: string }).accessToken;
-      await publish(request, HEADER_SLUG, {
-        values: { appName: APP_NAME },
-        components: {
-          navs: [
-            {
-              values: { title: PUBLIC_TITLE, link: '/cv', requiresRole: 'public' },
-              components: {
-                subNavs: [
-                  { values: { title: SUB_PUBLIC_TITLE, link: '/status', requiresRole: 'public' } },
-                  { values: { title: SUB_ADMIN_TITLE, link: '/cv', requiresRole: 'admin' } },
-                ],
+      restores.push(
+        await publishSingleDocument(request, ownerToken, HEADER_SLUG, {
+          values: { appName: APP_NAME },
+          components: {
+            navs: [
+              {
+                values: { title: PUBLIC_TITLE, link: '/cv', requiresRole: 'public' },
+                components: {
+                  subNavs: [
+                    {
+                      values: { title: SUB_PUBLIC_TITLE, link: '/status', requiresRole: 'public' },
+                    },
+                    { values: { title: SUB_ADMIN_TITLE, link: '/cv', requiresRole: 'admin' } },
+                  ],
+                },
               },
-            },
-            { values: { title: ADMIN_TITLE, link: '/status', requiresRole: 'admin' } },
-            { values: { title: LAST_PUBLIC_TITLE, link: '/status', requiresRole: 'public' } },
-            {
-              values: { title: LABEL_TITLE },
-              components: {
-                subNavs: [{ values: { title: LABEL_SUB_TITLE, link: '/status' } }],
+              { values: { title: ADMIN_TITLE, link: '/status', requiresRole: 'admin' } },
+              { values: { title: LAST_PUBLIC_TITLE, link: '/status', requiresRole: 'public' } },
+              {
+                values: { title: LABEL_TITLE },
+                components: {
+                  subNavs: [{ values: { title: LABEL_SUB_TITLE, link: '/status' } }],
+                },
               },
-            },
-          ],
-          author: [{ values: { btnLoginText: 'Sign in', btnLogoutText: 'Sign out' } }],
-        },
-      });
-      await publish(request, PAGE_NOT_FOUND_SLUG, {
-        values: { title: NOT_FOUND_TITLE, description: NOT_FOUND_DESCRIPTION },
-      });
+            ],
+            author: [{ values: { btnLoginText: 'Sign in', btnLogoutText: 'Sign out' } }],
+          },
+        }),
+        await publishSingleDocument(request, ownerToken, PAGE_NOT_FOUND_SLUG, {
+          values: { title: NOT_FOUND_TITLE, description: NOT_FOUND_DESCRIPTION },
+        }),
+      );
     });
 
     test.afterAll(async ({ request }) => {
-      for (const [slug, documentId] of created) {
-        const removed = await request.delete(apiUrl(API_PATHS.document(slug, documentId)), {
-          headers: ownerHeaders(),
-        });
-        expect(removed.status()).toBe(HTTP.NO_CONTENT);
-      }
+      for (const restore of restores.reverse()) await restore(request);
     });
 
     test('signed out: brand and title are appName, public entries show, role-stored entries show too, console clean', async ({

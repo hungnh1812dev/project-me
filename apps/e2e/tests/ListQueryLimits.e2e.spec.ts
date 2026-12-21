@@ -7,7 +7,7 @@ import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
 
-const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
 const GRAPHQL_PATH = API_PATHS.GRAPHQL;
 const INVALID_REQUEST_CODE = 'ACCESS_INVALID_REQUEST';
 const SECRET = 'SECRET-LIST-VALUE';

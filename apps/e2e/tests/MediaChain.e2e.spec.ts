@@ -54,10 +54,13 @@ test.describe.serial(
     const images = () => editor.locator('img[data-media-id]');
 
     const restSummary = async (status: 'draft' | 'published'): Promise<string> => {
-      const response = await api.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)), {
-        headers: bearer(token()),
-        params: { status },
-      });
+      const response = await api.get(
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        {
+          headers: bearer(token()),
+          params: { status },
+        },
+      );
       expect(response.status()).toBe(HTTP.OK);
       const body = (await response.json()) as { values: PageRead };
       return body.values.summary ?? '';
@@ -88,13 +91,16 @@ test.describe.serial(
     };
 
     const publish = async (): Promise<void> => {
-      const current = await api.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)), {
-        headers: bearer(token()),
-        params: { status: 'draft' },
-      });
+      const current = await api.get(
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        {
+          headers: bearer(token()),
+          params: { status: 'draft' },
+        },
+      );
       const { version } = (await current.json()) as { version: number };
       const published = await api.post(
-        apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)}/publish`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)}/publish`),
         { headers: bearer(token()), data: { expectedVersion: version } },
       );
       expect(published.ok()).toBe(true);
@@ -105,7 +111,7 @@ test.describe.serial(
       token = watchAccessToken(page);
       await signInAsOwner(page);
       api = await playwright.request.newContext();
-      const created = await api.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
         headers: bearer(token()),
         data: { values: { name: PAGE_NAME, position: 'Chain tester', isMain: false } },
       });
@@ -118,7 +124,7 @@ test.describe.serial(
 
     test.afterAll(async () => {
       const removed = await api.delete(
-        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
         {
           headers: bearer(token()),
         },
@@ -220,15 +226,21 @@ test.describe.serial(
       await dialog().getByRole('button', { name: media.deleteDialog.cancel }).click();
       await expect(dialog()).toBeHidden();
 
-      const current = await api.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)), {
-        headers: bearer(token()),
-        params: { status: 'draft' },
-      });
+      const current = await api.get(
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        {
+          headers: bearer(token()),
+          params: { status: 'draft' },
+        },
+      );
       const { version } = (await current.json()) as { version: number };
-      const cleared = await api.put(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)), {
-        headers: bearer(token()),
-        data: { version, values: { summary: '<p>No picture</p>' } },
-      });
+      const cleared = await api.put(
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        {
+          headers: bearer(token()),
+          data: { version, values: { summary: '<p>No picture</p>' } },
+        },
+      );
       expect(cleared.ok()).toBe(true);
       await publish();
 

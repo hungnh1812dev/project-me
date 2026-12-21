@@ -1,11 +1,12 @@
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 
 import { API_PATHS } from '../src/Api.endpoints';
-import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
+import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton } from '../src/Locators.fixture';
-import { signInAs } from '../src/Session.fixture';
+import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
+import { ownerApiToken, signInAs } from '../src/Session.fixture';
 import { insertLibraryFiles } from '../src/SmokeDatabase.client';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -15,7 +16,7 @@ const copy = ADMIN_COPY.media;
 const content = ADMIN_COPY.content;
 const dialogCopy = copy.uploadDialog;
 
-const EDIT_URL = new RegExp(`/content/${PROFILE_SLUG}/[0-9a-f-]{36}$`);
+const EDIT_URL = new RegExp(`/content/${PROFILE_SLUG}$`);
 const UUID = /^[0-9a-f-]{36}$/;
 const FILE_NAME = `e2e-attach-${RUN_ID}.png`;
 const SECOND_FILE_NAME = `e2e-attach-2-${RUN_ID}.png`;
@@ -24,7 +25,7 @@ const PDF_FILE_NAME = `e2e-attach-${RUN_ID}.pdf`;
 const VIDEO_FILE_NAME = `e2e-attach-${RUN_ID}.mp4`;
 const TEXT_FILE_NAME = `e2e-attach-${RUN_ID}.txt`;
 const PROFILE_NAME = `E2E profile ${RUN_ID}`;
-const DOCUMENTS_PATH = API_PATHS.documents(PROFILE_SLUG);
+const DOCUMENTS_PATH = API_PATHS.singleDocument(PROFILE_SLUG);
 /** A 1x1 transparent PNG. */
 const PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -54,20 +55,23 @@ test.describe.serial(
     let context: BrowserContext;
     let page: Page;
     let editUrl = '';
+    let restoreProfile: RestoreDocument | undefined;
     const consoleProblems: string[] = [];
 
     /** The edit URL of the profile the serial tests share; created here when this test runs alone. */
     const ensureEditUrl = async () => {
       if (editUrl) return editUrl;
-      await page.goto(contentNewPath(PROFILE_SLUG));
+      await page.goto(contentListPath(PROFILE_SLUG));
       await page.getByLabel('Name', { exact: true }).fill(PROFILE_NAME);
       await contentSaveButton(page).click();
+      await expect(page.getByText(content.saved).first()).toBeVisible();
       await expect(page).toHaveURL(EDIT_URL);
       editUrl = page.url();
       return editUrl;
     };
 
-    test.beforeAll(async ({ browser }) => {
+    test.beforeAll(async ({ browser, request }) => {
+      restoreProfile = await emptySingleType(request, await ownerApiToken(request), PROFILE_SLUG);
       context = await browser.newContext();
       page = await context.newPage();
       page.on('console', (m) => {
@@ -79,12 +83,13 @@ test.describe.serial(
       insertLibraryFiles([VIDEO_FILE_NAME], 'video/mp4');
     });
 
-    test.afterAll(async () => {
+    test.afterAll(async ({ request }) => {
       await context.close();
+      await restoreProfile?.(request);
     });
 
     test('a new profile shows the empty avatar field', async () => {
-      await page.goto(contentNewPath(PROFILE_SLUG));
+      await page.goto(contentListPath(PROFILE_SLUG));
       await expect(avatarField(page)).toContainText(copy.input.empty);
       await expect(
         avatarField(page).getByRole('button', { name: copy.input.choose }),
@@ -133,6 +138,7 @@ test.describe.serial(
       };
       expect(typeof body.values.avatar).toBe('string');
       expect(body.values.avatar).toMatch(UUID);
+      await expect(page.getByText(content.saved).first()).toBeVisible();
       await expect(page).toHaveURL(EDIT_URL);
       editUrl = page.url();
     });

@@ -77,7 +77,7 @@ test.describe(
       token: string | null,
       query: string,
     ): Promise<APIResponse> =>
-      request.get(`${apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG))}${query}`, {
+      request.get(`${apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG))}${query}`, {
         headers: token === null ? {} : bearer(token),
       });
 
@@ -90,21 +90,21 @@ test.describe(
       readerToken = ((await login.json()) as { accessToken: string }).accessToken;
       readOnlyToken = await createToken(request, 'e2e-link-read', [READ_ROW]);
       writeToken = await createToken(request, 'e2e-link-write', [READ_ROW, UPDATE_ROW]);
-      const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
         headers: bearer(ownerToken),
         data: { values: { name: CV_NAME, position: 'E2E', isMain: false, summary: '<p>x</p>' } },
       });
       expect(created.status()).toBe(HTTP.CREATED);
       documentId = ((await created.json()) as { documentId: string }).documentId;
       const published = await request.post(
-        apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, documentId)}/publish`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)}/publish`),
         { headers: bearer(ownerToken), data: { expectedVersion: 1 } },
       );
       expect(published.status()).toBe(HTTP.OK);
     });
 
     test.afterAll(async ({ request }) => {
-      await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
+      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)), {
         headers: bearer(ownerToken),
       });
       for (const id of tokenIds) {
@@ -162,9 +162,12 @@ test.describe(
       const answers = new Set<string>();
       for (const token of [null, readerToken]) {
         for (const id of [documentId, UNKNOWN_DOCUMENT_ID]) {
-          const response = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, id)), {
-            headers: token === null ? {} : bearer(token),
-          });
+          const response = await request.get(
+            apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, id)),
+            {
+              headers: token === null ? {} : bearer(token),
+            },
+          );
           expect(response.status()).toBe(HTTP.FORBIDDEN);
           const text = await response.text();
           expect(text).toContain(FORBIDDEN_CODE);
@@ -178,9 +181,12 @@ test.describe(
     });
 
     test('read by id is served to a read-only token', async ({ request }) => {
-      const response = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
-        headers: bearer(readOnlyToken),
-      });
+      const response = await request.get(
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+        {
+          headers: bearer(readOnlyToken),
+        },
+      );
       expect(response.status()).toBe(HTTP.OK);
       expect(await response.text()).toContain(CV_NAME);
     });
@@ -242,7 +248,7 @@ test.describe(
       // The admin list shows drafts (status=draft); the document made in beforeAll is published,
       // so this test makes its own draft and removes it when done.
       const draftName = `E2E LinkOnly draft ${RUN_ID}`;
-      const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
         headers: bearer(ownerToken),
         data: { values: { name: draftName, position: 'E2E', isMain: false, summary: '<p>x</p>' } },
       });
@@ -256,7 +262,7 @@ test.describe(
         await expect(page.getByText(draftName)).toBeVisible();
         expect(errors).toEqual([]);
       } finally {
-        await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draftId)), {
+        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draftId)), {
           headers: bearer(ownerToken),
         });
       }

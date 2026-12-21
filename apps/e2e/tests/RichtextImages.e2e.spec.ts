@@ -238,7 +238,7 @@ test.describe.serial(
       api = await playwright.request.newContext();
       expect(ownerToken).not.toBe('');
       image = await uploadImage(api, ownerToken, WEB_NAME, pngOf(SEED + 3));
-      const created = await api.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
         headers: bearer(ownerToken),
         data: {
           values: {
@@ -257,7 +257,7 @@ test.describe.serial(
       const draft = (await created.json()) as DraftRef;
       pageId = draft.documentId;
       const published = await api.post(
-        apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, pageId)}/publish`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)}/publish`),
         {
           headers: bearer(ownerToken),
           data: { expectedVersion: draft.version },
@@ -267,9 +267,12 @@ test.describe.serial(
     });
 
     test.afterAll(async () => {
-      const removed = await api.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, pageId)), {
-        headers: bearer(ownerToken),
-      });
+      const removed = await api.delete(
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)),
+        {
+          headers: bearer(ownerToken),
+        },
+      );
       expect(removed.status()).toBe(HTTP.NO_CONTENT);
       await api.dispose();
     });

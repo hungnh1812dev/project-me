@@ -35,7 +35,7 @@ const BAD_LINK = 'javascript:alert(1)';
 // The editor shows no DOM state when it has re-synced after a toolbar click (aria-pressed and text
 // were tried and still lost the next key), so the keys that follow wait this long.
 const FORMAT_SETTLE_MS = 300;
-const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
 
 /** Clicks Save, expects a 2xx PUT, then the success notice. */
 const noticeShown: boolean[] = [];

@@ -42,10 +42,13 @@ test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, 
     request: APIRequestContext,
     name: string,
   ): Promise<{ documentId: string; version: number }> => {
-    const created: APIResponse = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
-      headers: ownerHeaders(),
-      data: { values: { name, position: CV_POSITION, isMain: false, summary: '<p>Link CV</p>' } },
-    });
+    const created: APIResponse = await request.post(
+      apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)),
+      {
+        headers: ownerHeaders(),
+        data: { values: { name, position: CV_POSITION, isMain: false, summary: '<p>Link CV</p>' } },
+      },
+    );
     return (await created.json()) as { documentId: string; version: number };
   };
 
@@ -56,10 +59,13 @@ test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, 
     ownerToken = ((await login.json()) as { accessToken: string }).accessToken;
     const published = await createCv(request, CV_NAME);
     publishedId = published.documentId;
-    await request.post(apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, publishedId)}/publish`), {
-      headers: ownerHeaders(),
-      data: { expectedVersion: published.version },
-    });
+    await request.post(
+      apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, publishedId)}/publish`),
+      {
+        headers: ownerHeaders(),
+        data: { expectedVersion: published.version },
+      },
+    );
     draftId = (await createCv(request, DRAFT_NAME)).documentId;
   });
 
@@ -69,9 +75,12 @@ test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, 
 
   test.afterAll(async ({ request }) => {
     for (const documentId of [publishedId, draftId]) {
-      const removed = await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
-        headers: ownerHeaders(),
-      });
+      const removed = await request.delete(
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+        {
+          headers: ownerHeaders(),
+        },
+      );
       expect(removed.status()).toBe(HTTP.NO_CONTENT);
     }
   });

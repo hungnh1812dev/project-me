@@ -35,7 +35,7 @@ const list = copy.list;
 /** Custom ranks run from 11 to 39. */
 const MASKED_ROLE_RANK = 23;
 const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;
-const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
 const SKILLS = ['Alpha', 'Beta', 'Gamma'].map((name) => `${name} ${RUN_ID}`);
 
 const mergeDialog = (page: Page) => page.getByRole('dialog', { name: merge.title });

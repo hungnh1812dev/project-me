@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
+import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import {
   bearer,
   ownerApiToken,
@@ -15,7 +16,6 @@ declareSpecSetup({ limited: false });
 
 const SENSITIVE_FIELDS = ['address', 'phone', 'email', 'github'];
 const MASK = '***';
-const FIELD_NOT_READABLE = 'FIELD_NOT_READABLE';
 const PUBLIC_ROLE_SLUG = 'public';
 const REVIEWER_ROLE_SLUG = 'reviewer';
 const PROFILE_VALUES = {
@@ -90,15 +90,13 @@ const profileGraphqlQuery = `{ cvProfile { name address phone email github linke
 function readerWith(request: APIRequestContext, headers: Record<string, string>): Reader {
   return {
     profileRest: async () => {
-      const response = await request.get(apiUrl(API_PATHS.documents(PROFILE_SLUG)), { headers });
+      const response = await request.get(apiUrl(API_PATHS.singleDocument(PROFILE_SLUG)), {
+        headers,
+      });
       expect(response.status()).toBe(HTTP.OK);
-      const body = (await response.json()) as { data: DocumentRead[] };
-      // The full stack also seeds a profile; pick the one this spec created.
-      const own = body.data.filter(
-        (document) => document.values.linkedin === PROFILE_VALUES.linkedin,
-      );
-      expect(own).toHaveLength(1);
-      return own[0]!;
+      const body = (await response.json()) as { data: DocumentRead | null };
+      expect(body.data?.values.linkedin).toBe(PROFILE_VALUES.linkedin);
+      return body.data!;
     },
     profileGraphql: async () => {
       const response = await request.post(apiUrl(API_PATHS.GRAPHQL), {
@@ -138,7 +136,7 @@ test.describe(
     let reviewer: Reader;
     let reviewerToken: string;
     let originalPublicRows: PermissionRow[];
-    let profileId: string;
+    let restoreProfile: RestoreDocument | undefined;
     let pageId: string;
 
     const ownerHeaders = async (): Promise<Record<string, string>> =>
@@ -155,20 +153,11 @@ test.describe(
       }));
       const headers = await ownerHeaders();
 
-      const profile = await api.post(apiUrl(API_PATHS.documents(PROFILE_SLUG)), {
-        headers,
-        data: { values: PROFILE_VALUES },
+      restoreProfile = await publishSingleDocument(api, await ownerApiToken(api), PROFILE_SLUG, {
+        values: PROFILE_VALUES,
       });
-      expect(profile.status()).toBe(HTTP.CREATED);
-      const draft = (await profile.json()) as { documentId: string; version: number };
-      profileId = draft.documentId;
-      const published = await api.post(apiUrl(API_PATHS.documentPublish(PROFILE_SLUG, profileId)), {
-        headers,
-        data: { expectedVersion: draft.version },
-      });
-      expect(published.status()).toBe(HTTP.OK);
 
-      const page = await api.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      const page = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
         headers,
         data: {
           values: PAGE_VALUES,
@@ -182,7 +171,7 @@ test.describe(
       const pageDraft = (await page.json()) as { documentId: string; version: number };
       pageId = pageDraft.documentId;
       const pagePublished = await api.post(
-        apiUrl(API_PATHS.documentPublish(PAGE_CV_A_SLUG, pageId)),
+        apiUrl(API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, pageId)),
         { headers, data: { expectedVersion: pageDraft.version } },
       );
       expect(pagePublished.status()).toBe(HTTP.OK);
@@ -198,14 +187,14 @@ test.describe(
       reviewer = readerWith(api, bearer(reviewerToken));
     });
 
-    test.afterAll(async () => {
+    test.afterAll(async ({ request }) => {
       // Switching access off ends the reviewer session; the rows go back to the seed.
       await setReviewerAccess(api, false);
       await setReviewerRoleRows(api, []);
       await setRoleRows(api, PUBLIC_ROLE_SLUG, originalPublicRows);
       const headers = await ownerHeaders();
-      await api.delete(apiUrl(API_PATHS.document(PROFILE_SLUG, profileId)), { headers });
-      await api.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, pageId)), { headers });
+      await restoreProfile?.(request);
+      await api.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)), { headers });
       await api.dispose();
     });
 
@@ -216,21 +205,6 @@ test.describe(
 
       const graphql = await reviewer.profileGraphql();
       expectOnlyUnmasked(graphql, graphql._maskedFields as string[], []);
-    });
-
-    test('a filter on a masked field is refused, a filter on a plain field is not', async () => {
-      const refused = await api.get(
-        `${apiUrl(API_PATHS.documents(PROFILE_SLUG))}?filter[phone][eq]=${PROFILE_VALUES.phone}`,
-        { headers: bearer(reviewerToken) },
-      );
-      expect(refused.status()).toBe(HTTP.BAD_REQUEST);
-      expect(((await refused.json()) as { errorCode: string }).errorCode).toBe(FIELD_NOT_READABLE);
-
-      const allowed = await api.get(
-        `${apiUrl(API_PATHS.documents(PROFILE_SLUG))}?filter[linkedin][eq]=${PROFILE_VALUES.linkedin}`,
-        { headers: bearer(reviewerToken) },
-      );
-      expect(allowed.status()).toBe(HTTP.OK);
     });
 
     test('naming phone unmasks phone only', async () => {
@@ -263,9 +237,12 @@ test.describe(
 
     test('a component with a sensitive child is split, and naming the component unmasks its child', async () => {
       const readPage = async (): Promise<DocumentRead> => {
-        const response = await api.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, pageId)), {
-          headers: bearer(reviewerToken),
-        });
+        const response = await api.get(
+          apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)),
+          {
+            headers: bearer(reviewerToken),
+          },
+        );
         expect(response.status()).toBe(HTTP.OK);
         return (await response.json()) as DocumentRead;
       };

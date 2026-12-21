@@ -12,7 +12,7 @@ declareSpecSetup({ limited: false });
 const copy = ADMIN_COPY.content;
 const list = copy.list;
 const EDIT_URL = /\/content\/page-cv-a\/([0-9a-f-]{36})$/;
-const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
 const POSITION = `E2E components ${RUN_ID}`;
 const NAMES = [`Alpha ${RUN_ID}`, `Beta ${RUN_ID}`, `Gamma ${RUN_ID}`] as const;
 const ROLE_NAME = `Role ${RUN_ID}`;
@@ -62,7 +62,7 @@ test.describe.serial(
     const readStored = async (): Promise<StoredDocument> => {
       const token = await ownerApiToken(page.request);
       const read = await page.request.get(
-        apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, documentId)}?status=draft`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)}?status=draft`),
         { headers: bearer(token) },
       );
       expect(read.status()).toBe(HTTP.OK);

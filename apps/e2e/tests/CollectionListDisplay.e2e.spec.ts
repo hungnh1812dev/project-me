@@ -13,7 +13,7 @@ const list = ADMIN_COPY.content.collection;
 const MASKED = '***';
 const cellText = (value: unknown): string =>
   typeof value === 'string' ? value : JSON.stringify(value ?? '');
-const API_PATTERN = /\/api\/v1\/(content-types|documents)\/(listmix|listtime)(\?.*)?$/;
+const API_PATTERN = /\/api\/v1\/(content-types|documents\/collection)\/(listmix|listtime)(\?.*)?$/;
 const PAGE_SIZE = 25;
 
 const field = (path: string, type: string) => ({

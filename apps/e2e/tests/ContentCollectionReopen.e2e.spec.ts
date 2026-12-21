@@ -5,11 +5,11 @@ import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import {
   CONTENT_TYPE_NAMES,
   editUrlPattern,
-  HTTP,
   PAGE_CV_A_NAME,
   PAGE_CV_A_SLUG,
 } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
+import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -45,7 +45,7 @@ async function expectValues(page: Page, name: string, summary: string): Promise<
 }
 
 async function removeQcDocuments(request: APIRequestContext, token: string): Promise<void> {
-  const response = await request.get(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+  const response = await request.get(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
     headers: bearer(token),
     params: { status: 'draft', pageSize: 100 },
   });
@@ -54,20 +54,10 @@ async function removeQcDocuments(request: APIRequestContext, token: string): Pro
   ).data;
   for (const row of rows) {
     if (row.values?.name?.startsWith('qc reopen')) {
-      await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, row.documentId)), {
+      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, row.documentId)), {
         headers: bearer(token),
       });
     }
-  }
-  // The dev data holds no page-status document, so every one is the spec's own.
-  const others = await request.get(apiUrl(API_PATHS.documents(OTHER_SLUG)), {
-    headers: bearer(token),
-    params: { status: 'draft' },
-  });
-  for (const row of ((await others.json()) as { data: { documentId: string }[] }).data) {
-    await request.delete(apiUrl(API_PATHS.document(OTHER_SLUG, row.documentId)), {
-      headers: bearer(token),
-    });
   }
 }
 
@@ -76,14 +66,17 @@ test.describe(
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   () => {
     let token = '';
+    let restoreOtherType: RestoreDocument | undefined;
 
     test.beforeEach(async ({ request }) => {
       token = await ownerApiToken(request);
       await removeQcDocuments(request, token);
+      restoreOtherType = await emptySingleType(request, token, OTHER_SLUG);
     });
 
     test.afterEach(async ({ request }) => {
       await removeQcDocuments(request, token);
+      await restoreOtherType?.(request);
     });
 
     test('case b: list row and browser back show the last saved text and richtext values', async ({
@@ -115,10 +108,10 @@ test.describe(
 
       // Work on another type: open its create form and save a document there.
       await menuLink(page, OTHER_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`/content/${OTHER_SLUG}(/.*)?$`));
+      await expect(page).toHaveURL(new RegExp(`${contentListPath(OTHER_SLUG)}$`));
       await fieldByLabel(page, 'Title').fill('qc reopen other type');
       await contentSaveButton(page).click();
-      await expect(page).toHaveURL(editUrlPattern(OTHER_SLUG));
+      await expect(page.getByText(copy.saved).first()).toBeVisible();
 
       await menuLink(page, PAGE_CV_A_NAME).click();
       await page.getByRole('link', { name: NAME_V2 }).first().click();

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
-import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
+import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import {
   CONTENT_TYPE_NAMES,
   editUrlPattern,
@@ -10,6 +10,7 @@ import {
   PAGE_CV_A_SLUG,
 } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
+import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -22,12 +23,13 @@ const list = copy.collection;
 // definition with kind "single" served under its own slug.
 const SINGLE_SLUG = 'e2e-single';
 const DOCUMENT_ID = '11111111-1111-4111-8111-111111111111';
+const SINGLE_NAME = 'Faked single document';
 const LOADING_DELAY_MS = 1_500;
 const CONTENT_TYPES_PATH = '/content-types';
 // The query client retries a failed request with backoff before showing the error.
 const RETRY_BACKOFF_MS = 20_000;
 
-const documentsUrl = new RegExp(`${API_PATHS.documents(SINGLE_SLUG)}(\\?|$)`);
+const documentsUrl = new RegExp(`${API_PATHS.singleDocument(SINGLE_SLUG)}(\\?|$)`);
 
 async function fakeSingleType(page: Page, pageCvA: Record<string, unknown>): Promise<void> {
   await page.route(new RegExp(`${CONTENT_TYPES_PATH}/${SINGLE_SLUG}$`), (route) =>
@@ -54,32 +56,31 @@ test.describe(
       await fakeSingleType(page, pageCvA);
     });
 
-    test('without a document it replaces the URL with the create form', async ({ page }) => {
-      await page.route(documentsUrl, (route) =>
-        route.fulfill({
-          json: {
-            data: [],
-            meta: { page: 1, pageSize: 1, total: 0, pageCount: 0 },
-          },
-        }),
-      );
+    test('without a document it shows the create form at the type address', async ({ page }) => {
+      await page.route(documentsUrl, (route) => route.fulfill({ json: { data: null } }));
       await page.goto(`/content/${SINGLE_SLUG}`);
-      await expect(page).toHaveURL(new RegExp(`${contentNewPath(SINGLE_SLUG)}$`));
-      await page.goBack();
-      await expect(page).not.toHaveURL(new RegExp(`/content/${SINGLE_SLUG}$`));
+      await expect(contentSaveButton(page)).toBeVisible();
+      await expect(fieldByLabel(page, 'Name')).toHaveValue('');
+      await expect(page).toHaveURL(new RegExp(`/content/${SINGLE_SLUG}$`));
     });
 
-    test("with a document it opens that document's edit form", async ({ page }) => {
+    test('with a document it shows that document at the type address', async ({ page }) => {
       await page.route(documentsUrl, (route) =>
         route.fulfill({
           json: {
-            data: [{ documentId: DOCUMENT_ID }],
-            meta: { page: 1, pageSize: 1, total: 1, pageCount: 1 },
+            data: {
+              documentId: DOCUMENT_ID,
+              version: 1,
+              values: { name: SINGLE_NAME },
+              components: {},
+              _maskedFields: [],
+            },
           },
         }),
       );
       await page.goto(`/content/${SINGLE_SLUG}`);
-      await expect(page).toHaveURL(new RegExp(`/content/${SINGLE_SLUG}/${DOCUMENT_ID}$`));
+      await expect(fieldByLabel(page, 'Name')).toHaveValue(SINGLE_NAME);
+      await expect(page).toHaveURL(new RegExp(`/content/${SINGLE_SLUG}$`));
     });
 
     test('a request failure shows the error with a retry', async ({ page }) => {
@@ -87,7 +88,7 @@ test.describe(
         route.fulfill({ status: HTTP.SERVER_ERROR, json: {} }),
       );
       await page.goto(`/content/${SINGLE_SLUG}`);
-      await expect(page.getByText(list.loadFailed)).toBeVisible({
+      await expect(page.getByText(copy.loadFailed)).toBeVisible({
         timeout: RETRY_BACKOFF_MS,
       });
       await expect(page.getByRole('button', { name: ADMIN_COPY.common.retry })).toBeVisible();
@@ -98,7 +99,7 @@ test.describe(
         route.fulfill({ status: HTTP.FORBIDDEN, json: {} }),
       );
       await page.goto(`/content/${SINGLE_SLUG}`);
-      await expect(page.getByText(list.forbidden)).toBeVisible();
+      await expect(page.getByText(copy.documentNotFound)).toBeVisible();
     });
 
     test('shows the loading skeleton while the request is pending', async ({ page }) => {
@@ -107,7 +108,7 @@ test.describe(
         await route.fulfill({ status: HTTP.FORBIDDEN, json: {} });
       });
       await page.goto(`/content/${SINGLE_SLUG}`);
-      await expect(page.getByText(list.loading)).toBeAttached();
+      await expect(page.getByText(copy.loading)).toBeAttached();
       await expect(page.locator('[aria-busy="true"]')).toBeVisible();
     });
   },
@@ -138,38 +139,29 @@ test.describe(
     const SAVED_TITLE = 'qc single saved title';
     let token = '';
     let otherDocumentId = '';
+    let restores: RestoreDocument[] = [];
 
     const menuLink = (page: Page, name: string) =>
       page.getByRole('navigation', { name: MENU_LABEL }).getByRole('link', { name });
 
-    const documentIdsOf = async (
+    const savedSingleOf = async (
       request: import('@playwright/test').APIRequestContext,
       slug = REAL_SINGLE_SLUG,
     ) => {
-      const response = await request.get(apiUrl(API_PATHS.documents(slug)), {
+      const response = await request.get(`${apiUrl(API_PATHS.singleDocument(slug))}?status=draft`, {
         headers: bearer(token),
-        params: { status: 'draft' },
       });
       expect(response.status()).toBe(HTTP.OK);
-      return ((await response.json()) as { data: { documentId: string }[] }).data.map(
-        (row) => row.documentId,
-      );
-    };
-
-    const removeSingleDocuments = async (request: import('@playwright/test').APIRequestContext) => {
-      for (const slug of [REAL_SINGLE_SLUG, SECOND_SINGLE_SLUG]) {
-        for (const id of await documentIdsOf(request, slug)) {
-          await request.delete(apiUrl(API_PATHS.document(slug, id)), {
-            headers: bearer(token),
-          });
-        }
-      }
+      return ((await response.json()) as { data: { documentId: string } | null }).data;
     };
 
     test.beforeEach(async ({ request }) => {
       token = await ownerApiToken(request);
-      await removeSingleDocuments(request);
-      const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      restores = [
+        await emptySingleType(request, token, REAL_SINGLE_SLUG),
+        await emptySingleType(request, token, SECOND_SINGLE_SLUG),
+      ];
+      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
         headers: bearer(token),
         data: { values: { name: 'qc single-type neighbour', position: 'qc' } },
       });
@@ -178,10 +170,10 @@ test.describe(
     });
 
     test.afterEach(async ({ request }) => {
-      await removeSingleDocuments(request);
-      await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, otherDocumentId)), {
+      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, otherDocumentId)), {
         headers: bearer(token),
       });
+      for (const restore of restores.reverse()) await restore(request);
     });
 
     test('case a: reopening from the side menu shows the saved document, not a new form', async ({
@@ -190,10 +182,10 @@ test.describe(
     }) => {
       await signInAsOwner(page);
       await menuLink(page, REAL_SINGLE_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentNewPath(REAL_SINGLE_SLUG)}$`));
+      await expect(page).toHaveURL(new RegExp(`${contentListPath(REAL_SINGLE_SLUG)}$`));
       await fieldByLabel(page, 'Title').fill(SAVED_TITLE);
       await contentSaveButton(page).click();
-      await expect(page).toHaveURL(editUrlPattern(REAL_SINGLE_SLUG));
+      await expect(page.getByText(copy.saved).first()).toBeVisible();
       await expect(fieldByLabel(page, 'Title')).toHaveValue(SAVED_TITLE);
       const savedUrl = page.url();
 
@@ -208,18 +200,18 @@ test.describe(
       await menuLink(page, REAL_SINGLE_NAME).click();
       await expect(page).toHaveURL(savedUrl);
       await expect(fieldByLabel(page, 'Title')).toHaveValue(SAVED_TITLE);
-      expect(await documentIdsOf(request)).toHaveLength(1);
+      expect(await savedSingleOf(request)).not.toBeNull();
     });
 
     test("case a2: a create form never keeps another type's typed value", async ({ page }) => {
       await signInAsOwner(page);
       await menuLink(page, SECOND_SINGLE_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentNewPath('page-status')}$`));
+      await expect(page).toHaveURL(new RegExp(`${contentListPath('page-status')}$`));
       await menuLink(page, REAL_SINGLE_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentNewPath(REAL_SINGLE_SLUG)}$`));
+      await expect(page).toHaveURL(new RegExp(`${contentListPath(REAL_SINGLE_SLUG)}$`));
       await fieldByLabel(page, 'Title').fill('typed in the first form');
       await menuLink(page, SECOND_SINGLE_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentNewPath('page-status')}$`));
+      await expect(page).toHaveURL(new RegExp(`${contentListPath('page-status')}$`));
       await expect(fieldByLabel(page, 'Title')).toHaveValue('');
       await expect(fieldByLabel(page, 'Title')).not.toHaveValue('typed in the first form');
     });

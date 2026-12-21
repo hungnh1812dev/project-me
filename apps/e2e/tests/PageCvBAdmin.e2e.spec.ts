@@ -21,7 +21,7 @@ test.describe(
     }) => {
       await signInAsOwner(page);
       const token = await ownerApiToken(page.request);
-      const answer = await page.request.get(apiUrl(API_PATHS.documents(PAGE_CV_B_SLUG)), {
+      const answer = await page.request.get(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
         headers: bearer(token),
       });
       expect(answer.status()).toBe(HTTP.OK);
