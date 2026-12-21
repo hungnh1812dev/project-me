@@ -55,7 +55,7 @@ export class SingleDocumentsController {
   ) {}
 
   /** `{ data }`: the type's one document in `status`, masked like an item read, or `null`. */
-  @Get(DOCUMENTS_ROUTES.BY_SLUG)
+  @Get(DOCUMENTS_ROUTES.SLUG)
   @ReviewerReadable()
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({ action: PermissionAction.read, subjectParam: SLUG_PARAM })
@@ -70,7 +70,7 @@ export class SingleDocumentsController {
   }
 
   /** CE-15: creates the type's document (draft, version 1); `409 DOCUMENT_SINGLE_EXISTS` when it has one. */
-  @Post(DOCUMENTS_ROUTES.BY_SLUG)
+  @Post(DOCUMENTS_ROUTES.SLUG)
   @RequirePermission({ action: PermissionAction.create, subjectParam: SLUG_PARAM })
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   create(
@@ -82,7 +82,7 @@ export class SingleDocumentsController {
   }
 
   /** CE-15: saves the type's document; a stale `version` is a 409 with the masked conflict body. */
-  @Put(DOCUMENTS_ROUTES.BY_SLUG)
+  @Put(DOCUMENTS_ROUTES.SLUG)
   @RequirePermission({ action: PermissionAction.update, subjectParam: SLUG_PARAM })
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   update(
@@ -94,7 +94,7 @@ export class SingleDocumentsController {
     return this.commands.update(req.user.actor, slug, SINGLE_DOCUMENT, version, tree);
   }
 
-  @Delete(DOCUMENTS_ROUTES.BY_SLUG)
+  @Delete(DOCUMENTS_ROUTES.SLUG)
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission({ action: PermissionAction.delete, subjectParam: SLUG_PARAM })
   remove(@Req() req: DocumentRequest, @Param(SLUG_PARAM) slug: string): Promise<void> {

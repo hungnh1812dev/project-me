@@ -15,7 +15,7 @@ export const DOCUMENT_KINDS = {
 /** Route param holding a record's document_id in DOCUMENTS_ROUTES. */
 export const DOCUMENT_ID_PARAM = 'documentId';
 
-/** Query parameters of `GET /documents/:slug` (everything else is a 400). */
+/** Query parameters of `GET /documents/collection/:slug` (everything else is a 400). */
 export const DOCUMENT_QUERY_KEYS = {
   STATUS: 'status',
   ...LIST_QUERY_PARTS,
@@ -35,21 +35,21 @@ export const VERSION_BODY_KEY = 'version';
 /** Body key of `POST .../publish`: the draft version the client reviewed. */
 export const EXPECTED_VERSION_BODY_KEY = 'expectedVersion';
 
-/** Body keys of `POST /documents/:slug/bulk/*`. */
+/** Body keys of `POST /documents/collection/:slug/bulk/*`. */
 export const BULK_BODY_KEYS = {
   ATOMIC: 'atomic',
   ITEMS: 'items',
   DOCUMENT_ID: 'documentId',
 } as const;
 
-/** SPEC §9 documents (read). `:documentId` is the record's document_id. */
+/** SPEC §9 documents. `:documentId` is the record's document_id. */
 export const DOCUMENTS_ROUTES = {
   ROOT: 'documents',
-  /** Controller paths of the kind routes (CE-10..CE-12); their handlers reuse `BY_SLUG` and `BY_ID`. */
+  /** Controller paths of the kind routes (CE-10..CE-12); each kind controller sits under its own root. */
   SINGLE_ROOT: `documents/${DOCUMENT_KINDS.SINGLE}`,
   COLLECTION_ROOT: `documents/${DOCUMENT_KINDS.COLLECTION}`,
-  BY_SLUG: ':slug',
-  BY_ID: ':slug/:documentId',
+  SLUG: ':slug',
+  SLUG_DOCUMENT: ':slug/:documentId',
   /** Single type writes: the type's one document, no id in the path (CE-15). */
   SINGLE_PUBLISH: ':slug/publish',
   SINGLE_UNPUBLISH: ':slug/unpublish',
@@ -59,10 +59,7 @@ export const DOCUMENTS_ROUTES = {
   UNPUBLISH: ':slug/:documentId/unpublish',
   DISCARD: ':slug/:documentId/discard',
   PRESENCE: ':slug/:documentId/presence',
-  /**
-   * SPEC §9 bulk: the controllers live under `documents/collection/:slug/bulk` and
-   * `documents/:slug/bulk` and are registered before `DocumentsController` (`bulk` is no document id).
-   */
+  /** SPEC §9 bulk: the controller lives under `documents/collection/:slug/bulk`, registered before the collection controller (`bulk` is no document id). */
   BULK_PREFIX: ':slug/bulk',
   BULK_CREATE: 'create',
   BULK_PUBLISH: 'publish',
@@ -72,7 +69,7 @@ export const DOCUMENTS_ROUTES = {
 
 export const DOCUMENTS_RATE_LIMIT_POLICIES = {
   /**
-   * Anonymous `GET /documents/...` (user decision): 120 per minute per
+   * Anonymous `GET /documents/{single,collection}/...` (user decision): 120 per minute per
    * IP. Signed-in accounts and API tokens are not counted. In memory.
    */
   DOCUMENT_READ_ANONYMOUS: [

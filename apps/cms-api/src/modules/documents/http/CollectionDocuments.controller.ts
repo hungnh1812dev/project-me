@@ -66,7 +66,7 @@ export class CollectionDocumentsController {
     private readonly presence: PresenceService,
   ) {}
 
-  @Get(DOCUMENTS_ROUTES.BY_SLUG)
+  @Get(DOCUMENTS_ROUTES.SLUG)
   @ReviewerReadable({ listKeyPrefixes: [FILTER_KEY_PREFIX] })
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({ action: PermissionAction.read, subjectParam: SLUG_PARAM })
@@ -79,7 +79,7 @@ export class CollectionDocumentsController {
     return this.documents.listRows(req.user.actor, slug, parseListQuery(query));
   }
 
-  @Get(DOCUMENTS_ROUTES.BY_ID)
+  @Get(DOCUMENTS_ROUTES.SLUG_DOCUMENT)
   @ReviewerReadable()
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({ action: PermissionAction.read, subjectParam: SLUG_PARAM })
@@ -100,7 +100,7 @@ export class CollectionDocumentsController {
   }
 
   /** Creates the draft (version 1); `create` on `:slug`. */
-  @Post(DOCUMENTS_ROUTES.BY_SLUG)
+  @Post(DOCUMENTS_ROUTES.SLUG)
   @RequirePermission({ action: PermissionAction.create, subjectParam: SLUG_PARAM })
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   create(
@@ -112,7 +112,7 @@ export class CollectionDocumentsController {
   }
 
   /** Update with optimistic concurrency; a stale `version` is a 409 with the masked conflict body. */
-  @Put(DOCUMENTS_ROUTES.BY_ID)
+  @Put(DOCUMENTS_ROUTES.SLUG_DOCUMENT)
   @RequirePermission({ action: PermissionAction.update, subjectParam: SLUG_PARAM })
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   update(
@@ -126,7 +126,7 @@ export class CollectionDocumentsController {
   }
 
   /** Removes the draft and the published row. */
-  @Delete(DOCUMENTS_ROUTES.BY_ID)
+  @Delete(DOCUMENTS_ROUTES.SLUG_DOCUMENT)
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission({ action: PermissionAction.delete, subjectParam: SLUG_PARAM })
   remove(

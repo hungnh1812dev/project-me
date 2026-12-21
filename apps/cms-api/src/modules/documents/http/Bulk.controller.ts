@@ -8,14 +8,13 @@ import {
   Param,
   Post,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 
 import { SLUG_PARAM } from '../../../common/constants/Api.constants';
 import { NO_STORE_HEADER } from '../../../common/constants/Http.constants';
 import { describeError } from '../../../common/http/DescribeHttpException.rules';
-import { PermissionAction, PermissionGuard, RequirePermission } from '../../access';
-import { DocumentAuthGuard, type DocumentRequest } from '../../access/document-auth';
+import { PermissionAction, RequirePermission } from '../../access';
+import type { DocumentRequest } from '../../access/document-auth';
 import { BulkService, type BulkItemResult, type BulkResponse } from '../application/Bulk.service';
 import { BULK_ITEM_STATUS } from '../domain/Documents.constants';
 import { parseBulkCreateBody, parseBulkDocumentsBody, parseBulkPublishBody } from './Bulk.requests';
@@ -60,7 +59,7 @@ export function toBulkBody(response: BulkResponse): BulkResponseBody {
 /**
  * SPEC §9 bulk, collections only. Each route needs its action on `:slug`
  * (`PermissionGuard`); rows and fields are then checked per item in `BulkService`.
- * The handlers live here once; the two subclasses below only give them a path.
+ *
  */
 @Injectable()
 abstract class BulkHandlers {
@@ -127,12 +126,7 @@ abstract class BulkHandlers {
   }
 }
 
-/** CE-16: `POST documents/collection/:slug/bulk/*`. Registered before the kind controllers' `:slug/:documentId` routes. */
+/** CE-16: `POST documents/collection/:slug/bulk/*`. Registered before the collection controller's `:slug/:documentId` routes. */
 @Controller(`${DOCUMENTS_ROUTES.COLLECTION_ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`)
 @DocumentsOfKind(DOCUMENT_KINDS.COLLECTION)
 export class CollectionBulkController extends BulkHandlers {}
-
-/** The route without a kind segment; removed with the other old document routes (CR-12). Registered before `DocumentsController` so `bulk` is never read as a document id. */
-@Controller(`${DOCUMENTS_ROUTES.ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`)
-@UseGuards(DocumentAuthGuard, PermissionGuard)
-export class BulkController extends BulkHandlers {}

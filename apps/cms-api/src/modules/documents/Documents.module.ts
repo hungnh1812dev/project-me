@@ -20,9 +20,8 @@ import { DocumentsQueryService } from './application/DocumentsQuery.service';
 import { PresenceService } from './application/Presence.service';
 import { PublishService } from './application/Publish.service';
 import { SingleDocumentService } from './application/SingleDocument.service';
-import { BulkController, CollectionBulkController } from './http/Bulk.controller';
+import { CollectionBulkController } from './http/Bulk.controller';
 import { CollectionDocumentsController } from './http/CollectionDocuments.controller';
-import { DocumentsController } from './http/Documents.controller';
 import { SingleDocumentsController } from './http/SingleDocuments.controller';
 import { TypeKindGuard } from './http/TypeKind.guard';
 
@@ -34,15 +33,8 @@ const NO_ACTIVITY_RECORDER: ActivityRecorder = {
 /** Document reads, writes, publish and delete: JWT, API token or anonymous, through the access layer. */
 @Module({
   imports: [AccessModule, ContentEngineModule, DatabaseModule, DocumentAuthModule, MediaModule],
-  // BulkController first: `documents/:slug/bulk/publish` must not match `:slug/:documentId/publish`.
-  // The kind controllers come before DocumentsController so `single` and `collection` never match its `:slug`.
-  controllers: [
-    CollectionBulkController,
-    BulkController,
-    SingleDocumentsController,
-    CollectionDocumentsController,
-    DocumentsController,
-  ],
+  // The bulk controller first: `documents/collection/:slug/bulk/publish` must not match `:slug/:documentId/publish`.
+  controllers: [CollectionBulkController, SingleDocumentsController, CollectionDocumentsController],
   providers: [
     TypeKindGuard,
     DocumentsQueryService,

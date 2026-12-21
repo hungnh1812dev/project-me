@@ -265,6 +265,31 @@ describe('collection writes and bulk by kind (CE-16; Postgres 17 via Testcontain
     expect(await countRows(slug)).toBe(0);
   });
 
+  it('answers 404 on every old route without a kind segment (CE-13)', async () => {
+    const slug = ARTICLE_DEFINITION.slug;
+    const old = COLLECTION.replace(/\/collection$/, '');
+    const id = '00000000-0000-4000-8000-000000000000';
+    const auth = bearer(owner);
+    const calls = [
+      http().get(`${old}/${slug}`).set(auth),
+      http()
+        .post(`${old}/${slug}`)
+        .set(auth)
+        .send({ values: { title: 'x' } }),
+      http().get(`${old}/${slug}/${id}`).set(auth),
+      http().put(`${old}/${slug}/${id}`).set(auth).send({ version: 1, values: {} }),
+      http().delete(`${old}/${slug}/${id}`).set(auth),
+      http().post(`${old}/${slug}/${id}/publish`).set(auth).send({ expectedVersion: 1 }),
+      http().post(`${old}/${slug}/${id}/unpublish`).set(auth),
+      http().post(`${old}/${slug}/${id}/discard`).set(auth).send({ expectedVersion: 1 }),
+      http().post(`${old}/${slug}/${id}/presence`).set(auth).send({ state: 'editing' }),
+      ...['create', 'publish', 'unpublish', 'delete'].map((action) =>
+        http().post(`${old}/${slug}/bulk/${action}`).set(auth).send({ items: [] }),
+      ),
+    ];
+    for (const res of await Promise.all(calls)) expect(res.status).toBe(404);
+  });
+
   it('answers a reviewer 403 REVIEWER_READ_ONLY on every write and bulk route', async () => {
     const id = '00000000-0000-4000-8000-000000000000';
     const calls = [
