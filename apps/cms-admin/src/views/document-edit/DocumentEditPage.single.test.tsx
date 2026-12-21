@@ -97,6 +97,50 @@ describe('DocumentEditPage: single type', () => {
     expect(bodyOf(api.callsTo(PUT_SINGLE)[0])).toMatchObject({ version: 3 });
   });
 
+  it('resolves a version conflict in the merge dialog through the single route', async () => {
+    const puts: unknown[] = [];
+    await openSingle({
+      [GET_SINGLE]: () => withDocument(),
+      [PUT_SINGLE]: (config) => {
+        puts.push(bodyOf(config));
+        return puts.length === 1
+          ? {
+              status: 409,
+              data: {
+                errorCode: API_ERROR_CODES.DOCUMENT_VERSION_CONFLICT,
+                details: {
+                  currentVersion: 5,
+                  server: { values: { position: 'Lead' }, components: {}, _maskedFields: [] },
+                  submitted: {
+                    values: { position: 'Engineer!' },
+                    components: {},
+                    _maskedFields: [],
+                  },
+                  diff: [
+                    {
+                      path: 'values.position',
+                      change: 'changed',
+                      server: 'Lead',
+                      submitted: 'Engineer!',
+                    },
+                  ],
+                },
+              },
+            }
+          : { status: 200, data: { documentId: DOC_ID, version: 6 } };
+      },
+    });
+    await userEvent.type(await screen.findByLabelText('Position'), '!');
+    await userEvent.click(screen.getByRole('button', { name: copy.save }));
+    const dialog = await screen.findByRole('dialog', { name: copy.conflict.title });
+    await userEvent.click(within(dialog).getByRole('button', { name: copy.conflict.save }));
+    await waitFor(() => expect(puts).toHaveLength(2));
+    expect(puts[1]).toMatchObject({ version: 5 });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: copy.conflict.title })).not.toBeInTheDocument(),
+    );
+  });
+
   it('publishes, unpublishes and discards through the single routes', async () => {
     const publish = `POST ${DOCUMENTS.SINGLE.PUBLISH(SLUG)}`;
     const unpublish = `POST ${DOCUMENTS.SINGLE.UNPUBLISH(SLUG)}`;
