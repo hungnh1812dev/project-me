@@ -10,3 +10,4 @@ FX9 Fix cms-admin PublicConstants contract test for the new AVATAR_NOT_AN_IMAGE 
 FX10 Fix the failing GET /auth/me integration test (avatar field) · b5c92346
 FX11 release.sh tag fails with an empty app tag list · 6eec6dc2
 FX12 Reviewer single-type page loads forever when revisited (cache hit) · 624b489b · fixed/reviewer-single-type-redirect
+FX13 Single-type page: load media text and show the forbidden notice · 7d60989b · fixed/single-type-page-console
