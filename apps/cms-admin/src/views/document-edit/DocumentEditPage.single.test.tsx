@@ -139,4 +139,20 @@ describe('DocumentEditPage: single type', () => {
     await screen.findByLabelText('Position');
     await waitFor(() => expect(api.callsTo(presence)).toHaveLength(1));
   });
+
+  it('shows the forbidden notice, not the not-found text, on a 403', async () => {
+    await openSingle({
+      [GET_SINGLE]: () => ({ status: 403, data: { errorCode: 'FORBIDDEN' } }),
+    });
+    expect(await screen.findByText(copy.collection.forbidden)).toBeInTheDocument();
+    expect(screen.queryByText(copy.documentNotFound)).not.toBeInTheDocument();
+  });
+
+  it('still shows the not-found text on a 404', async () => {
+    await openSingle({
+      [GET_SINGLE]: () => ({ status: 404, data: { errorCode: 'NOT_FOUND' } }),
+    });
+    expect(await screen.findByText(copy.documentNotFound)).toBeInTheDocument();
+    expect(screen.queryByText(copy.collection.forbidden)).not.toBeInTheDocument();
+  });
 });

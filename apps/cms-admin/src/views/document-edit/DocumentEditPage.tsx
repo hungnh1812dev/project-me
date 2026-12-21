@@ -203,12 +203,12 @@ function DocumentEditView({
     return (
       <div className="grid gap-6">
         <PageHeader title={title} description={description} />
-        {isMissing(failed.error) ? (
+        {isSingle && failed === draft && isForbidden(failed.error) ? (
+          <FormAlert tone="info">{copy.collection.forbidden}</FormAlert>
+        ) : isMissing(failed.error) ? (
           <FormAlert tone="info">
             {failed === type ? copy.typeNotFound : copy.documentNotFound}
           </FormAlert>
-        ) : isSingle && isForbidden(failed.error) ? (
-          <FormAlert tone="info">{copy.collection.forbidden}</FormAlert>
         ) : (
           <LoadError
             message={copy.loadFailed}

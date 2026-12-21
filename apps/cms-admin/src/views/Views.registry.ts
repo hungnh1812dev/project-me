@@ -149,7 +149,7 @@ export const VIEWS: readonly View[] = [
   {
     path: APP_ROUTES.CONTENT_LIST,
     Component: ContentListRoute,
-    textScreens: ['content'],
+    textScreens: ['content', 'media', 'access'],
     useNavItems: useContentNavItems,
   },
   {
