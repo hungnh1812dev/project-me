@@ -4,7 +4,10 @@ import { TOAST_TOP_VARIABLE } from '@abyss/form-commons';
 /** Space kept between the header and a toast shown below it. */
 const TOAST_GAP = '0.5rem';
 
-/** Pushes the toasts below the top bar and this header while the header is mounted. */
+/**
+ * Pushes the toasts below this header while it is mounted. The offset is the header's own
+ * bottom edge: it sits lower in the page flow until it sticks under the top bar.
+ */
 function useToastBelowHeader() {
   const headerRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -14,13 +17,17 @@ function useToastBelowHeader() {
     const update = () =>
       root.style.setProperty(
         TOAST_TOP_VARIABLE,
-        `calc(var(--top-bar-height) + ${header.offsetHeight}px + ${TOAST_GAP})`,
+        `calc(${Math.round(header.getBoundingClientRect().bottom)}px + ${TOAST_GAP})`,
       );
     update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     observer?.observe(header);
     return () => {
       observer?.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
       root.style.removeProperty(TOAST_TOP_VARIABLE);
     };
   }, []);

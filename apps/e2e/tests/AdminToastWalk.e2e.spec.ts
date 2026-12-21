@@ -34,7 +34,8 @@ const SUCCESS_TOAST_MS = 4000;
 const ERROR_TOAST_MS = 5000;
 const TIMER_SLACK_MS = 2500;
 const EDGE_TOLERANCE_PX = 48;
-const TOAST_TOP_MAX_PX = 140;
+// The toast sits below the sticky document header, so its top is about 160 px on a document page.
+const TOAST_TOP_MAX_PX = 240;
 
 const forcedFailures: string[] = [];
 const consoleProblems: string[] = [];
@@ -162,6 +163,9 @@ test.describe.serial(
       await expect(saved).toHaveAttribute('data-tone', 'success');
       await expect(saved.locator('svg').first()).toBeVisible();
       await expectToastPlacement(page, DESKTOP);
+      for (const name of [content.save, content.actions.publish, content.actions.moreActions]) {
+        await expectNoOverlap(saved, button(page, name));
+      }
       await expect(page.getByRole('main').getByText(content.saved)).toHaveCount(0);
 
       // A second save while the first still shows replaces it.
@@ -174,19 +178,16 @@ test.describe.serial(
       expect(Date.now() - shownAt).toBeLessThan(SUCCESS_TOAST_MS + TIMER_SLACK_MS);
     });
 
-    test('CAPSD-13 desktop: the document bar puts Discard apart at the left and Publish at the right', async () => {
-      const discard = await box(button(page, content.actions.discard));
+    test('CAPSD-13 desktop: the panel header puts Save, Publish and More actions in that order at the right', async () => {
       const save = await box(button(page, content.save));
       const publish = await box(button(page, content.actions.publish));
-      expect(discard.x).toBeLessThan(save.x);
-      expect(discard.x).toBeLessThan(publish.x);
-      expect(publish.x).toBeGreaterThan(save.x);
-      expect(publish.x + publish.width).toBeGreaterThan(
-        DESKTOP.width - 2 * EDGE_TOLERANCE_PX - 300,
-      );
+      const more = await box(button(page, content.actions.moreActions));
+      expect(save.x).toBeLessThan(publish.x);
+      expect(publish.x).toBeLessThan(more.x);
+      expect(more.x + more.width).toBeGreaterThan(DESKTOP.width - 2 * EDGE_TOLERANCE_PX - 300);
     });
 
-    test('CAPSD-8, 13, 19 at 375 px: toast top centre, no overlap with the action bar, bar order kept', async () => {
+    test('CAPSD-8, 13, 19 at 375 px: toast top centre, no overlap with the header controls, order kept', async () => {
       await page.setViewportSize(MOBILE);
       await saveDraft(page, `${DOC_NAME} narrow`);
       const saved = toast(page, content.saved);
@@ -196,12 +197,14 @@ test.describe.serial(
       await expect(anyToast(page)).toHaveCount(1);
       await expect(page.getByRole('main').getByText(content.saved)).toHaveCount(0);
 
-      for (const name of [content.save, content.actions.publish, content.actions.discard]) {
+      for (const name of [content.save, content.actions.publish, content.actions.moreActions]) {
         await expectNoOverlap(saved, button(page, name));
       }
-      const discard = await box(button(page, content.actions.discard));
+      const save = await box(button(page, content.save));
       const publish = await box(button(page, content.actions.publish));
-      expect(discard.x).toBeLessThanOrEqual(publish.x);
+      const more = await box(button(page, content.actions.moreActions));
+      expect(save.x).toBeLessThanOrEqual(publish.x);
+      expect(publish.x).toBeLessThanOrEqual(more.x);
       await expect(anyToast(page)).toHaveCount(0, { timeout: SUCCESS_TOAST_MS + TIMER_SLACK_MS });
       await page.setViewportSize(DESKTOP);
     });
