@@ -69,12 +69,26 @@ export const bearer = (token: string): { Authorization: string } => ({
 
 /**
  * Signs in as the owner, but answers `GET /auth/me` with the owner's profile
- * under another seeded role and that role's own rows (`rolePermissions`, read
- * from `GET /roles` with the owner's token), so the shell is drawn for that
- * role's real rows, or with `rows` when a test needs other ones. A reviewer
- * account cannot sign in through the form.
+ * under another seeded role (`showOwnerAsRole`). A reviewer account cannot
+ * sign in through the form.
  */
 export async function signInAsOwnerWithRole(
+  page: Page,
+  role: string,
+  rows?: readonly OwnRoleRow[],
+): Promise<void> {
+  await showOwnerAsRole(page, role, rows);
+  await signInAsOwner(page);
+}
+
+/**
+ * Answers `GET /auth/me` of an owner session with the owner's profile under
+ * another seeded role and that role's own rows (`rolePermissions`, read from
+ * `GET /roles` with the owner's token), so the shell is drawn for that role's
+ * real rows, or with `rows` when a test needs other ones. For a page already
+ * signed in; the caller unroutes `API_ENDPOINTS.AUTH.ME` when done.
+ */
+export async function showOwnerAsRole(
   page: Page,
   role: string,
   rows?: readonly OwnRoleRow[],
@@ -97,7 +111,6 @@ export async function signInAsOwnerWithRole(
     );
     await route.fulfill({ response, json: { ...user, role, rolePermissions } });
   });
-  await signInAsOwner(page);
 }
 
 export interface OwnRoleRow {
