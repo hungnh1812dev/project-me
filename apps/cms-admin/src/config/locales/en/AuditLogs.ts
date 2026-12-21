@@ -58,9 +58,6 @@ export const AUDIT_LOGS_COPY = {
   },
   pagination: {
     label: 'Audit log pages',
-    range: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
-    previous: 'Previous',
-    next: 'Next',
   },
   purge: {
     button: 'Clean audit logs',

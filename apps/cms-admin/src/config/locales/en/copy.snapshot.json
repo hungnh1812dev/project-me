@@ -633,10 +633,7 @@
     "empty": "No reviewer sessions yet",
     "emptyHint": "Sessions appear here when a visitor starts one from the public site.",
     "pagination": {
-      "label": "Reviewer session pages",
-      "range": "SAMPLE–undefined of undefined",
-      "previous": "Previous",
-      "next": "Next"
+      "label": "Reviewer session pages"
     },
     "entry": {
       "open": "Explore as a reviewer",
@@ -1170,10 +1167,7 @@
     "encryptedNote": "These files are encrypted with age. You need the private key you keep offline to open them.",
     "tableLabel": "Backups",
     "pagination": {
-      "label": "Backup pages",
-      "range": "SAMPLE–undefined of undefined",
-      "previous": "Previous",
-      "next": "Next"
+      "label": "Backup pages"
     },
     "columns": {
       "created": "Created",
@@ -1543,10 +1537,7 @@
       "openReviewerSession": "Open in the reviewer log"
     },
     "pagination": {
-      "label": "Audit log pages",
-      "range": "SAMPLE–undefined of undefined",
-      "previous": "Previous",
-      "next": "Next"
+      "label": "Audit log pages"
     },
     "actions": {
       "auth.login_succeeded": "Signed in",

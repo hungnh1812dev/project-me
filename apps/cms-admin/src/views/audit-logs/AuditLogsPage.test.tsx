@@ -155,6 +155,20 @@ describe('AuditLogsPage', () => {
     expect(screen.getByRole('switch', { name: copy.filters.reviewerOnly })).toBeChecked();
   });
 
+  it('asks for the chosen rows per page and goes back to page 1', async () => {
+    const { api } = await open(
+      TEST_USER,
+      () => pageOf([row()], 90),
+      `${APP_ROUTES.AUDIT_LOGS}?page=2`,
+    );
+    await screen.findByRole('table');
+    await userEvent.selectOptions(
+      screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage),
+      '50',
+    );
+    await waitFor(() => expect(lastParams(api)).toEqual({ page: 1, pageSize: 50 }));
+  });
+
   it('pages forward', async () => {
     const { api } = await open(TEST_USER, () => pageOf([row()], 45));
     await screen.findByRole('table');
