@@ -17,7 +17,7 @@ import {
   type RegisteredContentType,
 } from '../../content-engine';
 import { DocumentMediaService } from '../../media';
-import type { PublishState } from '../domain/Documents.constants';
+import { SORT_DEFAULT, type PublishState } from '../domain/Documents.constants';
 import {
   documentNotFound,
   draftsForbidden,
@@ -184,6 +184,35 @@ export class DocumentsQueryService {
     if (document === undefined) {
       throw documentNotFound();
     }
+    const record: DocumentRecord = new RecordSerializer(type).serialize(document, access);
+    await this.media.embed(type.root, [record], actor);
+    if (scope.includesPublishState) record.publishState = publishStateOfRow(document);
+    return record;
+  }
+
+  /**
+   * CE-10: the type's most recently updated document in `status`, read like `get`, or `null`.
+   * A single type has no list: no filter, sort or paging reaches the repository.
+   */
+  async getSingle(
+    actor: ActorContext,
+    slug: string,
+    status: ContentStatus,
+  ): Promise<DocumentRecord | null> {
+    const scope = await this.scope(actor, slug, status);
+    const { type, access } = scope;
+    const { documents } = await this.documents.list(type, {
+      access,
+      status: scope.status,
+      rowCondition: scope.rowCondition,
+      filters: [],
+      sort: SORT_DEFAULT,
+      page: 1,
+      pageSize: 1,
+      includePublishState: scope.includesPublishState,
+    });
+    const [document] = documents;
+    if (document === undefined) return null;
     const record: DocumentRecord = new RecordSerializer(type).serialize(document, access);
     await this.media.embed(type.root, [record], actor);
     if (scope.includesPublishState) record.publishState = publishStateOfRow(document);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   BulkActionBar,
   Button,
@@ -32,14 +32,18 @@ import { BulkCreateDialog } from './bulk/BulkCreateDialog';
 import { BulkDeleteDialog } from './bulk/BulkDeleteDialog';
 import { useBulkRun } from './bulk/useBulkRun';
 import { collectionColumnsOf, documentNameOf } from './Collection.columns';
-import { SingleTypeRedirect } from './SingleTypeRedirect';
 import { useCollectionList } from './useCollectionList';
 
 /**
  * `/content/:slug`: the draft list of a collection with sortable
  * columns, paging, bulk publish / unpublish / delete and JSON import.
  */
-export function CollectionListPage() {
+export function CollectionListPage({
+  renderSingleType,
+}: {
+  /** The page of a single type (a view imports no other view, so the route wiring passes it). */
+  renderSingleType: (slug: string) => ReactNode;
+}) {
   const text = useScreenText('content');
   const copy = text.content;
   const list = copy.collection;
@@ -161,11 +165,7 @@ export function CollectionListPage() {
       </div>
     );
   }
-  if (!isCollection) {
-    return (
-      <SingleTypeRedirect slug={slug} displayName={displayName} draftAndPublish={draftAndPublish} />
-    );
-  }
+  if (!isCollection) return renderSingleType(slug);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">

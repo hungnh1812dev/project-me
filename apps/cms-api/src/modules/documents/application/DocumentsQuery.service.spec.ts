@@ -113,6 +113,37 @@ describe('DocumentsQueryService.get', () => {
   });
 });
 
+describe('DocumentsQueryService.getSingle (CE-10)', () => {
+  const ROW = { version: 2, publishedAt: new Date(), counterpartVersion: 2 };
+
+  it('answers null when the type has no document in that status', async () => {
+    await expect(build().getSingle(ACTOR, 'x', 'published')).resolves.toBeNull();
+  });
+
+  it('answers the document as a serialized record', async () => {
+    const record = await build({ row: ROW }).getSingle(ACTOR, 'x', 'published');
+    expect(record).toMatchObject({ version: 2 });
+  });
+
+  it('keeps the refusals of an item read', async () => {
+    await expect(
+      build({ isContentType: false }).getSingle(ACTOR, 'x', 'published'),
+    ).rejects.toMatchObject({
+      kind: DOMAIN_ERROR_KINDS.NOT_FOUND,
+    });
+    await expect(
+      build({ canReadDrafts: false }).getSingle(ACTOR, 'x', 'draft'),
+    ).rejects.toMatchObject({
+      kind: DOMAIN_ERROR_KINDS.FORBIDDEN,
+    });
+    await expect(
+      build({ isReadAllowed: false }).getSingle(ACTOR, 'x', 'published'),
+    ).rejects.toMatchObject({
+      kind: DOMAIN_ERROR_KINDS.FORBIDDEN,
+    });
+  });
+});
+
 describe('DocumentsQueryService publishState (SPEC §16.2)', () => {
   const DRAFT_ROW = { version: 4, publishedAt: null, counterpartVersion: 3 };
   const PUBLISHED_ROW = { version: 3, publishedAt: new Date(), counterpartVersion: 4 };

@@ -99,6 +99,7 @@ describe('AuthController.updateMe', () => {
       {} as ClientIpResolver,
       {
         policy: () => Promise.resolve({ evaluator: { effectivePermissions: () => ['p'] } }),
+        ownRolePermissionsOf: () => [{ subject: 'article', action: 'read', writableFields: null }],
       } as unknown as AccessPolicyService,
       { setAvatar } as unknown as AccountAvatarService,
     );
@@ -110,6 +111,7 @@ describe('AuthController.updateMe', () => {
     await expect(controllerWith(setAvatar).updateMe(req, { avatarMediaId: id })).resolves.toEqual({
       ...profile,
       permissions: ['p'],
+      rolePermissions: [{ subject: 'article', action: 'read', writableFields: null }],
     });
     expect(setAvatar).toHaveBeenCalledWith(session, id);
   });

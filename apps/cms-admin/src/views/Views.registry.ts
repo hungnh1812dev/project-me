@@ -12,8 +12,7 @@ import { ApiTokensPage } from './api-tokens/ApiTokensPage';
 import { AuditLogsPage } from './audit-logs/AuditLogsPage';
 import { BackupsPage } from './backups/BackupsPage';
 import { ChangePasswordPage } from './change-password/ChangePasswordPage';
-import { CollectionListPage } from './collection-list/CollectionListPage';
-import { DocumentEditPage } from './document-edit/DocumentEditPage';
+import { ContentEditRoute, ContentListRoute } from './ContentRoutes';
 import { LoginPage } from './login/LoginPage';
 import { MediaLibraryPage } from './media-library/MediaLibraryPage';
 import { OwnerSetupPage } from './owner-setup/OwnerSetupPage';
@@ -149,18 +148,18 @@ export const VIEWS: readonly View[] = [
   },
   {
     path: APP_ROUTES.CONTENT_LIST,
-    Component: CollectionListPage,
-    textScreens: ['content'],
+    Component: ContentListRoute,
+    textScreens: ['content', 'media', 'access'],
     useNavItems: useContentNavItems,
   },
   {
     path: APP_ROUTES.CONTENT_NEW,
-    Component: DocumentEditPage,
+    Component: ContentEditRoute,
     textScreens: ['content', 'media', 'access'],
   },
   {
     path: APP_ROUTES.CONTENT_EDIT,
-    Component: DocumentEditPage,
+    Component: ContentEditRoute,
     textScreens: ['content', 'media', 'access'],
   },
   { path: APP_ROUTES.PROFILE, Component: ProfilePage, textScreens: ['security', 'media'] },

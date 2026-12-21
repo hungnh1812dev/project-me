@@ -7,7 +7,7 @@ import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
 
-const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
 const POSITION = `E2E values ${RUN_ID}`;
 const SAFE_TEXT = `Summary ${RUN_ID}`;
 const DIRTY_RICHTEXT = `<p>${SAFE_TEXT}</p><img src=x onerror="alert(1)"><script>alert(2)</script>`;

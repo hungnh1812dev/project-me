@@ -33,6 +33,7 @@ import {
 } from '../fixtures/Access.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -57,7 +58,7 @@ const LINK_ONLY_ID = randomUUID();
 const OWNER_ONLY_ID = randomUUID();
 
 const PASSWORD = 'correct horse battery staple';
-const DOCUMENTS = '/api/v1/documents';
+const DOCUMENTS = COLLECTION_DOCUMENTS;
 const GRAPHQL = '/api/v1/graphql';
 const ROLES = '/api/v1/roles';
 const TOKENS = '/api/v1/api-tokens';

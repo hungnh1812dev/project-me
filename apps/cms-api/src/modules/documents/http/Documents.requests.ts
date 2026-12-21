@@ -52,6 +52,18 @@ const paramsSchema = z.strictObject({
   [DOCUMENT_QUERY_KEYS.SORT]: z.string().max(DOCUMENT_QUERY_LIMITS.MAX_SORT_LENGTH).optional(),
 });
 
+const detailQuerySchema = z.strictObject({
+  [DOCUMENT_QUERY_KEYS.STATUS]: z
+    .enum(CONTENT_STATUSES)
+    .optional()
+    .transform((value): ContentStatus => value ?? DEFAULT_DOCUMENT_STATUS),
+});
+
+/** The query of a single document read: `status` only; any other key is a 400. */
+export function parseStatusQuery(query: unknown): { status: ContentStatus } {
+  return parseRequest(detailQuerySchema, query);
+}
+
 const isOperator = (op: string): op is FilterOperator =>
   (FILTER_OPERATORS as readonly string[]).includes(op);
 

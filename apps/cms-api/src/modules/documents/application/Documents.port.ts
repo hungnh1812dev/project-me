@@ -79,6 +79,18 @@ export interface DocumentRepository extends ContentRepository {
     expectedVersion: number,
   ): Promise<{ id: number } | undefined>;
 
+  /**
+   * Takes a transaction-scoped advisory lock keyed on the type's slug, then tells whether the
+   * type has no row yet; concurrent creates of one single type queue on the lock.
+   */
+  lockTypeIsEmpty(unit: UnitOfWork, type: RegisteredContentType): Promise<boolean>;
+
+  /**
+   * The document id of the most recently updated document of the type, its row locked
+   * (`FOR UPDATE`; the draft row for a type with draft and publish); `undefined` when none.
+   */
+  findSingleDocumentId(unit: UnitOfWork, type: RegisteredContentType): Promise<string | undefined>;
+
   /** Locks the matching row (`FOR UPDATE`) and returns its id and version. */
   lockRow(
     unit: UnitOfWork,

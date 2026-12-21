@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
+import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton } from '../src/Locators.fixture';
@@ -70,7 +70,7 @@ test.describe.serial(
 
     test('picker: clickable media card raises on hover, shows halo plus edge on Tab, opens on Enter and Space', async () => {
       await ensureSeedImage(page);
-      await page.goto(contentNewPath(PROFILE_SLUG));
+      await page.goto(contentListPath(PROFILE_SLUG));
       const field = page.getByRole('group', { name: 'Avatar' });
       await field.getByRole('button', { name: media.input.choose }).click();
       const dialog = page.getByRole('dialog');

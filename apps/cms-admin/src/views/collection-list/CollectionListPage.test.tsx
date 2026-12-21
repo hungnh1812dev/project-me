@@ -24,6 +24,8 @@ import {
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+const SINGLE_KEY = `GET ${DOCUMENTS.SINGLE.BY_SLUG(SLUG)}`;
+
 describe('CollectionListPage: list', () => {
   it('lists drafts with columns, links and paging info', async () => {
     const { api } = await open({
@@ -38,11 +40,7 @@ describe('CollectionListPage: list', () => {
     expect(screen.getByRole('heading', { name: 'Blog Post' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Blog Post documents' })).toBeInTheDocument();
     const call = api.callsTo(LIST_KEY)[0];
-    expect(call?.params).toMatchObject({
-      page: 1,
-      sort: '-updatedAt',
-      status: 'draft',
-    });
+    expect(call?.params).toEqual({ status: 'draft' });
   });
 
   it('shows a Status column with one badge per publish state, not sortable', async () => {
@@ -87,10 +85,7 @@ describe('CollectionListPage: list', () => {
     await screen.findByRole('link', { name: 'Post 1' });
     await user.click(screen.getByRole('button', { name: 'title' }));
     await waitFor(() => {
-      expect(api.callsTo(LIST_KEY).at(-1)?.params).toMatchObject({
-        sort: 'title',
-        page: 1,
-      });
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).toEqual({ sort: 'title', status: 'draft' });
     });
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await waitFor(() => {
@@ -116,21 +111,23 @@ describe('CollectionListPage: list', () => {
     expect(screen.getByRole('button', { name: EN_TEXT.access.errors.retry })).toBeInTheDocument();
   });
 
-  it('opens the one document of a single type', async () => {
+  it('opens the one document of a single type with one request and no list', async () => {
     const { api } = await open({
       [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: typeHandler({
         ...POST_TYPE,
         kind: 'single',
       }),
-      [LIST_KEY]: () => ({ status: 200, data: page([row(1)]) }),
-      [`GET ${DOCUMENTS.BY_ID(SLUG, 'doc_1')}`]: () => ({
+      [SINGLE_KEY]: () => ({
         status: 200,
-        data: { ...row(1), components: {}, _maskedFields: [] },
+        data: { data: { ...row(1), components: {}, _maskedFields: [] } },
       }),
     });
-    await waitFor(() => {
-      expect(api.callsTo(`GET ${DOCUMENTS.BY_ID(SLUG, 'doc_1')}`)).toHaveLength(1);
-    });
+    expect(
+      await screen.findByRole('heading', { name: EN_TEXT.content.editTitle('Blog Post') }),
+    ).toBeInTheDocument();
+    expect(api.callsTo(SINGLE_KEY)).toHaveLength(1);
+    expect(api.callsTo(SINGLE_KEY)[0]?.params).toEqual({ status: 'draft' });
+    expect(api.callsTo(LIST_KEY)).toHaveLength(0);
   });
 
   it('opens the create form of a single type without a document', async () => {
@@ -139,12 +136,12 @@ describe('CollectionListPage: list', () => {
         ...POST_TYPE,
         kind: 'single',
       }),
-      [LIST_KEY]: () => ({ status: 200, data: page([]) }),
+      [SINGLE_KEY]: () => ({ status: 200, data: { data: null } }),
     });
     expect(
       await screen.findByRole('heading', { name: EN_TEXT.content.newTitle('Blog Post') }),
     ).toBeInTheDocument();
-    expect(api.callsTo(`GET ${CONTENT_TYPES.ONE(SLUG)}`).length).toBeGreaterThan(0);
+    expect(api.callsTo(LIST_KEY)).toHaveLength(0);
   });
 
   it('hides selection and bulk actions from a read-only role', async () => {
@@ -186,7 +183,7 @@ describe('CollectionListPage: reviewer', () => {
       [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
     });
     expect(await screen.findByRole('link', { name: 'Post 1' })).toBeInTheDocument();
-    expect(api.callsTo(LIST_KEY)[0]?.params).not.toHaveProperty('status');
+    expect(api.callsTo(LIST_KEY)[0]?.params).toEqual({ status: 'published' });
     expect(screen.getByText(copy.descriptionReadOnly)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: copy.newDocument })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: bulk.import })).not.toBeInTheDocument();
@@ -202,9 +199,10 @@ describe('CollectionListPage: reviewer', () => {
     const single = { ...POST_TYPE, kind: 'single' as const };
     const { api } = openAsReviewer({
       [`GET ${CONTENT_TYPES.ONE(SLUG)}`]: typeHandler(single),
-      [LIST_KEY]: () => ({ status: 200, data: page([]) }),
+      [SINGLE_KEY]: () => ({ status: 200, data: { data: null } }),
     });
     expect(await screen.findByText(copy.nothingPublished)).toBeInTheDocument();
-    expect(api.callsTo(LIST_KEY)[0]?.params).not.toHaveProperty('status');
+    expect(api.callsTo(SINGLE_KEY)[0]?.params).toBeUndefined();
+    expect(api.callsTo(LIST_KEY)).toHaveLength(0);
   });
 });

@@ -36,6 +36,10 @@ A reviewer session (`sessionKind: 'reviewer'`) has a token and `readableSubjects
 
 **Read cache (RV-17, D33).** `followReviewerReadCache` (wired once in `app/AppServices.setup.ts`) sets the query client's default query options to `staleTime` and `gcTime` of `REVIEWER_READ_CACHE_MS` (5 minutes) while the session kind is `reviewer`, and puts the client's own defaults back for any other kind; `onSessionEnded` clears every kept answer. No screen sets its own cache time, so a new screen a reviewer may read is covered; a query with `staleTime: 0` or `refetchOnMount: 'always'` on a reviewer screen would defeat it.
 
+## Own role rows (ADM-15, AA-2)
+
+`CurrentUser.rolePermissions` holds the rows of the caller's own role from `GET /auth/me` (`[]` for the owner and for an older server; a reviewer has no user). They live in memory with the user and are never stored. `/me` is read at each session start and once after each successful account token renewal (`renewAccountToken` in `Session.ts`: single flight, never awaited by the renewal, no retry; a failed re-read keeps the held rows). A reviewer session never reads it. `session.refreshCurrentUser()` re-reads on demand (settings change, own role saved); `currentUserReplaced` drops an answer when the user is gone or another account, so a sign-out or account change leaves no rows.
+
 ## Where to change what
 
 Token header or refresh rules: `session/refresh/Auth.interceptor.ts` only. A new call that must not expire mid-flight sets `shouldRefreshExpiringToken: true`.

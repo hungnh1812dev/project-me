@@ -102,13 +102,21 @@ export function listBody(list: ApiToken[], pageNo = 1, total = list.length) {
   return { data: list, meta: { page: pageNo, pageSize: 20, total } };
 }
 
+const roles = [ownerRole, adminRole, readOnlyRole];
+
 export async function open(user: CurrentUser, handlers: Record<string, FakeHandler> = {}) {
   const { api, services } = createTestServices({
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
-    [`GET ${ME}`]: () => ({ status: 200, data: user }),
+    [`GET ${ME}`]: () => ({
+      status: 200,
+      data: {
+        ...user,
+        rolePermissions: roles.find((role) => role.slug === user.role)?.permissions ?? [],
+      },
+    }),
     [`GET ${ROLES.LIST}`]: () => ({
       status: 200,
-      data: { data: [ownerRole, adminRole, readOnlyRole] },
+      data: { data: roles },
     }),
     [`GET ${CONTENT_TYPES.LIST}`]: () => ({
       status: 200,

@@ -21,16 +21,26 @@ function message(
 
 /**
  * Sends a presence heartbeat every 20 s while mounted (SPEC D16) and tells
- * the editor who else is on the document. Polling stops on unmount. A failed
+ * the editor who else is on the document (a single type has no document id). Polling stops on unmount. A failed
  * heartbeat just hides the banner: presence is a hint, never a blocker.
  */
-export function PresenceBanner({ slug, documentId }: { slug: string; documentId: string }) {
+export function PresenceBanner({
+  slug,
+  documentId,
+}: {
+  slug: string;
+  documentId?: string | undefined;
+}) {
   const copy = useScreenText('content').content.presence;
   const api = useContentApi();
   const me = useCurrentUser();
   const presence = useQuery({
-    queryKey: CONTENT_QUERY_KEYS.presence(slug, documentId),
-    queryFn: () => api.sendPresence(slug, documentId),
+    queryKey:
+      documentId === undefined
+        ? CONTENT_QUERY_KEYS.presenceSingle(slug)
+        : CONTENT_QUERY_KEYS.presence(slug, documentId),
+    queryFn: () =>
+      documentId === undefined ? api.presenceSingle(slug) : api.sendPresence(slug, documentId),
     refetchInterval: PRESENCE_HEARTBEAT_MS,
     refetchOnWindowFocus: false,
     retry: false,

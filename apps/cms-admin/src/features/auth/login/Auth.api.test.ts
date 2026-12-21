@@ -85,9 +85,23 @@ describe('createAuthApi', () => {
       return { api, authApi: createAuthApi(client) };
     }
 
+    it('keeps the own role rows of an answer', async () => {
+      const rolePermissions = [
+        { subject: 'article', action: 'update', writableFields: ['title'] },
+        { subject: 'media', action: 'read', writableFields: null },
+      ];
+      const { authApi } = setupMe({ ...account, rolePermissions });
+      await expect(authApi.me()).resolves.toMatchObject({ rolePermissions });
+    });
+
     it('reads an answer without avatar as no avatar', async () => {
       const { authApi } = setupMe(account);
-      await expect(authApi.me()).resolves.toEqual({ ...account, avatar: null, permissions: [] });
+      await expect(authApi.me()).resolves.toEqual({
+        ...account,
+        avatar: null,
+        permissions: [],
+        rolePermissions: [],
+      });
     });
 
     it('reads the avatar of the answer', async () => {

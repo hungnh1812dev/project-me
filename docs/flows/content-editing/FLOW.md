@@ -14,11 +14,11 @@ Part of the [project spec](../../../SPEC.md). Flow `content-editing`: [SPEC.md](
 
 ## Steps
 
-1. List: `GET /documents/:slug` with status, filter, sort, page; unreadable fields come back masked, filter or sort on them is `400 FIELD_NOT_READABLE`.
-2. Edit: the form sends `PUT /documents/:slug/:documentId` with `version`; a stale version answers `409 DOCUMENT_VERSION_CONFLICT` with masked `server`, `submitted` and `diff`, and the merge dialog resubmits.
+1. Read by kind (D36): a single type reads its one document with `GET /documents/single/:slug` (CE-10); a collection lists with `GET /documents/collection/:slug` with status, filter, sort, page (CE-11) and reads one document with `GET /documents/collection/:slug/:documentId` (CE-12); unreadable fields come back masked, filter or sort on them is `400 FIELD_NOT_READABLE`.
+2. Edit: the form sends `PUT /documents/collection/:slug/:documentId` (a single type: `PUT /documents/single/:slug`, CE-15) with `version`; a create on a single type that already has a document answers `409 DOCUMENT_SINGLE_EXISTS`; a stale version answers `409 DOCUMENT_VERSION_CONFLICT` with masked `server`, `submitted` and `diff`, and the merge dialog resubmits.
 3. Presence: the editor sends a heartbeat every 20 s; the banner lists other active editors.
-4. Publish: `POST …/:documentId/publish` with `expectedVersion`; one CONTENT transaction replaces the published rows with a deep clone of the draft.
-5. Bulk (collections only): create, publish, unpublish, delete, each `{ atomic, items }`, at most 50 records.
+4. Publish: `POST /documents/collection/:slug/:documentId/publish` or `POST /documents/single/:slug/publish` with `expectedVersion`; one CONTENT transaction replaces the published rows with a deep clone of the draft.
+5. Bulk (collections only, `POST /documents/collection/:slug/bulk/*`): create, publish, unpublish, delete, each `{ atomic, items }`, at most 50 records.
 
 ```mermaid
 sequenceDiagram
@@ -30,7 +30,7 @@ sequenceDiagram
   participant AP as AccessPolicyService
   participant R as KyselyDocumentRepository
   E->>UI: edit the draft
-  UI->>G: PUT /documents/cv-page/:documentId (version)
+  UI->>G: PUT /documents/collection/:slug/:documentId (version)
   G->>DC: update allowed on cv-page
   DC->>AP: row filter + writable fields
   DC->>R: lock draft row

@@ -31,7 +31,7 @@ describe('DocumentEditPage: reviewer', () => {
     renderApp(services, contentEditPath(SLUG, DOC_ID));
     return { api };
   }
-  const documentUrl = `GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`;
+  const documentUrl = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
 
   it('reads the published document with no presence call and no action', async () => {
     const { api } = openAsReviewer({
@@ -39,7 +39,7 @@ describe('DocumentEditPage: reviewer', () => {
     });
     expect(await screen.findByLabelText('Position')).toBeDisabled();
     expect(api.callsTo(documentUrl)[0]?.params).toBeUndefined();
-    expect(api.callsTo(`POST ${DOCUMENTS.PRESENCE(SLUG, DOC_ID)}`)).toHaveLength(0);
+    expect(api.callsTo(`POST ${DOCUMENTS.COLLECTION.PRESENCE(SLUG, DOC_ID)}`)).toHaveLength(0);
     expect(screen.getByText(copy.descriptionReadOnly)).toBeInTheDocument();
     for (const name of [
       copy.save,
@@ -77,11 +77,11 @@ describe('DocumentEditPage: reviewer', () => {
 describe('DocumentEditPage: masked field the type view lacks', () => {
   it('shows it locked to an editor and sends no masked path on save', async () => {
     const { api } = await open(contentEditPath(SLUG, DOC_ID), {
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: draft({ _maskedFields: ['phone'] }),
       }),
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: { documentId: DOC_ID, version: 4 },
       }),
@@ -90,9 +90,9 @@ describe('DocumentEditPage: masked field the type view lacks', () => {
     await userEvent.type(screen.getByLabelText('Position'), '!');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
     await waitFor(() =>
-      expect(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
+      expect(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
     );
-    expect(bodyOf(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)[0])).toEqual({
+    expect(bodyOf(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)[0])).toEqual({
       version: 3,
       values: { position: 'Engineer!' },
     });

@@ -10,7 +10,7 @@ const { REFRESH, ME } = API_ENDPOINTS.AUTH;
 const { CONTENT_TYPES, DOCUMENTS, ROLES } = API_ENDPOINTS;
 const SLUG = 'cv-page';
 const DOC_ID = 'doc_1';
-const PRESENCE_KEY = `POST ${DOCUMENTS.PRESENCE(SLUG, DOC_ID)}`;
+const PRESENCE_KEY = `POST ${DOCUMENTS.COLLECTION.PRESENCE(SLUG, DOC_ID)}`;
 
 const entry = (accountId: string, displayName: string) => ({
   accountId,
@@ -28,7 +28,7 @@ async function open(presence: FakeHandler) {
       status: 200,
       data: CV_PAGE_TYPE,
     }),
-    [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+    [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
       status: 200,
       data: {
         documentId: DOC_ID,

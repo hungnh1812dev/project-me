@@ -18,6 +18,7 @@ import { hashPassword } from '../../src/modules/identity/application/Password.se
 import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS, SINGLE_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -78,6 +79,15 @@ const GALLERY_DEFINITION = {
     { name: 'cover', type: 'media' },
     { name: 'body', type: 'richtext' },
   ],
+} as const;
+
+const SINGLE_SLUG = 'gallery-single';
+const SINGLE_DEFINITION = {
+  slug: SINGLE_SLUG,
+  displayName: 'Gallery single',
+  kind: 'single',
+  draftAndPublish: true,
+  fields: [{ name: 'body', type: 'richtext' }],
 } as const;
 
 const fakeStorage: BackupStorage = {
@@ -169,7 +179,10 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
   }
 
   const urlOf = (route: WalkedRoute) =>
-    routeUrl(route, (param) => (param === 'slug' ? GALLERY_SLUG : documentId));
+    routeUrl(route, (param) => {
+      if (param !== 'slug') return documentId;
+      return route.template.startsWith('documents/single') ? SINGLE_SLUG : GALLERY_SLUG;
+    });
 
   const allowedIdKeysOf = (route: WalkedRoute): ReadonlySet<string> =>
     ALLOWED_ID_KEYS_BY_TEMPLATE_PREFIX.find(([prefix]) => route.template.startsWith(prefix))?.[1] ??
@@ -193,13 +206,14 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
         },
       },
     });
-    const registry = ContentTypeRegistry.fromDefinitions([GALLERY_DEFINITION]);
+    const registry = ContentTypeRegistry.fromDefinitions([GALLERY_DEFINITION, SINGLE_DEFINITION]);
     const client = new Client({ connectionString: databaseUrl });
     await client.connect();
     await client.query(
-      planMigration(emptySnapshot(), [registry.resolve(GALLERY_SLUG).definition]).statements.join(
-        '\n',
-      ),
+      planMigration(
+        emptySnapshot(),
+        [GALLERY_SLUG, SINGLE_SLUG].map((slug) => registry.resolve(slug).definition),
+      ).statements.join('\n'),
     );
     await client.end();
     app = await createTestApp(
@@ -255,7 +269,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
       data: { avatarMediaId: media.id },
     });
     const created = await http()
-      .post(`${API}/documents/${GALLERY_SLUG}`)
+      .post(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}`)
       .set(as(owner))
       .send({
         values: {
@@ -267,10 +281,21 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
     const document = created.body as { documentId: string; version: number };
     documentId = document.documentId;
     const published = await http()
-      .post(`${API}/documents/${GALLERY_SLUG}/${documentId}/publish`)
+      .post(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}/${documentId}/publish`)
       .set(as(owner))
       .send({ expectedVersion: document.version });
     if (published.status !== 200) throw new Error(`document publish failed: ${published.status}`);
+    const single = await http()
+      .post(`${SINGLE_DOCUMENTS}/${SINGLE_SLUG}`)
+      .set(as(owner))
+      .send({ values: { body: '<p>single</p>' } });
+    if (single.status !== 201) throw new Error(`single create failed: ${single.status}`);
+    const singleDocument = single.body as { documentId: string; version: number };
+    const singlePublished = await http()
+      .post(`${SINGLE_DOCUMENTS}/${SINGLE_SLUG}/publish`)
+      .set(as(owner))
+      .send({ expectedVersion: singleDocument.version });
+    if (singlePublished.status !== 200) throw new Error('single publish failed');
     mediaUrl = media.url;
     forbiddenStrings = [
       new URL(media.url).host,
@@ -401,14 +426,17 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
 
   it('leaves no storage URL in richtext data attributes, error bodies or a Location header for a reviewer', async () => {
     const token = await reviewerToken();
-    const doc = await http().get(`${API}/documents/${GALLERY_SLUG}/${documentId}`).set(as(token));
+    const doc = await http()
+      .get(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}/${documentId}`)
+      .set(as(token));
     const body = String((doc.body as { values: { body: string } }).values.body);
     expect([...new Set(body.match(DATA_ATTRIBUTE) ?? [])].map((name) => name.trim())).toEqual([
       'data-media-id',
     ]);
     const probes: (() => request.Test)[] = [
-      () => http().get(`${API}/documents/${GALLERY_SLUG}/00000000-0000-4000-8000-000000000000`),
-      () => http().get(`${API}/documents/missing-type`),
+      () =>
+        http().get(`${COLLECTION_DOCUMENTS}/${GALLERY_SLUG}/00000000-0000-4000-8000-000000000000`),
+      () => http().get(`${COLLECTION_DOCUMENTS}/missing-type`),
       () => http().get(`${API}/media-placeholders/unknown.svg`),
       () => http().get(`${API}/media-files/other.png`),
       () => http().get(`${API}/media/${documentId}`),

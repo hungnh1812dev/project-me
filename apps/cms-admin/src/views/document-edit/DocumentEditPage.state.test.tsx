@@ -20,7 +20,7 @@ import { vi } from 'vitest';
 import { DocumentEditPage } from './DocumentEditPage';
 
 describe('DocumentEditPage: cache after a write', () => {
-  const draftKey = `GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`;
+  const draftKey = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
 
   function invalidatedKeys(spy: ReturnType<typeof vi.fn>) {
     return spy.mock.calls.map(([filters]) => (filters as { queryKey: unknown }).queryKey);
@@ -28,7 +28,7 @@ describe('DocumentEditPage: cache after a write', () => {
 
   it('a create marks the type lists stale', async () => {
     const { services } = await open(contentNewPath(SLUG), {
-      [`POST ${DOCUMENTS.BY_SLUG(SLUG)}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`]: () => ({
         status: 201,
         data: { documentId: DOC_ID, version: 1 },
       }),
@@ -46,7 +46,7 @@ describe('DocumentEditPage: cache after a write', () => {
   it('an update marks the type lists and the draft stale', async () => {
     const { services } = await open(contentEditPath(SLUG, DOC_ID), {
       [draftKey]: () => ({ status: 200, data: draft() }),
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: { documentId: DOC_ID, version: 4 },
       }),
@@ -118,7 +118,7 @@ describe('DocumentEditPage: form key', () => {
   });
 
   it('keeps typed values when a background refetch returns the same draft version', async () => {
-    const draftKey = `GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`;
+    const draftKey = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
     const { services } = await open(contentEditPath(SLUG, DOC_ID), {
       [draftKey]: () => ({ status: 200, data: draft() }),
     });

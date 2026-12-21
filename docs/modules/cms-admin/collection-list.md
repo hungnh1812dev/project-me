@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/collection-list
 app: cms-admin
-summary: List page of a content collection with bulk actions and single type redirect
+summary: List page of a content collection with bulk actions; hands a single type to its one page
 ---
 
 # Collection list (cms-admin)
@@ -14,7 +14,7 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md).
 
 ## Purpose
 
-`/content/:slug`: the draft list of a collection (sort, paging, bulk publish, unpublish, delete, JSON import). A single type is sent on to its one document, decided only on a list answer fetched after the page mounted (never on a cached or placeholder answer; a failed refetch shows the error, not a redirect). Titles use the content type's `displayName`. A reviewer (`isReadOnly`) sees the published rows with no create, import, selection or bulk bar; a single type with no published document shows "Nothing is published yet" instead of the create redirect.
+`/content/:slug`: the draft list of a collection (sort, paging, bulk publish, unpublish, delete, JSON import). A single type makes no list request: the page shows the single-type page its route wiring passes (`renderSingleType`, set in `views/ContentRoutes.tsx`, because a view imports no other view), one `GET /documents/single/:slug`. Titles use the content type's `displayName`. A reviewer (`isReadOnly`) sees the published rows with no create, import, selection or bulk bar; a single type with no published document shows "Nothing is published yet" instead of the create redirect.
 
 ## Techniques
 
@@ -26,7 +26,7 @@ React 19, TanStack Query, react-router, `@abyss/form-commons`.
 
 ## Entry points
 
-`CollectionListPage` (route `/content/:slug`), `SingleTypeRedirect`.
+`CollectionListPage` (route `/content/:slug`), `SingleTypeRedirect` (the old single addresses `/content/:slug/:documentId` and `/content/:slug/new` go to `/content/:slug`; mounted by the edit route wiring).
 
 ## Where to change what
 
@@ -48,7 +48,7 @@ Tests: 5 files (not listed).
 |---|---|
 | `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); a non-sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState` |
 | `CollectionListPage.tsx` | The list page (exports `CollectionListPage`) |
-| `SingleTypeRedirect.tsx` | Redirect of a single type to its document (exports `SingleTypeRedirect`) |
+| `SingleTypeRedirect.tsx` | Redirect from the old single-type addresses to `/content/:slug` (exports `SingleTypeRedirect`) |
 | `useCollectionList.ts` | Type, page, sort and selection state (exports `useCollectionList`) |
 | `bulk/Bulk.rules.ts` | Bulk item errors to messages (exports `itemReason`, `BulkFailure`, `toBulkFailure`, `failedItems`) |
 | `bulk/BulkBanner.rules.ts` | Banner tone rules (exports `Banner`, `bannerTone`) |

@@ -2,6 +2,7 @@ import { DOMAIN_ERROR_KINDS } from '../../../common/errors/Domain.errors';
 import type { ActorContext, RolePolicy } from '../../access';
 import { DOCUMENT_ERROR_CODES } from '../domain/Documents.constants';
 import { PublishService } from './Publish.service';
+import { SINGLE_DOCUMENT, SingleDocumentService } from './SingleDocument.service';
 
 const ROLE: RolePolicy = {
   id: 1,
@@ -22,6 +23,7 @@ interface Fakes {
   hasDraftAndPublish?: boolean;
   isContentType?: boolean;
   activityFails?: boolean;
+  singleDocumentId?: string;
 }
 
 function build(fakes: Fakes = {}) {
@@ -33,6 +35,7 @@ function build(fakes: Fakes = {}) {
     loadTrees: jest.fn(() =>
       Promise.resolve([{ values: {}, components: {}, createdBy: 2, documentId: DOC }]),
     ),
+    findSingleDocumentId: jest.fn(() => Promise.resolve(fakes.singleDocumentId)),
     lockRowIds: jest.fn(() => Promise.resolve([] as number[])),
     deleteRows: jest.fn(() => Promise.resolve(1)),
     insertTree: jest.fn(() => Promise.resolve(9)),
@@ -66,6 +69,7 @@ function build(fakes: Fakes = {}) {
     activity,
     logger,
     { now: () => NOW_MS },
+    new SingleDocumentService(documents as never),
   );
   return { service, documents, logger, activity };
 }
@@ -73,7 +77,7 @@ function build(fakes: Fakes = {}) {
 describe('PublishService', () => {
   it('publishes a copy of the draft stamped by the clock and returns the draft version', async () => {
     const { service, documents } = build();
-    await expect(service.publish(ACTOR, SLUG, DOC, 3)).resolves.toEqual({
+    await expect(service.publish(ACTOR, SLUG, { documentId: DOC }, 3)).resolves.toEqual({
       documentId: DOC,
       version: 3,
     });
@@ -86,7 +90,7 @@ describe('PublishService', () => {
 
   it('refuses a stale expected version with a conflict that names the current one', async () => {
     const { service } = build({ draftVersion: 4 });
-    await expect(service.publish(ACTOR, SLUG, DOC, 3)).rejects.toMatchObject({
+    await expect(service.publish(ACTOR, SLUG, { documentId: DOC }, 3)).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.CONFLICT,
       errorCode: DOCUMENT_ERROR_CODES.VERSION_CONFLICT,
       details: { currentVersion: 4 },
@@ -95,13 +99,13 @@ describe('PublishService', () => {
 
   it('refuses an anonymous actor, an unknown type and a type without draft and publish', async () => {
     await expect(
-      build().service.publish({ kind: 'anonymous', role: ROLE }, SLUG, DOC, 1),
+      build().service.publish({ kind: 'anonymous', role: ROLE }, SLUG, { documentId: DOC }, 1),
     ).rejects.toMatchObject({ kind: DOMAIN_ERROR_KINDS.FORBIDDEN });
     await expect(
-      build({ isContentType: false }).service.publish(ACTOR, SLUG, DOC, 1),
+      build({ isContentType: false }).service.publish(ACTOR, SLUG, { documentId: DOC }, 1),
     ).rejects.toMatchObject({ kind: DOMAIN_ERROR_KINDS.NOT_FOUND });
     await expect(
-      build({ hasDraftAndPublish: false }).service.publish(ACTOR, SLUG, DOC, 1),
+      build({ hasDraftAndPublish: false }).service.publish(ACTOR, SLUG, { documentId: DOC }, 1),
     ).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.INVALID_INPUT,
       errorCode: DOCUMENT_ERROR_CODES.NOT_PUBLISHABLE,
@@ -110,7 +114,7 @@ describe('PublishService', () => {
 
   it('is a 404 when a delete reaches no row', async () => {
     const { service } = build();
-    await expect(service.remove(ACTOR, SLUG, DOC)).rejects.toMatchObject({
+    await expect(service.remove(ACTOR, SLUG, { documentId: DOC })).rejects.toMatchObject({
       kind: DOMAIN_ERROR_KINDS.NOT_FOUND,
       errorCode: DOCUMENT_ERROR_CODES.NOT_FOUND,
     });
@@ -118,10 +122,25 @@ describe('PublishService', () => {
 
   it('logs a failed activity record through AppLogger and still succeeds', async () => {
     const { service, logger } = build({ activityFails: true });
-    await expect(service.publish(ACTOR, SLUG, DOC, 3)).resolves.toBeDefined();
+    await expect(service.publish(ACTOR, SLUG, { documentId: DOC }, 3)).resolves.toBeDefined();
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining('activity tracking failed for publish article'),
       PublishService.name,
     );
+  });
+
+  it("publishes the type's one document for a single target and tracks its id", async () => {
+    const { service, activity } = build({ singleDocumentId: DOC });
+    await expect(service.publish(ACTOR, SLUG, SINGLE_DOCUMENT, 3)).resolves.toEqual({
+      documentId: DOC,
+      version: 3,
+    });
+    expect(activity.record).toHaveBeenCalledWith(expect.objectContaining({ documentId: DOC }));
+  });
+
+  it('is a 404 when a single type has no document to unpublish', async () => {
+    await expect(build().service.unpublish(ACTOR, SLUG, SINGLE_DOCUMENT)).rejects.toMatchObject({
+      errorCode: DOCUMENT_ERROR_CODES.NOT_FOUND,
+    });
   });
 });

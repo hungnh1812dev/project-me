@@ -28,6 +28,7 @@ import {
   MEDIA_SUBJECT,
   PermissionAction,
   PermissionGuard,
+  requireAccountActor,
   RequirePermission,
   ReviewerReadable,
 } from '../../access';
@@ -233,7 +234,11 @@ export class AuthController {
     req: AuthenticatedRequest,
   ): Promise<CurrentAccountProfile> {
     const { evaluator } = await this.access.policy();
-    return { ...profile, permissions: evaluator.effectivePermissions(req.user.actor) };
+    return {
+      ...profile,
+      permissions: evaluator.effectivePermissions(req.user.actor),
+      rolePermissions: this.access.ownRolePermissionsOf(requireAccountActor(req.user.actor)),
+    };
   }
 
   private clientMeta(req: Request): ClientMeta {

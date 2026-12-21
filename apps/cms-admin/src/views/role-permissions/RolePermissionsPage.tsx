@@ -25,6 +25,7 @@ import {
   type MatrixState,
 } from '@features/access/matrix/PermissionMatrix.rules';
 import { useCallerAccess } from '@features/access/useCallerAccess';
+import { useCurrentUser, useSession } from '@features/auth';
 import type { ContentType } from '@features/content-types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
@@ -113,6 +114,8 @@ function RoleEditor({ role, contentTypes }: { role: Role; contentTypes: readonly
   const api = useAccessApi();
   const queryClient = useQueryClient();
   const caller = useCallerAccess();
+  const session = useSession();
+  const currentUser = useCurrentUser();
   const { showToast } = useToast();
   const [baseline, setBaseline] = useState(() => matrixFromRows(role.permissions));
   const [matrix, setMatrix] = useState<MatrixState>(baseline);
@@ -145,6 +148,8 @@ function RoleEditor({ role, contentTypes }: { role: Role; contentTypes: readonly
       setCheckJson(false);
       setFeedback(null);
       showToast({ tone: 'success', title: copy.role.saved, key: ROLE_SAVED_TOAST_KEY });
+      if (saved.slug === currentUser?.role)
+        void session.refreshCurrentUser().catch(() => undefined);
     },
     onError: (cause, sent) => {
       const error = toAccessError(cause, access);

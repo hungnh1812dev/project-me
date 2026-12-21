@@ -1,21 +1,19 @@
-import { useCurrentUser, useReviewerSession } from '../auth';
+import { useCurrentUser, useReviewerSession, type OwnRolePermission } from '../auth';
 import {
   CONTENT_WILDCARD_SUBJECT,
   OWNER_ROLE_SLUG,
   type PermissionAction,
 } from './Access.constants';
-import type { Role } from './api/Access.api';
-import { useRolesQuery } from './api/Access.queries';
 
 /**
  * What the signed-in account may do on system subjects, for hiding actions.
- * Derived from its own role's rows in `GET /roles`; the owner may
- * do everything. Only a UI hint: cms-api enforces every rule itself.
+ * Derived from the rows of its own role that `GET /auth/me` carries in the
+ * session (ADM-15); the owner may do everything. Only a UI hint: cms-api enforces every rule itself.
  */
 export interface CallerAccess {
   /** True for a reviewer session: it only reads, so lists show no link or action to change anything. */
   isReadOnly: boolean;
-  /** False until the roles answer is in (nothing is shown meanwhile). */
+  /** False until the session user is loaded (nothing is shown meanwhile). */
   isReady: boolean;
   isOwner: boolean;
   can: (subject: string, action: PermissionAction) => boolean;
@@ -32,24 +30,20 @@ const EVERYTHING: CallerAccess['can'] = () => true;
 const NO_FIELDS: CallerAccess['canWriteEveryField'] = () => false;
 const EVERY_FIELD: CallerAccess['canWriteEveryField'] = () => true;
 
-/**
- * Pure part: `roles` undefined = unknown (still loading, failed, or the
- * caller lacks `roles:read`), which allows nothing for non-owners.
- */
+/** Pure part: the owner holds everything; any other role holds exactly its own rows. */
 export function callerAccessOf(
   roleSlug: string | undefined,
-  roles: readonly Role[] | undefined,
+  rows: readonly OwnRolePermission[],
 ): Omit<CallerAccess, 'isReady' | 'isReadOnly'> {
   if (roleSlug === OWNER_ROLE_SLUG)
     return { isOwner: true, can: EVERYTHING, canWriteEveryField: EVERY_FIELD };
-  const own = roles?.find((role) => role.slug === roleSlug);
-  if (own === undefined) return { isOwner: false, can: NOTHING, canWriteEveryField: NO_FIELDS };
-  const held = new Set(own.permissions.map((row) => `${row.subject}:${row.action}`));
+  if (rows.length === 0) return { isOwner: false, can: NOTHING, canWriteEveryField: NO_FIELDS };
+  const held = new Set(rows.map((row) => `${row.subject}:${row.action}`));
   return {
     isOwner: false,
     can: (subject, action) => held.has(`${subject}:${action}`),
     canWriteEveryField: (subject, fieldNames) => {
-      const updateRows = own.permissions.filter(
+      const updateRows = rows.filter(
         (row) =>
           row.action === 'update' &&
           (row.subject === subject || row.subject === CONTENT_WILDCARD_SUBJECT),
@@ -63,7 +57,7 @@ export function callerAccessOf(
 
 /**
  * A reviewer reads exactly the subjects its entry or renewal named (RV-6); it
- * never asks `GET /roles` for its own rights.
+ * never reads its own rights from a role.
  */
 export function reviewerAccessOf(
   readableSubjects: readonly string[],
@@ -79,12 +73,10 @@ export function reviewerAccessOf(
 export function useCallerAccess(): CallerAccess {
   const user = useCurrentUser();
   const { isReviewer, readableSubjects } = useReviewerSession();
-  const roles = useRolesQuery({ enabled: !isReviewer });
   if (isReviewer) return { isReady: true, isReadOnly: true, ...reviewerAccessOf(readableSubjects) };
-  const isOwner = user?.role === OWNER_ROLE_SLUG;
   return {
-    isReady: isOwner || !roles.isPending,
+    isReady: user !== null,
     isReadOnly: false,
-    ...callerAccessOf(user?.role, roles.data),
+    ...callerAccessOf(user?.role, user?.rolePermissions ?? []),
   };
 }

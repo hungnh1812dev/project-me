@@ -51,6 +51,7 @@ Folders and neighbours (each file is described in [Files](#files)):
   the path (`PERMISSION_INVALID_ACTION` or `PERMISSION_INVALID_SUBJECT`) for anything else.
   `AccessPolicyService.readableSubjectsOf(actor)` lists the subject names an actor may read;
   the reviewer entry and `POST /reviewer/pass/token` answers carry it as `readableSubjects`.
+  `AccessPolicyService.ownRolePermissionsOf(actor)` lists the account's own role rows (`subject`, `action`, `writableFields` only; `[]` for the owner) for `rolePermissions` of `GET /auth/me` (AA-2).
 - `audit_logs` is no subject: the audit log is owner-only by a hard check
   (SA-1), never by a grant. A role permission save naming it answers 400
   `PERMISSION_INVALID_SUBJECT`; an API token scope naming it answers 400
@@ -500,12 +501,12 @@ Tests: 29 files (not listed).
 | File | Description |
 |---|---|
 | `Access.module.ts` | Nest wiring (imported by IdentityModule) |
-| `index.ts` | Public facade of access core (exports `AccessModule`, `roleSeedServiceOf`, `AccessPolicyService`, `AccessPolicy` +50) |
+| `index.ts` | Public facade of access core (exports `AccessModule`, `roleSeedServiceOf`, `AccessPolicyService`, `AccessPolicy`, `OwnRolePermissionRow` +50) |
 | `adapters/PrismaAccountVersion.repository.ts` | The Prisma side of the ports (role policy repository also writes permission rows inside a `UnitOfWork`) |
 | `adapters/PrismaApiTokenLookup.repository.ts` | The Prisma side of the ports (role policy repository also writes permission rows inside a `UnitOfWork`) |
 | `adapters/PrismaRolePolicy.repository.ts` | The Prisma side of the ports (role policy repository also writes permission rows inside a `UnitOfWork`) |
 | `application/Access.port.ts` | Ports with their tokens: `AccountVersionSource`, `RoleLookup` (exported for identity), `ApiTokenLookup`, `PermissionRepository` |
-| `application/AccessPolicy.service.ts` | Builds the catalog + evaluator from the lazily loaded content registry |
+| `application/AccessPolicy.service.ts` | Builds the catalog + evaluator from the lazily loaded content registry; lists the account's own role rows (`ownRolePermissionsOf`) |
 | `application/AnonymousActor.service.ts` | The anonymous actor from the `public` role; 401 when the role is missing |
 | `application/ApiTokenAuthentication.service.ts` | D5: raw token in, principal out; one bare 401 for every cause; `last_used_at` throttled write |
 | `application/RolePermissions.service.ts` | The one write path for a role's rows: replace + bump `policy_version` in the core `TransactionRunner`, invalidate in `afterCommit`; `alsoInTransaction` receives the `UnitOfWork` |

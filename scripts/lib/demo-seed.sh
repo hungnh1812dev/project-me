@@ -12,6 +12,8 @@ DEMO_HTTP_STATUS_FORMAT='%{http_code}'
 DEMO_TOKEN_FIELD="accessToken"
 DEMO_REQUEST_TIMEOUT_SECONDS=30
 DEMO_DOCUMENTS_PATH="/documents"
+DEMO_SINGLE_KIND="single"
+DEMO_COLLECTION_KIND="collection"
 DEMO_PUBLISH_SEGMENT="publish"
 DEMO_SEED_CONTENT_SCRIPT="$ROOT_DIR/scripts/smoke/SeedContent.mjs"
 DEMO_CONTENT_EXTENSION=".json"
@@ -70,16 +72,23 @@ demo_json_field() {
     'let body = ""; process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => process.stdout.write(String(JSON.parse(body)[process.env.DEMO_FIELD] ?? "")))'
 }
 
+# demo_document_path <kind> <slug> [document id]: a single type has no document id in its path,
+# and a collection create (no id given) posts to the type path.
+demo_document_path() {
+  if [[ "$1" == "$DEMO_SINGLE_KIND" || -z "${3:-}" ]]; then echo "$DEMO_DOCUMENTS_PATH/$1/$2"; else echo "$DEMO_DOCUMENTS_PATH/$1/$2/$3"; fi
+}
+
 # demo_seed_content: creates and publishes one document per content type, from the
 # create bodies SeedContent.mjs builds from the web mocks (the smoke stack seeds the
-# same ones). The file name is the content type slug; the file is the create body.
+# same ones). The folder name is the kind, the file name the content type slug; the file is the create body.
 demo_seed_content() {
-  local file slug document_id version content_dir
+  local file slug kind document_id version content_dir
   content_dir="$(mktemp -d)"
   node "$DEMO_SEED_CONTENT_SCRIPT" "$content_dir" || { rm -rf "$content_dir"; echo "Demo setup: building the content bodies failed." >&2; return 1; }
-  for file in "$content_dir"/*"$DEMO_CONTENT_EXTENSION"; do
+  for file in "$content_dir"/*/*"$DEMO_CONTENT_EXTENSION"; do
     slug="$(basename "$file" "$DEMO_CONTENT_EXTENSION")"
-    demo_post_json "$DEMO_DOCUMENTS_PATH/$slug" "$(cat "$file")"
+    kind="$(basename "$(dirname "$file")")"
+    demo_post_json "$(demo_document_path "$kind" "$slug")" "$(cat "$file")"
     if [[ "$DEMO_RESPONSE_STATUS" != 2* ]]; then
       echo "Demo setup: creating '$slug' failed (HTTP $DEMO_RESPONSE_STATUS)." >&2
       rm -rf "$content_dir"
@@ -87,7 +96,7 @@ demo_seed_content() {
     fi
     document_id="$(demo_json_field "$DEMO_RESPONSE_BODY" documentId)"
     version="$(demo_json_field "$DEMO_RESPONSE_BODY" version)"
-    demo_post_json "$DEMO_DOCUMENTS_PATH/$slug/$document_id/$DEMO_PUBLISH_SEGMENT" "{\"expectedVersion\":$version}"
+    demo_post_json "$(demo_document_path "$kind" "$slug" "$document_id")/$DEMO_PUBLISH_SEGMENT" "{\"expectedVersion\":$version}"
     if [[ "$DEMO_RESPONSE_STATUS" != 2* ]]; then
       echo "Demo setup: publishing '$slug' failed (HTTP $DEMO_RESPONSE_STATUS)." >&2
       rm -rf "$content_dir"
@@ -132,13 +141,13 @@ demo_seed_document_with_draft() {
   content_dir="$(mktemp -d)"
   node "$DEMO_SEED_CONTENT_SCRIPT" "$content_dir" || { rm -rf "$content_dir"; echo "Seed: building the content bodies failed." >&2; return 1; }
   body="$(node -e 'const body = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); body.values.isMain = false; process.stdout.write(JSON.stringify(body))' \
-    "$content_dir/$DEMO_SEED_DOCUMENT_SLUG$DEMO_CONTENT_EXTENSION")"
+    "$content_dir/$DEMO_COLLECTION_KIND/$DEMO_SEED_DOCUMENT_SLUG$DEMO_CONTENT_EXTENSION")"
   rm -rf "$content_dir"
-  demo_post_json "$DEMO_DOCUMENTS_PATH/$DEMO_SEED_DOCUMENT_SLUG" "$body"
+  demo_post_json "$(demo_document_path "$DEMO_COLLECTION_KIND" "$DEMO_SEED_DOCUMENT_SLUG")" "$body"
   [[ "$DEMO_RESPONSE_STATUS" == 2* ]] || { echo "Seed: creating the document failed (HTTP $DEMO_RESPONSE_STATUS)." >&2; return 1; }
   document_id="$(demo_json_field "$DEMO_RESPONSE_BODY" documentId)"
   version="$(demo_json_field "$DEMO_RESPONSE_BODY" version)"
-  path="$DEMO_DOCUMENTS_PATH/$DEMO_SEED_DOCUMENT_SLUG/$document_id"
+  path="$(demo_document_path "$DEMO_COLLECTION_KIND" "$DEMO_SEED_DOCUMENT_SLUG" "$document_id")"
   demo_post_json "$path/$DEMO_PUBLISH_SEGMENT" "{\"expectedVersion\":$version}"
   [[ "$DEMO_RESPONSE_STATUS" == 2* ]] || { echo "Seed: publishing the document failed (HTTP $DEMO_RESPONSE_STATUS)." >&2; return 1; }
   demo_send_json PUT "$path" "{\"version\":$version,\"values\":$DEMO_SEED_DRAFT_VALUES}"

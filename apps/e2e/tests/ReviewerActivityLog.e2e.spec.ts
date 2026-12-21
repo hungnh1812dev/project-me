@@ -15,7 +15,7 @@ declareSpecSetup({ limited: false });
 
 const REQUEST_ACTION = 'reviewer.request';
 const SESSION_CREATED_ACTION = 'reviewer.session_created';
-const READABLE_SLUG = 'footer';
+const READABLE_SLUG = 'en-vocab';
 const READ_ROWS = [{ subject: READABLE_SLUG, action: 'read' }];
 const QUERY_MARKER = `secret-${RUN_ID}`;
 const IPV4_LITERAL = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
@@ -93,7 +93,7 @@ test.describe(
     test('an allowed read, a refused query and a refused write each leave one row with the route pattern, status and IP HMAC', async ({
       request,
     }) => {
-      const documentsUrl = apiUrl(API_PATHS.documents(READABLE_SLUG));
+      const documentsUrl = apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG));
       const read = await request.get(`${documentsUrl}?pageSize=5`, {
         headers: bearer(reviewerToken),
       });
@@ -102,7 +102,7 @@ test.describe(
         headers: bearer(reviewerToken),
       });
       expect(badQuery.status()).toBe(HTTP.BAD_REQUEST);
-      const refused = await request.post(apiUrl(API_PATHS.documents(READABLE_SLUG)), {
+      const refused = await request.post(apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG)), {
         headers: bearer(reviewerToken),
         data: {},
       });
@@ -115,7 +115,7 @@ test.describe(
         .poll(async () => (await requestRows()).length, { timeout: POLL_TIMEOUT_MS })
         .toBe(3);
       const rows = await requestRows();
-      const pattern = API_PATHS.documents(':slug');
+      const pattern = API_PATHS.collectionDocuments(':slug');
       const statusesOf = (method: string): unknown[] =>
         rows.filter((row) => row.metadata?.method === method).map((row) => row.metadata?.status);
       expect(statusesOf('GET').sort()).toEqual([HTTP.OK, HTTP.BAD_REQUEST]);
@@ -149,9 +149,12 @@ test.describe(
 
     test('the owner session and an owner API token leave no reviewer row', async ({ request }) => {
       const before = (await requestRows()).length;
-      const owner = await request.get(`${apiUrl(API_PATHS.documents(READABLE_SLUG))}?pageSize=5`, {
-        headers: bearer(ownerToken),
-      });
+      const owner = await request.get(
+        `${apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG))}?pageSize=5`,
+        {
+          headers: bearer(ownerToken),
+        },
+      );
       expect(owner.status()).toBe(HTTP.OK);
       const created = await request.post(apiUrl(API_PATHS.API_TOKENS), {
         headers: bearer(ownerToken),
@@ -163,7 +166,7 @@ test.describe(
       expect(created.status()).toBe(HTTP.CREATED);
       const apiToken = (await created.json()) as { id: string; token: string };
       try {
-        const viaToken = await request.get(apiUrl(API_PATHS.documents(READABLE_SLUG)), {
+        const viaToken = await request.get(apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG)), {
           headers: bearer(apiToken.token),
         });
         expect(viaToken.status()).toBe(HTTP.OK);
@@ -176,9 +179,9 @@ test.describe(
         );
         expect(revoked.status()).toBeLessThan(HTTP.BAD_REQUEST);
       }
-      const anonymous = await request.get(apiUrl(API_PATHS.documents(READABLE_SLUG)));
+      const anonymous = await request.get(apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG)));
       expect([HTTP.OK, HTTP.UNAUTHORIZED]).toContain(anonymous.status());
-      const forged = await request.get(apiUrl(API_PATHS.documents(READABLE_SLUG)), {
+      const forged = await request.get(apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG)), {
         headers: bearer('forged.token.value'),
       });
       expect([HTTP.OK, HTTP.UNAUTHORIZED]).toContain(forged.status());
@@ -199,9 +202,12 @@ test.describe(
         headers: bearer(reviewerToken),
       });
       expect(status.status()).toBe(HTTP.OK);
-      const read = await request.get(`${apiUrl(API_PATHS.documents(READABLE_SLUG))}?pageSize=5`, {
-        headers: bearer(reviewerToken),
-      });
+      const read = await request.get(
+        `${apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG))}?pageSize=5`,
+        {
+          headers: bearer(reviewerToken),
+        },
+      );
       expect(read.status()).toBe(HTTP.OK);
 
       const rowsOf = async (pattern: string): Promise<AuditRow[]> =>
@@ -221,7 +227,7 @@ test.describe(
         expect(row?.actor.displayName).toEqual(expect.any(String));
         expect(row?.actor.roleName).toEqual(expect.any(String));
       }
-      const documentRows = await rowsOf(API_PATHS.documents(':slug'));
+      const documentRows = await rowsOf(API_PATHS.collectionDocuments(':slug'));
       expect(documentRows.some((row) => row.subject === READABLE_SLUG)).toBe(true);
     });
   },

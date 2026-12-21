@@ -83,13 +83,20 @@ export const PRESENCE_STATE = {
 /** Rows per page of the collection list; stays under the bulk item limit. */
 export const CONTENT_LIST_PAGE_SIZE = 20;
 
+/** The list's first page and sort order; a request leaves out a key that holds its default (CE-14). */
+export const LIST_DEFAULT_PAGE = 1;
+export const LIST_DEFAULT_SORT = '-updatedAt';
+
+/** How long a content type's schema read is kept before asking again (canonical "Admin content type schema cache", ADM-14). */
+export const CONTENT_TYPE_SCHEMA_CACHE_MS = 5 * 60 * 1000;
+
 /** Items per bulk request (cms-api `DOCUMENT_BULK_LIMIT`). */
 export const BULK_MAX_ITEMS = 50;
 
 /** Value columns shown beside the title column of the collection list. */
 export const LIST_MAX_VALUE_COLUMNS = 3;
 
-/** Bulk endpoints (`POST /documents/:slug/bulk/<action>`). */
+/** Bulk endpoints (`POST /documents/collection/:slug/bulk/<action>`). */
 export const BULK_ACTION = {
   CREATE: 'create',
   PUBLISH: 'publish',

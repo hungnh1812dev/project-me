@@ -65,6 +65,13 @@ export const versionConflict = (message: string, details: unknown) =>
     details,
   });
 
+export const singleExists = () =>
+  new DomainError({
+    kind: CONFLICT,
+    errorCode: DOCUMENT_ERROR_CODES.SINGLE_EXISTS,
+    message: DOCUMENT_ERROR_MESSAGES.SINGLE_EXISTS,
+  });
+
 export const bulkNotCollection = () =>
   new DomainError({
     kind: INVALID_INPUT,

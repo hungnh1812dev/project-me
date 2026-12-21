@@ -32,6 +32,7 @@ import {
   type DocumentRowSelector,
 } from './Documents.port';
 import type { WrittenRef } from './DocumentsCommand.service';
+import { SingleDocumentService, type DocumentTarget } from './SingleDocument.service';
 
 /** Who may act on which type, and the rows the action's conditions reach. */
 export interface ActionScope {
@@ -65,18 +66,23 @@ export class PublishService {
     @Inject(ACTIVITY_RECORDER) private readonly activity: ActivityRecorder,
     @Inject(APP_LOGGER) private readonly logger: AppLogger,
     private readonly clock: Clock,
+    private readonly single: SingleDocumentService,
   ) {}
 
   async publish(
     actor: ActorContext,
     slug: string,
-    documentId: string,
+    target: DocumentTarget,
     expectedVersion: number,
   ): Promise<WrittenRef> {
     const scope = await this.begin(actor, slug, PermissionAction.publish, true);
-    const version = await this.transactions.run((unit) =>
-      this.publishIn(unit, scope, slug, documentId, expectedVersion),
-    );
+    const { documentId, version } = await this.transactions.run(async (unit) => {
+      const id = await this.single.idWithin(unit, scope.type, target);
+      return {
+        documentId: id,
+        version: await this.publishIn(unit, scope, slug, id, expectedVersion),
+      };
+    });
     await this.track(actor, 'publish', slug, documentId, version);
     return { documentId, version };
   }
@@ -135,9 +141,13 @@ export class PublishService {
     return draft.version;
   }
 
-  async unpublish(actor: ActorContext, slug: string, documentId: string): Promise<void> {
+  async unpublish(actor: ActorContext, slug: string, target: DocumentTarget): Promise<void> {
     const scope = await this.begin(actor, slug, PermissionAction.unpublish, true);
-    await this.transactions.run((unit) => this.unpublishIn(unit, scope, documentId));
+    const documentId = await this.transactions.run(async (unit) => {
+      const id = await this.single.idWithin(unit, scope.type, target);
+      await this.unpublishIn(unit, scope, id);
+      return id;
+    });
     await this.track(actor, 'unpublish', slug, documentId);
   }
 
@@ -151,9 +161,13 @@ export class PublishService {
     if (removed === 0) throw documentNotFound();
   }
 
-  async remove(actor: ActorContext, slug: string, documentId: string): Promise<void> {
+  async remove(actor: ActorContext, slug: string, target: DocumentTarget): Promise<void> {
     const scope = await this.begin(actor, slug, PermissionAction.delete, false);
-    await this.transactions.run((unit) => this.removeIn(unit, scope, documentId));
+    const documentId = await this.transactions.run(async (unit) => {
+      const id = await this.single.idWithin(unit, scope.type, target);
+      await this.removeIn(unit, scope, id);
+      return id;
+    });
     await this.track(actor, 'delete', slug, documentId);
   }
 

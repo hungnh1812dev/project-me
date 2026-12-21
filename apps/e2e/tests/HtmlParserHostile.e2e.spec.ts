@@ -1,8 +1,7 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { API_PATHS, apiUrl } from '../src/Api.endpoints';
-import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { ownerApiToken } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -25,35 +24,21 @@ const HOSTILE_VALUE =
 const FORBIDDEN_IN_MARKUP = ['javascript:', 'onerror', 'hostile-origin.example', '<script>window'];
 
 test.describe('hostile footer description', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
-  let documentId = '';
-  let headers: { authorization: string };
-
-  const deleteFooter = async (request: APIRequestContext): Promise<void> => {
-    if (documentId !== '') {
-      await request.delete(apiUrl(API_PATHS.document(FOOTER_SLUG, documentId)), { headers });
-    }
-  };
+  let restoreFooter: RestoreDocument | undefined;
 
   test.beforeAll(async ({ request }) => {
-    headers = { authorization: `Bearer ${await ownerApiToken(request)}` };
-    const draft = await request.post(apiUrl(API_PATHS.documents(FOOTER_SLUG)), {
-      headers,
-      data: {
+    restoreFooter = await publishSingleDocument(
+      request,
+      await ownerApiToken(request),
+      FOOTER_SLUG,
+      {
         values: { description: HOSTILE_VALUE, copyright: 'e2e copyright', linksTitle: 'links' },
       },
-    });
-    expect(draft.status()).toBe(HTTP.CREATED);
-    const body = (await draft.json()) as { documentId: string; version: number };
-    documentId = body.documentId;
-    const published = await request.post(
-      apiUrl(API_PATHS.documentPublish(FOOTER_SLUG, documentId)),
-      { headers, data: { expectedVersion: body.version } },
     );
-    expect(published.ok()).toBe(true);
   });
 
   test.afterAll(async ({ request }) => {
-    if (process.env.E2E_KEEP_HOSTILE_FOOTER !== '1') await deleteFooter(request);
+    if (process.env.E2E_KEEP_HOSTILE_FOOTER !== '1') await restoreFooter?.(request);
   });
 
   test('the served HTML and the DOM hold none of the hostile markup', async ({ page }) => {

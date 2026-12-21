@@ -73,7 +73,7 @@ async function writeApi(
 }
 
 async function createDraft(request: APIRequestContext, token: string, position: string) {
-  const response = await writeApi(request, token, API_PATHS.documents(PAGE_CV_A_SLUG), {
+  const response = await writeApi(request, token, API_PATHS.collectionDocuments(PAGE_CV_A_SLUG), {
     values: { [NAME_FIELD]: position },
   });
   expect(response.status()).toBe(HTTP.CREATED);
@@ -181,7 +181,7 @@ test.describe.serial(
       await expect(button(page, actions.discard)).toBeDisabled();
 
       const publishedRead = await request.get(
-        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
         {
           headers: bearer(token),
         },
@@ -206,7 +206,7 @@ test.describe.serial(
       await expect(button(page, actions.publish)).toBeEnabled();
 
       const publishedRead = await request.get(
-        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
         {
           headers: bearer(token),
         },
@@ -261,7 +261,7 @@ test.describe.serial(
       request,
     }) => {
       const current = await request.get(
-        `${apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId))}?status=draft`,
+        `${apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId))}?status=draft`,
         { headers: bearer(token) },
       );
       const { version, publishState } = (await current.json()) as {
@@ -272,7 +272,7 @@ test.describe.serial(
       const discard = await writeApi(
         request,
         token,
-        API_PATHS.documentDiscard(PAGE_CV_A_SLUG, documentId),
+        API_PATHS.collectionDocumentDiscard(PAGE_CV_A_SLUG, documentId),
         { expectedVersion: version },
       );
       expect(discard.status()).toBe(HTTP.CONFLICT);
@@ -302,7 +302,7 @@ test.describe.serial(
       await expect(button(page, actions.publish)).toBeEnabled();
 
       const publishedRead = await request.get(
-        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
         {
           headers: bearer(token),
         },
@@ -366,9 +366,14 @@ test.describe.serial(
       request,
     }) => {
       const draft = await createDraft(request, token, `${FIRST} nopub`);
-      await writeApi(request, token, API_PATHS.documentPublish(PAGE_CV_A_SLUG, draft.documentId), {
-        expectedVersion: draft.version,
-      });
+      await writeApi(
+        request,
+        token,
+        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        {
+          expectedVersion: draft.version,
+        },
+      );
       const roleContext = await browser.newContext();
       const rolePage = await roleContext.newPage();
       await signInAsOwnerWithRole(rolePage, NO_PUBLISH_ROLE.slug);
@@ -388,7 +393,7 @@ test.describe.serial(
       const publish = await writeApi(
         request,
         token,
-        API_PATHS.documentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
         { expectedVersion: draft.version },
       );
       expect(publish.status()).toBe(HTTP.OK);
@@ -409,7 +414,7 @@ test.describe.serial(
       const discard = await writeApi(
         request,
         created.token,
-        API_PATHS.documentDiscard(PAGE_CV_A_SLUG, draft.documentId),
+        API_PATHS.collectionDocumentDiscard(PAGE_CV_A_SLUG, draft.documentId),
         { expectedVersion: draft.version },
       );
       expect(discard.status()).toBe(HTTP.FORBIDDEN);
@@ -435,9 +440,14 @@ test.describe.serial(
 
     test('the owner sees all four actions on a Modified document', async ({ request }) => {
       const draft = await createDraft(request, token, `${FIRST} all four`);
-      await writeApi(request, token, API_PATHS.documentPublish(PAGE_CV_A_SLUG, draft.documentId), {
-        expectedVersion: draft.version,
-      });
+      await writeApi(
+        request,
+        token,
+        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        {
+          expectedVersion: draft.version,
+        },
+      );
       await openEdit(page, draft.documentId);
       await page.getByLabel(NAME_LABEL).fill(`${FIRST} all four edited`);
       await button(page, copy.save).click();
@@ -451,9 +461,14 @@ test.describe.serial(
       request,
     }) => {
       const draft = await createDraft(request, token, `${FIRST} focus`);
-      await writeApi(request, token, API_PATHS.documentPublish(PAGE_CV_A_SLUG, draft.documentId), {
-        expectedVersion: draft.version,
-      });
+      await writeApi(
+        request,
+        token,
+        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        {
+          expectedVersion: draft.version,
+        },
+      );
       await openEdit(page, draft.documentId);
       const trigger = button(page, actions.unpublish);
       const dialog = page.getByRole('dialog', { name: actions.unpublishDialog.title });

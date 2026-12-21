@@ -24,13 +24,26 @@
   "ContentDefaults.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentDisplayNames.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentListPaging.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ContentSingleType.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentSingleType.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx"
+  ],
   "CvPage.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
   "DialogFooters.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "DocumentLifecycle.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx"
+  ],
   "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "HtmlParserHostile.e2e.spec.ts": [
@@ -38,12 +51,26 @@
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
-  "LinkOnlyList.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "LinkOnlyList.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+  ],
+  "ListQueryLimits.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+  ],
   "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PaginationAdapter.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ReviewerApiLock.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+  ],
   "ReviewerConsole.e2e.spec.ts": [
     "apps/cms-admin/src/config/Reviewer.constants.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
@@ -83,5 +110,13 @@
   ],
   "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"]
+  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentForm.e2e.spec.ts": ["apps/cms-admin/src/views/ContentRoutes.tsx"],
+  "DocumentRoutesByKind.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx"
+  ]
 }

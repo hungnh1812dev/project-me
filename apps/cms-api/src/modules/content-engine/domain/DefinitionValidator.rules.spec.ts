@@ -584,6 +584,12 @@ describe('validateDefinition', () => {
       ]);
     });
 
+    it.each(['single', 'collection'])('refuses %s as schema.invalid on the slug', (slug) => {
+      expect(errorsOf(definition(fields, slug))).toEqual([
+        expect.objectContaining({ path: ['slug'], rule: DEFINITION_RULES.SCHEMA_INVALID }),
+      ]);
+    });
+
     it('refuses it in validateDefinitions and validateCandidateDefinition', () => {
       expect(validateDefinitions([definition(fields, 'schema-save')])).toMatchObject({
         ok: false,
@@ -595,7 +601,14 @@ describe('validateDefinition', () => {
     });
 
     it('accepts schema-saves and a slug that only starts or ends with the reserved one', () => {
-      for (const slug of ['schema-saves', 'schema-save-b', 'my-schema-save']) {
+      for (const slug of [
+        'schema-saves',
+        'schema-save-b',
+        'my-schema-save',
+        'singles',
+        'collection-a',
+        'my-single',
+      ]) {
         expect(validateDefinition(definition(fields, slug)).ok).toBe(true);
       }
     });

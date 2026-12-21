@@ -1,10 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { WEB_COPY } from '../src/Apps.contract';
 import { commonTextValues, cvBPayload } from '../src/CvPrint.fixture';
-import { HTTP, PAGE_CV_B_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG, PROFILE_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import {
+  publishCollectionDocument,
+  publishSingleDocument,
+  type RestoreDocument,
+} from '../src/PublishedDocument.fixture';
 import { openWebAsOwner, ownerApiToken } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -70,50 +74,37 @@ async function expectNoHorizontalScroll(page: Page): Promise<void> {
 test.describe('site footer and floating buttons', { tag: ['@web', '@public-site'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
-  const created: [string, string][] = [];
+  const restores: RestoreDocument[] = [];
   let ownerToken = '';
   let cvId = '';
-  const ownerHeaders = () => ({ authorization: `Bearer ${ownerToken}` });
 
   test.beforeAll(async ({ request }) => {
     ownerToken = await ownerApiToken(request);
-    const publish = async (slug: string, data: object): Promise<string> => {
-      const response = await request.post(apiUrl(API_PATHS.documents(slug)), {
-        headers: ownerHeaders(),
-        data,
-      });
-      expect(response.status()).toBe(HTTP.CREATED);
-      const draft = (await response.json()) as { documentId: string; version: number };
-      created.push([slug, draft.documentId]);
-      const published = await request.post(
-        apiUrl(API_PATHS.documentPublish(slug, draft.documentId)),
-        { headers: ownerHeaders(), data: { expectedVersion: draft.version } },
-      );
-      expect(published.ok()).toBe(true);
-      return draft.documentId;
-    };
-    await publish(CV_COMMON_TEXT_SLUG, { values: commonTextValues() });
-    await publish(PROFILE_SLUG, {
-      values: {
-        name: 'E2E Footer Profile',
-        phone: '+10000000000',
-        email: 'e2e-footer@example.com',
-        linkedin: 'https://example.com/in/e2e-footer',
-      },
-    });
-    cvId = await publish(
+    restores.push(
+      await publishSingleDocument(request, ownerToken, CV_COMMON_TEXT_SLUG, {
+        values: commonTextValues(),
+      }),
+      await publishSingleDocument(request, ownerToken, PROFILE_SLUG, {
+        values: {
+          name: 'E2E Footer Profile',
+          phone: '+10000000000',
+          email: 'e2e-footer@example.com',
+          linkedin: 'https://example.com/in/e2e-footer',
+        },
+      }),
+    );
+    const cv = await publishCollectionDocument(
+      request,
+      ownerToken,
       PAGE_CV_B_SLUG,
       cvBPayload('E2E Footer CV', 'E2E Frontend Developer', 'E2E Footer Co'),
     );
+    restores.push(cv.restore);
+    cvId = cv.documentId;
   });
 
   test.afterAll(async ({ request }) => {
-    for (const [slug, documentId] of created) {
-      const removed = await request.delete(apiUrl(API_PATHS.document(slug, documentId)), {
-        headers: ownerHeaders(),
-      });
-      expect(removed.status()).toBe(HTTP.NO_CONTENT);
-    }
+    for (const restore of restores.reverse()) await restore(request);
   });
 
   for (const viewport of [DESKTOP_VIEWPORT, NARROW_VIEWPORT]) {

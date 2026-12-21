@@ -19,6 +19,7 @@ import {
 import { hashPassword } from '../../src/modules/identity/application/Password.service';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -32,7 +33,7 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
-const DOCUMENTS = `${API}/documents/probe`;
+const DOCUMENTS = `${COLLECTION_DOCUMENTS}/probe`;
 const GRAPHQL = `${API}/graphql`;
 const STACK_OWNER_LOGIN_EMAIL = 'field-types-owner@example.test';
 const OCTET_RANGE = 250;
