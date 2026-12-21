@@ -15,7 +15,7 @@ export function AppShell({ nav }: { nav: NavSource }) {
     <LeaveGuardProvider>
       <div className="min-h-dvh bg-background md:flex md:h-dvh">
         <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card shadow-card md:sticky md:top-0 md:flex md:h-dvh forced-colors:border-r">
-          <div className="flex h-16 items-center border-b border-border px-4">
+          <div className="flex h-(--top-bar-height) items-center border-b border-border px-4">
             <AppNameLink />
           </div>
           <SideMenu nav={nav} />

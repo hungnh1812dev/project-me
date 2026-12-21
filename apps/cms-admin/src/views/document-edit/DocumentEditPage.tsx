@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Button, FormAlert, useToast } from '@abyss/form-commons';
-import { LoadError, PageHeader, TableSkeleton, TitleSkeleton } from '@components/PageStates';
+import { LoadError, PageDescription, TableSkeleton, TitleSkeleton } from '@components/PageStates';
 import { contentEditPath } from '@config/App.routes';
 import { useScreenText } from '@config/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
@@ -39,6 +39,7 @@ import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 
 import { DocumentActions } from './DocumentActions';
+import { DocumentPanelHeader } from './DocumentPanelHeader';
 import { conflictDetailsOf, type ConflictDetails } from './merge/Conflict.rules';
 import { ConflictMergeModal } from './merge/ConflictMergeModal';
 import { maskedPathsOf, visibleEntries } from './merge/Merge.reducer';
@@ -152,9 +153,6 @@ function DocumentEditView({
 
   const description = isReadOnly ? copy.descriptionReadOnly : copy.description;
   const displayName = type.data?.displayName;
-  // A page with no form to fill (read-only or no access) never says "New" or "Edit".
-  const isNoAccess = isSingle && draft.isError && isForbidden(draft.error);
-  const hasNeutralTitle = isNoAccess || (isReadOnly && isSingle);
   const title =
     displayName === undefined ? (
       type.isPending ? (
@@ -162,12 +160,8 @@ function DocumentEditView({
       ) : (
         copy.titleUnavailable
       )
-    ) : hasNeutralTitle ? (
-      copy.collection.title(displayName)
-    ) : savedDocumentId === undefined ? (
-      copy.newTitle(displayName)
     ) : (
-      copy.editTitle(displayName)
+      copy.collection.title(displayName)
     );
 
   if (isOldSingleAddress) return renderSingleTypeAddress?.(slug) ?? null;
@@ -182,7 +176,8 @@ function DocumentEditView({
   if (isReadOnly && hasNoDocument && type.isSuccess) {
     return (
       <div className="grid gap-6">
-        <PageHeader title={title} description={description} />
+        <DocumentPanelHeader title={title} />
+        <PageDescription>{description}</PageDescription>
         <FormAlert tone="info">
           {isSingle ? copy.collection.nothingPublished : copy.documentNotFound}
         </FormAlert>
@@ -192,7 +187,8 @@ function DocumentEditView({
   if (type.isPending || isDocumentLoading) {
     return (
       <div className="grid gap-6">
-        <PageHeader title={title} description={description} />
+        <DocumentPanelHeader title={title} />
+        <PageDescription>{description}</PageDescription>
         <TableSkeleton label={copy.loading} />
       </div>
     );
@@ -201,7 +197,8 @@ function DocumentEditView({
   if (failed !== null) {
     return (
       <div className="grid gap-6">
-        <PageHeader title={title} description={description} />
+        <DocumentPanelHeader title={title} />
+        <PageDescription>{description}</PageDescription>
         {isSingle && failed === draft && isForbidden(failed.error) ? (
           <FormAlert tone="info">{copy.collection.forbidden}</FormAlert>
         ) : isMissing(failed.error) ? (
@@ -219,37 +216,43 @@ function DocumentEditView({
     );
   }
 
-  return (
-    <div className="grid gap-6">
-      <PageHeader
-        title={title}
-        description={description}
-        badge={
-          draftAndPublish && draft.data?.publishState !== undefined ? (
-            <PublishStateBadge state={draft.data.publishState} />
-          ) : undefined
-        }
-      />
+  const badge =
+    draftAndPublish && draft.data?.publishState !== undefined ? (
+      <PublishStateBadge state={draft.data.publishState} />
+    ) : undefined;
+  const intro = (
+    <>
+      <PageDescription>{description}</PageDescription>
       {savedDocumentId === undefined || isReadOnly ? null : (
         <PresenceBanner slug={slug} documentId={isSingle ? undefined : savedDocumentId} />
       )}
-      {fields.length === 0 ? (
+    </>
+  );
+  if (fields.length === 0) {
+    return (
+      <div className="grid gap-6">
+        <DocumentPanelHeader title={title} badge={badge} />
+        {intro}
         <FormAlert tone="info">{copy.noFields}</FormAlert>
-      ) : (
-        <DocumentForm
-          // A new type, document or saved version starts the form from its own data.
-          key={`${scope}:${draft.data?.version ?? 0}`}
-          slug={slug}
-          isSingle={isSingle}
-          fields={fields}
-          draftAndPublish={draftAndPublish}
-          rootFieldNames={rootFieldNames}
-          record={draft.data ?? null}
-          onReload={() => void draft.refetch()}
-          onWritten={handleWritten}
-        />
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  return (
+    <DocumentForm
+      // A new type, document or saved version starts the form from its own data.
+      key={`${scope}:${draft.data?.version ?? 0}`}
+      slug={slug}
+      isSingle={isSingle}
+      fields={fields}
+      draftAndPublish={draftAndPublish}
+      rootFieldNames={rootFieldNames}
+      record={draft.data ?? null}
+      header={{ title, badge }}
+      intro={intro}
+      onReload={() => void draft.refetch()}
+      onWritten={handleWritten}
+    />
   );
 }
 
@@ -260,6 +263,8 @@ function DocumentForm({
   draftAndPublish,
   rootFieldNames,
   record,
+  header,
+  intro,
   onReload,
   onWritten,
 }: {
@@ -269,6 +274,10 @@ function DocumentForm({
   draftAndPublish: boolean;
   rootFieldNames: readonly string[];
   record: DocumentRecord | null;
+  /** The panel header's name and status; its actions are the form's own. */
+  header: { title: ReactNode; badge: ReactNode };
+  /** The description line, then the presence banner when shown. */
+  intro: ReactNode;
   onReload: () => void;
   /** A save or merge write succeeded; `createdDocumentId` is set when it created the document. */
   onWritten: (createdDocumentId: string | null) => void;
@@ -404,6 +413,25 @@ function DocumentForm({
           void form.handleSubmit((values) => save.mutate(values), showRefusedFields)(event);
         }}
       >
+        <DocumentPanelHeader
+          title={header.title}
+          badge={header.badge}
+          actions={
+            readOnly ? undefined : (
+              <DocumentActions
+                slug={slug}
+                isSingle={isSingle}
+                record={record}
+                draftAndPublish={draftAndPublish}
+                rootFieldNames={rootFieldNames}
+                isFormDirty={form.formState.isDirty}
+                isSaving={save.isPending}
+                onFailure={showActionFailure}
+              />
+            )
+          }
+        />
+        {intro}
         {error === null ? null : (
           <div className="grid justify-items-start gap-3">
             <FormAlert tone={error.tone}>{error.message}</FormAlert>
@@ -425,20 +453,6 @@ function DocumentForm({
         <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
           <DynamicFormRenderer fields={fields} masked={masked} />
         </fieldset>
-        {readOnly ? null : (
-          <div className="sticky bottom-0 z-10 rounded-t-surface border-t border-border bg-card/95 px-6 py-4 shadow-bar-top backdrop-blur-md">
-            <DocumentActions
-              slug={slug}
-              isSingle={isSingle}
-              record={record}
-              draftAndPublish={draftAndPublish}
-              rootFieldNames={rootFieldNames}
-              isFormDirty={form.formState.isDirty}
-              isSaving={save.isPending}
-              onFailure={showActionFailure}
-            />
-          </div>
-        )}
       </form>
       {conflict !== null && mergeOpen ? (
         <ConflictMergeModal

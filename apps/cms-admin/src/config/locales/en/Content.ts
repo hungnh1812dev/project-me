@@ -1,8 +1,6 @@
 import { RICHTEXT_COPY } from './Common';
 
 export const CONTENT_COPY = {
-  newTitle: (displayName: string) => `New ${displayName}`,
-  editTitle: (displayName: string) => `Edit ${displayName}`,
   titleLoading: 'Loading the content type',
   titleUnavailable: 'Content',
   description: 'Changes are saved to the draft. Publishing is a separate step.',

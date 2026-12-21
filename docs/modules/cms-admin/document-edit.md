@@ -18,7 +18,7 @@ The editor page for one document of a content type (`/content/:slug/new`, `/cont
 
 ## Techniques
 
-The form comes from `features/content` (`DynamicFormRenderer`, `Document.form`). Conflict merge: `conflictDetailsOf` reads the 409 body, `mergeReducer` holds the per-field choice (server or mine), `buildResolvedTree` builds the tree to resend; masked fields never take a side. A new conflict during the merge starts the choices over. Saved, Published, Unpublished and Discarded show a success toast (`useToast`, one key per action); form and conflict errors stay inline (`FormAlert`). Lifecycle actions (`DocumentActions`) show per the caller's permissions (`useCallerAccess`, `canWriteEveryField` for Discard) and the document's `publishState`; Publish needs a clean form, Unpublish and Discard confirm; a 409 version conflict keeps the inline error and offers Reload (no refetch, which would drop it), `DOCUMENT_NOT_MODIFIED` refetches. Every write (create, update, merge resolve, lifecycle action) calls `invalidateDocumentQueries`, so the type's list and the document's draft refetch. The form key is `<slug>:<documentId | new>:<version>`: a new type, document or saved version starts the form from its own data, a background refetch of the same version does not remount it. Presence polls with a heartbeat (`PRESENCE_HEARTBEAT_MS`). A reviewer session (`useCallerAccess().isReadOnly`) reads the published document through `useDocumentQuery`: no presence call, no action row, disabled inputs (masked fields included; a masked field the type view omits shows as a locked field, CE-9), a never-published document answers 404 and shows the not-found view, and `/new` shows it too.
+The form comes from `features/content` (`DynamicFormRenderer`, `Document.form`). Conflict merge: `conflictDetailsOf` reads the 409 body, `mergeReducer` holds the per-field choice (server or mine), `buildResolvedTree` builds the tree to resend; masked fields never take a side. A new conflict during the merge starts the choices over. Saved, Published, Unpublished and Discarded show a success toast (`useToast`, one key per action); form and conflict errors stay inline (`FormAlert`). Lifecycle actions (`DocumentActions`) show per the caller's permissions (`useCallerAccess`, `canWriteEveryField` for Discard) and the document's `publishState`; Publish needs a clean form, Unpublish and Discard confirm; a 409 version conflict keeps the inline error and offers Reload (no refetch, which would drop it), `DOCUMENT_NOT_MODIFIED` refetches. Every write (create, update, merge resolve, lifecycle action) calls `invalidateDocumentQueries`, so the type's list and the document's draft refetch. The form key is `<slug>:<documentId | new>:<version>`: a new type, document or saved version starts the form from its own data, a background refetch of the same version does not remount it. Presence polls with a heartbeat (`PRESENCE_HEARTBEAT_MS`). Every state of the page (loading, failed, no access, nothing published, no fields, the form) shows `DocumentPanelHeader` (CE-18) then `PageDescription`: the heading is always the type's display name (`content.collection.title`), with no New or Edit word; in the form state the header is the `<form>`'s first child, holding the publish badge and `DocumentActions`, sticky just below the top bar (`--top-bar-height`), and the old sticky bottom bar is gone. A reviewer session (`useCallerAccess().isReadOnly`) reads the published document through `useDocumentQuery`: no presence call, no action row, disabled inputs (masked fields included; a masked field the type view omits shows as a locked field, CE-9), a never-published document answers 404 and shows the not-found view, and `/new` shows it too.
 
 ## Technologies
 
@@ -38,7 +38,7 @@ Field types and their inputs live in `features/content` (`features/content/field
 <!-- prettier-ignore-start -->
 
 ```
-document-edit/ (3 files)
+document-edit/ (4 files)
   merge/ (6 files)
 ```
 
@@ -48,6 +48,7 @@ Tests: 11 files (not listed).
 |---|---|
 | `DocumentActions.tsx` | `DocumentActions`: row: Discard apart at the left end, then Unpublish, Save and Publish with the two confirm dialogs (shared `components/ConfirmDialog`, SPEC §16.4) |
 | `DocumentEditPage.tsx` | `DocumentEditPage`, `SingleDocumentPage`: loads the document (collection by id, single type with none) and the type, renders the form, save/publish, conflict and error states |
+| `DocumentPanelHeader.tsx` | `DocumentPanelHeader`: sticky header row, name (one line, ellipsis) and badge at the left, actions at the right (CE-18) |
 | `PresenceBanner.tsx` | `PresenceBanner`: who else has this document open (presence query; the single route when no document id) |
 | `merge/Conflict.rules.ts` | `conflictDetailsOf` and the 409 conflict types (server and submitted records, diff entries) |
 | `merge/ConflictMergeModal.tsx` | `ConflictMergeModal`: field-by-field merge dialog, resends the resolved tree |

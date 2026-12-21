@@ -102,9 +102,11 @@ describe('DocumentEditPage: open items (CE-6)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Click to add skills' }));
     await userEvent.type(screen.getByLabelText('Skill', { selector: 'input' }), 'Go');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
-    expect(
-      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
     expect(await screen.findByRole('button', { name: SKILL_TOGGLE })).toHaveAttribute(
       'aria-expanded',
       'true',

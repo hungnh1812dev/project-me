@@ -122,9 +122,11 @@ describe('CollectionListPage: list', () => {
         data: { data: { ...row(1), components: {}, _maskedFields: [] } },
       }),
     });
-    expect(
-      await screen.findByRole('heading', { name: EN_TEXT.content.editTitle('Blog Post') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: EN_TEXT.content.collection.title('Blog Post') }),
+      ).toBeInTheDocument(),
+    );
     expect(api.callsTo(SINGLE_KEY)).toHaveLength(1);
     expect(api.callsTo(SINGLE_KEY)[0]?.params).toEqual({ status: 'draft' });
     expect(api.callsTo(LIST_KEY)).toHaveLength(0);
@@ -138,9 +140,11 @@ describe('CollectionListPage: list', () => {
       }),
       [SINGLE_KEY]: () => ({ status: 200, data: { data: null } }),
     });
-    expect(
-      await screen.findByRole('heading', { name: EN_TEXT.content.newTitle('Blog Post') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: EN_TEXT.content.collection.title('Blog Post') }),
+      ).toBeInTheDocument(),
+    );
     expect(api.callsTo(LIST_KEY)).toHaveLength(0);
   });
 

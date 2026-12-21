@@ -46,9 +46,11 @@ describe('DocumentEditPage: single type', () => {
     const { api } = await openSingle({
       [GET_SINGLE]: () => ({ status: 200, data: { data: null } }),
     });
-    expect(
-      await screen.findByRole('heading', { name: copy.newTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
     expect(api.callsTo(GET_SINGLE)).toHaveLength(1);
     expect(api.callsTo(`GET ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`)).toHaveLength(0);
   });
@@ -64,9 +66,11 @@ describe('DocumentEditPage: single type', () => {
     });
     await userEvent.type(await screen.findByLabelText('Position'), 'Engineer');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
-    expect(
-      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
     expect(api.callsTo(POST_SINGLE)).toHaveLength(1);
     expect(bodyOf(api.callsTo(POST_SINGLE)[0])).toMatchObject({ values: { position: 'Engineer' } });
   });
@@ -86,9 +90,11 @@ describe('DocumentEditPage: single type', () => {
     await userEvent.type(await screen.findByLabelText('Position'), 'Engineer');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
     expect(await findToast(copy.errors.singleExists)).toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
     expect(api.callsTo(GET_SINGLE).length).toBeGreaterThan(1);
   });
 
@@ -199,17 +205,19 @@ describe('DocumentEditPage: single type', () => {
     expect(
       screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(copy.newTitle('Page CV (Type A)'))).not.toBeInTheDocument();
+    expect(screen.queryByText(/^(New|Edit) /)).not.toBeInTheDocument();
   });
 
-  it('keeps the edit heading for a writer on an existing document', async () => {
+  it('shows the plain name as the heading for a writer on an existing document', async () => {
     await openSingle({ [GET_SINGLE]: () => withDocument() });
-    expect(
-      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
   });
 
-  it('shows a neutral heading, not the edit one, to a reviewer on an existing document', async () => {
+  it('shows the plain name as the heading to a reviewer on an existing document', async () => {
     const { services } = createTestServices({
       ...reviewerPassHandlers([SLUG]),
       ...typeHandler,
@@ -217,10 +225,12 @@ describe('DocumentEditPage: single type', () => {
     });
     startReviewerSession(services, [SLUG]);
     renderApp(services, contentListPath(SLUG));
-    expect(
-      await screen.findByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(copy.editTitle('Page CV (Type A)'))).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/^(New|Edit) /)).not.toBeInTheDocument();
   });
 
   it('still shows the not-found text on a 404', async () => {

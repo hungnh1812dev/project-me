@@ -35,7 +35,7 @@ describe('DocumentEditPage: new cv-page', () => {
 
     await screen.findByLabelText('Position');
     expect(
-      screen.getByRole('heading', { name: copy.newTitle('Page CV (Type A)') }),
+      screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
     ).toBeInTheDocument();
     expect(screen.queryByText(new RegExp(SLUG))).not.toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Main Page' })).toBeInTheDocument();
@@ -58,9 +58,11 @@ describe('DocumentEditPage: new cv-page', () => {
       values: { position: 'Engineer', isMain: true },
       components: { skills: [{ values: { skill: 'React' } }] },
     });
-    expect(
-      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
   });
 
   it('blocks the save on invalid numbers and JSON in a nested component (depth 2)', async () => {

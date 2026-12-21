@@ -71,7 +71,7 @@ async function openAsOwner(route: string) {
   return { api };
 }
 
-const editHeading = () => screen.findByRole('heading', { name: copy.editTitle('Header') });
+const editHeading = () => screen.findByRole('heading', { name: copy.collection.title('Header') });
 
 describe('SingleTypeRedirect', () => {
   it('sends the old edit address of a single type to its one page', async () => {

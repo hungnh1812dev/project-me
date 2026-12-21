@@ -37,9 +37,11 @@ describe('DocumentEditPage: cache after a write', () => {
     const spy = vi.spyOn(services.queryClient, 'invalidateQueries');
     await userEvent.type(await screen.findByLabelText('Position'), 'Engineer');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
-    expect(
-      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
     expect(invalidatedKeys(spy)).toContainEqual(CONTENT_QUERY_KEYS.list(SLUG));
   });
 
@@ -129,5 +131,35 @@ describe('DocumentEditPage: form key', () => {
       queryKey: CONTENT_QUERY_KEYS.document(SLUG, DOC_ID),
     });
     expect(screen.getByLabelText('Position')).toHaveValue('Lead');
+  });
+});
+
+describe('DocumentEditPage: panel header (CE-18)', () => {
+  const draftKey = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
+  const NAME = 'Page CV (Type A)';
+
+  it('holds the plain name and the actions before the fields, with no action bar after them', async () => {
+    await open(contentEditPath(SLUG, DOC_ID), {
+      [draftKey]: () => ({ status: 200, data: draft() }),
+    });
+    const position = await screen.findByLabelText('Position');
+    const heading = screen.getByRole('heading', { name: NAME });
+    const actions = screen.getByRole('group', { name: copy.actions.group });
+    expect(heading.className).toContain('truncate');
+    expect(heading).toHaveTextContent(new RegExp(`^${NAME.replace(/[()]/g, '\\$&')}$`));
+    expect(
+      heading.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      actions.compareDocumentPosition(position) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getAllByRole('group', { name: copy.actions.group })).toHaveLength(1);
+  });
+
+  it('shows the plain name on the create form', async () => {
+    await open(contentNewPath(SLUG));
+    await screen.findByLabelText('Position');
+    expect(screen.getByRole('heading', { name: NAME })).toBeInTheDocument();
+    expect(screen.queryByText(/^(New|Edit) /)).not.toBeInTheDocument();
   });
 });

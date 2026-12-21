@@ -898,8 +898,6 @@
     "previewHiddenForReviewers": "Preview hidden for reviewers"
   },
   "content": {
-    "newTitle": "New SAMPLE",
-    "editTitle": "Edit SAMPLE",
     "titleLoading": "Loading the content type",
     "titleUnavailable": "Content",
     "description": "Changes are saved to the draft. Publishing is a separate step.",

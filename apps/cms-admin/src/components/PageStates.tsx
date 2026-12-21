@@ -30,12 +30,17 @@ export function PageHeader({
           </h1>
           {badge}
         </div>
-        <p className="m-0 max-w-prose text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+        <PageDescription>{description}</PageDescription>
       </div>
       {action === undefined ? null : <div className="shrink-0">{action}</div>}
     </div>
+  );
+}
+
+/** The one-line explanation under a page title. */
+export function PageDescription({ children }: { children: ReactNode }) {
+  return (
+    <p className="m-0 max-w-prose text-sm leading-relaxed text-muted-foreground">{children}</p>
   );
 }
 
