@@ -175,7 +175,7 @@ function DocumentEditView({
   // A reviewer has no create form: its only way to a document is an existing one.
   if (isReadOnly && hasNoDocument && type.isSuccess) {
     return (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <DocumentPanelHeader title={title} />
         <PageDescription>{description}</PageDescription>
         <FormAlert tone="info">
@@ -186,7 +186,7 @@ function DocumentEditView({
   }
   if (type.isPending || isDocumentLoading) {
     return (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <DocumentPanelHeader title={title} />
         <PageDescription>{description}</PageDescription>
         <TableSkeleton label={copy.loading} />
@@ -196,7 +196,7 @@ function DocumentEditView({
   const failed = type.isError ? type : draft.isError ? draft : null;
   if (failed !== null) {
     return (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <DocumentPanelHeader title={title} />
         <PageDescription>{description}</PageDescription>
         {isSingle && failed === draft && isForbidden(failed.error) ? (
@@ -230,7 +230,7 @@ function DocumentEditView({
   );
   if (fields.length === 0) {
     return (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <DocumentPanelHeader title={title} badge={badge} />
         {intro}
         <FormAlert tone="info">{copy.noFields}</FormAlert>
@@ -408,7 +408,7 @@ function DocumentForm({
       <form
         ref={formRef}
         noValidate
-        className="grid gap-6"
+        className="grid grid-cols-[minmax(0,1fr)] gap-6"
         onSubmit={(event) => {
           void form.handleSubmit((values) => save.mutate(values), showRefusedFields)(event);
         }}

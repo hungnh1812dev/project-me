@@ -47,6 +47,7 @@
   "CvPrint.e2e.spec.ts": ["public-site"],
   "CvPrivateLink.e2e.spec.ts": ["public-site"],
   "DialogFooters.e2e.spec.ts": ["admin-shell", "web-shell"],
+  "DocumentEditHeader.e2e.spec.ts": ["content-editing", "admin-shell"],
   "DocumentLifecycle.e2e.spec.ts": ["content-editing"],
   "DocumentValues.e2e.spec.ts": ["content-editing"],
   "EdgeRouting.e2e.spec.ts": ["public-site"],

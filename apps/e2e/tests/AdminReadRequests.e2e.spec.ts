@@ -318,9 +318,12 @@ test.describe(
       expect(modified.status()).toBe(HTTP.OK);
 
       const editor = await editorPage(browser);
-      const discard = editor.getByRole('button', { name: actions.discard });
+      const moreActions = editor.getByRole('button', { name: actions.moreActions, exact: true });
+      const discard = editor.getByRole('menuitem', { name: actions.discard, exact: true });
       await editor.goto(`/content/${COLLECTION_SLUG}/${documentId}`);
+      await moreActions.click();
       await expect(discard).toBeVisible();
+      await editor.keyboard.press('Escape');
 
       await setEditorRows(
         request,
@@ -332,10 +335,11 @@ test.describe(
       );
       await editor.reload();
       await expect(editor.getByText(ADMIN_COPY.content.documentNotFound)).toBeVisible();
-      await expect(discard).toHaveCount(0);
+      await expect(moreActions).toHaveCount(0);
 
       await setEditorRows(request, token, roleId, original);
       await editor.reload();
+      await moreActions.click();
       await expect(discard).toBeVisible();
       await editor.context().close();
     });
@@ -355,7 +359,7 @@ test.describe(
       const editor = await editorPage(browser);
       const writes: string[] = [];
       editor.on('request', (sent) => {
-        if (sent.method() !== 'GET' && sent.url().includes('/documents/'))
+        if (sent.method() !== 'GET' && sent.url().includes(API_PATHS.DOCUMENTS))
           writes.push(`${sent.method()} ${new URL(sent.url()).pathname}`);
       });
       await editor.goto(`/content/${NOT_FOUND_SLUG}`);
@@ -370,7 +374,8 @@ test.describe(
         original.filter((row) => row.action === 'read'),
       );
       const refusedWrite = editor.waitForResponse(
-        (answer) => answer.request().method() !== 'GET' && answer.url().includes('/documents/'),
+        (answer) =>
+          answer.request().method() !== 'GET' && answer.url().includes(API_PATHS.DOCUMENTS),
       );
       await contentSaveButton(editor).click();
       expect((await refusedWrite).status()).toBe(HTTP.FORBIDDEN);

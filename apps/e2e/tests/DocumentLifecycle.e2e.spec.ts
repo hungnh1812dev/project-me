@@ -57,6 +57,37 @@ const ROLE_ROWS = {
 
 const button = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true });
+const moreActions = (page: Page): Locator => button(page, actions.moreActions);
+const menuItem = (page: Page, name: string): Locator =>
+  page.getByRole('menuitem', { name, exact: true });
+
+type MenuItemState = 'enabled' | 'disabled' | 'absent';
+
+/** Opens the "More actions" menu when it is closed; false when the page has no menu (it has no item). */
+async function openMoreActions(page: Page): Promise<boolean> {
+  if ((await moreActions(page).count()) === 0) return false;
+  const menu = page.getByRole('menu', { name: actions.moreActions });
+  if (!(await menu.isVisible())) await moreActions(page).click();
+  await expect(menu).toBeVisible();
+  return true;
+}
+
+async function expectMenuItem(page: Page, name: string, state: MenuItemState): Promise<void> {
+  const hasMenu = await openMoreActions(page);
+  const item = menuItem(page, name);
+  if (state === 'absent') await expect(item).toHaveCount(0);
+  else if (state === 'enabled') await expect(item).toBeEnabled();
+  else await expect(item).toBeDisabled();
+  if (!hasMenu) return;
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: actions.moreActions })).toBeHidden();
+}
+
+async function clickMenuItem(page: Page, name: string): Promise<void> {
+  await openMoreActions(page);
+  await menuItem(page, name).click();
+}
+
 const badge = (page: Page, text: string): Locator =>
   page.getByRole('main').getByText(text, { exact: true }).first();
 const listRow = (page: Page, name: string): Locator =>
@@ -139,8 +170,8 @@ test.describe.serial(
       await page.goto(contentNewPath(PAGE_CV_A_SLUG));
       await expect(page.getByLabel(NAME_LABEL)).toBeVisible();
       await expect(button(page, actions.publish)).toHaveCount(0);
-      await expect(button(page, actions.unpublish)).toHaveCount(0);
-      await expect(button(page, actions.discard)).toHaveCount(0);
+      await expectMenuItem(page, actions.unpublish, 'absent');
+      await expectMenuItem(page, actions.discard, 'absent');
       for (const text of Object.values(states)) await expect(badge(page, text)).toHaveCount(0);
 
       await page.getByLabel(NAME_LABEL).fill(FIRST);
@@ -153,8 +184,8 @@ test.describe.serial(
     test('Draft: Publish needs a clean form; Unpublish and Discard are disabled', async () => {
       await expect(button(page, copy.save)).toBeDisabled();
       await expect(button(page, actions.publish)).toBeEnabled();
-      await expect(button(page, actions.unpublish)).toBeDisabled();
-      await expect(button(page, actions.discard)).toBeDisabled();
+      await expectMenuItem(page, actions.unpublish, 'disabled');
+      await expectMenuItem(page, actions.discard, 'disabled');
 
       await page.getByLabel(NAME_LABEL).fill(`${FIRST} typing`);
       await expect(button(page, copy.save)).toBeEnabled();
@@ -177,8 +208,8 @@ test.describe.serial(
       await expect(toast(page, actions.published)).toBeVisible();
       await expect(badge(page, states.published)).toBeVisible();
       await expect(button(page, actions.publish)).toBeDisabled();
-      await expect(button(page, actions.unpublish)).toBeEnabled();
-      await expect(button(page, actions.discard)).toBeDisabled();
+      await expectMenuItem(page, actions.unpublish, 'enabled');
+      await expectMenuItem(page, actions.discard, 'disabled');
 
       const publishedRead = await request.get(
         apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
@@ -202,7 +233,7 @@ test.describe.serial(
       await button(page, copy.save).click();
       await expect(toast(page, copy.saved)).toBeVisible();
       await expect(badge(page, states.modified)).toBeVisible();
-      await expect(button(page, actions.discard)).toBeEnabled();
+      await expectMenuItem(page, actions.discard, 'enabled');
       await expect(button(page, actions.publish)).toBeEnabled();
 
       const publishedRead = await request.get(
@@ -220,8 +251,8 @@ test.describe.serial(
 
     test('Discard dialog: Cancel is focused first, names the lost changes and returns focus', async () => {
       await openEdit(page, documentId);
-      const trigger = button(page, actions.discard);
-      await trigger.click();
+      const trigger = moreActions(page);
+      await clickMenuItem(page, actions.discard);
       const dialog = page.getByRole('dialog', { name: actions.discardDialog.title });
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText(actions.discardDialog.description);
@@ -231,12 +262,13 @@ test.describe.serial(
       await expect(dialog).not.toContainText(actions.discardDialog.unsavedEdits);
       await dialog.getByRole('button', { name: actions.discardDialog.cancel }).click();
       await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
       await expect(badge(page, states.modified)).toBeVisible();
       await expect(page.getByLabel(NAME_LABEL)).toHaveValue(EDITED);
 
       // With a dirty form the dialog also names the unsaved edits.
       await page.getByLabel(NAME_LABEL).fill(`${EDITED} unsaved`);
-      await trigger.click();
+      await clickMenuItem(page, actions.discard);
       await expect(dialog).toContainText(actions.discardDialog.unsavedEdits);
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
@@ -245,13 +277,13 @@ test.describe.serial(
 
     test('Discard: draft goes back to the published values, badge Published', async () => {
       await openEdit(page, documentId);
-      await button(page, actions.discard).click();
+      await clickMenuItem(page, actions.discard);
       const dialog = page.getByRole('dialog', { name: actions.discardDialog.title });
       await dialog.getByRole('button', { name: actions.discardDialog.confirm }).click();
       await expect(toast(page, actions.discarded)).toBeVisible();
       await expect(badge(page, states.published)).toBeVisible();
       await expect(page.getByLabel(NAME_LABEL)).toHaveValue(FIRST);
-      await expect(button(page, actions.discard)).toBeDisabled();
+      await expectMenuItem(page, actions.discard, 'disabled');
 
       await page.goto(contentListPath(PAGE_CV_A_SLUG));
       await expect(listRow(page, FIRST)).toContainText(states.published);
@@ -285,8 +317,7 @@ test.describe.serial(
       request,
     }) => {
       await openEdit(page, documentId);
-      const trigger = button(page, actions.unpublish);
-      await trigger.click();
+      await clickMenuItem(page, actions.unpublish);
       const dialog = page.getByRole('dialog', { name: actions.unpublishDialog.title });
       await expect(
         dialog.getByRole('button', { name: actions.unpublishDialog.cancel }),
@@ -295,7 +326,7 @@ test.describe.serial(
       await expect(dialog).toBeHidden();
       await expect(badge(page, states.published)).toBeVisible();
 
-      await trigger.click();
+      await clickMenuItem(page, actions.unpublish);
       await dialog.getByRole('button', { name: actions.unpublishDialog.confirm }).click();
       await expect(toast(page, actions.unpublished)).toBeVisible();
       await expect(badge(page, states.draft)).toBeVisible();
@@ -380,7 +411,7 @@ test.describe.serial(
       await openEdit(rolePage, draft.documentId);
       await expect(badge(rolePage, states.published)).toBeVisible();
       await expect(button(rolePage, actions.publish)).toHaveCount(0);
-      await expect(button(rolePage, actions.unpublish)).toHaveCount(0);
+      await expectMenuItem(rolePage, actions.unpublish, 'absent');
       await expect(button(rolePage, copy.save)).toBeVisible();
       await roleContext.close();
     });
@@ -401,8 +432,8 @@ test.describe.serial(
       const rolePage = await roleContext.newPage();
       await signInAsOwnerWithRole(rolePage, FIELD_LIMITED_ROLE.slug);
       await openEdit(rolePage, draft.documentId);
-      await expect(button(rolePage, actions.unpublish)).toBeVisible();
-      await expect(button(rolePage, actions.discard)).toHaveCount(0);
+      await expectMenuItem(rolePage, actions.unpublish, 'enabled');
+      await expectMenuItem(rolePage, actions.discard, 'absent');
       await roleContext.close();
 
       const scoped = await writeApi(request, token, API_PATHS.API_TOKENS, {
@@ -432,9 +463,8 @@ test.describe.serial(
       const rolePage = await roleContext.newPage();
       await signInAsOwnerWithRole(rolePage, 'guest');
       await openEdit(rolePage, draft.documentId);
-      for (const name of [actions.publish, actions.unpublish, actions.discard]) {
-        await expect(button(rolePage, name)).toHaveCount(0);
-      }
+      await expect(button(rolePage, actions.publish)).toHaveCount(0);
+      await expect(moreActions(rolePage)).toHaveCount(0);
       await roleContext.close();
     });
 
@@ -452,9 +482,11 @@ test.describe.serial(
       await page.getByLabel(NAME_LABEL).fill(`${FIRST} all four edited`);
       await button(page, copy.save).click();
       await expect(badge(page, states.modified)).toBeVisible();
-      for (const name of [copy.save, actions.publish, actions.unpublish, actions.discard]) {
+      for (const name of [copy.save, actions.publish, actions.moreActions]) {
         await expect(button(page, name)).toBeVisible();
       }
+      await expectMenuItem(page, actions.unpublish, 'enabled');
+      await expectMenuItem(page, actions.discard, 'enabled');
     });
 
     test('focus returns to the trigger after a confirm dialog closes (Cancel and Escape)', async ({
@@ -470,13 +502,13 @@ test.describe.serial(
         },
       );
       await openEdit(page, draft.documentId);
-      const trigger = button(page, actions.unpublish);
+      const trigger = moreActions(page);
       const dialog = page.getByRole('dialog', { name: actions.unpublishDialog.title });
-      await trigger.click();
+      await clickMenuItem(page, actions.unpublish);
       await dialog.getByRole('button', { name: actions.unpublishDialog.cancel }).click();
       await expect(dialog).toBeHidden();
       await expect(trigger).toBeFocused();
-      await trigger.click();
+      await clickMenuItem(page, actions.unpublish);
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
       await expect(trigger).toBeFocused();

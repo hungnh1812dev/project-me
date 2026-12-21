@@ -96,6 +96,18 @@ Success criteria (the feature checklist rows come from these):
   - *Accepted staleness.* A change by another admin to the caller's role shows here after the next access token renewal or a reload. cms-api still checks every request, so a stale hint never grants access (an action the server refuses shows its usual error).
   - *Check.* Moving between content pages sends no `GET /roles`; opening the roles, role permissions or accounts page sends one; an editor whose role loses `update` on a type sees the edit controls gone after a reload or the next token renewal; the owner and a reviewer see the same menus and controls as before.
 
+### Table pagination (ADM-16)
+
+- **ADM-16 Table pagination** (user 2026-12-21, feature `collection-list-table`; verbatim: "Table Pagination: {<dropdown> items per page} {<a>-<b> of <total items>} {<page select dropdown> of <total> pages} {<btn prev><btn next>}"; the user chose every page that uses the shared table). The shared pagination under a paged list or grid (the form-commons table pagination and its cms-admin wrapper) shows one row with four parts, in this order:
+  - **Rows per page:** a select labelled "Rows per page" with the admin page sizes (canonical-values "Admin list tables"). A page keeps its default size of today. Choosing a size goes back to page 1. A list whose API caps the page size lower (a reviewer's reads) offers only the sizes within the cap.
+  - **Range:** "`<a>`-`<b>` of `<total>`" as today (for example "21-40 of 95"); "0 of 0" for an empty list.
+  - **Page select:** a select of every page, "Page [`<n>`] of `<total pages>`"; choosing one opens it. One page or none: shown, disabled.
+  - **Previous and Next:** icon buttons with the accessible names "Previous page" and "Next page", disabled on the first and the last page.
+  - *Which pages.* Every page or dialog that shows the shared pagination: the collection list, media library, media picker, accounts, API tokens, audit logs, reviewer sessions and backups. A list whose API pages (`page`, `pageSize`, Q10) sends the chosen size as `pageSize`; a list whose API answers every row (backups) pages them in the browser with the same control (reviewer sessions page through the API: `GET /reviewer/sessions` takes `page` and `pageSize`). A page size chosen elsewhere on a page (the media filters' "Files per page") moves into the pagination, so each page has one size control. A filter or search change goes back to page 1, as today.
+  - *Looks.* Follows ADM-1..ADM-3 and ADM-9 (form-commons select and icon buttons, focus indicator, tabular figures). From 375 px wide it wraps to two rows: range and Previous / Next on the first, rows per page and page select on the second; nothing is cut.
+  - *Not covered.* Sorting, filters and row actions of a table (the collection list's are content-editing CE-19..CE-22); infinite scroll.
+  - *Check.* On each page above, choosing 50 rows per page shows up to 50 rows from page 1 and the range follows; choosing page 3 of the page select opens page 3 and the range reads "41-60 of …" at 20 per page; Previous and Next are disabled at the ends; keyboard alone reaches and changes every part; at 375 px nothing overflows.
+
 ## Decisions
 
 It follows D14 and D17 ([DECISIONS.md](../../global/DECISIONS.md)).

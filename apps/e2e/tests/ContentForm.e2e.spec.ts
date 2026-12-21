@@ -143,7 +143,7 @@ test.describe.serial(
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: copy.newTitle(PAGE_CV_A_NAME),
+          name: PAGE_CV_A_NAME,
         }),
       ).toBeVisible();
       await expect(fieldByLabel(page, 'Position')).toBeVisible();
@@ -217,7 +217,7 @@ test.describe.serial(
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: copy.editTitle(PAGE_CV_A_NAME),
+          name: PAGE_CV_A_NAME,
         }),
       ).toBeVisible();
       await expect(fieldByLabel(page, 'Position')).toHaveValue(POSITION);
