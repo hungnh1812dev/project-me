@@ -2,13 +2,21 @@ import { Injectable } from '@nestjs/common';
 
 import { ContentRegistry, type ContentTypeRegistry } from '../../content-engine';
 import { PermissionAction, SYSTEM_SUBJECTS } from '../domain/Access.constants';
-import type { ActorContext } from '../domain/ActorContext.entity';
+import { isOwnerRole, type ActorContext } from '../domain/ActorContext.entity';
+import type { FieldList } from '../domain/FieldPaths.rules';
 import { PolicyEvaluator } from '../domain/PolicyEvaluator.rules';
 import { SubjectCatalog } from '../domain/SubjectCatalog.rules';
 
 export interface AccessPolicy {
   catalog: SubjectCatalog;
   evaluator: PolicyEvaluator;
+}
+
+/** One row of the caller's own role, as the admin's access hint needs it: no ids, conditions or readable fields. */
+export interface OwnRolePermissionRow {
+  subject: string;
+  action: PermissionAction;
+  writableFields: FieldList;
 }
 
 /**
@@ -39,5 +47,18 @@ export class AccessPolicyService {
     return [...catalog.contentTypeSlugs(), ...SYSTEM_SUBJECTS]
       .filter((subject) => evaluator.can(actor, PermissionAction.read, subject))
       .sort();
+  }
+
+  /**
+   * The rows of the account's own role, read from the role the permission guard
+   * loaded for this request (AA-2). The owner holds everything by rank, so it gets none.
+   */
+  ownRolePermissionsOf(actor: Extract<ActorContext, { kind: 'account' }>): OwnRolePermissionRow[] {
+    if (isOwnerRole(actor.role)) return [];
+    return actor.role.permissions.map(({ subject, action, writableFields }) => ({
+      subject,
+      action,
+      writableFields,
+    }));
   }
 }
