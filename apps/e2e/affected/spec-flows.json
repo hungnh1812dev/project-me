@@ -37,6 +37,7 @@
   "ContentListPaging.e2e.spec.ts": ["content-editing"],
   "ContentPresence.e2e.spec.ts": ["content-editing"],
   "ContentSingleType.e2e.spec.ts": ["content-editing"],
+  "DocumentRoutesByKind.e2e.spec.ts": ["content-editing"],
   "CrawlerFiles.e2e.spec.ts": ["public-site"],
   "CvB.e2e.spec.ts": ["public-site"],
   "CvEducations.e2e.spec.ts": ["public-site"],

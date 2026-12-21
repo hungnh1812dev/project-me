@@ -55,7 +55,7 @@ Tests: 2 files (not listed).
 |---|---|
 | `AccessPages.fixture.ts` | Locators and steps for the accounts and role-permission pages |
 | `Accounts.fixture.ts` | `inviteAccount`: invite an account through the UI; `createRoleWithRows`, `deleteRole`, `deleteRoleAndRetireAccounts`: a custom role with named permission rows through the API (owner token), and its removal (the accounts holding it move to a built-in role and are disabled first) |
-| `Api.endpoints.ts` | `API_PATHS` (document routes by kind: collection and single), `apiUrl`: API paths the specs call directly |
+| `Api.endpoints.ts` | `API_PATHS` (document routes by kind: collection and single, `DOCUMENTS` prefix), `apiUrl`: API paths the specs call directly |
 | `Apps.contract.ts` | Re-exports the apps' routes, copy, error codes and limits for the tests, and the web mock text (page-cv-a, page-status, footer, sign-in, header) |
 | `Coverage.fixture.ts` | `declareBrowserCoverage`: when `E2E_COVERAGE_DIR` is set, records the scripts each page runs and appends one line per test to `<dir>/<spec>.browser.jsonl` (input of the spec-to-source map) |
 | `CspWatch.fixture.ts` | `watchCsp`, `expectNoViolation`: fail on CSP console violations |

@@ -45,6 +45,8 @@ export const API_PATHS = {
     /** A reviewer path no route serves, to prove the reviewer recorder keeps the 404 a row. */
     UNKNOWN_ROUTE: '/reviewer/unknown-route',
   },
+  /** Prefix of every document route, a kind segment follows. */
+  DOCUMENTS: '/documents/',
   collectionDocuments: (slug: string) => `/documents/collection/${slug}`,
   collectionDocument: (slug: string, id: string) => `/documents/collection/${slug}/${id}`,
   collectionDocumentPublish: (slug: string, id: string) =>
