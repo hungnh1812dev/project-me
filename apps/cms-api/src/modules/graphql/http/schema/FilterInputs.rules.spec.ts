@@ -1,11 +1,11 @@
-import { OPERATORS_BY_KIND } from '../../../documents';
+import { GRAPHQL_OPERATORS_BY_KIND } from '../../../documents';
 import { FILTER_INPUTS, filterToClauses, sortToKeys } from './FilterInputs.rules';
 
 describe('FILTER_INPUTS', () => {
   it('offers exactly the REST operators of each kind', () => {
     for (const [kind, input] of Object.entries(FILTER_INPUTS)) {
       expect(Object.keys(input.getFields())).toEqual([
-        ...OPERATORS_BY_KIND[kind as keyof typeof OPERATORS_BY_KIND],
+        ...GRAPHQL_OPERATORS_BY_KIND[kind as keyof typeof GRAPHQL_OPERATORS_BY_KIND],
       ]);
     }
   });
@@ -43,11 +43,11 @@ describe('filterToClauses', () => {
         position: { in: ['a', 'b'], contains: 'dev' },
       }),
     ).toEqual([
-      { path: 'isMain', op: 'eq', values: ['true'] },
-      { path: 'version', op: 'gte', values: ['2'] },
-      { path: 'version', op: 'lt', values: ['10'] },
-      { path: 'position', op: 'in', values: ['a', 'b'] },
-      { path: 'position', op: 'contains', values: ['dev'] },
+      { path: 'isMain', op: 'eq', values: ['true'], join: 'and' },
+      { path: 'version', op: 'gte', values: ['2'], join: 'and' },
+      { path: 'version', op: 'lt', values: ['10'], join: 'and' },
+      { path: 'position', op: 'in', values: ['a', 'b'], join: 'and' },
+      { path: 'position', op: 'contains', values: ['dev'], join: 'and' },
     ]);
   });
 

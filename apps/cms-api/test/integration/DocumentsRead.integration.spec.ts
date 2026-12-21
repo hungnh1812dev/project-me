@@ -546,6 +546,121 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       expect(code(res)).toBe(errorCode);
     });
 
+    it.each([
+      ['ncontains', '?filter[title][ncontains]=ta&sort=title', ['Alpha', 'Gamma']],
+      [
+        'ncontains with its wildcards escaped',
+        '?filter[title][ncontains]=%25&sort=title',
+        ['Alpha', 'Delta', 'Gamma'],
+      ],
+      [
+        'between on an integer, both bounds included',
+        '?filter[priority][between]=2&filter[priority][between]=3&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      [
+        'nbetween on an integer',
+        '?filter[priority][nbetween]=2&filter[priority][nbetween]=3&sort=title',
+        ['Beta 100% real', 'Delta'],
+      ],
+      [
+        'between on a date',
+        '?filter[releaseDate][between]=2026-03-01&filter[releaseDate][between]=2099-01-01&sort=title',
+        ['Alpha', 'Delta'],
+      ],
+      [
+        'between on a datetime',
+        '?filter[releasedAt][between]=2000-01-01T00:00:00Z&filter[releasedAt][between]=2026-02-01T00:00:00Z',
+        ['Beta 100% real'],
+      ],
+    ])('the %s filter', async (_name, query, expected) => {
+      const res = await list(query);
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(expected);
+    });
+
+    it.each([
+      [
+        'two conditions joined by and',
+        '?where[0][priority][gte]=3&where[1][featured]=true&sort=title',
+        ['Alpha'],
+      ],
+      [
+        'two conditions joined by or',
+        '?where[0][title]=Alpha&where[1][title]=Gamma&join[1]=or&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      [
+        'A and B or C as (A and B) or C',
+        '?where[0][priority][gte]=3&where[1][featured]=true&where[2][title]=Delta&join[1]=and&join[2]=or&sort=title',
+        ['Alpha', 'Delta'],
+      ],
+      [
+        'A or B and C as A or (B and C)',
+        '?where[0][title]=Delta&where[1][priority][gte]=3&where[2][featured]=true&join[1]=or&join[2]=and&sort=title',
+        ['Alpha', 'Delta'],
+      ],
+      [
+        'the indexes out of order',
+        '?where[1][title]=Gamma&where[0][title]=Alpha&join[1]=or&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      [
+        'a range given as repeated keys',
+        '?where[0][priority][between]=2&where[0][priority][between]=3&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      ['a single where condition', '?where[0][title][contains]=ALP', ['Alpha']],
+    ])('the where form: %s', async (_name, query, expected) => {
+      const res = await list(query);
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(expected);
+      expect((res.body as Page).meta.total).toBe(expected.length);
+    });
+
+    it('answers the old filter form and the same where form alike', async () => {
+      const old = await list('?filter[priority][gte]=3&filter[featured]=true');
+      const next = await list('?where[0][priority][gte]=3&where[1][featured]=true');
+      expect(titles(old)).toEqual(titles(next));
+    });
+
+    it('never lets an or group return a row the role row condition excludes', async () => {
+      const res = await list(
+        '?where[0][title]=Alpha&where[1][title]=Gamma&where[2][priority][gte]=1&join[1]=or&join[2]=or&sort=title',
+        bearer(priorityThree),
+      );
+      expect(titles(res)).toEqual(['Alpha']);
+      expect((res.body as Page).meta.total).toBe(1);
+    });
+
+    it.each([
+      ['an index gap', '?where[0][title]=a&where[2][title]=b'],
+      ['join[0]', '?where[0][title]=a&join[0]=or'],
+      ['a join that is not and or or', '?where[0][title]=a&where[1][title]=b&join[1]=xor'],
+      ['a join with no condition', '?where[0][title]=a&join[1]=or'],
+      ['filter and where together', '?where[0][title]=a&filter[title]=b'],
+      ['a between with one value', '?where[0][priority][between]=2'],
+      [
+        'a nbetween with three values',
+        '?where[0][priority][nbetween]=1&where[0][priority][nbetween]=2&where[0][priority][nbetween]=3',
+      ],
+      ['a between on text', '?where[0][title][between]=a&where[0][title][between]=b'],
+      ['ncontains on an integer', '?where[0][priority][ncontains]=1'],
+      [
+        'a between value of the wrong type',
+        '?where[0][priority][between]=1&where[0][priority][between]=x',
+      ],
+      ['a malformed where key', '?where[0][title=a'],
+      [
+        'more conditions than the limit',
+        `?${Array.from({ length: 11 }, (_, index) => `where[${index}][title]=a`).join('&')}`,
+      ],
+    ])('rejects %s with 400', async (_name, query) => {
+      const res = await list(query);
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body)).not.toContain('xor');
+    });
+
     it('lets signed-in accounts filter and sort by createdBy', async () => {
       const res = await list(`?filter[createdBy]=${CREATOR_ID}&sort=createdBy`, bearer(editor));
       expect(res.status).toBe(200);

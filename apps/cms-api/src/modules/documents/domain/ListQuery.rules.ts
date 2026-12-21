@@ -7,7 +7,9 @@ import {
   DOCUMENT_QUERY_LIMITS,
   LIST_QUERY_MESSAGES,
   LIST_QUERY_PARTS,
+  RANGE_OPERATORS,
   SORT_DEFAULT,
+  type FilterJoin,
   type FilterOperator,
 } from './Documents.constants';
 
@@ -18,11 +20,15 @@ export interface SortKey {
   direction: SortDirection;
 }
 
-/** One `filter[...]` parameter; values are still the raw strings of the URL. */
+/**
+ * One condition of a list query; values are still the raw strings of the URL.
+ * `join` ties it to the condition before it (`and` binds before `or`).
+ */
 export interface FilterClause {
   path: string;
   op: FilterOperator;
   values: string[];
+  join: FilterJoin;
 }
 
 export interface ListDocumentsQuery {
@@ -47,6 +53,7 @@ export function queryKindOfField(field: FieldDefinition): ConditionValueKind | u
 }
 
 const FIELD_PATH_PATTERN = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/;
+const RANGE_VALUE_COUNT = 2;
 const FILTER_PATH = [LIST_QUERY_PARTS.FILTER];
 
 function reject(path: readonly string[], message: string): never {
@@ -91,9 +98,10 @@ function checkFilters({ filters }: ListDocumentsQuery): void {
     reject(FILTER_PATH, LIST_QUERY_MESSAGES.FILTER_TOO_MANY);
   }
   for (const { path, op, values } of filters) {
+    const expectedCount = RANGE_OPERATORS.includes(op) ? RANGE_VALUE_COUNT : 1;
     const hasBadCount =
       values.length === 0 ||
-      (op !== 'in' && values.length !== 1) ||
+      (op !== 'in' && values.length !== expectedCount) ||
       values.length > DOCUMENT_QUERY_LIMITS.MAX_IN_VALUES;
     const hasTooLongValue = values.some(
       (value) => value.length > DOCUMENT_QUERY_LIMITS.MAX_VALUE_LENGTH,

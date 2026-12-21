@@ -13,8 +13,7 @@ import {
 
 import { type ConditionValueKind } from '../../../access';
 import {
-  FILTER_OPERATORS,
-  OPERATORS_BY_KIND,
+  GRAPHQL_OPERATORS_BY_KIND,
   type FilterClause,
   type FilterOperator,
   type SortDirection,
@@ -46,7 +45,7 @@ function operandType(kind: ConditionValueKind, operator: FilterOperator): GraphQ
 
 function filterInputFor(kind: ConditionValueKind): GraphQLInputObjectType {
   const fields: GraphQLInputFieldConfigMap = {};
-  for (const operator of OPERATORS_BY_KIND[kind]) {
+  for (const operator of GRAPHQL_OPERATORS_BY_KIND[kind]) {
     fields[operator] = { type: operandType(kind, operator) };
   }
   return new GraphQLInputObjectType({
@@ -57,14 +56,14 @@ function filterInputFor(kind: ConditionValueKind): GraphQLInputObjectType {
 
 const KINDS = Object.keys(FILTER_INPUT_NAMES) as ConditionValueKind[];
 
-/** One input per REST operator set, operators read from `OPERATORS_BY_KIND`. */
+/** One input per REST operator set, operators read from `GRAPHQL_OPERATORS_BY_KIND`. */
 export const FILTER_INPUTS: Readonly<Record<ConditionValueKind, GraphQLInputObjectType>> =
   Object.fromEntries(KINDS.map((kind) => [kind, filterInputFor(kind)])) as Record<
     ConditionValueKind,
     GraphQLInputObjectType
   >;
 
-const OPERATOR_SET: ReadonlySet<string> = new Set(FILTER_OPERATORS);
+const OPERATOR_SET: ReadonlySet<string> = new Set(Object.values(GRAPHQL_OPERATORS_BY_KIND).flat());
 
 /**
  * The REST `FilterClause`s of a `<Root>Filter` argument: one per operator,
@@ -86,6 +85,7 @@ export function filterToClauses(
         path,
         op: op as FilterOperator,
         values: values.map(String),
+        join: 'and',
       });
     }
   }

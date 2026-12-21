@@ -266,7 +266,8 @@ describe('DocumentsQueryService list-only keys (CE-19, CE-20)', () => {
     ...extra,
   });
   const sortBy = (path: string) => withQuery({ sort: [{ path, direction: 'asc' }] });
-  const filterBy = (path: string) => withQuery({ filters: [{ path, op: 'eq', values: ['1'] }] });
+  const filterBy = (path: string) =>
+    withQuery({ filters: [{ path, op: 'eq', values: ['1'], join: 'and' }] });
 
   it('answers id from the draft row on a REST list row and on the item reads', async () => {
     const service = build({ row: ROW });
@@ -315,7 +316,7 @@ describe('DocumentsQueryService list-only keys (CE-19, CE-20)', () => {
           { path: 'publishState', direction: 'desc' },
           { path: 'id', direction: 'asc' },
         ],
-        filters: [{ path: 'publishState', op: 'eq', values: ['draft'] }],
+        filters: [{ path: 'publishState', op: 'eq', values: ['draft'], join: 'and' }],
       }),
     );
     expect(seen.selection?.sort).toHaveLength(2);

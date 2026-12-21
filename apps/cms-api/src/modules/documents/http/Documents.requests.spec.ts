@@ -29,11 +29,52 @@ describe('parseListQuery', () => {
       'filter[reference.name]': 'Ann',
     });
     expect(query.filters).toEqual([
-      { path: 'title', op: 'eq', values: ['a'] },
-      { path: 'priority', op: 'gte', values: ['3'] },
-      { path: 'priority', op: 'in', values: ['1', '2'] },
-      { path: 'reference.name', op: 'eq', values: ['Ann'] },
+      { path: 'title', op: 'eq', values: ['a'], join: 'and' },
+      { path: 'priority', op: 'gte', values: ['3'], join: 'and' },
+      { path: 'priority', op: 'in', values: ['1', '2'], join: 'and' },
+      { path: 'reference.name', op: 'eq', values: ['Ann'], join: 'and' },
     ]);
+  });
+
+  it('reads ordered where conditions with their joins', () => {
+    const query = parseListQuery({
+      'where[2][priority][gte]': '3',
+      'where[0][title][ncontains]': 'a',
+      'where[1][updatedAt][between]': ['2026-01-01', '2026-02-01'],
+      'join[1]': 'and',
+      'join[2]': 'or',
+    });
+    expect(query.filters).toEqual([
+      { path: 'title', op: 'ncontains', values: ['a'], join: 'and' },
+      { path: 'updatedAt', op: 'between', values: ['2026-01-01', '2026-02-01'], join: 'and' },
+      { path: 'priority', op: 'gte', values: ['3'], join: 'or' },
+    ]);
+  });
+
+  it('takes a missing join as and and a missing operator as eq', () => {
+    expect(
+      parseListQuery({ 'where[0][title]': 'a', 'where[1][title]': 'b' }).filters.map(
+        ({ op, join }) => [op, join],
+      ),
+    ).toEqual([
+      ['eq', 'and'],
+      ['eq', 'and'],
+    ]);
+  });
+
+  it.each([
+    [{ 'where[1][title]': 'a' }],
+    [{ 'where[0][title]': 'a', 'where[2][title]': 'b' }],
+    [{ 'where[0][title]': 'a', 'join[0]': 'or' }],
+    [{ 'where[0][title]': 'a', 'where[1][title]': 'b', 'join[1]': 'xor' }],
+    [{ 'where[0][title]': 'a', 'join[1]': 'or' }],
+    [{ 'where[0][title]': 'a', 'filter[title]': 'b' }],
+    [{ 'where[0][title': 'a' }],
+    [{ 'where[0][title][between]': 'a' }],
+    [{ 'where[0][title][like]': 'a' }],
+    [{ 'join[1]': 'and' }],
+  ])('refuses the where query %j', (query) => {
+    expect(() => parseListQuery(query)).toThrow(Error);
   });
 
   it('reads sort keys, "-" meaning descending', () => {

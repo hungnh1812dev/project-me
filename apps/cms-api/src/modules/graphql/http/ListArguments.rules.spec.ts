@@ -30,8 +30,8 @@ describe('toListQuery', () => {
       { path: 'version', direction: 'asc' },
     ]);
     expect(query.filters).toEqual([
-      { path: 'priority', op: 'gte', values: ['2'] },
-      { path: 'priority', op: 'in', values: ['1', '2'] },
+      { path: 'priority', op: 'gte', values: ['2'], join: 'and' },
+      { path: 'priority', op: 'in', values: ['1', '2'], join: 'and' },
     ]);
   });
 

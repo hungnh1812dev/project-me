@@ -46,14 +46,35 @@ export const DOCUMENT_ERROR_MESSAGES = {
 /** `status` default when a request names none: what the public sees. */
 export const DEFAULT_DOCUMENT_STATUS = 'published';
 
-export const FILTER_OPERATORS = ['eq', 'ne', 'in', 'gt', 'gte', 'lt', 'lte', 'contains'] as const;
+export const FILTER_OPERATORS = [
+  'eq',
+  'ne',
+  'in',
+  'gt',
+  'gte',
+  'lt',
+  'lte',
+  'contains',
+  'ncontains',
+  'between',
+  'nbetween',
+] as const;
 export type FilterOperator = (typeof FILTER_OPERATORS)[number];
+
+/** Operators that take exactly two values: the bounds of a range, both included. */
+export const RANGE_OPERATORS: readonly FilterOperator[] = ['between', 'nbetween'];
 
 const EQUALITY: readonly FilterOperator[] = ['eq', 'ne', 'in'];
 const ORDERING: readonly FilterOperator[] = [...EQUALITY, 'gt', 'gte', 'lt', 'lte'];
+const RANGEABLE: readonly FilterOperator[] = [...ORDERING, ...RANGE_OPERATORS];
 
-/** Operators a value kind supports. `contains` is a case-insensitive substring match. */
-export const OPERATORS_BY_KIND: Readonly<Record<ConditionValueKind, readonly FilterOperator[]>> = {
+/**
+ * Operators the GraphQL filter inputs offer per kind (the schema does not
+ * grow with the REST operators). `contains` is a case-insensitive substring match.
+ */
+export const GRAPHQL_OPERATORS_BY_KIND: Readonly<
+  Record<ConditionValueKind, readonly FilterOperator[]>
+> = {
   string: [...EQUALITY, 'contains'],
   integer: ORDERING,
   decimal: ORDERING,
@@ -62,6 +83,24 @@ export const OPERATORS_BY_KIND: Readonly<Record<ConditionValueKind, readonly Fil
   boolean: EQUALITY,
   uuid: EQUALITY,
 };
+
+/**
+ * Operators a value kind supports on the REST list: the GraphQL set plus
+ * `ncontains` (string) and the range operators `between` / `nbetween`
+ * (integer, decimal, date, datetime).
+ */
+export const OPERATORS_BY_KIND: Readonly<Record<ConditionValueKind, readonly FilterOperator[]>> = {
+  ...GRAPHQL_OPERATORS_BY_KIND,
+  string: [...GRAPHQL_OPERATORS_BY_KIND.string, 'ncontains'],
+  integer: RANGEABLE,
+  decimal: RANGEABLE,
+  date: RANGEABLE,
+  datetime: RANGEABLE,
+};
+
+/** How a condition joins the one before it; the first condition's join is not used. */
+export const FILTER_JOINS = ['and', 'or'] as const;
+export type FilterJoin = (typeof FILTER_JOINS)[number];
 
 export const SORT_DEFAULT: readonly { path: string; direction: 'desc' }[] = [
   { path: 'updatedAt', direction: 'desc' },
@@ -73,6 +112,7 @@ export const LIST_QUERY_PARTS = {
   PAGE_SIZE: 'pageSize',
   SORT: 'sort',
   FILTER: 'filter',
+  WHERE: 'where',
 } as const;
 
 /** Why a list query was refused; shared by REST and GraphQL. */
@@ -80,6 +120,10 @@ export const LIST_QUERY_MESSAGES = {
   FILTER_TOO_MANY: 'Too many filter entries.',
   FILTER_BAD_PATH: 'Malformed filter parameter.',
   FILTER_BAD_VALUE: 'Invalid filter value.',
+  WHERE_BAD_KEY: 'Malformed where or join parameter.',
+  WHERE_INDEX_GAP: 'The where conditions must be numbered 0, 1, 2 without a gap.',
+  WHERE_JOIN_INVALID: 'A join is and or or, and the first condition has none.',
+  WHERE_WITH_FILTER: 'Use filter or where, not both.',
   SORT_BAD_KEY: 'Invalid sort key.',
   SORT_DUPLICATE_OR_TOO_MANY: 'Too many or repeated sort keys.',
   PAGE_OUT_OF_RANGE: 'page is out of range.',

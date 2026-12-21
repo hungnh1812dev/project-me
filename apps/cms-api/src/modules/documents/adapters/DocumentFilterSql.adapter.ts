@@ -182,7 +182,38 @@ export function filterExpression(target: QueryColumn, clause: FilterClause): Exp
       return sql<SqlBool>`${column} <= ${first}`;
     case 'contains':
       return sql<SqlBool>`${column} ilike ${`%${escapeLike(String(first))}%`}`;
+    // NULL does not contain the text, so `ncontains` keeps those rows.
+    case 'ncontains':
+      return sql<SqlBool>`(${column} is null or ${column} not ilike ${`%${escapeLike(String(first))}%`})`;
+    case 'between':
+      return sql<SqlBool>`(${column} >= ${first} and ${column} <= ${typed[1]})`;
+    // NULL is in no range, so `nbetween` keeps those rows.
+    case 'nbetween':
+      return sql<SqlBool>`(${column} is null or ${column} < ${first} or ${column} > ${typed[1]})`;
   }
+}
+
+/**
+ * The list's conditions as one SQL expression, or null for none. A clause
+ * with `join: 'or'` starts a new group, so `A and B or C` is `(A and B) or (C)`
+ * (and binds before or). The caller ANDs the result with the status and the
+ * actor's row conditions, so no group can return a row those exclude.
+ * @throws DomainError (invalid_input) on an operator or value a field cannot take.
+ */
+export function filterGroupsExpression(
+  type: RegisteredContentType,
+  clauses: readonly FilterClause[],
+): Expression<SqlBool> | null {
+  const groups: Expression<SqlBool>[][] = [];
+  for (const clause of clauses) {
+    const expression = filterExpression(queryColumnOf(type, clause.path), clause);
+    const last = groups.at(-1);
+    if (last === undefined || clause.join === 'or') groups.push([expression]);
+    else last.push(expression);
+  }
+  if (groups.length === 0) return null;
+  const grouped = groups.map((group) => sql<SqlBool>`(${sql.join(group, sql` and `)})`);
+  return sql<SqlBool>`(${sql.join(grouped, sql` or `)})`;
 }
 
 /** Column and direction of a sort key, in query order. */

@@ -32,13 +32,11 @@ import type {
   ListSelection,
   RecordReadAccess,
 } from '../application/Documents.port';
-import type { FilterClause } from '../domain/ListQuery.rules';
 import {
   counterpartVersionSql,
   DERIVED_COLUMN_ALIASES,
   draftIdSql,
-  filterExpression,
-  queryColumnOf,
+  filterGroupsExpression,
   sortTarget,
 } from './DocumentFilterSql.adapter';
 
@@ -97,9 +95,7 @@ export class KyselyDocumentRepository implements DocumentRepository {
     const predicates = [
       statusPredicate(selection.status),
       selection.rowCondition,
-      ...filters.map((clause: FilterClause) =>
-        filterExpression(queryColumnOf(type, clause.path), clause),
-      ),
+      filterGroupsExpression(type, filters),
     ].filter((predicate) => predicate !== null);
     const sorts = sort.map((key) => sortTarget(type, key));
 
