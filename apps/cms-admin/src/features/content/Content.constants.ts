@@ -93,7 +93,7 @@ export const BULK_MAX_ITEMS = 50;
 /** Value columns shown beside the title column of the collection list. */
 export const LIST_MAX_VALUE_COLUMNS = 3;
 
-/** Bulk endpoints (`POST /documents/:slug/bulk/<action>`). */
+/** Bulk endpoints (`POST /documents/collection/:slug/bulk/<action>`). */
 export const BULK_ACTION = {
   CREATE: 'create',
   PUBLISH: 'publish',

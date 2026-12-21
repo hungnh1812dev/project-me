@@ -20,7 +20,7 @@ Status: **accepted** (user answers Q-G1..Q-G7, 2026-10-21). SPEC D18. The
 - One endpoint, `POST /api/v1/graphql`, **queries only**. No mutations, no
   subscriptions, no batching, no GET, no persisted queries in v1.
 - It exposes **document reads** only: the same data, rules and limits as
-  `GET /documents/:slug` and `GET /documents/:slug/:documentId` (README
+  `GET /documents/collection/:slug` and `GET /documents/collection/:slug/:documentId` (README
   "Documents, read"). Accounts, roles, tokens, media library, reviewer and
   audit stay REST-only. cms-admin keeps using REST. (Q-G2)
 - Consumers: apps/web (server: anonymous; browser: the signed-in or reviewer
