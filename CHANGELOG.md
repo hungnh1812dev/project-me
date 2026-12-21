@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(cms-admin): a single type page with no form (a reviewer on an existing document, or a reader whose read returns 403) shows the neutral type title, not "Edit ..." or "New ..."
 - Break(cms-api): the document routes without a kind segment (`/api/v1/documents/:slug...`, including `/documents/:slug/bulk/*`) are removed and answer the unknown-route `404`; use `/api/v1/documents/single/:slug...` and `/api/v1/documents/collection/:slug...`. GraphQL is unchanged
 - Feature(cms-api): `GET /auth/me` and `PATCH /auth/me` add `rolePermissions` (`subject`, `action`, `writableFields` of the caller's own role; `[]` for the owner, none for a reviewer); every other key, including `permissions`, is unchanged
 - Feature(ab-slider): new shared package `@abyss/ab-slider` with the slider engine (loop or bounded, drag and throw, wheel and keys, reduced motion), effect plugins (coverflow, focus, spring, stack, top card, virtual slides), the React `AbSlider` component and controls (dots, counter, autoplay, progress rings)

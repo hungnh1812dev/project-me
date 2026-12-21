@@ -152,6 +152,9 @@ function DocumentEditView({
 
   const description = isReadOnly ? copy.descriptionReadOnly : copy.description;
   const displayName = type.data?.displayName;
+  // A page with no form to fill (read-only or no access) never says "New" or "Edit".
+  const isNoAccess = isSingle && draft.isError && isForbidden(draft.error);
+  const hasNeutralTitle = isNoAccess || (isReadOnly && isSingle);
   const title =
     displayName === undefined ? (
       type.isPending ? (
@@ -159,7 +162,7 @@ function DocumentEditView({
       ) : (
         copy.titleUnavailable
       )
-    ) : savedDocumentId === undefined && isReadOnly && isSingle ? (
+    ) : hasNeutralTitle ? (
       copy.collection.title(displayName)
     ) : savedDocumentId === undefined ? (
       copy.newTitle(displayName)
