@@ -12,7 +12,13 @@ import {
   SLUG,
 } from '@test/DocumentEditPage.fixture';
 import type { FakeHandler } from '@test/FakeApi.fixture';
-import { findToast } from '@test/RenderApp.fixture';
+import {
+  createTestServices,
+  findToast,
+  renderApp,
+  reviewerPassHandlers,
+  startReviewerSession,
+} from '@test/RenderApp.fixture';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -190,6 +196,31 @@ describe('DocumentEditPage: single type', () => {
     });
     expect(await screen.findByText(copy.collection.forbidden)).toBeInTheDocument();
     expect(screen.queryByText(copy.documentNotFound)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(copy.newTitle('Page CV (Type A)'))).not.toBeInTheDocument();
+  });
+
+  it('keeps the edit heading for a writer on an existing document', async () => {
+    await openSingle({ [GET_SINGLE]: () => withDocument() });
+    expect(
+      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a neutral heading, not the edit one, to a reviewer on an existing document', async () => {
+    const { services } = createTestServices({
+      ...reviewerPassHandlers([SLUG]),
+      ...typeHandler,
+      [GET_SINGLE]: () => withDocument('published'),
+    });
+    startReviewerSession(services, [SLUG]);
+    renderApp(services, contentListPath(SLUG));
+    expect(
+      await screen.findByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(copy.editTitle('Page CV (Type A)'))).not.toBeInTheDocument();
   });
 
   it('still shows the not-found text on a 404', async () => {
