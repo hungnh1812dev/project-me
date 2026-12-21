@@ -74,6 +74,10 @@
     "apps/cms-admin/src/components/useTablePaging.ts"
   ],
   "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ReviewerListCap.e2e.spec.ts": [
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/features/content/Content.constants.ts"
+  ],
   "ReviewerApiLock.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
