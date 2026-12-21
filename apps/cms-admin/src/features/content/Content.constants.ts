@@ -114,8 +114,77 @@ export const BULK_ITEM_STATUS = { OK: 'ok', ERROR: 'error' } as const;
 
 /** System sort key of the list (cms-api default order is `-updatedAt`). */
 export const LIST_UPDATED_KEY = 'updatedAt';
-/** Key of the list's Status column; never a sort key (SPEC §16.6). */
+/** Key of the list's Status column (a sort and filter key of the draft list, CE-20). */
 export const LIST_PUBLISH_STATE_KEY = 'publishState';
+/** Key of the list's ID column: the number of the document's draft row (CE-19). */
+export const LIST_ID_KEY = 'id';
+
+/** Wait after the last key before a typed filter value is applied (canonical-values "Admin list tables"). */
+export const LIST_FILTER_DEBOUNCE_MS = 300;
+/** Most filter rows one list request carries (cms-api `MAX_FILTERS`). */
+export const MAX_LIST_FILTERS = 10;
+/** Longest filter value cms-api accepts. */
+export const LIST_FILTER_VALUE_MAX_LENGTH = 255;
+
+/** How a filter row joins the row before it; AND binds before OR. */
+export type ListJoin = 'and' | 'or';
+
+/** The cms-api filter operators the list filter sends. */
+export type ListFilterOperator =
+  'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains' | 'ncontains' | 'between' | 'nbetween';
+
+/** What the filter value of a column is, which decides its methods. */
+export type ListFilterKind = 'text' | 'number' | 'date' | 'datetime' | 'choice';
+
+/** One way to compare a column: `copyKey` names its label in the list copy. */
+export interface ListFilterMethod {
+  id: string;
+  copyKey: string;
+  operator: ListFilterOperator;
+  /** How many values the API operator takes (a range takes two). */
+  valueCount: number;
+}
+
+const method = (id: string, operator: ListFilterOperator, valueCount = 1): ListFilterMethod => ({
+  id,
+  copyKey: id,
+  operator,
+  valueCount,
+});
+
+const EQUALITY_METHODS = [method('is', 'eq'), method('isNot', 'ne')];
+
+const ORDERED_NUMBER_METHODS = [
+  method('equals', 'eq'),
+  method('notEquals', 'ne'),
+  method('greaterThan', 'gt'),
+  method('greaterOrEqual', 'gte'),
+  method('lessThan', 'lt'),
+  method('lessOrEqual', 'lte'),
+];
+
+const dayMethods = (onOperators: { on: ListFilterOperator; notOn: ListFilterOperator }) => {
+  const dayCount = onOperators.on === 'between' ? 2 : 1;
+  return [
+    method('on', onOperators.on, dayCount),
+    method('notOn', onOperators.notOn, dayCount),
+    method('before', 'lt'),
+    method('after', 'gt'),
+    method('onOrBefore', 'lte'),
+    method('onOrAfter', 'gte'),
+    method('between', 'between', 2),
+  ];
+};
+
+/** Methods of each filter kind (CE-21); a new method or kind is one entry here. */
+export const LIST_FILTER_METHODS: Readonly<Record<ListFilterKind, readonly ListFilterMethod[]>> = {
+  text: [method('contains', 'contains'), method('notContains', 'ncontains'), ...EQUALITY_METHODS],
+  number: ORDERED_NUMBER_METHODS,
+  // A date column holds a day, so "on" is equality; a date-time holds moments, so "on" is the day's range.
+  date: dayMethods({ on: 'eq', notOn: 'ne' }),
+  datetime: dayMethods({ on: 'between', notOn: 'nbetween' }),
+  choice: EQUALITY_METHODS,
+};
 
 /** `kind` of a content type that holds many documents (bulk works on these). */
 export const COLLECTION_KIND = 'collection';

@@ -37,6 +37,39 @@ describe('collection routes', () => {
     ]);
   });
 
+  it('sends ordered conditions as where and join keys, never with filter', async () => {
+    const key = `GET ${COLLECTION.BY_SLUG(SLUG)}`;
+    const { fake, api } = apiWith({ [key]: reply({ data: [], meta: {} }) });
+    await api.list(SLUG, { page: 1, pageSize: 20, conditions: [] });
+    await api.list(SLUG, {
+      page: 1,
+      pageSize: 20,
+      conditions: [{ join: 'and', path: 'title', op: 'contains', values: ['abc'] }],
+    });
+    await api.list(SLUG, {
+      page: 1,
+      pageSize: 20,
+      conditions: [
+        { join: 'and', path: 'title', op: 'contains', values: ['a'] },
+        { join: 'and', path: 'id', op: 'gt', values: ['3'] },
+        { join: 'or', path: 'updatedAt', op: 'between', values: ['x', 'y'] },
+      ],
+    });
+    const [none, one, three] = fake
+      .callsTo(key)
+      .map((call) => call.params as Record<string, unknown>);
+    expect(none).toEqual({});
+    expect(one).toEqual({ 'where[0][title][contains]': 'abc' });
+    expect(three).toEqual({
+      'where[0][title][contains]': 'a',
+      'where[1][id][gt]': '3',
+      'join[1]': 'and',
+      'where[2][updatedAt][between]': ['x', 'y'],
+      'join[2]': 'or',
+    });
+    expect(Object.keys(three ?? {}).some((name) => name.startsWith('filter'))).toBe(false);
+  });
+
   it('reads and writes one document at the collection routes', async () => {
     const byId = COLLECTION.BY_ID(SLUG, DOC_ID);
     const { fake, api } = apiWith({
