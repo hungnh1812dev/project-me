@@ -27,6 +27,8 @@ const EMPTY_PAGE: AuditLogsPage = {
   meta: { page: 1, pageSize: 20, total: 0, oldestAt: null },
 };
 
+const PAGE_SIZE = 20;
+
 function setup(list: AuditLogsApi['list'], filter: AuditLogFilter = NO_FILTER) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -36,32 +38,44 @@ function setup(list: AuditLogsApi['list'], filter: AuditLogFilter = NO_FILTER) {
       </AuditLogsApiProvider>
     </QueryClientProvider>
   );
-  return renderHook(() => useAuditLogs(filter), { wrapper });
+  return renderHook(() => useAuditLogs(filter, PAGE_SIZE), { wrapper });
 }
 
 describe('auditLogParamsOf', () => {
   it('sends only the page and size when no filter is set', () => {
-    expect(auditLogParamsOf(NO_FILTER)).toEqual({ page: 1, pageSize: 20 });
+    expect(auditLogParamsOf(NO_FILTER, PAGE_SIZE)).toEqual({ page: 1, pageSize: 20 });
   });
 
   it('turns a local date-time into an ISO instant', () => {
-    const params = auditLogParamsOf({
-      ...NO_FILTER,
-      from: '2026-12-01T08:30',
-      to: '2026-12-02T17:00',
-    });
+    const params = auditLogParamsOf(
+      {
+        ...NO_FILTER,
+        from: '2026-12-01T08:30',
+        to: '2026-12-02T17:00',
+      },
+      PAGE_SIZE,
+    );
     expect(params.from).toBe(new Date('2026-12-01T08:30').toISOString());
     expect(params.to).toBe(new Date('2026-12-02T17:00').toISOString());
   });
 
   it('leaves out an unreadable date-time', () => {
-    expect(auditLogParamsOf({ ...NO_FILTER, from: 'not a date' })).not.toHaveProperty('from');
+    expect(auditLogParamsOf({ ...NO_FILTER, from: 'not a date' }, PAGE_SIZE)).not.toHaveProperty(
+      'from',
+    );
   });
 
   it('sends the action, the page and reviewerOnly only while set', () => {
     expect(
-      auditLogParamsOf({ ...NO_FILTER, page: 3, action: 'role.created', reviewerOnly: true }),
+      auditLogParamsOf(
+        { ...NO_FILTER, page: 3, action: 'role.created', reviewerOnly: true },
+        PAGE_SIZE,
+      ),
     ).toEqual({ page: 3, pageSize: 20, action: 'role.created', reviewerOnly: true });
+  });
+
+  it('sends the page size it is given', () => {
+    expect(auditLogParamsOf(NO_FILTER, 50)).toEqual({ page: 1, pageSize: 50 });
   });
 });
 

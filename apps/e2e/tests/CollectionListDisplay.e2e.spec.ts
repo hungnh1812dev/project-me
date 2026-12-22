@@ -182,9 +182,9 @@ test.describe.serial(
       const table = page.getByRole('table');
       await expect(table.getByRole('link', { name: 'Alpha' })).toBeVisible();
       const headers = table.getByRole('columnheader');
-      await expect(headers.nth(1)).toContainText('title');
-      await expect(headers.nth(2)).toContainText('qty');
-      await expect(headers.nth(3)).toContainText('active');
+      await expect(headers.nth(2)).toContainText('title');
+      await expect(headers.nth(3)).toContainText('qty');
+      await expect(headers.nth(4)).toContainText('active');
       await expect(table.getByRole('columnheader', { name: 'extra' })).toHaveCount(0);
       await expect(table.getByRole('columnheader', { name: 'payload' })).toHaveCount(0);
     });
@@ -229,7 +229,8 @@ test.describe.serial(
         'right',
       );
       const undated = page.getByRole('row').filter({ hasText: 'Undated' });
-      await expect(undated.getByRole('cell', { name: list.emptyValue })).toBeVisible();
+      // The mocked rows carry no ID, so the ID cell shows the dash too; the date is the last cell.
+      await expect(undated.getByRole('cell', { name: list.emptyValue }).last()).toBeVisible();
       await expect(page.getByRole('columnheader', { name: 'body' })).toHaveCount(0);
     });
 

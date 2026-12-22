@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Button, FormAlert, useToast } from '@abyss/form-commons';
 import { LoadError, PageHeader } from '@components/PageStates';
-import { Pagination } from '@components/Pagination';
+import { Pagination, TABLE_PAGE_SIZES } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText } from '@config/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
@@ -13,7 +13,6 @@ import {
   MEDIA_DEFAULT_PAGE_SIZE,
   MEDIA_MIME_ALL,
   MEDIA_MIME_FILTER_VALUES,
-  MEDIA_PAGE_SIZES,
   MEDIA_SUBJECT,
 } from '@features/media/Media.constants';
 import { MediaFilters, type MediaFiltersValue } from '@features/media/picker/MediaFilters';
@@ -37,6 +36,7 @@ const SEARCH_MAX_LENGTH = 100;
 
 interface LibraryQuery extends MediaFiltersValue {
   page: number;
+  pageSize: number;
 }
 
 const MEDIA_TOAST_KEY = {
@@ -54,9 +54,7 @@ function readQuery(params: URLSearchParams): LibraryQuery {
   const mimeType = params.get(QUERY_KEYS.mimeType) ?? MEDIA_MIME_ALL;
   return {
     page: Number.isInteger(page) && page >= FIRST_PAGE ? page : FIRST_PAGE,
-    pageSize: (MEDIA_PAGE_SIZES as readonly number[]).includes(pageSize)
-      ? pageSize
-      : MEDIA_DEFAULT_PAGE_SIZE,
+    pageSize: TABLE_PAGE_SIZES.includes(pageSize) ? pageSize : MEDIA_DEFAULT_PAGE_SIZE,
     search: (params.get(QUERY_KEYS.search) ?? '').trim().slice(0, SEARCH_MAX_LENGTH),
     mimeType: MEDIA_MIME_FILTER_VALUES.includes(mimeType) ? mimeType : MEDIA_MIME_ALL,
   };
@@ -168,8 +166,10 @@ export function MediaLibraryPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
           <MediaFilters
-            value={{ search, mimeType, pageSize }}
-            onChange={(next) => showQuery({ ...next, page: FIRST_PAGE }, { replace: false })}
+            value={{ search, mimeType }}
+            onChange={(next) =>
+              showQuery({ ...query, ...next, page: FIRST_PAGE }, { replace: false })
+            }
           />
         </div>
         {canCreate ? (
@@ -229,6 +229,10 @@ export function MediaLibraryPage() {
             count={rows.length}
             onPage={(next) => setPage(next)}
             copy={copy.pagination}
+            sizes={TABLE_PAGE_SIZES}
+            onPageSize={(next) =>
+              showQuery({ ...query, pageSize: next, page: FIRST_PAGE }, { replace: false })
+            }
           />
         )}
       </div>

@@ -18,7 +18,7 @@ UI pieces used by several pages of cms-admin: the app shell with the grouped sid
 
 ## Techniques
 
-Menu items come from `config/NavSections.constants.ts` and the views registry, filtered by caller permissions (`useCallerAccess`); group open state persists in storage (all open when storage is unreadable). `useClampedPage` keeps the page in range after deletes; `useRestoreFocus` returns focus after a dialog. The leave guard (`layouts/LeaveGuard.tsx`) stops the shell's own links (menu, app name, user menu, Sign out) while a page holds unsaved work; the browser back and forward buttons are not guarded (`BrowserRouter` has no blocker, Q-SCB2).
+Menu items come from `config/NavSections.constants.ts` and the views registry, filtered by caller permissions (`useCallerAccess`); group open state persists in storage (all open when storage is unreadable). `useClampedPage` keeps the page in range after deletes; `useTablePaging` holds page and size of a list table (ADM-16) and feeds `Pagination`; `useRestoreFocus` returns focus after a dialog. The leave guard (`layouts/LeaveGuard.tsx`) stops the shell's own links (menu, app name, user menu, Sign out) while a page holds unsaved work; the browser back and forward buttons are not guarded (`BrowserRouter` has no blocker, Q-SCB2).
 
 ## Technologies
 
@@ -38,22 +38,23 @@ A new menu item: add the page to `views/Views.registry.ts` and its section in `N
 <!-- prettier-ignore-start -->
 
 ```
-components/ (8 files)
+components/ (9 files)
   layouts/ (8 files)
 ```
 
-Tests: 8 files (not listed).
+Tests: 9 files (not listed).
 
 | File | Description |
 |---|---|
 | `ConfirmDialog.tsx` | `ConfirmDialog`: two-button confirmation (Cancel focused first, confirm button names the action); used by `DocumentActions` and the leave guard |
 | `HumanCheckField.tsx` | `HumanCheckField`: the Turnstile slot of a form plus its "required" line (D25) |
 | `Modal.tsx` | `Modal`, `ModalActions`: dialog frame with the standard button order; an outside click closes it only with `isDismissedOutside` |
-| `PageStates.tsx` | `PageHeader` (optional `badge`), `PageDescription` (the description line under a title), `TableSkeleton` (neutral rows in a flush `Card`), `LoadError`, `EmptyState` (title, optional hint and icon in a `Card`): page title and loading, error and empty states |
-| `Pagination.tsx` | `Pagination`: previous/next paging control for list pages |
+| `PageStates.tsx` | `PageHeader` (optional `badge`), `PageDescription` (the description line under a title), `TableSkeleton` (neutral rows in a flush `Card`), `LoadError`, `EmptyState` (title, optional hint, icon and action in a `Card`): page title and loading, error and empty states |
+| `Pagination.tsx` | `Pagination`: the kit `TablePagination` driven by the API `meta`; texts from `common.pagination`, optional `sizes` and `onPageSize` show rows per page; `TABLE_PAGE_SIZES` (10, 20, 50, 100) |
 | `ScreenTextBoundary.tsx` | `ScreenTextBoundary`: holds a route back until its `textScreens` text is loaded (title skeleton), a loading screen throws its promise (no `use`, so no conditional-use warning); an already loaded screen renders at once; shows `LoadError` when the load fails, and its retry clears the failed loads (`retryFailedScreenText`) and loads again; optional `fallback` replaces the skeleton |
 | `useClampedPage.ts` | `useClampedPage`: keeps the current page within the last page |
 | `useRestoreFocus.ts` | `useRestoreFocus`: puts focus back on the opener after a dialog closes |
+| `useTablePaging.ts` | `useTablePaging(defaultPageSize, maxPageSize?)`: page and page size state (the page keeps the page in range with `useClampedPage` after its query); a size change goes to page 1, `sizes` are `TABLE_PAGE_SIZES` up to the cap plus the default |
 | `layouts/AppShell.tsx` | `AppShell`: signed-in layout (sticky full-height white sidebar with a soft edge shadow, side menu, sticky top bar, reviewer banner, outlet in a padded column with section gap) |
 | `layouts/AuthPageLayout.tsx` | `AuthPageLayout`: centered `Card` frame for sign-in and password pages |
 | `layouts/LeaveGuard.tsx` | `LeaveGuardProvider` (in `AppShell`), `useLeaveGuard(shouldConfirm)` (a page with unsaved work registers; adds `beforeunload`), `useConfirmLeave` (`confirmLeave()` resolves `true` at once with no guard), `useGuardedLinkClick` (shell links hold navigation until the user confirms) |

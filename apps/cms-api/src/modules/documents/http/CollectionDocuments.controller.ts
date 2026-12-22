@@ -96,6 +96,7 @@ export class CollectionDocumentsController {
       slug,
       parseRequest(documentIdSchema, documentId),
       status,
+      'rest',
     );
   }
 

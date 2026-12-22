@@ -12,6 +12,8 @@ import {
   MASKED_FIELDS_KEY,
   type BulkAction,
   type DocumentReadMode,
+  type ListFilterOperator,
+  type ListJoin,
   type PublishState,
 } from '../Content.constants';
 
@@ -27,6 +29,8 @@ export interface ComponentItem {
 
 /** A document as the caller may see it (masked fields are `"***"` / null). */
 export interface DocumentRecord {
+  /** The number of the document's draft row; absent when the caller may not read it (CE-19). */
+  id?: number;
   documentId: string;
   version: number;
   values: FieldValueMap;
@@ -62,6 +66,8 @@ export interface PresenceEntry {
 
 /** One row of `GET /documents/collection/:slug` (system fields the caller may not see are absent). */
 export interface DocumentListItem {
+  /** The number of the document's draft row; absent when the caller may not read it (CE-19). */
+  id?: number;
   documentId: string;
   version: number;
   updatedAt?: string;
@@ -75,6 +81,14 @@ export interface DocumentList {
   meta: PageMeta;
 }
 
+/** One filter row: how it joins the row before it, the column path, the operator and its values. */
+export interface ListCondition {
+  join: ListJoin;
+  path: string;
+  op: ListFilterOperator;
+  values: readonly string[];
+}
+
 export interface DocumentListQuery {
   page: number;
   pageSize: number;
@@ -82,6 +96,19 @@ export interface DocumentListQuery {
   sort?: string | undefined;
   /** The read mode asked as `status`; omitted when the type has no draft and publish and the caller can write. */
   status?: DocumentReadMode | undefined;
+  /** Ordered filter rows sent as `where[i]` / `join[i]`; never combined with the old `filter[...]` form. */
+  conditions?: readonly ListCondition[] | undefined;
+}
+
+/** `where[<i>][<path>][<op>]` and `join[<i>]` params of the ordered conditions (join is sent from the second on). */
+function conditionParams(conditions: readonly ListCondition[]): Record<string, string | string[]> {
+  const params: Record<string, string | string[]> = {};
+  conditions.forEach(({ join, path, op, values }, index) => {
+    params[`where[${index}][${path}][${op}]`] =
+      values.length === 1 ? (values[0] ?? '') : [...values];
+    if (index > 0) params[`join[${index}]`] = join;
+  });
+  return params;
 }
 
 /** An item of a bulk request: a new tree, or a reference to a document. */
@@ -126,7 +153,7 @@ export function createContentApi(client: AxiosInstance) {
 
     list: async (
       slug: string,
-      { page, pageSize, sort, status }: DocumentListQuery,
+      { page, pageSize, sort, status, conditions = [] }: DocumentListQuery,
     ): Promise<DocumentList> => {
       const { data } = await client.get<DocumentList>(COLLECTION.BY_SLUG(slug), {
         params: {
@@ -134,7 +161,9 @@ export function createContentApi(client: AxiosInstance) {
           ...(pageSize === CONTENT_LIST_PAGE_SIZE ? {} : { pageSize }),
           ...(sort === undefined || sort === LIST_DEFAULT_SORT ? {} : { sort }),
           ...(status === undefined ? {} : { status }),
+          ...conditionParams(conditions),
         },
+        paramsSerializer: { indexes: null },
       });
       return data;
     },
@@ -198,6 +227,11 @@ export function createContentApi(client: AxiosInstance) {
     /** Removes the published row; the draft stays (state becomes draft). */
     unpublishDocument: async (slug: string, documentId: string): Promise<void> => {
       await client.post(COLLECTION.UNPUBLISH(slug, documentId));
+    },
+
+    /** Removes the draft and the published row. */
+    deleteDocument: async (slug: string, documentId: string): Promise<void> => {
+      await client.delete(COLLECTION.BY_ID(slug, documentId));
     },
 
     /** Restores the published tree into the draft; a stale version is a 409. */

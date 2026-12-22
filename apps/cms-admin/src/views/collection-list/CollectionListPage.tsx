@@ -1,12 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import {
-  BulkActionBar,
-  Button,
-  Card,
-  FormAlert,
-  SortableSheet,
-  TablePagination,
-} from '@abyss/form-commons';
+import { BulkActionBar, Button, Card, FormAlert, SortableSheet } from '@abyss/form-commons';
 import {
   EmptyState,
   LoadError,
@@ -14,6 +7,7 @@ import {
   TableSkeleton,
   TitleSkeleton,
 } from '@components/PageStates';
+import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { contentNewPath } from '@config/App.routes';
 import { useScreenText } from '@config/locales';
@@ -32,6 +26,8 @@ import { BulkCreateDialog } from './bulk/BulkCreateDialog';
 import { BulkDeleteDialog } from './bulk/BulkDeleteDialog';
 import { useBulkRun } from './bulk/useBulkRun';
 import { collectionColumnsOf, documentNameOf } from './Collection.columns';
+import { ListFilters } from './ListFilters';
+import { useRowActions } from './RowActionsMenu';
 import { useCollectionList } from './useCollectionList';
 
 /**
@@ -69,9 +65,20 @@ export function CollectionListPage({
     selectedRows,
     setSelected,
     clearSelection,
+    pageSizes,
     changePage,
+    changePageSize,
     changeSort,
     showFirstPageByUpdated,
+    filterColumns,
+    filterRows,
+    hasAppliedFilters,
+    filterRefusal,
+    canAddFilter,
+    addFilter,
+    changeFilter,
+    removeFilter,
+    clearFilters,
   } = useCollectionList(slug);
 
   const can = (action: PermissionAction) =>
@@ -97,13 +104,31 @@ export function CollectionListPage({
   });
 
   const displayName = type.data?.displayName ?? '';
+  const nameOf = (row: (typeof rows)[number]) => documentNameOf(valueFields, row, text);
+  const {
+    setRegion: setTableRegion,
+    hasAnyActions,
+    renderRowActions,
+    dialog: rowActionsDialog,
+  } = useRowActions({
+    slug,
+    rows,
+    nameOf,
+    draftAndPublish,
+    rights: {
+      update: !caller.isReadOnly && can('update'),
+      publish: allowed.publish,
+      unpublish: allowed.unpublish,
+      delete: allowed.delete,
+    },
+  });
   const columns = collectionColumnsOf(
     slug,
     valueFields,
     draftAndPublish && rows.some((row) => row.publishState !== undefined),
     text,
+    hasAnyActions ? renderRowActions : undefined,
   );
-  const nameOf = (row: (typeof rows)[number]) => documentNameOf(valueFields, row, text);
 
   const heading = (
     <PageHeader
@@ -173,9 +198,21 @@ export function CollectionListPage({
       {bulk.banner === null ? null : (
         <BulkBanner banner={bulk.banner} onDismiss={bulk.clearBanner} />
       )}
+      {documents.isPending || (documents.isError && isForbidden(documents.error)) ? null : (
+        <ListFilters
+          columns={filterColumns}
+          rows={filterRows}
+          canAdd={canAddFilter}
+          refusal={filterRefusal}
+          onAdd={addFilter}
+          onChange={changeFilter}
+          onRemove={removeFilter}
+          onClear={clearFilters}
+        />
+      )}
       {documents.isPending ? (
         <TableSkeleton label={list.loading} />
-      ) : documents.isError ? (
+      ) : documents.isError && filterRefusal === null ? (
         isForbidden(documents.error) ? (
           <FormAlert tone="info">{list.forbidden}</FormAlert>
         ) : (
@@ -185,6 +222,16 @@ export function CollectionListPage({
             onRetry={() => void documents.refetch()}
           />
         )
+      ) : rows.length === 0 && page === 1 && hasAppliedFilters ? (
+        <EmptyState
+          title={list.filters.noMatch}
+          hint={list.filters.noMatchHint}
+          action={
+            <Button type="button" onClick={clearFilters}>
+              {list.filters.clear}
+            </Button>
+          }
+        />
       ) : rows.length === 0 && page === 1 ? (
         <EmptyState
           title={caller.isReadOnly ? list.nothingPublished : list.empty}
@@ -206,35 +253,32 @@ export function CollectionListPage({
             />
           ) : null}
           <Card padding="flush" className="min-w-0 overflow-hidden shadow-card">
-            <SortableSheet
-              className="rounded-none border-0"
-              caption={list.tableLabel(displayName)}
-              columns={columns}
-              rows={rows}
-              getRowId={(row) => row.documentId}
-              getRowLabel={nameOf}
-              sort={sort}
-              onSortChange={changeSort}
-              {...(selectable ? { selectedIds: selected, onSelectedChange: setSelected } : {})}
-              labels={{
-                selectAll: list.selectAll,
-                selectRow: list.selectRow,
-              }}
-              busy={documents.isFetching && documents.isPlaceholderData}
-            />
-            {meta === undefined ? null : (
-              <TablePagination
-                page={meta.page}
-                pageSize={meta.pageSize}
-                total={meta.total}
-                count={rows.length}
-                onPageChange={changePage}
+            <div ref={setTableRegion} tabIndex={-1} className="outline-none">
+              <SortableSheet
+                className="rounded-none border-0"
+                caption={list.tableLabel(displayName)}
+                columns={columns}
+                rows={rows}
+                getRowId={(row) => row.documentId}
+                getRowLabel={nameOf}
+                sort={sort}
+                onSortChange={changeSort}
+                {...(selectable ? { selectedIds: selected, onSelectedChange: setSelected } : {})}
                 labels={{
-                  nav: list.pagination.label,
-                  previous: list.pagination.previous,
-                  next: list.pagination.next,
-                  range: list.pagination.range,
+                  selectAll: list.selectAll,
+                  selectRow: list.selectRow,
                 }}
+                busy={documents.isFetching && documents.isPlaceholderData}
+              />
+            </div>
+            {meta === undefined ? null : (
+              <Pagination
+                meta={meta}
+                count={rows.length}
+                onPage={changePage}
+                copy={list.pagination}
+                sizes={pageSizes}
+                onPageSize={changePageSize}
               />
             )}
           </Card>
@@ -251,6 +295,7 @@ export function CollectionListPage({
           bulk.start(BULK_ACTION.DELETE);
         }}
       />
+      {rowActionsDialog}
       <BulkCreateDialog
         onCloseAutoFocus={restoreFocus}
         slug={slug}

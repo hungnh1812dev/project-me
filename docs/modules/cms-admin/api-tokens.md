@@ -48,7 +48,7 @@ Tests: 5 files (not listed).
 | File | Description |
 |---|---|
 | `ApiToken.columns.tsx` | Table columns; the creator column only when someone else made a token (exports `apiTokenColumns`) |
-| `ApiTokensPage.tsx` | The page: list, create, edit, revoke (exports `ApiTokensPage`) |
+| `ApiTokensPage.tsx` | The page: list with rows per page (`useTablePaging`), create, edit, revoke (exports `ApiTokensPage`) |
 | `useTokenSubmit.ts` | Create and update mutation with the API error mapping (exports `TokenDialogOutcome`, `TokenFormValues`, `useTokenSubmit`) |
 | `dialogs/RevokeTokenDialog.tsx` | Confirmation for revoking a token (exports `RevokeOutcome`, `RevokeTokenDialog`) |
 | `dialogs/TokenFormDialog.tsx` | Create or edit dialog; switches to the reveal after creation (exports `TokenDialogTarget`, `TokenFormDialog`, `TokenDialogOutcome`) |

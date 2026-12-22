@@ -2,16 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Input, NativeSelect } from '@abyss/form-commons';
 import { useScreenText } from '@config/locales';
 
-import {
-  MEDIA_MIME_FILTER_VALUES,
-  MEDIA_PAGE_SIZES,
-  MEDIA_SEARCH_DEBOUNCE_MS,
-} from '../Media.constants';
+import { MEDIA_MIME_FILTER_VALUES, MEDIA_SEARCH_DEBOUNCE_MS } from '../Media.constants';
 
 export interface MediaFiltersValue {
   search: string;
   mimeType: string;
-  pageSize: number;
 }
 
 interface MediaFiltersProps {
@@ -23,7 +18,7 @@ interface MediaFiltersProps {
   hideMimeType?: boolean;
 }
 
-/** Search (debounced), type and page-size controls; the parent owns the value. */
+/** Search (debounced) and type controls; the parent owns the value. */
 export function MediaFilters({
   value,
   onChange,
@@ -84,20 +79,6 @@ export function MediaFilters({
           </NativeSelect>
         </label>
       )}
-      <label className="grid gap-1 text-sm font-medium">
-        {copy.pageSize}
-        <NativeSelect
-          name="pageSize"
-          value={value.pageSize}
-          onChange={(event) => onChange({ ...value, pageSize: Number(event.target.value) })}
-        >
-          {MEDIA_PAGE_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {copy.pageSizeOption(size)}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
     </search>
   );
 }

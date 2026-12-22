@@ -74,7 +74,9 @@ function SortableSheet<TRow>({
   const selection = useRowSelection(rows.map(getRowId), selectedIds, onSelectedChange);
 
   return (
-    <div className={cn('border-border bg-card overflow-x-auto rounded-md border', className)}>
+    <div
+      className={cn('border-border bg-card relative overflow-x-auto rounded-md border', className)}
+    >
       <table
         aria-busy={busy || undefined}
         className={cn('w-full border-collapse text-sm transition-opacity', busy && 'opacity-60')}

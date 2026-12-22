@@ -18,7 +18,7 @@ Lets an account with the reviewer settings permission switch the reviewer featur
 
 ## Techniques
 
-Server state through the reviewer feature's API context and query keys (`Reviewer.queries`); switching off ends sessions, so the mutation invalidates the log. The note is sanitised HTML shown only through the form-commons `RichtextView` (read-only, lazy-loaded, never raw HTML); sessions from before the rich text note show their plain role, purposes and notes as text. Paging with `Pagination` + `useClampedPage`; access from `useCallerAccess`.
+Server state through the reviewer feature's API context and query keys (`Reviewer.queries`); switching off ends sessions, so the mutation invalidates the log. The note is sanitised HTML shown only through the form-commons `RichtextView` (read-only, lazy-loaded, never raw HTML); sessions from before the rich text note show their plain role, purposes and notes as text. Paging with `Pagination` + `useTablePaging` (rows per page) + `useClampedPage`; access from `useCallerAccess`.
 
 ## Technologies
 

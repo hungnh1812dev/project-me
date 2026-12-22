@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { ACCOUNTS_PAGE_SIZE, API_TOKENS_PAGE_SIZE } from '../Access.constants';
 import { useAccessApi } from './AccessApi.context';
 
 /** React Query keys of the access pages. */
@@ -12,11 +11,11 @@ export const ACCESS_QUERY_KEYS = {
 } as const;
 
 /** One page of accounts; actions invalidate the `accounts` prefix (all pages). */
-export function useAccountsQuery(page: number) {
+export function useAccountsQuery(page: number, pageSize: number) {
   const api = useAccessApi();
   return useQuery({
-    queryKey: [...ACCESS_QUERY_KEYS.accounts, page],
-    queryFn: () => api.listAccounts(page, ACCOUNTS_PAGE_SIZE),
+    queryKey: [...ACCESS_QUERY_KEYS.accounts, page, pageSize],
+    queryFn: () => api.listAccounts(page, pageSize),
     placeholderData: keepPreviousData,
   });
 }
@@ -40,11 +39,11 @@ export function useContentTypesQuery() {
 }
 
 /** One page of API tokens; actions invalidate the `apiTokens` prefix. */
-export function useApiTokensQuery(page: number) {
+export function useApiTokensQuery(page: number, pageSize: number) {
   const api = useAccessApi();
   return useQuery({
-    queryKey: [...ACCESS_QUERY_KEYS.apiTokens, page],
-    queryFn: () => api.listApiTokens(page, API_TOKENS_PAGE_SIZE),
+    queryKey: [...ACCESS_QUERY_KEYS.apiTokens, page, pageSize],
+    queryFn: () => api.listApiTokens(page, pageSize),
     placeholderData: keepPreviousData,
   });
 }

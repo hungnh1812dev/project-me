@@ -51,6 +51,8 @@ export const API_PATHS = {
   collectionDocument: (slug: string, id: string) => `/documents/collection/${slug}/${id}`,
   collectionDocumentPublish: (slug: string, id: string) =>
     `/documents/collection/${slug}/${id}/publish`,
+  collectionDocumentUnpublish: (slug: string, id: string) =>
+    `/documents/collection/${slug}/${id}/unpublish`,
   collectionDocumentDiscard: (slug: string, id: string) =>
     `/documents/collection/${slug}/${id}/discard`,
   collectionDocumentsBulk: (slug: string) => `/documents/collection/${slug}/bulk`,

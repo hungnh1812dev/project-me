@@ -243,7 +243,6 @@ describe('MediaLibraryPage', () => {
     await screen.findByText(PORTRAIT_CARD_NAME);
     expect(screen.getByLabelText(copy.filters.search)).toHaveAttribute('name', 'search');
     expect(screen.getByLabelText(copy.filters.mimeType)).toHaveAttribute('name', 'mimeType');
-    expect(screen.getByLabelText(copy.filters.pageSize)).toHaveAttribute('name', 'pageSize');
   });
 
   it('reads page, size, search and type from the URL', async () => {
@@ -287,6 +286,23 @@ describe('MediaLibraryPage', () => {
         pageSize: 10,
         mimeType: 'image/*',
       }),
+    );
+  });
+
+  it('sets the page size from the pagination and goes back to page 1', async () => {
+    const { api } = await open(
+      {
+        [`GET ${MEDIA.LIST}`]: () => ({
+          status: 200,
+          data: { data: [file()], meta: { page: 2, pageSize: 10, total: 60 } },
+        }),
+      },
+      `${APP_ROUTES.MEDIA}?page=2`,
+    );
+    await screen.findByText(PORTRAIT_CARD_NAME);
+    await userEvent.selectOptions(screen.getByLabelText('Rows per page'), '50');
+    await waitFor(() =>
+      expect(api.callsTo(`GET ${MEDIA.LIST}`).at(-1)?.params).toEqual({ page: 1, pageSize: 50 }),
     );
   });
 

@@ -97,7 +97,7 @@ Tests: 19 files (not listed).
 | `sortable-sheet/useRowSelection.ts` | `useRowSelection`, `getCheckedState`: row selection state |
 | `switch-input/SwitchInput.tsx` | `SwitchInput`: form-bound switch |
 | `switch-input/index.ts` | Re-exports the folder's component and types |
-| `table-pagination/TablePagination.tsx` | `TablePagination`: page and page-size control |
+| `table-pagination/TablePagination.tsx` | `TablePagination`: rows-per-page select, range, page select and icon previous / next |
 | `table-pagination/index.ts` | Re-exports the folder's component and types |
 | `text-area-input/TextAreaInput.tsx` | `TextAreaInput`: form-bound textarea |
 | `text-area-input/index.ts` | Re-exports the folder's component and types |

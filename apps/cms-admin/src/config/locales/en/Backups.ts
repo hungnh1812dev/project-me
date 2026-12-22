@@ -26,9 +26,6 @@ export const BACKUPS_COPY = {
   tableLabel: 'Backups',
   pagination: {
     label: 'Backup pages',
-    range: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
-    previous: 'Previous',
-    next: 'Next',
   },
   columns: {
     created: 'Created',

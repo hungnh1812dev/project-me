@@ -4,7 +4,9 @@ import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/Pa
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
+import { useTablePaging } from '@components/useTablePaging';
 import { useScreenText } from '@config/locales';
+import { ACCOUNTS_PAGE_SIZE } from '@features/access/Access.constants';
 import { isForbidden } from '@features/access/Access.errors';
 import {
   isReviewerAccountRows,
@@ -33,8 +35,8 @@ const reviewerAccountRowId = (account: ReviewerAccount) =>
 export function AccountsPage() {
   const text = useScreenText('access');
   const copy = text.access.accounts;
-  const [page, setPage] = useState(1);
-  const accounts = useAccountsQuery(page);
+  const { page, pageSize, setPage, setPageSize, sizes } = useTablePaging(ACCOUNTS_PAGE_SIZE);
+  const accounts = useAccountsQuery(page, pageSize);
   const caller = useCallerAccess();
   const roles = useRolesQuery({ enabled: !caller.isReadOnly });
   const me = useCurrentUser();
@@ -149,6 +151,8 @@ export function AccountsPage() {
             count={accounts.data.data.length}
             onPage={setPage}
             copy={copy.pagination}
+            sizes={sizes}
+            onPageSize={setPageSize}
           />
         </Card>
       )}

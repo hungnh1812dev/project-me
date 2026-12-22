@@ -26,6 +26,15 @@ export const FILTER_KEY_PREFIX = 'filter[';
 export const FILTER_KEY_PATTERN = /^filter\[([^[\]]{1,200})\](?:\[([^[\]]{1,16})\])?$/;
 export const FILTER_DEFAULT_OPERATOR = 'eq';
 
+/**
+ * Ordered conditions: `where[<i>][field][op]=v` (repeat the key for a range or
+ * `in`) and `join[<i>]=and|or` (from index 1: how condition i joins the one before).
+ */
+export const WHERE_KEY_PREFIX = 'where[';
+export const WHERE_KEY_PATTERN = /^where\[(\d{1,3})\]\[([^[\]]{1,200})\](?:\[([^[\]]{1,16})\])?$/;
+export const JOIN_KEY_PREFIX = 'join[';
+export const JOIN_KEY_PATTERN = /^join\[(\d{1,3})\]$/;
+
 /** Sort direction prefix: `sort=-updatedAt,title`. */
 export const SORT_DESCENDING_PREFIX = '-';
 export const SORT_SEPARATOR = ',';

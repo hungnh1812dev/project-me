@@ -20,10 +20,15 @@ import {
 import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
+import { useTablePaging } from '@components/useTablePaging';
 import { APP_ROUTES } from '@config/App.routes';
 import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
-import type { AuditLogActor, AuditLogRow } from '@features/audit-logs/AuditLogs.api';
+import {
+  AUDIT_LOGS_PAGE_SIZE,
+  type AuditLogActor,
+  type AuditLogRow,
+} from '@features/audit-logs/AuditLogs.api';
 import { useAuditLogs, type AuditLogFilter } from '@features/audit-logs/AuditLogs.queries';
 import { REVIEWER_SETTINGS_SUBJECT } from '@features/reviewer/Reviewer.constants';
 import { formatDateTime } from '@lib/DateFormat.rules';
@@ -112,7 +117,8 @@ export function AuditLogsPage() {
     () => readFilter(searchParams, knownActions),
     [searchParams, knownActions],
   );
-  const logs = useAuditLogs(filter);
+  const { pageSize, setPageSize, sizes } = useTablePaging(AUDIT_LOGS_PAGE_SIZE);
+  const logs = useAuditLogs(filter, pageSize);
   const [opened, setOpened] = useState<AuditLogRow | null>(null);
   const [isPurging, setIsPurging] = useState(false);
   const { rememberOpener, restoreFocus } = useRestoreFocus();
@@ -186,6 +192,11 @@ export function AuditLogsPage() {
                 count={rows.length}
                 onPage={(page) => setSearchParams(writeFilter({ ...filter, page }))}
                 copy={copy.pagination}
+                sizes={sizes}
+                onPageSize={(size) => {
+                  setPageSize(size);
+                  change({});
+                }}
               />
             </Card>
           )}

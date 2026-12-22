@@ -9,6 +9,7 @@ import {
 import { act, screen, waitFor } from '@testing-library/react';
 
 import { CONTENT_TYPE_SCHEMA_CACHE_MS } from '../Content.constants';
+import type { ListCondition } from './Content.api';
 import {
   CONTENT_QUERY_KEYS,
   invalidateDocumentQueries,
@@ -76,8 +77,14 @@ function SingleProbe() {
   return <p>{single.isSuccess ? 'loaded' : 'loading'}</p>;
 }
 
-function ListProbe({ draftAndPublish }: { draftAndPublish: boolean }) {
-  const list = useDocumentListQuery(SLUG, 1, '-updatedAt', draftAndPublish, true);
+function ListProbe({
+  draftAndPublish,
+  conditions,
+}: {
+  draftAndPublish: boolean;
+  conditions?: readonly ListCondition[];
+}) {
+  const list = useDocumentListQuery(SLUG, 1, 20, '-updatedAt', draftAndPublish, true, conditions);
   return <p>{list.isSuccess ? 'loaded' : 'loading'}</p>;
 }
 
@@ -131,6 +138,25 @@ describe('document list status', () => {
 
   it('asks no status of a writer on a type without draft and publish', async () => {
     expect(await listOf('editor', false)).toEqual({});
+  });
+
+  it('keeps the conditions in the query key and sends them', async () => {
+    const { api, services } = createTestServices({
+      ...reviewerPassHandlers([SLUG]),
+      [LIST_URL]: () => ({ status: 200, data: { data: [], meta: {} } }),
+    });
+    const conditions: ListCondition[] = [{ join: 'and', path: 'id', op: 'gt', values: ['3'] }];
+    renderInApp(services, <ListProbe draftAndPublish conditions={conditions} />);
+    await screen.findByText('loaded');
+    expect(api.callsTo(LIST_URL)[0]?.params).toEqual({
+      status: 'draft',
+      'where[0][id][gt]': '3',
+    });
+    const keys = services.queryClient
+      .getQueryCache()
+      .findAll({ queryKey: CONTENT_QUERY_KEYS.list(SLUG) })
+      .map((query) => JSON.stringify(query.queryKey));
+    expect(keys[0]).toContain('"conditions":[{"join":"and","path":"id"');
   });
 });
 

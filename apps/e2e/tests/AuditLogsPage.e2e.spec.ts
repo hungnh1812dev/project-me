@@ -16,6 +16,7 @@ import {
   bearer,
   ownerApiToken,
   setReviewerAccess,
+  showOwnerAsRole,
   signInAsOwner,
   withHumanCheck,
 } from '../src/Session.fixture';
@@ -398,11 +399,7 @@ test.describe.serial(
     });
 
     test('an admin has no menu item and the page shows the not-allowed state', async () => {
-      await page.route(`**${API_ENDPOINTS.AUTH.ME}`, async (route) => {
-        const response = await route.fetch();
-        const user = (await response.json()) as Record<string, unknown>;
-        await route.fulfill({ response, json: { ...user, role: SEEDED_ADMIN_ROLE } });
-      });
+      await showOwnerAsRole(page, SEEDED_ADMIN_ROLE);
       await page.goto('/');
       await expect(
         mainMenu(page).getByRole('link', { name: nav.accounts, exact: true }),

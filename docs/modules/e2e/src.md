@@ -69,7 +69,7 @@ Tests: 2 files (not listed).
 | `Png.fixture.ts` | `pngOf`: builds a valid PNG of a given size |
 | `PublishedDocument.fixture.ts` | Publish a document for a spec and put the data back: a collection document is created and deleted, a single type is emptied (its one document removed) and restored; `RestoreDocument`, `publishCollectionDocument`, `emptySingleType`, `publishSingleDocument` |
 | `RichtextDocument.fixture.ts` | Create, update, read and remove a page-cv-a with richtext images through the API |
-| `Session.fixture.ts` | Sign in (owner, role), user menu, sign out, owner API token |
+| `Session.fixture.ts` | Sign in (owner, role), owner session shown as another role, user menu, sign out, owner API token |
 | `SmokeDatabase.client.ts` | `clearReviewerSessions`, `insertLibraryFiles`: direct smoke DB setup; `restoreSnapshotScript`: runs `scripts/e2e-snapshot.sh restore` |
 | `SpecSetup.fixture.ts` | `declareSpecSetup({ limited })`: the baseline restore (and limit reset) before a file, `ownData(scope, cleanup)` cleanups after each test or file |
 | `SpecState.client.ts` | `restoreRunSnapshot` (the baseline restore through `SmokeDatabase.client.ts`) and `resetRateLimits` (`POST /test-support/rate-limits/reset`) |

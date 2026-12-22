@@ -40,6 +40,7 @@ export const POST_TYPE: ContentType = {
 
 export function row(n: number, overrides: Partial<DocumentListItem> = {}) {
   return {
+    id: n,
     documentId: `doc_${n}`,
     version: n,
     updatedAt: '2026-10-01T10:00:00.000Z',

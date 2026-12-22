@@ -14,6 +14,7 @@ const SECRET = 'SECRET-LIST-VALUE';
 const OVER_MAX_IN_VALUES = 21;
 const OVER_MAX_FILTERS = 11;
 const OVER_MAX_VALUE_LENGTH = 256;
+const OVER_MAX_CONDITIONS = 11;
 
 const repeat = (count: number, build: (index: number) => string) =>
   Array.from({ length: count }, (_, index) => build(index));
@@ -35,6 +36,16 @@ const REST_CASES: [string, string][] = [
     `filter[position][in]=${repeat(OVER_MAX_IN_VALUES, () => 'x').join('&filter[position][in]=')}`,
   ],
   ['a 256 character value', `filter[position]=${'x'.repeat(OVER_MAX_VALUE_LENGTH)}`],
+  [
+    'eleven where conditions',
+    repeat(OVER_MAX_CONDITIONS, (i) => `where[${i}][position]=${SECRET}`).join('&'),
+  ],
+  ['a where index gap', `where[0][position]=${SECRET}&where[2][position]=x`],
+  ['join[0]', `where[0][position]=${SECRET}&join[0]=or`],
+  ['a join that is not and or or', `where[0][position]=x&where[1][position]=x&join[1]=${SECRET}`],
+  ['filter together with where', `where[0][position]=${SECRET}&filter[position]=x`],
+  ['a between with one value', `where[0][updatedAt][between]=${SECRET}`],
+  ['a 256 character where value', `where[0][position]=${'x'.repeat(OVER_MAX_VALUE_LENGTH)}`],
   ['a malformed sort key', `sort=${SECRET}!`],
   ['a malformed filter path', `filter[${SECRET}!]=x`],
 ];

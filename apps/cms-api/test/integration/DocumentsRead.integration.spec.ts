@@ -76,6 +76,7 @@ function nextIp(): string {
 }
 
 interface DocRecord {
+  id?: number;
   documentId: string;
   version: number;
   values: JsonObject;
@@ -545,6 +546,121 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       expect(code(res)).toBe(errorCode);
     });
 
+    it.each([
+      ['ncontains', '?filter[title][ncontains]=ta&sort=title', ['Alpha', 'Gamma']],
+      [
+        'ncontains with its wildcards escaped',
+        '?filter[title][ncontains]=%25&sort=title',
+        ['Alpha', 'Delta', 'Gamma'],
+      ],
+      [
+        'between on an integer, both bounds included',
+        '?filter[priority][between]=2&filter[priority][between]=3&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      [
+        'nbetween on an integer',
+        '?filter[priority][nbetween]=2&filter[priority][nbetween]=3&sort=title',
+        ['Beta 100% real', 'Delta'],
+      ],
+      [
+        'between on a date',
+        '?filter[releaseDate][between]=2026-03-01&filter[releaseDate][between]=2099-01-01&sort=title',
+        ['Alpha', 'Delta'],
+      ],
+      [
+        'between on a datetime',
+        '?filter[releasedAt][between]=2000-01-01T00:00:00Z&filter[releasedAt][between]=2026-02-01T00:00:00Z',
+        ['Beta 100% real'],
+      ],
+    ])('the %s filter', async (_name, query, expected) => {
+      const res = await list(query);
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(expected);
+    });
+
+    it.each([
+      [
+        'two conditions joined by and',
+        '?where[0][priority][gte]=3&where[1][featured]=true&sort=title',
+        ['Alpha'],
+      ],
+      [
+        'two conditions joined by or',
+        '?where[0][title]=Alpha&where[1][title]=Gamma&join[1]=or&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      [
+        'A and B or C as (A and B) or C',
+        '?where[0][priority][gte]=3&where[1][featured]=true&where[2][title]=Delta&join[1]=and&join[2]=or&sort=title',
+        ['Alpha', 'Delta'],
+      ],
+      [
+        'A or B and C as A or (B and C)',
+        '?where[0][title]=Delta&where[1][priority][gte]=3&where[2][featured]=true&join[1]=or&join[2]=and&sort=title',
+        ['Alpha', 'Delta'],
+      ],
+      [
+        'the indexes out of order',
+        '?where[1][title]=Gamma&where[0][title]=Alpha&join[1]=or&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      [
+        'a range given as repeated keys',
+        '?where[0][priority][between]=2&where[0][priority][between]=3&sort=title',
+        ['Alpha', 'Gamma'],
+      ],
+      ['a single where condition', '?where[0][title][contains]=ALP', ['Alpha']],
+    ])('the where form: %s', async (_name, query, expected) => {
+      const res = await list(query);
+      expect(res.status).toBe(200);
+      expect(titles(res)).toEqual(expected);
+      expect((res.body as Page).meta.total).toBe(expected.length);
+    });
+
+    it('answers the old filter form and the same where form alike', async () => {
+      const old = await list('?filter[priority][gte]=3&filter[featured]=true');
+      const next = await list('?where[0][priority][gte]=3&where[1][featured]=true');
+      expect(titles(old)).toEqual(titles(next));
+    });
+
+    it('never lets an or group return a row the role row condition excludes', async () => {
+      const res = await list(
+        '?where[0][title]=Alpha&where[1][title]=Gamma&where[2][priority][gte]=1&join[1]=or&join[2]=or&sort=title',
+        bearer(priorityThree),
+      );
+      expect(titles(res)).toEqual(['Alpha']);
+      expect((res.body as Page).meta.total).toBe(1);
+    });
+
+    it.each([
+      ['an index gap', '?where[0][title]=a&where[2][title]=b'],
+      ['join[0]', '?where[0][title]=a&join[0]=or'],
+      ['a join that is not and or or', '?where[0][title]=a&where[1][title]=b&join[1]=xor'],
+      ['a join with no condition', '?where[0][title]=a&join[1]=or'],
+      ['filter and where together', '?where[0][title]=a&filter[title]=b'],
+      ['a between with one value', '?where[0][priority][between]=2'],
+      [
+        'a nbetween with three values',
+        '?where[0][priority][nbetween]=1&where[0][priority][nbetween]=2&where[0][priority][nbetween]=3',
+      ],
+      ['a between on text', '?where[0][title][between]=a&where[0][title][between]=b'],
+      ['ncontains on an integer', '?where[0][priority][ncontains]=1'],
+      [
+        'a between value of the wrong type',
+        '?where[0][priority][between]=1&where[0][priority][between]=x',
+      ],
+      ['a malformed where key', '?where[0][title=a'],
+      [
+        'more conditions than the limit',
+        `?${Array.from({ length: 11 }, (_, index) => `where[${index}][title]=a`).join('&')}`,
+      ],
+    ])('rejects %s with 400', async (_name, query) => {
+      const res = await list(query);
+      expect(res.status).toBe(400);
+      expect(JSON.stringify(res.body)).not.toContain('xor');
+    });
+
     it('lets signed-in accounts filter and sort by createdBy', async () => {
       const res = await list(`?filter[createdBy]=${CREATOR_ID}&sort=createdBy`, bearer(editor));
       expect(res.status).toBe(200);
@@ -717,9 +833,73 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       expect(published.data.every((record) => 'publishState' in record)).toBe(true);
     });
 
-    it('is not filterable or sortable', async () => {
-      expect((await list('?filter[publishState]=draft', bearer(editor))).status).toBe(400);
-      expect((await list('?sort=publishState', bearer(editor))).status).toBe(400);
+    it('is sortable and filterable on the draft list only', async () => {
+      await createDraft('Order draft');
+      const published = await createDraft('Order published');
+      const modified = await createDraft('Order modified');
+      for (const doc of [published, modified]) {
+        const res = await http()
+          .post(`${DOCUMENTS}/article/${doc.documentId}/publish`)
+          .set(bearer(editor))
+          .send({ expectedVersion: doc.version });
+        expect(res.status).toBe(200);
+      }
+      const save = await http()
+        .put(`${DOCUMENTS}/article/${modified.documentId}`)
+        .set(bearer(editor))
+        .send({ version: modified.version, values: { title: 'Order modified' } });
+      expect(save.status).toBe(200);
+      const inOrder = (res: request.Response) =>
+        (res.body as Page).data.map((record) => record.values.title);
+      const scope = '?status=draft&filter[title][contains]=Order%20';
+
+      expect(inOrder(await list(`${scope}&sort=publishState`, bearer(editor)))).toEqual([
+        'Order draft',
+        'Order modified',
+        'Order published',
+      ]);
+      expect(inOrder(await list(`${scope}&sort=-publishState`, bearer(editor)))).toEqual([
+        'Order published',
+        'Order modified',
+        'Order draft',
+      ]);
+      expect(inOrder(await list(`${scope}&filter[publishState]=modified`, bearer(editor)))).toEqual(
+        ['Order modified'],
+      );
+      expect(
+        inOrder(
+          await list(
+            `${scope}&filter[publishState][in]=draft&filter[publishState][in]=published&sort=title`,
+            bearer(editor),
+          ),
+        ),
+      ).toEqual(['Order draft', 'Order published']);
+    });
+
+    it('is refused as a sort or filter on the published list, for anonymous and for a type without drafts', async () => {
+      for (const query of [
+        '?status=published&sort=publishState',
+        '?status=published&filter[publishState]=draft',
+        '?filter[publishState]=draft',
+      ]) {
+        const res = await list(query, bearer(editor));
+        expect(res.status).toBe(400);
+        expect(code(res)).toBe('FIELD_NOT_READABLE');
+      }
+      expect((await list('?sort=publishState')).status).toBe(400);
+      const note = await http().get(`${DOCUMENTS}/note?sort=publishState`).set(bearer(editor));
+      expect(note.status).toBe(400);
+    });
+
+    it('refuses a filter value that is not a state, or an operator that is not equality', async () => {
+      for (const query of [
+        '?status=draft&filter[publishState]=live',
+        '?status=draft&filter[publishState]=1',
+        '?status=draft&filter[publishState][gt]=draft',
+        '?status=draft&filter[publishState]=%27%3B%20drop%20table%20article%3B--',
+      ]) {
+        expect((await list(query, bearer(editor))).status).toBe(400);
+      }
     });
 
     it('runs the same statements for a list of 1 and of 20 rows', async () => {
@@ -735,6 +915,111 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
         }
       };
       expect(await statementsOf(MANY_DOCUMENTS)).toBe(await statementsOf(1));
+    });
+  });
+
+  describe('id (CE-19)', () => {
+    const create = async (title: string) => {
+      const res = await http()
+        .post(`${DOCUMENTS}/article`)
+        .set(bearer(editor))
+        .send({ values: { title } });
+      expect(res.status).toBe(201);
+      return res.body as DocRecord;
+    };
+    const idOf = async (documentId: string, status: 'draft' | 'published') => {
+      const res = await http()
+        .get(`${DOCUMENTS}/article/${documentId}?status=${status}`)
+        .set(bearer(editor));
+      return (res.body as DocRecord).id;
+    };
+    const listedId = async (title: string, status: 'draft' | 'published') => {
+      const res = await list(
+        `?status=${status}&filter[title]=${encodeURIComponent(title)}`,
+        bearer(editor),
+      );
+      return (res.body as Page).data[0]?.id;
+    };
+
+    it('is the draft row id, the same on both copies, in the list and the item read, across publish, unpublish and discard', async () => {
+      const doc = await create('Id walk');
+      const id = await idOf(doc.documentId, 'draft');
+      expect(typeof id).toBe('number');
+      expect(await listedId('Id walk', 'draft')).toBe(id);
+
+      const publish = await http()
+        .post(`${DOCUMENTS}/article/${doc.documentId}/publish`)
+        .set(bearer(editor))
+        .send({ expectedVersion: doc.version });
+      expect(publish.status).toBe(200);
+      expect(await idOf(doc.documentId, 'published')).toBe(id);
+      expect(await listedId('Id walk', 'published')).toBe(id);
+      expect(await idOf(doc.documentId, 'draft')).toBe(id);
+
+      const save = await http()
+        .put(`${DOCUMENTS}/article/${doc.documentId}`)
+        .set(bearer(editor))
+        .send({ version: doc.version, values: { title: 'Id walk' } });
+      expect(save.status).toBe(200);
+      const discard = await http()
+        .post(`${DOCUMENTS}/article/${doc.documentId}/discard`)
+        .set(bearer(editor))
+        .send({ expectedVersion: (save.body as DocRecord).version });
+      expect(discard.status).toBe(200);
+      expect(await idOf(doc.documentId, 'draft')).toBe(id);
+      expect(await idOf(doc.documentId, 'published')).toBe(id);
+
+      const unpublish = await http()
+        .post(`${DOCUMENTS}/article/${doc.documentId}/unpublish`)
+        .set(bearer(editor));
+      expect(unpublish.status).toBe(204);
+      expect(await idOf(doc.documentId, 'draft')).toBe(id);
+    });
+
+    it('sorts and filters as an integer', async () => {
+      const first = await create('Id sort one');
+      const second = await create('Id sort two');
+      const firstId = (await idOf(first.documentId, 'draft')) as number;
+      const secondId = (await idOf(second.documentId, 'draft')) as number;
+      const scope = '?status=draft&filter[title][contains]=Id%20sort%20';
+      expect(titles(await list(`${scope}&sort=id`, bearer(editor)))).toEqual([
+        'Id sort one',
+        'Id sort two',
+      ]);
+      expect(titles(await list(`${scope}&sort=-id`, bearer(editor)))).toEqual([
+        'Id sort two',
+        'Id sort one',
+      ]);
+      expect(titles(await list(`${scope}&filter[id][gt]=${firstId}`, bearer(editor)))).toEqual([
+        'Id sort two',
+      ]);
+      expect(titles(await list(`${scope}&filter[id]=${secondId}`, bearer(editor)))).toEqual([
+        'Id sort two',
+      ]);
+      expect((await list(`${scope}&filter[id]=abc`, bearer(editor))).status).toBe(400);
+      expect((await list(`${scope}&filter[id][contains]=1`, bearer(editor))).status).toBe(400);
+    });
+
+    it('is answered to an API token and refused to an anonymous caller', async () => {
+      const token = await apiToken([{ subject: 'article', action: 'read' }]);
+      const tokenList = (await list('', bearer(token))).body as Page;
+      expect(tokenList.data.every((record) => typeof record.id === 'number')).toBe(true);
+
+      const anonymous = await list('');
+      expect(JSON.stringify(anonymous.body)).not.toContain('"id"');
+      for (const query of ['?sort=id', '?filter[id]=1', '?filter[id][gt]=0']) {
+        const res = await list(query);
+        expect(res.status).toBe(400);
+        expect(code(res)).toBe('FIELD_NOT_READABLE');
+      }
+    });
+
+    it('is not written: a body with id is refused as an unknown key', async () => {
+      const res = await http()
+        .post(`${DOCUMENTS}/article`)
+        .set(bearer(editor))
+        .send({ id: 1, values: { title: 'Id write' } });
+      expect(res.status).toBe(400);
     });
   });
 

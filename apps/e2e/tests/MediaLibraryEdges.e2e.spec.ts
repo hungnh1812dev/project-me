@@ -93,7 +93,7 @@ test.describe.serial(
 
     test('deleting the only card of the last page moves to the previous page', async () => {
       await searchBox(page).fill(PREFIX);
-      await page.getByRole('button', { name: copy.pagination.next }).click();
+      await page.getByRole('button', { name: ADMIN_COPY.common.pagination.next }).click();
       await expect(cards(page)).toHaveCount(1);
       const name =
         (await cards(page).first().innerText()).match(/e2e-edge-\S+?\.(png|pdf)/)?.[0] ?? '';
@@ -125,7 +125,7 @@ test.describe.serial(
       await expect(trigger).toBeFocused();
     });
 
-    test('the grid shows 10 cards per page, previews of 200 px, a type filter in order and a size picker', async () => {
+    test('the grid shows 10 cards per page, previews of 200 px, a type filter in order and the rows-per-page picker', async () => {
       await page.goto(`/media?search=${PREFIX}`);
       await expect(cards(page)).toHaveCount(MEDIA_DEFAULT_PAGE_SIZE);
       const preview = cardOf(page, nameOf(1)).locator('img').first();
@@ -136,9 +136,9 @@ test.describe.serial(
       const types = page.getByLabel(copy.filters.mimeType);
       const options = await types.locator('option').allInnerTexts();
       expect(options).toEqual(Object.values(copy.filters.mimeOptions));
-      const sizes = page.getByLabel(copy.filters.pageSize);
+      const sizes = page.getByLabel(ADMIN_COPY.common.pagination.rowsPerPage);
       const sizeOptions = await sizes.locator('option').allInnerTexts();
-      expect(sizeOptions).toEqual(PAGE_SIZES.map((size) => copy.filters.pageSizeOption(size)));
+      expect(sizeOptions).toEqual(PAGE_SIZES.map(String));
     });
 
     test('the grid has one column at 375 px', async () => {

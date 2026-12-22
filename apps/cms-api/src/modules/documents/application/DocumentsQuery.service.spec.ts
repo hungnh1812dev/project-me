@@ -2,6 +2,7 @@ import { profileType, rawRecord } from '../../../../test/fixtures/Masking.fixtur
 import { DOMAIN_ERROR_KINDS } from '../../../common/errors/Domain.errors';
 import { FieldSelection, type ActorContext, type RolePolicy } from '../../access';
 import { DOCUMENT_ERROR_MESSAGES } from '../domain/Documents.constants';
+import type { ListDocumentsQuery } from '../domain/ListQuery.rules';
 import { DocumentsQueryService } from './DocumentsQuery.service';
 
 const ROLE: RolePolicy = {
@@ -16,6 +17,8 @@ const TYPE = profileType();
 const ACTOR: ActorContext = { kind: 'account', accountId: 7, role: ROLE };
 
 interface Fakes {
+  /** Collects the selection and the paths the repository receives. */
+  seen?: { selection?: Record<string, unknown> };
   isContentType?: boolean;
   canReadDrafts?: boolean;
   isReadAllowed?: boolean;
@@ -25,7 +28,12 @@ interface Fakes {
   /** Counts repository `list` calls. */
   listCalls?: { count: number };
   /** Row `findOne` and `list` return. */
-  row?: { version: number; publishedAt: Date | null; counterpartVersion: number | null };
+  row?: {
+    version: number;
+    publishedAt: Date | null;
+    counterpartVersion: number | null;
+    draftId?: number;
+  };
 }
 
 function build(fakes: Fakes = {}) {
@@ -59,7 +67,8 @@ function build(fakes: Fakes = {}) {
     } as never,
     {
       findOne: () => Promise.resolve(storedRow()),
-      list: () => {
+      list: (_type: unknown, selection: Record<string, unknown>) => {
+        if (fakes.seen) fakes.seen.selection = selection;
         if (fakes.listCalls) fakes.listCalls.count += 1;
         return Promise.resolve({
           documents: fakes.row ? [storedRow()] : [],
@@ -240,5 +249,103 @@ describe('DocumentsQueryService link-only lists (CM-13)', () => {
     [false, false, true],
   ])('canList: linkOnly %s, writer %s -> %s', async (isLinkOnly, isWriter, expected) => {
     expect(await build({ isLinkOnly, isWriter }).canList(ACTOR, 'x')).toBe(expected);
+  });
+});
+
+describe('DocumentsQueryService list-only keys (CE-19, CE-20)', () => {
+  const ROW = { version: 4, publishedAt: null, counterpartVersion: 3, draftId: 42 };
+  const ANONYMOUS: ActorContext = { kind: 'anonymous', role: ROLE };
+  const REVIEWER: ActorContext = {
+    kind: 'reviewer',
+    accountId: 8,
+    sessionId: 1,
+    role: ROLE,
+  };
+  const withQuery = (extra: Partial<ListDocumentsQuery>): ListDocumentsQuery => ({
+    ...(LIST_QUERY as ListDocumentsQuery),
+    ...extra,
+  });
+  const sortBy = (path: string) => withQuery({ sort: [{ path, direction: 'asc' }] });
+  const filterBy = (path: string) =>
+    withQuery({ filters: [{ path, op: 'eq', values: ['1'], join: 'and' }] });
+
+  it('answers id from the draft row on a REST list row and on the item reads', async () => {
+    const service = build({ row: ROW });
+    expect((await service.listRows(ACTOR, 'x', LIST_QUERY)).data.map((row) => row.id)).toEqual([
+      42,
+    ]);
+    expect((await service.get(ACTOR, 'x', 'id', 'draft', 'rest')).id).toBe(42);
+    expect((await service.getSingle(ACTOR, 'x', 'draft'))?.id).toBe(42);
+  });
+
+  it('answers id to a reviewer and an API token, never to an anonymous caller', async () => {
+    expect((await build({ row: ROW }).listRows(REVIEWER, 'x', LIST_QUERY)).data[0]?.id).toBe(42);
+    const token = { kind: 'api_token', role: ROLE } as unknown as ActorContext;
+    expect((await build({ row: ROW }).listRows(token, 'x', LIST_QUERY)).data[0]?.id).toBe(42);
+    const rows = (await build({ row: ROW }).listRows(ANONYMOUS, 'x', LIST_QUERY)).data;
+    expect('id' in (rows[0] ?? {})).toBe(false);
+  });
+
+  it('keeps id out of every GraphQL answer and does not ask the repository for it', async () => {
+    const seen: Fakes['seen'] = {};
+    const service = build({ row: ROW, seen });
+    expect('id' in ((await service.list(ACTOR, 'x', LIST_QUERY)).data[0] ?? {})).toBe(false);
+    expect(seen.selection?.includeDraftId).toBe(false);
+    expect('id' in (await service.get(ACTOR, 'x', 'id', 'draft'))).toBe(false);
+  });
+
+  it('refuses id to an anonymous caller on a REST list, before any query', async () => {
+    const listCalls = { count: 0 };
+    const service = build({ row: ROW, listCalls });
+    for (const query of [sortBy('id'), filterBy('id')]) {
+      await expect(service.listRows(ANONYMOUS, 'x', query)).rejects.toMatchObject({
+        errorCode: 'FIELD_NOT_READABLE',
+      });
+    }
+    expect(listCalls.count).toBe(0);
+  });
+
+  it('allows sort and filter by id and publishState on status=draft, handing the guard neither', async () => {
+    const seen: Fakes['seen'] = {};
+    const service = build({ row: ROW, seen });
+    await service.listRows(
+      ACTOR,
+      'x',
+      withQuery({
+        sort: [
+          { path: 'publishState', direction: 'desc' },
+          { path: 'id', direction: 'asc' },
+        ],
+        filters: [{ path: 'publishState', op: 'eq', values: ['draft'], join: 'and' }],
+      }),
+    );
+    expect(seen.selection?.sort).toHaveLength(2);
+  });
+
+  it('refuses publishState on status=published, for an actor who may not read drafts, and on a type without draft and publish', async () => {
+    await expect(
+      build({ row: ROW }).listRows(
+        ACTOR,
+        'x',
+        withQuery({ status: 'published', sort: [{ path: 'publishState', direction: 'asc' }] }),
+      ),
+    ).rejects.toMatchObject({ errorCode: 'FIELD_NOT_READABLE' });
+    await expect(
+      build({ row: ROW, canReadDrafts: false }).listRows(ACTOR, 'x', {
+        ...filterBy('publishState'),
+        status: 'published',
+      }),
+    ).rejects.toMatchObject({ errorCode: 'FIELD_NOT_READABLE' });
+    await expect(
+      build({ row: ROW, isDraftAndPublish: false }).listRows(ACTOR, 'x', sortBy('publishState')),
+    ).rejects.toMatchObject({ errorCode: 'FIELD_NOT_READABLE' });
+  });
+
+  it('answers id and publishState on a GraphQL list as unknown fields', async () => {
+    for (const query of [sortBy('id'), filterBy('publishState')]) {
+      await expect(build({ row: ROW }).list(ACTOR, 'x', query)).rejects.toMatchObject({
+        errorCode: 'FIELD_UNKNOWN',
+      });
+    }
   });
 });

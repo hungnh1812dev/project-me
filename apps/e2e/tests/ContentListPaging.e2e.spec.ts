@@ -47,7 +47,7 @@ test.describe(
         .click();
       await expect(dialog).toBeHidden();
 
-      await page.getByRole('button', { name: copy.collection.pagination.next }).click();
+      await page.getByRole('button', { name: ADMIN_COPY.common.pagination.next }).click();
       await expect.poll(() => listRequests.at(-1)?.searchParams.get('page')).toBe('2');
       const rows = page.getByRole('checkbox', { name: /^Select / });
       await rows.nth(0).check();

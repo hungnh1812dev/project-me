@@ -226,8 +226,13 @@ type Query {
   | `BooleanFilter`  | `eq ne in`                          | boolean                                     |
   | `IdFilter`       | `eq ne in`                          | documentId                                  |
 
-  Each set operator becomes one REST `FilterClause { path, op, values }`
-  (values stringified), so the REST value typing, `QueryGuard`
+  The inputs are built from `GRAPHQL_OPERATORS_BY_KIND` (documents module),
+  not from the REST `OPERATORS_BY_KIND`: the REST-only operators `ncontains`,
+  `between`, `nbetween` and the `where` / `join` conditions (CE-21) never reach
+  the schema, so `schema.graphql` and its snapshot do not change.
+
+  Each set operator becomes one REST `FilterClause { path, op, values, join }`
+  (values stringified, `join: 'and'`), so the REST value typing, `QueryGuard`
   (`FIELD_NOT_READABLE`, also for `createdBy`/`updatedBy` as anonymous), the
   10-filter and 20-value limits and `contains` escaping are reused, not
   re-implemented. Entries are AND-ed; there is no `or`/`not` (REST has none).

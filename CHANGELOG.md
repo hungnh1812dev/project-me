@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Feature(cms-admin, cms-api, form-commons): shared table pagination (rows per page, page select, Previous/Next) on every paged table; the collection list adds an ID column, a sortable Status column, a filter bar (AND/OR groups) and a row actions menu (Edit, Publish, Unpublish, Delete); the REST list accepts `id` and `publishState` as sort and filter keys.
 - Feature(cms-admin, form-commons): the document edit page has a sticky panel header with the type's display name as the only title, Save, Publish and a More actions menu (Unpublish, Discard); the toast sits below the header at 375 px; dropdown menu items get a destructive variant
 - BugFixed(cms-admin): a single type page with no form (a reviewer on an existing document, or a reader whose read returns 403) shows the neutral type title, not "Edit ..." or "New ..."
 - Break(cms-api): the document routes without a kind segment (`/api/v1/documents/:slug...`, including `/documents/:slug/bulk/*`) are removed and answer the unknown-route `404`; use `/api/v1/documents/single/:slug...` and `/api/v1/documents/collection/:slug...`. GraphQL is unchanged

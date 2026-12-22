@@ -2,12 +2,15 @@ import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-qu
 
 import { useCallerAccess } from '../../access';
 import {
-  CONTENT_LIST_PAGE_SIZE,
   CONTENT_TYPE_SCHEMA_CACHE_MS,
   DOCUMENT_STATUS,
   type DocumentReadMode,
 } from '../Content.constants';
+import type { ListCondition } from './Content.api';
 import { useContentApi } from './ContentApi.context';
+
+/** A stable empty list, so an unfiltered list keeps one query key. */
+const NO_CONDITIONS: readonly ListCondition[] = [];
 
 /** Every content query key; pages invalidate through these, never with literals. */
 export const CONTENT_QUERY_KEYS = {
@@ -49,16 +52,21 @@ export function useDocumentReadMode(): DocumentReadMode {
 export function useDocumentListQuery(
   slug: string,
   page: number,
+  pageSize: number,
   sort: string | undefined,
   draftAndPublish: boolean,
   enabled: boolean,
+  conditions: readonly ListCondition[] = NO_CONDITIONS,
 ) {
   const api = useContentApi();
   const readMode = useDocumentReadMode();
   const status = draftAndPublish || readMode === DOCUMENT_STATUS.PUBLISHED ? readMode : undefined;
   return useQuery({
-    queryKey: [...CONTENT_QUERY_KEYS.list(slug), { page, sort, readMode, status }],
-    queryFn: () => api.list(slug, { page, pageSize: CONTENT_LIST_PAGE_SIZE, sort, status }),
+    queryKey: [
+      ...CONTENT_QUERY_KEYS.list(slug),
+      { page, pageSize, sort, readMode, status, conditions },
+    ],
+    queryFn: () => api.list(slug, { page, pageSize, sort, status, conditions }),
     placeholderData: keepPreviousData,
     enabled,
   });
