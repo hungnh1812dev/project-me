@@ -29,7 +29,7 @@ const FILTERABLE_TYPE: ContentType = {
 
 type ListState = ReturnType<typeof useCollectionList>;
 
-async function mount(listHandler: FakeHandler) {
+async function mount(listHandler: FakeHandler, readyText = '5 rows') {
   let current: ListState | undefined;
   let openCollection: (slug: string) => void = () => undefined;
   function Probe() {
@@ -52,7 +52,7 @@ async function mount(listHandler: FakeHandler) {
   });
   await services.session.restore();
   renderInApp(services, <Probe />);
-  await screen.findByText('5 rows');
+  await screen.findByText(readyText);
   return {
     api,
     openCollection: (slug: string) => act(() => openCollection(slug)),
@@ -206,6 +206,32 @@ describe('useCollectionList: filters', () => {
     refuse = false;
     act(() => list().clearFilters());
     await waitFor(() => expect(list().filterRefusal).toBeNull());
+  });
+
+  it.each([
+    ['an array message', { message: ['bad'] }],
+    ['an html body', '<html>Bad Request</html>'],
+  ])(
+    'shows a load error, not a filter refusal, for a 400 with %s while a filter is applied',
+    async (_n, data) => {
+      let refuse = false;
+      const { list } = await mount(() =>
+        refuse ? { status: 400, data } : { status: 200, data: page(rows5) },
+      );
+      act(() => list().addFilter());
+      refuse = true;
+      act(() => list().changeFilter(list().filterRows[0]?.id ?? '', { columnKey: 'publishState' }));
+      act(() => list().changeFilter(list().filterRows[0]?.id ?? '', { values: ['draft'] }));
+      await waitFor(() => expect(list().hasAppliedFilters).toBe(true));
+      await waitFor(() => expect(list().documents.isError).toBe(true));
+      expect(list().filterRefusal).toBeNull();
+    },
+  );
+
+  it('shows a load error for a 400 with no filter applied', async () => {
+    const { list } = await mount(() => ({ status: 400, data: { message: 'Bad page.' } }), '0 rows');
+    await waitFor(() => expect(list().documents.isError).toBe(true));
+    expect(list().filterRefusal).toBeNull();
   });
 
   it('drops the filters when another collection opens', async () => {

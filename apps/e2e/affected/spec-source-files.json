@@ -47105,6 +47105,12 @@
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
     "apps/cms-api/src/modules/documents/http/DocumentsHttp.constants.ts"
   ],
+  "CollectionListRefusal.e2e.spec.ts": [
+    "apps/cms-admin/src/features/content/Content.errors.ts",
+    "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
+    "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts"
+  ],
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/Content.constants.ts",
     "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
@@ -47210,6 +47216,12 @@
       "apps/cms-admin/src/components/useTablePaging.ts"
     ],
     "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+    "CollectionListRefusal.e2e.spec.ts": [
+      "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+      "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+      "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
+      "apps/cms-admin/src/features/content/Content.errors.ts"
+    ],
     "ReviewerListCap.e2e.spec.ts": [
       "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
       "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
@@ -49193,7 +49205,7 @@
     "apps/cms-admin/src/features/content-types/SchemaSave.queries.ts": "cb00f0386e9c9b61b7ed4d4e475fcd7e6662ed9ea09bbc33f0c8311302d53dfb",
     "apps/cms-admin/src/features/content-types/index.ts": "cc1845212d7fb49556e54ec6593eab97f7d9149634b2291ed149eb7744035fa6",
     "apps/cms-admin/src/features/content-types/useDefinitionValidation.ts": "20b9260ab9f2e7a2eca9f0b7372ea2a6c963cae7d36a985fafa174b6af42c764",
-    "apps/cms-admin/src/features/content/Content.constants.ts": "b4d9bd662a1255a41e5cbb944fb27df8f22541939b0e803bf483485f52e39cfb",
+    "apps/cms-admin/src/features/content/Content.constants.ts": "4a17de08066a39423df3eefdd98dd060d274cd4305e63da6308a59c5f10fd797",
     "apps/cms-admin/src/features/content/Content.errors.ts": "809481a73ca318c874053b02a17676f7ae77d718deaa5a784b6aeab32f6a1c6b",
     "apps/cms-admin/src/features/content/Content.feature.ts": "b7fc4fbbee79481f1c5d5334e4e811a7c64708d91ee0ba2f677a5d458b5b3d4a",
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts": "995069db3c097db16f43a3b4ac1de88cc9f9766adab65da413c5b88d1b40125c",
@@ -49683,7 +49695,7 @@
     "apps/e2e/src/CspWatch.fixture.ts": "3d3e3bdd732bd834d52997d48d07100a589dea5a41692ca7df8f21741a5b6eff",
     "apps/e2e/src/CvPrint.fixture.ts": "8acb4d94ef836c85bad76dc4f6bed4fd1c2ddd7a5145bdef261329dd4d35253b",
     "apps/e2e/src/E2e.constants.ts": "3710da516a8f4ac21e464c52e172cb6df94e98901436bec0c3c0ff0ee47b56e6",
-    "apps/e2e/src/E2e.env.ts": "45b3ab105fc7aaaa7531ee0916cea3ffa9c59f89a6bf9b8a6c813e805d4e5869",
+    "apps/e2e/src/E2e.env.ts": "b56de956c61bcb0ab671b352c73b733678f97248e4aa3d0588487d104f98e638",
     "apps/e2e/src/FakeMediaApi.fixture.ts": "33d4952d8ceccb8e2def6c72d02cf9fd1943a447bb85bb4a461efb252deaf26e",
     "apps/e2e/src/Locators.fixture.ts": "8bb388e4750c041f770864c4813a319b148ee0ea60fbd94af45beaec971bdbb3",
     "apps/e2e/src/Mailpit.client.ts": "d927beaae6f5aeb1fc183678ec340fc4ed77f9385509bf9194b317afed81b7e2",
