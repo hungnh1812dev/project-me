@@ -37,11 +37,13 @@ export type FilterRowChange =
   | { methodId: string }
   | { values: readonly string[] };
 
-/** The message of a list request the API refused with `400` (an unusable filter), else none. */
-function refusalMessageOf(error: unknown): string | null {
+/** The message of a list request the API refused with `400` while a filter is applied, else none (any other failure is a load error). */
+function refusalMessageOf(error: unknown, hasFilter: boolean): string | null {
+  if (!hasFilter) return null;
   const failure = apiFailureOf(error);
   if (failure.kind !== 'http' || failure.status !== HTTP_STATUS.BAD_REQUEST) return null;
-  return serverMessage(error) ?? '';
+  const message = serverMessage(error);
+  return typeof message === 'string' && message !== '' ? message : null;
 }
 
 /** The content type, one page of its drafts, and the page / sort / filter / selection state around them. */
@@ -99,7 +101,9 @@ export function useCollectionList(slug: string) {
   ) {
     setLastGoodList(documents.data);
   }
-  const filterRefusal = documents.isError ? refusalMessageOf(documents.error) : null;
+  const filterRefusal = documents.isError
+    ? refusalMessageOf(documents.error, conditions.length > 0)
+    : null;
   const shownList = filterRefusal === null ? documents.data : lastGoodList;
   const rows = shownList?.data ?? [];
   const meta = shownList?.meta;
