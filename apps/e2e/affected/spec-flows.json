@@ -26,6 +26,7 @@
   "BackupsCard.e2e.spec.ts": ["backups"],
   "BackupsProduction.e2e.spec.ts": ["backups"],
   "CollectionListDisplay.e2e.spec.ts": ["content-editing"],
+  "CollectionListTable.e2e.spec.ts": ["content-editing"],
   "ComponentFields.e2e.spec.ts": ["content-editing"],
   "ComponentItemCollapse.e2e.spec.ts": ["content-editing"],
   "ComponentItemTitleFlow.e2e.spec.ts": ["content-editing"],

@@ -59,8 +59,22 @@ const specs = requested.length
       .sort();
 
 // ---- server: the cms-api hook -------------------------------------------------------------
+// The hook answers a moment after the api restarts and can reset a connection: retry a few times.
+const HOOK_ATTEMPTS = 5;
+const HOOK_RETRY_DELAY_MS = 1000;
+async function fetchHook(path) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await fetch(`${COVERAGE_HOOK}${path}`);
+    } catch (error) {
+      if (attempt >= HOOK_ATTEMPTS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, HOOK_RETRY_DELAY_MS));
+    }
+  }
+}
+
 async function takeServerCoverage() {
-  const response = await fetch(`${COVERAGE_HOOK}/take`);
+  const response = await fetchHook('/take');
   if (!response.ok)
     throw new Error(
       `coverage hook answered ${response.status}: is the stack started with E2E_COVERAGE=1?`,
@@ -118,7 +132,7 @@ function serverSource(url) {
 
 // Tracked server files the cms-api process has loaded (its require cache, from the hook).
 async function loadedServerFiles() {
-  const response = await fetch(`${COVERAGE_HOOK}/modules`);
+  const response = await fetchHook('/modules');
   if (!response.ok) throw new Error(`coverage hook answered ${response.status} for /modules`);
   const files = new Set();
   for (const path of await response.json()) {
@@ -252,8 +266,15 @@ async function readText(url) {
     return existsSync(path) ? readFileSync(path, 'utf8') : null;
   }
   if (/^https?:\/\//.test(url)) {
-    const response = await fetch(url);
-    return response.ok ? response.text() : null;
+    // A dev server can reset the connection under load: retry once, then skip this script.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const response = await fetch(url);
+        return response.ok ? await response.text() : null;
+      } catch {
+        // retry, then fall through to null
+      }
+    }
   }
   return null;
 }

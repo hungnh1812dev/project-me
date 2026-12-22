@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { test, type Page } from '@playwright/test';
+import { test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 /**
  * Browser code coverage for the spec-to-source map (scripts/e2e-coverage). Active only when
@@ -15,12 +15,28 @@ export function declareBrowserCoverage(): void {
   mkdirSync(dir, { recursive: true });
 
   const started = new WeakSet<Page>();
-  test.beforeEach(({ context }) => {
-    const start = (page: Page): void => {
-      if (started.has(page)) return;
-      started.add(page);
-      page.coverage.startJSCoverage({ resetOnNavigation: false }).catch(() => undefined);
+  const start = (page: Page): void => {
+    if (started.has(page)) return;
+    started.add(page);
+    page.coverage.startJSCoverage({ resetOnNavigation: false }).catch(() => undefined);
+  };
+  // A spec that keeps one page across its tests opens a context of its own (browser.newContext
+  // in beforeAll); its pages are recorded too, and restarted after each test.
+  const ownContexts = new Set<BrowserContext>();
+  const wrapped = new WeakSet<Browser>();
+  test.beforeAll(({ browser }) => {
+    if (wrapped.has(browser)) return;
+    wrapped.add(browser);
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (...args) => {
+      const created = await newContext(...args);
+      ownContexts.add(created);
+      created.on('page', start);
+      created.on('close', () => ownContexts.delete(created));
+      return created;
     };
+  });
+  test.beforeEach(({ context }) => {
     context.pages().forEach(start);
     context.on('page', start);
   });
@@ -29,9 +45,13 @@ export function declareBrowserCoverage(): void {
     // Per script: the start offsets of the functions that ran (a module's top level is the
     // offset 0 function, so an imported module shows up as used).
     const scripts: { url: string; starts: number[] }[] = [];
-    for (const page of context.pages()) {
+    const pages = new Set([context, ...ownContexts].flatMap((owner) => owner.pages()));
+    for (const page of pages) {
       try {
         const entries = await page.coverage.stopJSCoverage();
+        if (!page.isClosed() && ownContexts.has(page.context())) {
+          page.coverage.startJSCoverage({ resetOnNavigation: false }).catch(() => undefined);
+        }
         for (const entry of entries) {
           const starts = new Set<number>();
           for (const fn of entry.functions) {

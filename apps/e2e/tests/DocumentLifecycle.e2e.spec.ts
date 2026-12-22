@@ -194,11 +194,11 @@ test.describe.serial(
       await expect(button(page, actions.publish)).toBeEnabled();
     });
 
-    test('Status column shows Draft, with no sort control and no filter', async () => {
+    test('Status column shows Draft and has a sort control (CLT-12)', async () => {
       await page.goto(contentListPath(PAGE_CV_A_SLUG));
       const header = page.getByRole('columnheader', { name: copy.collection.columns.status });
       await expect(header).toBeVisible();
-      await expect(header.getByRole('button')).toHaveCount(0);
+      await expect(header.getByRole('button')).toHaveCount(1);
       await expect(listRow(page, FIRST)).toContainText(states.draft);
     });
 
