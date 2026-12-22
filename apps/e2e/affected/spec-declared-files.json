@@ -90,6 +90,12 @@
     "apps/cms-admin/src/components/useTablePaging.ts"
   ],
   "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "CollectionListRefusal.e2e.spec.ts": [
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
+    "apps/cms-admin/src/features/content/Content.errors.ts"
+  ],
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",

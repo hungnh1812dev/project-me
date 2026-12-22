@@ -83,6 +83,7 @@
   "ReviewerConsole.e2e.spec.ts": ["reviewer"],
   "ReviewerIdle.e2e.spec.ts": ["reviewer", "security-audit"],
   "ReviewerListCap.e2e.spec.ts": ["reviewer", "content-editing"],
+  "CollectionListRefusal.e2e.spec.ts": ["content-editing"],
   "ReviewerIdleRules.e2e.spec.ts": ["reviewer"],
   "ReviewerReadCache.e2e.spec.ts": ["reviewer"],
   "ReviewerShell.e2e.spec.ts": ["reviewer"],
