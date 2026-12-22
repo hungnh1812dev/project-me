@@ -11,7 +11,7 @@ import {
   startReviewerSession,
   TEST_USER,
 } from '@test/RenderApp.fixture';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation, useNavigate } from 'react-router';
 
@@ -71,19 +71,27 @@ async function openAsOwner(route: string) {
   return { api };
 }
 
-const editHeading = () => screen.findByRole('heading', { name: copy.collection.title('Header') });
+// The heading shows first over the loading skeleton, then the loaded page replaces it:
+// wait for the loaded document so the assertion does not hold a detached heading.
+const expectSinglePageLoaded = () =>
+  waitFor(() => {
+    expect(
+      screen.getByRole('heading', { name: copy.collection.title('Header') }),
+    ).toBeInTheDocument();
+    expect(screen.getByDisplayValue(ONLY_DOCUMENT.data.values.title)).toBeInTheDocument();
+  });
 
 describe('SingleTypeRedirect', () => {
   it('sends the old edit address of a single type to its one page', async () => {
     const { api } = await openAsOwner(contentEditPath(SLUG, 'doc_1'));
-    expect(await editHeading()).toBeInTheDocument();
+    await expectSinglePageLoaded();
     expect(api.callsTo(COLLECTION_DOC_KEY)).toHaveLength(0);
     expect(api.callsTo(SINGLE_KEY)).toHaveLength(1);
   });
 
   it('sends the old create address of a single type to its one page', async () => {
     const { api } = await openAsOwner(contentNewPath(SLUG));
-    expect(await editHeading()).toBeInTheDocument();
+    await expectSinglePageLoaded();
     expect(api.callsTo(SINGLE_KEY)).toHaveLength(1);
   });
 
@@ -94,7 +102,7 @@ describe('SingleTypeRedirect', () => {
     });
     startReviewerSession(services, [SLUG]);
     renderApp(services, contentEditPath(SLUG, 'doc_1'));
-    expect(await editHeading()).toBeInTheDocument();
+    await expectSinglePageLoaded();
     expect(api.callsTo(SINGLE_KEY)[0]?.params).toBeUndefined();
     expect(api.callsTo(COLLECTION_DOC_KEY)).toHaveLength(0);
   });

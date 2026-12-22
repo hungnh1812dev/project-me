@@ -19,6 +19,7 @@ Cross-cutting facts; grep the section you need, never read whole. Areas: `conven
 
 ## User decisions in force
 - E2e map updates (user 2026-12-18): whoever changes a source file decides its coverage-map entry (`test_map` procedure in AGENTS-SETUP.md) and makes it in that same change; no full `run-coverage.mjs` run per feature or to fix a stale map. Ask the user only when the entry is unclear.
+- Audit fixes (user 2026-12-22): clear only high and critical findings; no major-version upgrade without the user's review.
 
 Test runs and checkers
 - Full e2e suite (2026-12-18): no agent starts it or any all-specs run (incl. `scripts/e2e-coverage/run-coverage.mjs`, ~3 h); only the user, by hand (`apps/e2e/README.md`). Ask the user before any run larger than a gate set.

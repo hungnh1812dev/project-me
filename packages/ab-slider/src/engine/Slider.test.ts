@@ -279,10 +279,15 @@ function stubReducedMotion(isReduced: boolean): void {
   );
 }
 
-/** GSAP's ticker holds the real timer functions, so animated moves wait in real time. */
-async function waitMs(ms: number): Promise<void> {
-  vi.useRealTimers();
-  await new Promise((resolve) => setTimeout(resolve, ms));
+const FRAME_MS = 16;
+
+/** Steps GSAP's root timeline by hand, so animated moves do not depend on wall-clock timing. */
+function waitMs(ms: number): Promise<void> {
+  for (let elapsed = 0; elapsed < ms; elapsed += FRAME_MS) {
+    gsap.updateRoot(gsap.globalTimeline.time() + FRAME_MS / 1000);
+  }
+  vi.advanceTimersByTime(ms);
+  return Promise.resolve();
 }
 
 function trackIndexes(slider: ReturnType<typeof createSlider>): number[] {

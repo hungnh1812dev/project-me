@@ -1,5 +1,6 @@
 import { contentListPath } from '@config/App.routes';
 import { EN_TEXT } from '@config/locales/en';
+import { LIST_FILTER_DEBOUNCE_MS } from '@features/content/Content.constants';
 import {
   bulk,
   CONTENT_TYPES,
@@ -22,7 +23,7 @@ import {
   reviewerPassHandlers,
   startReviewerSession,
 } from '@test/RenderApp.fixture';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const SINGLE_KEY = `GET ${DOCUMENTS.SINGLE.BY_SLUG(SLUG)}`;
@@ -252,23 +253,65 @@ describe('CollectionListPage: filters', () => {
     expect(screen.queryByRole('group', { name: filters.rowLabel(1) })).toBeNull();
   });
 
-  it('applies a typed value once, as an ordered condition, and goes to page 1', async () => {
-    const user = userEvent.setup();
-    const { api } = await openFilterable({
-      [LIST_KEY]: () => ({ status: 200, data: page(rows5, 1, 45) }),
-    });
-    await user.click(screen.getByRole('button', { name: filters.add }));
-    const rowGroup = screen.getByRole('group', { name: filters.rowLabel(1) });
-    await user.selectOptions(within(rowGroup).getByRole('combobox', { name: /Column/ }), 'title');
-    await user.type(within(rowGroup).getByRole('textbox', { name: /Value/ }), 'abc');
-    await waitFor(() => {
-      expect(api.callsTo(LIST_KEY).at(-1)?.params).toMatchObject({
-        'where[0][title][contains]': 'abc',
+  describe('typed value timing', () => {
+    const titleRequests = (api: { callsTo: (key: string) => { params?: unknown }[] }) =>
+      api
+        .callsTo(LIST_KEY)
+        .map((call) => call.params as Record<string, unknown> | undefined)
+        .filter((params) => params !== undefined && 'where[0][title][contains]' in params);
+
+    async function typeTitleFilter(typed: (input: HTMLElement) => Promise<void>) {
+      const opened = await openFilterable({
+        [LIST_KEY]: () => ({ status: 200, data: page(rows5, 1, 45) }),
       });
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: filters.add }));
+      const rowGroup = screen.getByRole('group', { name: filters.rowLabel(1) });
+      await user.selectOptions(within(rowGroup).getByRole('combobox', { name: /Column/ }), 'title');
+      const input = within(rowGroup).getByRole('textbox', { name: /Value/ });
+      vi.useFakeTimers();
+      // Testing Library only waits through fake timers when a `jest` global can advance them.
+      vi.stubGlobal('jest', { advanceTimersByTime: vi.advanceTimersByTime });
+      try {
+        await typed(input);
+      } finally {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      }
+      return opened;
+    }
+
+    const fakeUser = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const passDebounce = () => act(() => vi.advanceTimersByTimeAsync(LIST_FILTER_DEBOUNCE_MS));
+
+    it('applies a typed value once, as an ordered condition, and goes to page 1', async () => {
+      const { api } = await typeTitleFilter(async (input) => {
+        await fakeUser().type(input, 'abc');
+        await passDebounce();
+      });
+      await waitFor(() => {
+        expect(titleRequests(api)).toHaveLength(1);
+      });
+      expect(titleRequests(api)[0]).toMatchObject({ 'where[0][title][contains]': 'abc' });
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).not.toHaveProperty('page', 2);
     });
-    expect(
-      api.callsTo(LIST_KEY).filter((call) => 'where[0][title][contains]' in (call.params ?? {})),
-    ).toHaveLength(1);
+
+    it('sends a part value too when the typing pauses longer than the debounce', async () => {
+      const { api } = await typeTitleFilter(async (input) => {
+        const user = fakeUser();
+        await user.type(input, 'ab');
+        await passDebounce();
+        await user.type(input, 'c');
+        await passDebounce();
+      });
+      await waitFor(() => {
+        expect(titleRequests(api)).toHaveLength(2);
+      });
+      expect(titleRequests(api).map((params) => params?.['where[0][title][contains]'])).toEqual([
+        'ab',
+        'abc',
+      ]);
+    });
   });
 
   it('shows "No documents match these filters" with a Clear action instead of the empty state', async () => {

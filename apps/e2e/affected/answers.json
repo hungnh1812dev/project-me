@@ -878,5 +878,17 @@
   "packages/ab-slider/src/plugins/VirtualSlidesPlugin.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
+  },
+  "apps/cms-admin/package.json": {
+    "ignore": true,
+    "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
+  },
+  "packages/form-commons/package.json": {
+    "ignore": true,
+    "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
+  },
+  "pnpm-workspace.yaml": {
+    "ignore": true,
+    "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
   }
 }
