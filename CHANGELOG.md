@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.1 (2026-12-22)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.1  |
+| cms-api       | 0.13.1  |
+| cms-admin     | 0.12.1  |
+| web           | 0.13.1  |
+
 - BugFixed(cms-admin): the collection list shows the load error with a retry, not an empty filter alert, when the list request fails with a 400 that is not a filter refusal (no filter applied, or no text message in the body)
 
 ## 0.14.0 (2026-12-22)
