@@ -151,6 +151,18 @@
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-admin/src/views/ContentRoutes.tsx"
   ],
+  "CollectionListFeature.e2e.spec.ts": [
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
+    "apps/cms-admin/src/views/collection-list/Collection.columns.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/features/content/api/Content.api.ts",
+    "apps/cms-admin/src/features/content/api/Content.queries.ts",
+    "apps/cms-admin/src/features/content/Content.constants.ts"
+  ],
   "CollectionListTable.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
     "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
