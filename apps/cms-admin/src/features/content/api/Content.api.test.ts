@@ -2,6 +2,7 @@ import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { createApiClient } from '@lib/Api.client';
 import { createFakeApi, TEST_API_BASE_URL, type FakeHandler } from '@test/FakeApi.fixture';
 
+import { CONTENT_LIST_PAGE_SIZE } from '../Content.constants';
 import { createContentApi } from './Content.api';
 
 const { SINGLE, COLLECTION } = API_ENDPOINTS.DOCUMENTS;
@@ -25,30 +26,40 @@ describe('collection routes', () => {
   it('sends only the list keys that differ from the defaults', async () => {
     const key = `GET ${COLLECTION.BY_SLUG(SLUG)}`;
     const { fake, api } = apiWith({ [key]: reply({ data: [], meta: {} }) });
-    await api.list(SLUG, { page: 1, pageSize: 20, sort: '-updatedAt', status: 'draft' });
-    await api.list(SLUG, { page: 1, pageSize: 20, sort: '-updatedAt', status: 'published' });
-    await api.list(SLUG, { page: 1, pageSize: 20, sort: '-updatedAt' });
-    await api.list(SLUG, { page: 3, pageSize: 10, sort: 'title', status: 'draft' });
+    await api.list(SLUG, {
+      page: 1,
+      pageSize: CONTENT_LIST_PAGE_SIZE,
+      sort: '-updatedAt',
+      status: 'draft',
+    });
+    await api.list(SLUG, {
+      page: 1,
+      pageSize: CONTENT_LIST_PAGE_SIZE,
+      sort: '-updatedAt',
+      status: 'published',
+    });
+    await api.list(SLUG, { page: 1, pageSize: CONTENT_LIST_PAGE_SIZE, sort: '-updatedAt' });
+    await api.list(SLUG, { page: 3, pageSize: 20, sort: 'title', status: 'draft' });
     expect(fake.callsTo(key).map((call): unknown => call.params)).toEqual([
       { status: 'draft' },
       { status: 'published' },
       {},
-      { page: 3, pageSize: 10, sort: 'title', status: 'draft' },
+      { page: 3, pageSize: 20, sort: 'title', status: 'draft' },
     ]);
   });
 
   it('sends ordered conditions as where and join keys, never with filter', async () => {
     const key = `GET ${COLLECTION.BY_SLUG(SLUG)}`;
     const { fake, api } = apiWith({ [key]: reply({ data: [], meta: {} }) });
-    await api.list(SLUG, { page: 1, pageSize: 20, conditions: [] });
+    await api.list(SLUG, { page: 1, pageSize: CONTENT_LIST_PAGE_SIZE, conditions: [] });
     await api.list(SLUG, {
       page: 1,
-      pageSize: 20,
+      pageSize: CONTENT_LIST_PAGE_SIZE,
       conditions: [{ join: 'and', path: 'title', op: 'contains', values: ['abc'] }],
     });
     await api.list(SLUG, {
       page: 1,
-      pageSize: 20,
+      pageSize: CONTENT_LIST_PAGE_SIZE,
       conditions: [
         { join: 'and', path: 'title', op: 'contains', values: ['a'] },
         { join: 'and', path: 'id', op: 'gt', values: ['3'] },
