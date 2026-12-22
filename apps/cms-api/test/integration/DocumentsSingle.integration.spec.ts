@@ -312,7 +312,10 @@ describe('single type create (CE-15; Postgres 17 via Testcontainers)', () => {
         write('put', owner, '', { version: current, values: { title: 'Race' } }),
         write('delete', owner),
       ]);
-      expect([200, 404]).toContain(saved.status);
+      // The save runs before the delete (200), finds its row gone (404), or starts after the
+      // delete commits and finds the older row, whose version is not the one sent (409).
+      const saveOutcome = saved.status === 409 ? code(saved) : saved.status;
+      expect([200, 404, 'DOCUMENT_VERSION_CONFLICT']).toContain(saveOutcome);
       expect(removed.status).toBe(204);
       const rows = await db.prisma.$queryRawUnsafe<{ title: string }[]>(
         `select title from content."${table}" order by id`,
