@@ -87,6 +87,12 @@ export function serverMessage(error: unknown): string | undefined {
   return typeof message === 'string' && message !== '' ? message : undefined;
 }
 
+/** A create refused because the single type already has its document (CE-15). */
+export function isSingleExistsFailure(error: unknown): boolean {
+  const failure = apiFailureOf(error);
+  return failure.kind === 'http' && failure.errorCode === API_ERROR_CODES.DOCUMENT_SINGLE_EXISTS;
+}
+
 /** A failed create / update, reduced to the alert the form shows. */
 export function toSaveError(error: unknown, text: ScreenText<'content'>): SaveError {
   const copy = text.content.errors;
@@ -108,6 +114,9 @@ export function toSaveError(error: unknown, text: ScreenText<'content'>): SaveEr
       }
       if (failure.errorCode === API_ERROR_CODES.DOCUMENT_NOT_MODIFIED) {
         return { tone: 'warning', conflict: false, message: copy.notModified };
+      }
+      if (failure.errorCode === API_ERROR_CODES.DOCUMENT_SINGLE_EXISTS) {
+        return { tone: 'warning', conflict: false, message: copy.singleExists };
       }
       if (failure.status === HTTP_STATUS.FORBIDDEN) {
         return { tone: 'error', conflict: false, message: copy.forbidden };

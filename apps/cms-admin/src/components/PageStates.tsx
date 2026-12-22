@@ -30,12 +30,17 @@ export function PageHeader({
           </h1>
           {badge}
         </div>
-        <p className="m-0 max-w-prose text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
+        <PageDescription>{description}</PageDescription>
       </div>
       {action === undefined ? null : <div className="shrink-0">{action}</div>}
     </div>
+  );
+}
+
+/** The one-line explanation under a page title. */
+export function PageDescription({ children }: { children: ReactNode }) {
+  return (
+    <p className="m-0 max-w-prose text-sm leading-relaxed text-muted-foreground">{children}</p>
   );
 }
 
@@ -79,9 +84,12 @@ export function EmptyState({
   title,
   hint,
   icon,
+  action,
 }: {
   title: ReactNode;
   hint?: ReactNode;
+  /** What the user can do next, such as clearing a filter. */
+  action?: ReactNode;
   /** Decorative icon above the title; the caller sets `aria-hidden`. */
   icon?: ReactNode;
 }) {
@@ -92,6 +100,7 @@ export function EmptyState({
       {hint === undefined ? null : (
         <p className="m-0 max-w-sm text-xs text-muted-foreground">{hint}</p>
       )}
+      {action === undefined ? null : <div className="mt-2">{action}</div>}
     </Card>
   );
 }

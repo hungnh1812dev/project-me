@@ -19,6 +19,7 @@ import { cloneTree } from '../domain/TreeCloner.rules';
 import { DOCUMENT_REPOSITORY, type DocumentRepository } from './Documents.port';
 import type { WrittenRef } from './DocumentsCommand.service';
 import { PublishService, type ActionScope } from './Publish.service';
+import { SingleDocumentService, type DocumentTarget } from './SingleDocument.service';
 
 /**
  * SPEC §16.3 discard: puts the published tree back into the draft. Needs
@@ -36,19 +37,24 @@ export class DiscardService {
     @Inject(CONTENT_TRANSACTION_RUNNER)
     private readonly transactions: TransactionRunner,
     @Inject(DOCUMENT_REPOSITORY) private readonly documents: DocumentRepository,
+    private readonly single: SingleDocumentService,
   ) {}
 
   async discard(
     actor: ActorContext,
     slug: string,
-    documentId: string,
+    target: DocumentTarget,
     expectedVersion: number,
   ): Promise<WrittenRef> {
     const scope = await this.publishing.begin(actor, slug, PermissionAction.update, true);
     await this.requireWriteOfEveryField(actor, scope.type);
-    const version = await this.transactions.run((unit) =>
-      this.discardIn(unit, scope, documentId, expectedVersion),
-    );
+    const { documentId, version } = await this.transactions.run(async (unit) => {
+      const id = await this.single.idWithin(unit, scope.type, target);
+      return {
+        documentId: id,
+        version: await this.discardIn(unit, scope, id, expectedVersion),
+      };
+    });
     await this.publishing.track(actor, 'discard', slug, documentId, version);
     return { documentId, version };
   }

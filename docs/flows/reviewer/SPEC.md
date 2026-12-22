@@ -43,7 +43,7 @@ Added 2026-12-11 (user request "open reviewer-console", D30). Every limit, lifet
 - **RV-17 Read cache.** Added 2026-12-17 (user request "cache reviewer fetches 5 minutes", D33). cms-admin keeps the answer of each read for the reviewer read cache length (canonical "Reviewer session" row) and sends no new request for it while the answer is that fresh: opening a screen again, focusing the window again, reconnecting or mounting another view of the same read all use the kept answer. Answers are kept in the tab's memory only; a browser reload starts empty. It covers:
   - *Reviewer session.* Every read query the console sends while the session is a reviewer session (RV-3), for every screen of RV-13.
   - *Entry status.* The `GET /reviewer/status` read of the sign-in page (RV-1), for every visitor.
-  - *Not covered.* The owner's reads on `/reviewer` (the toggle state and the session log, RV-14), every read of a signed-in account that is not a reviewer, the pass renewal and the console's pass check (RV-16), and every write.
+  - *Not covered.* The owner's reads on `/reviewer` (the toggle state and the session log, RV-14), every read of a signed-in account that is not a reviewer (its content type schema reads follow cms-admin ADM-14), the pass renewal and the console's pass check (RV-16), and every write.
   - *Fresh where it matters.* An entry refused because reviewer access is closed or off (D2a, RV-5) drops the kept entry status, so the button hides at once (RV-1). Each kept answer is dropped when the reviewer session ends, so nothing a reviewer read reaches the next session in the tab. A failed read is not kept; its retry rule stays as it is.
   - *Idle end.* A screen answered from the cache sends no request, so it is no activity (RV-16): a reviewer who only moves between screens already read ends idle at the idle moment.
 
@@ -61,7 +61,7 @@ RV-17:
 
 6. As a reviewer, opening a screen, leaving it and opening it again within the read cache length sends one read request for it, not two; focusing the window again sends none; after the read cache length the next open sends one.
 7. The sign-in page sends `GET /reviewer/status` at most once per read cache length while the tab is not reloaded, however often the visitor returns to the page, changes focus or reconnects; an entry refused as closed or off hides the button without waiting for it.
-8. The owner's `/reviewer` page and every screen of a signed-in account that is not a reviewer read as before (no read cache); a reviewer session that ends leaves no kept answer for the next session in the tab.
+8. The owner's `/reviewer` page and every screen of a signed-in account that is not a reviewer read as before (no reviewer read cache; the content type schema reads of cms-admin ADM-14 aside); a reviewer session that ends leaves no kept answer for the next session in the tab.
 
 D2 sensitive fields on a type row: with the `reviewer` role granted `cv-profile:read` with no field list (`readableFields: null`), a reviewer reads `cv-profile` with `address`, `phone`, `email` and `github` masked and listed in `_maskedFields`, over REST and GraphQL; with the row naming `phone`, only `phone` of them comes back unmasked. A `cv-profile` row condition comparing `phone` is refused on save (`400 PERMISSION_INVALID_CONDITION`) while no `read` row of the set names `phone`, and accepted once one does. The same holds for `public` and `guest`.
 

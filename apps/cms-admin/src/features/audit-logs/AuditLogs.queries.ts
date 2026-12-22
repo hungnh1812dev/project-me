@@ -41,12 +41,12 @@ function isoOf(local: string): string | undefined {
 }
 
 /** Only the filters that are set go in the request. */
-export function auditLogParamsOf(filter: AuditLogFilter): AuditLogListParams {
+export function auditLogParamsOf(filter: AuditLogFilter, pageSize: number): AuditLogListParams {
   const from = isoOf(filter.from);
   const to = isoOf(filter.to);
   return {
     page: filter.page,
-    pageSize: AUDIT_LOGS_PAGE_SIZE,
+    pageSize,
     ...(from === undefined ? {} : { from }),
     ...(to === undefined ? {} : { to }),
     ...(filter.action === '' ? {} : { action: filter.action }),
@@ -55,10 +55,10 @@ export function auditLogParamsOf(filter: AuditLogFilter): AuditLogListParams {
 }
 
 /** Owner only: another account's call would answer 403, so none is sent. */
-export function useAuditLogs(filter: AuditLogFilter) {
+export function useAuditLogs(filter: AuditLogFilter, pageSize: number) {
   const api = useAuditLogsApi();
   const caller = useCallerAccess();
-  const params = auditLogParamsOf(filter);
+  const params = auditLogParamsOf(filter, pageSize);
   return useQuery({
     queryKey: [...AUDIT_LOGS_QUERY_KEY, params],
     queryFn: () => api.list(params),
@@ -70,7 +70,7 @@ export function useAuditLogs(filter: AuditLogFilter) {
 /** Rows a purge of `from`..`to` would delete (the list's `meta.total` of a one-row page); off while the range is unset. */
 export function useAuditLogRangeCount(range: { from: string; to: string }) {
   const api = useAuditLogsApi();
-  const params = auditLogParamsOf({ ...EMPTY_FILTER, ...range });
+  const params = auditLogParamsOf({ ...EMPTY_FILTER, ...range }, AUDIT_LOGS_PAGE_SIZE);
   const isRangeSet = params.from !== undefined && params.to !== undefined;
   return useQuery({
     queryKey: [...AUDIT_LOGS_QUERY_KEY, 'range-count', params.from, params.to],

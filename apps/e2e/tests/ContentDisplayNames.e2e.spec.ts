@@ -31,7 +31,7 @@ test.describe(
       await page.setViewportSize(DESKTOP);
       const token = await ownerApiToken(request);
       // Own document: another spec may have emptied the list.
-      const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
         headers: bearer(token),
         data: { values: { name: 'qc display names', position: 'qc' } },
       });
@@ -47,30 +47,26 @@ test.describe(
         await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_SLUG })).toHaveCount(0);
 
         await page.goto(contentNewPath(PAGE_CV_A_SLUG));
-        await expect(
-          page.getByRole('heading', { level: 1, name: copy.newTitle(PAGE_CV_A_NAME) }),
-        ).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_NAME })).toBeVisible();
 
-        const documents = await request.get(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+        const documents = await request.get(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
           headers: bearer(token),
         });
         const first = ((await documents.json()) as { data?: { id: string }[] }).data?.[0];
         if (first !== undefined) {
           await page.goto(`/content/${PAGE_CV_A_SLUG}/${first.id}`);
-          await expect(
-            page.getByRole('heading', { level: 1, name: copy.editTitle(PAGE_CV_A_NAME) }),
-          ).toBeVisible();
+          await expect(page.getByRole('heading', { level: 1, name: PAGE_CV_A_NAME })).toBeVisible();
         }
 
         await page.goto(contentListPath('header'));
         await expect(
           page.getByRole('heading', {
             level: 1,
-            name: new RegExp(`^(New|Edit) ${CONTENT_TYPE_NAMES.header}$`),
+            name: CONTENT_TYPE_NAMES.header,
           }),
         ).toBeVisible();
       } finally {
-        await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, createdId)), {
+        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, createdId)), {
           headers: bearer(token),
         });
       }

@@ -18,7 +18,7 @@ declareSpecSetup({ limited: false });
 const copy = ADMIN_COPY.content;
 const list = copy.list;
 const EDIT_URL = /\/content\/page-cv-a\/([0-9a-f-]{36})$/;
-const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
 const COMPANY = `Company ${RUN_ID}`;
 const HIDDEN_COMPANY = `Typed while closed ${RUN_ID}`;
 const OUT_OF_RANGE_TEAM_SIZE = '99999999999999';
@@ -62,9 +62,12 @@ test.describe.serial(
     test.afterAll(async () => {
       if (documentId !== '') {
         const token = await ownerApiToken(page.request);
-        await page.request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
-          headers: bearer(token),
-        });
+        await page.request.delete(
+          apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+          {
+            headers: bearer(token),
+          },
+        );
       }
       await page.context().close();
     });
@@ -82,7 +85,7 @@ test.describe.serial(
     const readStored = async (): Promise<StoredDocument> => {
       const token = await ownerApiToken(page.request);
       const read = await page.request.get(
-        apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, documentId)}?status=draft`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)}?status=draft`),
         { headers: bearer(token) },
       );
       expect(read.status()).toBe(HTTP.OK);

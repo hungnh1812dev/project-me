@@ -25,6 +25,7 @@ import {
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -265,7 +266,7 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
   describe('methods and overrides', () => {
     it('refuses a write on an opened path and ignores method-override attempts', async () => {
       const token = await reviewerToken();
-      const url = `${API}/documents/article`;
+      const url = `${COLLECTION_DOCUMENTS}/article`;
       const post = await http()
         .post(url)
         .set(as(token))
@@ -306,7 +307,7 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
   });
 
   describe('query rules (RV-8)', () => {
-    const list = `${API}/documents/article`;
+    const list = `${COLLECTION_DOCUMENTS}/article`;
 
     it.each([
       ['pageSize over 50', `${list}?pageSize=51`, 'pageSize'],

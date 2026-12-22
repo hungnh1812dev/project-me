@@ -161,12 +161,16 @@ test.describe('backups page', { tag: ['@cms-admin', '@cms-api', '@backups'] }, (
     const table = page.getByRole('table', { name: copy.tableLabel });
     await expect(table).toBeVisible();
     await expect(table.getByRole('row')).toHaveCount(PAGE_SIZE + 1);
-    await expect(page.getByText(copy.pagination.range(1, PAGE_SIZE, LONG_LIST_SIZE))).toBeVisible();
+    await expect(
+      page.getByText(ADMIN_COPY.common.pagination.range(1, PAGE_SIZE, LONG_LIST_SIZE)),
+    ).toBeVisible();
 
-    await page.getByRole('button', { name: copy.pagination.next }).click();
+    await page.getByRole('button', { name: ADMIN_COPY.common.pagination.next }).click();
     await expect(table.getByRole('row')).toHaveCount(LONG_LIST_SIZE - PAGE_SIZE + 1);
     await expect(
-      page.getByText(copy.pagination.range(PAGE_SIZE + 1, LONG_LIST_SIZE, LONG_LIST_SIZE)),
+      page.getByText(
+        ADMIN_COPY.common.pagination.range(PAGE_SIZE + 1, LONG_LIST_SIZE, LONG_LIST_SIZE),
+      ),
     ).toBeVisible();
   });
 

@@ -18,7 +18,7 @@ Admin-side client for accounts, roles, permissions and API tokens, the permissio
 
 ## Techniques
 
-Caller access is derived from the account's own role rows in `GET /roles`; the owner holds everything. It is a UI hint only: cms-api enforces every rule.
+Caller access is derived from `rolePermissions`, the rows of the account's own role that `GET /auth/me` carries in the session user (ADM-15); it sends no `GET /roles`, and only the roles, role permissions and accounts pages read that list. The owner holds everything. It is a UI hint only: cms-api enforces every rule.
 
 ## Technologies
 
@@ -30,7 +30,7 @@ React 19, TanStack Query, axios (through the shared API client).
 
 ## Where to change what
 
-`useCallerAccess` answers a reviewer session (`useReviewerSession`) from its `readableSubjects`: `can(subject, 'read')` only, `isReadOnly: true`, and no `GET /roles` (`useRolesQuery({ enabled: false })`). The permission matrix of the reviewer role (`roleSlug` prop, `actionsFor(subject, roleSlug)`) offers `read` cells only; `backups` is a system subject with `read`. The audit log is not a matrix subject: its page is owner-only (security-audit SA-1), so the matrix and the API token scope editor list no `audit_logs` row.
+`useCallerAccess` answers a reviewer session (`useReviewerSession`) from its `readableSubjects`: `can(subject, 'read')` only, `isReadOnly: true`, and no role rows. The permission matrix of the reviewer role (`roleSlug` prop, `actionsFor(subject, roleSlug)`) offers `read` cells only; `backups` is a system subject with `read`. The audit log is not a matrix subject: its page is owner-only (security-audit SA-1), so the matrix and the API token scope editor list no `audit_logs` row.
 
 A new caller check goes on `CallerAccess` in `useCallerAccess.ts` (additive). Keep `Access.constants.ts` in sync with cms-api's access constants. For the masked roles (`SENSITIVE_MASKED_ROLE_SLUGS`: public, guest, reviewer; reviewer D2) the readable `FieldPicker` labels `null` "All fields except sensitive" and starts "Only selected fields" from `nonSensitiveFieldPaths`; writable pickers and the token editor are unchanged.
 
@@ -53,7 +53,7 @@ Tests: 3 files (not listed).
 | `Access.errors.ts` | Maps access API errors to user messages (exports `AccessError`, `toAccessError`, `isForbidden`) |
 | `Access.feature.ts` | Feature registration (routes and menu entry) (exports `accessFeature`) |
 | `index.ts` | Public exports (exports `isForbidden`, `toAccessError`, `useCallerAccess`, `CONTENT_WILDCARD_SUBJECT` +1) |
-| `useCallerAccess.ts` | Caller's own access hints: can, canWriteEveryField, isReadOnly; reviewer sessions read `readableSubjects` (exports `CallerAccess`, `callerAccessOf`, `useCallerAccess`) |
+| `useCallerAccess.ts` | Caller's own access hints (can, canWriteEveryField, isReadOnly) from the session user's `rolePermissions`; `isReady` once the user is loaded; reviewer sessions read `readableSubjects` (exports `CallerAccess`, `callerAccessOf`, `useCallerAccess`) |
 | `api/Access.api.ts` | Accounts, roles, permissions and API tokens client and types (exports `FieldList`, `PermissionRow`, `RoleSummary`, `Account` +12) |
 | `api/Access.queries.ts` | Query keys and hooks for accounts, roles and content types (exports `ACCESS_QUERY_KEYS`, `useAccountsQuery`, `useRolesQuery`, `useContentTypesQuery` +1) |
 | `api/AccessApi.context.tsx` | Provides the access API client to the feature |

@@ -27,6 +27,7 @@ import {
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -223,7 +224,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
 
   it('records an allowed GET with the pattern, status and IP HMAC, and no query value', async () => {
     const who = await enter();
-    const res = await http().get(`${API}/documents/article?pageSize=7`).set(asReviewer(who));
+    const res = await http().get(`${COLLECTION_DOCUMENTS}/article?pageSize=7`).set(asReviewer(who));
     expect(res.status).toBe(200);
 
     const rows = await rowsAfter(who.sessionId, 1);
@@ -235,7 +236,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
       metadata: {
         reviewerSessionId: who.sessionId,
         method: 'GET',
-        routePattern: '/documents/:slug',
+        routePattern: '/documents/collection/:slug',
         status: 200,
       },
     });
@@ -252,19 +253,27 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
   it('records a refused POST (403 REVIEWER_READ_ONLY) and a refused query (400)', async () => {
     const who = await enter();
     const refusedWrite = await http()
-      .post(`${API}/documents/article`)
+      .post(`${COLLECTION_DOCUMENTS}/article`)
       .set(asReviewer(who))
       .send({});
     expect((refusedWrite.body as { errorCode?: string }).errorCode).toBe(REVIEWER_READ_ONLY);
     const refusedQuery = await http()
-      .get(`${API}/documents/article?pageSize=1000`)
+      .get(`${COLLECTION_DOCUMENTS}/article?pageSize=1000`)
       .set(asReviewer(who));
     expect(refusedQuery.status).toBe(400);
 
     const rows = await rowsAfter(who.sessionId, 2);
     expect(rows.map((row) => row.metadata)).toEqual([
-      expect.objectContaining({ method: 'POST', routePattern: '/documents/:slug', status: 403 }),
-      expect.objectContaining({ method: 'GET', routePattern: '/documents/:slug', status: 400 }),
+      expect.objectContaining({
+        method: 'POST',
+        routePattern: '/documents/collection/:slug',
+        status: 403,
+      }),
+      expect.objectContaining({
+        method: 'GET',
+        routePattern: '/documents/collection/:slug',
+        status: 400,
+      }),
     ]);
     expect(rows.map((row) => row.subject)).toEqual(['article', 'article']);
     expect(JSON.stringify(rows.map((row) => row.metadata))).not.toContain('1000');
@@ -316,7 +325,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const who = await enter();
     await http().get(`${API}/no-such-route`).set(asReviewer(who));
     await http()
-      .get(`${API}/documents/article`)
+      .get(`${COLLECTION_DOCUMENTS}/article`)
       .set({
         ...asReviewer(who),
         Authorization: `Bearer ${expiredTokenOf(who, EXPIRED_BY_SECONDS)}`,
@@ -358,7 +367,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
   it('records a path document id and a GraphQL call as patterns, never the id or query text', async () => {
     const who = await enter();
     const byId = await http()
-      .get(`${API}/documents/article/${DOCUMENT_ID}?q=secret`)
+      .get(`${COLLECTION_DOCUMENTS}/article/${DOCUMENT_ID}?q=secret`)
       .set(asReviewer(who));
     expect(byId.status).toBeGreaterThanOrEqual(200);
     const graphql = await http()
@@ -369,7 +378,10 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
 
     const rows = await rowsAfter(who.sessionId, 2);
     expect(rows.map((row) => row.metadata)).toEqual([
-      expect.objectContaining({ method: 'GET', routePattern: '/documents/:slug/:documentId' }),
+      expect.objectContaining({
+        method: 'GET',
+        routePattern: '/documents/collection/:slug/:documentId',
+      }),
       expect.objectContaining({ method: 'POST', routePattern: '/graphql' }),
     ]);
     const stored = JSON.stringify(rows.map((row) => row.metadata));
@@ -381,7 +393,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const who = await enter();
     const expired = expiredTokenOf(who, EXPIRED_BY_SECONDS);
     const res = await http()
-      .get(`${API}/documents/article`)
+      .get(`${COLLECTION_DOCUMENTS}/article`)
       .set({ ...asReviewer(who), Authorization: `Bearer ${expired}` });
     expect(res.status).toBe(401);
 
@@ -389,7 +401,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     expect(row?.actorId).toBe(await accountIdOf(who));
     expect(row?.metadata).toMatchObject({
       reviewerSessionId: who.sessionId,
-      routePattern: '/documents/:slug',
+      routePattern: '/documents/collection/:slug',
       status: 401,
     });
     expect(row?.subject).toBe('article');
@@ -412,7 +424,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const stale = expiredTokenOf(who, TOKEN_LIFETIME_SECONDS + EXPIRED_BY_SECONDS);
     await expectNoNewRows(async () => {
       const res = await http()
-        .get(`${API}/documents/article`)
+        .get(`${COLLECTION_DOCUMENTS}/article`)
         .set({ ...asReviewer(who), Authorization: `Bearer ${stale}` });
       expect(res.status).toBe(401);
     });
@@ -424,7 +436,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const expired = expiredTokenOf(who, EXPIRED_BY_SECONDS);
     for (let i = 0; i < REFUSED_ROWS_PER_MINUTE + 3; i += 1) {
       const res = await http()
-        .get(`${API}/documents/article`)
+        .get(`${COLLECTION_DOCUMENTS}/article`)
         .set({ ...asReviewer(who), Authorization: `Bearer ${expired}` });
       expect(res.status).toBe(401);
     }
@@ -449,7 +461,9 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const who = await enter();
     const statuses: number[] = [];
     for (let i = 0; i < CALLS_OVER_VALID_LIMIT; i += 1) {
-      statuses.push((await http().get(`${API}/documents/article`).set(asReviewer(who))).status);
+      statuses.push(
+        (await http().get(`${COLLECTION_DOCUMENTS}/article`).set(asReviewer(who))).status,
+      );
     }
     expect(statuses.slice(0, REVIEWER_RATE_LIMIT_PER_MINUTE).every((code) => code === 200)).toBe(
       true,
@@ -482,12 +496,14 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
         .set({ ...auth, ...from() });
       expect(unknown.status).toBe(404);
       const guarded = await http()
-        .get(`${API}/documents/article`)
+        .get(`${COLLECTION_DOCUMENTS}/article`)
         .set({ ...auth, ...from() });
       expect(guarded.status).toBe(401);
     });
     const who = await enter();
-    expect((await http().get(`${API}/documents/article`).set(asReviewer(who))).status).toBe(200);
+    expect((await http().get(`${COLLECTION_DOCUMENTS}/article`).set(asReviewer(who))).status).toBe(
+      200,
+    );
   });
 
   it('records nothing for the owner, an API token, a forged token or no token', async () => {
@@ -502,7 +518,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     await expectNoNewRows(async () => {
       for (const authorization of [`Bearer ${owner}`, `Bearer ${apiToken}`, `Bearer ${forged}`]) {
         await http()
-          .get(`${API}/documents/article`)
+          .get(`${COLLECTION_DOCUMENTS}/article`)
           .set({ Authorization: authorization, ...from() });
       }
       await http().get(`${API}/reviewer/status`).set(from());
@@ -511,7 +527,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
 
   it('keeps the rows after the reviewer account is deleted, and the owner lists them', async () => {
     const who = await enter();
-    await http().get(`${API}/documents/article`).set(asReviewer(who));
+    await http().get(`${COLLECTION_DOCUMENTS}/article`).set(asReviewer(who));
     await rowsAfter(who.sessionId, 1);
 
     await db.prisma.account.delete({ where: { documentId: who.sessionId } });

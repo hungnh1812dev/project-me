@@ -54,6 +54,7 @@ export const PUBLIC_API_SNAPSHOT = {
     'SortableSheet',
     'Switch',
     'SwitchInput',
+    'TOAST_TOP_VARIABLE',
     'TOOLTIP_DELAY_MS',
     'TURNSTILE_ORIGIN',
     'TURNSTILE_SCRIPT_URL',

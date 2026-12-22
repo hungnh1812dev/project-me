@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { contentEditPath } from '@config/App.routes';
+import { EN_TEXT } from '@config/locales/en';
 import { PRESENCE_HEARTBEAT_MS } from '@features/content/Content.constants';
 import { CV_PAGE_TYPE } from '@test/CvPage.fixture';
 import type { FakeHandler } from '@test/FakeApi.fixture';
@@ -10,7 +11,7 @@ const { REFRESH, ME } = API_ENDPOINTS.AUTH;
 const { CONTENT_TYPES, DOCUMENTS, ROLES } = API_ENDPOINTS;
 const SLUG = 'cv-page';
 const DOC_ID = 'doc_1';
-const PRESENCE_KEY = `POST ${DOCUMENTS.PRESENCE(SLUG, DOC_ID)}`;
+const PRESENCE_KEY = `POST ${DOCUMENTS.COLLECTION.PRESENCE(SLUG, DOC_ID)}`;
 
 const entry = (accountId: string, displayName: string) => ({
   accountId,
@@ -28,7 +29,7 @@ async function open(presence: FakeHandler) {
       status: 200,
       data: CV_PAGE_TYPE,
     }),
-    [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+    [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
       status: 200,
       data: {
         documentId: DOC_ID,
@@ -65,21 +66,21 @@ describe('PresenceBanner', () => {
       status: 200,
       data: [entry(TEST_USER.id, 'Mai Tran')],
     }));
-    await screen.findByRole('button', { name: /save draft/i });
+    await screen.findByRole('button', { name: EN_TEXT.content.save });
     expect(api.callsTo(PRESENCE_KEY).length).toBeGreaterThan(0);
     expect(screen.queryByText(/also on this document/)).not.toBeInTheDocument();
   });
 
   it('hides the banner when the heartbeat fails', async () => {
     await open(() => ({ status: 403 }));
-    await screen.findByRole('button', { name: /save draft/i });
+    await screen.findByRole('button', { name: EN_TEXT.content.save });
     expect(screen.queryByText(/also on this document/)).not.toBeInTheDocument();
   });
 
   it('beats every 20 s and stops after unmount', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { api, view } = await open(() => ({ status: 200, data: [] }));
-    await screen.findByRole('button', { name: /save draft/i });
+    await screen.findByRole('button', { name: EN_TEXT.content.save });
     const before = api.callsTo(PRESENCE_KEY).length;
     await act(() => vi.advanceTimersByTimeAsync(PRESENCE_HEARTBEAT_MS));
     expect(api.callsTo(PRESENCE_KEY).length).toBe(before + 1);

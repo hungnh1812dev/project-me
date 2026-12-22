@@ -20,7 +20,7 @@ const bulk = copy.bulk;
 const dialogCopy = bulk.importDialog;
 const collection = copy.collection;
 
-const BULK_PATH = API_PATHS.documentsBulk(PAGE_CV_A_SLUG);
+const BULK_PATH = API_PATHS.collectionDocumentsBulk(PAGE_CV_A_SLUG);
 const SAMPLE_SIZE = 5;
 /** Custom ranks run from 11 to 39. */
 const READ_ONLY_ROLE_RANK = 22;

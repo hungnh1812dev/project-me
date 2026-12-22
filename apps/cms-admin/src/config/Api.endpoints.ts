@@ -81,22 +81,34 @@ export const API_ENDPOINTS = {
     ONE: (id: string) => `/media/${encodeURIComponent(id)}`,
     FILE: (id: string) => `/media/${encodeURIComponent(id)}/file`,
   },
-  /** Documents. `slug` = content type, `id` = document id. */
+  /**
+   * Documents by type kind (CE-10..CE-12, CE-15, CE-16). `slug` = content type,
+   * `id` = document id; a single type has no document id.
+   */
   DOCUMENTS: {
-    BY_SLUG: (slug: string) => `/documents/${encodeURIComponent(slug)}`,
-    BY_ID: (slug: string, id: string) =>
-      `/documents/${encodeURIComponent(slug)}/${encodeURIComponent(id)}`,
-    /** Bulk: `action` is create | publish | unpublish | delete. */
-    BULK: (slug: string, action: string) =>
-      `/documents/${encodeURIComponent(slug)}/bulk/${encodeURIComponent(action)}`,
-    PUBLISH: (slug: string, id: string) =>
-      `/documents/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/publish`,
-    UNPUBLISH: (slug: string, id: string) =>
-      `/documents/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/unpublish`,
-    DISCARD: (slug: string, id: string) =>
-      `/documents/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/discard`,
-    PRESENCE: (slug: string, id: string) =>
-      `/documents/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/presence`,
+    SINGLE: {
+      BY_SLUG: (slug: string) => `/documents/single/${encodeURIComponent(slug)}`,
+      PUBLISH: (slug: string) => `/documents/single/${encodeURIComponent(slug)}/publish`,
+      UNPUBLISH: (slug: string) => `/documents/single/${encodeURIComponent(slug)}/unpublish`,
+      DISCARD: (slug: string) => `/documents/single/${encodeURIComponent(slug)}/discard`,
+      PRESENCE: (slug: string) => `/documents/single/${encodeURIComponent(slug)}/presence`,
+    },
+    COLLECTION: {
+      BY_SLUG: (slug: string) => `/documents/collection/${encodeURIComponent(slug)}`,
+      BY_ID: (slug: string, id: string) =>
+        `/documents/collection/${encodeURIComponent(slug)}/${encodeURIComponent(id)}`,
+      /** Bulk: `action` is create | publish | unpublish | delete. */
+      BULK: (slug: string, action: string) =>
+        `/documents/collection/${encodeURIComponent(slug)}/bulk/${encodeURIComponent(action)}`,
+      PUBLISH: (slug: string, id: string) =>
+        `/documents/collection/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/publish`,
+      UNPUBLISH: (slug: string, id: string) =>
+        `/documents/collection/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/unpublish`,
+      DISCARD: (slug: string, id: string) =>
+        `/documents/collection/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/discard`,
+      PRESENCE: (slug: string, id: string) =>
+        `/documents/collection/${encodeURIComponent(slug)}/${encodeURIComponent(id)}/presence`,
+    },
   },
 } as const;
 

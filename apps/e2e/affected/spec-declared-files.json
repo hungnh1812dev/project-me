@@ -24,13 +24,35 @@
   "ContentDefaults.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentDisplayNames.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentListPaging.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ContentSingleType.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentSingleType.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx"
+  ],
   "CvPage.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
   "DialogFooters.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "DocumentEditHeader.e2e.spec.ts": [
+    "apps/cms-admin/src/views/document-edit/DocumentPanelHeader.tsx",
+    "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
+    "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
+    "packages/form-commons/src/components/ui/DropdownMenu.tsx",
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts"
+  ],
+  "DocumentLifecycle.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx"
+  ],
   "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "HtmlParserHostile.e2e.spec.ts": [
@@ -38,12 +60,49 @@
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
-  "LinkOnlyList.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "LinkOnlyList.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+  ],
+  "DocumentListQuery.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/adapters/DocumentFilterSql.adapter.ts",
+    "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts",
+    "apps/cms-api/src/modules/documents/application/Documents.port.ts",
+    "apps/cms-api/src/modules/documents/application/DocumentsQuery.service.ts",
+    "apps/cms-api/src/modules/documents/domain/Documents.constants.ts",
+    "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentsHttp.constants.ts"
+  ],
+  "ListQueryLimits.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
+    "apps/cms-api/src/modules/documents/http/Documents.requests.ts"
+  ],
   "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "PaginationAdapter.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "PaginationAdapter.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/components/useTablePaging.ts"
+  ],
   "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ReviewerListCap.e2e.spec.ts": [
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
+    "apps/cms-admin/src/features/content/Content.constants.ts"
+  ],
+  "ReviewerApiLock.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+  ],
   "ReviewerConsole.e2e.spec.ts": [
     "apps/cms-admin/src/config/Reviewer.constants.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
@@ -83,5 +142,37 @@
   ],
   "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"]
+  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentForm.e2e.spec.ts": ["apps/cms-admin/src/views/ContentRoutes.tsx"],
+  "DocumentRoutesByKind.e2e.spec.ts": [
+    "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
+    "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/cms-admin/src/views/ContentRoutes.tsx"
+  ],
+  "CollectionListFeature.e2e.spec.ts": [
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
+    "apps/cms-admin/src/views/collection-list/Collection.columns.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/features/content/api/Content.api.ts",
+    "apps/cms-admin/src/features/content/api/Content.queries.ts",
+    "apps/cms-admin/src/features/content/Content.constants.ts"
+  ],
+  "CollectionListTable.e2e.spec.ts": [
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
+    "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
+    "apps/cms-admin/src/views/collection-list/Collection.columns.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
+    "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
+    "apps/cms-admin/src/features/content/api/Content.api.ts",
+    "apps/cms-admin/src/features/content/api/Content.queries.ts",
+    "apps/cms-admin/src/features/content/Content.constants.ts"
+  ]
 }

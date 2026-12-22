@@ -1,8 +1,8 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
-import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { withHumanCheck } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -33,13 +33,11 @@ test.describe('mobile nav drawer', { tag: ['@web', '@cms-api', '@public-site'] }
   const HEADING_SUB_TITLE = 'E2E Drawer Heading Sub';
 
   let ownerToken = '';
-  const created: [string, string][] = [];
+  const restores: RestoreDocument[] = [];
 
   const publishHeader = async (request: APIRequestContext): Promise<void> => {
-    const headers = { authorization: `Bearer ${ownerToken}` };
-    const response = await request.post(apiUrl(API_PATHS.documents(HEADER_SLUG)), {
-      headers,
-      data: {
+    restores.push(
+      await publishSingleDocument(request, ownerToken, HEADER_SLUG, {
         values: { appName: APP_NAME },
         components: {
           navs: [
@@ -58,14 +56,8 @@ test.describe('mobile nav drawer', { tag: ['@web', '@cms-api', '@public-site'] }
           ],
           author: [{ values: { btnLoginText: 'Sign in', btnLogoutText: 'Sign out' } }],
         },
-      },
-    });
-    const draft = (await response.json()) as { documentId: string; version: number };
-    created.push([HEADER_SLUG, draft.documentId]);
-    await request.post(apiUrl(API_PATHS.documentPublish(HEADER_SLUG, draft.documentId)), {
-      headers,
-      data: { expectedVersion: draft.version },
-    });
+      }),
+    );
   };
 
   test.beforeAll(async ({ request }) => {
@@ -77,12 +69,7 @@ test.describe('mobile nav drawer', { tag: ['@web', '@cms-api', '@public-site'] }
   });
 
   test.afterAll(async ({ request }) => {
-    for (const [slug, documentId] of created) {
-      const removed = await request.delete(apiUrl(API_PATHS.document(slug, documentId)), {
-        headers: { authorization: `Bearer ${ownerToken}` },
-      });
-      expect(removed.status()).toBe(HTTP.NO_CONTENT);
-    }
+    for (const restore of restores) await restore(request);
   });
 
   test.describe('phone', () => {

@@ -617,10 +617,10 @@ CONTENT_TYPE_NOT_FOUND` with the same message. The slug is only ever a
 
 ### Documents, read (`src/modules/documents`)
 
-| Method | Path                                  | Response                                                 |
-| ------ | ------------------------------------- | -------------------------------------------------------- |
-| GET    | `/api/v1/documents/:slug`             | `200 { data: Record[], meta { page, pageSize, total } }` |
-| GET    | `/api/v1/documents/:slug/:documentId` | `200 Record`, or `404 DOCUMENT_NOT_FOUND`                |
+| Method | Path                                             | Response                                                 |
+| ------ | ------------------------------------------------ | -------------------------------------------------------- |
+| GET    | `/api/v1/documents/collection/:slug`             | `200 { data: Record[], meta { page, pageSize, total } }` |
+| GET    | `/api/v1/documents/collection/:slug/:documentId` | `200 Record`, or `404 DOCUMENT_NOT_FOUND`                |
 
 - **Who**: `DocumentAuthGuard` accepts a JWT session, an API token
   (`Bearer ak_live_...`) or **no `Authorization` header** (the anonymous
@@ -652,7 +652,11 @@ updatedAt createdBy updatedBy`); components, nested paths and `json` are
   read (including `createdBy` / `updatedBy` for anonymous and reviewer) `FIELD_NOT_READABLE`; unknown
   parameter, operator or malformed value `ACCESS_INVALID_REQUEST` / `BAD_REQUEST`.
   Errors never echo the submitted value.
-- **Body**: a `SerializedRecord` ([masking](../../docs/modules/access-control.md)):
+- **Rows**: each list row carries the root values and system fields only: no
+  `components` key, and no component path in `_maskedFields`. Component items
+  are read by the detail route (`GET /documents/collection/:slug/:documentId`). The GraphQL
+  `<type>List` and single-type roots still return components.
+- **Body**: a `SerializedRecord` ([masking](../../docs/modules/access-control.md)), without `components` for a list row:
   unreadable fields are `"***"` / `null` and listed in `_maskedFields`; their
   columns are never selected. The role's row conditions apply to list, total
   and detail (a hidden row is a 404). `date` fields are `"YYYY-MM-DD"`
@@ -667,7 +671,7 @@ updatedAt createdBy updatedBy`); components, nested paths and `json` are
 
 ### Documents, write (`src/modules/documents`)
 
-`POST /documents/:slug` and `PUT /documents/:slug/:documentId`. Auth: JWT account or API token (`DocumentAuthGuard`); anonymous and reviewer sessions get 403. Needs `create` / `update` on the content type, plus the `update` row conditions on PUT (a hidden row is 404 `DOCUMENT_NOT_FOUND`, and so is a row deleted by someone else while the update runs). Body = the document tree `{ values?, components? }`; PUT also needs `version` (the version the client edited; it is read first and never reaches the field allowlist).
+`POST /documents/collection/:slug` and `PUT /documents/collection/:slug/:documentId`. Auth: JWT account or API token (`DocumentAuthGuard`); anonymous and reviewer sessions get 403. Needs `create` / `update` on the content type, plus the `update` row conditions on PUT (a hidden row is 404 `DOCUMENT_NOT_FOUND`, and so is a row deleted by someone else while the update runs). Body = the document tree `{ values?, components? }`; PUT also needs `version` (the version the client edited; it is read first and never reaches the field allowlist).
 
 Order of every write: allowlist (D4: resent `"***"` dropped, `FIELD_UNKNOWN` / `FIELD_NOT_WRITABLE` 400) -> tree shape (`assertTreeInput`) -> value rules (`documents/domain/ValueValidator.rules.ts`: type per field type, `required`, each value through its field type's `coerceValue` in the registry (`content-engine/field-types/`); richtext goes through `sanitizeRichtext` there (`sanitize-html` allowlist: editor tags, `a[href|title|target|rel]`, schemes http/https/mailto/tel; `span style="color: #hex"` from `RICHTEXT_TEXT_COLORS`, `style="text-align: ..."` on `p`/`h1`-`h6`, `img[src|alt|data-media-id]` only for `https:` on the given `imageOrigins` (coerce context `richtextImageOrigins`); script, `on*`, `javascript:`, every other style stripped); 400 `DOCUMENT_INVALID`, message has the input path, never the value) -> one transaction.
 
@@ -677,7 +681,7 @@ Order of every write: allowlist (D4: resent `"***"` dropped, `FIELD_UNKNOWN` / `
 
 ### Documents, publish and delete (`src/modules/documents`)
 
-`POST /documents/:slug/:documentId/publish` (body `{ expectedVersion }`, nothing else), `POST .../unpublish`, `DELETE /documents/:slug/:documentId`. Auth as for writes (JWT account or API token; anonymous and reviewer 403). Needs `publish` / `unpublish` / `delete` on the content type. The row conditions of that action pick the rows the actor can reach; rows outside them are 404 `DOCUMENT_NOT_FOUND`.
+`POST /documents/collection/:slug/:documentId/publish` (body `{ expectedVersion }`, nothing else), `POST .../unpublish`, `DELETE /documents/collection/:slug/:documentId`. Auth as for writes (JWT account or API token; anonymous and reviewer 403). Needs `publish` / `unpublish` / `delete` on the content type. The row conditions of that action pick the rows the actor can reach; rows outside them are 404 `DOCUMENT_NOT_FOUND`.
 
 - **Publish** locks the draft row (`FOR UPDATE`), checks `expectedVersion` (stale = `409 DOCUMENT_VERSION_CONFLICT`, `details { currentVersion }` only), then in the same transaction deletes the published row and inserts a deep copy of the draft tree (`documents/domain/TreeCloner.rules.ts`; `component_uid`s kept, new row ids). The published row takes the draft's `version`; the draft is not changed. 200 `{ documentId, version }`. Concurrent publishes queue on the lock, so one published row remains (the partial unique indexes are the backstop). A republish with an unchanged draft is allowed. A type with `draftAndPublish: false` is 400 `DOCUMENT_NOT_PUBLISHABLE`.
 - **Unpublish** deletes the published row (the tree cascades), keeps the draft: 204, or 404 when nothing is published.
@@ -686,19 +690,19 @@ Order of every write: allowlist (D4: resent `"***"` dropped, `FIELD_UNKNOWN` / `
 
 ### Documents, bulk (`src/modules/documents/bulk.*`)
 
-`POST /documents/:slug/bulk/create|publish|unpublish|delete`, body `{ atomic: boolean, items: [...] }`. **Collections only**: a single type is 400 `DOCUMENT_BULK_NOT_COLLECTION`. Auth and permissions as the single-document routes (JWT account or API token; anonymous and reviewer 403; the route's action on `:slug` is needed, else 403). Limits: 1 to 50 items (`DOCUMENT_BULK_LIMIT`), 200 component rows per create item (that item is rejected with `DOCUMENT_BULK_LIMIT`), body 1 MB (413 `PAYLOAD_TOO_LARGE`, middleware `documents/http/BulkBodyLimit.middleware.ts`; other routes keep Nest's 100 KB parser).
+`POST /documents/collection/:slug/bulk/create|publish|unpublish|delete`, body `{ atomic: boolean, items: [...] }`. **Collections only**: a single type is 400 `DOCUMENT_BULK_NOT_COLLECTION`. Auth and permissions as the single-document routes (JWT account or API token; anonymous and reviewer 403; the route's action on `:slug` is needed, else 403). Limits: 1 to 50 items (`DOCUMENT_BULK_LIMIT`), 200 component rows per create item (that item is rejected with `DOCUMENT_BULK_LIMIT`), body 1 MB (413 `PAYLOAD_TOO_LARGE`, middleware `documents/http/BulkBodyLimit.middleware.ts`; other routes keep Nest's 100 KB parser).
 
-- **Items**: `create` = a document tree (`{ values?, components? }`, same allowlist and value rules as `POST /documents/:slug`, checked per item); `publish` = `{ documentId, expectedVersion }`; `unpublish` / `delete` = `{ documentId }`. Malformed publish/unpublish/delete items and repeated `documentId`s are 400 for the whole request.
+- **Items**: `create` = a document tree (`{ values?, components? }`, same allowlist and value rules as `POST /documents/collection/:slug`, checked per item); `publish` = `{ documentId, expectedVersion }`; `unpublish` / `delete` = `{ documentId }`. Malformed publish/unpublish/delete items and repeated `documentId`s are 400 for the whole request.
 - **`atomic: true`**: one transaction. The first failing item aborts everything: the request fails with that item's status and error code, and `details: { index, details }`. Nothing is written.
 - **`atomic: false`**: always 200 with `{ atomic, succeeded, failed, results }`; `results[i]` is `{ index, status: 'ok', documentId, version? }` or `{ index, status: 'error', statusCode, errorCode, message, details? }`. Non-create items run in one transaction with a savepoint per item, so a failed item undoes only itself. Valid create items are inserted together.
 - **Per item rules** are those of single-document create, update and publish (reused code: `DocumentsCommandService.prepareCreate`, `PublishService.publishIn/unpublishIn/removeIn`): stale `expectedVersion` is 409 `DOCUMENT_VERSION_CONFLICT { currentVersion }`; rows outside the action's row conditions are 404 `DOCUMENT_NOT_FOUND` (not 403); publish/unpublish on a `draftAndPublish: false` type is 400 `DOCUMENT_NOT_PUBLISHABLE` for the whole request.
 - **Batched inserts**: `ContentRepository.insertTrees` writes all roots in one INSERT and each component table level in one INSERT, all `RETURNING id`; the statement count does not grow with the item count.
 - **Bodies hold ids and versions only** (create: `{ documentId, version: 1 }`), never records. Publish/unpublish/delete tell the activity port after commit, per succeeded item.
-- Routing: `BulkController` is registered before `DocumentsController` so `bulk` is never read as a `:documentId`.
+- Routing: `CollectionBulkController` is registered before `CollectionDocumentsController` so `bulk` is never read as a `:documentId`. The routes without a kind segment (`/documents/:slug...`) answer the unknown-route `404` (CE-13).
 
 ### Documents, presence (`src/modules/documents`)
 
-`POST /documents/:slug/:documentId/presence` (SPEC D16), body `{ state?: 'viewing' | 'editing' }` (default `editing`, nothing else allowed). Needs `update` on the content type and the document's draft row inside the actor's `update` row conditions (else 404). Only account sessions: anonymous, reviewer and API token callers get 403. Heartbeat every 20 s; an entry expires 45 s after its last heartbeat (`PRESENCE_TTL_MS`). 200 returns everyone active on the document, each `{ accountId, displayName, state, lastSeenAt }` and nothing else (`accountId` is the account's public UUID, the `id` of `GET /auth/me`, never the internal numeric id; the caller is included, clients filter themselves out). In-memory store, one replica; capped at `PRESENCE_MAX_ENTRIES` (new editors get 429 at the cap). No audit event (not a content change).
+`POST /documents/collection/:slug/:documentId/presence` (SPEC D16), body `{ state?: 'viewing' | 'editing' }` (default `editing`, nothing else allowed). Needs `update` on the content type and the document's draft row inside the actor's `update` row conditions (else 404). Only account sessions: anonymous, reviewer and API token callers get 403. Heartbeat every 20 s; an entry expires 45 s after its last heartbeat (`PRESENCE_TTL_MS`). 200 returns everyone active on the document, each `{ accountId, displayName, state, lastSeenAt }` and nothing else (`accountId` is the account's public UUID, the `id` of `GET /auth/me`, never the internal numeric id; the caller is included, clients filter themselves out). In-memory store, one replica; capped at `PRESENCE_MAX_ENTRIES` (new editors get 429 at the cap). No audit event (not a content change).
 
 ### Media (D12, `src/modules/media`)
 

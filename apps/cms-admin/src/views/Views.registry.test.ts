@@ -1,3 +1,4 @@
+import { APP_ROUTES } from '@config/App.routes';
 import { NAV_SECTION_IDS } from '@config/NavSections.constants';
 import { describe, expect, it } from 'vitest';
 
@@ -23,5 +24,11 @@ describe('view text screens', () => {
     const schemaBuilder = VIEWS.find((view) => view.textScreens?.includes('schemaBuilder'));
 
     expect(schemaBuilder?.textScreens).toContain('content');
+  });
+
+  it('loads the same screen text for the content list as for the content edit page', () => {
+    const textOf = (path: string) => VIEWS.find((view) => view.path === path)?.textScreens;
+
+    expect(textOf(APP_ROUTES.CONTENT_LIST)).toEqual(textOf(APP_ROUTES.CONTENT_EDIT));
   });
 });

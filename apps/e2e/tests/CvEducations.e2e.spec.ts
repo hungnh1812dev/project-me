@@ -36,7 +36,7 @@ test.describe('cv educations', { tag: ['@web', '@cms-api', '@public-site'] }, ()
     degrees: string[],
     check: () => Promise<void>,
   ): Promise<void> => {
-    const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+    const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
       headers: ownerHeaders(),
       data: {
         values: { name: `E2E Edu CV ${Date.now()}`, position: 'E2E', isMain: true },
@@ -49,15 +49,18 @@ test.describe('cv educations', { tag: ['@web', '@cms-api', '@public-site'] }, ()
     });
     const draft = (await created.json()) as { documentId: string; version: number };
     cvUrl = `${e2eEnv.webUrl}/cv/${draft.documentId}`;
-    await request.post(apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)}/publish`), {
-      headers: ownerHeaders(),
-      data: { expectedVersion: draft.version },
-    });
+    await request.post(
+      apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)}/publish`),
+      {
+        headers: ownerHeaders(),
+        data: { expectedVersion: draft.version },
+      },
+    );
     try {
       await check();
     } finally {
       const removed = await request.delete(
-        apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, draft.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
         { headers: ownerHeaders() },
       );
       expect(removed.status()).toBe(HTTP.NO_CONTENT);

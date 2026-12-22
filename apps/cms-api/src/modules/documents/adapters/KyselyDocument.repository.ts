@@ -9,6 +9,7 @@ import {
   ContentDbProvider,
   ContentRegistry,
   contentTrxOf,
+  type ComponentTrees,
   type ContentDocument,
   type DocumentRef,
   type InsertTreeInput,
@@ -31,8 +32,16 @@ import type {
   ListSelection,
   RecordReadAccess,
 } from '../application/Documents.port';
-import type { FilterClause } from '../domain/ListQuery.rules';
-import { filterExpression, queryColumnOf, sortTarget } from './DocumentFilterSql.adapter';
+import {
+  counterpartVersionSql,
+  DERIVED_COLUMN_ALIASES,
+  draftIdSql,
+  filterGroupsExpression,
+  sortTarget,
+} from './DocumentFilterSql.adapter';
+
+/** First key of the advisory lock that serialises creates of one single type (second key: its slug). */
+const SINGLE_CREATE_LOCK_CLASS = 4307;
 
 /** Tie-break of every list order, so pages never overlap. */
 const LIST_TIEBREAK_COLUMN = 'id';
@@ -86,9 +95,7 @@ export class KyselyDocumentRepository implements DocumentRepository {
     const predicates = [
       statusPredicate(selection.status),
       selection.rowCondition,
-      ...filters.map((clause: FilterClause) =>
-        filterExpression(queryColumnOf(type, clause.path), clause),
-      ),
+      filterGroupsExpression(type, filters),
     ].filter((predicate) => predicate !== null);
     const sorts = sort.map((key) => sortTarget(type, key));
 
@@ -100,7 +107,10 @@ export class KyselyDocumentRepository implements DocumentRepository {
       .selectFrom(table)
       .select(selectedColumns(projected, access))
       .$if(selection.includePublishState === true, (query) =>
-        query.select(counterpartVersionColumn(table)),
+        query.select(counterpartVersionSql(table).as(DERIVED_COLUMN_ALIASES.counterpartVersion)),
+      )
+      .$if(selection.includeDraftId === true, (query) =>
+        query.select(draftIdSql(table).as(DERIVED_COLUMN_ALIASES.draftId)),
       );
     let countQuery = db.selectFrom(table).select(sql<string>`count(*)`.as('total'));
     for (const predicate of predicates) {
@@ -108,7 +118,7 @@ export class KyselyDocumentRepository implements DocumentRepository {
       countQuery = countQuery.where(predicate);
     }
     for (const target of sorts) {
-      rowsQuery = rowsQuery.orderBy(sql.ref(target.column), (order) =>
+      rowsQuery = rowsQuery.orderBy(target.expression, (order) =>
         (target.direction === 'desc' ? order.desc() : order.asc()).nullsLast(),
       );
     }
@@ -119,18 +129,21 @@ export class KyselyDocumentRepository implements DocumentRepository {
       .execute();
     const counted = await countQuery.executeTakeFirstOrThrow();
 
-    const trees = await loadComponentTrees(
-      this.content.db,
-      projected,
-      rows.map((row) => row.id as number),
-    );
+    // Rows without components (REST list) skip the one query per component table.
+    const trees =
+      selection.withComponents === false
+        ? new Map<number, ComponentTrees>()
+        : await loadComponentTrees(
+            this.content.db,
+            projected,
+            rows.map((row) => row.id as number),
+          );
     return {
       documents: rows.map((row) =>
-        withCounterpart(
-          toDocument(projected, row, trees.get(row.id as number) ?? {}),
-          row,
-          selection.includePublishState === true,
-        ),
+        withCounterpart(toDocument(projected, row, trees.get(row.id as number) ?? {}), row, {
+          includePublishState: selection.includePublishState === true,
+          includeDraftId: selection.includeDraftId === true,
+        }),
       ),
       total: Number(counted.total),
     };
@@ -142,17 +155,24 @@ export class KyselyDocumentRepository implements DocumentRepository {
     lookup: DocumentLookup,
     rowCondition: RowCondition | null,
     unit?: UnitOfWork,
-    options?: { includePublishState?: boolean },
+    options?: { includePublishState?: boolean; includeDraftId?: boolean },
   ): Promise<DocumentWithCounterpart | undefined> {
     const projected = projectTable(type.root, access.fields);
     const raw = this.handle(unit);
-    const includePublishState = options?.includePublishState === true;
+    const includes = {
+      includePublishState: options?.includePublishState === true,
+      includeDraftId: options?.includeDraftId === true,
+    };
+    const table = type.root.plan.name;
     let query = raw
       .withSchema(CONTENT_DB_SCHEMA)
       .selectFrom(type.root.plan.name)
       .select(selectedColumns(projected, access))
-      .$if(includePublishState, (builder) =>
-        builder.select(counterpartVersionColumn(type.root.plan.name)),
+      .$if(includes.includePublishState, (builder) =>
+        builder.select(counterpartVersionSql(table).as(DERIVED_COLUMN_ALIASES.counterpartVersion)),
+      )
+      .$if(includes.includeDraftId, (builder) =>
+        builder.select(draftIdSql(table).as(DERIVED_COLUMN_ALIASES.draftId)),
       );
     const predicates =
       'rowId' in lookup
@@ -170,7 +190,7 @@ export class KyselyDocumentRepository implements DocumentRepository {
     return withCounterpart(
       toDocument(projected, row, trees.get(row.id as number) ?? {}),
       row,
-      includePublishState,
+      includes,
     );
   }
 
@@ -203,6 +223,37 @@ export class KyselyDocumentRepository implements DocumentRepository {
     }
     const updated = await update.returning('id').executeTakeFirst();
     return updated === undefined ? undefined : { id: updated.id as number };
+  }
+
+  async lockTypeIsEmpty(unit: UnitOfWork, type: RegisteredContentType): Promise<boolean> {
+    const db = this.handle(unit);
+    await sql`select pg_advisory_xact_lock(${SINGLE_CREATE_LOCK_CLASS}, hashtext(${type.definition.slug}))`.execute(
+      db,
+    );
+    const row = await db
+      .withSchema(CONTENT_DB_SCHEMA)
+      .selectFrom(type.root.plan.name)
+      .select('id')
+      .limit(1)
+      .executeTakeFirst();
+    return row === undefined;
+  }
+
+  async findSingleDocumentId(
+    unit: UnitOfWork,
+    type: RegisteredContentType,
+  ): Promise<string | undefined> {
+    let query = this.handle(unit).withSchema(CONTENT_DB_SCHEMA).selectFrom(type.root.plan.name);
+    const status = statusPredicate(type.definition.draftAndPublish ? 'draft' : null);
+    if (status !== null) query = query.where(status);
+    const row = await query
+      .select('document_id')
+      .orderBy('updated_at', 'desc')
+      .orderBy('id', 'desc')
+      .limit(1)
+      .forUpdate()
+      .executeTakeFirst();
+    return row === undefined ? undefined : (row.document_id as string);
   }
 
   async lockRow(
@@ -299,33 +350,17 @@ export class KyselyDocumentRepository implements DocumentRepository {
   }
 }
 
-const COUNTERPART_VERSION_ALIAS = 'counterpart_version';
-
-/**
- * Correlated subquery: the version of the document's other copy (the draft
- * row for a published row and the reverse). Only the version is read, with
- * no row condition applied to that other row.
- */
-function counterpartVersionColumn(table: string) {
-  const other = sql.id(CONTENT_DB_SCHEMA, table);
-  const outer = (column: string) => sql.ref(`${table}.${column}`);
-  return sql<number | null>`(
-    select o.version from ${other} o
-    where o.document_id = ${outer('document_id')}
-      and (o.published_at is null) <> (${outer('published_at')} is null)
-    limit 1
-  )`.as(COUNTERPART_VERSION_ALIAS);
-}
-
 function withCounterpart(
   document: ContentDocument,
   row: Record<string, unknown>,
-  isIncluded: boolean,
+  includes: { includePublishState: boolean; includeDraftId: boolean },
 ): DocumentWithCounterpart {
-  if (!isIncluded) return document;
   return {
     ...document,
-    counterpartVersion: (row[COUNTERPART_VERSION_ALIAS] as number | null) ?? null,
+    ...(includes.includePublishState && {
+      counterpartVersion: (row[DERIVED_COLUMN_ALIASES.counterpartVersion] as number | null) ?? null,
+    }),
+    ...(includes.includeDraftId && { draftId: row[DERIVED_COLUMN_ALIASES.draftId] as number }),
   };
 }
 

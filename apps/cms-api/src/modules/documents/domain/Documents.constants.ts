@@ -11,6 +11,8 @@ export const DOCUMENT_ERROR_CODES = {
   NOT_PUBLISHABLE: 'DOCUMENT_NOT_PUBLISHABLE',
   /** Discard on a document whose draft already equals the published copy, or that has none. */
   NOT_MODIFIED: 'DOCUMENT_NOT_MODIFIED',
+  /** Create on a single type that already has a document (CE-15). */
+  SINGLE_EXISTS: 'DOCUMENT_SINGLE_EXISTS',
   /** A bulk request on a single type (SPEC §9: bulk is for collections). */
   BULK_NOT_COLLECTION: 'DOCUMENT_BULK_NOT_COLLECTION',
   /** A bulk request over the item, component row or body limits. */
@@ -30,6 +32,7 @@ export const DOCUMENT_ERROR_MESSAGES = {
   REQUIRED: 'is required',
   INVALID_TYPE: 'does not match the type of the field',
   LIST_NOT_ALLOWED: 'This content type cannot be listed.',
+  SINGLE_EXISTS: 'This single type already has its document.',
   DRAFTS_FORBIDDEN: 'You may not read drafts of this content type.',
   BULK_NOT_COLLECTION: 'Bulk requests are only available for collections.',
   BULK_DUPLICATE_DOCUMENT: 'The same document appears twice in the request.',
@@ -37,19 +40,41 @@ export const DOCUMENT_ERROR_MESSAGES = {
     'The field cannot be used in a filter or sort: only top-level scalar fields and system fields can.',
   UNSUPPORTED_OPERATOR: 'The operator cannot be used with this field.',
   INVALID_VALUE: 'The value does not match the type of the field.',
+  LIST_ONLY_KEY_REFUSED: 'This key cannot be used in this list.',
 } as const;
 
 /** `status` default when a request names none: what the public sees. */
 export const DEFAULT_DOCUMENT_STATUS = 'published';
 
-export const FILTER_OPERATORS = ['eq', 'ne', 'in', 'gt', 'gte', 'lt', 'lte', 'contains'] as const;
+export const FILTER_OPERATORS = [
+  'eq',
+  'ne',
+  'in',
+  'gt',
+  'gte',
+  'lt',
+  'lte',
+  'contains',
+  'ncontains',
+  'between',
+  'nbetween',
+] as const;
 export type FilterOperator = (typeof FILTER_OPERATORS)[number];
+
+/** Operators that take exactly two values: the bounds of a range, both included. */
+export const RANGE_OPERATORS: readonly FilterOperator[] = ['between', 'nbetween'];
 
 const EQUALITY: readonly FilterOperator[] = ['eq', 'ne', 'in'];
 const ORDERING: readonly FilterOperator[] = [...EQUALITY, 'gt', 'gte', 'lt', 'lte'];
+const RANGEABLE: readonly FilterOperator[] = [...ORDERING, ...RANGE_OPERATORS];
 
-/** Operators a value kind supports. `contains` is a case-insensitive substring match. */
-export const OPERATORS_BY_KIND: Readonly<Record<ConditionValueKind, readonly FilterOperator[]>> = {
+/**
+ * Operators the GraphQL filter inputs offer per kind (the schema does not
+ * grow with the REST operators). `contains` is a case-insensitive substring match.
+ */
+export const GRAPHQL_OPERATORS_BY_KIND: Readonly<
+  Record<ConditionValueKind, readonly FilterOperator[]>
+> = {
   string: [...EQUALITY, 'contains'],
   integer: ORDERING,
   decimal: ORDERING,
@@ -58,6 +83,24 @@ export const OPERATORS_BY_KIND: Readonly<Record<ConditionValueKind, readonly Fil
   boolean: EQUALITY,
   uuid: EQUALITY,
 };
+
+/**
+ * Operators a value kind supports on the REST list: the GraphQL set plus
+ * `ncontains` (string) and the range operators `between` / `nbetween`
+ * (integer, decimal, date, datetime).
+ */
+export const OPERATORS_BY_KIND: Readonly<Record<ConditionValueKind, readonly FilterOperator[]>> = {
+  ...GRAPHQL_OPERATORS_BY_KIND,
+  string: [...GRAPHQL_OPERATORS_BY_KIND.string, 'ncontains'],
+  integer: RANGEABLE,
+  decimal: RANGEABLE,
+  date: RANGEABLE,
+  datetime: RANGEABLE,
+};
+
+/** How a condition joins the one before it; the first condition's join is not used. */
+export const FILTER_JOINS = ['and', 'or'] as const;
+export type FilterJoin = (typeof FILTER_JOINS)[number];
 
 export const SORT_DEFAULT: readonly { path: string; direction: 'desc' }[] = [
   { path: 'updatedAt', direction: 'desc' },
@@ -69,6 +112,7 @@ export const LIST_QUERY_PARTS = {
   PAGE_SIZE: 'pageSize',
   SORT: 'sort',
   FILTER: 'filter',
+  WHERE: 'where',
 } as const;
 
 /** Why a list query was refused; shared by REST and GraphQL. */
@@ -76,6 +120,10 @@ export const LIST_QUERY_MESSAGES = {
   FILTER_TOO_MANY: 'Too many filter entries.',
   FILTER_BAD_PATH: 'Malformed filter parameter.',
   FILTER_BAD_VALUE: 'Invalid filter value.',
+  WHERE_BAD_KEY: 'Malformed where or join parameter.',
+  WHERE_INDEX_GAP: 'The where conditions must be numbered 0, 1, 2 without a gap.',
+  WHERE_JOIN_INVALID: 'A join is and or or, and the first condition has none.',
+  WHERE_WITH_FILTER: 'Use filter or where, not both.',
   SORT_BAD_KEY: 'Invalid sort key.',
   SORT_DUPLICATE_OR_TOO_MANY: 'Too many or repeated sort keys.',
   PAGE_OUT_OF_RANGE: 'page is out of range.',
@@ -154,3 +202,22 @@ export type BulkOperation = (typeof BULK_OPERATIONS)[number];
 /** SPEC §16.2: derived from the two row versions, never stored. */
 export const PUBLISH_STATES = ['draft', 'modified', 'published'] as const;
 export type PublishState = (typeof PUBLISH_STATES)[number];
+
+/**
+ * Keys only the REST document list and read know (CE-19, CE-20): never stored,
+ * never in GraphQL. `kind` is what they compare and sort as; `choices` (in
+ * lifecycle order) are the filter values of a key whose sort value is the
+ * choice's position.
+ */
+export const LIST_ONLY_KEYS = {
+  id: { kind: 'integer' },
+  publishState: { kind: 'integer', choices: PUBLISH_STATES },
+} as const satisfies Record<string, { kind: ConditionValueKind; choices?: readonly string[] }>;
+export type ListOnlyKey = keyof typeof LIST_ONLY_KEYS;
+
+export function isListOnlyKey(path: string): path is ListOnlyKey {
+  return Object.hasOwn(LIST_ONLY_KEYS, path);
+}
+
+/** Operators a key with `choices` supports. */
+export const CHOICE_OPERATORS: readonly FilterOperator[] = ['eq', 'ne', 'in'];

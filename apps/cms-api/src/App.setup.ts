@@ -17,7 +17,7 @@ import { createRequestTimingMiddleware } from './common/middleware/RequestTiming
 import { securityHeadersMiddleware } from './common/middleware/SecurityHeaders.middleware';
 import { type IAppConfig } from './config/AppConfig.setup';
 import { APP_LOGGER, type AppLogger } from './infrastructure/logging/AppLogger.port';
-import { BULK_BODY_LIMIT_MOUNT_PATH, bulkBodyLimit } from './modules/documents';
+import { BULK_BODY_LIMIT_MOUNT_PATHS, bulkBodyLimit } from './modules/documents';
 import { GRAPHQL_BODY_LIMIT_MOUNT_PATH, graphqlBodyLimit } from './modules/graphql';
 import { HEALTH_ROUTES } from './modules/health';
 
@@ -47,7 +47,7 @@ export function configureApp(app: NestExpressApplication, config: IAppConfig): v
   // D18: the GraphQL body cap (32 KiB) applies before Nest's JSON parser.
   app.use(GRAPHQL_BODY_LIMIT_MOUNT_PATH, graphqlBodyLimit);
   // SPEC §6: bulk bodies may be up to 1 MB (the global parser stops at 100 KB).
-  app.use(BULK_BODY_LIMIT_MOUNT_PATH, bulkBodyLimit);
+  app.use(BULK_BODY_LIMIT_MOUNT_PATHS, bulkBodyLimit);
   // The global JSON parser, with a fixed message for malformed bodies (never the parser's, which quotes the body).
   app.use(jsonParser);
   // D14: only the configured admin origin, never a wildcard or a reflected origin.

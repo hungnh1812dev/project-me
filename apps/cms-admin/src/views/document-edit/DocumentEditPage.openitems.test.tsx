@@ -56,11 +56,11 @@ describe('DocumentEditPage: open items (CE-6)', () => {
   it('keeps an open item open across a save that bumps the version', async () => {
     let version = 3;
     const api = await openPage(contentEditPath(SLUG, DOC_ID), {
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: draftOf(DOC_ID, version, [storedSkill]),
       }),
-      [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => {
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => {
         version = 4;
         return { status: 200, data: { documentId: DOC_ID, version } };
       },
@@ -73,11 +73,13 @@ describe('DocumentEditPage: open items (CE-6)', () => {
     await userEvent.type(position, 'Lead');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
     await waitFor(() =>
-      expect(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
+      expect(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(1),
     );
     expect(await findToast(copy.saved)).toBeInTheDocument();
     await waitFor(() =>
-      expect(api.callsTo(`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`).length).toBeGreaterThan(1),
+      expect(api.callsTo(`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`).length).toBeGreaterThan(
+        1,
+      ),
     );
     expect(screen.getByRole('button', { name: SKILL_TOGGLE })).toHaveAttribute(
       'aria-expanded',
@@ -88,11 +90,11 @@ describe('DocumentEditPage: open items (CE-6)', () => {
   it('keeps an added item open through the create-to-edit move, re-keyed to its uid', async () => {
     const createdSkill = { componentUid: UID_SKILL, values: { skill: 'Go' }, components: {} };
     await openPage(contentNewPath(SLUG), {
-      [`POST ${DOCUMENTS.BY_SLUG(SLUG)}`]: () => ({
+      [`POST ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`]: () => ({
         status: 201,
         data: { documentId: DOC_ID, version: 1 },
       }),
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: draftOf(DOC_ID, 1, [createdSkill]),
       }),
@@ -100,9 +102,11 @@ describe('DocumentEditPage: open items (CE-6)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Click to add skills' }));
     await userEvent.type(screen.getByLabelText('Skill', { selector: 'input' }), 'Go');
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
-    expect(
-      await screen.findByRole('heading', { name: copy.editTitle('Page CV (Type A)') }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('heading', { name: copy.collection.title('Page CV (Type A)') }),
+      ).toBeInTheDocument(),
+    );
     expect(await screen.findByRole('button', { name: SKILL_TOGGLE })).toHaveAttribute(
       'aria-expanded',
       'true',
@@ -111,11 +115,11 @@ describe('DocumentEditPage: open items (CE-6)', () => {
 
   it('closes every item when another document opens', async () => {
     await openPage(contentEditPath(SLUG, DOC_ID), {
-      [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
         status: 200,
         data: draftOf(DOC_ID, 3, [storedSkill]),
       }),
-      [`GET ${DOCUMENTS.BY_ID(SLUG, OTHER_ID)}`]: () => ({
+      [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, OTHER_ID)}`]: () => ({
         status: 200,
         data: draftOf(OTHER_ID, 1, [storedSkill]),
       }),
@@ -147,11 +151,11 @@ describe('DocumentEditPage: open items (CE-6)', () => {
 
     it('opens the nested collapsed items and focuses the field, sending nothing', async () => {
       const api = await openPage(contentEditPath(SLUG, DOC_ID), {
-        [`GET ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({
+        [`GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({
           status: 200,
           data: cvDraft([storedSkill]),
         }),
-        [`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: {} }),
+        [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => ({ status: 200, data: {} }),
       });
       await userEvent.click(await screen.findByRole('button', { name: /^Experiences 1/ }));
       await userEvent.click(await screen.findByRole('button', { name: /^Roles 1/ }));
@@ -177,7 +181,7 @@ describe('DocumentEditPage: open items (CE-6)', () => {
         'aria-expanded',
         'false',
       );
-      expect(api.callsTo(`PUT ${DOCUMENTS.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(0);
+      expect(api.callsTo(`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`)).toHaveLength(0);
     });
   });
 });

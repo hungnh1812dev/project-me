@@ -1,6 +1,3 @@
-/** Page sizes the library offers (API max 100). */
-export const MEDIA_PAGE_SIZES = [10, 20, 50, 100] as const;
-
 export const MEDIA_DEFAULT_PAGE_SIZE = 10;
 
 /** Wait after the last keystroke before the search runs. */

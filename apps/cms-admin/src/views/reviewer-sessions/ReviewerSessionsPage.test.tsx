@@ -113,6 +113,36 @@ describe('ReviewerSessionsPage', () => {
     expect(screen.getByText(copy.noNote)).toBeInTheDocument();
   });
 
+  it('asks for the chosen rows per page and goes back to page 1', async () => {
+    const { api } = await open(TEST_USER, {
+      [`GET ${REVIEWER.SESSIONS}`]: (config) => {
+        const { page, pageSize } = config.params as { page: number; pageSize: number };
+        return {
+          status: 200,
+          data: {
+            data: [session()],
+            meta: { page, pageSize, total: 90, seatsInUse: 2, maxSeats: 5 },
+          },
+        };
+      },
+    });
+    await screen.findByText('CV');
+    await userEvent.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
+    await waitFor(() =>
+      expect(api.callsTo(`GET ${REVIEWER.SESSIONS}`).at(-1)?.params).toMatchObject({ page: 2 }),
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText(EN_TEXT.common.pagination.rowsPerPage),
+      '50',
+    );
+    await waitFor(() =>
+      expect(api.callsTo(`GET ${REVIEWER.SESSIONS}`).at(-1)?.params).toMatchObject({
+        page: 1,
+        pageSize: 50,
+      }),
+    );
+  });
+
   it('gives each session an anchor the audit log links to', async () => {
     await open(TEST_USER, {
       [`GET ${REVIEWER.SESSIONS}`]: () => listOf([session({ id: 'rev_7' })]),

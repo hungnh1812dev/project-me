@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   API_PATHS,
@@ -10,6 +10,11 @@ import {
 import { WEB_COPY } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, SLOW_STATE_TIMEOUT_MS } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import {
+  publishCollectionDocument,
+  publishSingleDocument,
+  type RestoreDocument,
+} from '../src/PublishedDocument.fixture';
 import { openWebAsOwner, webAccountMenuTrigger, withHumanCheck } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -40,70 +45,42 @@ test.describe('cv page', { tag: ['@web', '@cms-api', '@public-site', '@smoke'] }
 
   let ownerToken = '';
   let cvId = '';
-  let profileId = '';
-
-  const ownerHeaders = () => ({ authorization: `Bearer ${ownerToken}` });
-
-  const publishDraft = async (
-    request: APIRequestContext,
-    slug: string,
-    created: APIResponse,
-  ): Promise<string> => {
-    const draft = (await created.json()) as { documentId: string; version: number };
-    await request.post(apiUrl(`${API_PATHS.document(slug, draft.documentId)}/publish`), {
-      headers: ownerHeaders(),
-      data: { expectedVersion: draft.version },
-    });
-    return draft.documentId;
-  };
+  const restores: RestoreDocument[] = [];
 
   test.beforeAll(async ({ request }) => {
     const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
       data: withHumanCheck({ email: e2eEnv.ownerEmail, password: e2eEnv.ownerPassword }),
     });
     ownerToken = ((await login.json()) as { accessToken: string }).accessToken;
-    const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
-      headers: ownerHeaders(),
-      data: {
-        values: {
-          name: CV_NAME,
-          position: CV_POSITION,
-          isMain: true,
-          summary: '<p>Safe <b>text</b></p><img src=x onerror="window.e2ePwned=1">',
-        },
-        components: {
-          experiences: [{ values: { company: SECRET_COMPANY, period: '2020' } }],
-        },
+    const cv = await publishCollectionDocument(request, ownerToken, PAGE_CV_A_SLUG, {
+      values: {
+        name: CV_NAME,
+        position: CV_POSITION,
+        isMain: true,
+        summary: '<p>Safe <b>text</b></p><img src=x onerror="window.e2ePwned=1">',
+      },
+      components: {
+        experiences: [{ values: { company: SECRET_COMPANY, period: '2020' } }],
       },
     });
-    cvId = await publishDraft(request, PAGE_CV_A_SLUG, created);
+    restores.push(cv.restore);
+    cvId = cv.documentId;
     cvUrl = `${e2eEnv.webUrl}/cv/${cvId}`;
     bffCvPath = `${BFF_PATHS.CV}/${cvId}`;
-    const profile = await request.post(apiUrl(API_PATHS.documents(PROFILE_SLUG)), {
-      headers: ownerHeaders(),
-      data: {
+    restores.push(
+      await publishSingleDocument(request, ownerToken, PROFILE_SLUG, {
         values: {
           name: PROFILE_NAME,
           phone: SECRET_PHONE,
           email: SECRET_EMAIL,
           linkedin: PROFILE_LINKEDIN,
         },
-      },
-    });
-    profileId = await publishDraft(request, PROFILE_SLUG, profile);
+      }),
+    );
   });
 
   test.afterAll(async ({ request }) => {
-    const created: [string, string][] = [
-      [PAGE_CV_A_SLUG, cvId],
-      [PROFILE_SLUG, profileId],
-    ];
-    for (const [slug, documentId] of created) {
-      const removed = await request.delete(apiUrl(API_PATHS.document(slug, documentId)), {
-        headers: ownerHeaders(),
-      });
-      expect(removed.status()).toBe(HTTP.NO_CONTENT);
-    }
+    for (const restore of restores.reverse()) await restore(request);
   });
 
   test('the owner sees the CV with every value unmasked, the title and no richtext handler', async ({

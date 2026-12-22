@@ -151,6 +151,11 @@ describe('RolesPage and RolePermissionsPage', () => {
       {
         ...adminUser,
         role: 'admin',
+        rolePermissions: [
+          { subject: 'roles', action: 'read', writableFields: null },
+          { subject: 'roles', action: 'update', writableFields: null },
+          { subject: 'accounts', action: 'read', writableFields: null },
+        ],
       },
       {
         [`GET ${ROLES.LIST}`]: () => ({

@@ -15,6 +15,7 @@ const eq = (path: string, value = 'x') => ({
   path,
   op: 'eq' as const,
   values: [value],
+  join: 'and' as const,
 });
 
 describe('normalizeListQuery', () => {
@@ -47,10 +48,30 @@ describe('normalizeListQuery', () => {
     ],
     ['an eq filter with two values', { filters: [{ ...eq('t'), values: ['a', 'b'] }] }],
     ['a filter without values', { filters: [{ ...eq('t'), values: [] }] }],
+    ['a between with one value', { filters: [{ ...eq('t'), op: 'between' }] }],
+    [
+      'a nbetween with three values',
+      { filters: [{ ...eq('t'), op: 'nbetween', values: ['1', '2', '3'] }] },
+    ],
+    [
+      'more conditions than the limit',
+      { filters: Array.from({ length: DOCUMENT_QUERY_LIMITS.MAX_FILTERS + 1 }, () => eq('t')) },
+    ],
   ])('rejects %s', (_name, override) => {
     expect(() => normalizeListQuery({ ...base, ...override } as ListDocumentsQuery)).toThrow(
       DomainError,
     );
+  });
+
+  it('accepts a between with two values and an or join', () => {
+    const query = {
+      ...base,
+      filters: [
+        eq('a'),
+        { ...eq('b'), op: 'between' as const, values: ['1', '2'], join: 'or' as const },
+      ],
+    };
+    expect(normalizeListQuery(query).filters).toEqual(query.filters);
   });
 
   it('accepts the limits exactly', () => {

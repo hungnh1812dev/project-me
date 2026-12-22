@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from './Dialog';
-import { ToastProvider, useToast, type ToastOptions } from './Toast';
+import { TOAST_TOP_VARIABLE, ToastProvider, useToast, type ToastOptions } from './Toast';
 
 const labels = { region: 'Notifications', close: 'Close notification' };
 
@@ -153,6 +153,22 @@ describe('Toast', () => {
       vi.advanceTimersByTime(400);
     });
     expect(document.querySelectorAll('[data-slot="toast"]')).toHaveLength(3);
+  });
+
+  it('places the viewport at the default offset, overridable by the root variable', () => {
+    renderToast({ tone: 'info', title: 'Hello' });
+    const viewport = document.querySelector<HTMLElement>('[data-slot="toast-viewport"]');
+    expect(viewport?.style.top).toBe(`var(${TOAST_TOP_VARIABLE}, 5rem)`);
+  });
+
+  it('takes the fallback offset from the topOffset prop', () => {
+    render(
+      <ToastProvider labels={labels} topOffset="7rem">
+        <Trigger options={{ tone: 'info', title: 'Hello' }} />
+      </ToastProvider>,
+    );
+    const viewport = document.querySelector<HTMLElement>('[data-slot="toast-viewport"]');
+    expect(viewport?.style.top).toBe(`var(${TOAST_TOP_VARIABLE}, 7rem)`);
   });
 
   it('throws when useToast is used outside the provider', () => {

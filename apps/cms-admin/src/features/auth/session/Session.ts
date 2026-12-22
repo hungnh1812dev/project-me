@@ -119,11 +119,34 @@ export function createSession({
 
   /** Renews the token of whichever session is live; concurrent callers share one request. */
   const refreshAccessToken = (): Promise<string> =>
-    getSessionKind() === 'reviewer' ? renewReviewerToken() : refreshAccountToken();
+    getSessionKind() === 'reviewer' ? renewReviewerToken() : renewAccountToken();
 
   const loadUser = async () => {
     dispatch(signedIn(await authApi.me()));
   };
+
+  /** Re-reads /me for a session that is already signed in; the answer of an ended or changed session is dropped by the slice. */
+  const refreshCurrentUser = async () => {
+    dispatch(currentUserReplaced(await authApi.me()));
+  };
+
+  /**
+   * One re-read after a renewal (ADM-15), never awaited by the renewal and never
+   * retried: a failure keeps the rows already held (a stale hint, not an access).
+   */
+  const rereadAfterRenewal = singleFlight(async () => {
+    try {
+      await refreshCurrentUser();
+    } catch {
+      // The next renewal or a reload reads them again.
+    }
+  });
+
+  const renewAccountToken = singleFlight(async () => {
+    const token = await refreshAccountToken();
+    void rereadAfterRenewal();
+    return token;
+  });
 
   /** Stores a fresh access token, then loads the user; undone if /me fails. */
   const startWith = async (accessToken: string) => {
@@ -186,8 +209,8 @@ export function createSession({
     sendLoginEmailCode: (input: EmailChallengeRequest): Promise<void> =>
       authApi.sendLoginEmailCode(input),
 
-    /** Re-reads /me after a settings change (e.g. 2FA turned on). */
-    reloadUser: loadUser,
+    /** Re-reads /me into the signed-in user (a settings change, or the caller's own role saved). */
+    refreshCurrentUser,
 
     /** Sets or removes (`null`) the account's avatar; every reader of the current user updates from the answer. */
     setAvatar: async (avatarMediaId: string | null): Promise<void> => {

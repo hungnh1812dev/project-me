@@ -18,11 +18,13 @@ import {
 import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
+import { useTablePaging } from '@components/useTablePaging';
 import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden, toAccessError, useCallerAccess } from '@features/access';
 import type { ReviewerSession } from '@features/reviewer/Reviewer.api';
 import {
   REVIEWER_NOTE_TOOLS,
+  REVIEWER_SESSIONS_PAGE_SIZE,
   REVIEWER_SETTINGS_SUBJECT,
 } from '@features/reviewer/Reviewer.constants';
 import {
@@ -52,8 +54,10 @@ const SEAT_CLASS = {
 /** `/reviewer` (owner): the on/off switch and who asked for access. */
 export function ReviewerSessionsPage() {
   const copy = useScreenText('reviewer').reviewer;
-  const [page, setPage] = useState(1);
-  const sessions = useReviewerSessionsQuery(page);
+  const { page, pageSize, setPage, setPageSize, sizes } = useTablePaging(
+    REVIEWER_SESSIONS_PAGE_SIZE,
+  );
+  const sessions = useReviewerSessionsQuery(page, pageSize);
   const enabled = useReviewerEnabledQuery();
 
   useClampedPage(page, setPage, sessions.data?.meta);
@@ -114,6 +118,8 @@ export function ReviewerSessionsPage() {
               count={rows.length}
               onPage={setPage}
               copy={copy.pagination}
+              sizes={sizes}
+              onPageSize={setPageSize}
             />
           )}
         </Card>

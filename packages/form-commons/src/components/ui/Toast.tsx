@@ -23,6 +23,10 @@ export interface ToastLabels {
 }
 
 const MAX_VISIBLE_TOASTS = 3;
+/** Distance of the viewport from the top edge when no page sets `TOAST_TOP_VARIABLE`. */
+const DEFAULT_TOAST_TOP = '5rem';
+/** A page that pins its own header sets this custom property on the root to push the toasts below it. */
+const TOAST_TOP_VARIABLE = '--toast-top';
 /** Longest exit animation (`--duration-base` in the premium theme) before a closed toast is dropped. */
 const EXIT_REMOVAL_DELAY_MS = 300;
 
@@ -62,7 +66,16 @@ const ToastContext = React.createContext<{ showToast: (options: ToastOptions) =>
 );
 
 /** Mount once near the app root; renders the viewport (top right from `sm`, top centre below). */
-function ToastProvider({ labels, children }: { labels: ToastLabels; children: React.ReactNode }) {
+function ToastProvider({
+  labels,
+  topOffset = DEFAULT_TOAST_TOP,
+  children,
+}: {
+  labels: ToastLabels;
+  /** CSS length of the viewport from the top edge; `TOAST_TOP_VARIABLE` on the root overrides it. */
+  topOffset?: string;
+  children: React.ReactNode;
+}) {
   const [entries, setEntries] = React.useState<ToastEntry[]>([]);
   const nextIdRef = React.useRef(0);
 
@@ -109,7 +122,8 @@ function ToastProvider({ labels, children }: { labels: ToastLabels; children: Re
         <ToastPrimitive.Viewport
           label={`${labels.region} ({hotkey})`}
           data-slot="toast-viewport"
-          className="fixed top-20 left-1/2 z-[100] m-0 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 list-none flex-col-reverse gap-2 p-0 outline-none sm:right-4 sm:left-auto sm:translate-x-0"
+          style={{ top: `var(${TOAST_TOP_VARIABLE}, ${topOffset})` }}
+          className="fixed left-1/2 z-[100] m-0 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 list-none flex-col-reverse gap-2 p-0 outline-none sm:right-4 sm:left-auto sm:translate-x-0"
         />
       </ToastPrimitive.Provider>
     </ToastContext.Provider>
@@ -195,4 +209,4 @@ function useToast() {
   return context;
 }
 
-export { ToastProvider, useToast };
+export { TOAST_TOP_VARIABLE, ToastProvider, useToast };

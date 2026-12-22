@@ -33,7 +33,7 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 ## Buttons and action placement (D23)
 
 - One primary button per view or dialog; the variant follows the action's meaning (ui-direction §2).
-- Order: secondary left, primary right, end-aligned. Create sits in the page header's `action`; Save at the bottom right of its form. A destructive action beside a Save sits at the left end of the bar or in a bottom "Danger zone" card; a confirm dialog puts its destructive confirm in the primary position and names the action (ADM-6).
+- Order: secondary left, primary right, end-aligned. Create sits in the page header's `action`; Save at the bottom right of its form, except the document edit page, whose actions sit in its sticky panel header (content-editing CE-18). A destructive action beside a Save sits at the left end of the bar or in a bottom "Danger zone" card; a confirm dialog puts its destructive confirm in the primary position and names the action (ADM-6).
 
 ## Feedback: toast or inline (D23)
 

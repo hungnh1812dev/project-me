@@ -30,6 +30,7 @@ import {
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -43,7 +44,7 @@ import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
-const DOCUMENTS = '/api/v1/documents';
+const DOCUMENTS = COLLECTION_DOCUMENTS;
 const ROLES = '/api/v1/roles';
 const LOGIN = '/api/v1/auth/login';
 const OCTET_RANGE = 250;
@@ -262,7 +263,7 @@ describe('document bulk (T34; Postgres 17 via Testcontainers)', () => {
     (await rows(id)).filter((row) => row.published_at !== null);
 
   describe('limits and kinds', () => {
-    it('refuses a single type with 400 for every operation', async () => {
+    it('answers 404 for a single type on every operation', async () => {
       for (const op of ['create', 'publish', 'unpublish', 'delete']) {
         const documentId = '8d8f1c4e-0000-4000-8000-000000000000';
         const items =
@@ -272,8 +273,7 @@ describe('document bulk (T34; Postgres 17 via Testcontainers)', () => {
               ? [{ documentId, expectedVersion: 1 }]
               : [{ documentId }];
         const res = await bulk('profile', op, owner, { atomic: false, items });
-        expect(res.status).toBe(400);
-        expect((res.body as { errorCode: string }).errorCode).toBe('DOCUMENT_BULK_NOT_COLLECTION');
+        expect(res.status).toBe(404);
       }
     });
 

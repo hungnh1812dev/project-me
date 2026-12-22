@@ -87,7 +87,7 @@ describe('MediaGrid', () => {
 });
 
 describe('MediaFilters', () => {
-  const value: MediaFiltersValue = { search: '', mimeType: '', pageSize: 10 };
+  const value: MediaFiltersValue = { search: '', mimeType: '' };
 
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -123,13 +123,13 @@ describe('MediaFilters', () => {
     expect(screen.getByLabelText(copy.filters.search)).toHaveValue('old');
   });
 
-  it('changes type and page size at once and can hide the type', () => {
+  it('can hide the type and has no page size control', () => {
     const onChange = vi.fn<(next: MediaFiltersValue) => void>();
     const { rerender } = render(<MediaFilters value={value} onChange={onChange} />);
     const type = screen.getByLabelText(copy.filters.mimeType);
     expect(type.querySelectorAll('option')[1]).toHaveValue('image/*');
     rerender(<MediaFilters value={value} onChange={onChange} hideMimeType />);
     expect(screen.queryByLabelText(copy.filters.mimeType)).toBeNull();
-    expect(screen.getByLabelText(copy.filters.pageSize)).toHaveValue('10');
+    expect(screen.queryByRole('combobox', { name: /per page/i })).toBeNull();
   });
 });

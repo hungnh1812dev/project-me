@@ -40,6 +40,7 @@ export const POST_TYPE: ContentType = {
 
 export function row(n: number, overrides: Partial<DocumentListItem> = {}) {
   return {
+    id: n,
     documentId: `doc_${n}`,
     version: n,
     updatedAt: '2026-10-01T10:00:00.000Z',
@@ -101,5 +102,5 @@ export function bodyOf(call: { data?: unknown } | undefined): {
   };
 }
 
-export const LIST_KEY = `GET ${DOCUMENTS.BY_SLUG(SLUG)}`;
+export const LIST_KEY = `GET ${DOCUMENTS.COLLECTION.BY_SLUG(SLUG)}`;
 export const rows5 = [1, 2, 3, 4, 5].map((n) => row(n));

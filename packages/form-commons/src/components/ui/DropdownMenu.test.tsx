@@ -65,4 +65,44 @@ describe('DropdownMenu', () => {
       expect(item).toHaveClass('rounded-item');
     }
   });
+
+  describe('item variant', () => {
+    function renderVariants(onSelect = vi.fn<() => void>()) {
+      render(
+        <DropdownMenu>
+          <DropdownMenuTrigger>More</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Rename</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={onSelect}>
+              Delete
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" disabled onSelect={onSelect}>
+              Discard
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      return screen.getByRole('button', { name: 'More' });
+    }
+
+    it('keeps the default look and marks a destructive item with its tokens', async () => {
+      await userEvent.click(renderVariants());
+      const rename = await screen.findByRole('menuitem', { name: 'Rename' });
+      const del = screen.getByRole('menuitem', { name: 'Delete' });
+      expect(rename).toHaveAttribute('data-variant', 'default');
+      expect(rename).not.toHaveClass('text-destructive');
+      expect(del).toHaveAttribute('data-variant', 'destructive');
+      expect(del).toHaveClass('text-destructive', 'data-[highlighted]:bg-destructive-soft');
+    });
+
+    it('does not choose a disabled destructive item', async () => {
+      const onSelect = vi.fn<() => void>();
+      await userEvent.click(renderVariants(onSelect));
+      const discard = await screen.findByRole('menuitem', { name: 'Discard' });
+      expect(discard).toHaveAttribute('data-disabled');
+      expect(discard).toHaveClass('data-[disabled]:opacity-50');
+      await userEvent.click(discard);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+  });
 });

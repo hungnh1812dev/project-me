@@ -97,7 +97,7 @@ test.describe('shared page hooks', { tag: ['@cms-admin', '@cms-api', '@media'] }
       await signInAsOwner(page);
       await page.goto('/media');
 
-      await page.getByRole('button', { name: copy.pagination.next }).click();
+      await page.getByRole('button', { name: ADMIN_COPY.common.pagination.next }).click();
       const lastName = nameOf(FILE_COUNT - 1);
       await expect(page.getByRole('listitem').filter({ hasText: lastName })).toBeVisible();
 

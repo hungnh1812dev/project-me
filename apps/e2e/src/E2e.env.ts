@@ -8,6 +8,11 @@ function requireEnv(name: string): string {
   return value;
 }
 
+function optionalEnv(name: string): string | undefined {
+  const value = process.env[name]?.trim();
+  return value === undefined || value === '' ? undefined : value;
+}
+
 /** The only reader of `process.env` in the e2e suite. See `.env.example`. */
 export const e2eEnv = Object.freeze({
   /** Origin of cms-admin, e.g. `http://admin.domain.localhost:8080`. */
@@ -34,8 +39,8 @@ export const e2eEnv = Object.freeze({
   reader2faEmail: requireEnv('E2E_READER_2FA_EMAIL'),
   reader2faPassword: requireEnv('E2E_READER_2FA_PASSWORD'),
   /** Optional editor account (role `editor`, seeded by the stack scripts); specs that need it skip when unset. */
-  editorEmail: process.env['E2E_EDITOR_EMAIL']?.trim() || undefined,
-  editorPassword: process.env['E2E_EDITOR_PASSWORD']?.trim() || undefined,
+  editorEmail: optionalEnv('E2E_EDITOR_EMAIL'),
+  editorPassword: optionalEnv('E2E_EDITOR_PASSWORD'),
   /** Mailpit (SMTP sink of the smoke stack), e.g. `http://mail.domain.localhost:8080`. */
   mailpitUrl: requireEnv('E2E_MAILPIT_URL'),
   /** Smoke database container, user and name, read from compose by scripts/smoke.sh. */

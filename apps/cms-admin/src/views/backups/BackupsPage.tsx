@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Button, Card, FormAlert, SortableSheet, type SheetColumn } from '@abyss/form-commons';
 import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
+import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
+import { useTablePaging } from '@components/useTablePaging';
 import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden } from '@features/access';
 import {
@@ -106,14 +108,16 @@ const reviewerBackupRowId = (backup: ReviewerBackup) => `${backup.createdAt}|${b
 
 /** The page window over the one list answer (BK-9); a refresh that shortens the list steps back to the last page. */
 function useBackupsPaging(total: number | undefined) {
-  const [requestedPage, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil((total ?? 0) / BACKUPS_PAGE_SIZE));
-  const page = Math.min(requestedPage, pageCount);
-  const start = (page - 1) * BACKUPS_PAGE_SIZE;
+  const { page, pageSize, setPage, setPageSize, sizes } = useTablePaging(BACKUPS_PAGE_SIZE);
+  const meta = { page, pageSize, total: total ?? 0 };
+  useClampedPage(page, setPage, meta);
+  const start = (page - 1) * pageSize;
   return {
-    meta: { page, pageSize: BACKUPS_PAGE_SIZE, total: total ?? 0 },
+    meta,
     setPage,
-    pageOf: <Row,>(rows: readonly Row[]) => rows.slice(start, start + BACKUPS_PAGE_SIZE),
+    setPageSize,
+    sizes,
+    pageOf: <Row,>(rows: readonly Row[]) => rows.slice(start, start + pageSize),
   };
 }
 
@@ -210,6 +214,8 @@ export function BackupsPage() {
                   count={paging.pageOf(backups.data.data).length}
                   onPage={paging.setPage}
                   copy={copy.pagination}
+                  sizes={paging.sizes}
+                  onPageSize={paging.setPageSize}
                 />
               </Card>
             </>
@@ -228,6 +234,8 @@ export function BackupsPage() {
                 count={paging.pageOf(backups.data.data).length}
                 onPage={paging.setPage}
                 copy={copy.pagination}
+                sizes={paging.sizes}
+                onPageSize={paging.setPageSize}
               />
             </Card>
           )}

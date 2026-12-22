@@ -19,7 +19,7 @@ import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
 
-const READABLE_SLUG = 'footer';
+const READABLE_SLUG = 'en-vocab';
 const READ_ROWS = [{ subject: READABLE_SLUG, action: 'read' }];
 const SHIFT_INSIDE_IDLE_SECONDS = 120;
 const SHIFT_PAST_IDLE_SECONDS = REVIEWER_IDLE_TIMEOUT_SECONDS + 100;
@@ -52,7 +52,9 @@ async function errorCodeOf(response: APIResponse): Promise<string | undefined> {
 }
 
 const guardedGet = (api: APIRequestContext, token: string): Promise<APIResponse> =>
-  api.get(`${apiUrl(API_PATHS.documents(READABLE_SLUG))}?pageSize=1`, { headers: bearer(token) });
+  api.get(`${apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG))}?pageSize=1`, {
+    headers: bearer(token),
+  });
 
 test.describe.configure({ mode: 'serial' });
 

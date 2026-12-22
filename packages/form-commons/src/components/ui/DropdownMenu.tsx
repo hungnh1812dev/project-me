@@ -32,15 +32,24 @@ function DropdownMenuContent({
   );
 }
 
-function DropdownMenuItem({
-  className,
-  ...props
-}: React.ComponentProps<typeof MenuPrimitive.Item>) {
+const ITEM_TONE_CLASSES = {
+  default: 'data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground',
+  destructive:
+    'text-destructive data-[highlighted]:bg-destructive-soft data-[highlighted]:text-destructive-strong [&_svg]:text-current',
+} as const;
+
+type DropdownMenuItemProps = React.ComponentProps<typeof MenuPrimitive.Item> & {
+  variant?: keyof typeof ITEM_TONE_CLASSES;
+};
+
+function DropdownMenuItem({ className, variant = 'default', ...props }: DropdownMenuItemProps) {
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
+      data-variant={variant}
       className={cn(
-        "data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-item relative flex cursor-pointer items-center gap-2 px-2 py-1.5 text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        ITEM_TONE_CLASSES[variant],
+        "rounded-item relative flex cursor-pointer items-center gap-2 px-2 py-1.5 text-sm outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

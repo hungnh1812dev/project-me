@@ -7,7 +7,7 @@ import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
 } from '../../../infrastructure/database/TransactionRunner.port';
-import { AccountStatus } from '../../access';
+import { AccountStatus, type OwnRolePermissionRow } from '../../access';
 import { MediaImagesService } from '../../media';
 import {
   AUDIT_ACTIONS,
@@ -67,6 +67,8 @@ export interface CurrentAccountProfile {
   readonly avatar: AccountAvatar | null;
   /** Effective `subject:action` permissions of the caller, sorted. */
   readonly permissions: readonly string[];
+  /** The caller's own role rows, `[]` for the owner (AA-2); a UI hint only. */
+  readonly rolePermissions: readonly OwnRolePermissionRow[];
 }
 
 /** `GET /auth/me` for a reviewer (D30, RV-10): no id, e-mail, 2FA, avatar or permissions. */
@@ -76,7 +78,7 @@ export interface ReviewerProfile {
 }
 
 /** What `AuthService.me` returns: the profile before permissions are added. */
-export type AccountProfile = Omit<CurrentAccountProfile, 'permissions'>;
+export type AccountProfile = Omit<CurrentAccountProfile, 'permissions' | 'rolePermissions'>;
 
 /** `refresh`: no refresh token (and so no mode) inside the grace window. */
 export type RefreshedTokens =

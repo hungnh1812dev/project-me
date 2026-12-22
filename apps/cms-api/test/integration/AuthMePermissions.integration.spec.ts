@@ -29,6 +29,7 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 const PASSWORD = 'correct horse battery staple';
 const ME = '/api/v1/auth/me';
 const LOGIN = '/api/v1/auth/login';
+const OWNER_EMAIL = 'owner@example.test';
 
 describe('GET /auth/me permissions (T33a; Postgres 17 via Testcontainers)', () => {
   let postgres: TestPostgres;
@@ -70,11 +71,20 @@ describe('GET /auth/me permissions (T33a; Postgres 17 via Testcontainers)', () =
     await postgres?.stop();
   });
 
-  async function permissionsOf(role: string): Promise<string[]> {
-    count += 1;
-    const email = `${role}${count}@example.test`;
-    await db.prisma.account.create({
-      data: {
+  interface MeBody {
+    role: string;
+    permissions: string[];
+    rolePermissions: { subject: string; action: string; writableFields: string[] | null }[];
+  }
+
+  async function meOf(
+    role: string,
+    email = role === 'owner' ? OWNER_EMAIL : `${role}${(count += 1)}@example.test`,
+  ): Promise<MeBody> {
+    await db.prisma.account.upsert({
+      where: { email },
+      update: {},
+      create: {
         email,
         displayName: role,
         passwordHash: await hashPassword(PASSWORD),
@@ -89,10 +99,12 @@ describe('GET /auth/me permissions (T33a; Postgres 17 via Testcontainers)', () =
       .get(ME)
       .set('Authorization', `Bearer ${(login.body as { accessToken: string }).accessToken}`);
     expect(res.status).toBe(200);
-    const body = res.body as { role: string; permissions: string[] };
+    const body = res.body as MeBody;
     expect(body.role).toBe(role);
-    return body.permissions;
+    return body;
   }
+
+  const permissionsOf = async (role: string): Promise<string[]> => (await meOf(role)).permissions;
 
   it('owner gets every action on every known subject', async () => {
     const list = await permissionsOf('owner');
@@ -142,8 +154,62 @@ describe('GET /auth/me permissions (T33a; Postgres 17 via Testcontainers)', () =
       'id',
       'permissions',
       'role',
+      'rolePermissions',
       'twoFactorEnabled',
       'twoFactorMethod',
     ]);
+  });
+
+  describe('rolePermissions (AA-2)', () => {
+    it('gives an editor the rows of its own role, three keys each, and keeps permissions', async () => {
+      const body = await meOf('editor');
+      const stored = await db.prisma.permission.findMany({ where: { role: { slug: 'editor' } } });
+      expect(body.rolePermissions).toHaveLength(stored.length);
+      expect(body.rolePermissions).toEqual(
+        expect.arrayContaining([{ subject: '*', action: 'update', writableFields: null }]),
+      );
+      for (const row of body.rolePermissions) {
+        expect(Object.keys(row).sort()).toEqual(['action', 'subject', 'writableFields']);
+      }
+      expect(body.permissions).toEqual(expect.arrayContaining(['article:read', 'media:create']));
+    });
+
+    it('gives the owner an empty list while permissions stays full', async () => {
+      const body = await meOf('owner');
+      expect(body.rolePermissions).toEqual([]);
+      expect(body.permissions).toContain('roles:update');
+    });
+
+    it('carries no other role, id, condition or readable field list', async () => {
+      const text = JSON.stringify((await meOf('editor')).rolePermissions);
+      expect(text).not.toMatch(/readableFields|conditions|roleId|"id"|rank|policyVersion/);
+      const other = await db.prisma.permission.findMany({
+        where: { role: { slug: { not: 'editor' } }, subject: { in: ['accounts', 'roles'] } },
+      });
+      expect(other.length).toBeGreaterThan(0);
+      expect(text).not.toMatch(/"accounts"|"roles"/);
+    });
+
+    it('answers the new rows after the role changes', async () => {
+      const role = await db.prisma.role.findUniqueOrThrow({ where: { slug: 'editor' } });
+      await db.prisma.permission.create({
+        data: {
+          roleId: role.id,
+          subject: 'article',
+          action: 'delete',
+          writableFields: ['title'],
+        },
+      });
+      await db.prisma.role.update({
+        where: { id: role.id },
+        data: { policyVersion: { increment: 1 } },
+      });
+      const body = await meOf('editor');
+      expect(body.rolePermissions).toEqual(
+        expect.arrayContaining([
+          { subject: 'article', action: 'delete', writableFields: ['title'] },
+        ]),
+      );
+    });
   });
 });

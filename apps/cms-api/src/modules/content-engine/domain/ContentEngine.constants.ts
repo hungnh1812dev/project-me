@@ -22,8 +22,15 @@ export const SLUG_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 /** Longest slug a route accepts; keeps the folder name under the file-system name limit. */
 export const SLUG_MAX_LENGTH = 100;
 
-/** Slugs no content type may take: each names a route under `/content-types` (SB-16). */
-export const RESERVED_CONTENT_TYPE_SLUGS: ReadonlySet<string> = new Set(['schema-save']);
+/**
+ * Slugs no content type may take: `schema-save` names a route under `/content-types` (SB-16);
+ * `single` and `collection` name the kind segment of the document routes (CE-13, D36).
+ */
+export const RESERVED_CONTENT_TYPE_SLUGS: ReadonlySet<string> = new Set([
+  'schema-save',
+  'single',
+  'collection',
+]);
 
 /** Joins the slug and component values into a component table name. */
 export const TABLE_PATH_SEPARATOR = '__';
@@ -114,6 +121,8 @@ export const RELATION_NAME_SUFFIXES = {
   draftUnique: '_draft_uq',
   publishedUnique: '_published_uq',
   publishedListIndex: '_published_idx',
+  draftUpdatedIndex: '_draft_upd_idx',
+  publishedUpdatedIndex: '_pub_upd_idx',
   mediaForeignKey: '_media_fk',
 } as const;
 

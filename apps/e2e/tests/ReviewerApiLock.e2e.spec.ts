@@ -33,10 +33,10 @@ const REVIEWER_PATH = `${new URL(e2eEnv.apiBaseUrl).pathname.replace(/\/$/, '')}
 
 /** Write routes a reviewer token must never reach: each answers 403 REVIEWER_READ_ONLY before any check. */
 const WRITE_ROUTES = [
-  { method: 'POST', path: API_PATHS.documents(PAGE_CV_A_SLUG) },
-  { method: 'PUT', path: API_PATHS.document(PAGE_CV_A_SLUG, UNKNOWN_ID) },
-  { method: 'DELETE', path: API_PATHS.document(PAGE_CV_A_SLUG, UNKNOWN_ID) },
-  { method: 'POST', path: API_PATHS.documentPublish(PAGE_CV_A_SLUG, UNKNOWN_ID) },
+  { method: 'POST', path: API_PATHS.collectionDocuments(PAGE_CV_A_SLUG) },
+  { method: 'PUT', path: API_PATHS.collectionDocument(PAGE_CV_A_SLUG, UNKNOWN_ID) },
+  { method: 'DELETE', path: API_PATHS.collectionDocument(PAGE_CV_A_SLUG, UNKNOWN_ID) },
+  { method: 'POST', path: API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, UNKNOWN_ID) },
   { method: 'POST', path: API_PATHS.ROLES },
   { method: 'POST', path: API_PATHS.ACCOUNTS },
   { method: 'POST', path: API_PATHS.API_TOKENS },
@@ -142,7 +142,7 @@ test.describe('reviewer API lock', { tag: ['@cms-api', '@reviewer'] }, () => {
 
   test('a draft read is refused with 400', async ({ request }) => {
     const response = await request.get(
-      `${apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG))}?status=draft`,
+      `${apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG))}?status=draft`,
       {
         headers: bearer(accessToken),
       },

@@ -175,6 +175,123 @@ describe('session', () => {
   });
 });
 
+describe('own role rows', () => {
+  const rows = [{ subject: 'article', action: 'update', writableFields: null }];
+  const editor = { ...TEST_USER, id: 'acc_editor', role: 'editor', rolePermissions: rows };
+
+  it('reads /me once after a renewal and keeps the new rows', async () => {
+    const { api, services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`GET ${ME}`]: () => ({ status: 200, data: editor }),
+    });
+    await services.session.restore();
+    api.handlers[`GET ${ME}`] = () => ({ status: 200, data: { ...editor, rolePermissions: [] } });
+
+    await services.session.refreshAccessToken();
+    await vi.waitFor(() => expect(api.callsTo(`GET ${ME}`)).toHaveLength(2));
+    await vi.waitFor(() =>
+      expect(services.store.getState().auth.user?.rolePermissions).toEqual([]),
+    );
+    expect(api.callsTo(`GET ${ME}`)).toHaveLength(2);
+  });
+
+  it('shares one re-read between simultaneous renewals', async () => {
+    const { api, services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`GET ${ME}`]: () => ({ status: 200, data: editor }),
+    });
+    await services.session.restore();
+    await Promise.all([
+      services.session.refreshAccessToken(),
+      services.session.refreshAccessToken(),
+    ]);
+    await vi.waitFor(() => expect(api.callsTo(`GET ${ME}`)).toHaveLength(2));
+  });
+
+  it('reads nothing after a failed renewal', async () => {
+    const { api, services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`GET ${ME}`]: () => ({ status: 200, data: editor }),
+    });
+    await services.session.restore();
+    api.handlers[`POST ${REFRESH}`] = () => ({ status: 401 });
+    await expect(services.session.refreshAccessToken()).rejects.toBeDefined();
+    expect(api.callsTo(`GET ${ME}`)).toHaveLength(1);
+  });
+
+  it('keeps the held rows and does not loop when the re-read fails', async () => {
+    const { api, services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`GET ${ME}`]: () => ({ status: 200, data: editor }),
+    });
+    await services.session.restore();
+    api.handlers[`GET ${ME}`] = () => ({ status: 500 });
+    await services.session.refreshAccessToken();
+    await vi.waitFor(() => expect(api.callsTo(`GET ${ME}`)).toHaveLength(2));
+    expect(services.store.getState().auth.user?.rolePermissions).toEqual(rows);
+    expect(api.callsTo(`POST ${REFRESH}`)).toHaveLength(2);
+  });
+
+  it('reads nothing during a reviewer session', async () => {
+    const { api, services } = createTestServices({
+      [`POST ${PASS_TOKEN}`]: () => ({
+        status: 200,
+        data: { accessToken: 'r2', readableSubjects: ['article'] },
+      }),
+    });
+    services.session.startReviewerSession({ accessToken: 'r1', readableSubjects: ['article'] });
+    await services.session.refreshAccessToken();
+    expect(api.callsTo(`GET ${ME}`)).toHaveLength(0);
+  });
+
+  it('refreshCurrentUser replaces the user with the answer', async () => {
+    const { services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`GET ${ME}`]: () => ({ status: 200, data: editor }),
+    });
+    await services.session.restore();
+    await services.session.refreshCurrentUser();
+    expect(services.store.getState().auth.user?.rolePermissions).toEqual(rows);
+  });
+
+  it('drops the rows on sign-out and ignores a late answer after it', async () => {
+    const gate = deferred<void>();
+    const { api, services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`POST ${LOGOUT}`]: () => ({ status: 204 }),
+      [`GET ${ME}`]: () => ({ status: 200, data: editor }),
+    });
+    await services.session.restore();
+    api.handlers[`GET ${ME}`] = async () => {
+      await gate.promise;
+      return { status: 200, data: editor };
+    };
+    const reading = services.session.refreshCurrentUser();
+    await services.session.signOut();
+    gate.resolve();
+    await reading;
+    expect(services.store.getState().auth.user).toBeNull();
+    expect(services.store.getState().auth.status).toBe('anonymous');
+  });
+
+  it('ignores a late answer for another account', async () => {
+    const gate = deferred<void>();
+    const { api, services } = createTestServices({
+      [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
+      [`GET ${ME}`]: () => ({ status: 200, data: TEST_USER }),
+    });
+    await services.session.restore();
+    api.handlers[`GET ${ME}`] = async () => {
+      await gate.promise;
+      return { status: 200, data: editor };
+    };
+    const reading = services.session.refreshCurrentUser();
+    gate.resolve();
+    await reading;
+    expect(services.store.getState().auth.user).toEqual(TEST_USER);
+  });
+});
+
 describe('session across tabs', () => {
   it('sends one network refresh when several tabs refresh at once', async () => {
     const gate = deferred<void>();

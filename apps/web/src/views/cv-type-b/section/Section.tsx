@@ -223,7 +223,7 @@ export function EducationsSection({ cv, text }: SectionProps) {
         {educations.map(({ institution, degree, period }, index) => (
           <li
             key={index}
-            className={`flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0 print:items-baseline print:justify-start ${KEEP_TOGETHER_CLASS}`}
+            className={`flex flex-wrap items-start justify-between gap-2 py-3 first:pt-0 last:pb-0 ${KEEP_TOGETHER_CLASS}`}
           >
             <div>
               {hasText(institution) ? (

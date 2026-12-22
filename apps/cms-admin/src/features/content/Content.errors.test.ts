@@ -74,6 +74,20 @@ describe('toSaveError', () => {
   });
 });
 
+describe('toSaveError for a second single document', () => {
+  it('maps DOCUMENT_SINGLE_EXISTS to its copy message, not a conflict', () => {
+    const saveError = toSaveError(
+      refused({ errorCode: 'DOCUMENT_SINGLE_EXISTS', message: 'exists' }, 409),
+      EN_TEXT,
+    );
+    expect(saveError).toEqual({
+      tone: 'warning',
+      conflict: false,
+      message: EN_TEXT.content.errors.singleExists,
+    });
+  });
+});
+
 describe('invalidItemChainsOf', () => {
   const leaf = { type: 'pattern', message: 'bad' };
   const errorsOf = (tree: unknown) => tree as FieldErrors;

@@ -1,4 +1,5 @@
-// Writes one create body per published content type of the smoke stack into <out dir>/<slug>.json.
+// Writes one create body per published content type of the smoke stack into <out dir>/<kind>/<slug>.json,
+// where <kind> (single or collection) is the kind the type's schema file declares.
 // The text comes from the web mocks (the same data as WEB_COPY in apps/e2e), so the staging web
 // renders on the stack the text the @web specs look for. Run by scripts/smoke/content.sh.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -64,8 +65,10 @@ if (!outDir) throw new Error('Usage: SeedContent.mjs <out dir>');
 mkdirSync(outDir, { recursive: true });
 for (const { slug, data } of SEEDS) {
   const schema = JSON.parse(readFileSync(path.join(SCHEMAS_DIR, slug, 'schema.json'), 'utf8'));
+  const kindDir = path.join(outDir, schema.kind);
+  mkdirSync(kindDir, { recursive: true });
   writeFileSync(
-    path.join(outDir, `${slug}.json`),
+    path.join(kindDir, `${slug}.json`),
     JSON.stringify(toTree(schema.fields, data, slug)),
   );
 }

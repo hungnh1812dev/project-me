@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
-import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
+import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { pngOf } from '../src/Png.fixture';
@@ -196,7 +196,7 @@ test.describe.serial(
 
     test('a long stored name stays inside the MediaInput frame at 320 px', async () => {
       await page.setViewportSize(NARROW_VIEWPORT);
-      await page.goto(contentNewPath(PROFILE_SLUG));
+      await page.goto(contentListPath(PROFILE_SLUG));
       const field = page.getByRole('group', { name: 'Avatar' });
       await field.getByRole('button', { name: copy.input.choose }).click();
       await page

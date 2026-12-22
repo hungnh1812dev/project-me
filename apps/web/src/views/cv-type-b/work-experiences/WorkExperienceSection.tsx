@@ -81,7 +81,7 @@ function RoleItem({
             {role.jobTitle}
           </h3>
         ) : null}
-        {hasText(role.period) ? <Chip tone="primary">{role.period}</Chip> : null}
+        {hasText(role.period) ? <Chip>{role.period}</Chip> : null}
       </div>
       {hasText(role.achievements) ? (
         <div className="mt-2">

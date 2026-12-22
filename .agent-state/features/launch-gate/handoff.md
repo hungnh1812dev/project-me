@@ -2,6 +2,7 @@
 Updated: 2026-10-30 after migration to feature folders
 
 ## In progress / next
+- USER 2026-12-22: "drop launch-gate". Feature dropped; no further runs, no cluster changes. Open findings (LG-E-qc#2, QCI-E6, QCI-E7) stay in this folder as the record; the findings file was deleted by the user on 2026-12-22. Next: none (feature dropped).
 - 2026-11-16 PAUSED by user (no agent running). Next: ask the user for the TOTP secret for CLG-15/16, the CLG-56 stage 2 data, and the Q2/Q3 answers (LG-0). The Apps.contract.ts commit item is closed: the working tree has no diff for it (last change committed in a58405a3); nothing to commit; the commit message the user chose is not needed.
 - DR4 Support --no-cache in local-registry-push.sh - done, committed aaa3ddca (2026-11-15).
 Next: ask the user which open launch-gate item to take: commit message for apps/e2e/src/Apps.contract.ts; TOTP secret for CLG-15/16; CLG-56 stage 2 data; Q2/Q3 (LG-0).

@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { Clock } from '../../../common/time/Clock.service';
+import {
+  CONTENT_TRANSACTION_RUNNER,
+  type TransactionRunner,
+} from '../../../infrastructure/database/TransactionRunner.port';
 import { AccessPolicyService, PermissionAction, type ActorContext } from '../../access';
 import { ContentRegistry } from '../../content-engine';
 import {
@@ -20,6 +24,7 @@ import {
   type DocumentRepository,
   type PresenceAccountLookup,
 } from './Documents.port';
+import { SingleDocumentService, type DocumentTarget } from './SingleDocument.service';
 
 /** The only fields a presence response carries (SPEC D16). */
 export interface PresenceEntry {
@@ -56,13 +61,16 @@ export class PresenceService {
     @Inject(PRESENCE_ACCOUNT_LOOKUP)
     private readonly accounts: PresenceAccountLookup,
     private readonly clock: Clock,
+    @Inject(CONTENT_TRANSACTION_RUNNER)
+    private readonly transactions: TransactionRunner,
+    private readonly single: SingleDocumentService,
   ) {}
 
   /** Records the caller's heartbeat and returns everyone active on the document. */
   async heartbeat(
     actor: ActorContext,
     slug: string,
-    documentId: string,
+    target: DocumentTarget,
     state: PresenceState,
   ): Promise<PresenceEntry[]> {
     const now = this.clock.now();
@@ -73,6 +81,9 @@ export class PresenceService {
     if (!catalog.isContentType(slug)) throw unknownContentType();
     const type = (await this.registry.registry()).resolve(slug);
 
+    const documentId = await this.transactions.run((unit) =>
+      this.single.idWithin(unit, type, target),
+    );
     const editedRowVersion = await this.documents.findVersion(type, {
       documentId,
       status: type.definition.draftAndPublish ? 'draft' : 'published',

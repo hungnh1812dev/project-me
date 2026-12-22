@@ -19,10 +19,16 @@ Endpoints: [api-contract.md](../../global/reference/api-contract.md) rows "Accou
 D5, D6 and the conditions DSL (§8.3), plus the decisions below. New requirements of this flow go here with ids `AA-<n>`.
 
 - **AA-1 Sensitive fields in the permission editor.** On the permission matrix of the `public`, `guest` or `reviewer` role, the readable field choice of a content type's `read` cell shows what D2 gives that role: the all-fields choice reads "All fields except sensitive" and stays stored as no field list (`null`); choosing fields starts from every non-sensitive field already ticked (a component that holds a sensitive field shows its other fields ticked), so the owner opts a sensitive field in by ticking it, and each sensitive field keeps its "Sensitive" badge. A newly granted `read` cell of these roles starts on "All fields except sensitive". Other roles, the writable field choices and the API token scope editor are unchanged.
+- **AA-2 Own role rows in `GET /auth/me` (cms-api `identity`; high-risk path, security gate; feature `content-read-api`, user 2026-12-20, Q-CRA1 option A, Q-CRA2, D36).** For a signed-in account, `GET /auth/me` adds `rolePermissions`: the rows of the caller's own role, each `{ subject, action, writableFields }` (`writableFields` a list of field names or `null`, as in the role's rows of `GET /roles`), and nothing about any other role. The owner gets `rolePermissions: []` (cms-admin treats the owner role as holding everything, as today). The key is additive; every other key of the answer is unchanged, including `permissions`, the `subject:action` list the web sign-in check (PS-10) and the cms-admin profile page read (Q-CRA2, user 2026-12-20: a new key rather than a new shape of `permissions`, so neither reader changes). It carries no row id, role id, condition, readable field list or rank (only what the caller's own access hint uses). A reviewer's reduced view (RV-10) is unchanged and gets no `rolePermissions`; a request with an API token answers as today. The rows are read from the same store the permission guard reads, in the same request, so the answer is never older than the request; cms-api still checks every request, so the list is a UI hint only. Who reads it: cms-admin ADM-15.
 
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 2, 6, 7, 11.
+
+AA-2 (feature `content-read-api`):
+
+1. `GET /auth/me` of an editor answers its role's rows as `rolePermissions` (`subject`, `action`, `writableFields` only) and every key it answered before, `permissions` unchanged; the owner gets `rolePermissions: []`; a reviewer's answer is the RV-10 view with no `rolePermissions`.
+2. No answer of `GET /auth/me` names another role, a role or row id, a condition or a readable field list; after the caller's role is changed, the next `GET /auth/me` answers the new rows.
 
 ## Decisions
 

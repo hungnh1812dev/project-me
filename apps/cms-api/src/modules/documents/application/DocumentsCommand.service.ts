@@ -34,6 +34,7 @@ import {
   documentNotFound,
   forbidden,
   mapContentErrors,
+  singleExists,
   unknownContentType,
   versionConflict,
 } from '../domain/Documents.errors';
@@ -44,6 +45,7 @@ import {
   type DocumentRowSelector,
   type RecordReadAccess,
 } from './Documents.port';
+import { SingleDocumentService, type DocumentTarget } from './SingleDocument.service';
 
 /** Body of `409 DOCUMENT_VERSION_CONFLICT` (SPEC §9), under `details`. */
 export interface VersionConflictDetails {
@@ -106,6 +108,7 @@ export class DocumentsCommandService {
     @Inject(DOCUMENT_REPOSITORY) private readonly documents: DocumentRepository,
     private readonly media: DocumentMediaService,
     private readonly clock: Clock,
+    private readonly single: SingleDocumentService,
   ) {}
 
   async create(actor: ActorContext, slug: string, body: unknown): Promise<WriteResult> {
@@ -127,23 +130,29 @@ export class DocumentsCommandService {
     const access = recordReadAccess(actor, readable);
 
     const documentId = randomUUID();
-    const id = await this.transactions.run((unit) =>
-      mapContentErrors(() =>
+    const id = await this.transactions.run(async (unit) => {
+      if (
+        type.definition.kind === 'single' &&
+        !(await this.documents.lockTypeIsEmpty(unit, type))
+      ) {
+        throw singleExists();
+      }
+      return mapContentErrors(() =>
         this.documents.insertTree(unit, slug, {
           ...stored,
           documentId,
           publishedAt: type.definition.draftAndPublish ? null : new Date(this.clock.now()),
           createdBy: actor.accountId,
         }),
-      ),
-    );
+      );
+    });
     return this.writeResult(actor, slug, type, access, id, documentId, 1);
   }
 
   async update(
     actor: ActorContext,
     slug: string,
-    documentId: string,
+    documentTarget: DocumentTarget,
     version: number,
     body: unknown,
   ): Promise<WriteResult> {
@@ -161,14 +170,15 @@ export class DocumentsCommandService {
       'update',
     );
     const access = recordReadAccess(actor, evaluator.fieldsFor(actor, slug).readable);
-    // The draft copy for a type with draft and publish, else its single live copy.
-    const target: DocumentRowSelector = {
-      documentId,
-      status: type.definition.draftAndPublish ? 'draft' : 'published',
-      rowCondition: rowFilter.where,
-    };
 
     const outcome = await this.transactions.run(async (unit) => {
+      const documentId = await this.single.idWithin(unit, type, documentTarget);
+      // The draft copy for a type with draft and publish, else its single live copy.
+      const target: DocumentRowSelector = {
+        documentId,
+        status: type.definition.draftAndPublish ? 'draft' : 'published',
+        rowCondition: rowFilter.where,
+      };
       const updated = await this.documents.bumpVersion(unit, type, target, version);
       if (updated === undefined) {
         const readScope = this.readScope(actor, slug, type, evaluator);
@@ -183,13 +193,13 @@ export class DocumentsCommandService {
         ),
       );
       await this.assertStillInUpdateScope(unit, type, target, updated.id);
-      return { kind: 'updated', id: updated.id } as const;
+      return { kind: 'updated', id: updated.id, documentId } as const;
     });
 
     if (outcome.kind === 'conflict') {
       throw await this.conflict(type, access, outcome, tree);
     }
-    return this.writeResult(actor, slug, type, access, outcome.id, documentId, version + 1);
+    return this.writeResult(actor, slug, type, access, outcome.id, outcome.documentId, version + 1);
   }
 
   /**

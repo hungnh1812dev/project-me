@@ -24,7 +24,7 @@ const COMPANY = `Company ${RUN_ID}`;
 const LOCATION = `Place ${RUN_ID}`;
 const LETTERS = 'abc';
 const OUT_OF_RANGE_TEAM_SIZE = '99999999999999';
-const DOCUMENTS_PATH = API_PATHS.documents(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
 
 interface FieldDefinition {
   name: string;

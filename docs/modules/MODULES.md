@@ -52,7 +52,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | audit-logs | `apps/cms-admin/src/views/audit-logs` | `docs/modules/cms-admin/views-audit-logs.md` | complete | [`security-audit`](../flows/security-audit/FLOW.md) | The owner's /audit-logs page: filtered, paged table of audit events with a row detail and the Clean audit logs dialog. |
 | backups | `apps/cms-admin/src/views/backups` | `docs/modules/cms-admin/views-backups.md` | complete | [`backups`](../flows/backups/FLOW.md) | Backups page (`/backups`, owner): the nightly dumps and a download behind password plus 2FA code |
 | change-password | `apps/cms-admin/src/views/change-password` | `docs/modules/cms-admin/change-password.md` | complete | [`password`](../flows/password/FLOW.md) | Signed-in password change (`/settings/password`); ends every session after success |
-| collection-list | `apps/cms-admin/src/views/collection-list` | `docs/modules/cms-admin/collection-list.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md) | List page of a content collection with bulk actions and single type redirect |
+| collection-list | `apps/cms-admin/src/views/collection-list` | `docs/modules/cms-admin/collection-list.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md) | List page of a content collection with bulk actions; hands a single type to its one page |
 | document-edit | `apps/cms-admin/src/views/document-edit` | `docs/modules/cms-admin/document-edit.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md) | Create and edit a content document; presence banner and the version-conflict merge |
 | login | `apps/cms-admin/src/views/login` | `docs/modules/cms-admin/login.md` | complete | [`reviewer`](../flows/reviewer/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md) | Sign-in page with the two-factor step and the reviewer entry dialog (`/login`) |
 | media-library | `apps/cms-admin/src/views/media-library` | `docs/modules/cms-admin/media-library.md` | complete | [`media`](../flows/media/FLOW.md) | The File Library (`/media`): search, filter, grid, upload, replace, alt text, delete |
@@ -108,6 +108,15 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
 | src | `apps/e2e/src` | `docs/modules/e2e/src.md` | complete | [`affected-e2e`](../flows/affected-e2e/FLOW.md) | Shared Playwright fixtures, env, constants and clients (Mailpit, smoke DB) for the e2e specs |
+
+## ab-slider
+
+| Module | Folder | Doc | Doc status | Flows | Summary |
+|---|---|---|---|---|---|
+| engine | `packages/ab-slider/src/engine` | `docs/modules/ab-slider/engine.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Framework-free slider engine: measures, moves, reads drag, wheel and keys, keeps state and cleans up |
+| plugins | `packages/ab-slider/src/plugins` | `docs/modules/ab-slider/plugins.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Slide effect plugins (coverflow, focus, spring, stack, top card, virtual slides) that draw through the engine hooks |
+| react | `packages/ab-slider/src/react` | `docs/modules/ab-slider/react.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | React component and state hook for the slider |
+| controls | `packages/ab-slider/src/controls` | `docs/modules/ab-slider/controls.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Slider controls: dots, counter, progress rings, autoplay and its indicator |
 
 ## Topic docs
 

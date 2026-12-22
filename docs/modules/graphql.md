@@ -20,7 +20,7 @@ Status: **accepted** (user answers Q-G1..Q-G7, 2026-10-21). SPEC D18. The
 - One endpoint, `POST /api/v1/graphql`, **queries only**. No mutations, no
   subscriptions, no batching, no GET, no persisted queries in v1.
 - It exposes **document reads** only: the same data, rules and limits as
-  `GET /documents/:slug` and `GET /documents/:slug/:documentId` (README
+  `GET /documents/collection/:slug` and `GET /documents/collection/:slug/:documentId` (README
   "Documents, read"). Accounts, roles, tokens, media library, reviewer and
   audit stay REST-only. cms-admin keeps using REST. (Q-G2)
 - Consumers: apps/web (server: anonymous; browser: the signed-in or reviewer
@@ -226,8 +226,13 @@ type Query {
   | `BooleanFilter`  | `eq ne in`                          | boolean                                     |
   | `IdFilter`       | `eq ne in`                          | documentId                                  |
 
-  Each set operator becomes one REST `FilterClause { path, op, values }`
-  (values stringified), so the REST value typing, `QueryGuard`
+  The inputs are built from `GRAPHQL_OPERATORS_BY_KIND` (documents module),
+  not from the REST `OPERATORS_BY_KIND`: the REST-only operators `ncontains`,
+  `between`, `nbetween` and the `where` / `join` conditions (CE-21) never reach
+  the schema, so `schema.graphql` and its snapshot do not change.
+
+  Each set operator becomes one REST `FilterClause { path, op, values, join }`
+  (values stringified, `join: 'and'`), so the REST value typing, `QueryGuard`
   (`FIELD_NOT_READABLE`, also for `createdBy`/`updatedBy` as anonymous), the
   10-filter and 20-value limits and `contains` escaping are reused, not
   re-implemented. Entries are AND-ed; there is no `or`/`not` (REST has none).

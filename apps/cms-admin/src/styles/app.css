@@ -1,1 +1,6 @@
 /* cms-admin component and utility styles; imported by global.css. */
+
+:root {
+  /* Height of the top bar and the side menu's logo row; sticky page headers sit just below it. */
+  --top-bar-height: 4rem;
+}

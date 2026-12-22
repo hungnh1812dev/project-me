@@ -19,8 +19,11 @@ import { DocumentsCommandService } from './application/DocumentsCommand.service'
 import { DocumentsQueryService } from './application/DocumentsQuery.service';
 import { PresenceService } from './application/Presence.service';
 import { PublishService } from './application/Publish.service';
-import { BulkController } from './http/Bulk.controller';
-import { DocumentsController } from './http/Documents.controller';
+import { SingleDocumentService } from './application/SingleDocument.service';
+import { CollectionBulkController } from './http/Bulk.controller';
+import { CollectionDocumentsController } from './http/CollectionDocuments.controller';
+import { SingleDocumentsController } from './http/SingleDocuments.controller';
+import { TypeKindGuard } from './http/TypeKind.guard';
 
 /** Activity tracking `none`: the default; records nothing. A `database` recorder replaces this binding. */
 const NO_ACTIVITY_RECORDER: ActivityRecorder = {
@@ -30,15 +33,17 @@ const NO_ACTIVITY_RECORDER: ActivityRecorder = {
 /** Document reads, writes, publish and delete: JWT, API token or anonymous, through the access layer. */
 @Module({
   imports: [AccessModule, ContentEngineModule, DatabaseModule, DocumentAuthModule, MediaModule],
-  // BulkController first: `documents/:slug/bulk/publish` must not match `:slug/:documentId/publish`.
-  controllers: [BulkController, DocumentsController],
+  // The bulk controller first: `documents/collection/:slug/bulk/publish` must not match `:slug/:documentId/publish`.
+  controllers: [CollectionBulkController, SingleDocumentsController, CollectionDocumentsController],
   providers: [
+    TypeKindGuard,
     DocumentsQueryService,
     DocumentsCommandService,
     PublishService,
     DiscardService,
     BulkService,
     PresenceService,
+    SingleDocumentService,
     { provide: DOCUMENT_REPOSITORY, useClass: KyselyDocumentRepository },
     {
       provide: PRESENCE_ACCOUNT_LOOKUP,

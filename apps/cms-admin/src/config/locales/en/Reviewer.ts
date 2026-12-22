@@ -92,8 +92,5 @@ export const REVIEWER_COPY = {
   emptyHint: 'Sessions appear here when a visitor starts one from the public site.',
   pagination: {
     label: 'Reviewer session pages',
-    range: (from: number, to: number, total: number) => `${from}\u2013${to} of ${total}`,
-    previous: 'Previous',
-    next: 'Next',
   },
 } as const;

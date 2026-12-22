@@ -6,6 +6,26 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.0 (2026-12-22)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.0  |
+| cms-api       | 0.13.0  |
+| cms-admin     | 0.12.0  |
+| web           | 0.13.0  |
+
+- Feature(cms-admin, cms-api, form-commons): shared table pagination (rows per page, page select, Previous/Next) on every paged table; the collection list adds an ID column, a sortable Status column, a filter bar (AND/OR groups) and a row actions menu (Edit, Publish, Unpublish, Delete); the REST list accepts `id` and `publishState` as sort and filter keys.
+- Feature(cms-admin, form-commons): the document edit page has a sticky panel header with the type's display name as the only title, Save, Publish and a More actions menu (Unpublish, Discard); the toast sits below the header at 375 px; dropdown menu items get a destructive variant
+- BugFixed(cms-admin): a single type page with no form (a reviewer on an existing document, or a reader whose read returns 403) shows the neutral type title, not "Edit ..." or "New ..."
+- Break(cms-api): the document routes without a kind segment (`/api/v1/documents/:slug...`, including `/documents/:slug/bulk/*`) are removed and answer the unknown-route `404`; use `/api/v1/documents/single/:slug...` and `/api/v1/documents/collection/:slug...`. GraphQL is unchanged
+- Feature(cms-api): `GET /auth/me` and `PATCH /auth/me` add `rolePermissions` (`subject`, `action`, `writableFields` of the caller's own role; `[]` for the owner, none for a reviewer); every other key, including `permissions`, is unchanged
+- Feature(ab-slider): new shared package `@abyss/ab-slider` with the slider engine (loop or bounded, drag and throw, wheel and keys, reduced motion), effect plugins (coverflow, focus, spring, stack, top card, virtual slides), the React `AbSlider` component and controls (dots, counter, autoplay, progress rings)
+- Change(cms-api): the REST document list `GET /api/v1/documents/:slug` no longer returns component items (`components`) or component paths in `_maskedFields`, and skips the component queries; read them from the detail route. Only cms-admin uses the REST list. GraphQL list and single-type roots are unchanged
+- Perf(cms-api): content root tables get partial indexes on `updated_at` (`<root>_draft_upd_idx`, `<root>_pub_upd_idx`, `(updated_at DESC NULLS LAST, id)`), the admin list's default order; migration `0039_sort_indexes` adds them to the existing tables
+- Fix(web): CV type B print keeps the education period on the right edge, aligned with work experience and featured projects
+- Fix(web): CV type B period chips share one colour (the work-experience role period no longer uses the primary tone)
+
 ## 0.13.2 (2026-12-19)
 
 | App / package | Version |

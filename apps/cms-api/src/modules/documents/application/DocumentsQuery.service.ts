@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import {
+  ACCESS_ERROR_CODES,
   AccessPolicyService,
   PermissionAction,
   QueryGuard,
@@ -9,6 +11,7 @@ import {
   type ActorContext,
   type RowCondition,
   type SerializedRecord,
+  type SerializedRowRecord,
 } from '../../access';
 import {
   ContentRegistry,
@@ -16,7 +19,12 @@ import {
   type RegisteredContentType,
 } from '../../content-engine';
 import { DocumentMediaService } from '../../media';
-import type { PublishState } from '../domain/Documents.constants';
+import {
+  DOCUMENT_ERROR_MESSAGES,
+  isListOnlyKey,
+  SORT_DEFAULT,
+  type PublishState,
+} from '../domain/Documents.constants';
 import {
   documentNotFound,
   draftsForbidden,
@@ -33,12 +41,47 @@ import {
   type RecordReadAccess,
 } from './Documents.port';
 
-/** A serialized record; `publishState` is present only for draft readers of draft-and-publish types (SPEC §16.2). */
-export type DocumentRecord = SerializedRecord & { publishState?: PublishState };
+/**
+ * A serialized record; `publishState` is present only for draft readers of
+ * draft-and-publish types (SPEC §16.2), `id` (the draft row's id, CE-19) only
+ * on the REST answers for a signed-in actor.
+ */
+export type DocumentRecord = SerializedRecord & { publishState?: PublishState; id?: number };
 
-export interface DocumentPage {
-  data: DocumentRecord[];
+/** A list row (REST list): the same without `components`, which only the detail read carries. */
+export type DocumentRowRecord = SerializedRowRecord & { publishState?: PublishState; id?: number };
+
+export interface DocumentPage<R = DocumentRecord> {
+  data: R[];
   meta: { page: number; pageSize: number; total: number };
+}
+
+export type DocumentRowPage = DocumentPage<DocumentRowRecord>;
+
+/** Sets `publishState` on each serialized row, from the row it came from, when the reads carry it. */
+function markPublishState(
+  records: readonly { publishState?: PublishState }[],
+  documents: readonly DocumentWithCounterpart[],
+  scope: Pick<ReadScope, 'includesPublishState'>,
+): void {
+  if (!scope.includesPublishState) return;
+  records.forEach((record, index) => {
+    const document = documents[index];
+    if (document !== undefined) record.publishState = publishStateOfRow(document);
+  });
+}
+
+/** Sets `id` on each serialized row, the draft row's id of the row it came from. */
+function markDraftId(
+  records: readonly { id?: number }[],
+  documents: readonly DocumentWithCounterpart[],
+  scope: Pick<ReadScope, 'includesDraftId'>,
+): void {
+  if (!scope.includesDraftId) return;
+  records.forEach((record, index) => {
+    const draftId = documents[index]?.draftId;
+    if (draftId !== undefined) record.id = draftId;
+  });
 }
 
 /** Everything one read needs, decided before any SQL runs. */
@@ -53,7 +96,12 @@ interface ReadScope {
   canList: boolean;
   /** Whether the reads carry `publishState`: draft readers of a draft-and-publish type. */
   includesPublishState: boolean;
+  /** Whether the reads carry `id`: REST answers for every actor but an anonymous one (CE-19). */
+  includesDraftId: boolean;
 }
+
+/** Which API asks: the list-only keys (`id`, `publishState`) belong to REST only. */
+type ReadSurface = 'rest' | 'graphql';
 
 /**
  * SPEC §9 document reads. Every read follows the same order:
@@ -76,16 +124,51 @@ export class DocumentsQueryService {
     private readonly media: DocumentMediaService,
   ) {}
 
+  /** Full records with their component items (GraphQL list and single-type roots). */
   async list(actor: ActorContext, slug: string, query: ListDocumentsQuery): Promise<DocumentPage> {
-    const scope = await this.scope(actor, slug, query.status);
+    const { scope, documents, total } = await this.readList(actor, slug, query, 'graphql');
+    const records: DocumentRecord[] = new RecordSerializer(scope.type).serializeMany(
+      documents,
+      scope.access,
+    );
+    await this.media.embed(scope.type.root, records, actor);
+    markPublishState(records, documents, scope);
+    return { data: records, meta: { page: query.page, pageSize: query.pageSize, total } };
+  }
+
+  /** REST list rows: root values and system fields only; components are read by the detail route. */
+  async listRows(
+    actor: ActorContext,
+    slug: string,
+    query: ListDocumentsQuery,
+  ): Promise<DocumentRowPage> {
+    const { scope, documents, total } = await this.readList(actor, slug, query, 'rest');
+    const rows: DocumentRowRecord[] = new RecordSerializer(scope.type).serializeRowMany(
+      documents,
+      scope.access,
+    );
+    await this.media.embed(scope.type.root, rows, actor);
+    markPublishState(rows, documents, scope);
+    markDraftId(rows, documents, scope);
+    return { data: rows, meta: { page: query.page, pageSize: query.pageSize, total } };
+  }
+
+  /** The checks, the field guard and the reads shared by both lists; nothing is serialized here. */
+  private async readList(
+    actor: ActorContext,
+    slug: string,
+    query: ListDocumentsQuery,
+    surface: ReadSurface,
+  ): Promise<{ scope: ReadScope; documents: DocumentWithCounterpart[]; total: number }> {
+    const scope = await this.scope(actor, slug, query.status, surface);
     const { type, access } = scope;
     if (!scope.canList) throw listNotAllowed();
 
     new QueryGuard(type).assert(
-      {
+      this.guardedPaths(scope, surface, {
         filter: query.filters.map((clause) => clause.path),
         sort: query.sort.map((key) => key.path),
-      },
+      }),
       access,
     );
     const { documents, total } = await this.documents.list(type, {
@@ -97,22 +180,35 @@ export class DocumentsQueryService {
       page: query.page,
       pageSize: query.pageSize,
       includePublishState: scope.includesPublishState,
+      includeDraftId: scope.includesDraftId,
+      withComponents: surface === 'graphql',
     });
-    const serializedRecords: DocumentRecord[] = new RecordSerializer(type).serializeMany(
-      documents,
-      access,
-    );
-    await this.media.embed(type.root, serializedRecords, actor);
-    if (scope.includesPublishState) {
-      serializedRecords.forEach((record, index) => {
-        const document = documents[index];
-        if (document !== undefined) record.publishState = publishStateOfRow(document);
-      });
-    }
-    return {
-      data: serializedRecords,
-      meta: { page: query.page, pageSize: query.pageSize, total },
+    return { scope, documents, total };
+  }
+
+  /**
+   * The list-only keys (CE-19, CE-20) are checked here, before `QueryGuard`,
+   * which only knows the fields of the type: a key this actor, status or
+   * surface may not use is refused on REST; on GraphQL it stays in the paths
+   * and the guard answers it like any unknown field. The guard gets only the
+   * other paths.
+   */
+  private guardedPaths(
+    scope: ReadScope,
+    surface: ReadSurface,
+    paths: { filter: string[]; sort: string[] },
+  ): { filter: string[]; sort: string[] } {
+    if (surface === 'graphql') return paths;
+    const isAllowed = (path: string): boolean =>
+      path === 'id'
+        ? scope.includesDraftId
+        : scope.includesPublishState && scope.status === 'draft';
+    const keep = (path: string): boolean => {
+      if (!isListOnlyKey(path)) return true;
+      if (!isAllowed(path)) throw listOnlyKeyRefused();
+      return false;
     };
+    return { filter: paths.filter.filter(keep), sort: paths.sort.filter(keep) };
   }
 
   /** CM-13: a link-only type is listed only by an actor with a write action; the list refuses before any query. */
@@ -129,8 +225,9 @@ export class DocumentsQueryService {
     slug: string,
     documentId: string,
     status: ContentStatus,
+    surface: ReadSurface = 'graphql',
   ): Promise<DocumentRecord> {
-    const scope = await this.scope(actor, slug, status);
+    const scope = await this.scope(actor, slug, status, surface);
     const { type, access } = scope;
 
     const document = await this.documents.findOne(
@@ -139,14 +236,44 @@ export class DocumentsQueryService {
       { documentId, status: scope.status },
       scope.rowCondition,
       undefined,
-      { includePublishState: scope.includesPublishState },
+      { includePublishState: scope.includesPublishState, includeDraftId: scope.includesDraftId },
     );
     if (document === undefined) {
       throw documentNotFound();
     }
     const record: DocumentRecord = new RecordSerializer(type).serialize(document, access);
     await this.media.embed(type.root, [record], actor);
-    if (scope.includesPublishState) record.publishState = publishStateOfRow(document);
+    markRecord(record, document, scope);
+    return record;
+  }
+
+  /**
+   * CE-10: the type's most recently updated document in `status`, read like `get`, or `null`.
+   * A single type has no list: no filter, sort or paging reaches the repository.
+   */
+  async getSingle(
+    actor: ActorContext,
+    slug: string,
+    status: ContentStatus,
+  ): Promise<DocumentRecord | null> {
+    const scope = await this.scope(actor, slug, status, 'rest');
+    const { type, access } = scope;
+    const { documents } = await this.documents.list(type, {
+      access,
+      status: scope.status,
+      rowCondition: scope.rowCondition,
+      filters: [],
+      sort: SORT_DEFAULT,
+      page: 1,
+      pageSize: 1,
+      includePublishState: scope.includesPublishState,
+      includeDraftId: scope.includesDraftId,
+    });
+    const [document] = documents;
+    if (document === undefined) return null;
+    const record: DocumentRecord = new RecordSerializer(type).serialize(document, access);
+    await this.media.embed(type.root, [record], actor);
+    markRecord(record, document, scope);
     return record;
   }
 
@@ -154,6 +281,7 @@ export class DocumentsQueryService {
     actor: ActorContext,
     slug: string,
     status: ContentStatus,
+    surface: ReadSurface,
   ): Promise<ReadScope> {
     const { catalog, evaluator } = await this.access.policy();
     if (!catalog.isContentType(slug)) throw unknownContentType();
@@ -173,12 +301,31 @@ export class DocumentsQueryService {
       canList: isListable(type, evaluator.canWriteAny(actor, slug)),
       status: draftAndPublish ? status : null,
       includesPublishState: draftAndPublish && evaluator.canReadDrafts(actor, slug),
+      includesDraftId: surface === 'rest' && actor.kind !== 'anonymous',
     };
   }
 }
 
 function isListable(type: RegisteredContentType, isWriter: boolean): boolean {
   return !type.definition.linkOnly || isWriter;
+}
+
+/** 400 for a list-only key the actor, status or surface may not use; names no value. */
+const listOnlyKeyRefused = () =>
+  new DomainError({
+    kind: DOMAIN_ERROR_KINDS.INVALID_INPUT,
+    errorCode: ACCESS_ERROR_CODES.FIELD_NOT_READABLE,
+    message: DOCUMENT_ERROR_MESSAGES.LIST_ONLY_KEY_REFUSED,
+  });
+
+/** Sets the derived keys one record carries. */
+function markRecord(
+  record: DocumentRecord,
+  document: DocumentWithCounterpart,
+  scope: Pick<ReadScope, 'includesPublishState' | 'includesDraftId'>,
+): void {
+  if (scope.includesPublishState) record.publishState = publishStateOfRow(document);
+  if (scope.includesDraftId && document.draftId !== undefined) record.id = document.draftId;
 }
 
 /** A published row with no draft counterpart cannot occur; it reads as its own version. */

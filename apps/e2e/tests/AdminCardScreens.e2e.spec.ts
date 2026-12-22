@@ -181,24 +181,18 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
     await page.emulateMedia({ forcedColors: 'none' });
   });
 
-  test('document edit: sticky action bar stays at the bottom on the card colour', async () => {
+  test('document edit: sticky header stays at the top on a bordered, shadowed card surface', async () => {
     await page.goto(`/content/${PAGE_CV_A_SLUG}/new`);
     await page.waitForLoadState('networkidle');
-    const bar = page.locator('div.sticky.bottom-0').first();
-    await expect(bar).toBeVisible();
-    const info = await bar.evaluate((el) => {
+    const header = page.locator('div.sticky.top-\\(--top-bar-height\\)').first();
+    await expect(header).toBeVisible();
+    const info = await header.evaluate((el) => {
       const cs = getComputedStyle(el);
-      const rect = el.getBoundingClientRect();
-      return {
-        background: cs.backgroundColor,
-        borderTop: cs.borderTopWidth,
-        shadow: cs.boxShadow,
-        bottomGap: Math.round(window.innerHeight - rect.bottom),
-      };
+      return { position: cs.position, borderTop: cs.borderTopWidth, shadow: cs.boxShadow };
     });
+    expect(info.position).toBe('sticky');
     expect(info.borderTop).toBe('1px');
     expect(info.shadow).not.toBe('none');
-    expect(info.bottomGap).toBe(0);
   });
 
   test('status home lays its cards in a flex column with 16 px gaps at every width', async () => {
@@ -256,7 +250,7 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
 
   test('empty states stay inside a card', async () => {
     // The seeded stack holds page-cv-a documents, so the list answer is emptied.
-    await page.route(`**/documents/${PAGE_CV_A_SLUG}?*`, async (route) => {
+    await page.route(`**/documents/collection/${PAGE_CV_A_SLUG}?*`, async (route) => {
       const response = await route.fetch();
       const body = (await response.json()) as { data: unknown[]; meta: Record<string, unknown> };
       await route.fulfill({
@@ -268,7 +262,7 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
     await expect(page.getByText('No documents yet')).toBeVisible();
     const empty = page.getByText('No documents yet');
     await expect(page.locator('[data-slot="card"]').filter({ has: empty })).toHaveCount(1);
-    await page.unroute(`**/documents/${PAGE_CV_A_SLUG}?*`);
+    await page.unroute(`**/documents/collection/${PAGE_CV_A_SLUG}?*`);
   });
   test('a failed request shows the inline error with a retry, no broken layout', async () => {
     await page.route('**/api/v1/accounts*', (route) => route.abort());

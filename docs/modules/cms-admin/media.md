@@ -49,7 +49,7 @@ Tests: 9 files (not listed).
 
 | File | Description |
 |---|---|
-| `Media.constants.ts` | Page sizes, search debounce, upload timeout, alt max length, `MEDIA_KINDS`, allowed MIME types per kind, size limits, `allowedKindsOf`, `mimeTypesOfKinds`, `mimeFilterValuesOf`, browser-type aliases, extension table, picker `accept` |
+| `Media.constants.ts` | Default page size, search debounce, upload timeout, alt max length, `MEDIA_KINDS`, allowed MIME types per kind, size limits, `allowedKindsOf`, `mimeTypesOfKinds`, `mimeFilterValuesOf`, browser-type aliases, extension table, picker `accept` |
 | `Media.errors.ts` | `toMediaError`: API failures to media error kinds and messages (timeout copy, silent `canceled`) |
 | `Media.feature.ts` | `mediaFeature`: feature registration (API service) |
 | `index.ts` | Public exports of the feature |
@@ -59,9 +59,9 @@ Tests: 9 files (not listed).
 | `field/MediaField.tsx` | `MediaField`: form field for a media reference (pick, upload, replace, clear; read-only with a note for a reviewer); `allowedKinds` limits the picker and the upload |
 | `field/MediaFieldValue.rules.ts` | `mediaToForm`, `mediaToApi`, `libraryFileToInput`: value conversions |
 | `picker/ImageInsertDialog.tsx` | `ImageInsertDialog`: pick or upload an image for the richtext editor |
-| `picker/MediaFilters.tsx` | `MediaFilters`: debounced search and MIME filter (`values` limits the options; one option per file format: the families, PDF, then each type an extension names, so one "M4A" option) |
+| `picker/MediaFilters.tsx` | `MediaFilters`: debounced search and MIME filter, no page size (it lives in the pagination) (`values` limits the options; one option per file format: the families, PDF, then each type an extension names, so one "M4A" option) |
 | `picker/MediaGrid.tsx` | `MediaGrid`: card grid with per-file actions (`isPreviewHidden` drops the original link for a reviewer) |
-| `picker/MediaPickerDialog.tsx` | `MediaPickerDialog`: choose a file from the library, with paging; `allowedKinds` limits the listing and the type filter |
+| `picker/MediaPickerDialog.tsx` | `MediaPickerDialog`: choose a file from the library, with paging and rows per page (`useTablePaging`); `allowedKinds` limits the listing and the type filter |
 | `upload/UploadDialog.tsx` | `UploadDialog`: select files, confirm, upload with a determinate or indeterminate per-file bar, retry and errors; row names through `FileName` (local name, then the stored name once done) |
 | `upload/UploadQueue.rules.ts` | Upload queue state: `MAX_PARALLEL_UPLOADS`, `MAX_FILES_PER_BATCH`, `allowedTypeOf`, `mediaKindOf`, `checkFile` (`kind-not-allowed` for a field's kind limit), `addFiles`, `nextToStart`, `markProgress`/`markDone`/`markFailed`, `batchPercentOf`, `UPLOAD_SENT_SHARE`, `hasDeterminateProgress` |
 | `upload/UploadRow.tsx` | One upload row (name, status, progress bar, preview, retry and remove) and the helpers the dialog shares: accepted kinds, limits text, row status text (exports `UploadRow`, `ProgressBar`, `acceptedKindsOf`, `acceptedKindNamesOf`, `limitsTextOf`, `UploadCopy`) |

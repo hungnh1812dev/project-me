@@ -1,6 +1,10 @@
 export { AccessModule } from './Access.module';
 export { roleSeedServiceOf } from './adapters/PrismaRolePolicy.repository';
-export { AccessPolicyService, type AccessPolicy } from './application/AccessPolicy.service';
+export {
+  AccessPolicyService,
+  type AccessPolicy,
+  type OwnRolePermissionRow,
+} from './application/AccessPolicy.service';
 export {
   ACCESS_ERROR_CODES,
   AccountStatus,
@@ -51,6 +55,7 @@ export {
   type SerializedComponent,
   type SerializedComponents,
   type SerializedRecord,
+  type SerializedRowRecord,
 } from './domain/RecordSerializer.rules';
 export {
   ADMIN_ROLE_SLUG,

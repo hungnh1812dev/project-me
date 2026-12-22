@@ -43,7 +43,7 @@ describe('WorkExperienceSection', () => {
       'Frontend Developer',
     ]);
     expect(roles[0]).toHaveClass('uppercase');
-    expect(screen.getByText('05/2023 - Present')).toHaveClass('text-cv-b-primary');
+    expect(screen.getByText('05/2023 - Present')).toHaveClass('text-cv-b-ink');
     expect(screen.getByRole('heading', { level: 4, name: 'Velocity Rush rebrand' })).toBeVisible();
   });
 

@@ -15,6 +15,14 @@ export const COMMON_COPY = {
     stay: 'Stay on this page',
     leave: 'Leave without saving',
   },
+  pagination: {
+    range: (from: number, to: number, total: number) => `${from}\u2013${to} of ${total}`,
+    rowsPerPage: 'Rows per page',
+    page: 'Page',
+    pageOf: (totalPages: number) => `of ${totalPages} ${totalPages === 1 ? 'page' : 'pages'}`,
+    previous: 'Previous page',
+    next: 'Next page',
+  },
 } as const;
 
 export const APP_COPY = {

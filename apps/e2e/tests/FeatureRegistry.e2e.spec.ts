@@ -49,6 +49,16 @@ const EXPECTED_OWNER_NAV = [
   nav.auditLogs,
 ];
 
+const SYSTEM_NAV_LABELS = [
+  ADMIN_COPY.access.nav.backups,
+  ADMIN_COPY.schemaBuilder.title,
+  nav.accounts,
+  nav.roles,
+  nav.apiTokens,
+  nav.reviewer,
+  nav.auditLogs,
+];
+
 test.describe('anonymous', { tag: ['@cms-admin', '@cms-api'] }, () => {
   for (const path of PROTECTED_PATHS) {
     test(`${path} redirects to /login`, async ({ page }) => {
@@ -91,13 +101,17 @@ test(
 );
 
 test(
-  'reader without permissions sees no feature nav',
+  'reader without management rights sees no system feature nav',
   { tag: ['@cms-admin', '@cms-api'] },
   async ({ page }) => {
     await submitLogin(page, e2eEnv.readerEmail, e2eEnv.readerPassword);
     await expectSignedIn(page);
-    await expect(page.getByRole('navigation', { name: nav.label }).getByRole('link')).toHaveCount(
-      0,
-    );
+    // The reader role (`guest`) may read content types; it must not reach the system features.
+    const links = page.getByRole('navigation', { name: nav.label }).getByRole('link');
+    await expect(links.first()).toBeVisible();
+    const labels = (await links.allTextContents()).map((label) => label.trim());
+    for (const systemLabel of SYSTEM_NAV_LABELS) {
+      expect(labels).not.toContain(systemLabel);
+    }
   },
 );

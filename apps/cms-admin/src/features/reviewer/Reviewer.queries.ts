@@ -3,7 +3,6 @@ import { API_ERROR_CODES, HEALTH_QUERY_RETRY, HTTP_STATUS } from '@config/Http.c
 import { apiFailureOf } from '@lib/ApiFailure.errors';
 import { keepPreviousData, useQuery, type QueryClient } from '@tanstack/react-query';
 
-import { REVIEWER_SESSIONS_PAGE_SIZE } from './Reviewer.constants';
 import { useReviewerApi } from './ReviewerApi.context';
 
 export const REVIEWER_QUERY_KEYS = {
@@ -40,11 +39,11 @@ export function useReviewerEnabledQuery() {
   });
 }
 
-export function useReviewerSessionsQuery(page: number) {
+export function useReviewerSessionsQuery(page: number, pageSize: number) {
   const api = useReviewerApi();
   return useQuery({
-    queryKey: [...REVIEWER_QUERY_KEYS.sessions, page],
-    queryFn: () => api.listSessions(page, REVIEWER_SESSIONS_PAGE_SIZE),
+    queryKey: [...REVIEWER_QUERY_KEYS.sessions, page, pageSize],
+    queryFn: () => api.listSessions(page, pageSize),
     placeholderData: keepPreviousData,
     retry: shouldRetry,
   });

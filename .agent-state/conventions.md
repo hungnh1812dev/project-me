@@ -19,9 +19,11 @@ Cross-cutting facts; grep the section you need, never read whole. Areas: `conven
 
 ## User decisions in force
 - E2e map updates (user 2026-12-18): whoever changes a source file decides its coverage-map entry (`test_map` procedure in AGENTS-SETUP.md) and makes it in that same change; no full `run-coverage.mjs` run per feature or to fix a stale map. Ask the user only when the entry is unclear.
+- Audit fixes (user 2026-12-22): clear only high and critical findings; no major-version upgrade without the user's review.
 
 Test runs and checkers
 - Full e2e suite (2026-12-18): no agent starts it or any all-specs run (incl. `scripts/e2e-coverage/run-coverage.mjs`, ~3 h); only the user, by hand (`apps/e2e/README.md`). Ask the user before any run larger than a gate set.
+- Test data on the dev stack (2026-12-22, collection-list-table): no seeding and no DB or snapshot change for a test; a DB change (e.g. resetting a test role's permissions) needs the user's yes at that step; a case that cannot be run on the stack is n/a with a Note when unit specs cover it.
 - E2e gates (2026-12-05): a phase checkpoint runs only the gate set (smoke set, phase-changed specs, at most 8 focus specs), not the `pnpm e2e:affected` list; its per-feature final run is replaced by "Full e2e suite".
 - Smoke scope (2026-11-12, ADR 0022): tier 3 covers only modules the feature touches or can affect; each spec has a flow tag; after a failed run only failed specs + fix scope re-run; old "Full e2e suite green" rows run scoped. Its full-run parts are replaced by the two rules above.
 - QC report (2026-12-16): each qc / security-qc run appends a block to the feature's `qc-report.md` before reporting (job, tier, stack, runs, workers, pass/fail/skip per run, each failure's cause with evidence); deleted only at close with the user's yes.
@@ -93,3 +95,4 @@ Product behaviour (spec-owned)
 - `pnpm audit` known dev-only findings: sprintf-js (moderate), braces 3.0.3 (high, no patch).
 - CI: run `.github/scripts/affected.test.sh` after changing `affected.sh` or workflow routing; no CI file references docker compose.
 - Publish: build args (VITE_API_BASE_URL, NEXT_PUBLIC_*) come from `vars` in `_publish.yml`, never secrets.
+- Prettier (`@abyss/base-config`) trims whitespace inside `className` template literals (`pg-box${x ? ' a' : ''}` loses the space); build conditional class lists with `[...].filter(Boolean).join(' ')`.

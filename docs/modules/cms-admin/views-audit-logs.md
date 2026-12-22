@@ -14,7 +14,7 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 ## Purpose
 
-The `/audit-logs` page (SA-3), owner only. A table of time, action, actor, subject, target and IP, newest first, with a time range, an action select and a Reviewer activity switch, paging of 20, and a row detail dialog showing the stored metadata. A destructive "Clean audit logs" button in the page header (disabled while `meta.oldestAt` is null) opens the purge dialog.
+The `/audit-logs` page (SA-3), owner only. A table of time, action, actor, subject, target and IP, newest first, with a time range, an action select and a Reviewer activity switch, paging of 20 with a rows-per-page select (`useTablePaging`; a new size goes back to page 1), and a row detail dialog showing the stored metadata. A destructive "Clean audit logs" button in the page header (disabled while `meta.oldestAt` is null) opens the purge dialog.
 
 ## Techniques
 

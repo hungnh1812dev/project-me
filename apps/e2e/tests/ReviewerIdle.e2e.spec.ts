@@ -22,7 +22,7 @@ import { declareSpecSetup } from '../src/SpecSetup.fixture';
 declareSpecSetup({ limited: false });
 
 const IDLE_ACTION = 'reviewer.idle_end';
-const READABLE_SLUG = 'footer';
+const READABLE_SLUG = 'en-vocab';
 const READ_ROWS = [{ subject: READABLE_SLUG, action: 'read' }];
 const IDLE_SHIFT_SECONDS = REVIEWER_IDLE_TIMEOUT_SECONDS + 60;
 const POLL_TIMEOUT_MS = 15_000;
@@ -78,7 +78,7 @@ test.describe('reviewer idle end', { tag: ['@cms-api', '@reviewer', '@security-a
   let ownerToken: string;
   let entry: Entry;
   const guardedGet = (token: string): Promise<APIResponse> =>
-    api.get(`${apiUrl(API_PATHS.documents(READABLE_SLUG))}?pageSize=1`, {
+    api.get(`${apiUrl(API_PATHS.collectionDocuments(READABLE_SLUG))}?pageSize=1`, {
       headers: bearer(token),
     });
   const idleRows = async (sessionId: string): Promise<AuditRow[]> => {

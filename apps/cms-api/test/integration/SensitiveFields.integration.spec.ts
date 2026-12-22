@@ -23,6 +23,7 @@ import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture
 import { loadRegistryFromDatabase } from '../fixtures/ContentRegistry.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS, SINGLE_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -36,8 +37,8 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
-const PROFILE = `${API}/documents/cv-profile`;
-const PAGE_CV_A = `${API}/documents/page-cv-a`;
+const PROFILE = `${SINGLE_DOCUMENTS}/cv-profile`;
+const PAGE_CV_A = `${COLLECTION_DOCUMENTS}/page-cv-a`;
 const GRAPHQL = `${API}/graphql`;
 const RAW = {
   phone: 'RAW-PHONE-5550100',
@@ -250,7 +251,7 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
     const owner = await ownerToken();
     const res = await profileOf(owner);
     expect(res.status).toBe(200);
-    const [record] = (res.body as Page).data;
+    const record = (res.body as { data: Page['data'][number] | null }).data;
     expect(record?.values.phone).toBe(RAW.phone);
     expect(record?.[MASKED_FIELDS_KEY]).toEqual([]);
   });

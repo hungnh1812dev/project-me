@@ -1,21 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Button, FormAlert, useToast } from '@abyss/form-commons';
-import { LoadError, PageHeader, TableSkeleton, TitleSkeleton } from '@components/PageStates';
+import { LoadError, PageDescription, TableSkeleton, TitleSkeleton } from '@components/PageStates';
 import { contentEditPath } from '@config/App.routes';
 import { useScreenText } from '@config/locales';
-import { useCallerAccess } from '@features/access';
+import { isForbidden, useCallerAccess } from '@features/access';
 import { ItemOpenStateProvider, useItemOpenControls } from '@features/content';
 import type { DocumentRecord, DocumentTree } from '@features/content/api/Content.api';
 import {
-  CONTENT_QUERY_KEYS,
   invalidateDocumentQueries,
+  useContentTypeQuery,
   useDocumentQuery,
+  useSingleDocumentQuery,
 } from '@features/content/api/Content.queries';
 import { useContentApi } from '@features/content/api/ContentApi.context';
+import { SINGLE_KIND } from '@features/content/Content.constants';
 import {
   invalidItemChainsOf,
   isMissing,
+  isSingleExistsFailure,
   toSaveError,
   type SaveError,
 } from '@features/content/Content.errors';
@@ -31,41 +34,84 @@ import {
   type FieldNode,
 } from '@features/content/fields/FieldTree.rules';
 import { PublishStateBadge } from '@features/content/items/PublishStateBadge';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
 
 import { DocumentActions } from './DocumentActions';
+import { DocumentPanelHeader } from './DocumentPanelHeader';
 import { conflictDetailsOf, type ConflictDetails } from './merge/Conflict.rules';
 import { ConflictMergeModal } from './merge/ConflictMergeModal';
 import { maskedPathsOf, visibleEntries } from './merge/Merge.reducer';
 import { PresenceBanner } from './PresenceBanner';
 
-const DOCUMENT_TOAST_KEY = { saved: 'document-saved' } as const;
+const DOCUMENT_TOAST_KEY = {
+  saved: 'document-saved',
+  singleExists: 'document-single-exists',
+} as const;
 
 /**
  * `/content/:slug/new` and `/content/:slug/:documentId`: the dynamic
- * form of one document's draft. Creating goes to the edit route; saving an
+ * form of one collection document's draft. Creating goes to the edit route; saving an
  * existing draft sends its version (a stale one is a 409 that opens the merge modal).
+ * A single type's old address of this shape goes to `/content/:slug`.
  */
-export function DocumentEditPage() {
+export function DocumentEditPage({
+  renderSingleTypeAddress,
+}: {
+  /** What a single type's old address shows (a view imports no other view, so the route wiring passes it). */
+  renderSingleTypeAddress?: (slug: string) => ReactNode;
+}) {
+  const { slug = '', documentId } = useParams();
   return (
     <ItemOpenStateProvider>
-      <DocumentEditView />
+      <DocumentEditView
+        slug={slug}
+        documentId={documentId}
+        isSingle={false}
+        renderSingleTypeAddress={renderSingleTypeAddress}
+      />
     </ItemOpenStateProvider>
   );
 }
 
-function DocumentEditView() {
+/**
+ * `/content/:slug` of a single type: its one document, no document id and no list
+ * request. The edit form, or the create form when it has none (a reader sees that
+ * nothing is published).
+ */
+export function SingleDocumentPage({ slug }: { slug: string }) {
+  return (
+    <ItemOpenStateProvider>
+      <DocumentEditView slug={slug} documentId={undefined} isSingle />
+    </ItemOpenStateProvider>
+  );
+}
+
+function DocumentEditView({
+  slug,
+  documentId,
+  isSingle,
+  renderSingleTypeAddress,
+}: {
+  slug: string;
+  documentId: string | undefined;
+  isSingle: boolean;
+  renderSingleTypeAddress?: ((slug: string) => ReactNode) | undefined;
+}) {
   const copy = useScreenText('content').content;
-  const { slug = '', documentId } = useParams();
-  const api = useContentApi();
-  const type = useQuery({
-    queryKey: CONTENT_QUERY_KEYS.type(slug),
-    queryFn: () => api.getContentType(slug),
-  });
+  const type = useContentTypeQuery(slug);
   const draftAndPublish = type.data?.draftAndPublish ?? false;
-  const draft = useDocumentQuery(slug, documentId, draftAndPublish, type.isSuccess);
+  const isOldSingleAddress = !isSingle && type.data?.kind === SINGLE_KIND;
+  const collectionDraft = useDocumentQuery(
+    slug,
+    documentId,
+    draftAndPublish,
+    type.isSuccess && !isOldSingleAddress,
+  );
+  const singleDraft = useSingleDocumentQuery(slug, draftAndPublish, type.isSuccess && isSingle);
+  const draft = isSingle ? singleDraft : collectionDraft;
+  const savedDocumentId = isSingle ? draft.data?.documentId : documentId;
   const { isReadOnly } = useCallerAccess();
   const fields = useMemo(
     () => (type.data === undefined ? [] : buildFieldTree(type.data.fields)),
@@ -81,7 +127,7 @@ function DocumentEditView() {
   const { reset, rememberNewOpenItems, rekeyRememberedItems } = useItemOpenControls();
   const createdScope = useRef<string | null>(null);
   const isRekeyPending = useRef(false);
-  const scope = `${slug}:${documentId ?? 'new'}`;
+  const scope = `${slug}:${savedDocumentId ?? 'new'}`;
 
   // Another document starts with every item closed; the document just created keeps its open items.
   useEffect(() => {
@@ -114,25 +160,35 @@ function DocumentEditView() {
       ) : (
         copy.titleUnavailable
       )
-    ) : documentId === undefined ? (
-      copy.newTitle(displayName)
     ) : (
-      copy.editTitle(displayName)
+      copy.collection.title(displayName)
     );
 
+  if (isOldSingleAddress) return renderSingleTypeAddress?.(slug) ?? null;
+
+  const isDocumentLoading = isSingle
+    ? !type.isError && draft.isPending
+    : documentId !== undefined && draft.isPending && !draft.isError;
+  const hasNoDocument = isSingle
+    ? draft.isSuccess && draft.data === null
+    : documentId === undefined;
   // A reviewer has no create form: its only way to a document is an existing one.
-  if (isReadOnly && documentId === undefined && type.isSuccess) {
+  if (isReadOnly && hasNoDocument && type.isSuccess) {
     return (
-      <div className="grid gap-6">
-        <PageHeader title={title} description={description} />
-        <FormAlert tone="info">{copy.documentNotFound}</FormAlert>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <DocumentPanelHeader title={title} />
+        <PageDescription>{description}</PageDescription>
+        <FormAlert tone="info">
+          {isSingle ? copy.collection.nothingPublished : copy.documentNotFound}
+        </FormAlert>
       </div>
     );
   }
-  if (type.isPending || (documentId !== undefined && draft.isPending && !draft.isError)) {
+  if (type.isPending || isDocumentLoading) {
     return (
-      <div className="grid gap-6">
-        <PageHeader title={title} description={description} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <DocumentPanelHeader title={title} />
+        <PageDescription>{description}</PageDescription>
         <TableSkeleton label={copy.loading} />
       </div>
     );
@@ -140,9 +196,12 @@ function DocumentEditView() {
   const failed = type.isError ? type : draft.isError ? draft : null;
   if (failed !== null) {
     return (
-      <div className="grid gap-6">
-        <PageHeader title={title} description={description} />
-        {isMissing(failed.error) ? (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <DocumentPanelHeader title={title} />
+        <PageDescription>{description}</PageDescription>
+        {isSingle && failed === draft && isForbidden(failed.error) ? (
+          <FormAlert tone="info">{copy.collection.forbidden}</FormAlert>
+        ) : isMissing(failed.error) ? (
           <FormAlert tone="info">
             {failed === type ? copy.typeNotFound : copy.documentNotFound}
           </FormAlert>
@@ -157,53 +216,68 @@ function DocumentEditView() {
     );
   }
 
-  return (
-    <div className="grid gap-6">
-      <PageHeader
-        title={title}
-        description={description}
-        badge={
-          draftAndPublish && draft.data?.publishState !== undefined ? (
-            <PublishStateBadge state={draft.data.publishState} />
-          ) : undefined
-        }
-      />
-      {documentId === undefined || isReadOnly ? null : (
-        <PresenceBanner slug={slug} documentId={documentId} />
+  const badge =
+    draftAndPublish && draft.data?.publishState !== undefined ? (
+      <PublishStateBadge state={draft.data.publishState} />
+    ) : undefined;
+  const intro = (
+    <>
+      <PageDescription>{description}</PageDescription>
+      {savedDocumentId === undefined || isReadOnly ? null : (
+        <PresenceBanner slug={slug} documentId={isSingle ? undefined : savedDocumentId} />
       )}
-      {fields.length === 0 ? (
+    </>
+  );
+  if (fields.length === 0) {
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <DocumentPanelHeader title={title} badge={badge} />
+        {intro}
         <FormAlert tone="info">{copy.noFields}</FormAlert>
-      ) : (
-        <DocumentForm
-          // A new type, document or saved version starts the form from its own data.
-          key={`${slug}:${documentId ?? 'new'}:${draft.data?.version ?? 0}`}
-          slug={slug}
-          fields={fields}
-          draftAndPublish={draftAndPublish}
-          rootFieldNames={rootFieldNames}
-          record={draft.data ?? null}
-          onReload={() => void draft.refetch()}
-          onWritten={handleWritten}
-        />
-      )}
-    </div>
+      </div>
+    );
+  }
+
+  return (
+    <DocumentForm
+      // A new type, document or saved version starts the form from its own data.
+      key={`${scope}:${draft.data?.version ?? 0}`}
+      slug={slug}
+      isSingle={isSingle}
+      fields={fields}
+      draftAndPublish={draftAndPublish}
+      rootFieldNames={rootFieldNames}
+      record={draft.data ?? null}
+      header={{ title, badge }}
+      intro={intro}
+      onReload={() => void draft.refetch()}
+      onWritten={handleWritten}
+    />
   );
 }
 
 function DocumentForm({
   slug,
+  isSingle,
   fields: typeFields,
   draftAndPublish,
   rootFieldNames,
   record,
+  header,
+  intro,
   onReload,
   onWritten,
 }: {
   slug: string;
+  isSingle: boolean;
   fields: FieldNode[];
   draftAndPublish: boolean;
   rootFieldNames: readonly string[];
   record: DocumentRecord | null;
+  /** The panel header's name and status; its actions are the form's own. */
+  header: { title: ReactNode; badge: ReactNode };
+  /** The description line, then the presence banner when shown. */
+  intro: ReactNode;
   onReload: () => void;
   /** A save or merge write succeeded; `createdDocumentId` is set when it created the document. */
   onWritten: (createdDocumentId: string | null) => void;
@@ -243,7 +317,15 @@ function DocumentForm({
   const save = useMutation({
     mutationFn: (values: FormValues) => {
       if (record === null) {
-        return api.createDocument(slug, toDocumentTree(fields, values, null, masked));
+        const tree = toDocumentTree(fields, values, null, masked);
+        return isSingle ? api.createSingle(slug, tree) : api.createDocument(slug, tree);
+      }
+      if (isSingle) {
+        return api.updateSingle(
+          slug,
+          record.version,
+          toDocumentTree(fields, values, initial, masked),
+        );
       }
       return api.updateDocument(
         slug,
@@ -258,6 +340,7 @@ function DocumentForm({
       onWritten(record === null ? written.documentId : null);
       if (record === null) {
         await invalidateDocumentQueries(queryClient, slug);
+        if (isSingle) return;
         void navigate(contentEditPath(slug, written.documentId), {
           replace: true,
         });
@@ -267,6 +350,16 @@ function DocumentForm({
     },
     onError: (failure) => {
       const saveError = toSaveError(failure, content);
+      if (isSingle && isSingleExistsFailure(failure)) {
+        // The page loads the document that exists; its form replaces this one, so the message is a toast.
+        showToast({
+          tone: 'warning',
+          title: saveError.message,
+          key: DOCUMENT_TOAST_KEY.singleExists,
+        });
+        void invalidateDocumentQueries(queryClient, slug);
+        return;
+      }
       setError(saveError);
       if (saveError.refusedItems !== undefined) openChain(saveError.refusedItems, form.getValues());
       const details = conflictDetailsOf(failure);
@@ -281,7 +374,9 @@ function DocumentForm({
 
   const resolve = useMutation({
     mutationFn: (input: { tree: DocumentTree; version: number }) =>
-      api.updateDocument(slug, record?.documentId ?? '', input.version, input.tree),
+      isSingle
+        ? api.updateSingle(slug, input.version, input.tree)
+        : api.updateDocument(slug, record?.documentId ?? '', input.version, input.tree),
     onSuccess: async () => {
       setError(null);
       setConflict(null);
@@ -313,11 +408,30 @@ function DocumentForm({
       <form
         ref={formRef}
         noValidate
-        className="grid gap-6"
+        className="grid grid-cols-[minmax(0,1fr)] gap-6"
         onSubmit={(event) => {
           void form.handleSubmit((values) => save.mutate(values), showRefusedFields)(event);
         }}
       >
+        <DocumentPanelHeader
+          title={header.title}
+          badge={header.badge}
+          actions={
+            readOnly ? undefined : (
+              <DocumentActions
+                slug={slug}
+                isSingle={isSingle}
+                record={record}
+                draftAndPublish={draftAndPublish}
+                rootFieldNames={rootFieldNames}
+                isFormDirty={form.formState.isDirty}
+                isSaving={save.isPending}
+                onFailure={showActionFailure}
+              />
+            )
+          }
+        />
+        {intro}
         {error === null ? null : (
           <div className="grid justify-items-start gap-3">
             <FormAlert tone={error.tone}>{error.message}</FormAlert>
@@ -339,19 +453,6 @@ function DocumentForm({
         <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
           <DynamicFormRenderer fields={fields} masked={masked} />
         </fieldset>
-        {readOnly ? null : (
-          <div className="sticky bottom-0 z-10 rounded-t-surface border-t border-border bg-card/95 px-6 py-4 shadow-bar-top backdrop-blur-md">
-            <DocumentActions
-              slug={slug}
-              record={record}
-              draftAndPublish={draftAndPublish}
-              rootFieldNames={rootFieldNames}
-              isFormDirty={form.formState.isDirty}
-              isSaving={save.isPending}
-              onFailure={showActionFailure}
-            />
-          </div>
-        )}
       </form>
       {conflict !== null && mergeOpen ? (
         <ConflictMergeModal

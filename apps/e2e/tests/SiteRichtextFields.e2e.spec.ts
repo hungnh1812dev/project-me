@@ -1,9 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
-import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
-import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { ownerApiToken } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -45,29 +44,15 @@ test.describe(
   'formatted values of footer, not-found and consent',
   { tag: ['@web', '@cms-api', '@public-site'] },
   () => {
-    const created: { slug: string; documentId: string }[] = [];
-    let headers: { authorization: string };
+    const restores: RestoreDocument[] = [];
+    let token = '';
 
     const publishValues = async (
       request: APIRequestContext,
       slug: string,
       values: Record<string, unknown>,
     ): Promise<void> => {
-      const draftResponse = await request.post(apiUrl(API_PATHS.documents(slug)), {
-        headers,
-        data: { values },
-      });
-      expect(draftResponse.status()).toBe(HTTP.CREATED);
-      const draft = (await draftResponse.json()) as { documentId: string; version: number };
-      created.push({ slug, documentId: draft.documentId });
-      const published = await request.post(
-        apiUrl(API_PATHS.documentPublish(slug, draft.documentId)),
-        {
-          headers,
-          data: { expectedVersion: draft.version },
-        },
-      );
-      expect(published.ok()).toBe(true);
+      restores.push(await publishSingleDocument(request, token, slug, { values }));
     };
 
     const expectFormattedAndSafe = async (page: Page, scope: string): Promise<void> => {
@@ -81,7 +66,7 @@ test.describe(
     };
 
     test.beforeAll(async ({ request }) => {
-      headers = { authorization: `Bearer ${await ownerApiToken(request)}` };
+      token = await ownerApiToken(request);
       await publishValues(request, FOOTER_SLUG, {
         description: FORMATTED,
         copyright: 'e2e copyright',
@@ -104,9 +89,7 @@ test.describe(
     });
 
     test.afterAll(async ({ request }) => {
-      for (const { slug, documentId } of created) {
-        await request.delete(apiUrl(API_PATHS.document(slug, documentId)), { headers });
-      }
+      for (const restore of restores.reverse()) await restore(request);
     });
 
     test('the footer description shows the formatted text without tags or script', async ({

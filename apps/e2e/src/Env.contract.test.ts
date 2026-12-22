@@ -24,7 +24,11 @@ await describe('E2E variable contract', () => {
   );
   const readerVars = sorted(
     matches(
-      [...readFileSync(ENV_SOURCE_PATH, 'utf8').matchAll(/requireEnv\('([^']+)'\)/g)]
+      [
+        ...readFileSync(ENV_SOURCE_PATH, 'utf8').matchAll(
+          /(?:requireEnv|optionalEnv)\('([^']+)'\)/g,
+        ),
+      ]
         .map((match) => match[1])
         .join(' '),
       E2E_NAME,

@@ -1,5 +1,6 @@
 import { DomainError } from '../../../common/errors/Domain.errors';
 import { coerceFilterValue, typedFilterValues } from './DocumentFilter.rules';
+import type { FilterOperator } from './Documents.constants';
 
 describe('coerceFilterValue', () => {
   it.each([
@@ -38,10 +39,11 @@ describe('coerceFilterValue', () => {
 });
 
 describe('typedFilterValues', () => {
-  const clause = (op: 'eq' | 'in' | 'gt' | 'contains', values: string[]) => ({
+  const clause = (op: FilterOperator, values: string[]) => ({
     path: 'f',
     op,
     values,
+    join: 'and' as const,
   });
 
   it('returns the typed values of an allowed operator', () => {

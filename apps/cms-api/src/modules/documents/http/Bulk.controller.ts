@@ -4,21 +4,22 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Injectable,
   Param,
   Post,
   Req,
-  UseGuards,
 } from '@nestjs/common';
 
 import { SLUG_PARAM } from '../../../common/constants/Api.constants';
 import { NO_STORE_HEADER } from '../../../common/constants/Http.constants';
 import { describeError } from '../../../common/http/DescribeHttpException.rules';
-import { PermissionAction, PermissionGuard, RequirePermission } from '../../access';
-import { DocumentAuthGuard, type DocumentRequest } from '../../access/document-auth';
+import { PermissionAction, RequirePermission } from '../../access';
+import type { DocumentRequest } from '../../access/document-auth';
 import { BulkService, type BulkItemResult, type BulkResponse } from '../application/Bulk.service';
 import { BULK_ITEM_STATUS } from '../domain/Documents.constants';
 import { parseBulkCreateBody, parseBulkDocumentsBody, parseBulkPublishBody } from './Bulk.requests';
-import { DOCUMENTS_ROUTES } from './DocumentsHttp.constants';
+import { DOCUMENT_KINDS, DOCUMENTS_ROUTES } from './DocumentsHttp.constants';
+import { DocumentsOfKind } from './TypeKind.guard';
 
 /** One item of the response body; an error item carries what a single request would answer. */
 export type BulkItemBody =
@@ -56,14 +57,12 @@ export function toBulkBody(response: BulkResponse): BulkResponseBody {
 }
 
 /**
- * SPEC §9 bulk, collections only. Registered before
- * `DocumentsController` so `bulk` is never read as a document id. Each route
- * needs its action on `:slug` (`PermissionGuard`); rows and fields are then
- * checked per item in `BulkService`.
+ * SPEC §9 bulk, collections only. Each route needs its action on `:slug`
+ * (`PermissionGuard`); rows and fields are then checked per item in `BulkService`.
+ *
  */
-@Controller(`${DOCUMENTS_ROUTES.ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`)
-@UseGuards(DocumentAuthGuard, PermissionGuard)
-export class BulkController {
+@Injectable()
+abstract class BulkHandlers {
   constructor(private readonly bulk: BulkService) {}
 
   @Post(DOCUMENTS_ROUTES.BULK_CREATE)
@@ -126,3 +125,8 @@ export class BulkController {
     return this.bulk.remove(req.user.actor, slug, parseBulkDocumentsBody(body)).then(toBulkBody);
   }
 }
+
+/** CE-16: `POST documents/collection/:slug/bulk/*`. Registered before the collection controller's `:slug/:documentId` routes. */
+@Controller(`${DOCUMENTS_ROUTES.COLLECTION_ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`)
+@DocumentsOfKind(DOCUMENT_KINDS.COLLECTION)
+export class CollectionBulkController extends BulkHandlers {}

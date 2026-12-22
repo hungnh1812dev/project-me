@@ -269,9 +269,13 @@ test.describe.serial(
         .getByRole('row')
         .filter({ has: page.getByRole('cell') })
         .count();
-      await expect(nav).toContainText(accounts.pagination.range(1, rows, rows));
-      await expect(nav.getByRole('button', { name: accounts.pagination.previous })).toBeDisabled();
-      await expect(nav.getByRole('button', { name: accounts.pagination.next })).toBeDisabled();
+      await expect(nav).toContainText(ADMIN_COPY.common.pagination.range(1, rows, rows));
+      await expect(
+        nav.getByRole('button', { name: ADMIN_COPY.common.pagination.previous }),
+      ).toBeDisabled();
+      await expect(
+        nav.getByRole('button', { name: ADMIN_COPY.common.pagination.next }),
+      ).toBeDisabled();
     });
 
     test('roles are listed by rank and the owner role has nothing to configure', async () => {

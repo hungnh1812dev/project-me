@@ -41,6 +41,7 @@ import {
 } from '../fixtures/Access.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
+import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
 import {
   dbEnvOf,
   devEnv,
@@ -55,7 +56,7 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 const PASSWORD = 'correct horse battery staple';
 const REVIEWER = '/api/v1/reviewer';
 const LOGIN = '/api/v1/auth/login';
-const DOCS = '/api/v1/documents/article';
+const DOCS = `${COLLECTION_DOCUMENTS}/article`;
 const OCTET_RANGE = 250;
 
 let ipCounter = 0;

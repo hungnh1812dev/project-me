@@ -45,11 +45,21 @@ export const API_PATHS = {
     /** A reviewer path no route serves, to prove the reviewer recorder keeps the 404 a row. */
     UNKNOWN_ROUTE: '/reviewer/unknown-route',
   },
-  documents: (slug: string) => `/documents/${slug}`,
-  document: (slug: string, id: string) => `/documents/${slug}/${id}`,
-  documentPublish: (slug: string, id: string) => `/documents/${slug}/${id}/publish`,
-  documentDiscard: (slug: string, id: string) => `/documents/${slug}/${id}/discard`,
-  documentsBulk: (slug: string) => `/documents/${slug}/bulk`,
+  /** Prefix of every document route, a kind segment follows. */
+  DOCUMENTS: '/documents/',
+  collectionDocuments: (slug: string) => `/documents/collection/${slug}`,
+  collectionDocument: (slug: string, id: string) => `/documents/collection/${slug}/${id}`,
+  collectionDocumentPublish: (slug: string, id: string) =>
+    `/documents/collection/${slug}/${id}/publish`,
+  collectionDocumentUnpublish: (slug: string, id: string) =>
+    `/documents/collection/${slug}/${id}/unpublish`,
+  collectionDocumentDiscard: (slug: string, id: string) =>
+    `/documents/collection/${slug}/${id}/discard`,
+  collectionDocumentsBulk: (slug: string) => `/documents/collection/${slug}/bulk`,
+  /** A single type's one document: no document id in any path (CE-15). */
+  singleDocument: (slug: string) => `/documents/single/${slug}`,
+  singleDocumentPublish: (slug: string) => `/documents/single/${slug}/publish`,
+  singleDocumentDiscard: (slug: string) => `/documents/single/${slug}/discard`,
   media: (id: string) => `/media/${id}`,
   /** Tail of the presence route under a document. */
   PRESENCE_SEGMENT: '/presence',

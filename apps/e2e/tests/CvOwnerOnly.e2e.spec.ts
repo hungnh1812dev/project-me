@@ -61,13 +61,13 @@ test.describe('cv owner only', { tag: ['@web', '@cms-api', '@public-site'] }, ()
       data: withHumanCheck({ email: e2eEnv.ownerEmail, password: e2eEnv.ownerPassword }),
     });
     ownerToken = ((await login.json()) as { accessToken: string }).accessToken;
-    const created = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+    const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
       headers: ownerHeaders(),
       data: { values: { name: CV_NAME, position: CV_POSITION, isMain: false } },
     });
     const draft = (await created.json()) as { documentId: string; version: number };
     cvId = draft.documentId;
-    await request.post(apiUrl(`${API_PATHS.document(PAGE_CV_A_SLUG, cvId)}/publish`), {
+    await request.post(apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, cvId)}/publish`), {
       headers: ownerHeaders(),
       data: { expectedVersion: draft.version },
     });
@@ -90,9 +90,12 @@ test.describe('cv owner only', { tag: ['@web', '@cms-api', '@public-site'] }, ()
 
   test.afterAll(async ({ request }: { request: APIRequestContext }) => {
     await disablePrivilegedAccount(request);
-    const removed = await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, cvId)), {
-      headers: ownerHeaders(),
-    });
+    const removed = await request.delete(
+      apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, cvId)),
+      {
+        headers: ownerHeaders(),
+      },
+    );
     expect(removed.status()).toBe(HTTP.NO_CONTENT);
   });
 

@@ -30,7 +30,7 @@ export async function createCvPage(
   token: string,
   position: string,
 ): Promise<DraftRef> {
-  const response = await request.post(apiUrl(API_PATHS.documents(PAGE_CV_A_SLUG)), {
+  const response = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
     headers: bearer(token),
     data: { values: { position } },
   });
@@ -44,7 +44,7 @@ export function putSummary(
   { documentId, version }: DraftRef,
   summary: string,
 ): Promise<APIResponse> {
-  return request.put(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
+  return request.put(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)), {
     headers: bearer(token),
     data: { version, values: { summary } },
   });
@@ -56,10 +56,13 @@ export async function readDraft(
   token: string,
   documentId: string,
 ): Promise<{ version: number; summary: string }> {
-  const response = await request.get(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
-    headers: bearer(token),
-    params: { status: 'draft' },
-  });
+  const response = await request.get(
+    apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+    {
+      headers: bearer(token),
+      params: { status: 'draft' },
+    },
+  );
   expect(response.status()).toBe(HTTP.OK);
   const body = (await response.json()) as {
     version: number;
@@ -73,9 +76,12 @@ export async function removeCvPage(
   token: string,
   documentId: string,
 ): Promise<void> {
-  const response = await request.delete(apiUrl(API_PATHS.document(PAGE_CV_A_SLUG, documentId)), {
-    headers: bearer(token),
-  });
+  const response = await request.delete(
+    apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+    {
+      headers: bearer(token),
+    },
+  );
   expect(response.status()).toBe(HTTP.NO_CONTENT);
 }
 
