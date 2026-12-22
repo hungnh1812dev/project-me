@@ -13,3 +13,4 @@ FX12 Reviewer single-type page loads forever when revisited (cache hit) · 624b4
 FX13 Single-type page: load media text and show the forbidden notice · 7d60989b · fixed/single-type-page-console
 FX14 Neutral heading on read-only and no-access document pages · 19570542 · fixed/single-document-headings
 FX15 Collection list shows a blank filter alert on a 400 that is not a filter refusal · 21e31024 · hotfix/collection-list-refusal (test map 6b82b9e1)
+FX16 Update list tests to the default page size of 10 · 61a929ad · fixed/test-page-size-10
