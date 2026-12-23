@@ -5,9 +5,6 @@ import type { FieldWidth } from '../content-types';
 /** Form-state key holding a component item's `componentUid` ('' = new item). */
 export const ITEM_UID_KEY = '__uid';
 
-/** Component nesting limit enforced by cms-api (depth 3). */
-export const MAX_COMPONENT_DEPTH = 3;
-
 /** A non-repeatable component holds at most this many items. */
 export const SINGLE_COMPONENT_MAX_ITEMS = 1;
 

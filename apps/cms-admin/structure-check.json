@@ -9,36 +9,6 @@
       "path": "src/features/content/fields/DynamicFormRenderer.tsx"
     },
     {
-      "rule": "duplicate-export",
-      "path": "src/features/content/Content.constants.ts",
-      "symbol": "MAX_COMPONENT_DEPTH"
-    },
-    {
-      "rule": "duplicate-export",
-      "path": "src/views/schema-builder/canvas/SchemaTree.model.ts",
-      "symbol": "MAX_COMPONENT_DEPTH"
-    },
-    {
-      "rule": "duplicate-export",
-      "path": "src/config/Auth.constants.ts",
-      "symbol": "REVIEWER_ROLE_SLUG"
-    },
-    {
-      "rule": "duplicate-export",
-      "path": "src/features/access/Access.constants.ts",
-      "symbol": "REVIEWER_ROLE_SLUG"
-    },
-    {
-      "rule": "duplicate-export",
-      "path": "src/features/access/api/Access.queries.ts",
-      "symbol": "useContentTypesQuery"
-    },
-    {
-      "rule": "duplicate-export",
-      "path": "src/features/content/api/Content.queries.ts",
-      "symbol": "useContentTypesQuery"
-    },
-    {
       "rule": "oversized-file",
       "path": "src/features/content/api/Content.api.ts"
     },

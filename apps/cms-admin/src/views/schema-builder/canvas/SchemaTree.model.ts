@@ -1,7 +1,6 @@
-import { COMPONENT_FIELD_TYPE, type FieldTypeName } from '../rules/FieldTypes.registry';
+import { MAX_COMPONENT_DEPTH } from '@features/content-types';
 
-/** Components nest at most this deep (canonical-values "Component depth"). */
-export const MAX_COMPONENT_DEPTH = 3;
+import { COMPONENT_FIELD_TYPE, type FieldTypeName } from '../rules/FieldTypes.registry';
 
 /** An import with more fields (all levels together) is refused: the editor renders every row, so a huge file would freeze the tab. */
 export const MAX_IMPORT_FIELDS = 500;

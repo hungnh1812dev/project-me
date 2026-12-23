@@ -1,10 +1,10 @@
+import { MAX_COMPONENT_DEPTH } from '@features/content-types';
 import { add, names, nested, run } from '@test/SchemaTree.fixture';
 import { describe, expect, it } from 'vitest';
 
 import {
   canPlaceComponentIn,
   createNewSchemaTree,
-  MAX_COMPONENT_DEPTH,
   moveTargetsOf,
   schemaTreeReducer,
   typeChangeRefusal,

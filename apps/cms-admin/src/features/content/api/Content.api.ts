@@ -2,7 +2,7 @@ import { API_ENDPOINTS } from '@config/Api.endpoints';
 import type { PageMeta } from '@lib/Api.client';
 import type { AxiosInstance } from 'axios';
 
-import { getContentTypes, type ContentType } from '../../content-types';
+import type { ContentType } from '../../content-types';
 import {
   CONTENT_LIST_PAGE_SIZE,
   DOCUMENT_STATUS,
@@ -144,8 +144,6 @@ export function createContentApi(client: AxiosInstance) {
   const statusParams = (readMode: DocumentReadMode) =>
     readMode === DOCUMENT_STATUS.DRAFT ? { params: { status: DOCUMENT_STATUS.DRAFT } } : {};
   return {
-    listContentTypes: () => getContentTypes(client),
-
     getContentType: async (slug: string): Promise<ContentType> => {
       const { data } = await client.get<ContentType>(CONTENT_TYPES.ONE(slug));
       return data;

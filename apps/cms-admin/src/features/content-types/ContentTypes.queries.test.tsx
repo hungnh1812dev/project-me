@@ -9,13 +9,13 @@ import {
   schemaSaveFailureOf,
   type ContentTypesApi,
 } from './ContentTypes.api';
-import { ContentTypesApiProvider } from './ContentTypesApi.context';
 import {
   useLoadSchemaFile,
   useSaveSchema,
   useSchemaFiles,
   useSchemaSaveStatus,
-} from './SchemaSave.queries';
+} from './ContentTypes.queries';
+import { ContentTypesApiProvider } from './ContentTypesApi.context';
 
 function failedWith(status: number, data: unknown): AxiosError {
   const response = { status, data, headers: {} } as AxiosResponse;

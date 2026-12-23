@@ -46,10 +46,10 @@ Tests: 3 files (not listed).
 | File | Description |
 |---|---|
 | `ContentTypes.api.ts` | Content type and field types (a field carries `options` for `enumeration`, `allowedKinds` for a `media` field when set, and `titleField` / `subtitleField` on a repeatable component), the catalog call, the validate call, the save status, save and schema file list and read calls with the save request, result and failure reader (exports `ContentTypeField`, `ContentType`, `getContentTypes`, `createContentTypesApi`, `DefinitionError`) |
-| `ContentTypes.constants.ts` | Debounce time of the definition check and the destructive save actions (exports `SCHEMA_VALIDATE_DEBOUNCE_MS`, `DESTRUCTIVE_SAVE_ACTIONS`) |
+| `ContentTypes.constants.ts` | Debounce time of the definition check, the destructive save actions and the component nesting limit (exports `SCHEMA_VALIDATE_DEBOUNCE_MS`, `DESTRUCTIVE_SAVE_ACTIONS`, `MAX_COMPONENT_DEPTH`) |
 | `ContentTypes.feature.ts` | Feature registration (exports `contentTypesFeature`) |
+| `ContentTypes.queries.ts` | The content-types catalog read (`useContentTypesQuery`, one key shared by every page), the save status read once without refetch or retry (a failure is off), the save mutation without retry, the schema file list read on each opening and the file read mutation (exports `CONTENT_TYPES_QUERY_KEY`, `useContentTypesQuery`, `SCHEMA_SAVE_STATUS_QUERY_KEY`, `useSchemaSaveStatus` +4) |
 | `ContentTypesApi.context.tsx` | React context and hook of the content-types API service |
-| `SchemaSave.queries.ts` | Save status read once without refetch or retry (a failure is off) the save mutation without retry, the schema file list read on each opening and the file read mutation (exports `SCHEMA_SAVE_STATUS_QUERY_KEY`, `SCHEMA_FILES_QUERY_KEY`, `useSchemaSaveStatus`, `useSaveSchema`, `useSchemaFiles`, `useLoadSchemaFile`) |
 | `index.ts` | Public exports (exports `getContentTypes`, `ContentType`, `ContentTypeField`) |
 | `useDefinitionValidation.ts` | Debounced definition check with stale-result and unavailable states (exports `DefinitionCheckStatus`, `useDefinitionValidation`) |
 

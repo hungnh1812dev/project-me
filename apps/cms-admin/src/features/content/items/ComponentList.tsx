@@ -4,11 +4,8 @@ import { useScreenText } from '@config/locales';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
-import {
-  ITEM_UID_KEY,
-  MAX_COMPONENT_DEPTH,
-  SINGLE_COMPONENT_MAX_ITEMS,
-} from '../Content.constants';
+import { MAX_COMPONENT_DEPTH } from '../../content-types';
+import { ITEM_UID_KEY, SINGLE_COMPONENT_MAX_ITEMS } from '../Content.constants';
 import { emptyItem } from '../fields/Document.form';
 import { DynamicFormRenderer } from '../fields/DynamicFormRenderer';
 import type { FieldNode } from '../fields/FieldTree.rules';

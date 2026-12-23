@@ -1,3 +1,5 @@
+import { REVIEWER_ROLE_SLUG } from '@config/Auth.constants';
+
 import type { ContentTypeField } from '../../content-types';
 import {
   CONDITIONS_JSON_INDENT,
@@ -5,7 +7,6 @@ import {
   PERMISSION_ACTIONS,
   READABLE_FIELD_ACTIONS,
   REVIEWER_ROLE_ACTIONS,
-  REVIEWER_ROLE_SLUG,
   SENSITIVE_MASKED_ROLE_SLUGS,
   SYSTEM_SUBJECT_ACTIONS,
   SYSTEM_SUBJECTS,

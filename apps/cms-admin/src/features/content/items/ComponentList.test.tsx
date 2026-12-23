@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { MAX_COMPONENT_DEPTH } from '../Content.constants';
+import { MAX_COMPONENT_DEPTH } from '../../content-types';
 import type { FieldNode } from '../fields/FieldTree.rules';
 import { ComponentList } from './ComponentList';
 import { ItemOpenStateProvider } from './ItemOpenState.context';

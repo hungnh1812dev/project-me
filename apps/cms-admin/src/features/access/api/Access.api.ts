@@ -3,7 +3,6 @@ import type { TwoFactorMethod } from '@config/Auth.constants';
 import type { PageMeta } from '@lib/Api.client';
 import type { AxiosInstance } from 'axios';
 
-import { getContentTypes } from '../../content-types';
 import type { AccountStatus, ApiTokenStatus, PermissionAction } from '../Access.constants';
 
 /** `null` = every field; otherwise API field paths (`reference.phone`). */
@@ -194,9 +193,6 @@ export function createAccessApi(client: AxiosInstance) {
     revokeApiToken: async (id: string): Promise<void> => {
       await client.post(API_TOKENS.REVOKE(id));
     },
-
-    /** Sorted by slug. */
-    listContentTypes: () => getContentTypes(client),
   };
 }
 

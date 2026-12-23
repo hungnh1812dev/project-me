@@ -1,3 +1,5 @@
+import { MAX_COMPONENT_DEPTH } from '@features/content-types';
+
 import { COMPONENT_FIELD_TYPE, findVariant } from '../rules/FieldTypes.registry';
 import {
   COPY_SUFFIX,
@@ -8,7 +10,6 @@ import {
   ImportedField,
   isKeyAllowed,
   ListOwnerId,
-  MAX_COMPONENT_DEPTH,
   OptionalFieldKey,
   SchemaField,
   SchemaTree,
