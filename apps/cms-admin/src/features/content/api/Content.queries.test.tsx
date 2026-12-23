@@ -8,7 +8,7 @@ import {
 } from '@test/RenderApp.fixture';
 import { act, screen, waitFor } from '@testing-library/react';
 
-import { CONTENT_TYPE_SCHEMA_CACHE_MS } from '../Content.constants';
+import { CONTENT_LIST_PAGE_SIZE, CONTENT_TYPE_SCHEMA_CACHE_MS } from '../Content.constants';
 import type { ListCondition } from './Content.api';
 import {
   CONTENT_QUERY_KEYS,
@@ -84,7 +84,15 @@ function ListProbe({
   draftAndPublish: boolean;
   conditions?: readonly ListCondition[];
 }) {
-  const list = useDocumentListQuery(SLUG, 1, 20, '-updatedAt', draftAndPublish, true, conditions);
+  const list = useDocumentListQuery(
+    SLUG,
+    1,
+    CONTENT_LIST_PAGE_SIZE,
+    '-updatedAt',
+    draftAndPublish,
+    true,
+    conditions,
+  );
   return <p>{list.isSuccess ? 'loaded' : 'loading'}</p>;
 }
 
