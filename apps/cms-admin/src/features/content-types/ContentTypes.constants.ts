@@ -14,3 +14,6 @@ export const DESTRUCTIVE_SAVE_ACTIONS = Object.values(DESTRUCTIVE_SAVE_ACTION);
 
 export type DestructiveSaveAction =
   (typeof DESTRUCTIVE_SAVE_ACTION)[keyof typeof DESTRUCTIVE_SAVE_ACTION];
+
+/** The catalog is read by the nav and by pages in the same view; a fresh read is shared, not refetched. */
+export const CONTENT_TYPES_CATALOG_CACHE_MS = 30 * 1000;

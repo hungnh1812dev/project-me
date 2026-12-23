@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import { CONTENT_TYPES_CATALOG_CACHE_MS } from './ContentTypes.constants';
 import { useContentTypesApi } from './ContentTypesApi.context';
 
 export const CONTENT_TYPES_QUERY_KEY = ['content-types', 'catalog'] as const;
@@ -7,7 +8,11 @@ export const CONTENT_TYPES_QUERY_KEY = ['content-types', 'catalog'] as const;
 /** The content-types catalog; one key, so every page that reads it shares one request. */
 export function useContentTypesQuery() {
   const { listContentTypes } = useContentTypesApi();
-  return useQuery({ queryKey: CONTENT_TYPES_QUERY_KEY, queryFn: listContentTypes });
+  return useQuery({
+    queryKey: CONTENT_TYPES_QUERY_KEY,
+    queryFn: listContentTypes,
+    staleTime: CONTENT_TYPES_CATALOG_CACHE_MS,
+  });
 }
 
 export const SCHEMA_SAVE_STATUS_QUERY_KEY = ['content-types', 'schema-save-status'] as const;
