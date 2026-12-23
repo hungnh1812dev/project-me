@@ -19,6 +19,7 @@ Cross-cutting facts; grep the section you need, never read whole. Areas: `conven
 
 ## User decisions in force
 - E2e map updates (user 2026-12-18): whoever changes a source file decides its coverage-map entry (`test_map` procedure in AGENTS-SETUP.md) and makes it in that same change; no full `run-coverage.mjs` run per feature or to fix a stale map. Ask the user only when the entry is unclear.
+- Map refresh for internal-only changes (user 2026-12-23): a change that only alters logic inside a file (no import, export or executed-set change) needs no map rebuild and no spec rerun; the map's stored hash may stay stale until the next planned coverage rebuild. Never rebuild the map or rerun specs for a single-identifier or single-line internal change.
 - Audit fixes (user 2026-12-22): clear only high and critical findings; no major-version upgrade without the user's review.
 
 Test runs and checkers
