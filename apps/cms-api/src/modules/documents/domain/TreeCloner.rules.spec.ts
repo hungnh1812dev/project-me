@@ -1,5 +1,5 @@
 import type { ContentDocument } from '../../content-engine';
-import { cloneTree } from './TreeCloner.rules';
+import { copyDocumentTree } from './TreeCloner.rules';
 
 const document: ContentDocument = {
   id: 7,
@@ -35,9 +35,9 @@ const document: ContentDocument = {
   },
 };
 
-describe('cloneTree', () => {
+describe('copyDocumentTree', () => {
   it('keeps values and component uids at every level, without row ids', () => {
-    const tree = cloneTree(document);
+    const tree = copyDocumentTree(document);
     expect(tree.values).toEqual({ title: 'A' });
     expect(tree.components?.reference?.[0]).toEqual({
       componentUid: '00000000-0000-4000-8000-0000000000aa',
@@ -56,7 +56,7 @@ describe('cloneTree', () => {
   });
 
   it('shares no mutable state with the source', () => {
-    const tree = cloneTree(document);
+    const tree = copyDocumentTree(document);
     (tree.values as Record<string, unknown>).title = 'changed';
     const values = tree.components?.reference?.[0]?.values ?? {};
     values.name = 'changed';

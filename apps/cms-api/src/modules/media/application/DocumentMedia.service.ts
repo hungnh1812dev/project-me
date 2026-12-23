@@ -23,7 +23,7 @@ import {
 } from '../domain/Media.entity';
 import { reviewerEmbeddedMediaOf, withPlaceholderImages } from '../domain/MediaPlaceholders.rules';
 import {
-  cloneTree,
+  cloneSlotTree,
   mediaSlots,
   type MediaSlot,
   type TreeNodeLike,
@@ -74,7 +74,7 @@ export class DocumentMediaService {
    * beyond that.
    */
   async toStored(actor: ActorContext, root: TableNode, tree: TreeInput): Promise<TreeInput> {
-    const copy = cloneTree(tree);
+    const copy = cloneSlotTree(tree);
     const registry = await this.registry.registry();
     const slots = this.presentSlots(mediaFieldNamesByTable(registry), root, [copy]);
     const richtextImages = this.presentSlots(richtextFieldNamesByTable(registry), root, [copy])

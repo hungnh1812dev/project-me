@@ -6,16 +6,6 @@
   "debt": [
     {
       "rule": "duplicate-export",
-      "path": "src/modules/documents/domain/TreeCloner.rules.ts",
-      "symbol": "cloneTree"
-    },
-    {
-      "rule": "duplicate-export",
-      "path": "src/modules/media/domain/MediaSlots.rules.ts",
-      "symbol": "cloneTree"
-    },
-    {
-      "rule": "duplicate-export",
       "path": "src/modules/graphql/http/schema/SchemaBuilder.rules.ts",
       "symbol": "GraphqlNameClashError"
     },

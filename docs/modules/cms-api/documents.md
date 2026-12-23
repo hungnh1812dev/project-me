@@ -69,7 +69,7 @@ Tests: 17 files (not listed).
 | `domain/Documents.errors.ts` | Document domain errors (not found, forbidden, version conflict, ...), `mapContentErrors` |
 | `domain/ListQuery.rules.ts` | `normalizeListQuery`: list query model (filters, sort, paging) |
 | `domain/PublishState.rules.ts` | `publishStateOf`, `writesEveryField`: draft, modified or published from the two row versions; whether a field selection covers every root field |
-| `domain/TreeCloner.rules.ts` | `cloneTree`: copies a document tree for publish |
+| `domain/TreeCloner.rules.ts` | `copyDocumentTree`: copies a document tree for publish |
 | `domain/ValueValidator.rules.ts` | `validateTreeValues`, `countComponentRows`: values against field types and limits; each `DOCUMENT_INVALID` carries `details.path`, the refused input path (never a value) |
 | `http/Bulk.controller.ts` | `BulkHandlers` (the four bulk handlers) and `CollectionBulkController` (`documents/collection/:slug/bulk`, kind guard) |
 | `http/Bulk.requests.ts` | Bulk request body parsers |
