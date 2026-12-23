@@ -221,6 +221,8 @@ export const LAYER_EXCEPTIONS: readonly LayerException[] = [
   ...[
     join('modules', 'graphql', 'http', 'schema', 'SchemaBuilder.rules.ts'),
     // reached through SchemaBuilder.rules.ts
+    join('modules', 'graphql', 'http', 'schema', 'ContentFields.rules.ts'),
+    join('modules', 'graphql', 'http', 'schema', 'ContentRoots.rules.ts'),
     join('modules', 'graphql', 'http', 'schema', 'FilterInputs.rules.ts'),
     join('modules', 'graphql', 'http', 'schema', 'Scalars.rules.ts'),
     join('modules', 'graphql', 'http', 'schema', 'SharedTypes.entity.ts'),

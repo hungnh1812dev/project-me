@@ -46,14 +46,6 @@
     },
     {
       "rule": "oversized-file",
-      "path": "src/modules/content-engine/domain/DefinitionValidator.rules.ts"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/modules/content-engine/domain/SqlGenerator.rules.ts"
-    },
-    {
-      "rule": "oversized-file",
       "path": "src/modules/documents/adapters/KyselyDocument.repository.ts"
     },
     {
@@ -63,10 +55,6 @@
     {
       "rule": "oversized-file",
       "path": "src/modules/documents/application/DocumentsQuery.service.ts"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/modules/graphql/http/schema/SchemaBuilder.rules.ts"
     },
     {
       "rule": "oversized-file",
