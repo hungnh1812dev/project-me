@@ -14,7 +14,7 @@ import {
   planMigration,
 } from '../../src/modules/content-engine/domain/SqlGenerator.rules';
 import { DocumentsQueryService } from '../../src/modules/documents';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   grant,
   seedRolePermissions,

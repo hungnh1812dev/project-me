@@ -37,14 +37,14 @@ export function mediaSlots(
 }
 
 /** Copies the levels the walk may write to (values objects); same-realm plain objects. */
-export function cloneTree<T extends TreeNodeLike>(node: T): T {
+export function cloneSlotTree<T extends TreeNodeLike>(node: T): T {
   const copy: TreeNodeLike = { ...node };
   if (node.values !== undefined) copy.values = { ...node.values };
   if (node.components !== undefined) {
     copy.components = Object.fromEntries(
       Object.entries(node.components).map(([name, items]) => [
         name,
-        items?.map((item) => cloneTree(item)),
+        items?.map((item) => cloneSlotTree(item)),
       ]),
     );
   }

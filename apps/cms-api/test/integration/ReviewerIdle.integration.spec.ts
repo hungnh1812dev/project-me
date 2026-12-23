@@ -18,7 +18,7 @@ import {
   type HumanCheckOutcome,
   type TurnstileVerifier,
 } from '../../src/modules/human-check';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { ReviewerIdleService } from '../../src/modules/reviewer/application/ReviewerIdle.service';
 import {
   REVIEWER_END_REASONS,

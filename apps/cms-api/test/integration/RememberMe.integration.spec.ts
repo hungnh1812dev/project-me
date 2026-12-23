@@ -11,7 +11,7 @@ import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   REFRESH_TOKEN_TTL_MS,
   REFRESH_TOKEN_TTL_SECONDS,

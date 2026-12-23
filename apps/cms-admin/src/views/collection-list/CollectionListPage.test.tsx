@@ -42,7 +42,7 @@ describe('CollectionListPage: list', () => {
     expect(screen.getByRole('heading', { name: 'Blog Post' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Blog Post documents' })).toBeInTheDocument();
     const call = api.callsTo(LIST_KEY)[0];
-    expect(call?.params).toEqual({ status: 'draft' });
+    expect(call?.params).toEqual({ pageSize: 10, status: 'draft' });
   });
 
   it('shows a Status column with one badge per publish state, sortable', async () => {
@@ -122,7 +122,11 @@ describe('CollectionListPage: list', () => {
     await screen.findByRole('link', { name: 'Post 1' });
     await user.click(screen.getByRole('button', { name: 'title' }));
     await waitFor(() => {
-      expect(api.callsTo(LIST_KEY).at(-1)?.params).toEqual({ sort: 'title', status: 'draft' });
+      expect(api.callsTo(LIST_KEY).at(-1)?.params).toEqual({
+        pageSize: 10,
+        sort: 'title',
+        status: 'draft',
+      });
     });
     await user.click(screen.getByRole('button', { name: EN_TEXT.common.pagination.next }));
     await waitFor(() => {
@@ -367,7 +371,7 @@ describe('CollectionListPage: reviewer', () => {
       [LIST_KEY]: () => ({ status: 200, data: page(rows5) }),
     });
     expect(await screen.findByRole('link', { name: 'Post 1' })).toBeInTheDocument();
-    expect(api.callsTo(LIST_KEY)[0]?.params).toEqual({ status: 'published' });
+    expect(api.callsTo(LIST_KEY)[0]?.params).toEqual({ pageSize: 10, status: 'published' });
     expect(screen.getByText(copy.descriptionReadOnly)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: copy.newDocument })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: bulk.import })).not.toBeInTheDocument();

@@ -6,7 +6,7 @@ import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { contentDispositionOf } from '../../src/modules/media/adapters/S3.adapter';
 import { MEDIA_PURGE_GRACE_MS } from '../../src/modules/media/domain/Media.constants';
 import { MediaPurgeJob } from '../../src/modules/media/jobs/MediaPurge.job';

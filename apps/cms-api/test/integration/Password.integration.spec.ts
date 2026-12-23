@@ -17,11 +17,11 @@ import {
   type MailMessage,
   type MailSender,
 } from '../../src/infrastructure/mail/Mail.port';
-import { OtpService } from '../../src/modules/identity/application/Otp.service';
 import {
   hashPassword,
   PasswordService,
-} from '../../src/modules/identity/application/Password.service';
+} from '../../src/modules/identity/application/account/Password.service';
+import { OtpService } from '../../src/modules/identity/application/two-factor/Otp.service';
 import {
   AUTH_ERROR_CODES,
   OTP,

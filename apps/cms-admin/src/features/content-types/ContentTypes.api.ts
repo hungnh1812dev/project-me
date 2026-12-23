@@ -173,6 +173,8 @@ export function schemaSaveFailureOf(error: unknown): SchemaSaveFailure {
 
 export function createContentTypesApi(client: AxiosInstance) {
   return {
+    /** Sorted by slug. */
+    listContentTypes: () => getContentTypes(client),
     /** Asks cms-api whether a candidate definition passes the content-engine validator. */
     validateDefinition: async (
       request: DefinitionValidationRequest,

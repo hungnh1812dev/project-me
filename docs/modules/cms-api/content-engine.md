@@ -46,6 +46,8 @@ content-engine/ (2 files)
   cli/ (3 files)
   domain/ (12 files)
     field-types/ (6 files)
+    migration/ (5 files)
+    validation/ (3 files)
 ```
 
 Tests: 16 files (not listed).
@@ -76,10 +78,10 @@ Tests: 16 files (not listed).
 | `domain/ContentTypeRegistry.entity.ts` | `ContentTypeRegistry` (`definitions()` lists the registered ones), table nodes, `UnknownContentTypeError` |
 | `domain/DataStep.rules.ts` | Data step: `parseDataStep` (declarations, forbidden statements), `undeclaredDestructiveChanges`, `assertDeclarationsMatchPlan`, `DataStepError` (target pattern from the constants) |
 | `domain/DefinitionSchema.rules.ts` | `contentTypeDefinitionSchema`: zod shape of a definition (`component`, `displayName`, `width`, `linkOnly`, `unsigned`, `options`, `default`) and `normalizedDefaultOf` |
-| `domain/DefinitionValidator.rules.ts` | `validateDefinition(s)`: rules beyond the schema (names, `component` values, field `displayName`, depth, relations); `validateCandidateDefinition`: one candidate against the registered types, only its own errors, a clash names the other type by slug |
+| `domain/DefinitionValidator.rules.ts` | Entry; the checks are in `validation/`. `validateDefinition(s)`: rules beyond the schema (names, `component` values, field `displayName`, depth, relations); `validateCandidateDefinition`: one candidate against the registered types, only its own errors, a clash names the other type by slug |
 | `domain/KeptTargets.rules.ts` | Kept targets (CM-16): `planKeptTargets` (renames carried; name reuse and dropped parents give `drop-kept` drops, children first), `isSchemaOnlyAllowed`, `keepDroppedTargets` |
 | `domain/Naming.rules.ts` | `planTables` (tables named by `component`, with `apiPath`), `toSqlIdentifier`, table and relation names |
-| `domain/SqlGenerator.rules.ts` | `planMigration` (renames first, then create and column diff; destructive statements kept apart), `pairRenamedTables`, `planContentMigration` and `migrationFileName` (the plan step `content:generate` and the schema save share), `renderMigrationSql` (kept drops, additive, data step, destructive), a `kind` per destructive change, `kept` in the snapshot, snapshots and column types; `DestructiveDecision`, `confirmsPlan` and the `-- Discards` / `-- Kept` lines of `renderMigrationSql` |
+| `domain/SqlGenerator.rules.ts` | Entry of the migration planner: `planMigration` (renames first, then create and column diff; destructive statements kept apart, a `kind` per destructive change, `kept` in the snapshot), `planContentMigration` and `migrationFileName` (the plan step `content:generate` and the schema save share); re-exports the `migration/` pieces callers import (snapshots, `renderMigrationSql`, `confirmsPlan`, `pairRenamedTables`, `quoteIdentifier`, `columnType`) |
 | `domain/TreeInput.rules.ts` | `assertTreeInput`: checks a submitted document tree |
 | `domain/field-types/FieldType.entity.ts` | `FieldTypeSpec` (incl. `acceptsDefault`), `FieldValueKind`, `CoerceContext` |
 | `domain/field-types/FieldTypeRegistry.rules.ts` | `FIELD_TYPE_SPECS`, `fieldTypeOf`: one spec per field type |
@@ -87,6 +89,14 @@ Tests: 16 files (not listed).
 | `domain/field-types/RichtextSanitizer.rules.ts` | `sanitizeRichtext`: allowed tags, styles and image sources (D13) |
 | `domain/field-types/ValueParsers.rules.ts` | `parseBigInteger`, `parseDate`, `parseDatetime`, `parseTime`, `parseUuid`, value patterns |
 | `domain/field-types/index.ts` | Re-exports of the field-type rules |
+| `domain/migration/MigrationPlan.entity.ts` | `MigrationPlan`, `DestructiveChange`, `DefinitionSnapshot`, `SnapshotEntry`, `DestructiveDecision`: the shapes of a migration plan and its snapshot |
+| `domain/migration/MigrationRender.rules.ts` | `renderMigrationSql` (file body: kept drops, additive, data step, destructive), `confirmsPlan`, the `-- Discards` / `-- Kept` lines |
+| `domain/migration/MigrationSnapshot.rules.ts` | `hashDefinition`, `emptySnapshot`, `buildSnapshot` (stable hash, sort indexes), `rootTableNameOfDefinition`, `tablesOf` |
+| `domain/migration/RenamedTables.rules.ts` | `pairRenamedTables` (component tables renamed in place) and `renameTableSql` |
+| `domain/migration/TableDdl.rules.ts` | DDL text: `quoteIdentifier`, `qualified`, `columnType`, `createTableSql`, `dropColumnSql`, `keptDropSql`, `sortIndexPlans`, the system column DDL |
+| `domain/validation/DefinitionFields.rules.ts` | `checkFields` (field names, display names, component depth), `findTooDeepComponent` (raw input, before the schema parse) |
+| `domain/validation/DefinitionNames.rules.ts` | Validation result types, `checkSlug`, `checkDisplayName`, `checkIdentifier` (SQL and engine reserved names) |
+| `domain/validation/SchemaNames.rules.ts` | `formatDefinitionPath`, `checkLengths` (Postgres identifier bytes), `schemaNames` and `checkSchemaCollisions` (one namespace in the content schema) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

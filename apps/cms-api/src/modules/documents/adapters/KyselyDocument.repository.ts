@@ -3,7 +3,10 @@ import { sql, type Kysely, type SqlBool } from 'kysely';
 
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import type { RowCondition } from '../../access';
-import { projectTable, selectedColumns } from '../../access/domain/FieldProjection.rules';
+import {
+  projectTable,
+  selectedColumns,
+} from '../../access/domain/field-access/FieldProjection.rules';
 import {
   CONTENT_DB_SCHEMA,
   ContentDbProvider,

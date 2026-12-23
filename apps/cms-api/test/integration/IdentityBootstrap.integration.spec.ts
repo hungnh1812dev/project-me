@@ -6,12 +6,12 @@ import {
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
 import { SYSTEM_ROLES } from '../../src/modules/access/domain/SystemRoles.entity';
+import { verifyPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   OwnerBootstrapError,
   type OwnerBootstrapInput,
   type OwnerBootstrapOptions,
-} from '../../src/modules/identity/application/OwnerBootstrap.service';
-import { verifyPassword } from '../../src/modules/identity/application/Password.service';
+} from '../../src/modules/identity/application/owner-setup/OwnerBootstrap.service';
 import { OWNER_BOOTSTRAP_ERRORS } from '../../src/modules/identity/domain/Identity.constants';
 import { ownerBootstrapOf, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';

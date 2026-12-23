@@ -44,7 +44,11 @@ High-risk path: any change gets a security review before commit. A new auth rout
 ```
 identity/ (2 files)
   adapters/ (5 files)
-  application/ (20 files)
+  application/ (2 files)
+    account/ (3 files)
+    owner-setup/ (3 files)
+    session/ (5 files)
+    two-factor/ (7 files)
   cli/ (5 files)
   domain/ (4 files)
   http/ (9 files)
@@ -61,26 +65,26 @@ Tests: 25 files (not listed).
 | `adapters/PrismaOtpCode.repository.ts` | `PrismaOtpCodeRepository`: one-time code rows |
 | `adapters/PrismaRefreshToken.repository.ts` | `PrismaRefreshTokenRepository`: refresh token rows, rotation under a row lock |
 | `adapters/PrismaSessionRevocation.repository.ts` | `PrismaSessionRevocationRepository`: ends every session of an account |
-| `application/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only); `isReviewerTokenCurrent(token, nowMs)` answers whether a signed reviewer token would still authenticate (same account checks as `authenticate` through one private helper, never throws, writes nothing, no reviewer session gate); `authenticate` asks the registered reviewer session gate for every reviewer token (RV-16): `open` counts the request as activity, `idle` answers `401 REVIEWER_SESSION_IDLE`, `closed` the plain 401, and no gate registered refuses every reviewer token; `registerReviewerSessionGate` is called once by the reviewer module |
-| `application/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`); `verifySignedReviewerToken` gives `sub`, `expiresAtMs` and the verified `claims` for activity rows; `keyFor` never throws on a malformed token |
-| `application/AccountAvatar.service.ts` | `AccountAvatarService`: `setAvatar` for `PATCH /auth/me`; own account only, reviewer refused, image checked through media |
 | `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
 | `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases; the `ReviewerSessionGate` port the reviewer module provides (RV-16) |
-| `application/Otp.service.ts` | `OtpService`: issues, mails and checks one-time codes (HMAC-stored) |
-| `application/OwnerBootstrap.service.ts` | `OwnerBootstrapService`: creates the owner (called by the setup route) |
-| `application/OwnerSetup.service.ts` | `OwnerSetupService`: one-time `/setup` owner creation with the setup token |
-| `application/Password.service.ts` | `PasswordService`, `hashPassword`, `verifyPassword`: reset, set and change |
-| `application/Reauthentication.service.ts` | `ReauthenticationService`: password (and code) check before a sensitive action |
-| `application/RefreshToken.service.ts` | `RefreshTokenService`: rotation, reuse detection, grace window; the remember_me mode and its TTL per family |
-| `application/SecretBox.service.ts` | `SecretBox`: AES-256-GCM sealing of stored secrets (TOTP) |
-| `application/SeedAccount.service.ts` | `SeedAccountService`: seeds test accounts where allowed |
-| `application/SessionRevocation.service.ts` | `SessionRevocationService`: revokes all sessions of an account |
-| `application/Totp.service.ts` | `TotpService`: TOTP secrets, URIs and code checks |
-| `application/TwoFactorChallenge.store.ts` | `TwoFactorChallengeStore`: in-process login challenges and attempt counts |
-| `application/TwoFactorEmailCode.service.ts` | `TwoFactorEmailCodeService`: sends the email two-factor code |
-| `application/TwoFactorLogin.service.ts` | `TwoFactorLoginService`: the two-factor step of login; starts the session with the temp token's `rm` claim |
-| `application/TwoFactorManagement.service.ts` | `TwoFactorManagementService`: TOTP setup, enable and disable |
-| `application/TwoFactorReset.service.ts` | `TwoFactorResetService`: break-glass two-factor reset (CLI) |
+| `application/account/AccountAvatar.service.ts` | `AccountAvatarService`: `setAvatar` for `PATCH /auth/me`; own account only, reviewer refused, image checked through media |
+| `application/account/Password.service.ts` | `PasswordService`, `hashPassword`, `verifyPassword`: reset, set and change |
+| `application/account/SecretBox.service.ts` | `SecretBox`: AES-256-GCM sealing of stored secrets (TOTP) |
+| `application/owner-setup/OwnerBootstrap.service.ts` | `OwnerBootstrapService`: creates the owner (called by the setup route) |
+| `application/owner-setup/OwnerSetup.service.ts` | `OwnerSetupService`: one-time `/setup` owner creation with the setup token |
+| `application/owner-setup/SeedAccount.service.ts` | `SeedAccountService`: seeds test accounts where allowed |
+| `application/session/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only); `isReviewerTokenCurrent(token, nowMs)` answers whether a signed reviewer token would still authenticate (same account checks as `authenticate` through one private helper, never throws, writes nothing, no reviewer session gate); `authenticate` asks the registered reviewer session gate for every reviewer token (RV-16): `open` counts the request as activity, `idle` answers `401 REVIEWER_SESSION_IDLE`, `closed` the plain 401, and no gate registered refuses every reviewer token; `registerReviewerSessionGate` is called once by the reviewer module |
+| `application/session/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`); `verifySignedReviewerToken` gives `sub`, `expiresAtMs` and the verified `claims` for activity rows; `keyFor` never throws on a malformed token |
+| `application/session/Reauthentication.service.ts` | `ReauthenticationService`: password (and code) check before a sensitive action |
+| `application/session/RefreshToken.service.ts` | `RefreshTokenService`: rotation, reuse detection, grace window; the remember_me mode and its TTL per family |
+| `application/session/SessionRevocation.service.ts` | `SessionRevocationService`: revokes all sessions of an account |
+| `application/two-factor/Otp.service.ts` | `OtpService`: issues, mails and checks one-time codes (HMAC-stored) |
+| `application/two-factor/Totp.service.ts` | `TotpService`: TOTP secrets, URIs and code checks |
+| `application/two-factor/TwoFactorChallenge.store.ts` | `TwoFactorChallengeStore`: in-process login challenges and attempt counts |
+| `application/two-factor/TwoFactorEmailCode.service.ts` | `TwoFactorEmailCodeService`: sends the email two-factor code |
+| `application/two-factor/TwoFactorLogin.service.ts` | `TwoFactorLoginService`: the two-factor step of login; starts the session with the temp token's `rm` claim |
+| `application/two-factor/TwoFactorManagement.service.ts` | `TwoFactorManagementService`: TOTP setup, enable and disable |
+| `application/two-factor/TwoFactorReset.service.ts` | `TwoFactorResetService`: break-glass two-factor reset (CLI) |
 | `cli/IdentityCli.setup.ts` | `openIdentityCli`: builds the identity use cases without Nest for the CLIs |
 | `cli/OwnerReset2fa.command.ts` | `owner:reset-2fa` CLI with confirmation prompt |
 | `cli/PasswordInput.client.ts` | `readPasswordFromStream`, `CliInputError`: password input for `seed:account` |

@@ -7,7 +7,7 @@ import type {
 } from '@features/content-types';
 
 import type { SchemaTree } from '../canvas/SchemaTree.reducer';
-import { fieldIdOfErrorPath, formatErrorPath } from '../rules/SchemaJson.rules';
+import { fieldIdOfErrorPath, formatErrorPath } from '../rules/SchemaErrorPath.rules';
 
 interface ValidationPanelProps {
   tree: SchemaTree;

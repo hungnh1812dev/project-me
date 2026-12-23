@@ -11,13 +11,13 @@ import {
 } from '../../src/infrastructure/database/PrismaClient.adapter';
 import { AccessModule } from '../../src/modules/access/Access.module';
 import { ACCESS_ERROR_CODES } from '../../src/modules/access/domain/Access.constants';
-import { API_TOKEN } from '../../src/modules/access/domain/ApiToken.rules';
+import { API_TOKEN } from '../../src/modules/access/domain/api-tokens/ApiToken.rules';
 import { ApiTokenGuard } from '../../src/modules/access/http/ApiToken.guard';
 import { PermissionGuard, RequirePermission } from '../../src/modules/access/http/Permission.guard';
 import { MANAGEMENT_ERROR_CODES } from '../../src/modules/access/management/domain/AccessManagement.constants';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { AUDIT_ACTIONS, type AuditAction } from '../../src/modules/security-audit';
 import {
   ARTICLE_DEFINITION,

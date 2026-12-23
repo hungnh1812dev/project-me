@@ -34,29 +34,29 @@ export { ActorThrottleSubjectResolver } from './http/ActorThrottleSubject.resolv
 export { AnonymousActorService } from './application/AnonymousActor.service';
 export { ROLE_LOOKUP, type RoleLookup } from './application/Access.port';
 export { RoleSeedService } from './application/RoleSeed.service';
-export { API_TOKEN } from './domain/ApiToken.rules';
+export { API_TOKEN } from './domain/api-tokens/ApiToken.rules';
 export { ApiTokenAuthenticator } from './http/ApiToken.guard';
-export { conditionKindOf, type ConditionValueKind } from './domain/Conditions.rules';
-export { joinFieldPath } from './domain/FieldPaths.rules';
+export { conditionKindOf, type ConditionValueKind } from './domain/policy/Conditions.rules';
+export { joinFieldPath } from './domain/field-access/FieldPaths.rules';
 export { JWT_STRATEGY_NAME, JwtAuthGuard, type AuthenticatedRequest } from './http/JwtAuth.guard';
 export { PermissionGuard, RequirePermission } from './http/Permission.guard';
 export { ReviewerReadable, reviewerRouteSubjectOf } from './http/ReviewerRoute.guard';
-export { FieldSelection, type RowCondition } from './domain/PolicyEvaluator.rules';
-export { QueryGuard } from './domain/QueryFieldAccess.rules';
+export { FieldSelection, type RowCondition } from './domain/policy/PolicyEvaluator.rules';
+export { QueryGuard } from './domain/field-access/QueryFieldAccess.rules';
 export {
   isOwnerActor,
   requireAccountActor,
   requireOwnerActor,
   type AccountActor,
-} from './domain/Rank.rules';
-export { recordReadAccess } from './domain/RecordReadAccess.rules';
+} from './domain/policy/Rank.rules';
+export { recordReadAccess } from './domain/field-access/RecordReadAccess.rules';
 export {
   RecordSerializer,
   type SerializedComponent,
   type SerializedComponents,
   type SerializedRecord,
   type SerializedRowRecord,
-} from './domain/RecordSerializer.rules';
+} from './domain/field-access/RecordSerializer.rules';
 export {
   ADMIN_ROLE_SLUG,
   EDITOR_ROLE_SLUG,
@@ -66,4 +66,4 @@ export {
 } from './domain/SystemRoles.entity';
 export { SubjectCatalog } from './domain/SubjectCatalog.rules';
 export { VersionCache } from './application/VersionCache.service';
-export { WriteAllowlist } from './domain/WriteAllowlist.rules';
+export { WriteAllowlist } from './domain/field-access/WriteAllowlist.rules';

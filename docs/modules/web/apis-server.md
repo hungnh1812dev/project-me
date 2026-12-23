@@ -36,11 +36,11 @@ Zod 4 (body schemas), Next Route Handlers (Web `Request` / `Response`), `node:ne
 
 ## Entry points
 
-`defineBffRoute`, `BffError`, `BFF_ERROR_CODES`, `bffErrorOf`, `bffErrorResponse` (`bff/`); `serverApi` (`restful/ServerApi.client.ts`); `cmsApiClient` (`restful/`); `executeGraphql` (API token or the visitor's `accessToken`, `next` cache options, optional `mock` key, `resolveData` and `variables` (string values, sent as the body's `variables`, never logged or used in a mock lookup); an `accessToken` call is never cached or mocked) and `requireRootField` (a `resolveData` that fails with `NO_DATA` on a null root field) (`graphql/`). A route file: `export const { GET, POST, PUT, PATCH, DELETE } = defineBffRoute({ methods, bucket, bodySchema?, handle })`; unbound methods answer 405 with `Allow`.
+`defineBffRoute`, `BffError`, `BFF_ERROR_RESPONSES`, `bffErrorOf`, `bffErrorResponse` (`bff/`); `serverApi` (`restful/ServerApi.client.ts`); `cmsApiClient` (`restful/`); `executeGraphql` (API token or the visitor's `accessToken`, `next` cache options, optional `mock` key, `resolveData` and `variables` (string values, sent as the body's `variables`, never logged or used in a mock lookup); an `accessToken` call is never cached or mocked) and `requireRootField` (a `resolveData` that fails with `NO_DATA` on a null root field) (`graphql/`). A route file: `export const { GET, POST, PUT, PATCH, DELETE } = defineBffRoute({ methods, bucket, bodySchema?, handle })`; unbound methods answer 405 with `Allow`.
 
 ## Where to change what
 
-- New refusal: one row in ADR 0018 section 3, one entry in `BFF_ERROR_CODES`.
+- New refusal: one row in ADR 0018 section 3, one code in `BFF_ERROR_CODES` (`config/auth/Auth.constants.ts`, the only place a code string is written) and one entry in `BFF_ERROR_RESPONSES` (`bff/Bff.errors.ts`).
 - New bucket or limit: `BFF_RATE_LIMITS` in `config/http/Http.constants.ts` (and its override key in `BFF_RATE_LIMIT_OVERRIDE_ENV_KEYS`, `config/env/Server.env.ts`). Each bucket's limiter is built on its first request with `getServerEnv().bffRateLimitOverrides[bucket]` or the default limit; the override is for test stacks only (ADR 0018 section 2.7).
 - New mock: a plain-data file in `graphql/mocks/` (no imports), spread into `MOCK_VIEW` under a unique key (the mock key, Q-WFL6), each value the GraphQL `data` of its query; the query passes `mock: '<key>'` to `executeGraphql`.
 - New server call: `serverApi.<verb>(API_ENDPOINTS.X, { headers, body, resolveData, next })` from the caller's own file; a new method, header or cache option: `restful/ServerApi.client.ts`; a new failure code: `apis/WebApi.errors.ts`.

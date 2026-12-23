@@ -7,7 +7,7 @@ import type {
   RolePermissionsService,
 } from '../../application/RolePermissions.service';
 import type { VersionCache } from '../../application/VersionCache.service';
-import { PolicyEvaluator } from '../../domain/PolicyEvaluator.rules';
+import { PolicyEvaluator } from '../../domain/policy/PolicyEvaluator.rules';
 import { MANAGEMENT_ERROR_CODES, MANAGEMENT_LIMITS } from '../domain/AccessManagement.constants';
 import type { RoleRecord } from './AccessManagement.port';
 import { RolesService } from './Roles.service';

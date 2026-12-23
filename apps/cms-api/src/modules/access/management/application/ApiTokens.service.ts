@@ -25,9 +25,12 @@ import {
   type RolePolicy,
   type TokenScope,
 } from '../../domain/ActorContext.entity';
-import { API_TOKEN, hashApiToken, isApiTokenExpired } from '../../domain/ApiToken.rules';
-import type { AccountActor } from '../../domain/Rank.rules';
-import { scopeEntriesBeyondCreator, validateTokenScope } from '../../domain/TokenScope.rules';
+import { API_TOKEN, hashApiToken, isApiTokenExpired } from '../../domain/api-tokens/ApiToken.rules';
+import {
+  scopeEntriesBeyondCreator,
+  validateTokenScope,
+} from '../../domain/api-tokens/TokenScope.rules';
+import type { AccountActor } from '../../domain/policy/Rank.rules';
 import {
   API_TOKEN_STATUSES,
   API_TOKEN_UPDATABLE_FIELDS,

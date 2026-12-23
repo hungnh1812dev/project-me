@@ -18,7 +18,7 @@ import {
   type HumanCheckOutcome,
   type TurnstileVerifier,
 } from '../../src/modules/human-check';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
 import {
   ARTICLE_DEFINITION,

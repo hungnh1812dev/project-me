@@ -1,7 +1,7 @@
 ---
 module: packages/base-config/src
 app: base-config
-summary: Shared Prettier, ESLint (with the file-name and html-rendering rules) and Oxlint configs for every package
+summary: Shared Prettier, ESLint (with the file-name and html-rendering rules), Oxlint configs and the structure check command for every package
 ---
 
 # Src (base-config)
@@ -20,17 +20,19 @@ Flows: none yet.
 
 Built with `tsc` to `dist/` (ESM plus `.d.ts`); exports point at `dist/`, so it must be built before any consumer task (turbo does it). The ESLint rule `abyss/file-names` checks the naming rule of ADR 0008: shape, kebab-case folders, the `use` prefix against one exported hook, a repeated word, the required word, test suffixes. The rule `abyss/html-rendering` (always on) keeps `dangerouslySetInnerHTML` and the `dompurify`, `isomorphic-dompurify` and `html-react-parser` packages inside the renderer files (D34; option `htmlRendererFiles`).
 
+The structure check (`StructureCheck.command.ts`, run from `dist/`) applies the five rules of [global rules](../../global/RULES.md) "Structure checks" to a package and compares them with its `structure-check.json` baseline; the rules themselves are in `StructureCheck.rules.ts`.
+
 ## Technologies
 
 Prettier, ESLint flat config, Oxlint.
 
 ## Entry points
 
-Package exports `./prettier`, `./eslint`, `./oxlint`; `baseEslint({ fileNames })`.
+Package exports `./prettier`, `./eslint`, `./oxlint`; `baseEslint({ fileNames })`; `dist/StructureCheck.command.js <package root> | --all <repo root> | --init <package root>`.
 
 ## Where to change what
 
-A shared rule: the matching `*.setup.ts`; a project-only rule stays in that project's config. File-name checks: `FileNames.eslint.ts` (options per package). HTML rendering check: `HtmlRendering.eslint.ts`.
+A shared rule: the matching `*.setup.ts`; a project-only rule stays in that project's config. File-name checks: `FileNames.eslint.ts` (options per package). HTML rendering check: `HtmlRendering.eslint.ts`. A structure rule or limit: `StructureCheck.rules.ts`; baseline, `--all`, `--init`: `StructureCheck.command.ts`.
 
 ## Files
 
@@ -38,7 +40,7 @@ A shared rule: the matching `*.setup.ts`; a project-only rule stays in that proj
 <!-- prettier-ignore-start -->
 
 ```
-src/ (5 files)
+src/ (7 files)
 ```
 
 Tests: 0 files (not listed).
@@ -50,6 +52,8 @@ Tests: 0 files (not listed).
 | `HtmlRendering.eslint.ts` | The `abyss/html-rendering` rule (exports `HtmlRenderingRuleOptions`, `DEFAULT_RENDERER_FILES`, `htmlRenderingRule`) |
 | `Oxlint.setup.ts` | Shared Oxlint rules |
 | `Prettier.setup.ts` | Shared Prettier options (exports `PrettierBaseConfig`) |
+| `StructureCheck.command.ts` | Structure check CLI: baseline comparison, `--all`, `--init` (exports `STRUCTURE_CONFIG_FILE`, `PackageResult`, `checkPackage`, `runStructureCheck`) |
+| `StructureCheck.rules.ts` | The five structure rules and their limits over one package (counts `*.fixture.*` files only under `countedFixtureFolders`; exports `MAX_FILE_LINES`, `MIN_FILE_LINES`, `MAX_FILES_PER_FOLDER`, `RuleId` +5) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

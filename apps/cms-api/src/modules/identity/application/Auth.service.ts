@@ -18,15 +18,15 @@ import {
 import { loginFailureReason } from '../domain/Authentication.rules';
 import { DUMMY_PASSWORD_BYTES, type TwoFaMethod } from '../domain/Identity.constants';
 import { invalidCredentials, invalidRefreshToken, notSignedIn } from '../domain/Identity.errors';
-import { AccessTokenService } from './AccessToken.service';
+import { hashPassword, verifyPassword } from './account/Password.service';
 import {
   ACCOUNT_REPOSITORY,
   type AccountProfileRecord,
   type AccountRepository,
   type LoginAccountRecord,
 } from './Identity.port';
-import { hashPassword, verifyPassword } from './Password.service';
-import { RefreshTokenService } from './RefreshToken.service';
+import { AccessTokenService } from './session/AccessToken.service';
+import { RefreshTokenService } from './session/RefreshToken.service';
 
 export interface LoginCredentials {
   readonly email: string;

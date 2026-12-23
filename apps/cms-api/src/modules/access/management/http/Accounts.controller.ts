@@ -23,7 +23,7 @@ import {
   pageQuerySchema,
 } from '../../../../common/validation/SharedSchemas.rules';
 import { PermissionAction } from '../../domain/Access.constants';
-import { requireAccountActor } from '../../domain/Rank.rules';
+import { requireAccountActor } from '../../domain/policy/Rank.rules';
 import { ACCESS_RATE_LIMIT_POLICIES, ACCOUNTS_ROUTES } from '../../http/AccessHttp.constants';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../../http/JwtAuth.guard';
 import { PermissionGuard, RequirePermission } from '../../http/Permission.guard';

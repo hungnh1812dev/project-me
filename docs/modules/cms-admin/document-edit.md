@@ -38,7 +38,7 @@ Field types and their inputs live in `features/content` (`features/content/field
 <!-- prettier-ignore-start -->
 
 ```
-document-edit/ (4 files)
+document-edit/ (5 files)
   merge/ (6 files)
 ```
 
@@ -48,6 +48,7 @@ Tests: 12 files (not listed).
 |---|---|
 | `DocumentActions.tsx` | `DocumentActions`: the header actions (shown and enabled by `lifecycleActionsOf`) in order Save (primary, "Save"), Publish (success), then `MoreActionsMenu` ("More actions", Unpublish then Discard changes as destructive menu items, hidden when it has none); one confirm dialog (shared `components/ConfirmDialog`, SPEC §16.4) whose close returns focus to the menu button |
 | `DocumentEditPage.tsx` | `DocumentEditPage`, `SingleDocumentPage`: loads the document (collection by id, single type with none) and the type, renders the form, save/publish, conflict and error states |
+| `DocumentForm.tsx` | `DocumentForm`: the form of one loaded draft or the create form: save and merge mutations, conflict modal, error alert, document actions |
 | `DocumentPanelHeader.tsx` | `DocumentPanelHeader`: sticky header row, name (one line, ellipsis) and badge at the left, actions at the right (CE-18); keeps toasts below it |
 | `PresenceBanner.tsx` | `PresenceBanner`: who else has this document open (presence query; the single route when no document id) |
 | `merge/Conflict.rules.ts` | `conflictDetailsOf` and the 409 conflict types (server and submitted records, diff entries) |

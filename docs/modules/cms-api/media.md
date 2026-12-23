@@ -70,7 +70,7 @@ Tests: 16 files (not listed).
 | `domain/Media.constants.ts` | Media kinds, alt and file-name limits, error codes and messages, purge timing, preset provider |
 | `domain/Media.entity.ts` | `MediaRecord`, `MediaView`, list query/page types, media domain errors |
 | `domain/MediaPlaceholders.rules.ts` | One small script-free SVG per media kind, `mediaPlaceholderUrlOf`, `placeholderKindOfFileName`, `withPlaceholderUrls`, `withPlaceholderImages`, `reviewerMediaViewOf` (original name, no provider, hash or preset flag): what a reviewer sees instead of media (RV-12) |
-| `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneTree`: media field slots (with their table name) in a document tree |
+| `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneSlotTree`: media field slots (with their table name) in a document tree |
 | `domain/MediaUpload.rules.ts` | Allowed MIME types (with their extensions), MIME filters (an exact type filter matches every allowlisted type of its file format), size limits per type and request, `storedFileNameOf` (`<stem>_<hash8>.<ext>`), `originalFileNameOf` |
 | `domain/RichtextImages.rules.ts` | `mediaIdsInRichtext`, `rewriteRichtextImages`, `withSrc`, `IMG_TAG`: media ids and `src` of richtext images |
 | `domain/Uuidv7.rules.ts` | `uuidv7`, `isUuidv7`: ids and local file names |

@@ -22,7 +22,7 @@ import {
   unknownContentType,
   versionConflict,
 } from '../domain/Documents.errors';
-import { cloneTree } from '../domain/TreeCloner.rules';
+import { copyDocumentTree } from '../domain/TreeCloner.rules';
 import {
   ACTIVITY_RECORDER,
   DOCUMENT_REPOSITORY,
@@ -129,7 +129,7 @@ export class PublishService {
 
     await this.documents.deleteRows(unit, type, publishedRows);
     const publishedId = await this.documents.insertTree(unit, slug, {
-      ...cloneTree(stored),
+      ...copyDocumentTree(stored),
       documentId,
       publishedAt: new Date(this.clock.now()),
       createdBy: stored.createdBy,

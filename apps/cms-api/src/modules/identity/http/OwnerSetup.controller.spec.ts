@@ -3,7 +3,10 @@ import type { Request } from 'express';
 
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import type { ClientIpResolver } from '../../../common/http/ClientIp.resolver';
-import { SetupClosedError, type OwnerSetupService } from '../application/OwnerSetup.service';
+import {
+  SetupClosedError,
+  type OwnerSetupService,
+} from '../application/owner-setup/OwnerSetup.service';
 import { OwnerSetupController } from './OwnerSetup.controller';
 
 const META = { ip: '203.0.113.9' };

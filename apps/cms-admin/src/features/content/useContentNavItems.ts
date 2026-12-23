@@ -2,8 +2,7 @@ import { contentListPath } from '@config/App.routes';
 import type { NavItem, NavItemsState } from '@config/NavSections.constants';
 
 import { CONTENT_WILDCARD_SUBJECT, useCallerAccess, type PermissionAction } from '../access';
-import type { ContentType } from '../content-types';
-import { useContentTypesQuery } from './api/Content.queries';
+import { useContentTypesQuery, type ContentType } from '../content-types';
 import { NAV_SECTION_BY_KIND } from './Content.constants';
 
 /**

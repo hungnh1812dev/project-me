@@ -5,7 +5,7 @@ import {
   outranks,
   rankForbidden,
   type AccountActor,
-} from '../../domain/Rank.rules';
+} from '../../domain/policy/Rank.rules';
 import { UNASSIGNABLE_ROLE_SLUGS } from '../../domain/SystemRoles.entity';
 import { accountNotFound, roleNotAssignable, roleNotFound } from './AccessManagement.errors';
 

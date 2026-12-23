@@ -19,7 +19,7 @@ import {
  * 1. Outside the content engine, a file that imports the record loaders
  *    (`KyselyContent.repository`, `TreeLoader.adapter`) or a record reader
  *    port (`Documents.port`) must also import
- *    `access/domain/RecordSerializer`, so loaded records are serialized where
+ *    `access/domain/field-access/RecordSerializer`, so loaded records are serialized where
  *    they are read.
  * 2. HTTP boundary files (everything in an `http/` folder, plus controllers,
  *    filters, interceptors and gateways by suffix) never import the record

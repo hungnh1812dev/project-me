@@ -8,9 +8,10 @@ import { GripVertical } from 'lucide-react';
 
 import { AddFieldMenu } from '../panels/FieldPalette';
 import type { FieldTypeName } from '../rules/FieldTypes.registry';
-import type { LocatedError } from '../rules/SchemaJson.rules';
+import type { LocatedError } from '../rules/SchemaErrorPath.rules';
 import { FieldRow, type MoveTarget } from './FieldRow';
-import { listDropId, useIsListOffered } from './SchemaDragContext';
+import { useIsListOffered } from './SchemaDragContext';
+import { listDropId } from './SchemaDrop.rules';
 import {
   canPlaceComponentIn,
   findField,

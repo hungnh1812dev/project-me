@@ -4,8 +4,8 @@ import {
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
 import { OWNER_ROLE_SLUG } from '../../src/modules/access';
-import { verifyPassword } from '../../src/modules/identity/application/Password.service';
-import { type SeedAccountInput } from '../../src/modules/identity/application/SeedAccount.service';
+import { verifyPassword } from '../../src/modules/identity/application/account/Password.service';
+import { type SeedAccountInput } from '../../src/modules/identity/application/owner-setup/SeedAccount.service';
 import { identityUseCasesOf } from '../../src/modules/identity/cli/IdentityCli.setup';
 import { SEED_ACCOUNT_ERRORS } from '../../src/modules/identity/domain/Identity.constants';
 import { ACCOUNT_SEEDED_CHANNEL, AUDIT_ACTIONS } from '../../src/modules/security-audit';

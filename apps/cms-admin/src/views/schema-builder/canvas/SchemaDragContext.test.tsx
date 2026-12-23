@@ -7,12 +7,9 @@ import userEvent from '@testing-library/user-event';
 import { FieldPalette } from '../panels/FieldPalette';
 import type { FieldTypeName } from '../rules/FieldTypes.registry';
 import { SchemaCanvas } from './SchemaCanvas';
-import {
-  allowedOwnersOf,
-  builderKeyboardCoordinates,
-  placeOf,
-  SchemaDragContext,
-} from './SchemaDragContext';
+import { SchemaDragContext } from './SchemaDragContext';
+import { builderKeyboardCoordinates } from './SchemaDragKeyboard.sensors';
+import { allowedOwnersOf, placeOf } from './SchemaDrop.rules';
 import {
   canPlaceComponentIn,
   createNewSchemaTree,

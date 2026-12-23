@@ -38,7 +38,7 @@ import {
   turnstileTokenSchema,
   withoutTurnstileToken,
 } from '../../human-check';
-import { AccountAvatarService } from '../application/AccountAvatar.service';
+import { AccountAvatarService } from '../application/account/AccountAvatar.service';
 import {
   AuthService,
   type AccountProfile,

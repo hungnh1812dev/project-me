@@ -24,7 +24,7 @@ import {
   type HumanCheckOutcome,
   type TurnstileVerifier,
 } from '../../src/modules/human-check';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_MAX_SEATS,

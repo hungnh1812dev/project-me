@@ -23,7 +23,7 @@ const reply =
   () => ({ status: 200, data });
 
 describe('collection routes', () => {
-  it('sends only the list keys that differ from the defaults', async () => {
+  it('always sends pageSize and only the other list keys that differ from the defaults', async () => {
     const key = `GET ${COLLECTION.BY_SLUG(SLUG)}`;
     const { fake, api } = apiWith({ [key]: reply({ data: [], meta: {} }) });
     await api.list(SLUG, {
@@ -41,9 +41,9 @@ describe('collection routes', () => {
     await api.list(SLUG, { page: 1, pageSize: CONTENT_LIST_PAGE_SIZE, sort: '-updatedAt' });
     await api.list(SLUG, { page: 3, pageSize: 20, sort: 'title', status: 'draft' });
     expect(fake.callsTo(key).map((call): unknown => call.params)).toEqual([
-      { status: 'draft' },
-      { status: 'published' },
-      {},
+      { pageSize: CONTENT_LIST_PAGE_SIZE, status: 'draft' },
+      { pageSize: CONTENT_LIST_PAGE_SIZE, status: 'published' },
+      { pageSize: CONTENT_LIST_PAGE_SIZE },
       { page: 3, pageSize: 20, sort: 'title', status: 'draft' },
     ]);
   });
@@ -69,9 +69,10 @@ describe('collection routes', () => {
     const [none, one, three] = fake
       .callsTo(key)
       .map((call) => call.params as Record<string, unknown>);
-    expect(none).toEqual({});
-    expect(one).toEqual({ 'where[0][title][contains]': 'abc' });
+    expect(none).toEqual({ pageSize: CONTENT_LIST_PAGE_SIZE });
+    expect(one).toEqual({ pageSize: CONTENT_LIST_PAGE_SIZE, 'where[0][title][contains]': 'abc' });
     expect(three).toEqual({
+      pageSize: CONTENT_LIST_PAGE_SIZE,
       'where[0][title][contains]': 'a',
       'where[1][id][gt]': '3',
       'join[1]': 'and',

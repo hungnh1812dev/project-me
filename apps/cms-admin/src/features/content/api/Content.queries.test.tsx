@@ -137,15 +137,21 @@ describe('document list status', () => {
   };
 
   it('asks only the draft status for a writer on the first page by update time', async () => {
-    expect(await listOf('editor', true)).toEqual({ status: 'draft' });
+    expect(await listOf('editor', true)).toEqual({
+      pageSize: CONTENT_LIST_PAGE_SIZE,
+      status: 'draft',
+    });
   });
 
   it('asks only the published status for a reader', async () => {
-    expect(await listOf('reviewer', true)).toEqual({ status: 'published' });
+    expect(await listOf('reviewer', true)).toEqual({
+      pageSize: CONTENT_LIST_PAGE_SIZE,
+      status: 'published',
+    });
   });
 
   it('asks no status of a writer on a type without draft and publish', async () => {
-    expect(await listOf('editor', false)).toEqual({});
+    expect(await listOf('editor', false)).toEqual({ pageSize: CONTENT_LIST_PAGE_SIZE });
   });
 
   it('keeps the conditions in the query key and sends them', async () => {
@@ -157,6 +163,7 @@ describe('document list status', () => {
     renderInApp(services, <ListProbe draftAndPublish conditions={conditions} />);
     await screen.findByText('loaded');
     expect(api.callsTo(LIST_URL)[0]?.params).toEqual({
+      pageSize: CONTENT_LIST_PAGE_SIZE,
       status: 'draft',
       'where[0][id][gt]': '3',
     });

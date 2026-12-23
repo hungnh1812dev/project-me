@@ -6,6 +6,7 @@ import { visitorIpOf } from '@/apis/server/bff/ClientIp.rules';
 import { cmsApiClient, type CurrentAccount } from '@/apis/server/restful/CmsApi.client';
 import {
   ACCESS_REFRESH_LEAD_MS,
+  BFF_ERROR_CODES,
   OWNER_ROLE_SLUG,
   PERMISSION_STRING_SEPARATOR,
   READ_ACTION,
@@ -88,7 +89,7 @@ async function refreshOnce(
   const issued = await cmsApiClient.refreshSession(presented.refreshToken, visitorIp);
   if (issued === null) return null;
   const accessExpiresAt = accessExpiryOf(issued.accessToken);
-  if (accessExpiresAt === null) throw new BffError('BFF_UPSTREAM_FAILED');
+  if (accessExpiresAt === null) throw new BffError(BFF_ERROR_CODES.UPSTREAM_FAILED);
   return {
     refreshToken: issued.refreshToken ?? presented.refreshToken,
     accessToken: issued.accessToken,
@@ -126,7 +127,10 @@ async function refuseDueToPrivilege(
   visitorIp: string | undefined,
 ): Promise<never> {
   await cmsApiClient.logOut(refreshToken, visitorIp).catch(() => undefined);
-  throw new BffError('BFF_PRIVILEGED_ACCOUNT', {}, [clearSessionCookie(), clearTwoFactorCookie()]);
+  throw new BffError(BFF_ERROR_CODES.PRIVILEGED_ACCOUNT, {}, [
+    clearSessionCookie(),
+    clearTwoFactorCookie(),
+  ]);
 }
 
 /**

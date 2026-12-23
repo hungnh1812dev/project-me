@@ -21,7 +21,7 @@ import {
   emptySnapshot,
   planMigration,
 } from '../../src/modules/content-engine/domain/SqlGenerator.rules';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { FAKE_STORAGE_ORIGIN } from '../../src/modules/media/adapters/Fake.adapter';
 import {
   ARTICLE_DEFINITION,

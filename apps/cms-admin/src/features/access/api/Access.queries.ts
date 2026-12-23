@@ -7,7 +7,6 @@ export const ACCESS_QUERY_KEYS = {
   accounts: ['access', 'accounts'],
   roles: ['access', 'roles'],
   apiTokens: ['access', 'api-tokens'],
-  contentTypes: ['access', 'content-types'],
 } as const;
 
 /** One page of accounts; actions invalidate the `accounts` prefix (all pages). */
@@ -27,14 +26,6 @@ export function useRolesQuery({ enabled = true }: { enabled?: boolean } = {}) {
     queryKey: ACCESS_QUERY_KEYS.roles,
     queryFn: api.listRoles,
     enabled,
-  });
-}
-
-export function useContentTypesQuery() {
-  const api = useAccessApi();
-  return useQuery({
-    queryKey: ACCESS_QUERY_KEYS.contentTypes,
-    queryFn: api.listContentTypes,
   });
 }
 

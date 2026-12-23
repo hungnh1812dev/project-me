@@ -1,3 +1,4 @@
+import { BFF_ERROR_CODES } from '@/config/auth/Auth.constants';
 import { API_ERROR_LOG_PREFIX } from '@/config/http/Http.constants';
 
 export const API_ERROR_SOURCES = {
@@ -12,8 +13,8 @@ export type ApiErrorSource = (typeof API_ERROR_SOURCES)[keyof typeof API_ERROR_S
 
 /**
  * Every error code of the web app (WEB-10), grouped by the layer that raised it. Codes keep the
- * values the layers used before this list: no code is renamed. The BFF codes mirror
- * `BFF_ERROR_CODES` (a test keeps them equal); this file stays free of `server-only` so the
+ * values the layers used before this list: no code is renamed. The BFF codes are
+ * `BFF_ERROR_CODES` of the auth constants; this file stays free of `server-only` so the
  * browser can import it.
  */
 export const API_ERROR_CODES = {
@@ -31,24 +32,7 @@ export const API_ERROR_CODES = {
     UNKNOWN: 'UNKNOWN_ERROR',
     UNAUTHENTICATED: 'UNAUTHENTICATED',
   },
-  BFF: {
-    INVALID_REQUEST: 'BFF_INVALID_REQUEST',
-    HUMAN_CHECK_FAILED: 'BFF_HUMAN_CHECK_FAILED',
-    INVALID_CREDENTIALS: 'BFF_INVALID_CREDENTIALS',
-    INVALID_TWO_FACTOR_CODE: 'BFF_INVALID_TWO_FACTOR_CODE',
-    TWO_FACTOR_EXPIRED: 'BFF_TWO_FACTOR_EXPIRED',
-    SESSION_REQUIRED: 'BFF_SESSION_REQUIRED',
-    ORIGIN_NOT_ALLOWED: 'BFF_ORIGIN_NOT_ALLOWED',
-    PRIVILEGED_ACCOUNT: 'BFF_PRIVILEGED_ACCOUNT',
-    NOT_FOUND: 'BFF_NOT_FOUND',
-    METHOD_NOT_ALLOWED: 'BFF_METHOD_NOT_ALLOWED',
-    BODY_TOO_LARGE: 'BFF_BODY_TOO_LARGE',
-    UNSUPPORTED_MEDIA_TYPE: 'BFF_UNSUPPORTED_MEDIA_TYPE',
-    RATE_LIMITED: 'BFF_RATE_LIMITED',
-    UPSTREAM_FAILED: 'BFF_UPSTREAM_FAILED',
-    HUMAN_CHECK_UNAVAILABLE: 'BFF_HUMAN_CHECK_UNAVAILABLE',
-    UPSTREAM_TIMEOUT: 'BFF_UPSTREAM_TIMEOUT',
-  },
+  BFF: BFF_ERROR_CODES,
   CLIENT: {
     NETWORK: 'CLIENT_NETWORK',
     RATE_LIMITED: 'CLIENT_RATE_LIMITED',

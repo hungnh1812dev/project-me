@@ -21,12 +21,8 @@ import {
   GRAPHQL_SDL_FILE_NAME,
   ROOT_FIELD_EXTENSION_KEY,
 } from '../../application/Graphql.constants';
-import {
-  buildGraphqlSchema,
-  CONTENT_SDL_FILE,
-  GraphqlSchemaError,
-  renderContentSdl,
-} from './SchemaBuilder.rules';
+import { GraphqlSchemaError } from './ContentFields.rules';
+import { buildGraphqlSchema, CONTENT_SDL_FILE, renderContentSdl } from './SchemaBuilder.rules';
 import { GraphqlNameClashError } from './TypeNames.rules';
 
 const ALL_TYPES: ContentTypeDefinition = {

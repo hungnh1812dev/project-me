@@ -3,7 +3,7 @@ import type { AccountStatus } from '../../access';
 import type { AuditEntry } from '../../security-audit';
 import type { RotationSuccessorFacts } from '../domain/Authentication.rules';
 import type { OtpPurpose, TwoFaMethod } from '../domain/Identity.constants';
-import type { SealedSecret } from './SecretBox.service';
+import type { SealedSecret } from './account/SecretBox.service';
 
 /** The TOTP fields of an account row needed to check a code. */
 export interface TotpAccount {

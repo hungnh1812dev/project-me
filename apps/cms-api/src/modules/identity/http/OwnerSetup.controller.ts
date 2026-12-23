@@ -21,8 +21,11 @@ import {
   turnstileTokenSchema,
   withoutTurnstileToken,
 } from '../../human-check';
-import { ownerInputSchema, type OwnerBootstrapInput } from '../application/OwnerBootstrap.service';
-import { OwnerSetupService, SetupClosedError } from '../application/OwnerSetup.service';
+import {
+  ownerInputSchema,
+  type OwnerBootstrapInput,
+} from '../application/owner-setup/OwnerBootstrap.service';
+import { OwnerSetupService, SetupClosedError } from '../application/owner-setup/OwnerSetup.service';
 import { IDENTITY_RATE_LIMIT_POLICIES, SETUP_ROUTES } from './IdentityHttp.constants';
 
 /** The route body: the shared owner input plus the human-check token (the CLI has none). */

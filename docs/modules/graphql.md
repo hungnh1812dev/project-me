@@ -338,6 +338,8 @@ apps/cms-api/src/modules/graphql/
 │   │   └── Visibility.rules.ts # hidden content type = unknown field
 │   └── schema/
 │       ├── SchemaBuilder.rules.ts  # buildGraphqlSchema(definitions): pure, cached by the module; scalar field output types come from the field-type registry (`graphqlOutput`)
+│       ├── ContentFields.rules.ts  # fields of a document or component object type
+│       ├── ContentRoots.rules.ts   # root query fields of one content type
 │       ├── SharedTypes.entity.ts   # DocumentStatus, SortDirection, PageMeta, Media
 │       ├── TypeNames.rules.ts      # naming + collision checks
 │       ├── Scalars.rules.ts        # Date, DateTime, Time, BigInt, Decimal, JSON
@@ -451,7 +453,7 @@ graphql/ (2 files)
   cli/ (1 file)
   http/ (6 files)
     rules/ (2 files)
-    schema/ (5 files)
+    schema/ (7 files)
 ```
 
 Tests: 12 files (not listed).
@@ -470,9 +472,11 @@ Tests: 12 files (not listed).
 | `http/ListArguments.rules.ts` | `toListQuery`: list arguments to the documents list query |
 | `http/rules/Limits.rules.ts` | `MaxDepthRule`, `MaxRootFieldsRule`, `MaxFieldNodesRule`: query size limits; `NoIntrospectionRule` for reviewer actors |
 | `http/rules/Visibility.rules.ts` | `ContentTypeVisibilityRule`: refuses root fields of unreadable content types |
+| `http/schema/ContentFields.rules.ts` | `GraphqlSchemaError`, scalar and system output types, `contentFieldConfigs` and `componentTypeOf`: the fields of a document or component object type |
+| `http/schema/ContentRoots.rules.ts` | `buildContentType`: the root query fields of one content type (item, list, page, filter and sort types), `queryableFields` |
 | `http/schema/FilterInputs.rules.ts` | `FILTER_INPUTS`, `filterToClauses`, `sortToKeys`: filter and sort inputs |
 | `http/schema/Scalars.rules.ts` | `DateScalar`, `DateTimeScalar`, `TimeScalar`, `BigIntScalar`, `DecimalScalar`, `JsonScalar` |
-| `http/schema/SchemaBuilder.rules.ts` | `buildGraphqlSchema(definitions, canList)`: schema from the content registry; `canList` leaves a list field out (CM-13); `renderContentSdl` prints the committed SDL; `CONTENT_SDL_FILE` is its derived content file |
+| `http/schema/SchemaBuilder.rules.ts` | Entry; the object types are built in `ContentFields.rules.ts` and `ContentRoots.rules.ts`. `buildGraphqlSchema(definitions, canList)`: schema from the content registry; `canList` leaves a list field out (CM-13); `renderContentSdl` prints the committed SDL; `CONTENT_SDL_FILE` is its derived content file |
 | `http/schema/SharedTypes.entity.ts` | Shared types: document status, sort direction, page meta, media |
 | `http/schema/TypeNames.rules.ts` | Type and field names per content type, name clash detection |
 

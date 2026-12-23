@@ -122,11 +122,11 @@ describe('the layer guard itself', () => {
   });
 
   it('allows the named kysely exception in the two access domain files only', () => {
-    write('modules/access/domain/PolicyEvaluator.rules.ts', "import { sql } from 'kysely';");
-    write('modules/access/domain/Conditions.rules.ts', "import { sql } from 'kysely';");
-    write('modules/access/domain/Other.rules.ts', "import { sql } from 'kysely';");
+    write('modules/access/domain/policy/PolicyEvaluator.rules.ts', "import { sql } from 'kysely';");
+    write('modules/access/domain/policy/Conditions.rules.ts', "import { sql } from 'kysely';");
+    write('modules/access/domain/policy/Other.rules.ts', "import { sql } from 'kysely';");
     expect(rulesOf('access')).toEqual([
-      'modules/access/domain/Other.rules.ts: package-not-allowed',
+      'modules/access/domain/policy/Other.rules.ts: package-not-allowed',
     ]);
   });
 
@@ -253,7 +253,7 @@ describe('the layer guard itself', () => {
     write(FIELD_PROJECTION_FILE, 'export const project = 1;');
     write(
       'modules/documents/application/Read.service.ts',
-      "import { project } from '../../access/domain/FieldProjection.rules';",
+      "import { project } from '../../access/domain/field-access/FieldProjection.rules';",
     );
     expect(rulesOf('documents')).toEqual([]);
   });
