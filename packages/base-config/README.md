@@ -117,13 +117,15 @@ allowed place is the renderer: files matching `rendererFiles`. Pass
 
 ## Structure check
 
-`node packages/base-config/dist/StructureCheck.command.js <package root>` checks one package against its `structure-check.json` (`sourceRoots`, `frameworkNames`, `ignore`, `debt`, `accepted`). The five rules, their limits (300 lines, 30 lines, 12 files) and the baseline rules are in [global rules](../../docs/global/RULES.md) "Structure checks".
+`node packages/base-config/dist/StructureCheck.command.js <package root>` checks one package against its `structure-check.json` (`sourceRoots`, `frameworkNames`, `ignore`, `countedFixtureFolders`, `debt`, `accepted`). The five rules, their limits (300 lines, 30 lines, 12 files) and the baseline rules are in [global rules](../../docs/global/RULES.md) "Structure checks".
 
 | Command                 | What it does                                                                                                                                  |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<package root>`        | Prints each violation in neither `debt` nor `accepted`, each stale `debt` entry, and one summary line; exit 1 on any finding                  |
 | `--all <repo root>`     | Runs every workspace package that has `package.json` and `src/` (git-ignored folders skipped); a package without `structure-check.json` fails |
 | `--init <package root>` | Writes `structure-check.json` with today's violations as `debt`; refuses to overwrite an existing file                                        |
+
+`countedFixtureFolders` (default `["test"]`, matched like `ignore`) lists the folders whose `*.fixture.*` files count for `tiny-file` and `crowded-folder`; a fixture elsewhere belongs to its tests and is not counted. From the repo root, `pnpm structure:check` runs `--all .`, and `pnpm lint` runs it after the linters.
 
 Import cycles follow relative imports and the package `tsconfig.json` `paths` (`extends` followed); `import type` / `export type` lines and dynamic `import()` do not count.
 

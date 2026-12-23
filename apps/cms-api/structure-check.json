@@ -1,0 +1,226 @@
+{
+  "sourceRoots": ["src", "test"],
+  "frameworkNames": ["main"],
+  "ignore": ["src/generated", "dist"],
+  "countedFixtureFolders": ["test"],
+  "debt": [
+    {
+      "rule": "duplicate-export",
+      "path": "src/modules/documents/domain/TreeCloner.rules.ts",
+      "symbol": "cloneTree"
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/modules/graphql/http/schema/SchemaBuilder.rules.ts",
+      "symbol": "GraphqlNameClashError"
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/modules/access/http/Permission.guard.ts",
+      "symbol": "PermissionGuard"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/config/AppConfig.setup.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/config/Env.rules.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/access/domain/PolicyEvaluator.rules.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/access/management/application/ApiTokens.service.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/content-engine/adapters/MigrationFiles.adapter.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/content-engine/domain/DefinitionValidator.rules.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/content-engine/domain/SqlGenerator.rules.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/documents/adapters/KyselyDocument.repository.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/documents/application/DocumentsCommand.service.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/documents/application/DocumentsQuery.service.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/graphql/http/schema/SchemaBuilder.rules.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/identity/adapters/PrismaAccount.repository.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/identity/application/Identity.port.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/media/adapters/PrismaMedia.repository.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/reviewer/application/ReviewerAccess.service.ts"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "test/architecture/ImportGraph.analyzer.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/constants/Api.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/constants/Error.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/constants/Time.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/http/RequestParsing.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/middleware/RequestId.middleware.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/middleware/SecurityHeaders.middleware.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/rate-limit/ThrottleSubject.port.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/time/Clock.service.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/common/types/ClientMeta.entity.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/EnvValidators.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/infrastructure/logging/AppLogger.port.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/infrastructure/logging/NestAppLogger.adapter.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/infrastructure/mail/ConsoleMail.adapter.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/infrastructure/mail/Mail.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/infrastructure/mail/Mail.port.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/infrastructure/scheduling/IntervalJob.adapter.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/access/http/ActorThrottleSubject.resolver.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/documents/adapters/PrismaPresenceAccount.adapter.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/documents/application/SingleDocument.service.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/documents/domain/PublishState.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/health/adapters/PrismaDatabaseHealth.adapter.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/human-check/application/HumanCheck.port.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/identity/adapters/AccountAvatarReference.adapter.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/identity/adapters/PrismaSessionRevocation.repository.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/identity/application/SessionRevocation.service.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/identity/cli/PasswordInput.client.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/modules/identity/domain/SetupToken.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "test/fixtures/ContentRegistry.fixture.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "test/fixtures/ContentUnit.fixture.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "test/fixtures/DocumentRoutes.fixture.ts"
+    },
+    {
+      "rule": "crowded-folder",
+      "path": "src/modules/access/domain"
+    },
+    {
+      "rule": "crowded-folder",
+      "path": "src/modules/identity/application"
+    },
+    {
+      "rule": "crowded-folder",
+      "path": "test/fixtures"
+    }
+  ],
+  "accepted": [
+    {
+      "rule": "oversized-file",
+      "path": "src/modules/content-engine/domain/ContentEngine.constants.ts",
+      "why": "One constants file per layer (code-standards 4.4)."
+    }
+  ]
+}

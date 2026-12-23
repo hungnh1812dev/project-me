@@ -1,0 +1,39 @@
+{
+  "sourceRoots": ["src", "test"],
+  "frameworkNames": [],
+  "ignore": ["dist"],
+  "countedFixtureFolders": ["test"],
+  "debt": [
+    {
+      "rule": "tiny-file",
+      "path": "src/components/forms/richtext-input/Richtext.styles.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/components/ui/Control.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/constants/Field.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/constants/Richtext.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/human-check/useTurnstile.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "test/TestForm.fixture.tsx"
+    }
+  ],
+  "accepted": [
+    {
+      "rule": "crowded-folder",
+      "path": "src/components/ui",
+      "why": "One primitive per file, each part of the public API of the kit."
+    }
+  ]
+}

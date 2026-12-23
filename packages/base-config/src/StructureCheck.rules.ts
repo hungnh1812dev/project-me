@@ -26,6 +26,7 @@ export interface StructureConfig {
   sourceRoots: string[];
   frameworkNames: string[];
   ignore: string[];
+  countedFixtureFolders: string[];
   debt: BaselineEntry[];
   accepted: BaselineEntry[];
 }
@@ -85,11 +86,12 @@ function violation(rule: RuleId, path: string, measure: string, symbol?: string)
   return { rule, path, measure, fix: FIXES[rule], ...(symbol === undefined ? {} : { symbol }) };
 }
 
-function classify(path: string): FileKind {
+function classify(path: string, config: StructureConfig): FileKind {
   const name = basename(path);
   if (!SOURCE_FILE.test(name) || name.endsWith('.d.ts')) return 'ignored';
   if (/\.(?:test|spec|mock)\./.test(name)) return 'ignored';
-  if (/\.fixture\./.test(name)) return path.split('/').includes('test') ? 'fixture' : 'ignored';
+  if (/\.fixture\./.test(name))
+    return isIgnored(path, config.countedFixtureFolders) ? 'fixture' : 'ignored';
   return 'source';
 }
 
@@ -108,7 +110,7 @@ function scanFiles(packageRoot: string, config: StructureConfig): ScannedFile[] 
       if (SKIPPED_FOLDERS.has(entry.name) || isIgnored(path, config.ignore)) continue;
       if (entry.isDirectory()) walk(path);
       else {
-        const kind = classify(path);
+        const kind = classify(path, config);
         if (kind === 'ignored') continue;
         const text = readFileSync(join(packageRoot, path), 'utf8');
         found.push({ path, kind, text, lines: text.replace(/\n$/, '').split('\n').length });

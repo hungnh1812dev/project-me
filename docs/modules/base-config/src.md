@@ -53,7 +53,7 @@ Tests: 0 files (not listed).
 | `Oxlint.setup.ts` | Shared Oxlint rules |
 | `Prettier.setup.ts` | Shared Prettier options (exports `PrettierBaseConfig`) |
 | `StructureCheck.command.ts` | Structure check CLI: baseline comparison, `--all`, `--init` (exports `STRUCTURE_CONFIG_FILE`, `PackageResult`, `checkPackage`, `runStructureCheck`) |
-| `StructureCheck.rules.ts` | The five structure rules and their limits over one package (exports `MAX_FILE_LINES`, `MIN_FILE_LINES`, `MAX_FILES_PER_FOLDER`, `RuleId` +5) |
+| `StructureCheck.rules.ts` | The five structure rules and their limits over one package (counts `*.fixture.*` files only under `countedFixtureFolders`; exports `MAX_FILE_LINES`, `MIN_FILE_LINES`, `MAX_FILES_PER_FOLDER`, `RuleId` +5) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

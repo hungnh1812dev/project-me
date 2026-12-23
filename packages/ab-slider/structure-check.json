@@ -1,0 +1,17 @@
+{
+  "sourceRoots": ["src", "test"],
+  "frameworkNames": [],
+  "ignore": ["dist"],
+  "countedFixtureFolders": ["test"],
+  "debt": [
+    {
+      "rule": "oversized-file",
+      "path": "src/engine/Slider.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/React.entry.ts"
+    }
+  ],
+  "accepted": []
+}

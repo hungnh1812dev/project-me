@@ -61262,8 +61262,6 @@
     }
   },
   "_fileHashes": {
-    "packages/base-config/src/StructureCheck.command.ts": "3d49dadf23270c9a6b81f28ac2230375985725838620e8701a231b8dedfb8732",
-    "packages/base-config/src/StructureCheck.rules.ts": "041d662e3de6b70adb31030ba9e0ba942ba9223bfa3f1ffa0e50da912b3049eb",
     "apps/cms-admin/.prettierrc.cjs": "559828ac30c21692e500644fb60ec8dd8f3a0a2a842cc093362d9482343b708c",
     "apps/cms-admin/eslint.config.mjs": "912ba792d420be71d40d3737b0a9900623d8ef7831052f1e14253ba0f04705c7",
     "apps/cms-admin/oxlint.config.ts": "3ac3f3c80776a035afa06e181d6b5a455fc4ca2dc13eb31b29c803c6f5e30fcc",
@@ -62073,6 +62071,8 @@
     "packages/base-config/src/HtmlRendering.eslint.ts": "f2621762a51b558db8518977a60b5c352bf2ca1a3c91b67e90288abf5a67a86a",
     "packages/base-config/src/Oxlint.setup.ts": "e378e048456e63c3fdf39585655d0b877626c2c121c7f8331fa2b5c27e89d04b",
     "packages/base-config/src/Prettier.setup.ts": "c4f0c1297f7c109980022e7d8eeed617a1cf97ca8a034f8073b08fc709e94f6a",
+    "packages/base-config/src/StructureCheck.command.ts": "ae89a69e25cb758f78fab5527bc2f179685721fd54a8164d5b865507ed9a1565",
+    "packages/base-config/src/StructureCheck.rules.ts": "513616a3ecd6c7418ec026433d1680333c05a35a4fe85e2270ae0312931253d7",
     "packages/form-commons/.prettierrc.cjs": "99e5a22547a7f3f91dd61deda28d519838813c5503e7b54b5e2e9d559020257e",
     "packages/form-commons/eslint.config.mjs": "80be543ea813b6e4c11aeb6c462eccb3676cae0473d086b3aad157bf9ba42f47",
     "packages/form-commons/oxlint.config.ts": "3ac3f3c80776a035afa06e181d6b5a455fc4ca2dc13eb31b29c803c6f5e30fcc",

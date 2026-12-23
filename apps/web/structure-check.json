@@ -1,0 +1,154 @@
+{
+  "sourceRoots": ["src", "test"],
+  "frameworkNames": [
+    "page",
+    "layout",
+    "route",
+    "loading",
+    "error",
+    "global-error",
+    "not-found",
+    "template",
+    "default",
+    "robots",
+    "sitemap",
+    "instrumentation",
+    "proxy",
+    "middleware",
+    "GET",
+    "HEAD",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "OPTIONS",
+    "dynamic",
+    "metadata",
+    "generateMetadata",
+    "viewport",
+    "runtime",
+    "revalidate"
+  ],
+  "ignore": [".next", "dist"],
+  "countedFixtureFolders": ["test"],
+  "debt": [
+    {
+      "rule": "duplicate-export",
+      "path": "src/apis/WebApi.errors.ts",
+      "symbol": "API_ERROR_CODES"
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/apis/server/bff/Bff.errors.ts",
+      "symbol": "BFF_ERROR_CODES"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/apis/server/restful/CmsApi.client.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/apis/server/graphql/mocks/MockView.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/env/AppEnv.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/env/Browser.env.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/http/StripTrailingSlashes.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/sign-in/SignIn.server.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/consent/ModuleConsent.graphql.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/not-found/NotFoundPage.graphql.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/not-found/NotFoundPage.server.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/session/state/RoleDisplay.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/site-footer/Footer.server.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/status/Health.api.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/status/ModuleStatus.server.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/status/useLiveHealth.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/lib/html-parser/HTMLParser.server.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/lib/text/TextTemplate.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/views/cv-type-b/PageCvB.data.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/views/cv/PageCv.data.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "test/ServerOnly.fixture.ts"
+    }
+  ],
+  "accepted": [
+    {
+      "rule": "duplicate-export",
+      "path": "src/views/cv-type-b/section/Section.tsx",
+      "symbol": "EducationsSection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/views/cv-type-b/section/Section.tsx",
+      "symbol": "KEEP_TOGETHER_CLASS",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/views/cv-type-b/section/Section.tsx",
+      "symbol": "LanguagesSection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/views/cv-type-b/section/Section.tsx",
+      "symbol": "SkillsSection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/views/cv-type-b/section/Section.tsx",
+      "symbol": "SummarySection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    }
+  ]
+}

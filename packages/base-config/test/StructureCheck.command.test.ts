@@ -128,6 +128,22 @@ await test('counts fixture files in a test folder', () => {
   assert.match(run(root).out[0] as string, /^tiny-file test\/One\.fixture\.ts: 1 lines/);
 });
 
+await test('counts fixtures only under the folders countedFixtureFolders lists', () => {
+  const files = {
+    'src/One.fixture.ts': 'export const one = 1;\n',
+    'src/deep/Two.fixture.ts': 'export const two = 1;\n',
+    'lib/Three.fixture.ts': 'export const three = 1;\n',
+  };
+  const tinyPaths = (config: object) =>
+    run(makePackage(files, { sourceRoots: ['src', 'lib'], ...config })).out.filter((line) =>
+      line.startsWith('tiny-file'),
+    );
+  assert.equal(tinyPaths({}).length, 0);
+  assert.equal(tinyPaths({ countedFixtureFolders: ['src'] }).length, 2);
+  assert.equal(tinyPaths({ countedFixtureFolders: ['src/deep'] }).length, 1);
+  assert.equal(tinyPaths({ countedFixtureFolders: ['lib', 'src'] }).length, 3);
+});
+
 const smallFile = { 'src/Small.ts': 'export const small = 1;\n' };
 
 await test('accepts a violation in debt or accepted and counts them', () => {

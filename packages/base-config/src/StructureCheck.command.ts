@@ -15,6 +15,7 @@ import {
 export const STRUCTURE_CONFIG_FILE = 'structure-check.json';
 const DEFAULT_SOURCE_ROOTS = ['src'];
 const DEFAULT_IGNORE = ['dist', '.next'];
+const DEFAULT_COUNTED_FIXTURE_FOLDERS = ['test'];
 const USAGE =
   'usage: StructureCheck.command <package root> | --all <repo root> | --init <package root>';
 
@@ -41,6 +42,7 @@ function readConfig(packageRoot: string): StructureConfig {
     sourceRoots: raw.sourceRoots ?? DEFAULT_SOURCE_ROOTS,
     frameworkNames: raw.frameworkNames ?? [],
     ignore: raw.ignore ?? [],
+    countedFixtureFolders: raw.countedFixtureFolders ?? DEFAULT_COUNTED_FIXTURE_FOLDERS,
     debt: raw.debt ?? [],
     accepted: raw.accepted ?? [],
   };
@@ -130,6 +132,7 @@ function initPackage(packageRoot: string): string {
     sourceRoots: DEFAULT_SOURCE_ROOTS,
     frameworkNames: [],
     ignore: DEFAULT_IGNORE,
+    countedFixtureFolders: DEFAULT_COUNTED_FIXTURE_FOLDERS,
     debt: [],
     accepted: [],
   };
