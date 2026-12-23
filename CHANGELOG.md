@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Chore(cms-api, cms-admin): clear the CI warnings: lint warnings in four spec files, and the Docker `SecretsUsedInArgOrEnv` check is skipped for the cms-admin image (the Turnstile site key is public). - `chore/ci-warnings`
+
 ## 0.14.2 (2026-12-23)
 
 | App / package | Version |

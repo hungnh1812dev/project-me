@@ -20,7 +20,7 @@ function guardFor(routeKind: string | undefined): TypeKindGuard {
 
 function contextOf(slug: unknown): ExecutionContext {
   return {
-    getClass: () => class {},
+    getClass: () => Object,
     switchToHttp: () => ({ getRequest: () => ({ params: { slug } }) }),
   } as unknown as ExecutionContext;
 }

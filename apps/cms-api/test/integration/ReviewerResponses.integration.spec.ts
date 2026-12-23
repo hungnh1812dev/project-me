@@ -448,9 +448,9 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
     ];
     for (const probe of probes) {
       const res = await probe().set(as(token));
-      const body: unknown = res.body;
+      const responseBody: unknown = res.body;
       const headers: unknown = res.headers;
-      const wire = JSON.stringify({ body, headers });
+      const wire = JSON.stringify({ body: responseBody, headers });
       for (const forbidden of forbiddenStrings) expect(wire).not.toContain(forbidden);
       expect(String(res.headers['location'] ?? '')).not.toMatch(
         /https?:\/\/|media-files|cloudinary|amazonaws/i,

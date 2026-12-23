@@ -622,7 +622,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     );
     const file0023 = files.find((file) => file.startsWith('0023_cv_b_labels_and_project_link'));
     expect(file0023).toBeDefined();
-    for (const file of files.filter((file) => file < '0023')) {
+    for (const file of files.filter((name) => name < '0023')) {
       await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
     }
     await copyFile(
