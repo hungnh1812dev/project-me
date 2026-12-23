@@ -18,18 +18,6 @@
     },
     {
       "rule": "oversized-file",
-      "path": "src/views/collection-list/CollectionListPage.tsx"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/document-edit/DocumentEditPage.tsx"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/media-library/MediaLibraryPage.tsx"
-    },
-    {
-      "rule": "oversized-file",
       "path": "src/views/reset-password/ResetPasswordPage.tsx"
     },
     {

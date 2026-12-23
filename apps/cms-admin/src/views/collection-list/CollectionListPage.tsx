@@ -1,15 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { BulkActionBar, Button, Card, FormAlert, SortableSheet } from '@abyss/form-commons';
-import {
-  EmptyState,
-  LoadError,
-  PageHeader,
-  TableSkeleton,
-  TitleSkeleton,
-} from '@components/PageStates';
-import { Pagination } from '@components/Pagination';
+import { BulkActionBar, Button, FormAlert } from '@abyss/form-commons';
+import { EmptyState, LoadError, TableSkeleton } from '@components/PageStates';
 import { useRestoreFocus } from '@components/useRestoreFocus';
-import { contentNewPath } from '@config/App.routes';
 import { useScreenText } from '@config/locales';
 import {
   CONTENT_WILDCARD_SUBJECT,
@@ -19,13 +11,15 @@ import {
 } from '@features/access';
 import { BULK_ACTION } from '@features/content/Content.constants';
 import { isMissing } from '@features/content/Content.errors';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 
 import { BulkBanner } from './bulk/BulkBanner';
 import { BulkCreateDialog } from './bulk/BulkCreateDialog';
 import { BulkDeleteDialog } from './bulk/BulkDeleteDialog';
 import { useBulkRun } from './bulk/useBulkRun';
 import { collectionColumnsOf, documentNameOf } from './Collection.columns';
+import { CollectionHeading } from './CollectionHeading';
+import { CollectionTable } from './CollectionTable';
 import { ListFilters } from './ListFilters';
 import { useRowActions } from './RowActionsMenu';
 import { useCollectionList } from './useCollectionList';
@@ -131,38 +125,17 @@ export function CollectionListPage({
   );
 
   const heading = (
-    <PageHeader
-      title={
-        type.data === undefined ? (
-          type.isPending ? (
-            <TitleSkeleton label={copy.titleLoading} />
-          ) : (
-            copy.titleUnavailable
-          )
-        ) : (
-          list.title(displayName)
-        )
-      }
-      description={caller.isReadOnly ? list.descriptionReadOnly : list.description(draftAndPublish)}
-      action={
-        canCreate && isCollection ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              onClick={(event) => {
-                rememberOpener(event.currentTarget);
-                bulk.clearBanner();
-                setIsImporting(true);
-              }}
-            >
-              {bulkCopy.import}
-            </Button>
-            <Button asChild variant="primary">
-              <Link to={contentNewPath(slug)}>{list.newDocument}</Link>
-            </Button>
-          </div>
-        ) : null
-      }
+    <CollectionHeading
+      slug={slug}
+      type={type}
+      draftAndPublish={draftAndPublish}
+      isReadOnly={caller.isReadOnly}
+      canAddDocuments={canCreate && isCollection}
+      onImport={(opener) => {
+        rememberOpener(opener);
+        bulk.clearBanner();
+        setIsImporting(true);
+      }}
     />
   );
 
@@ -252,36 +225,29 @@ export function CollectionListPage({
               }}
             />
           ) : null}
-          <Card padding="flush" className="min-w-0 overflow-hidden shadow-card">
-            <div ref={setTableRegion} tabIndex={-1} className="outline-none">
-              <SortableSheet
-                className="rounded-none border-0"
-                caption={list.tableLabel(displayName)}
-                columns={columns}
-                rows={rows}
-                getRowId={(row) => row.documentId}
-                getRowLabel={nameOf}
-                sort={sort}
-                onSortChange={changeSort}
-                {...(selectable ? { selectedIds: selected, onSelectedChange: setSelected } : {})}
-                labels={{
-                  selectAll: list.selectAll,
-                  selectRow: list.selectRow,
-                }}
-                busy={documents.isFetching && documents.isPlaceholderData}
-              />
-            </div>
-            {meta === undefined ? null : (
-              <Pagination
-                meta={meta}
-                count={rows.length}
-                onPage={changePage}
-                copy={list.pagination}
-                sizes={pageSizes}
-                onPageSize={changePageSize}
-              />
-            )}
-          </Card>
+          <CollectionTable
+            caption={list.tableLabel(displayName)}
+            columns={columns}
+            rows={rows}
+            nameOf={nameOf}
+            sort={sort}
+            onSortChange={changeSort}
+            selection={selectable ? { selected, onChange: setSelected } : undefined}
+            labels={{ selectAll: list.selectAll, selectRow: list.selectRow }}
+            isBusy={documents.isFetching && documents.isPlaceholderData}
+            setRegion={setTableRegion}
+            paging={
+              meta === undefined
+                ? undefined
+                : {
+                    meta,
+                    onPage: changePage,
+                    copy: list.pagination,
+                    sizes: pageSizes,
+                    onPageSize: changePageSize,
+                  }
+            }
+          />
         </div>
       )}
       <BulkDeleteDialog

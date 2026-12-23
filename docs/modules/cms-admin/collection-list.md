@@ -38,7 +38,7 @@ A new row action: an item in `RowActionsMenu.tsx` (its show and enable rule come
 <!-- prettier-ignore-start -->
 
 ```
-collection-list/ (7 files)
+collection-list/ (9 files)
   bulk/ (6 files)
 ```
 
@@ -47,7 +47,9 @@ Tests: 9 files (not listed).
 | File | Description |
 |---|---|
 | `Collection.columns.tsx` | Table columns and document names (exports `listValueFieldsOf`, `documentNameOf`, `collectionColumnsOf`); an ID column comes first (sortable, right-aligned, tabular figures, the empty value when the caller may not read the id); a sortable Status column renders `PublishStateBadge` when the type has draft and publish and items carry `publishState`; a last "Actions" column (visually hidden header) holds the row actions menu when the page passes `renderRowActions` |
+| `CollectionHeading.tsx` | `CollectionHeading`: the list title (skeleton while the type loads), description, Import and New document actions |
 | `CollectionListPage.tsx` | The list page with the filter bar, the shared `Pagination` and the row actions confirm dialog (exports `CollectionListPage`) |
+| `CollectionTable.tsx` | `CollectionTable`: the sortable, selectable sheet of one page of drafts with its paging bar |
 | `ListFilter.rules.ts` | Pure filter rules (CE-21): the filterable columns and their kind, a row's methods and completeness, a column or method change, rows to API conditions (a date-time day becomes the instants of its local start and end; empty rows skipped; the first applied row joins with `and`), and the AND groups for display (exports `FilterColumn`, `FilterRow`, `filterColumnsOf`, `isTypedFilterKind` +8) |
 | `ListFilters.tsx` | The "Filters" bar above the table (CE-21): Add filter (stays focusable with a tooltip at the limit) and Clear filters, one row per condition (connector from the second row, column, method, value control by kind: text or number input, a select for Status and boolean, one or two day inputs), the AND groups, an incomplete-row mark with text, the refusal under the bar, focus to the new row on add and to Add filter on remove (exports `ListFiltersProps`, `ListFilters`) |
 | `RowActionsMenu.tsx` | The row actions menu (CE-22): per row a ghost icon button "Row actions for <name>" with Edit, Publish, Unpublish and, after a separator, Delete, each shown and enabled by `lifecycleActionsOf` (disabled items stay listed; no button when none is shown). `useRowActions` runs them: Publish at once with the row's version, Unpublish and Delete after one `ConfirmDialog`, a toast, a list reload (also on error or a stale version), and focus back to the row's button, to the next row's after a delete, else to the table (exports `RowActionsMenu`, `useRowActions`) |

@@ -42,7 +42,8 @@
     "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
     "packages/form-commons/src/components/ui/DropdownMenu.tsx",
-    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts"
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
+    "apps/cms-admin/src/views/document-edit/DocumentForm.tsx"
   ],
   "DocumentLifecycle.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
@@ -82,7 +83,10 @@
     "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts"
   ],
-  "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "MediaLibraryState.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"
+  ],
   "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PaginationAdapter.e2e.spec.ts": [
@@ -94,7 +98,9 @@
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
-    "apps/cms-admin/src/features/content/Content.errors.ts"
+    "apps/cms-admin/src/features/content/Content.errors.ts",
+    "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
   ],
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
@@ -167,7 +173,9 @@
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/features/content/api/Content.api.ts",
     "apps/cms-admin/src/features/content/api/Content.queries.ts",
-    "apps/cms-admin/src/features/content/Content.constants.ts"
+    "apps/cms-admin/src/features/content/Content.constants.ts",
+    "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
   ],
   "CollectionListTable.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
@@ -179,6 +187,9 @@
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/features/content/api/Content.api.ts",
     "apps/cms-admin/src/features/content/api/Content.queries.ts",
-    "apps/cms-admin/src/features/content/Content.constants.ts"
-  ]
+    "apps/cms-admin/src/features/content/Content.constants.ts",
+    "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
+  ],
+  "MediaLibrary.e2e.spec.ts": ["apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"]
 }
