@@ -2,7 +2,7 @@
 # Entrypoint: changes -> one flow per affected app (cms-api.yml; app-checks.yml for cms-admin and web)
 #   Depth per branch (.github/scripts/pipeline-target.sh): develop = checks; staging = checks + build;
 #   main = checks + build + an image built and guarded but not pushed. A repo-wide job runs pins and format always,
-#   and the dependency audit only on a tag.
+#   and the dependency audit on develop, main and tags.
 #   e2e does not run in CI (local only: `pnpm smoke`, `pnpm e2e:spec`).
 #   An app tag <app>@<x.y.z> (.github/scripts/release-apps.sh): one tag, one app, no change detection (at most three tags
 #   per push): checks + build + image for that app, pushed as <image_prefix>/<app>:<app version>, then the deploy repo main is bumped.
@@ -114,7 +114,7 @@ jobs:
       - name: Format
         run: pnpm format:check
       - name: Dependency audit
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || github.ref_name == 'develop' || github.ref_name == 'main'
         run: pnpm audit --prod --audit-level high
 
   # Status checks show as "<app> / Checks" and "<app> / Build"

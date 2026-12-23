@@ -9,7 +9,7 @@ Status: **ready** in code (the routing tests `affected.test.sh` and `pins-check.
 ```
 push to develop / staging / main, or an app tag <app>@<x.y.z> (one app, no change detection)
   -> changes (turbo query affected, .github/scripts/affected.sh; on a tag only the tag's app, release-apps.sh)
-  -> repo          version pins check + format:check always; dependency audit on a tag only
+  -> repo          version pins check + format:check always; dependency audit on develop, main and tags
   -> cms-api       Checks -> Build   (when cms-api is affected); Integration tests too on a tag
   -> cms-admin     Checks -> Build   (when cms-admin is affected; app-checks.yml)
   -> web           Checks -> Build   (when web is affected; app-checks.yml)
@@ -37,7 +37,7 @@ Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`
 | Job                         | What it runs                                                                                                                                                                                                                   |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `changes`                   | lists affected apps (`apps`, `<app>_affected`, `<app>_image`; on a tag only the tag's app, from `release-apps.sh`) and resolves the depth (`pipeline-target.sh`); routing is tested by `bash .github/scripts/affected.test.sh` |
-| `repo`                      | `.github/scripts/pins-check.sh` (Turbo and Node pins agree), `pnpm format:check`; on a tag only `pnpm audit --prod --audit-level high`                                                                                         |
+| `repo`                      | `.github/scripts/pins-check.sh` (Turbo and Node pins agree), `pnpm format:check`; on `develop`, `main` and tags `pnpm audit --prod --audit-level high`                                                                         |
 | `cms-api` Checks            | `turbo run typecheck lint`, `test:unit`, `content:generate -- --check`, `graphql:print-schema -- --check`, `contract:print -- --check`                                                                                         |
 | `cms-api` Integration tests | `test:integration` (Testcontainers on the runner's Docker); app tags only; gates `publish cms-api`; not a required check on `main`                                                                                             |
 | `cms-admin` Checks          | `turbo run typecheck lint`, `pnpm --filter @abyss/cms-admin test`                                                                                                                                                              |
