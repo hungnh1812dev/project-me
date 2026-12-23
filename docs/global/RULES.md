@@ -38,6 +38,24 @@ Constants placement (Q-A1): a constant lives next to its one owning module or fe
 
 - Prettier, ESLint and Oxlint from `@abyss/base-config` (`/prettier`, `/eslint`, `/oxlint`): the base holds the shared rules; each project extends it locally with its own plugins and rules (React, Next, Nest, Playwright). Built with `tsc` to `dist/` (ESM + `.d.ts`), exports point at `dist/`; turbo builds it before any consumer task (D3).
 
+## Structure checks
+
+The structure check keeps the file and folder limits of `code-standards` §4.4 in every TypeScript package, so new overlap, oversized or tiny files and crowded folders fail lint instead of waiting for a reviewer (user 2026-12-23, feature structure-cleanup).
+
+1. **Owner and run.** `@abyss/base-config` owns the check (one command, `StructureCheck.command.ts`). Root `pnpm structure:check` runs it over every workspace package that has a `structure-check.json`; root `pnpm lint` runs it after the linters, never through turbo's cache. Every package under `apps/` and `packages/` with TypeScript source has a `structure-check.json` (the git-ignored `packages/referrence` excepted); a TypeScript package without one makes the check fail, so no package passes by being skipped.
+2. **Rules** (the id is what the check prints):
+   - `import-cycle`: a file-level import cycle inside one package, through relative imports and the package's `tsconfig.json` `paths` aliases (other workspace packages are not followed). Type-only lines (`import type`, `export type`) do not count; a value import on a line that also names a type does.
+   - `duplicate-export`: one exported value name (function, const, class, enum) defined in two non-test files of one package. Framework export names the package lists (Next.js `GET`, `POST`, `metadata`, `dynamic`, ...) do not count.
+   - `oversized-file`: a non-test source file over **300** lines.
+   - `tiny-file`: a non-test source file under **30** lines, except `index.ts(x)`, wiring files (`*.module.ts`, `*.setup.ts(x)`), React component files (`<PascalName>.tsx` with no word, Naming), `.d.ts`, generated code and the framework file names the package lists.
+   - `crowded-folder`: a folder holding more than **12** non-test source files directly (sub-folders not counted).
+3. **What is counted.** Tests (`*.test.*`, `*.spec.*`), fixtures (`*.fixture.*`), mocks (`*.mock.*`) and the generated folders the package lists are never counted, except that `crowded-folder` and `tiny-file` count the fixture files under a folder the package lists in `countedFixtureFolders` (default `["test"]`; `apps/e2e` lists `src`, where its fixtures live). A fixture beside the source it tests (outside those folders) belongs to its tests and is not counted.
+4. **Not checked here.** Layers, module edges, feature order, facades and file names keep their own guards (the cms-api architecture specs, the frontend `*.architecture.test.*` guards, form-commons `KitBoundaries`, Naming "Check"); the structure check never repeats them.
+5. **Baseline that only shrinks.** Each package's `structure-check.json` holds `sourceRoots`, `frameworkNames`, `ignore` (generated folders), `countedFixtureFolders` (point 3), `debt` (one entry `{ rule, path, symbol? }` per known violation, to be paid down) and `accepted` (same shape plus `why`, for a violation that is the right design, such as the two CV page designs of ADR 0028). The check fails on a violation in neither list and on a `debt` entry that no longer occurs (stale): a change that pays off a violation deletes its `debt` entry in the same commit, so the list never grows or lingers silently.
+6. **Ask first.** A new `debt` or `accepted` entry, or a raised limit, needs the user's yes; a builder that needs one reports `blocked` with the violation and its options. A builder never edits the baseline to make the check pass, other than deleting the entries its change paid off.
+7. **Output.** Each finding is one line, `<rule> <path>[ <symbol>]: <measure> - <what to do>`, where the fix is the one from `code-standards` §4.4: merge into the nearest neighbour, split by use case, group into use-case sub-folders, or keep one owner and import it through its `index.ts`.
+8. **Adding to it.** A new rule is one rule id and one function in the command, added to this list first; a new package opts in with one `structure-check.json`; a new framework export or file name is one `frameworkNames` entry in that package; a package whose shared fixtures live outside `test/` lists that folder in `countedFixtureFolders`.
+
 ## Production config and security headers (D17)
 
 1. With `NODE_ENV=production`, config fails fast on `MAIL_PROVIDER=console`, a missing secret, or a secret under 32 bytes; the boot config summary redacts secrets (D17, criterion 15).
