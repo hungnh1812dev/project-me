@@ -1,3 +1,8 @@
+// Side-effect imports bring in the ambient types cms-admin files rely on (ImportMeta.env
+// and the axios request-config flags). A moved file fails the typecheck with TS2307.
+import '../../cms-admin/src/vite-env.d.ts';
+import '../../cms-admin/src/features/auth/session/refresh/Auth.interceptor.ts';
+
 import { FOOTER_MOCK } from '../../web/src/apis/server/graphql/mocks/Footer.mock';
 import { MODULE_STATUS_MOCK as STATUS_MOCK } from '../../web/src/apis/server/graphql/mocks/ModuleStatus.mock';
 import { SIGN_IN_MOCK } from '../../web/src/apis/server/graphql/mocks/SignIn.mock';
