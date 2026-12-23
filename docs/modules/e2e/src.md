@@ -46,7 +46,7 @@ A helper used by two or more specs goes here; one spec's helper stays in the spe
 <!-- prettier-ignore-start -->
 
 ```
-src/ (21 files)
+src/ (22 files)
 ```
 
 Tests: 2 files (not listed).
@@ -57,6 +57,7 @@ Tests: 2 files (not listed).
 | `Accounts.fixture.ts` | `inviteAccount`: invite an account through the UI; `createRoleWithRows`, `deleteRole`, `deleteRoleAndRetireAccounts`: a custom role with named permission rows through the API (owner token), and its removal (the accounts holding it move to a built-in role and are disabled first) |
 | `Api.endpoints.ts` | `API_PATHS` (document routes by kind: collection and single, `DOCUMENTS` prefix), `apiUrl`: API paths the specs call directly |
 | `Apps.contract.ts` | Re-exports the apps' routes, copy, error codes and limits for the tests, and the web mock text (page-cv-a, page-status, footer, sign-in, header) |
+| `CmsAdmin.d.ts` | References cms-admin's Vite env typing and its axios request-config augmentation so the e2e typecheck sees them. |
 | `Coverage.fixture.ts` | `declareBrowserCoverage`: when `E2E_COVERAGE_DIR` is set, records the scripts each page runs and appends one line per test to `<dir>/<spec>.browser.jsonl` (input of the spec-to-source map) |
 | `CspWatch.fixture.ts` | `watchCsp`, `expectNoViolation`: fail on CSP console violations |
 | `CvPrint.fixture.ts` | Long CV data (`commonTextValues`, `cvPayload`) and the print label and secret values (`CV_PRINT_*`) so the printed CV spans several A4 pages; the CV-B data: `cvBPayload`, `CV_B_FEATURED_LABEL`, `CV_B_LIVE_LINK`, `CV_B_SKILL_LINES` |

@@ -60488,6 +60488,7 @@
     "apps/e2e/eslint.config.mjs",
     "apps/e2e/oxlint.config.ts",
     "apps/e2e/playwright.config.ts",
+    "apps/e2e/src/CmsAdmin.d.ts",
     "apps/web/.prettierrc.cjs",
     "apps/web/eslint.config.mjs",
     "apps/web/next.config.ts",
@@ -62679,6 +62680,10 @@
       "modules": ["apps/web/src/views/status", "apps/web/src/features/status"],
       "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
     },
+    "apps/web/src/config/auth/Auth.constants.ts": {
+      "specs": ["WebSession.e2e.spec.ts"],
+      "note": "qc 2026-12-23: BFF error codes (CSC-B gate); the coverage map lists no spec for it, WebSession calls the BFF routes that return them"
+    },
     "apps/web/src/config/security/SecurityHeaders.constants.ts": {
       "full": true,
       "note": "user 2026-12-17: values of the security headers next.config.ts sends on every page; no e2e spec checks them yet"
@@ -63033,7 +63038,7 @@
     "apps/cms-admin/src/features/content/Content.constants.ts": "4c6190fc5bcdfb7c467cb9c509343d0f5f27929268a7ed5a7c3c1789f447dc82",
     "apps/cms-admin/src/features/content/Content.errors.ts": "809481a73ca318c874053b02a17676f7ae77d718deaa5a784b6aeab32f6a1c6b",
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts": "995069db3c097db16f43a3b4ac1de88cc9f9766adab65da413c5b88d1b40125c",
-    "apps/cms-admin/src/features/content/api/Content.api.ts": "477c0fb4a730b306ac2bf70d3dbdcd3fd1736c7f7353d405290e1efa3a8c7f10",
+    "apps/cms-admin/src/features/content/api/Content.api.ts": "0452a6a630b2f1f4dd6aa33ef8aa78c70ffa2dcef5783d9cf67586e04a865274",
     "apps/cms-admin/src/features/content/api/Content.queries.ts": "288c7bc7b62cd8f50f5a4609f5160bea49ee6776df2b7196939ef4b50521b72a",
     "apps/cms-admin/src/features/content/api/ContentApi.context.tsx": "2fa7b74966a7fe40810c4866f8aa11108ef3d04996d1835e734912232c96a84d",
     "apps/cms-admin/src/features/content/fields/Document.form.ts": "bff66076e00b7af90b5328a28ad9bf00d84ba91a75ef09250cc4c75a0ed9ea30",
@@ -63538,6 +63543,7 @@
     "apps/e2e/src/Accounts.fixture.ts": "bdc21f75d294d671657e07a8f241b7ca1604f0fc6e9e2e7109303f5fb46d14aa",
     "apps/e2e/src/Api.endpoints.ts": "7c21d581d2b7d7defc8a61c369106ba8c8c7742862d0f4108982dd6834b85b91",
     "apps/e2e/src/Apps.contract.ts": "df30861c0addb48d0949d180bc2d00f461e588fd141ec55d66d8cc9c3b05ca3d",
+    "apps/e2e/src/CmsAdmin.d.ts": "111fe4fd4d696dddb25dd0a2e527b898c56ed9be31c4a64fde6643d5b6305101",
     "apps/e2e/src/Coverage.fixture.ts": "1bc69e5cbd7b43aabc4d80d870f183979e8c4d187eba999a6a1f7e8d2b4abadb",
     "apps/e2e/src/CspWatch.fixture.ts": "3d3e3bdd732bd834d52997d48d07100a589dea5a41692ca7df8f21741a5b6eff",
     "apps/e2e/src/CvPrint.fixture.ts": "8acb4d94ef836c85bad76dc4f6bed4fd1c2ddd7a5145bdef261329dd4d35253b",
