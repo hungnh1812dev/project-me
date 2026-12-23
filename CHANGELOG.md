@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.2 (2026-12-23)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.2  |
+| cms-api       | 0.13.2  |
+| cms-admin     | 0.12.2  |
+| web           | 0.13.2  |
+
 - Chore(root): the README is rewritten for reviewers, with highlights, an architecture diagram, verified local run steps and a guided tour and new screenshots of the admin console.
 - Chore(root): agent settings move to `AGENTS-SETUP.md`: the model of each dispatch (`models`), the commit question (`commit_ask`), session breaks (`session_break`) and the test tiers of each check (`test_tiers`); the values are the ones the agents used before - `chore/agent-settings`
 
