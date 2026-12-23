@@ -8,17 +8,17 @@ import { accountActor, anonymousActor } from '../../src/modules/access/domain/Ac
 import {
   projectTable,
   selectedColumns,
-} from '../../src/modules/access/domain/FieldProjection.rules';
-import {
-  FieldSelection,
-  type FieldAccess,
-} from '../../src/modules/access/domain/PolicyEvaluator.rules';
+} from '../../src/modules/access/domain/field-access/FieldProjection.rules';
 import {
   recordReadAccess,
   type RecordReadAccess,
-} from '../../src/modules/access/domain/RecordReadAccess.rules';
-import { RecordSerializer } from '../../src/modules/access/domain/RecordSerializer.rules';
-import { WriteAllowlist } from '../../src/modules/access/domain/WriteAllowlist.rules';
+} from '../../src/modules/access/domain/field-access/RecordReadAccess.rules';
+import { RecordSerializer } from '../../src/modules/access/domain/field-access/RecordSerializer.rules';
+import { WriteAllowlist } from '../../src/modules/access/domain/field-access/WriteAllowlist.rules';
+import {
+  FieldSelection,
+  type FieldAccess,
+} from '../../src/modules/access/domain/policy/PolicyEvaluator.rules';
 import { KyselyContentRepository } from '../../src/modules/content-engine/adapters/KyselyContent.repository';
 import { DEFAULT_CONTENT_PATHS } from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
 import { runContentMigrations } from '../../src/modules/content-engine/adapters/MigrationRunner.adapter';

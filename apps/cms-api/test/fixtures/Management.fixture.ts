@@ -3,7 +3,7 @@ import type {
   UnitOfWork,
 } from '../../src/infrastructure/database/TransactionRunner.port';
 import { accountActor } from '../../src/modules/access/domain/ActorContext.entity';
-import type { AccountActor } from '../../src/modules/access/domain/Rank.rules';
+import type { AccountActor } from '../../src/modules/access/domain/policy/Rank.rules';
 import type { SystemRoleSlug } from '../../src/modules/access/domain/SystemRoles.entity';
 import type { AccountRecord } from '../../src/modules/access/management/domain/Account.entity';
 import { systemRole } from './Access.fixture';

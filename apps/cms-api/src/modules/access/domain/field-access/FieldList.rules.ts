@@ -5,9 +5,9 @@ import {
   FIELD_WRITE_ACTIONS,
   PermissionAction,
   type AccessErrorCode,
-} from './Access.constants';
+} from '../Access.constants';
+import type { SubjectCatalog } from '../SubjectCatalog.rules';
 import type { FieldList } from './FieldPaths.rules';
-import type { SubjectCatalog } from './SubjectCatalog.rules';
 
 export interface AccessIssue {
   code: AccessErrorCode;

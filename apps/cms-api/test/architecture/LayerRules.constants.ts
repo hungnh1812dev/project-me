@@ -244,13 +244,13 @@ export const LAYER_EXCEPTIONS: readonly LayerException[] = [
       'the media row filter is a Kysely expression, so the repository reads and updates file_library on the content database handle, like the documents repository',
   },
   {
-    from: join('modules', 'access', 'domain', 'PolicyEvaluator.rules.ts'),
+    from: join('modules', 'access', 'domain', 'policy', 'PolicyEvaluator.rules.ts'),
     importing: 'kysely',
     reason:
       'Q-CA17: row filters are Kysely expressions; other modules see the opaque RowFilter type',
   },
   {
-    from: join('modules', 'access', 'domain', 'Conditions.rules.ts'),
+    from: join('modules', 'access', 'domain', 'policy', 'Conditions.rules.ts'),
     importing: 'kysely',
     reason: 'Q-CA17: same exception as PolicyEvaluator.rules.ts',
   },

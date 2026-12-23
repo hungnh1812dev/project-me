@@ -3,7 +3,7 @@ import type { Request } from 'express';
 
 import { AnonymousActorService } from '../../application/AnonymousActor.service';
 import { type ActorContext } from '../../domain/ActorContext.entity';
-import { API_TOKEN } from '../../domain/ApiToken.rules';
+import { API_TOKEN } from '../../domain/api-tokens/ApiToken.rules';
 import { ApiTokenAuthenticator, BEARER_PATTERN } from '../../http/ApiToken.guard';
 import { JwtAuthGuard } from '../../http/JwtAuth.guard';
 

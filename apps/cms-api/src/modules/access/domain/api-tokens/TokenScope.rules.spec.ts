@@ -3,9 +3,9 @@ import {
   grant,
   systemRole,
   testCatalog,
-} from '../../../../test/fixtures/Access.fixture';
-import { PermissionAction } from '../../../generated/prisma/client';
-import type { TokenScope } from './ActorContext.entity';
+} from '../../../../../test/fixtures/Access.fixture';
+import { PermissionAction } from '../../../../generated/prisma/client';
+import type { TokenScope } from '../ActorContext.entity';
 import { scopeEntriesBeyondCreator, validateTokenScope } from './TokenScope.rules';
 
 const { read, create, update, delete: remove } = PermissionAction;

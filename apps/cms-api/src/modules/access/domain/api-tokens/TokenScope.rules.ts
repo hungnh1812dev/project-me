@@ -1,4 +1,8 @@
-import { ACCESS_ERROR_CODES, CONTENT_WILDCARD_SUBJECT, PermissionAction } from './Access.constants';
+import {
+  ACCESS_ERROR_CODES,
+  CONTENT_WILDCARD_SUBJECT,
+  PermissionAction,
+} from '../Access.constants';
 import {
   isOwnerRole,
   tokenScopeSchema,
@@ -6,16 +10,16 @@ import {
   type RolePolicy,
   type TokenScope,
   type TokenScopeEntry,
-} from './ActorContext.entity';
+} from '../ActorContext.entity';
 import {
   checkRowFieldLists,
   issue,
   type AccessIssue,
   type ValidationResult,
-} from './FieldList.rules';
-import { fieldListAllows, unionFieldLists, type FieldList } from './FieldPaths.rules';
-import type { SubjectCatalog } from './SubjectCatalog.rules';
-import { isCoveredByWildcard } from './SystemRoles.entity';
+} from '../field-access/FieldList.rules';
+import { fieldListAllows, unionFieldLists, type FieldList } from '../field-access/FieldPaths.rules';
+import type { SubjectCatalog } from '../SubjectCatalog.rules';
+import { isCoveredByWildcard } from '../SystemRoles.entity';
 
 /**
  * Validates an API token scope (used by API token writes): content

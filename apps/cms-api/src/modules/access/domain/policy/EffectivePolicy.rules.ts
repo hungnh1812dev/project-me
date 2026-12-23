@@ -2,7 +2,7 @@ import {
   CONTENT_WILDCARD_SUBJECT,
   READ_ONLY_ACTIONS,
   type PermissionAction,
-} from './Access.constants';
+} from '../Access.constants';
 import {
   isOwnerRole,
   type ActorContext,
@@ -10,9 +10,9 @@ import {
   type PermissionGrant,
   type TokenScope,
   type TokenScopeEntry,
-} from './ActorContext.entity';
-import { intersectFieldLists } from './FieldPaths.rules';
-import { isCoveredByWildcard } from './SystemRoles.entity';
+} from '../ActorContext.entity';
+import { intersectFieldLists } from '../field-access/FieldPaths.rules';
+import { isCoveredByWildcard } from '../SystemRoles.entity';
 
 /**
  * What the actor's permissions boil down to before subjects are resolved.

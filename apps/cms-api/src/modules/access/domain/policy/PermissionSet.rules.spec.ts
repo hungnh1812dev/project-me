@@ -1,8 +1,8 @@
-import { testCatalog } from '../../../../test/fixtures/Access.fixture';
-import { ContentTypeRegistry } from '../../content-engine';
-import { ACCESS_ERROR_CODES } from './Access.constants';
+import { testCatalog } from '../../../../../test/fixtures/Access.fixture';
+import { ContentTypeRegistry } from '../../../content-engine';
+import { ACCESS_ERROR_CODES } from '../Access.constants';
+import { SubjectCatalog } from '../SubjectCatalog.rules';
 import { validatePermissionSet } from './PermissionSet.rules';
-import { SubjectCatalog } from './SubjectCatalog.rules';
 
 const catalog = testCatalog();
 const own = { all: [{ field: 'createdBy', op: 'eq', value: '$actor.id' }] };

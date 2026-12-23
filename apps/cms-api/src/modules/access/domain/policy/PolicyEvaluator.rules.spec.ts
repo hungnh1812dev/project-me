@@ -11,9 +11,9 @@ import {
   grant,
   systemRole,
   testCatalog,
-} from '../../../../test/fixtures/Access.fixture';
-import { PermissionAction } from '../../../generated/prisma/client';
-import { PERMISSION_ACTIONS, SYSTEM_SUBJECT_ACTIONS, SYSTEM_SUBJECTS } from './Access.constants';
+} from '../../../../../test/fixtures/Access.fixture';
+import { PermissionAction } from '../../../../generated/prisma/client';
+import { PERMISSION_ACTIONS, SYSTEM_SUBJECT_ACTIONS, SYSTEM_SUBJECTS } from '../Access.constants';
 import {
   accountActor,
   anonymousActor,
@@ -22,9 +22,9 @@ import {
   type ActorContext,
   type RolePolicy,
   type TokenScope,
-} from './ActorContext.entity';
+} from '../ActorContext.entity';
+import type { SystemRoleSlug } from '../SystemRoles.entity';
 import { PolicyEvaluator, type RowFilter } from './PolicyEvaluator.rules';
-import type { SystemRoleSlug } from './SystemRoles.entity';
 
 const { read, create, update, publish, unpublish } = PermissionAction;
 const del = PermissionAction.delete;

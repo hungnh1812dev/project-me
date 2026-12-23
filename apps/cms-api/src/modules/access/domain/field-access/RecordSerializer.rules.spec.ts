@@ -1,4 +1,4 @@
-import { systemRole } from '../../../../test/fixtures/Access.fixture';
+import { systemRole } from '../../../../../test/fixtures/Access.fixture';
 import {
   accountAccess,
   ACTORS_BY_KIND,
@@ -6,20 +6,20 @@ import {
   RAW_ACCOUNT_IDS,
   rawRecord,
   seededRandom,
-} from '../../../../test/fixtures/Masking.fixture';
-import type { ComponentTrees, ContentDocument, TableNode } from '../../content-engine';
-import { rowToValues } from '../../content-engine/domain/ContentTree.entity';
+} from '../../../../../test/fixtures/Masking.fixture';
+import type { ComponentTrees, ContentDocument, TableNode } from '../../../content-engine';
+import { rowToValues } from '../../../content-engine/domain/ContentTree.entity';
 import {
   ACCOUNT_REFERENCE_FIELDS,
   ACCOUNT_REFERENCES_HIDDEN_FROM,
   MASK_SENTINEL,
   MASKED_FIELDS_KEY,
   RECORD_SYSTEM_FIELDS,
-} from './Access.constants';
-import { accountActor, type ActorKind } from './ActorContext.entity';
+} from '../Access.constants';
+import { accountActor, type ActorKind } from '../ActorContext.entity';
+import { FieldSelection } from '../policy/PolicyEvaluator.rules';
 import { fieldPathsOf } from './FieldPaths.rules';
 import { projectTable } from './FieldProjection.rules';
-import { FieldSelection } from './PolicyEvaluator.rules';
 import { recordReadAccess } from './RecordReadAccess.rules';
 import {
   maskedFieldPaths,

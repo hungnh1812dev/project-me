@@ -2,10 +2,10 @@ import {
   accountAccess,
   ACTORS_BY_KIND,
   profileType,
-} from '../../../../test/fixtures/Masking.fixture';
-import type { TableNode } from '../../content-engine';
+} from '../../../../../test/fixtures/Masking.fixture';
+import type { TableNode } from '../../../content-engine';
+import { FieldSelection } from '../policy/PolicyEvaluator.rules';
 import { projectTable, selectedColumns } from './FieldProjection.rules';
-import { FieldSelection } from './PolicyEvaluator.rules';
 import { recordReadAccess } from './RecordReadAccess.rules';
 
 const type = profileType();

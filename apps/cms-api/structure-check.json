@@ -34,7 +34,7 @@
     },
     {
       "rule": "oversized-file",
-      "path": "src/modules/access/domain/PolicyEvaluator.rules.ts"
+      "path": "src/modules/access/domain/policy/PolicyEvaluator.rules.ts"
     },
     {
       "rule": "oversized-file",
@@ -207,10 +207,6 @@
     {
       "rule": "tiny-file",
       "path": "test/fixtures/DocumentRoutes.fixture.ts"
-    },
-    {
-      "rule": "crowded-folder",
-      "path": "src/modules/access/domain"
     },
     {
       "rule": "crowded-folder",

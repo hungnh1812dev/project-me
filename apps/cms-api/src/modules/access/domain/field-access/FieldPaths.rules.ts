@@ -1,11 +1,15 @@
-import { ERROR_CODES } from '../../../common/constants/Error.constants';
-import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
+import { ERROR_CODES } from '../../../../common/constants/Error.constants';
+import { DOMAIN_ERROR_KINDS, DomainError } from '../../../../common/errors/Domain.errors';
 import {
   isComponentField,
   type ContentTypeDefinition,
   type FieldDefinition,
-} from '../../content-engine';
-import { ACCESS_ERROR_CODES, FIELD_ERROR_MESSAGES, FIELD_PATH_SEPARATOR } from './Access.constants';
+} from '../../../content-engine';
+import {
+  ACCESS_ERROR_CODES,
+  FIELD_ERROR_MESSAGES,
+  FIELD_PATH_SEPARATOR,
+} from '../Access.constants';
 
 /**
  * Field lists in permissions (`readable_fields`, `writable_fields`, token

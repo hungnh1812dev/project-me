@@ -1,22 +1,26 @@
 import { z } from 'zod';
 
-import { ACCESS_ERROR_CODES, CONTENT_WILDCARD_SUBJECT, PermissionAction } from './Access.constants';
-import type { PermissionGrant } from './ActorContext.entity';
-import { validateConditions } from './Conditions.rules';
+import {
+  ACCESS_ERROR_CODES,
+  CONTENT_WILDCARD_SUBJECT,
+  PermissionAction,
+} from '../Access.constants';
+import type { PermissionGrant } from '../ActorContext.entity';
 import {
   checkRowFieldLists,
   issue,
   type AccessIssue,
   type ValidationResult,
-} from './FieldList.rules';
-import { unionFieldLists, type FieldList } from './FieldPaths.rules';
-import type { SubjectCatalog } from './SubjectCatalog.rules';
+} from '../field-access/FieldList.rules';
+import { unionFieldLists, type FieldList } from '../field-access/FieldPaths.rules';
+import type { SubjectCatalog } from '../SubjectCatalog.rules';
 import {
   isCoveredByWildcard,
   readableFieldsForRole,
   REVIEWER_READABLE_SYSTEM_SUBJECTS,
   REVIEWER_ROLE_SLUG,
-} from './SystemRoles.entity';
+} from '../SystemRoles.entity';
+import { validateConditions } from './Conditions.rules';
 
 /**
  * Save-time checks for a role's permission set (called before rows

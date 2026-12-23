@@ -8,8 +8,8 @@ import {
   type SqlBool,
 } from 'kysely';
 
-import { testCatalog } from '../../../../test/fixtures/Access.fixture';
-import { ACCESS_ERROR_CODES, CONDITION_LIMITS } from './Access.constants';
+import { testCatalog } from '../../../../../test/fixtures/Access.fixture';
+import { ACCESS_ERROR_CODES, CONDITION_LIMITS } from '../Access.constants';
 import {
   compileConditions,
   conditionKindOf,

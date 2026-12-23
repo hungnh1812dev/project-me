@@ -7,17 +7,17 @@ import {
   type SystemSubject,
 } from './Access.constants';
 import {
-  conditionKindOf,
-  systemConditionField,
-  type ConditionField,
-  type ConditionFieldCatalog,
-} from './Conditions.rules';
-import {
   fieldListAllows,
   fieldPathsOf,
   nonSensitiveFieldList,
   type FieldList,
-} from './FieldPaths.rules';
+} from './field-access/FieldPaths.rules';
+import {
+  conditionKindOf,
+  systemConditionField,
+  type ConditionField,
+  type ConditionFieldCatalog,
+} from './policy/Conditions.rules';
 
 /**
  * The subjects permissions can name: `*`, the registered content types and

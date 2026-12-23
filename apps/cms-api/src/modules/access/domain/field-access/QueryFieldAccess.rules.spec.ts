@@ -2,14 +2,14 @@ import {
   accountAccess,
   ACTORS_BY_KIND,
   profileType,
-} from '../../../../test/fixtures/Masking.fixture';
-import { DomainError } from '../../../common/errors/Domain.errors';
+} from '../../../../../test/fixtures/Masking.fixture';
+import { DomainError } from '../../../../common/errors/Domain.errors';
 import {
   ACCESS_ERROR_CODES,
   ACCOUNT_REFERENCE_FIELDS,
   RECORD_SYSTEM_FIELDS,
-} from './Access.constants';
-import { FieldSelection } from './PolicyEvaluator.rules';
+} from '../Access.constants';
+import { FieldSelection } from '../policy/PolicyEvaluator.rules';
 import { QueryGuard, type QueryFieldUse } from './QueryFieldAccess.rules';
 import { recordReadAccess, type RecordReadAccess } from './RecordReadAccess.rules';
 

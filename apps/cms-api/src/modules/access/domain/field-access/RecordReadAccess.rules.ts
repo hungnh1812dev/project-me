@@ -4,10 +4,10 @@ import {
   RECORD_SYSTEM_COLUMNS,
   RECORD_SYSTEM_FIELDS,
   type RecordSystemField,
-} from './Access.constants';
-import type { ActorContext, ActorKind } from './ActorContext.entity';
-import type { FieldSelection } from './PolicyEvaluator.rules';
-import { ACCOUNT_REFERENCES_HIDDEN_ROLE_SLUGS } from './SystemRoles.entity';
+} from '../Access.constants';
+import type { ActorContext, ActorKind } from '../ActorContext.entity';
+import type { FieldSelection } from '../policy/PolicyEvaluator.rules';
+import { ACCOUNT_REFERENCES_HIDDEN_ROLE_SLUGS } from '../SystemRoles.entity';
 
 /**
  * What of a record an actor may read: its readable content fields (from

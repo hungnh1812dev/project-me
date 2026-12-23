@@ -1,5 +1,5 @@
-import type { RegisteredContentType } from '../../content-engine';
-import { RECORD_SYSTEM_FIELDS, type RecordSystemField } from './Access.constants';
+import type { RegisteredContentType } from '../../../content-engine';
+import { RECORD_SYSTEM_FIELDS, type RecordSystemField } from '../Access.constants';
 import { fieldErrors, fieldPathsOf } from './FieldPaths.rules';
 import type { RecordReadAccess } from './RecordReadAccess.rules';
 

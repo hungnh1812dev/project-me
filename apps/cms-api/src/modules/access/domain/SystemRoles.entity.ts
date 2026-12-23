@@ -4,7 +4,7 @@ import {
   PermissionAction,
   SYSTEM_SUBJECT_ACTIONS,
 } from './Access.constants';
-import type { FieldList } from './FieldPaths.rules';
+import type { FieldList } from './field-access/FieldPaths.rules';
 
 export interface DefaultPermission {
   subject: string;

@@ -5,10 +5,10 @@ import type {
   RegisteredContentType,
   TableNode,
   TreeInput,
-} from '../../content-engine';
-import { MASKED_FIELDS_KEY, WRITE_TREE_KEYS } from './Access.constants';
+} from '../../../content-engine';
+import { MASKED_FIELDS_KEY, WRITE_TREE_KEYS } from '../Access.constants';
+import type { FieldAccess } from '../policy/PolicyEvaluator.rules';
 import { fieldErrors, joinFieldPath } from './FieldPaths.rules';
-import type { FieldAccess } from './PolicyEvaluator.rules';
 import { maskValueFor } from './RecordSerializer.rules';
 
 type PlainObject = Record<string, unknown>;

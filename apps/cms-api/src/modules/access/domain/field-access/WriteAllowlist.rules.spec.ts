@@ -1,8 +1,12 @@
-import { accountAccess, profileType, rawRecord } from '../../../../test/fixtures/Masking.fixture';
-import { DomainError } from '../../../common/errors/Domain.errors';
-import { assertTreeInput } from '../../content-engine';
-import { ACCESS_ERROR_CODES, MASK_SENTINEL, MASKED_FIELDS_KEY } from './Access.constants';
-import { FieldSelection, type FieldAccess } from './PolicyEvaluator.rules';
+import {
+  accountAccess,
+  profileType,
+  rawRecord,
+} from '../../../../../test/fixtures/Masking.fixture';
+import { DomainError } from '../../../../common/errors/Domain.errors';
+import { assertTreeInput } from '../../../content-engine';
+import { ACCESS_ERROR_CODES, MASK_SENTINEL, MASKED_FIELDS_KEY } from '../Access.constants';
+import { FieldSelection, type FieldAccess } from '../policy/PolicyEvaluator.rules';
 import { RecordSerializer } from './RecordSerializer.rules';
 import { WriteAllowlist } from './WriteAllowlist.rules';
 

@@ -9,7 +9,7 @@ import {
   unauthenticated,
   type ActorContext,
 } from '../domain/ActorContext.entity';
-import { API_TOKEN, hashApiToken, isApiTokenExpired } from '../domain/ApiToken.rules';
+import { API_TOKEN, hashApiToken, isApiTokenExpired } from '../domain/api-tokens/ApiToken.rules';
 import { API_TOKEN_LOOKUP, type ApiTokenLookup } from './Access.port';
 import { VersionCache } from './VersionCache.service';
 

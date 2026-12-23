@@ -1,6 +1,6 @@
 import { PermissionAction } from '../../../generated/prisma/client';
 import { InvalidPolicyDataError, parseTokenScope, rolePolicyFromRows } from './ActorContext.entity';
-import { intersectFieldLists, unionFieldLists } from './FieldPaths.rules';
+import { intersectFieldLists, unionFieldLists } from './field-access/FieldPaths.rules';
 
 const ROLE = {
   id: 1,

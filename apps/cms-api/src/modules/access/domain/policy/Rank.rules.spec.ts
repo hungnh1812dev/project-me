@@ -3,10 +3,10 @@ import {
   grant,
   systemRole,
   testCatalog,
-} from '../../../../test/fixtures/Access.fixture';
-import { DomainError } from '../../../common/errors/Domain.errors';
-import { PermissionAction } from '../../../generated/prisma/client';
-import { accountActor, anonymousActor, apiTokenActor, reviewerActor } from './ActorContext.entity';
+} from '../../../../../test/fixtures/Access.fixture';
+import { DomainError } from '../../../../common/errors/Domain.errors';
+import { PermissionAction } from '../../../../generated/prisma/client';
+import { accountActor, anonymousActor, apiTokenActor, reviewerActor } from '../ActorContext.entity';
 import { PolicyEvaluator } from './PolicyEvaluator.rules';
 import {
   assertOutranks,

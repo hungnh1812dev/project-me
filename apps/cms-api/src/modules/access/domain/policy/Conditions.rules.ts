@@ -7,7 +7,7 @@ import {
   parseDatetime,
   parseUuid,
   type FieldValueKind,
-} from '../../content-engine';
+} from '../../../content-engine';
 import {
   ACCESS_ERROR_CODES,
   CONDITION_LIMITS,
@@ -15,7 +15,7 @@ import {
   CONDITION_SYSTEM_FIELDS,
   CONDITION_VARIABLE_PREFIX,
   CONDITION_VARIABLES,
-} from './Access.constants';
+} from '../Access.constants';
 
 /**
  * Conditions DSL (SPEC §8.3): a whitelisted JSON shape that is validated

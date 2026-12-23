@@ -1,6 +1,6 @@
-import type { TableNode } from '../../content-engine';
+import type { TableNode } from '../../../content-engine';
+import type { FieldSelection } from '../policy/PolicyEvaluator.rules';
 import { joinFieldPath } from './FieldPaths.rules';
-import type { FieldSelection } from './PolicyEvaluator.rules';
 import { hiddenSystemColumns, type RecordReadAccess } from './RecordReadAccess.rules';
 
 /**

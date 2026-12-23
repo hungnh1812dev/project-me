@@ -3,16 +3,16 @@ import {
   grant,
   ownerOnlyTestCatalog,
   systemRole,
-} from '../../../../test/fixtures/Access.fixture';
-import { PermissionAction } from '../../../generated/prisma/client';
-import { PERMISSION_ACTIONS } from './Access.constants';
-import { accountActor, anonymousActor, apiTokenActor, reviewerActor } from './ActorContext.entity';
-import { PolicyEvaluator } from './PolicyEvaluator.rules';
+} from '../../../../../test/fixtures/Access.fixture';
+import { PermissionAction } from '../../../../generated/prisma/client';
+import { PERMISSION_ACTIONS } from '../Access.constants';
+import { accountActor, anonymousActor, apiTokenActor, reviewerActor } from '../ActorContext.entity';
 import {
   isCoveredByWildcard,
   OWNER_ONLY_CONTENT_TYPES,
   type SystemRoleSlug,
-} from './SystemRoles.entity';
+} from '../SystemRoles.entity';
+import { PolicyEvaluator } from './PolicyEvaluator.rules';
 
 const evaluator = new PolicyEvaluator(ownerOnlyTestCatalog());
 const OWNER_ONLY = 'page-cv-b';

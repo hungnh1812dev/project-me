@@ -1,8 +1,8 @@
-import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
-import { RANK_FORBIDDEN_ERROR } from './Access.constants';
-import { isOwnerRole, type ActorContext, type PermissionGrant } from './ActorContext.entity';
+import { DOMAIN_ERROR_KINDS, DomainError } from '../../../../common/errors/Domain.errors';
+import { RANK_FORBIDDEN_ERROR } from '../Access.constants';
+import { isOwnerRole, type ActorContext, type PermissionGrant } from '../ActorContext.entity';
+import type { SubjectCatalog } from '../SubjectCatalog.rules';
 import type { PolicyEvaluator } from './PolicyEvaluator.rules';
-import type { SubjectCatalog } from './SubjectCatalog.rules';
 
 /**
  * A signed-in account: the only actor that manages accounts and roles

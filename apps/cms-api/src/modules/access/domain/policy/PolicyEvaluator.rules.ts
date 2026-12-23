@@ -8,22 +8,22 @@ import {
   PermissionAction,
   SYSTEM_SUBJECT_ACTIONS,
   type FieldWriteAction,
-} from './Access.constants';
-import { type ActorContext, type PermissionGrant } from './ActorContext.entity';
-import { compileConditions, InvalidConditionError, type ConditionActor } from './Conditions.rules';
-import { effectivePolicy, type EffectivePolicy } from './EffectivePolicy.rules';
+} from '../Access.constants';
+import { type ActorContext, type PermissionGrant } from '../ActorContext.entity';
 import {
   fieldListAllows,
   fieldListReaches,
   unionFieldLists,
   type FieldList,
-} from './FieldPaths.rules';
-import type { SubjectCatalog } from './SubjectCatalog.rules';
+} from '../field-access/FieldPaths.rules';
+import type { SubjectCatalog } from '../SubjectCatalog.rules';
 import {
   isCoveredByWildcard,
   masksSensitiveFields,
   readableFieldsForRole,
-} from './SystemRoles.entity';
+} from '../SystemRoles.entity';
+import { compileConditions, InvalidConditionError, type ConditionActor } from './Conditions.rules';
+import { effectivePolicy, type EffectivePolicy } from './EffectivePolicy.rules';
 
 /** Fields of one subject an actor may read and write (SPEC D3/D4). */
 export class FieldSelection {

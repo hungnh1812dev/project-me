@@ -6,11 +6,11 @@ import {
   type ActorContext,
   type ActorKind,
 } from '../../src/modules/access/domain/ActorContext.entity';
-import type { FieldSelection } from '../../src/modules/access/domain/PolicyEvaluator.rules';
 import {
   recordReadAccess,
   type RecordReadAccess,
-} from '../../src/modules/access/domain/RecordReadAccess.rules';
+} from '../../src/modules/access/domain/field-access/RecordReadAccess.rules';
+import type { FieldSelection } from '../../src/modules/access/domain/policy/PolicyEvaluator.rules';
 import type { ContentDocument } from '../../src/modules/content-engine/domain/ContentDocument.entity';
 import type {
   ComponentNode,

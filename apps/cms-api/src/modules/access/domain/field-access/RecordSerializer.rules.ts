@@ -7,15 +7,15 @@ import {
   type FieldValues,
   type RegisteredContentType,
   type TableNode,
-} from '../../content-engine';
+} from '../../../content-engine';
 import {
   MASK_SENTINEL,
   MASKED_FIELDS_KEY,
   RECORD_SYSTEM_FIELDS,
   type RecordSystemField,
-} from './Access.constants';
+} from '../Access.constants';
+import type { FieldSelection } from '../policy/PolicyEvaluator.rules';
 import { joinFieldPath } from './FieldPaths.rules';
-import type { FieldSelection } from './PolicyEvaluator.rules';
 import type { RecordReadAccess } from './RecordReadAccess.rules';
 
 declare const serializedBrand: unique symbol;

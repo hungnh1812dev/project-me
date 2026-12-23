@@ -1,11 +1,11 @@
-import { customRole, grant, systemRole } from '../../../../test/fixtures/Access.fixture';
-import { PermissionAction } from '../../../generated/prisma/client';
-import { ContentTypeRegistry, type ContentTypeDefinition } from '../../content-engine';
-import { accountActor, anonymousActor, apiTokenActor, reviewerActor } from './ActorContext.entity';
-import { nonSensitiveFieldList } from './FieldPaths.rules';
+import { customRole, grant, systemRole } from '../../../../../test/fixtures/Access.fixture';
+import { PermissionAction } from '../../../../generated/prisma/client';
+import { ContentTypeRegistry, type ContentTypeDefinition } from '../../../content-engine';
+import { accountActor, anonymousActor, apiTokenActor, reviewerActor } from '../ActorContext.entity';
+import { nonSensitiveFieldList } from '../field-access/FieldPaths.rules';
+import { SubjectCatalog } from '../SubjectCatalog.rules';
+import { REVIEWER_ROLE_SLUG } from '../SystemRoles.entity';
 import { PolicyEvaluator } from './PolicyEvaluator.rules';
-import { SubjectCatalog } from './SubjectCatalog.rules';
-import { REVIEWER_ROLE_SLUG } from './SystemRoles.entity';
 
 const { read } = PermissionAction;
 

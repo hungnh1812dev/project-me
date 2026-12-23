@@ -18,13 +18,13 @@ import { RolePermissionsService } from '../../application/RolePermissions.servic
 import { VersionCache } from '../../application/VersionCache.service';
 import type { PermissionAction } from '../../domain/Access.constants';
 import { rolePolicyFromRows, type PermissionGrant } from '../../domain/ActorContext.entity';
-import { validatePermissionSet } from '../../domain/PermissionSet.rules';
+import { validatePermissionSet } from '../../domain/policy/PermissionSet.rules';
 import {
   assertOutranks,
   grantsBeyondActor,
   outranks,
   type AccountActor,
-} from '../../domain/Rank.rules';
+} from '../../domain/policy/Rank.rules';
 import { MANAGEMENT_AUDIT_SUBJECTS, MANAGEMENT_LIMITS } from '../domain/AccessManagement.constants';
 import {
   invalidIssues,
