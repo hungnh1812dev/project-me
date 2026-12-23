@@ -36,40 +36,50 @@ The link to the live application is on my CV. To explore everything, including t
 
 ## Screenshots
 
-### Admin console: content editor
+The admin console, with sample data. Click an image to see it full size.
 
-![Admin content editor on a CV document](docs/screenshots/admin-content-editor.png)
-
-Draft and publish are separate steps, with rich text and repeatable nested groups.
-
-### Public site: CV page
-
-![Server-rendered CV page on the public site](docs/screenshots/web-cv.png)
-
-A CV page that only the signed-in owner can open, with print to PDF. The person shown is sample data.
-
-### Field-level permissions
-
-![Admin role editor with per-field read permissions](docs/screenshots/admin-role-permissions.png)
-
-A role can read a content type while specific fields stay hidden. Sensitive fields are flagged.
-
-<details>
-<summary>More screenshots: schema builder, file library, backups</summary>
-
-![Admin schema builder](docs/screenshots/admin-schema-builder.png)
-
-Design a content type and its fields, then save the schema files or export them.
-
-![Admin file library](docs/screenshots/admin-media.png)
-
-Search, type filter and upload for images, PDFs, video and audio.
-
-![Admin backups page](docs/screenshots/admin-backups.png)
-
-Nightly database backups, listed and downloadable by the owner only.
-
-</details>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-collection-list.png"><img src="docs/screenshots/admin-collection-list.png" alt="Collection list"></a>
+      <br><b>Collection list</b><br>Drafts and published entries, filters, bulk actions and import.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-content-editor.png"><img src="docs/screenshots/admin-content-editor.png" alt="Content editor"></a>
+      <br><b>Content editor</b><br>Typed fields and repeatable groups, with save and publish as separate steps.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-schema-builder.png"><img src="docs/screenshots/admin-schema-builder.png" alt="Schema builder"></a>
+      <br><b>Schema builder</b><br>Design a content type by adding or dragging fields, then export its schema.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-media.png"><img src="docs/screenshots/admin-media.png" alt="File library"></a>
+      <br><b>File library</b><br>Upload, search and filter; images are re-encoded and lose location data.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-api-tokens.png"><img src="docs/screenshots/admin-api-tokens.png" alt="API tokens"></a>
+      <br><b>API tokens</b><br>Scoped tokens that never exceed the permissions of their creator.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-audit-log.png"><img src="docs/screenshots/admin-audit-log.png" alt="Audit log"></a>
+      <br><b>Audit log</b><br>Security events, filtered by time and action, readable by the owner only.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-reviewer-entry.png"><img src="docs/screenshots/admin-reviewer-entry.png" alt="Reviewer entry"></a>
+      <br><b>Reviewer entry</b><br>A visitor explains the visit before getting a read-only session.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/admin-reviewer-sessions.png"><img src="docs/screenshots/admin-reviewer-sessions.png" alt="Reviewer sessions"></a>
+      <br><b>Reviewer sessions</b><br>The owner switches reviewer access on or off and sees each visit.
+    </td>
+  </tr>
+</table>
 
 ## Highlights
 
@@ -150,7 +160,7 @@ pnpm install
 pnpm demo
 ```
 
-You do not need to create any `.env` file. `pnpm demo` generates local-only secrets, starts the containers, migrates the database, creates the accounts, publishes sample content and runs the three apps in dev mode. With dependencies and images already downloaded it takes about 90 seconds. It ends with `Demo ready.`
+You do not need to create any `.env` file (for fixed test logins, first see [Local settings file](#local-settings-file)). `pnpm demo` generates local-only secrets, starts the containers, migrates the database, creates the accounts, publishes sample content and runs the three apps in dev mode. With dependencies and images already downloaded it takes about 90 seconds. It ends with `Demo ready.`
 
 | Service       | Address                            |
 | ------------- | ---------------------------------- |
@@ -160,23 +170,73 @@ You do not need to create any `.env` file. `pnpm demo` generates local-only secr
 
 ### Sign in
 
-The owner account is generated on the first run. Print its email and password:
+Sign in with the owner account. Its email and password are in `.localEnv.agent`, the local settings file of the demo:
 
 ```bash
 grep -E '^STACK_OWNER_(EMAIL|PASSWORD)=' .localEnv.agent
 ```
 
-The file is git-ignored and stays on your machine.
+### Local settings file
+
+`.localEnv.agent` is git-ignored, so a fresh clone does not have it. You have two options:
+
+- **Do nothing (default).** The first `pnpm demo` creates it with random passwords and secrets.
+- **Use fixed test values.** Create the file yourself **before** the first `pnpm demo`, so the logins are known in advance:
+
+```bash
+cat > .localEnv.agent <<'EOF'
+# Ports
+DB_PORT=55432
+PORT=3100
+DEV_STACK_ADMIN_PORT=5173
+DEV_STACK_WEB_PORT=5174
+DEV_STACK_MAILPIT_HTTP_PORT=8125
+DEV_STACK_MAILPIT_SMTP_PORT=1125
+
+# Local test secrets
+DB_PASSWORD=local-test-db-password
+JWT_ACCESS_SECRET=local-test-jwt-access-secret-0123456789
+OTP_PEPPER=local-test-otp-pepper-0123456789abcdef
+TOTP_ENC_KEY=local-test-totp-encryption-key-0123456789
+WEB_SESSION_SECRET=local-test-web-session-secret-0123456789
+
+# Test accounts
+STACK_OWNER_EMAIL=owner@domain.localhost
+STACK_OWNER_PASSWORD=Abyss-Owner-Local-2026!
+STACK_EDITOR_EMAIL=e2e-editor@domain.localhost
+STACK_EDITOR_PASSWORD=Abyss-Editor-Local-2026!
+STACK_2FA_EMAIL=e2e-2fa@domain.localhost
+STACK_2FA_PASSWORD=Abyss-TwoFactor-Local-2026!
+STACK_READER_EMAIL=e2e-reader@domain.localhost
+STACK_READER_PASSWORD=Abyss-Reader-Local-2026!
+STACK_READER_2FA_EMAIL=e2e-reader-2fa@domain.localhost
+STACK_READER_2FA_PASSWORD=Abyss-Reader2FA-Local-2026!
+EOF
+chmod 600 .localEnv.agent
+```
+
+| Account | Email                         | Password                      | Use                           |
+| ------- | ----------------------------- | ----------------------------- | ----------------------------- |
+| Owner   | `owner@domain.localhost`      | `Abyss-Owner-Local-2026!`     | Full access; use for the tour |
+| Editor  | `e2e-editor@domain.localhost` | `Abyss-Editor-Local-2026!`    | Limited, editor role          |
+| Admin   | `e2e-2fa@domain.localhost`    | `Abyss-TwoFactor-Local-2026!` | Used by the two-factor tests  |
+
+Two more `guest` accounts (`STACK_READER_*`) exist for the test suite. The demo adds `STACK_APP_API_TOKEN` to the file by itself.
+
+These values are public, so use them only on your own machine, never on a shared or deployed environment.
+
+To change the passwords or secrets after a run: `pnpm dev:stack:stop` (removes the demo data), edit or delete the file, then `pnpm demo` again.
 
 ### Guided tour
 
-1. **Sign in to the admin console** with the owner account.
-2. **Edit content:** open _Page CV (Type B)_, open a document, change a field, _Save_, then _Publish_.
-3. **See it on the public site:** copy the document id from the end of the admin URL, sign in on the public site with the same account, and open `http://domain.localhost:5174/cv/b/<documentId>`. Type A documents are at `/cv/<documentId>`.
-4. **Permissions:** open _Roles and permissions_ and set which fields a role may read.
-5. **Schema builder:** open _Schema builder_ to see how a content type is designed and validated.
-6. **Audit log:** open _Audit log_ to see your own actions recorded.
-7. **Reviewer mode:** grant the `reviewer` role read access to some content types, sign out, and choose _Explore as a reviewer_ on the admin sign-in page. The role starts with no permissions, so without this step the reviewer sees only the welcome screen.
+All steps are in the admin console, signed in as the owner.
+
+1. **Edit content:** open a document under _Content_, change a field, _Save_, then _Publish_. Drafts and published versions are separate.
+2. **Schema builder:** see how a content type and its fields are designed and validated.
+3. **File library:** upload a file, edit its alt text and search by type.
+4. **API tokens:** create a scoped token for read access to the content API.
+5. **Reviewers:** switch reviewer mode on or off and read the visitor session log.
+6. **Audit log:** see your own actions recorded.
 
 ### Stop
 
