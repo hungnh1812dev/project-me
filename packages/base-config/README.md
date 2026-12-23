@@ -115,6 +115,18 @@ allowed place is the renderer: files matching `rendererFiles`. Pass
 `htmlRendererFiles` to `baseEslint` to change the default
 `['src/libs/html-parser/**']` (globs relative to the lint working directory).
 
+## Structure check
+
+`node packages/base-config/dist/StructureCheck.command.js <package root>` checks one package against its `structure-check.json` (`sourceRoots`, `frameworkNames`, `ignore`, `debt`, `accepted`). The five rules, their limits (300 lines, 30 lines, 12 files) and the baseline rules are in [global rules](../../docs/global/RULES.md) "Structure checks".
+
+| Command                 | What it does                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<package root>`        | Prints each violation in neither `debt` nor `accepted`, each stale `debt` entry, and one summary line; exit 1 on any finding                  |
+| `--all <repo root>`     | Runs every workspace package that has `package.json` and `src/` (git-ignored folders skipped); a package without `structure-check.json` fails |
+| `--init <package root>` | Writes `structure-check.json` with today's violations as `debt`; refuses to overwrite an existing file                                        |
+
+Import cycles follow relative imports and the package `tsconfig.json` `paths` (`extends` followed); `import type` / `export type` lines and dynamic `import()` do not count.
+
 ## Scripts
 
 | Script                                       | What it does                                                               |

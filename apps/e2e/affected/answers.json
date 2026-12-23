@@ -519,6 +519,14 @@
     "ignore": true,
     "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
   },
+  "packages/base-config/src/StructureCheck.command.ts": {
+    "ignore": true,
+    "note": "structure check command for lint, no e2e impact (same as FileNames.eslint.ts)"
+  },
+  "packages/base-config/src/StructureCheck.rules.ts": {
+    "ignore": true,
+    "note": "structure check command for lint, no e2e impact (same as FileNames.eslint.ts)"
+  },
   "apps/cms-api/src/modules/identity/cli/Seed.command.ts": {
     "full": true,
     "note": "user 2026-12-17: cli used by the dev stack seed and migrate steps, changes test data: full suite"
