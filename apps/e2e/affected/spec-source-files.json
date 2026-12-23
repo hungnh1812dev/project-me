@@ -62072,7 +62072,7 @@
     "packages/base-config/src/Oxlint.setup.ts": "e378e048456e63c3fdf39585655d0b877626c2c121c7f8331fa2b5c27e89d04b",
     "packages/base-config/src/Prettier.setup.ts": "c4f0c1297f7c109980022e7d8eeed617a1cf97ca8a034f8073b08fc709e94f6a",
     "packages/base-config/src/StructureCheck.command.ts": "ae89a69e25cb758f78fab5527bc2f179685721fd54a8164d5b865507ed9a1565",
-    "packages/base-config/src/StructureCheck.rules.ts": "513616a3ecd6c7418ec026433d1680333c05a35a4fe85e2270ae0312931253d7",
+    "packages/base-config/src/StructureCheck.rules.ts": "1396f82c194fe032588ba144161de8297f6a77f8ab76f2d16196ad63a63bae38",
     "packages/form-commons/.prettierrc.cjs": "99e5a22547a7f3f91dd61deda28d519838813c5503e7b54b5e2e9d559020257e",
     "packages/form-commons/eslint.config.mjs": "80be543ea813b6e4c11aeb6c462eccb3676cae0473d086b3aad157bf9ba42f47",
     "packages/form-commons/oxlint.config.ts": "3ac3f3c80776a035afa06e181d6b5a455fc4ca2dc13eb31b29c803c6f5e30fcc",

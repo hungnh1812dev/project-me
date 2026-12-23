@@ -11,12 +11,27 @@
     },
     {
       "rule": "duplicate-export",
+      "path": "src/modules/media/domain/MediaSlots.rules.ts",
+      "symbol": "cloneTree"
+    },
+    {
+      "rule": "duplicate-export",
       "path": "src/modules/graphql/http/schema/SchemaBuilder.rules.ts",
       "symbol": "GraphqlNameClashError"
     },
     {
       "rule": "duplicate-export",
+      "path": "src/modules/graphql/http/schema/TypeNames.rules.ts",
+      "symbol": "GraphqlNameClashError"
+    },
+    {
+      "rule": "duplicate-export",
       "path": "src/modules/access/http/Permission.guard.ts",
+      "symbol": "PermissionGuard"
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "test/architecture/ControllerHandlers.analyzer.ts",
       "symbol": "PermissionGuard"
     },
     {

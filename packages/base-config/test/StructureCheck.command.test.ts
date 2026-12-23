@@ -80,15 +80,33 @@ const duplicateFiles = {
   'src/a.test.ts': `export const twin = 3;\n${lines(30, 'const t')}`,
 };
 
-await test('reports one line per duplicated name, skipping tests', () => {
+await test('reports one line per copy of a duplicated name, skipping tests', () => {
   const { out } = run(makePackage(duplicateFiles, { frameworkNames: ['GET'] }));
   const found = out.filter((line) => line.startsWith('duplicate-export'));
-  assert.equal(found.length, 2);
+  assert.equal(found.length, 4);
   assert.match(
     found[0] as string,
     /^duplicate-export src\/a\.ts renamed: exported from src\/a\.ts, src\/b\.ts - /,
   );
-  assert.match(found[1] as string, /^duplicate-export src\/a\.ts twin: /);
+  assert.match(found[1] as string, /^duplicate-export src\/b\.ts renamed: /);
+  assert.match(found[2] as string, /^duplicate-export src\/a\.ts twin: /);
+  assert.match(found[3] as string, /^duplicate-export src\/b\.ts twin: /);
+});
+
+await test('a third copy of a baselined duplicate name is a new violation', () => {
+  const files = {
+    'src/a.ts': `export const dup = 1;\n${lines(30)}`,
+    'src/b.ts': `export const dup = 2;\n${lines(30, 'const b')}`,
+    'src/c.ts': `export const dup = 3;\n${lines(30, 'const c')}`,
+  };
+  const debt = ['src/a.ts', 'src/b.ts'].map((path) => ({
+    rule: 'duplicate-export',
+    path,
+    symbol: 'dup',
+  }));
+  const { code, out } = run(makePackage(files, { debt }));
+  assert.equal(code, 1);
+  assert.match(out[0] as string, /^duplicate-export src\/c\.ts dup: /);
 });
 
 await test('flags oversized, tiny and crowded, and honours each exemption', () => {

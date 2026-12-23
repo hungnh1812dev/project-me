@@ -180,13 +180,10 @@ function findDuplicateExports(files: ScannedFile[], config: StructureConfig): Vi
   return [...owners]
     .toSorted(([a], [b]) => a.localeCompare(b))
     .filter(([, paths]) => paths.size > 1)
-    .map(([name, paths]) => {
+    .flatMap(([name, paths]) => {
       const sorted = [...paths].toSorted();
-      return violation(
-        'duplicate-export',
-        sorted[0] as string,
-        `exported from ${sorted.join(', ')}`,
-        name,
+      return sorted.map((path) =>
+        violation('duplicate-export', path, `exported from ${sorted.join(', ')}`, name),
       );
     });
 }

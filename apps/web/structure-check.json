@@ -39,7 +39,17 @@
     },
     {
       "rule": "duplicate-export",
+      "path": "src/config/auth/Auth.constants.ts",
+      "symbol": "API_ERROR_CODES"
+    },
+    {
+      "rule": "duplicate-export",
       "path": "src/apis/server/bff/Bff.errors.ts",
+      "symbol": "BFF_ERROR_CODES"
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/config/auth/Auth.constants.ts",
       "symbol": "BFF_ERROR_CODES"
     },
     {
@@ -128,7 +138,19 @@
     },
     {
       "rule": "duplicate-export",
+      "path": "src/views/cv/sections/EducationsSection.tsx",
+      "symbol": "EducationsSection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
       "path": "src/views/cv-type-b/section/Section.tsx",
+      "symbol": "KEEP_TOGETHER_CLASS",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/views/cv/sections/CvSection.tsx",
       "symbol": "KEEP_TOGETHER_CLASS",
       "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
     },
@@ -140,13 +162,31 @@
     },
     {
       "rule": "duplicate-export",
+      "path": "src/views/cv/sections/CvSection.tsx",
+      "symbol": "LanguagesSection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
       "path": "src/views/cv-type-b/section/Section.tsx",
       "symbol": "SkillsSection",
       "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
     },
     {
       "rule": "duplicate-export",
+      "path": "src/views/cv/sections/CvSection.tsx",
+      "symbol": "SkillsSection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
       "path": "src/views/cv-type-b/section/Section.tsx",
+      "symbol": "SummarySection",
+      "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
+    },
+    {
+      "rule": "duplicate-export",
+      "path": "src/views/cv/sections/CvSection.tsx",
       "symbol": "SummarySection",
       "why": "Two CV page designs side by side (ADR 0028); the views never import each other, so each keeps its own section names."
     }
