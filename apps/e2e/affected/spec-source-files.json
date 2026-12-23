@@ -576,7 +576,12 @@
     "packages/form-commons/src/components/ui/Textarea.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AccessAdminLimited.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -1141,7 +1146,12 @@
     "packages/form-commons/src/components/ui/Dialog.tsx",
     "packages/form-commons/src/components/ui/DropdownMenu.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AccountAvatar.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -1701,7 +1711,12 @@
     "packages/form-commons/src/components/ui/Dialog.tsx",
     "packages/form-commons/src/components/ui/DropdownMenu.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminAuth.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -2265,7 +2280,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminCardScreens.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -2850,7 +2870,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminContentCards.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -3433,7 +3458,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminCsp.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -4004,7 +4034,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminHomeStatus.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -4572,7 +4607,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminListSheets.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -5132,7 +5172,12 @@
     "packages/form-commons/src/components/ui/Input.tsx",
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminPremiumTheme.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -5710,7 +5755,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminReadRequests.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -6295,7 +6345,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminRememberMe.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -6863,7 +6918,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminScreenText.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -7439,7 +7499,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminSessionRetry.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -8015,7 +8080,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminShell.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -8594,7 +8664,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminShellMedia.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -9162,7 +9237,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminShellProduction.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -9737,7 +9817,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminTabs.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -10305,7 +10390,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AdminToastWalk.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -10893,7 +10983,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ApiTokens.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -11472,7 +11567,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AuditLogs.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -12047,7 +12147,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AuditLogsPage.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -12629,7 +12734,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "AvatarAcrossApps.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -13254,7 +13364,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
-    "packages/form-commons/src/index.ts"
+    "packages/form-commons/src/index.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "Backups.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -13833,7 +13948,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "BackupsCard.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -14400,7 +14520,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "BackupsProduction.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -14958,7 +15083,12 @@
     "packages/form-commons/src/components/ui/Dialog.tsx",
     "packages/form-commons/src/components/ui/DropdownMenu.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "CollectionListDisplay.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -15526,7 +15656,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "CollectionListFeature.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -15691,7 +15826,10 @@
     "apps/cms-admin/src/views/api-tokens/rules/TokenExpiry.rules.ts",
     "apps/cms-admin/src/views/api-tokens/rules/TokenScope.rules.ts",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
@@ -15730,7 +15868,9 @@
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx",
@@ -16262,7 +16402,10 @@
     "apps/cms-admin/src/views/api-tokens/rules/TokenExpiry.rules.ts",
     "apps/cms-admin/src/views/api-tokens/rules/TokenScope.rules.ts",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
@@ -16301,7 +16444,9 @@
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx",
@@ -16824,7 +16969,10 @@
     "apps/cms-admin/src/views/api-tokens/rules/TokenExpiry.rules.ts",
     "apps/cms-admin/src/views/api-tokens/rules/TokenScope.rules.ts",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
@@ -16863,7 +17011,9 @@
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx",
@@ -17812,7 +17962,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ComponentItemCollapse.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -18394,7 +18549,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ComponentItemTitleFlow.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -18979,7 +19139,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentBulk.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -19559,7 +19724,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentCollectionReopen.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -20149,7 +20319,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentConflict.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -20734,7 +20909,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentDefaults.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -21305,7 +21485,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentDisplayNames.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -21871,7 +22056,12 @@
     "packages/form-commons/src/components/ui/Label.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentForm.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -22453,7 +22643,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentListPaging.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -23031,7 +23226,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentPresence.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -23622,7 +23822,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ContentSingleType.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -24213,7 +24418,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "CrawlerFiles.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -27643,7 +27853,12 @@
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
     "packages/form-commons/src/human-check/useTurnstile.ts",
-    "packages/form-commons/src/index.ts"
+    "packages/form-commons/src/index.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "DocumentEditHeader.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -27808,7 +28023,10 @@
     "apps/cms-admin/src/views/api-tokens/rules/TokenExpiry.rules.ts",
     "apps/cms-admin/src/views/api-tokens/rules/TokenScope.rules.ts",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
@@ -27846,7 +28064,9 @@
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx",
@@ -28802,7 +29022,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "DocumentListQuery.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -29695,7 +29920,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "DocumentValues.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -30903,7 +31133,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "FeatureRegistry.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -31471,7 +31706,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "HealthRoutes.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -33077,7 +33317,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "LinkOnlyList.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -33646,7 +33891,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ListQueryLimits.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -34540,7 +34790,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "MediaAudioUpload.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -35105,7 +35360,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "MediaChain.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -35686,7 +35946,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "MediaFieldKinds.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -36174,7 +36439,10 @@
     "apps/cms-admin/src/views/api-tokens/rules/TokenExpiry.rules.ts",
     "apps/cms-admin/src/views/api-tokens/rules/TokenScope.rules.ts",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
@@ -36212,7 +36480,9 @@
     "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx",
@@ -37174,7 +37444,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "MediaLibraryState.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -37339,7 +37614,10 @@
     "apps/cms-admin/src/views/api-tokens/rules/TokenExpiry.rules.ts",
     "apps/cms-admin/src/views/api-tokens/rules/TokenScope.rules.ts",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
@@ -37377,7 +37655,9 @@
     "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx",
@@ -38628,7 +38908,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "MediaUploadProgress.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -39200,7 +39485,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "MediaUploadWalk.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -39767,7 +40057,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "MobileNavDrawer.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -40734,7 +41029,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "PageCvBAdmin.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -41311,7 +41611,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "PaginationAdapter.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -41877,7 +42182,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "PasswordReset.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -42443,7 +42753,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "RememberModes.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -44061,7 +44376,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ReviewerIdle.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -45278,7 +45598,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ReviewerReadCache.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -45862,7 +46187,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "ReviewerShell.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -46436,7 +46766,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "RichtextImageAccess.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -47010,7 +47345,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "RichtextImages.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -47658,7 +47998,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
-    "packages/form-commons/src/index.ts"
+    "packages/form-commons/src/index.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "RichtextToolbar.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -48232,7 +48577,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/constants/Security.constants.ts",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "SchemaBuilder.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -48821,7 +49171,12 @@
     "packages/form-commons/src/constants/Security.constants.ts",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "SchemaBuilderValidateApi.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -49402,7 +49757,12 @@
     "packages/form-commons/src/components/ui/Tooltip.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "SchemaDestructiveSave.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -49969,7 +50329,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "SchemaOpenReopen.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -50535,7 +50900,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "SensitiveFieldDefault.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -51421,7 +51791,12 @@
     "packages/form-commons/src/components/ui/Radio.tsx",
     "packages/form-commons/src/components/ui/Textarea.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "SharedPageHooks.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -52312,7 +52687,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "SiteConsentLayout.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -54846,7 +55226,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "TablePagination.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -55418,7 +55803,12 @@
     "packages/form-commons/src/components/ui/NativeSelect.tsx",
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/components/ui/Tooltip.tsx",
-    "packages/form-commons/src/human-check/Turnstile.client.ts"
+    "packages/form-commons/src/human-check/Turnstile.client.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "TwoFactor.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
@@ -55991,7 +56381,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "UptimeCheck.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -56922,7 +57317,12 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts",
     "packages/form-commons/src/human-check/TurnstileSlot.tsx",
-    "packages/form-commons/src/human-check/useTurnstile.ts"
+    "packages/form-commons/src/human-check/useTurnstile.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx"
   ],
   "WebAccountMenu.e2e.spec.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -58381,6 +58781,7 @@
     "ReviewerConsole.e2e.spec.ts": [
       "apps/cms-admin/src/config/Reviewer.constants.ts",
       "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+      "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
       "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
       "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
     ],
@@ -60735,7 +61136,10 @@
     "apps/cms-admin/src/views/api-tokens/rules/TokenExpiry.rules.ts": "9889bf42ce94c7618890b2a99ba3b9c0c42a1298a045714f0a45aa7b9fd2839d",
     "apps/cms-admin/src/views/api-tokens/rules/TokenScope.rules.ts": "2335917500c204bd35ac80d80a9c88282dbb90dc6c4bd91770c308935cbed160",
     "apps/cms-admin/src/views/api-tokens/useTokenSubmit.ts": "dd041ab1ac7eb04a9c01ee770a24f540e0ed7138c7afe93407ca7591a03f57b0",
+    "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx": "752d2b70e7c85529123485305265db9f2f3381826181c64c45f1abf9435bc602",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx": "0cceff2abe26c14e402b1bcb6a3ed3eda5bd484b7b418afc29f807c31119af70",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx": "e73a87f446be375bbf84a157fb3d3d839cd59cd3c3e7a38fdafdea36c60ebc06",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx": "1efbbbdcbf3566c318c021ab34f5b9ca90a827e68c76dc39c927c0a0de253fb8",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx": "a630ed116f00ce87edf50e7c347f2f15ab7bfe54a1d12c7b7f3f21c0b5652bca",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx": "e3a036a1af4a0bfdb4f344c86ad6a1de39b79bcbaaab29d0644de5b29f3daa28",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx": "47d117dea40f4dd449fe52e8d4a007c8964531d6139f59ed3c232dcddc2b91ec",
@@ -60776,7 +61180,9 @@
     "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts": "e64382d3fa53a7de67d4e7b3319f75341a262a69b70559de29530f8cb3f2094e",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx": "a3e82d61d429b4e5583fa1575cc8aadba5260ea7d0917e9d2790b2d4ee969109",
     "apps/cms-admin/src/views/profile/ProfilePage.tsx": "d9c322da391d7320bc84ce0fd7f4c49c568cfed87084844a2c9c6f7f2ac87619",
+    "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx": "d47d18d541e275c0cb2f46bc09ecef43c8c5a28685884657eab30019d96e41cb",
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx": "76ddb64816f9e669786a937afe1cbed82d6f24e83cfd0f33372ff6c6c0e45e70",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx": "05c14189c179ba4e6554634ee86a9d44430b0c7c4a359d31040f474e4ffb30eb",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx": "f29c8539ce21bf7514dac355470d758b86f13b38bd49c3c2def83f06daaa3363",
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx": "82693e452f1c86c0febe79b7ecf3d51a564f58350d33ce9713bc8a8cce2fd3c6",
     "apps/cms-admin/src/views/roles/RolesPage.tsx": "b99136529bd9ad9f59857c4f0b5f6eb08ae2fb88ac674e0d08b674a5db209c91",

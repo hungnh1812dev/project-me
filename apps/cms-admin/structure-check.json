@@ -14,18 +14,6 @@
     },
     {
       "rule": "oversized-file",
-      "path": "src/views/audit-logs/AuditLogsPage.tsx"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/reset-password/ResetPasswordPage.tsx"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/reviewer-sessions/ReviewerSessionsPage.tsx"
-    },
-    {
-      "rule": "oversized-file",
       "path": "src/views/schema-builder/canvas/SchemaDragContext.tsx"
     },
     {

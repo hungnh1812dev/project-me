@@ -118,6 +118,7 @@
   "ReviewerConsole.e2e.spec.ts": [
     "apps/cms-admin/src/config/Reviewer.constants.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
   ],
