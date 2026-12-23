@@ -5,7 +5,7 @@ import type { AccessPolicyService } from '../application/AccessPolicy.service';
 import type { ActorContext } from '../domain/ActorContext.entity';
 import { PERMISSION_METADATA_KEY, PermissionGuard } from './Permission.guard';
 
-jest.mock('../application/AccessPolicy.service', () => ({ AccessPolicyService: class {} }));
+jest.mock('../application/AccessPolicy.service', () => ({ AccessPolicyService: Object }));
 
 const HIDDEN_SLUG = 'cv-profile';
 const UNKNOWN_SLUG = 'nonexistent-zz';
@@ -30,7 +30,7 @@ function buildContext(kind: ActorContext['kind'], slug: string): ExecutionContex
   );
   return {
     getHandler: () => handler,
-    getClass: () => class {},
+    getClass: () => Object,
     switchToHttp: () => ({
       getRequest: () => ({ params: { slug }, user: { actor: { kind } } }),
     }),
