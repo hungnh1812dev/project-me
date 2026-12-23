@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.3 (2026-12-23)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.3  |
+| cms-api       | 0.13.3  |
+| cms-admin     | 0.12.3  |
+| web           | 0.13.3  |
+
 - BugFixed(cms-api, cms-admin, web): high severity dependency advisories are fixed: `axios` 1.22.0 and `domutils` 4.1.2.
 - Chore(root): CI runs the dependency audit on pushes to `develop` and `main`, not only on app tags.
 - Chore(cms-api, cms-admin): clear the CI warnings: lint warnings in four spec files, and the Docker `SecretsUsedInArgOrEnv` check is skipped for the cms-admin image (the Turnstile site key is public). - `chore/ci-warnings`
