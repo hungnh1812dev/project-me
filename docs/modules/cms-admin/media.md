@@ -26,7 +26,7 @@ React 19, TanStack Query, react-hook-form (`useController`), axios, `@abyss/form
 
 ## Entry points
 
-`index.ts` exports `MEDIA_KINDS`, `MediaKind`, `MediaField`, `UploadDialog`, `ImageInsertDialog`, `mediaToForm`/`mediaToApi`, `MEDIA_SUBJECT`; `Media.feature.ts` registers the feature; `views/media-library` uses the grid and filters.
+`index.ts` exports `MEDIA_KINDS`, `MediaKind`, `MediaField`, `UploadDialog`, `ImageInsertDialog`, `mediaToForm`/`mediaToApi`, `MEDIA_SUBJECT`; `mediaFeature` in `MediaApi.context.tsx` registers the feature; `views/media-library` uses the grid and filters.
 
 ## Where to change what
 
@@ -38,7 +38,7 @@ A new allowed file kind or limit: `Media.constants.ts` (and the cms-api media ru
 <!-- prettier-ignore-start -->
 
 ```
-media/ (4 files)
+media/ (3 files)
   api/ (3 files)
   field/ (2 files)
   picker/ (4 files)
@@ -51,11 +51,10 @@ Tests: 9 files (not listed).
 |---|---|
 | `Media.constants.ts` | Default page size, search debounce, upload timeout, alt max length, `MEDIA_KINDS`, allowed MIME types per kind, size limits, `allowedKindsOf`, `mimeTypesOfKinds`, `mimeFilterValuesOf`, browser-type aliases, extension table, picker `accept` |
 | `Media.errors.ts` | `toMediaError`: API failures to media error kinds and messages (timeout copy, silent `canceled`) |
-| `Media.feature.ts` | `mediaFeature`: feature registration (API service) |
 | `index.ts` | Public exports of the feature |
 | `api/Media.api.ts` | `createMediaApi`: list, upload and replace with the 4 min upload timeout and a fresh access token before sending, progress, alt text, delete; list sends `kind` once per entry of `kinds`; `MediaFile` and filter types |
 | `api/Media.queries.ts` | `MEDIA_QUERY_KEY`, `useMediaQuery`: the paged media list query |
-| `api/MediaApi.context.tsx` | React context that provides the media API |
+| `api/MediaApi.context.tsx` | API provider and hook of the feature, and its `mediaFeature` entry (registers the API service) |
 | `field/MediaField.tsx` | `MediaField`: form field for a media reference (pick, upload, replace, clear; read-only with a note for a reviewer); `allowedKinds` limits the picker and the upload |
 | `field/MediaFieldValue.rules.ts` | `mediaToForm`, `mediaToApi`, `libraryFileToInput`: value conversions |
 | `picker/ImageInsertDialog.tsx` | `ImageInsertDialog`: pick or upload an image for the richtext editor |

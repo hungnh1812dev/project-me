@@ -38,7 +38,7 @@ A new security call: `Security.api.ts` and its error mapping in `Security.errors
 <!-- prettier-ignore-start -->
 
 ```
-security/ (6 files)
+security/ (5 files)
 ```
 
 Tests: 0 files (not listed).
@@ -48,8 +48,7 @@ Tests: 0 files (not listed).
 | `ConfirmWithCodeForm.tsx` | Password plus code confirmation used by every 2FA change (exports `ConfirmValuesOut`, `ConfirmWithCodeForm`) |
 | `Security.api.ts` | 2FA setup, enable, disable and password change calls (exports `TotpSetup`, `EnableTwoFactorInput`, `DisableTwoFactorInput`, `ChangePasswordInput` +2) |
 | `Security.errors.ts` | Maps a failed security call to what the form shows (exports `SecurityError`, `toSecurityError`) |
-| `Security.feature.ts` | Feature entry: registers the API service (exports `securityFeature`) |
-| `SecurityApi.context.tsx` | React context that provides the Security API |
+| `SecurityApi.context.tsx` | API provider and hook of the feature, and its `securityFeature` entry (registers the API service) |
 | `index.ts` | Public facade of the feature (exports `ConfirmWithCodeForm`, `useSecurityApi`) |
 
 <!-- prettier-ignore-end -->

@@ -38,7 +38,7 @@ Page size of the log: `Reviewer.constants.ts` (API default 20, max 100). Refusal
 <!-- prettier-ignore-start -->
 
 ```
-reviewer/ (7 files)
+reviewer/ (6 files)
 ```
 
 Tests: 4 files (not listed).
@@ -48,9 +48,8 @@ Tests: 4 files (not listed).
 | `Reviewer.api.ts` | Reviewer status, entry, pass renewal, leave, settings and session log calls (exports `ReviewerSession`, `ReviewerSessionsPage`, `ReviewerStatus`, `ReviewerEntryInput`, `ReviewerPassGrant`, `createReviewerApi`, `ReviewerApi`) |
 | `Reviewer.constants.ts` | Permission subject and log page size (exports `REVIEWER_SETTINGS_SUBJECT`, `REVIEWER_SESSIONS_PAGE_SIZE`) |
 | `Reviewer.errors.ts` | Maps a failed entry or pass call to the visitor's refusal text (exports `reviewerAccessMessageOf`, `isReviewerEntryClosed`) |
-| `Reviewer.feature.ts` | Feature entry: registers the API service (exports `reviewerFeature`) |
 | `Reviewer.queries.ts` | Query keys, the switch, entry-status and log hooks, the feature-off check, the kept entry status and its drop on a closed entry (exports `REVIEWER_QUERY_KEYS`, `markReviewerEntryClosed`, `isReviewerFeatureOff`, `useReviewerEnabledQuery`, `useReviewerAccessQuery`, `useReviewerSessionsQuery`) |
-| `ReviewerApi.context.tsx` | React context that provides the Reviewer API |
+| `ReviewerApi.context.tsx` | API provider and hook of the feature, and its `reviewerFeature` entry (registers the API service) |
 | `ReviewerBanner.tsx` | Informational banner for a reviewer session with an "End review" button (`session.signOut()`, which sends `leave`); loads the `reviewer` text in its own `ScreenTextBoundary` with no fallback (exports `ReviewerBanner`) |
 
 <!-- prettier-ignore-end -->

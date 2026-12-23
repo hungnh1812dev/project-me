@@ -26,7 +26,7 @@ React 19, react-hook-form, TanStack Query, axios (API client), `@abyss/form-comm
 
 ## Entry points
 
-`Content.feature.ts` (registered in `features/Features.registry.ts`), `useContentNavItems` (menu), `DynamicFormRenderer`, `createContentApi`.
+`contentFeature` in `ContentApi.context.tsx` (registered in `features/Features.registry.ts`), `useContentNavItems` (menu), `DynamicFormRenderer`, `createContentApi`.
 
 ## Display name
 
@@ -48,7 +48,7 @@ A new field type: one adapter in `fields/Field.registry.tsx` (plus value convert
 <!-- prettier-ignore-start -->
 
 ```
-content/ (6 files)
+content/ (5 files)
   api/ (3 files)
   fields/ (7 files)
   items/ (4 files)
@@ -60,13 +60,12 @@ Tests: 15 files (not listed).
 |---|---|
 | `Content.constants.ts` | Field types, field column spans, document status, publish states, single-component item limit, mask keys, presence timing, page size, `CONTENT_TYPE_SCHEMA_CACHE_MS`, the list keys `LIST_ID_KEY` / `LIST_PUBLISH_STATE_KEY` / `LIST_ACTIONS_KEY` (the row actions column, never sent as a sort), the list filter limits (`LIST_FILTER_DEBOUNCE_MS`, `MAX_LIST_FILTERS`, `LIST_FILTER_VALUE_MAX_LENGTH`) and `LIST_FILTER_METHODS` (per kind text, number, date, datetime, choice: method id, copy key, API operator, value count) |
 | `Content.errors.ts` | `toSaveError`, `SaveError` (with the items of a refused save), `refusedItemPathOf` (the items on `details.path`), `invalidItemChainsOf` (the items holding each field the form itself refused, from the react-hook-form error tree), `serverMessage`, `isMissing`: API errors to form errors (incl. `DOCUMENT_NOT_MODIFIED` and `DOCUMENT_SINGLE_EXISTS`) |
-| `Content.feature.ts` | `contentFeature`: feature registration (API service) |
 | `DocumentLifecycle.rules.ts` | `lifecycleActionsOf`: the one rule for which of edit, publish, unpublish, discard and delete a document shows and enables, from the caller's rights, the `publishState`, draft-and-publish and whether every root field is writable (CE-18, CE-22); read by `DocumentActions` and the collection list row menu |
 | `index.ts` | public exports of the feature: `FieldValueInput` |
 | `useContentNavItems.ts` | `useContentNavItems`, `contentNavItemsOf`: content menu items per readable content type |
 | `api/Content.api.ts` | `createContentApi` and the collection document, list, presence, bulk, delete, publish, unpublish and discard calls, the single-type calls, and their types |
 | `api/Content.queries.ts` | `CONTENT_QUERY_KEYS`, `useDocumentReadMode` (`published` for a read-only caller, else `draft`), `useDocumentListQuery`, `useDocumentQuery`, `useSingleDocumentQuery` (key `CONTENT_QUERY_KEYS.single(slug)`), `useContentTypeQuery(slug)` (one type's schema kept `CONTENT_TYPE_SCHEMA_CACHE_MS`, ADM-14; the one reader of `GET /content-types/:slug`), `refreshContentTypeSchema(queryClient, slug)` (after a schema save); the list, document and single keys hold the read mode |
-| `api/ContentApi.context.tsx` | React context that provides the content API |
+| `api/ContentApi.context.tsx` | API provider and hook of the feature, and its `contentFeature` entry (registers the API service) |
 | `fields/Document.form.ts` | `toFormValues`, `toDocumentTree`, `emptyItem`: API tree <-> form values; a new document and a new entry start at the fields' defaults (CE-5) |
 | `fields/DynamicFormRenderer.tsx` | `DynamicFormRenderer`: renders a content type's fields from the registry in a 6-column grid sized by field width |
 | `fields/Field.registry.tsx` | `FIELD_REGISTRY`, `adapterFor`: one adapter per field type (incl. `EnumerationField`); list formatting helpers |

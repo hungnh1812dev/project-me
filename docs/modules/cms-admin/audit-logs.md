@@ -38,7 +38,7 @@ A new filter: add it to `AuditLogFilter` and `auditLogParamsOf`, then to the pag
 <!-- prettier-ignore-start -->
 
 ```
-audit-logs/ (4 files)
+audit-logs/ (3 files)
 ```
 
 Tests: 1 file (not listed).
@@ -46,9 +46,8 @@ Tests: 1 file (not listed).
 | File | Description |
 |---|---|
 | `AuditLogs.api.ts` | Row, actor and page types of `GET /audit-logs` and the `list` and `purge` calls (page size 20) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
-| `AuditLogs.feature.ts` | Registers the API service of the feature (exports `auditLogsFeature`) |
 | `AuditLogs.queries.ts` | The filter, its request parameters, the owner-only list query, the range count, the purge mutation and the owner-only menu item (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
-| `AuditLogsApi.context.tsx` | API provider and hook of the feature |
+| `AuditLogsApi.context.tsx` | API provider and hook of the feature, and its `auditLogsFeature` entry (registers the API service) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

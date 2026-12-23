@@ -38,7 +38,7 @@ Another health check: `Health.api.ts` and its query key; the card is in `views/s
 <!-- prettier-ignore-start -->
 
 ```
-status/ (3 files)
+status/ (2 files)
 ```
 
 Tests: 0 files (not listed).
@@ -46,8 +46,7 @@ Tests: 0 files (not listed).
 | File | Description |
 |---|---|
 | `Health.api.ts` | Health call, response type and query keys (exports `HealthResponse`, `HEALTH_QUERY_KEYS`, `createHealthApi`, `HealthApi`) |
-| `HealthApi.context.tsx` | React context that provides the Health API |
-| `Status.feature.ts` | Feature entry: registers the API service (exports `statusFeature`) |
+| `HealthApi.context.tsx` | API provider and hook of the feature, and its `statusFeature` entry (registers the API service) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

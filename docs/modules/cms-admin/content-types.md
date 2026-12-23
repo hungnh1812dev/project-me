@@ -38,7 +38,7 @@ A new key in the content type view: add it to `ContentType` in `ContentTypes.api
 <!-- prettier-ignore-start -->
 
 ```
-content-types/ (7 files)
+content-types/ (6 files)
 ```
 
 Tests: 3 files (not listed).
@@ -47,9 +47,8 @@ Tests: 3 files (not listed).
 |---|---|
 | `ContentTypes.api.ts` | Content type and field types (a field carries `options` for `enumeration`, `allowedKinds` for a `media` field when set, and `titleField` / `subtitleField` on a repeatable component), the catalog call, the validate call, the save status, save and schema file list and read calls with the save request, result and failure reader (exports `ContentTypeField`, `ContentType`, `getContentTypes`, `createContentTypesApi`, `DefinitionError`) |
 | `ContentTypes.constants.ts` | Debounce time of the definition check, the destructive save actions and the component nesting limit (exports `SCHEMA_VALIDATE_DEBOUNCE_MS`, `DESTRUCTIVE_SAVE_ACTIONS`, `MAX_COMPONENT_DEPTH`) |
-| `ContentTypes.feature.ts` | Feature registration (exports `contentTypesFeature`) |
 | `ContentTypes.queries.ts` | The content-types catalog read (`useContentTypesQuery`, one key shared by every page), the save status read once without refetch or retry (a failure is off), the save mutation without retry, the schema file list read on each opening and the file read mutation (exports `CONTENT_TYPES_QUERY_KEY`, `useContentTypesQuery`, `SCHEMA_SAVE_STATUS_QUERY_KEY`, `useSchemaSaveStatus` +4) |
-| `ContentTypesApi.context.tsx` | React context and hook of the content-types API service |
+| `ContentTypesApi.context.tsx` | API provider and hook of the feature, and its `contentTypesFeature` entry (registers the API service) |
 | `index.ts` | Public exports (exports `getContentTypes`, `ContentType`, `ContentTypeField`) |
 | `useDefinitionValidation.ts` | Debounced definition check with stale-result and unavailable states (exports `DefinitionCheckStatus`, `useDefinitionValidation`) |
 

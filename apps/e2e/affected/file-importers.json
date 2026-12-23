@@ -400,11 +400,7 @@
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx",
     "apps/cms-admin/src/views/roles/RolesPage.tsx"
   ],
-  "apps/cms-admin/src/features/access/Access.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
-  ],
   "apps/cms-admin/src/features/access/api/Access.api.ts": [
-    "apps/cms-admin/src/features/access/Access.feature.ts",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx"
   ],
   "apps/cms-admin/src/features/access/api/Access.queries.ts": [
@@ -421,7 +417,6 @@
     "apps/cms-admin/src/views/roles/RolesPage.tsx"
   ],
   "apps/cms-admin/src/features/access/api/AccessApi.context.tsx": [
-    "apps/cms-admin/src/features/access/Access.feature.ts",
     "apps/cms-admin/src/features/access/api/Access.queries.ts",
     "apps/cms-admin/src/views/accounts/AccountRowActions.tsx",
     "apps/cms-admin/src/views/accounts/DisableAccountDialog.tsx",
@@ -478,11 +473,7 @@
     "apps/cms-admin/src/views/roles/RolesPage.tsx"
   ],
   "apps/cms-admin/src/features/audit-logs/AuditLogs.api.ts": [
-    "apps/cms-admin/src/features/audit-logs/AuditLogs.feature.ts",
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts"
-  ],
-  "apps/cms-admin/src/features/audit-logs/AuditLogs.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
   ],
   "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts": [
     "apps/cms-admin/src/views/Views.registry.ts",
@@ -490,7 +481,6 @@
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx"
   ],
   "apps/cms-admin/src/features/audit-logs/AuditLogsApi.context.tsx": [
-    "apps/cms-admin/src/features/audit-logs/AuditLogs.feature.ts",
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts"
   ],
   "apps/cms-admin/src/features/auth/Auth.feature.ts": [
@@ -625,34 +615,24 @@
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx"
   ],
   "apps/cms-admin/src/features/backups/Backups.api.ts": [
-    "apps/cms-admin/src/features/backups/Backups.feature.ts",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx"
-  ],
-  "apps/cms-admin/src/features/backups/Backups.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
   ],
   "apps/cms-admin/src/features/backups/Backups.queries.ts": [
     "apps/cms-admin/src/views/Views.registry.ts",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx"
   ],
   "apps/cms-admin/src/features/backups/BackupsApi.context.tsx": [
-    "apps/cms-admin/src/features/backups/Backups.feature.ts",
     "apps/cms-admin/src/features/backups/Backups.queries.ts",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx"
   ],
   "apps/cms-admin/src/features/content-types/ContentTypes.api.ts": [
-    "apps/cms-admin/src/features/content-types/ContentTypes.feature.ts",
     "apps/cms-admin/src/features/content-types/index.ts"
   ],
   "apps/cms-admin/src/features/content-types/ContentTypes.constants.ts": [
     "apps/cms-admin/src/features/content-types/index.ts",
     "apps/cms-admin/src/features/content-types/useDefinitionValidation.ts"
   ],
-  "apps/cms-admin/src/features/content-types/ContentTypes.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
-  ],
   "apps/cms-admin/src/features/content-types/ContentTypesApi.context.tsx": [
-    "apps/cms-admin/src/features/content-types/ContentTypes.feature.ts",
     "apps/cms-admin/src/features/content-types/SchemaSave.queries.ts",
     "apps/cms-admin/src/features/content-types/index.ts",
     "apps/cms-admin/src/features/content-types/useDefinitionValidation.ts"
@@ -671,9 +651,7 @@
   "apps/cms-admin/src/features/content-types/useDefinitionValidation.ts": [
     "apps/cms-admin/src/features/content-types/index.ts"
   ],
-  "apps/cms-admin/src/features/content/api/Content.api.ts": [
-    "apps/cms-admin/src/features/content/Content.feature.ts"
-  ],
+  "apps/cms-admin/src/features/content/api/Content.api.ts": [],
   "apps/cms-admin/src/features/content/api/Content.queries.ts": [
     "apps/cms-admin/src/features/content/useContentNavItems.ts",
     "apps/cms-admin/src/views/collection-list/SingleTypeRedirect.tsx",
@@ -685,7 +663,6 @@
     "apps/cms-admin/src/views/document-edit/PresenceBanner.tsx"
   ],
   "apps/cms-admin/src/features/content/api/ContentApi.context.tsx": [
-    "apps/cms-admin/src/features/content/Content.feature.ts",
     "apps/cms-admin/src/features/content/api/Content.queries.ts",
     "apps/cms-admin/src/views/collection-list/bulk/BulkCreateDialog.tsx",
     "apps/cms-admin/src/views/collection-list/bulk/useBulkRun.ts",
@@ -723,9 +700,6 @@
     "apps/cms-admin/src/views/collection-list/bulk/Bulk.rules.ts",
     "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx"
-  ],
-  "apps/cms-admin/src/features/content/Content.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
   ],
   "apps/cms-admin/src/features/content/fields/Document.form.ts": [
     "apps/cms-admin/src/features/content/items/ComponentList.tsx",
@@ -779,9 +753,7 @@
   "apps/cms-admin/src/features/Features.registry.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts"
   ],
-  "apps/cms-admin/src/features/media/api/Media.api.ts": [
-    "apps/cms-admin/src/features/media/Media.feature.ts"
-  ],
+  "apps/cms-admin/src/features/media/api/Media.api.ts": [],
   "apps/cms-admin/src/features/media/api/Media.queries.ts": [
     "apps/cms-admin/src/features/media/field/MediaField.tsx",
     "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx",
@@ -791,7 +763,6 @@
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx"
   ],
   "apps/cms-admin/src/features/media/api/MediaApi.context.tsx": [
-    "apps/cms-admin/src/features/media/Media.feature.ts",
     "apps/cms-admin/src/features/media/api/Media.queries.ts",
     "apps/cms-admin/src/features/media/upload/UploadDialog.tsx",
     "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
@@ -830,9 +801,6 @@
     "apps/cms-admin/src/views/media-library/DeleteMediaDialog.tsx",
     "apps/cms-admin/src/views/media-library/EditAltDialog.tsx"
   ],
-  "apps/cms-admin/src/features/media/Media.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
-  ],
   "apps/cms-admin/src/features/media/picker/ImageInsertDialog.tsx": [
     "apps/cms-admin/src/features/media/index.ts"
   ],
@@ -867,8 +835,7 @@
     "apps/cms-admin/src/features/media/upload/UploadDialog.tsx"
   ],
   "apps/cms-admin/src/features/reviewer/Reviewer.api.ts": [
-    "apps/cms-admin/src/app/AppServices.setup.ts",
-    "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts"
+    "apps/cms-admin/src/app/AppServices.setup.ts"
   ],
   "apps/cms-admin/src/features/reviewer/Reviewer.constants.ts": [
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
@@ -880,16 +847,12 @@
   "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts": [
     "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx"
   ],
-  "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
-  ],
   "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts": [
     "apps/cms-admin/src/views/login/LoginPage.tsx",
     "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx"
   ],
   "apps/cms-admin/src/features/reviewer/ReviewerApi.context.tsx": [
-    "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx"
@@ -905,34 +868,23 @@
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx"
   ],
-  "apps/cms-admin/src/features/security/Security.api.ts": [
-    "apps/cms-admin/src/features/security/Security.feature.ts"
-  ],
+  "apps/cms-admin/src/features/security/Security.api.ts": [],
   "apps/cms-admin/src/features/security/Security.errors.ts": [
     "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
     "apps/cms-admin/src/views/change-password/ChangePasswordSection.tsx",
     "apps/cms-admin/src/views/security-settings/TwoFactorDialogs.tsx"
   ],
-  "apps/cms-admin/src/features/security/Security.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
-  ],
   "apps/cms-admin/src/features/security/SecurityApi.context.tsx": [
-    "apps/cms-admin/src/features/security/Security.feature.ts",
     "apps/cms-admin/src/features/security/index.ts",
     "apps/cms-admin/src/views/change-password/ChangePasswordSection.tsx",
     "apps/cms-admin/src/views/security-settings/TwoFactorDialogs.tsx"
   ],
   "apps/cms-admin/src/features/status/Health.api.ts": [
-    "apps/cms-admin/src/features/status/Status.feature.ts",
     "apps/cms-admin/src/views/status/StatusCard.tsx",
     "apps/cms-admin/src/views/status/useLiveHealth.ts"
   ],
   "apps/cms-admin/src/features/status/HealthApi.context.tsx": [
-    "apps/cms-admin/src/features/status/Status.feature.ts",
     "apps/cms-admin/src/views/status/useLiveHealth.ts"
-  ],
-  "apps/cms-admin/src/features/status/Status.feature.ts": [
-    "apps/cms-admin/src/features/Features.registry.ts"
   ],
   "apps/cms-admin/src/lib/Api.client.ts": ["apps/cms-admin/src/main.tsx"],
   "apps/cms-admin/src/lib/ApiContext.setup.tsx": [
@@ -967,16 +919,7 @@
     "apps/cms-admin/src/views/login/TwoFactorModal.tsx"
   ],
   "apps/cms-admin/src/lib/ApiService.setup.tsx": [
-    "apps/cms-admin/src/features/access/Access.feature.ts",
-    "apps/cms-admin/src/features/audit-logs/AuditLogs.feature.ts",
-    "apps/cms-admin/src/features/auth/Auth.feature.ts",
-    "apps/cms-admin/src/features/backups/Backups.feature.ts",
-    "apps/cms-admin/src/features/content-types/ContentTypes.feature.ts",
-    "apps/cms-admin/src/features/content/Content.feature.ts",
-    "apps/cms-admin/src/features/media/Media.feature.ts",
-    "apps/cms-admin/src/features/reviewer/Reviewer.feature.ts",
-    "apps/cms-admin/src/features/security/Security.feature.ts",
-    "apps/cms-admin/src/features/status/Status.feature.ts"
+    "apps/cms-admin/src/features/auth/Auth.feature.ts"
   ],
   "apps/cms-admin/src/lib/DateFormat.rules.ts": [
     "apps/cms-admin/src/features/content/fields/Field.registry.tsx",

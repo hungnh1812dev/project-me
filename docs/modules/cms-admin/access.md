@@ -40,7 +40,7 @@ A new caller check goes on `CallerAccess` in `useCallerAccess.ts` (additive). Ke
 <!-- prettier-ignore-start -->
 
 ```
-access/ (5 files)
+access/ (4 files)
   api/ (3 files)
   matrix/ (4 files)
 ```
@@ -51,12 +51,11 @@ Tests: 3 files (not listed).
 |---|---|
 | `Access.constants.ts` | Permission vocabulary mirrored from cms-api (exports `CONTENT_WILDCARD_SUBJECT`, `READABLE_FIELD_ACTIONS`, `WRITABLE_FIELD_ACTIONS`, `SYSTEM_SUBJECT_ACTIONS` +15) |
 | `Access.errors.ts` | Maps access API errors to user messages (exports `AccessError`, `toAccessError`, `isForbidden`) |
-| `Access.feature.ts` | Feature registration (routes and menu entry) (exports `accessFeature`) |
 | `index.ts` | Public exports (exports `isForbidden`, `toAccessError`, `useCallerAccess`, `CONTENT_WILDCARD_SUBJECT` +1) |
 | `useCallerAccess.ts` | Caller's own access hints (can, canWriteEveryField, isReadOnly) from the session user's `rolePermissions`; `isReady` once the user is loaded; reviewer sessions read `readableSubjects` (exports `CallerAccess`, `callerAccessOf`, `useCallerAccess`) |
 | `api/Access.api.ts` | Accounts, roles, permissions and API tokens client and types (exports `FieldList`, `PermissionRow`, `RoleSummary`, `Account` +12) |
 | `api/Access.queries.ts` | Query keys and hooks for accounts, roles and API tokens (exports `ACCESS_QUERY_KEYS`, `useAccountsQuery`, `useRolesQuery`, `useApiTokensQuery`) |
-| `api/AccessApi.context.tsx` | Provides the access API client to the feature |
+| `api/AccessApi.context.tsx` | API provider and hook of the feature, and its `accessFeature` entry (registers the API service) |
 | `matrix/CellDetails.tsx` | Details panel of one permission matrix cell (exports `CellDetails`) |
 | `matrix/FieldPicker.tsx` | Field selection control for readable and writable lists; `masksSensitiveFields` relabels `null` and seeds the selection without sensitive fields (exports `FieldPicker`) |
 | `matrix/PermissionMatrix.rules.ts` | Pure matrix state and edit rules (exports `MatrixCell`, `MatrixState`, `FieldListKind`, `CellRef` +17) |

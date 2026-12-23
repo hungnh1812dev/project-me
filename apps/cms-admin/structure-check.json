@@ -90,15 +90,7 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/features/access/Access.feature.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/features/access/api/AccessApi.context.tsx"
-    },
-    {
-      "rule": "tiny-file",
-      "path": "src/features/audit-logs/AuditLogs.feature.ts"
     },
     {
       "rule": "tiny-file",
@@ -130,19 +122,11 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/features/backups/Backups.feature.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/features/backups/BackupsApi.context.tsx"
     },
     {
       "rule": "tiny-file",
       "path": "src/features/content-types/ContentTypes.constants.ts"
-    },
-    {
-      "rule": "tiny-file",
-      "path": "src/features/content-types/ContentTypes.feature.ts"
     },
     {
       "rule": "tiny-file",
@@ -154,10 +138,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/features/content/Content.feature.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/features/media/api/Media.queries.ts"
     },
     {
@@ -166,23 +146,11 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/features/media/Media.feature.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/features/reviewer/Reviewer.constants.ts"
     },
     {
       "rule": "tiny-file",
-      "path": "src/features/reviewer/Reviewer.feature.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/features/reviewer/ReviewerApi.context.tsx"
-    },
-    {
-      "rule": "tiny-file",
-      "path": "src/features/security/Security.feature.ts"
     },
     {
       "rule": "tiny-file",
@@ -195,10 +163,6 @@
     {
       "rule": "tiny-file",
       "path": "src/features/status/HealthApi.context.tsx"
-    },
-    {
-      "rule": "tiny-file",
-      "path": "src/features/status/Status.feature.ts"
     },
     {
       "rule": "tiny-file",
