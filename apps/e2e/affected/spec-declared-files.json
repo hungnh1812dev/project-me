@@ -143,10 +143,50 @@
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
-  "SchemaBuilder.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "SchemaBuilderValidateApi.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "SchemaDestructiveSave.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "SchemaOpenReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "SchemaBuilder.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
+  "SchemaBuilderValidateApi.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
+  "SchemaDestructiveSave.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
+  "SchemaOpenReopen.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
   "SideMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "SiteRichtextFields.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",

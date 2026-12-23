@@ -4,7 +4,7 @@ import { createTestServices, renderInApp } from '@test/RenderApp.fixture';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import type { LocatedError } from '../rules/SchemaJson.rules';
+import type { LocatedError } from '../rules/SchemaErrorPath.rules';
 import { SchemaCanvas } from './SchemaCanvas';
 import {
   createNewSchemaTree,

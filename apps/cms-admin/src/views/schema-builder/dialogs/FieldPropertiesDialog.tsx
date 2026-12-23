@@ -1,17 +1,6 @@
-import { useRef } from 'react';
-import {
-  Button,
-  Checkbox,
-  Field,
-  IconButton,
-  Input,
-  Label,
-  NativeSelect,
-} from '@abyss/form-commons';
+import { Button, Checkbox, Field, Input, Label, NativeSelect } from '@abyss/form-commons';
 import { Modal, ModalActions } from '@components/Modal';
 import { useScreenText } from '@config/locales';
-import { FieldValueInput } from '@features/content';
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 
 import { AllowedKindsCheckboxes } from '../canvas/AllowedKindsCheckboxes';
 import { ItemTitleSelects } from '../canvas/ItemTitleSelects';
@@ -29,7 +18,9 @@ import {
   variantOf,
   type FieldGroupKey,
 } from '../rules/FieldTypes.registry';
-import type { LocatedError } from '../rules/SchemaJson.rules';
+import type { LocatedError } from '../rules/SchemaErrorPath.rules';
+import { DefaultValueControl } from './DefaultValueControl';
+import { EnumOptionsEditor } from './EnumOptionsEditor';
 
 /** The copy key of the variant select's label, per group. */
 const VARIANT_SELECT_LABELS = {
@@ -53,104 +44,6 @@ interface FieldPropertiesDialogProps {
   onChangeVariant: (fieldId: string, variant: string) => void;
   onClose: () => void;
   onCloseAutoFocus: (event: Event) => void;
-}
-
-interface EnumOptionsEditorProps {
-  options: readonly string[];
-  error: string | undefined;
-  /** Messages by option position, for errors that point at one entry. */
-  entryErrors: ReadonlyMap<number, string>;
-  onChange: (options: readonly string[]) => void;
-}
-
-/** One text input per option with remove, move up, move down and Add option; each change is the new list. */
-function EnumOptionsEditor({ options, error, entryErrors, onChange }: EnumOptionsEditorProps) {
-  const text = useScreenText('schemaBuilder').schemaBuilder.property.options;
-  const container = useRef<HTMLFieldSetElement>(null);
-  const replaceAt = (index: number, value: string) =>
-    onChange(options.map((option, position) => (position === index ? value : option)));
-  const swap = (index: number, other: number) => {
-    const next = [...options];
-    [next[index], next[other]] = [next[other]!, next[index]!];
-    onChange(next);
-  };
-  const focusOptionAt = (index: number) =>
-    requestAnimationFrame(() =>
-      container.current?.querySelector<HTMLElement>(`[data-option-index="${index}"]`)?.focus(),
-    );
-  return (
-    <fieldset ref={container} className="m-0 grid gap-2 border-0 p-0">
-      <legend className="p-0 text-sm font-medium">{text.label}</legend>
-      {options.length === 0 ? (
-        <p className="m-0 text-sm text-muted-foreground">{text.empty}</p>
-      ) : (
-        <ul className="m-0 grid list-none gap-2 p-0">
-          {options.map((option, index) => (
-            // Options are plain text with no id; the position is the identity.
-            <li key={index} className="grid gap-1">
-              <div className="flex items-center gap-1">
-                <Input
-                  aria-label={text.option(index + 1)}
-                  aria-invalid={entryErrors.has(index) || undefined}
-                  data-option-index={index}
-                  value={option}
-                  autoComplete="off"
-                  onChange={(event) => replaceAt(index, event.target.value)}
-                />
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  label={text.moveUp(index + 1)}
-                  disabled={index === 0}
-                  onClick={() => swap(index, index - 1)}
-                >
-                  <ArrowUp aria-hidden="true" />
-                </IconButton>
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  label={text.moveDown(index + 1)}
-                  disabled={index === options.length - 1}
-                  onClick={() => swap(index, index + 1)}
-                >
-                  <ArrowDown aria-hidden="true" />
-                </IconButton>
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  label={text.remove(index + 1)}
-                  onClick={() => onChange(options.filter((_, position) => position !== index))}
-                >
-                  <Trash2 aria-hidden="true" />
-                </IconButton>
-              </div>
-              {entryErrors.has(index) ? (
-                <p role="alert" className="m-0 text-sm text-destructive-strong">
-                  {entryErrors.get(index)}
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div>
-        <Button
-          type="button"
-          onClick={() => {
-            onChange([...options, '']);
-            focusOptionAt(options.length);
-          }}
-        >
-          {text.add}
-        </Button>
-      </div>
-      {error === undefined ? null : (
-        <p role="alert" className="m-0 text-sm text-destructive-strong">
-          {error}
-        </p>
-      )}
-    </fieldset>
-  );
 }
 
 /** The field's properties in a popup; each change applies at once, each control shows the errors that point at its key (SB-5, SB-8). */
@@ -200,70 +93,6 @@ export function FieldPropertiesDialog({
       : [...WIDTH_VALUES, field.width];
   const setText = (key: 'displayName' | 'component', value: string) =>
     onSetKey(field.id, key, value === '' ? undefined : value);
-  const defaultControl = () => {
-    const error = errorsOf('default');
-    const noDefault = <option value="">{text.noDefault}</option>;
-    if (field.type === 'boolean' || field.type === 'enumeration') {
-      const isBoolean = field.type === 'boolean';
-      const current =
-        typeof field.default === 'string' || typeof field.default === 'boolean'
-          ? String(field.default)
-          : '';
-      const choices = isBoolean
-        ? [
-            { value: 'true', label: text.defaultTrue },
-            { value: 'false', label: text.defaultFalse },
-          ]
-        : (field.options ?? []).map((option) => ({ value: option, label: option }));
-      if (current !== '' && !choices.some((choice) => choice.value === current)) {
-        choices.push({ value: current, label: current });
-      }
-      const parse = (value: string) => (isBoolean ? value === 'true' : value);
-      return (
-        <Field label={text.defaultValue} error={error}>
-          {(control) => (
-            <NativeSelect
-              {...control}
-              value={current}
-              onChange={(event) =>
-                onSetKey(
-                  field.id,
-                  'default',
-                  event.target.value === '' ? undefined : parse(event.target.value),
-                )
-              }
-            >
-              {noDefault}
-              {choices.map((choice) => (
-                <option key={choice.value} value={choice.value}>
-                  {choice.label}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-        </Field>
-      );
-    }
-    return (
-      <div className="grid gap-1">
-        <FieldValueInput
-          key={`${field.id}-${field.type}`}
-          node={{
-            type: field.type,
-            label: text.defaultValue,
-            ...(field.options === undefined ? {} : { options: field.options }),
-          }}
-          value={field.default}
-          onChange={(value) => onSetKey(field.id, 'default', value)}
-        />
-        {error === undefined ? null : (
-          <p role="alert" className="m-0 text-sm text-destructive-strong">
-            {error}
-          </p>
-        )}
-      </div>
-    );
-  };
   const flag = (key: 'required' | 'sensitive' | 'repeatable', label: string, hint?: string) => (
     <div className="grid gap-1">
       <div className="flex items-center gap-2">
@@ -377,7 +206,9 @@ export function FieldPropertiesDialog({
             onChange={(options) => onSetKey(field.id, 'options', options)}
           />
         ) : null}
-        {TYPES_WITHOUT_DEFAULT.includes(field.type) ? null : defaultControl()}
+        {TYPES_WITHOUT_DEFAULT.includes(field.type) ? null : (
+          <DefaultValueControl field={field} error={errorsOf('default')} onSetKey={onSetKey} />
+        )}
         {flag('required', text.required)}
         {flag('sensitive', text.sensitive, text.sensitiveHint)}
         {isComponent ? (

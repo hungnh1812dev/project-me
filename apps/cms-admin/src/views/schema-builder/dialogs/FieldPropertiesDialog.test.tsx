@@ -4,7 +4,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createNewSchemaTree, findField, schemaTreeReducer } from '../canvas/SchemaTree.reducer';
-import type { LocatedError } from '../rules/SchemaJson.rules';
+import type { LocatedError } from '../rules/SchemaErrorPath.rules';
 import { FieldPropertiesDialog } from './FieldPropertiesDialog';
 
 const text = EN_TEXT.schemaBuilder.property;

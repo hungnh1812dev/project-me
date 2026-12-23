@@ -13,26 +13,6 @@
       "path": "src/features/content/api/Content.api.ts"
     },
     {
-      "rule": "oversized-file",
-      "path": "src/views/schema-builder/canvas/SchemaDragContext.tsx"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/schema-builder/canvas/SchemaTree.reducer.ts"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/schema-builder/dialogs/FieldPropertiesDialog.tsx"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/schema-builder/rules/SchemaJson.rules.ts"
-    },
-    {
-      "rule": "oversized-file",
-      "path": "src/views/schema-builder/SchemaBuilderPage.tsx"
-    },
-    {
       "rule": "tiny-file",
       "path": "src/app/App.store.ts"
     },
