@@ -17,6 +17,37 @@ session_context_limit: 250000
 session_min_growth: 20000
 session_checklist_limit: 40000
 
+# Session breaks: 'on' = the manager stops for /clear at the limits above, at the board's `Breaks:` points and after a
+# plan, checkpoint or feature. 'off' = it never stops for one, and the limits above are not used.
+session_break: 'on'
+
+# Commit question: 'on' = the manager asks before every commit. 'off' = it commits without asking once every other step
+# of the commit gate passes. Pushing, deleting files and passing a checkpoint are always asked.
+commit_ask: 'on'
+
+# Model of each dispatch (haiku, sonnet, opus, fable). Jobs of each key: `.claude/agents/manager.md` "Models".
+# The manager's own model is not here: it is the main session, so it comes from the front matter of
+# `.claude/agents/manager.md` or from `claude --agent manager --model <model>`.
+models:
+  request-validator: sonnet
+  planner: opus
+  planner-small: sonnet
+  core-builder: sonnet
+  ui-builder: sonnet
+  qc: sonnet
+  security-qc: sonnet
+  security-qc-final: opus
+  failed-round: opus
+
+# Test tiers each check may use, and its limits. Meaning of each key: `.claude/skills/test-tiers/SKILL.md` "Settings".
+# The commands of each tier are in `<status_dir>/project.md`.
+test_tiers:
+  unit: [1, 2, 3]
+  checkpoint: [1, 2, 3]
+  feature: [1, 2]
+  focus_specs_max: 8
+  session_report_min: 35
+
 test_map:
   map: apps/e2e/affected/spec-source-files.json
   declared: apps/e2e/affected/spec-declared-files.json
