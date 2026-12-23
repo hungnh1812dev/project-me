@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+# check=skip=SecretsUsedInArgOrEnv
+# The check is skipped because VITE_TURNSTILE_SITE_KEY is Turnstile's public site key, which ships
+# in the browser bundle. It matches on the name only. Never pass a real secret to this build.
 # Build from the repo root:
 #   docker build -f apps/cms-admin/Dockerfile --build-arg VITE_API_BASE_URL=... \
 #     --build-arg VITE_TURNSTILE_SITE_KEY=... .
