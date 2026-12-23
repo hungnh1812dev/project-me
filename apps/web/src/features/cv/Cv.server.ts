@@ -7,7 +7,11 @@ import { cookies } from 'next/headers';
 import { BffError } from '@/apis/server/bff/Bff.errors';
 import type { BffContext } from '@/apis/server/bff/BffRoute.server';
 import { executeGraphql, requireRootField } from '@/apis/server/graphql/Graphql.server';
-import { OWNER_ROLE_SLUG, WEB_SESSION_COOKIE_NAME } from '@/config/auth/Auth.constants';
+import {
+  BFF_ERROR_CODES,
+  OWNER_ROLE_SLUG,
+  WEB_SESSION_COOKIE_NAME,
+} from '@/config/auth/Auth.constants';
 import type { NotFoundText } from '@/features/not-found/NotFoundPage.graphql';
 import { loadNotFoundText } from '@/features/not-found/NotFoundPage.server';
 import {
@@ -83,12 +87,13 @@ export async function answerOwnerCvRead<T>(
   readForOwner: (accessToken: string, documentId: string) => Promise<T | null>,
 ): Promise<Response> {
   const read = await readWebSession(request);
-  if (read.status === 'signed-out') throw new BffError('BFF_SESSION_REQUIRED', {}, read.setCookies);
+  if (read.status === 'signed-out')
+    throw new BffError(BFF_ERROR_CODES.SESSION_REQUIRED, {}, read.setCookies);
   const documentId = parseCvDocumentId(params['documentId']);
   if (!isOwnerAccount(read.account) || documentId === null) {
-    throw new BffError('BFF_NOT_FOUND', {}, read.setCookies);
+    throw new BffError(BFF_ERROR_CODES.NOT_FOUND, {}, read.setCookies);
   }
   const data = await readForOwner(read.accessToken, documentId);
-  if (data === null) throw new BffError('BFF_NOT_FOUND', {}, read.setCookies);
+  if (data === null) throw new BffError(BFF_ERROR_CODES.NOT_FOUND, {}, read.setCookies);
   return withSetCookies(Response.json(data), read.setCookies);
 }

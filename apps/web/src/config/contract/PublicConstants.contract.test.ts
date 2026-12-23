@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import {
-  API_ERROR_CODES,
+  CMS_API_AUTH_ERROR_CODES,
   HUMAN_CHECK_ERROR_CODES,
   LOGIN_CODE_LENGTH,
   READ_ACTION,
@@ -37,7 +37,7 @@ describe('web constants against the cms-api public constants', () => {
 
   it('uses published auth codes and the published read action', () => {
     const publishedAuth = Object.values(published.errorCodes.auth);
-    for (const code of Object.values(API_ERROR_CODES)) {
+    for (const code of Object.values(CMS_API_AUTH_ERROR_CODES)) {
       expect(publishedAuth).toContain(code);
     }
     expect(published.permissionActions).toContain(READ_ACTION);

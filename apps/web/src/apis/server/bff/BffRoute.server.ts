@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 
 import { logApiError, WebApiError } from '@/apis/WebApi.errors';
+import { BFF_ERROR_CODES } from '@/config/auth/Auth.constants';
 import { getServerEnv } from '@/config/env/Server.env';
 import {
   BFF_BODY_MAX_BYTES,
@@ -73,18 +74,18 @@ function assertSameOrigin(request: Request, webOrigin: string): void {
   const fetchSite = request.headers.get(SEC_FETCH_SITE_HEADER);
   const isForeignFetch = fetchSite !== null && fetchSite !== SEC_FETCH_SITE_SAME_ORIGIN;
   if (request.headers.get(ORIGIN_HEADER) !== webOrigin || isForeignFetch) {
-    throw new BffError('BFF_ORIGIN_NOT_ALLOWED');
+    throw new BffError(BFF_ERROR_CODES.ORIGIN_NOT_ALLOWED);
   }
 }
 
 function assertJsonContentType(request: Request): void {
   const mediaType = request.headers.get(CONTENT_TYPE_HEADER)?.split(';')[0]?.trim().toLowerCase();
-  if (mediaType !== JSON_MEDIA_TYPE) throw new BffError('BFF_UNSUPPORTED_MEDIA_TYPE');
+  if (mediaType !== JSON_MEDIA_TYPE) throw new BffError(BFF_ERROR_CODES.UNSUPPORTED_MEDIA_TYPE);
 }
 
 function assertDeclaredLengthWithinCap(request: Request): void {
   const declared = Number(request.headers.get(CONTENT_LENGTH_HEADER));
-  if (declared > BFF_BODY_MAX_BYTES) throw new BffError('BFF_BODY_TOO_LARGE');
+  if (declared > BFF_BODY_MAX_BYTES) throw new BffError(BFF_ERROR_CODES.BODY_TOO_LARGE);
 }
 
 /** Reads the body but stops, whatever Content-Length says, once the cap is passed. */
@@ -100,7 +101,7 @@ async function readCappedText(request: Request): Promise<string> {
     byteCount += value.byteLength;
     if (byteCount > BFF_BODY_MAX_BYTES) {
       await reader.cancel();
-      throw new BffError('BFF_BODY_TOO_LARGE');
+      throw new BffError(BFF_ERROR_CODES.BODY_TOO_LARGE);
     }
     text += decoder.decode(value, { stream: true });
   }
@@ -117,11 +118,11 @@ async function parseBody(text: string, schema: z.ZodObject): Promise<Record<stri
     try {
       json = JSON.parse(text);
     } catch {
-      throw new BffError('BFF_INVALID_REQUEST');
+      throw new BffError(BFF_ERROR_CODES.INVALID_REQUEST);
     }
   }
   const parsed = await schema.strict().safeParseAsync(json);
-  if (!parsed.success) throw new BffError('BFF_INVALID_REQUEST');
+  if (!parsed.success) throw new BffError(BFF_ERROR_CODES.INVALID_REQUEST);
   return parsed.data;
 }
 

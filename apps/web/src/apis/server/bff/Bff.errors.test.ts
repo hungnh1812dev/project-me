@@ -1,6 +1,6 @@
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
 
-import { BFF_ERROR_CODES, BffError, bffErrorOf, bffErrorResponse } from './Bff.errors';
+import { BFF_ERROR_RESPONSES, BffError, bffErrorOf, bffErrorResponse } from './Bff.errors';
 
 describe('bffErrorResponse', () => {
   it('appends each Set-Cookie line the refusal carries', () => {
@@ -17,7 +17,7 @@ describe('bffErrorResponse', () => {
     expect(await response.json()).toEqual({
       statusCode: 400,
       errorCode: 'BFF_INVALID_REQUEST',
-      message: BFF_ERROR_CODES.BFF_INVALID_REQUEST.message,
+      message: BFF_ERROR_RESPONSES.BFF_INVALID_REQUEST.message,
     });
   });
 
@@ -42,12 +42,12 @@ describe('bffErrorResponse', () => {
   });
 
   it('lists every code with its own error code as the key', () => {
-    expect(Object.keys(BFF_ERROR_CODES)).toHaveLength(16);
-    expect(Object.keys(BFF_ERROR_CODES).every((code) => code.startsWith('BFF_'))).toBe(true);
+    expect(Object.keys(BFF_ERROR_RESPONSES)).toHaveLength(16);
+    expect(Object.keys(BFF_ERROR_RESPONSES).every((code) => code.startsWith('BFF_'))).toBe(true);
   });
 
   it('names the BFF in no refusal message a visitor can read (WEB-13)', () => {
-    const messages = Object.values(BFF_ERROR_CODES).map(({ message }) => message);
+    const messages = Object.values(BFF_ERROR_RESPONSES).map(({ message }) => message);
     expect(messages.filter((message) => /bff/i.test(message))).toEqual([]);
   });
 });

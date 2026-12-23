@@ -7,6 +7,7 @@ import { BffError } from '@/apis/server/bff/Bff.errors';
 import { BffContext } from '@/apis/server/bff/BffRoute.server';
 import { cmsApiClient, IssuedTokens } from '@/apis/server/restful/CmsApi.client';
 import {
+  BFF_ERROR_CODES,
   EMAIL_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
   TWO_FACTOR_CODE_MAX_LENGTH,
@@ -49,7 +50,7 @@ function requireTwoFactorChallenge(request: Request) {
   const challenge = readTwoFactorCookie(request);
   if (challenge.value === null) {
     throw new BffError(
-      'BFF_TWO_FACTOR_EXPIRED',
+      BFF_ERROR_CODES.TWO_FACTOR_EXPIRED,
       {},
       challenge.isPresent ? [clearTwoFactorCookie()] : [],
     );
@@ -61,7 +62,7 @@ async function withExpiredChallengeCleared<T>(step: () => Promise<T>): Promise<T
   try {
     return await step();
   } catch (error) {
-    if (error instanceof BffError && error.errorCode === 'BFF_TWO_FACTOR_EXPIRED') {
+    if (error instanceof BffError && error.errorCode === BFF_ERROR_CODES.TWO_FACTOR_EXPIRED) {
       throw new BffError(error.errorCode, error.headers, [clearTwoFactorCookie()]);
     }
     throw error;
@@ -76,13 +77,13 @@ async function sealSession(
 ) {
   const accessExpiresAt = accessExpiryOf(issued.accessToken);
   if (issued.refreshToken === undefined || accessExpiresAt === null) {
-    throw new BffError('BFF_UPSTREAM_FAILED');
+    throw new BffError(BFF_ERROR_CODES.UPSTREAM_FAILED);
   }
   const account = await cmsApiClient.readCurrentAccount(issued.accessToken, visitorIp);
-  if (account === null) throw new BffError('BFF_UPSTREAM_FAILED');
+  if (account === null) throw new BffError(BFF_ERROR_CODES.UPSTREAM_FAILED);
   if (isRefusedOnWeb(account)) {
     await cmsApiClient.logOut(issued.refreshToken, visitorIp).catch(() => undefined);
-    throw new BffError('BFF_PRIVILEGED_ACCOUNT', {}, [
+    throw new BffError(BFF_ERROR_CODES.PRIVILEGED_ACCOUNT, {}, [
       clearSessionCookie(),
       clearTwoFactorCookie(),
     ]);
