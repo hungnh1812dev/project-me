@@ -4,7 +4,6 @@ import type { AxiosInstance } from 'axios';
 
 import type { ContentType } from '../../content-types';
 import {
-  CONTENT_LIST_PAGE_SIZE,
   DOCUMENT_STATUS,
   EXPECTED_VERSION_KEY,
   LIST_DEFAULT_PAGE,
@@ -156,7 +155,7 @@ export function createContentApi(client: AxiosInstance) {
       const { data } = await client.get<DocumentList>(COLLECTION.BY_SLUG(slug), {
         params: {
           ...(page === LIST_DEFAULT_PAGE ? {} : { page }),
-          ...(pageSize === CONTENT_LIST_PAGE_SIZE ? {} : { pageSize }),
+          pageSize,
           ...(sort === undefined || sort === LIST_DEFAULT_SORT ? {} : { sort }),
           ...(status === undefined ? {} : { status }),
           ...conditionParams(conditions),
