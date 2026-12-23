@@ -65,8 +65,8 @@ The admin console, with sample data. Click an image to see it full size.
       <br><b>API tokens</b><br>Scoped tokens that never exceed the permissions of their creator.
     </td>
     <td width="50%" valign="top">
-      <a href="docs/screenshots/admin-audit-log.png"><img src="docs/screenshots/admin-audit-log.png" alt="Audit log"></a>
-      <br><b>Audit log</b><br>Security events, filtered by time and action, readable by the owner only.
+      <a href="docs/screenshots/admin-backups.png"><img src="docs/screenshots/admin-backups.png" alt="Backups"></a>
+      <br><b>Backups</b><br>Nightly encrypted database backups, listed and downloadable by the owner only.
     </td>
   </tr>
   <tr>
