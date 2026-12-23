@@ -38,13 +38,14 @@ Form fields and rules: the schemas in `ResetPasswordPage.tsx`; the calls: `featu
 <!-- prettier-ignore-start -->
 
 ```
-reset-password/ (1 file)
+reset-password/ (2 files)
 ```
 
 Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
+| `ChoosePasswordStep.tsx` | Second step: code and new password form (exports `ChoosePasswordStep`) |
 | `ResetPasswordPage.tsx` | Both steps of the reset, each with its human check slot (exports `ResetPasswordPage`) |
 
 <!-- prettier-ignore-end -->

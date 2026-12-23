@@ -6,6 +6,7 @@ import { PrismaClient } from '../../../infrastructure/database/PrismaClient.adap
 import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import { OWNER_ROLE_SLUG, type AccountStatus } from '../../access';
+import type { SealedSecret } from '../application/account/SecretBox.service';
 import type {
   AccountProfileRecord,
   AccountRepository,
@@ -21,7 +22,6 @@ import type {
   TwoFactorAccountRecord,
   TwoFactorChange,
 } from '../application/Identity.port';
-import type { SealedSecret } from '../application/SecretBox.service';
 import { OWNER_BOOTSTRAP_LOCK_KEY } from '../domain/Identity.constants';
 
 const TOTP_ACCOUNT_SELECT = {

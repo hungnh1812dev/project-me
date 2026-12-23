@@ -42,7 +42,8 @@
     "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
     "packages/form-commons/src/components/ui/DropdownMenu.tsx",
-    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts"
+    "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
+    "apps/cms-admin/src/views/document-edit/DocumentForm.tsx"
   ],
   "DocumentLifecycle.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
@@ -82,7 +83,10 @@
     "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts"
   ],
-  "MediaLibraryState.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "MediaLibraryState.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"
+  ],
   "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "PaginationAdapter.e2e.spec.ts": [
@@ -94,7 +98,9 @@
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
-    "apps/cms-admin/src/features/content/Content.errors.ts"
+    "apps/cms-admin/src/features/content/Content.errors.ts",
+    "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
   ],
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
@@ -112,6 +118,7 @@
   "ReviewerConsole.e2e.spec.ts": [
     "apps/cms-admin/src/config/Reviewer.constants.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
   ],
@@ -136,10 +143,50 @@
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
-  "SchemaBuilder.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "SchemaBuilderValidateApi.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "SchemaDestructiveSave.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "SchemaOpenReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "SchemaBuilder.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
+  "SchemaBuilderValidateApi.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
+  "SchemaDestructiveSave.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
+  "SchemaOpenReopen.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+  ],
   "SideMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "SiteRichtextFields.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -167,7 +214,9 @@
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/features/content/api/Content.api.ts",
     "apps/cms-admin/src/features/content/api/Content.queries.ts",
-    "apps/cms-admin/src/features/content/Content.constants.ts"
+    "apps/cms-admin/src/features/content/Content.constants.ts",
+    "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
   ],
   "CollectionListTable.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
@@ -179,6 +228,9 @@
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/features/content/api/Content.api.ts",
     "apps/cms-admin/src/features/content/api/Content.queries.ts",
-    "apps/cms-admin/src/features/content/Content.constants.ts"
-  ]
+    "apps/cms-admin/src/features/content/Content.constants.ts",
+    "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
+  ],
+  "MediaLibrary.e2e.spec.ts": ["apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"]
 }

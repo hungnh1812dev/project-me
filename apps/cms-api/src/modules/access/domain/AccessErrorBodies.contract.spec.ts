@@ -5,8 +5,8 @@ import { ERROR_CODES } from '../../../common/constants/Error.constants';
 import { describeError } from '../../../common/http/DescribeHttpException.rules';
 import { ACCESS_ERROR_CODES, FIELD_ERROR_MESSAGES, RANK_FORBIDDEN_ERROR } from './Access.constants';
 import { anonymousActor, unauthenticated } from './ActorContext.entity';
-import { fieldErrors } from './FieldPaths.rules';
-import { rankForbidden, requireAccountActor } from './Rank.rules';
+import { fieldErrors } from './field-access/FieldPaths.rules';
+import { rankForbidden, requireAccountActor } from './policy/Rank.rules';
 
 /** What the client sees must equal the Nest exception these errors replaced. */
 describe('access error bodies', () => {

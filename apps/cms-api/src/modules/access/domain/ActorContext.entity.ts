@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import { PERMISSION_ACTIONS, type PermissionAction } from './Access.constants';
-import type { FieldList } from './FieldPaths.rules';
+import type { FieldList } from './field-access/FieldPaths.rules';
 import { OWNER_ROLE_SLUG } from './SystemRoles.entity';
 
 /** The one bare 401 every failed authentication answers with, whatever the cause (N2c). */

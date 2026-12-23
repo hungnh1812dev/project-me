@@ -12,7 +12,7 @@ import {
   type ContentTypeView,
   type FieldView,
 } from '../../src/modules/content-types/domain/ContentTypeView.rules';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   ARTICLE_DEFINITION,
   NOTE_DEFINITION,

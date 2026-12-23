@@ -24,7 +24,7 @@ function cloneComponents(trees: ComponentTrees): ComponentsInput {
  * the two copies; row ids are not part of the input, so the copy shares no
  * rows with the original.
  */
-export function cloneTree(document: ContentDocument): TreeInput {
+export function copyDocumentTree(document: ContentDocument): TreeInput {
   return {
     values: { ...document.values },
     components: cloneComponents(document.components),

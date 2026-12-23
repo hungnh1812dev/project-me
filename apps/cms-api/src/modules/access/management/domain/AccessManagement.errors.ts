@@ -5,7 +5,7 @@ import {
   type DomainErrorKind,
 } from '../../../../common/errors/Domain.errors';
 import { ACCESS_ERROR_CODES } from '../../domain/Access.constants';
-import { API_TOKEN } from '../../domain/ApiToken.rules';
+import { API_TOKEN } from '../../domain/api-tokens/ApiToken.rules';
 import {
   EXPIRY_NOT_IN_FUTURE_ISSUE,
   MANAGEMENT_ERROR_CODES,

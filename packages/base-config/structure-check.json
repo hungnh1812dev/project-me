@@ -1,0 +1,13 @@
+{
+  "sourceRoots": ["src"],
+  "frameworkNames": [],
+  "ignore": ["dist"],
+  "countedFixtureFolders": ["test"],
+  "debt": [
+    {
+      "rule": "oversized-file",
+      "path": "src/StructureCheck.rules.ts"
+    }
+  ],
+  "accepted": []
+}

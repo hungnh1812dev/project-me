@@ -16,7 +16,7 @@ import {
   emptySnapshot,
   planMigration,
 } from '../../src/modules/content-engine/domain/SqlGenerator.rules';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   ARTICLE_DEFINITION,
   NOTE_DEFINITION,

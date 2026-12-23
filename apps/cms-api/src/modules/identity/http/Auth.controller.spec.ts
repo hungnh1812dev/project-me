@@ -4,7 +4,7 @@ import type { Request, Response } from 'express';
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import type { ClientIpResolver } from '../../../common/http/ClientIp.resolver';
 import type { AccessPolicyService, AuthenticatedRequest } from '../../access';
-import type { AccountAvatarService } from '../application/AccountAvatar.service';
+import type { AccountAvatarService } from '../application/account/AccountAvatar.service';
 import type { AuthService } from '../application/Auth.service';
 import { REFRESH_TOKEN_TTL_MS } from '../domain/Identity.constants';
 import { invalidRefreshToken } from '../domain/Identity.errors';

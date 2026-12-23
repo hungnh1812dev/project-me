@@ -10,12 +10,8 @@ import {
   schemaTreeReducer,
   type SchemaTree,
 } from '../canvas/SchemaTree.reducer';
-import {
-  fieldIdOfErrorPath,
-  formatErrorPath,
-  parseSchemaJson,
-  serializeSchemaTree,
-} from './SchemaJson.rules';
+import { fieldIdOfErrorPath, formatErrorPath } from './SchemaErrorPath.rules';
+import { parseSchemaJson, serializeSchemaTree } from './SchemaJson.rules';
 
 const SCHEMAS_DIR = join(__dirname, '../../../../../cms-api/content/schemas');
 const schemaFiles = readdirSync(SCHEMAS_DIR, { withFileTypes: true })

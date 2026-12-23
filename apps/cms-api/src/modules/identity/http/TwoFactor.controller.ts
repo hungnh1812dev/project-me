@@ -18,11 +18,11 @@ import { Throttle } from '../../../common/guards/Throttle.guard';
 import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { requireAccountActor } from '../../access';
 import { HUMAN_CHECK_FORMS, RequireHumanCheck, withoutTurnstileToken } from '../../human-check';
-import { TwoFactorLoginService } from '../application/TwoFactorLogin.service';
+import { TwoFactorLoginService } from '../application/two-factor/TwoFactorLogin.service';
 import {
   TwoFactorManagementService,
   type TotpSetupResponse,
-} from '../application/TwoFactorManagement.service';
+} from '../application/two-factor/TwoFactorManagement.service';
 import { AUTH_ERROR_CODES, AUTH_ERROR_MESSAGES } from '../domain/Identity.constants';
 import { setRefreshCookie, type AccessTokenResponse } from './Auth.controller';
 import { IDENTITY_RATE_LIMIT_POLICIES, TWO_FACTOR_ROUTES } from './IdentityHttp.constants';

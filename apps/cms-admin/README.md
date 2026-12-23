@@ -210,7 +210,7 @@ Features (`src/features/`):
   `PUBLIC_ROUTE_PATHS` (same file, the four auth pages). A new page is one
   `views/<page>/` folder plus one entry in the registry.
 - **Feature registry** (`src/features/Features.registry.ts`): each feature folder
-  has a `<Name>.feature.ts` with its optional `apiServices`
+  has its `<x>Feature` entry in its `<Name>Api.context.tsx` (`auth`: `Auth.feature.ts`), with its optional `apiServices`
   (`defineApiService(createXApi, XApiProvider)`, `lib/ApiService.setup.tsx`).
   `app/AppServices.setup.ts` builds each feature API from the registry and
   `AppProviders` nests the providers inside the session provider.

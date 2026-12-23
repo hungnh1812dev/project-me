@@ -6,7 +6,7 @@ import {
   assertSeedAllowed,
   SeedAccountError,
   type SeedAccountArgs,
-} from '../application/SeedAccount.service';
+} from '../application/owner-setup/SeedAccount.service';
 import { SEED_ACCOUNT_OPTIONS } from '../domain/Identity.constants';
 import { openIdentityCli } from './IdentityCli.setup';
 import { CliInputError, readPasswordFromStream } from './PasswordInput.client';

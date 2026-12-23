@@ -9,8 +9,9 @@ import {
   type ApiErrorCode,
 } from '@/apis/WebApi.errors';
 import {
-  API_ERROR_CODES,
   BEARER_PREFIX,
+  BFF_ERROR_CODES,
+  CMS_API_AUTH_ERROR_CODES,
   CMS_API_REFRESH_COOKIE_NAME,
 } from '@/config/auth/Auth.constants';
 import { getServerEnv } from '@/config/env/Server.env';
@@ -195,11 +196,15 @@ function expectStatus(response: ServerApiAnswer, status: number): void {
 function throwTwoFactorRefusal(response: ServerApiAnswer): never {
   if (response.status === HTTP_STATUS.UNAUTHORIZED) {
     const errorCode = errorCodeOf(response);
-    if (errorCode === API_ERROR_CODES.INVALID_2FA_CODE) {
-      throw new BffError('BFF_INVALID_TWO_FACTOR_CODE', {}, [], { upstreamErrorCode: errorCode });
+    if (errorCode === CMS_API_AUTH_ERROR_CODES.INVALID_2FA_CODE) {
+      throw new BffError(BFF_ERROR_CODES.INVALID_TWO_FACTOR_CODE, {}, [], {
+        upstreamErrorCode: errorCode,
+      });
     }
-    if (errorCode === API_ERROR_CODES.INVALID_TEMP_TOKEN) {
-      throw new BffError('BFF_TWO_FACTOR_EXPIRED', {}, [], { upstreamErrorCode: errorCode });
+    if (errorCode === CMS_API_AUTH_ERROR_CODES.INVALID_TEMP_TOKEN) {
+      throw new BffError(BFF_ERROR_CODES.TWO_FACTOR_EXPIRED, {}, [], {
+        upstreamErrorCode: errorCode,
+      });
     }
   }
   throw unexpectedStatus(response);
@@ -222,7 +227,7 @@ export const cmsApiClient = {
       body: credentials,
     });
     if (response.status === HTTP_STATUS.UNAUTHORIZED) {
-      throw new BffError('BFF_INVALID_CREDENTIALS', {}, [], {
+      throw new BffError(BFF_ERROR_CODES.INVALID_CREDENTIALS, {}, [], {
         upstreamErrorCode: errorCodeOf(response),
       });
     }

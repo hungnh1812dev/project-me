@@ -19,9 +19,9 @@ import { PrismaAccountRepository } from './adapters/PrismaAccount.repository';
 import { PrismaOtpCodeRepository } from './adapters/PrismaOtpCode.repository';
 import { PrismaRefreshTokenRepository } from './adapters/PrismaRefreshToken.repository';
 import { PrismaSessionRevocationRepository } from './adapters/PrismaSessionRevocation.repository';
-import { AccessSessionService } from './application/AccessSession.service';
-import { AccessTokenService } from './application/AccessToken.service';
-import { AccountAvatarService } from './application/AccountAvatar.service';
+import { AccountAvatarService } from './application/account/AccountAvatar.service';
+import { PasswordService } from './application/account/Password.service';
+import { SecretBox } from './application/account/SecretBox.service';
 import { AuthService } from './application/Auth.service';
 import {
   ACCEPTS_REVIEWER_TOKENS,
@@ -32,19 +32,19 @@ import {
   RESET_SECOND_FACTOR,
   SESSION_REVOCATION_REPOSITORY,
 } from './application/Identity.port';
-import { OtpService } from './application/Otp.service';
-import { OwnerBootstrapService } from './application/OwnerBootstrap.service';
-import { OwnerSetupService } from './application/OwnerSetup.service';
-import { PasswordService } from './application/Password.service';
-import { ReauthenticationService } from './application/Reauthentication.service';
-import { RefreshTokenService } from './application/RefreshToken.service';
-import { SecretBox } from './application/SecretBox.service';
-import { SessionRevocationService } from './application/SessionRevocation.service';
-import { TotpService } from './application/Totp.service';
-import { TwoFactorChallengeStore } from './application/TwoFactorChallenge.store';
-import { TwoFactorEmailCodeService } from './application/TwoFactorEmailCode.service';
-import { TwoFactorLoginService } from './application/TwoFactorLogin.service';
-import { TwoFactorManagementService } from './application/TwoFactorManagement.service';
+import { OwnerBootstrapService } from './application/owner-setup/OwnerBootstrap.service';
+import { OwnerSetupService } from './application/owner-setup/OwnerSetup.service';
+import { AccessSessionService } from './application/session/AccessSession.service';
+import { AccessTokenService } from './application/session/AccessToken.service';
+import { ReauthenticationService } from './application/session/Reauthentication.service';
+import { RefreshTokenService } from './application/session/RefreshToken.service';
+import { SessionRevocationService } from './application/session/SessionRevocation.service';
+import { OtpService } from './application/two-factor/Otp.service';
+import { TotpService } from './application/two-factor/Totp.service';
+import { TwoFactorChallengeStore } from './application/two-factor/TwoFactorChallenge.store';
+import { TwoFactorEmailCodeService } from './application/two-factor/TwoFactorEmailCode.service';
+import { TwoFactorLoginService } from './application/two-factor/TwoFactorLogin.service';
+import { TwoFactorManagementService } from './application/two-factor/TwoFactorManagement.service';
 import { AllowedOriginGuard } from './http/AllowedOrigin.guard';
 import { AuthController } from './http/Auth.controller';
 import { JwtAuthGuard, JwtStrategy } from './http/Jwt.strategy';

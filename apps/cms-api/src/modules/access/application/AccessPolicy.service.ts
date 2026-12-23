@@ -3,8 +3,8 @@ import { Injectable } from '@nestjs/common';
 import { ContentRegistry, type ContentTypeRegistry } from '../../content-engine';
 import { PermissionAction, SYSTEM_SUBJECTS } from '../domain/Access.constants';
 import { isOwnerRole, type ActorContext } from '../domain/ActorContext.entity';
-import type { FieldList } from '../domain/FieldPaths.rules';
-import { PolicyEvaluator } from '../domain/PolicyEvaluator.rules';
+import type { FieldList } from '../domain/field-access/FieldPaths.rules';
+import { PolicyEvaluator } from '../domain/policy/PolicyEvaluator.rules';
 import { SubjectCatalog } from '../domain/SubjectCatalog.rules';
 
 export interface AccessPolicy {

@@ -14,3 +14,9 @@ FX13 Single-type page: load media text and show the forbidden notice · 7d60989b
 FX14 Neutral heading on read-only and no-access document pages · 19570542 · fixed/single-document-headings
 FX15 Collection list shows a blank filter alert on a 400 that is not a filter refusal · 21e31024 · hotfix/collection-list-refusal (test map 6b82b9e1)
 FX16 Update list tests to the default page size of 10 · 61a929ad · fixed/test-page-size-10
+FX17 Fix @abyss/e2e typecheck (ImportMeta.env and axios config typing) · 88d4265c
+FX18 Two e2e specs fail in the full coverage run (AdminCardScreens, MobileNavDrawer) · not reproduced / flake, see FX19
+FX19 Stabilise the mobile drawer outside-tap close in MobileNavDrawer spec · d462f386 · fixed/mobile-drawer-outside-tap-spec
+FX20 Always send pageSize in the content list request · 9d9c3346 · fixed/content-list-page-size
+FX21 Restore the cms-admin env and axios types in the e2e typecheck · 9137dbe3 · fixed/e2e-typecheck-interceptor-path
+FX22 Make the e2e cms-admin type references lint-clean · c108ca33 · fixed/e2e-cms-admin-types-lint

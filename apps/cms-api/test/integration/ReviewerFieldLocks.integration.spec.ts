@@ -16,9 +16,9 @@ import {
   MASKED_FIELDS_KEY,
 } from '../../src/modules/access/domain/Access.constants';
 import { reviewerActor } from '../../src/modules/access/domain/ActorContext.entity';
-import { PolicyEvaluator } from '../../src/modules/access/domain/PolicyEvaluator.rules';
-import { QueryGuard } from '../../src/modules/access/domain/QueryFieldAccess.rules';
-import { recordReadAccess } from '../../src/modules/access/domain/RecordReadAccess.rules';
+import { QueryGuard } from '../../src/modules/access/domain/field-access/QueryFieldAccess.rules';
+import { recordReadAccess } from '../../src/modules/access/domain/field-access/RecordReadAccess.rules';
+import { PolicyEvaluator } from '../../src/modules/access/domain/policy/PolicyEvaluator.rules';
 import { SubjectCatalog } from '../../src/modules/access/domain/SubjectCatalog.rules';
 import { createContentDb } from '../../src/modules/content-engine/adapters/ContentDatabase.adapter';
 import { KyselyContentRepository } from '../../src/modules/content-engine/adapters/KyselyContent.repository';
@@ -34,7 +34,7 @@ import {
   type HumanCheckOutcome,
   type TurnstileVerifier,
 } from '../../src/modules/human-check';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { REVIEWER_SEAT_RELEASE_DELAY_MS } from '../../src/modules/reviewer/domain/Reviewer.constants';
 import {
   grant,

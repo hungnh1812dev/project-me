@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useRef, useState, type DragEvent } from 'react';
 import { Button, FormAlert, useToast } from '@abyss/form-commons';
 import { LoadError, PageHeader } from '@components/PageStates';
 import { Pagination, TABLE_PAGE_SIZES } from '@components/Pagination';
@@ -6,38 +6,22 @@ import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useScreenText } from '@config/locales';
 import { isForbidden, useCallerAccess } from '@features/access';
 import type { MediaFile } from '@features/media/api/Media.api';
-import { MEDIA_QUERY_KEY, useMediaQuery } from '@features/media/api/Media.queries';
+import { MEDIA_QUERY_KEY } from '@features/media/api/Media.queries';
 import { useMediaApi } from '@features/media/api/MediaApi.context';
 import {
   MEDIA_ALLOWED_MIME_TYPES,
-  MEDIA_DEFAULT_PAGE_SIZE,
   MEDIA_MIME_ALL,
-  MEDIA_MIME_FILTER_VALUES,
   MEDIA_SUBJECT,
 } from '@features/media/Media.constants';
-import { MediaFilters, type MediaFiltersValue } from '@features/media/picker/MediaFilters';
+import { MediaFilters } from '@features/media/picker/MediaFilters';
 import { MediaGrid } from '@features/media/picker/MediaGrid';
 import { UploadDialog, type UploadOutcome } from '@features/media/upload/UploadDialog';
 import type { SendFile } from '@features/media/upload/useUploadQueue';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router';
 
 import { DeleteMediaDialog } from './DeleteMediaDialog';
 import { EditAltDialog } from './EditAltDialog';
-
-const QUERY_KEYS = {
-  page: 'page',
-  pageSize: 'pageSize',
-  search: 'search',
-  mimeType: 'mimeType',
-} as const;
-const FIRST_PAGE = 1;
-const SEARCH_MAX_LENGTH = 100;
-
-interface LibraryQuery extends MediaFiltersValue {
-  page: number;
-  pageSize: number;
-}
+import { FIRST_PAGE, useMediaLibraryQuery } from './useMediaLibraryQuery';
 
 const MEDIA_TOAST_KEY = {
   uploaded: 'media-uploaded',
@@ -46,31 +30,6 @@ const MEDIA_TOAST_KEY = {
   deleted: 'media-deleted',
   gone: 'media-gone',
 } as const;
-
-/** Reads the URL query; a missing or invalid value falls back to its default. */
-function readQuery(params: URLSearchParams): LibraryQuery {
-  const page = Number(params.get(QUERY_KEYS.page));
-  const pageSize = Number(params.get(QUERY_KEYS.pageSize));
-  const mimeType = params.get(QUERY_KEYS.mimeType) ?? MEDIA_MIME_ALL;
-  return {
-    page: Number.isInteger(page) && page >= FIRST_PAGE ? page : FIRST_PAGE,
-    pageSize: TABLE_PAGE_SIZES.includes(pageSize) ? pageSize : MEDIA_DEFAULT_PAGE_SIZE,
-    search: (params.get(QUERY_KEYS.search) ?? '').trim().slice(0, SEARCH_MAX_LENGTH),
-    mimeType: MEDIA_MIME_FILTER_VALUES.includes(mimeType) ? mimeType : MEDIA_MIME_ALL,
-  };
-}
-
-/** Writes only the values that differ from their defaults. */
-function writeQuery(query: LibraryQuery): URLSearchParams {
-  const params = new URLSearchParams();
-  if (query.page !== FIRST_PAGE) params.set(QUERY_KEYS.page, String(query.page));
-  if (query.pageSize !== MEDIA_DEFAULT_PAGE_SIZE) {
-    params.set(QUERY_KEYS.pageSize, String(query.pageSize));
-  }
-  if (query.search !== '') params.set(QUERY_KEYS.search, query.search);
-  if (query.mimeType !== MEDIA_MIME_ALL) params.set(QUERY_KEYS.mimeType, query.mimeType);
-  return params;
-}
 
 /** A replacement must stay in the family of the file it replaces (image, PDF, video). */
 function replacementTypes(file: MediaFile): readonly string[] {
@@ -81,10 +40,8 @@ function replacementTypes(file: MediaFile): readonly string[] {
 /** `/media`: the file library grid with upload, replace, alt text edit and delete; filters live in the URL. */
 export function MediaLibraryPage() {
   const copy = useScreenText('media').media;
-  const [searchParams, setSearchParams] = useSearchParams();
-  const query = useMemo(() => readQuery(searchParams), [searchParams]);
-  const { page, pageSize, search, mimeType } = query;
-  const media = useMediaQuery({ page, pageSize, search, mimeType });
+  const { query, media, showQuery, setPage } = useMediaLibraryQuery();
+  const { page, search, mimeType } = query;
   const api = useMediaApi();
   const queryClient = useQueryClient();
   const caller = useCallerAccess();
@@ -101,18 +58,6 @@ export function MediaLibraryPage() {
   const canCreate = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'create');
   const canUpdate = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'update');
   const canDelete = !isReadOnly && caller.isReady && caller.can(MEDIA_SUBJECT, 'delete');
-
-  const showQuery = (next: LibraryQuery, options: { replace: boolean }) =>
-    setSearchParams(writeQuery(next), options);
-  const setPage = (next: number, options = { replace: false }) =>
-    showQuery({ ...query, page: next }, options);
-
-  const total = media.data?.meta.total;
-  useEffect(() => {
-    if (total === undefined) return;
-    const lastPage = Math.max(FIRST_PAGE, Math.ceil(total / pageSize));
-    if (page > lastPage) showQuery({ ...query, page: lastPage }, { replace: true });
-  });
 
   const open = (opener: HTMLElement, next: () => void) => {
     rememberOpener(opener);

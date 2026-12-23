@@ -1,5 +1,5 @@
 import { useMemo, useReducer, useRef, useState } from 'react';
-import { Button, Card, FormAlert } from '@abyss/form-commons';
+import { Card, FormAlert } from '@abyss/form-commons';
 import { ConfirmDialog } from '@components/ConfirmDialog';
 import { useLeaveGuard } from '@components/layouts/LeaveGuard';
 import { PageHeader } from '@components/PageStates';
@@ -30,16 +30,12 @@ import { ImportSchemaDialog } from './dialogs/ImportSchemaDialog';
 import { OpenSchemaDialog } from './dialogs/OpenSchemaDialog';
 import { ExportPanel } from './panels/ExportPanel';
 import { FieldPalette } from './panels/FieldPalette';
+import { StartActions, type StartKind } from './panels/StartActions';
 import { TypeKeysForm } from './panels/TypeKeysForm';
 import { ValidationPanel } from './panels/ValidationPanel';
 import type { FieldTypeName } from './rules/FieldTypes.registry';
-import {
-  fieldIdOfErrorPath,
-  serializeSchemaTree,
-  type LocatedError,
-} from './rules/SchemaJson.rules';
-
-type StartKind = 'new' | 'import' | 'open';
+import { fieldIdOfErrorPath, type LocatedError } from './rules/SchemaErrorPath.rules';
+import { serializeSchemaTree } from './rules/SchemaJson.rules';
 
 type WorkOrigin = 'new' | 'imported' | 'opened';
 
@@ -164,23 +160,7 @@ export function SchemaBuilderPage() {
           .join(' ') || undefined;
 
   const startActions = (
-    <div className="flex flex-wrap gap-2">
-      {isSaveEnabled ? (
-        <Button type="button" onClick={() => begin('open')}>
-          {copy.start.openSchema}
-        </Button>
-      ) : null}
-      <Button type="button" onClick={() => begin('import')}>
-        {copy.start.importJson}
-      </Button>
-      <Button
-        type="button"
-        variant={isStarted ? 'secondary' : 'primary'}
-        onClick={() => begin('new')}
-      >
-        {copy.start.newType}
-      </Button>
-    </div>
+    <StartActions isStarted={isStarted} isSaveEnabled={isSaveEnabled} onBegin={begin} />
   );
 
   return (

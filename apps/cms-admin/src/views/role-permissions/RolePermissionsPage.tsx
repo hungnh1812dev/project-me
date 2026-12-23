@@ -7,11 +7,7 @@ import { useScreenText } from '@config/locales';
 import { OWNER_ROLE_SLUG } from '@features/access/Access.constants';
 import { toAccessError } from '@features/access/Access.errors';
 import type { Role } from '@features/access/api/Access.api';
-import {
-  ACCESS_QUERY_KEYS,
-  useContentTypesQuery,
-  useRolesQuery,
-} from '@features/access/api/Access.queries';
+import { ACCESS_QUERY_KEYS, useRolesQuery } from '@features/access/api/Access.queries';
 import { useAccessApi } from '@features/access/api/AccessApi.context';
 import { PermissionMatrix } from '@features/access/matrix/PermissionMatrix';
 import {
@@ -26,7 +22,7 @@ import {
 } from '@features/access/matrix/PermissionMatrix.rules';
 import { useCallerAccess } from '@features/access/useCallerAccess';
 import { useCurrentUser, useSession } from '@features/auth';
-import type { ContentType } from '@features/content-types';
+import { useContentTypesQuery, type ContentType } from '@features/content-types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
 

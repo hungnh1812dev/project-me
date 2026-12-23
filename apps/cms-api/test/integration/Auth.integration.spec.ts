@@ -10,8 +10,8 @@ import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
-import { hashRefreshToken } from '../../src/modules/identity/application/RefreshToken.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
+import { hashRefreshToken } from '../../src/modules/identity/application/session/RefreshToken.service';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_ERROR_CODES,

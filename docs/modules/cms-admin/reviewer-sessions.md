@@ -38,13 +38,14 @@ The route is in `config/App.routes.ts` and the page is registered in `views/View
 <!-- prettier-ignore-start -->
 
 ```
-reviewer-sessions/ (1 file)
+reviewer-sessions/ (2 files)
 ```
 
 Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
+| `ReviewerAccessSwitch.tsx` | Owner on and off switch with its confirm dialog (exports `ReviewerAccessSwitch`) |
 | `ReviewerSessionsPage.tsx` | `ReviewerSessionsPage`: reviewer on/off switch, seats in use, session log (read-only note, seat state) with paging, loading/empty/error states |
 
 <!-- prettier-ignore-end -->

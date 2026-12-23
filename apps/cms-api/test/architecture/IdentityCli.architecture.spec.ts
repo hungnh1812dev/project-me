@@ -7,16 +7,23 @@ import { SRC_ROOT } from './SourcePaths.constants';
 
 /**
  * SPEC D1 / D17 (SEC-AU5 S6): the smoke seed use case
- * (`application/SeedAccount.service.ts`) is not part of the app graph. No
+ * (`application/owner-setup/SeedAccount.service.ts`) is not part of the app graph. No
  * file outside `modules/identity/cli/` imports or re-exports it or anything
  * else under `cli/` (its wiring builds the service), the identity facade included.
  */
 const CLI_DIRECTORY = join('modules', 'identity', 'cli') + '/';
-const PROTECTED_FILE = join('modules', 'identity', 'application', 'SeedAccount.service.ts');
+const PROTECTED_FILE = join(
+  'modules',
+  'identity',
+  'application',
+  'owner-setup',
+  'SeedAccount.service.ts',
+);
 const OWNER_BOOTSTRAP_FILE = join(
   'modules',
   'identity',
   'application',
+  'owner-setup',
   'OwnerBootstrap.service.ts',
 );
 
@@ -66,11 +73,11 @@ describe('smoke seed CLI stays out of the app graph (S6)', () => {
     it('fails on a direct import and on a facade re-export', () => {
       write(
         'modules/identity/index.ts',
-        "export { SeedAccountService } from './application/SeedAccount.service';",
+        "export { SeedAccountService } from './application/owner-setup/SeedAccount.service';",
       );
       write(
         'modules/graphql/resolver.ts',
-        "import { SeedAccountService } from '../identity/application/SeedAccount.service';",
+        "import { SeedAccountService } from '../identity/application/owner-setup/SeedAccount.service';",
       );
       expect(findOutsideReachers(root, PROTECTED_FILE).sort()).toEqual([
         'modules/graphql/resolver.ts',
@@ -87,7 +94,7 @@ describe('smoke seed CLI stays out of the app graph (S6)', () => {
     it('passes when only cli files use it', () => {
       write(
         'modules/identity/cli/other.ts',
-        "import { SeedAccountService } from '../application/SeedAccount.service';",
+        "import { SeedAccountService } from '../application/owner-setup/SeedAccount.service';",
       );
       expect(findOutsideReachers(root, PROTECTED_FILE)).toEqual([]);
     });
@@ -120,7 +127,7 @@ describe('no CLI creates an owner (OS-1)', () => {
     it('fails on a cli file that imports it', () => {
       write(
         'modules/identity/cli/Fake.command.ts',
-        "import { OwnerBootstrapService } from '../application/OwnerBootstrap.service';",
+        "import { OwnerBootstrapService } from '../application/owner-setup/OwnerBootstrap.service';",
       );
       expect(findCliReachers(root, OWNER_BOOTSTRAP_FILE)).toEqual([
         'modules/identity/cli/Fake.command.ts',
@@ -130,7 +137,7 @@ describe('no CLI creates an owner (OS-1)', () => {
     it('passes when only non-cli files use it', () => {
       write(
         'modules/identity/Identity.module.ts',
-        "import { OwnerBootstrapService } from './application/OwnerBootstrap.service';",
+        "import { OwnerBootstrapService } from './application/owner-setup/OwnerBootstrap.service';",
       );
       expect(findCliReachers(root, OWNER_BOOTSTRAP_FILE)).toEqual([]);
     });

@@ -1,0 +1,17 @@
+{
+  "sourceRoots": ["src"],
+  "frameworkNames": [],
+  "ignore": ["dist"],
+  "countedFixtureFolders": ["src"],
+  "debt": [
+    {
+      "rule": "tiny-file",
+      "path": "src/SpecState.client.ts"
+    },
+    {
+      "rule": "crowded-folder",
+      "path": "src"
+    }
+  ],
+  "accepted": []
+}

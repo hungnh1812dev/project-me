@@ -14,7 +14,6 @@ const NO_CONDITIONS: readonly ListCondition[] = [];
 
 /** Every content query key; pages invalidate through these, never with literals. */
 export const CONTENT_QUERY_KEYS = {
-  types: ['content', 'types'] as const,
   list: (slug: string) => ['content', 'list', slug] as const,
   type: (slug: string) => ['content', 'type', slug] as const,
   single: (slug: string) => ['content', 'single', slug] as const,
@@ -98,15 +97,6 @@ export function useSingleDocumentQuery(slug: string, draftAndPublish: boolean, e
     queryKey: [...CONTENT_QUERY_KEYS.single(slug), effectiveMode],
     queryFn: () => api.getSingle(slug, effectiveMode),
     enabled,
-  });
-}
-
-/** The content-types catalog the side menu lists. */
-export function useContentTypesQuery() {
-  const api = useContentApi();
-  return useQuery({
-    queryKey: CONTENT_QUERY_KEYS.types,
-    queryFn: () => api.listContentTypes(),
   });
 }
 

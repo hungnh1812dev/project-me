@@ -17,7 +17,7 @@ read or write, and which rows a conditioned permission reaches (SPEC §7
 D2–D6, §8.1, §8.3). It holds the policy rules, the permission guard and
 revocation versions, field masking, the accounts and roles API with the rank
 rule, and API tokens (the API, the subset check in
-`domain/TokenScope.rules.ts`, and `ApiTokenGuard`). The read-only content
+`domain/api-tokens/TokenScope.rules.ts`, and `ApiTokenGuard`). The read-only content
 types API (`src/modules/content-types/`) uses the evaluator to filter types
 and fields.
 
@@ -119,7 +119,7 @@ Folders and neighbours (each file is described in [Files](#files)):
 
 The rank rule (target rank < actor rank, D6) is not part of the evaluator.
 The management services enforce it inside each write transaction, with the target
-row locked (`domain/Rank.rules.ts`):
+row locked (`domain/policy/Rank.rules.ts`):
 
 - account writes: the target's current role rank and any role being
   assigned must be below the actor's rank; the actor never targets itself;
@@ -260,7 +260,7 @@ fails when a module `index.ts` re-exports `KyselyContent.repository`,
 `TreeLoader.adapter` or `FieldProjection.rules`:
 
 - a file outside the content engine imports `KyselyContent.repository` or
-  `TreeLoader.adapter` without also importing `domain/RecordSerializer.rules`;
+  `TreeLoader.adapter` without also importing `domain/field-access/RecordSerializer.rules`;
 - a file in an `http/` folder, or a controller, filter, interceptor or gateway by suffix, imports them at all;
 - a file other than the serializer casts to `SerializedRecord`.
 
@@ -272,7 +272,7 @@ code outside a module imports it through that file only (ESLint
 `no-restricted-imports`, patterns in `apps/cms-api/eslint.config.mjs`).
 Named exceptions, each kept out of the facade on purpose: `adapters/KyselyContent.repository`,
 `adapters/TreeLoader.adapter`, `domain/ContentRowMapping.rules` and `domain/ContentTree.entity`
-in `content-engine`, `domain/FieldProjection.rules` and `document-auth/index.ts`
+in `content-engine`, `domain/field-access/FieldProjection.rules` and `document-auth/index.ts`
 in `access`. `Modules.architecture.spec.ts` also enforces the two SPEC §2
 sub-rules: `security-audit` imports access core with `import type` only, and
 `content-types` imports only `JwtAuthGuard` and `AuthenticatedRequest` from
@@ -487,7 +487,10 @@ access/ (2 files)
   application/ (7 files)
   document-auth/ (2 files)
     http/ (1 file)
-  domain/ (18 files)
+  domain/ (4 files)
+    api-tokens/ (2 files)
+    field-access/ (7 files)
+    policy/ (5 files)
   http/ (6 files)
   management/ (2 files)
     adapters/ (3 files)
@@ -517,22 +520,22 @@ Tests: 29 files (not listed).
 | `document-auth/http/DocumentAuth.guard.ts` | Who reads content: JWT, API token or anonymous; an invalid credential is always 401 (exports `DocumentRequest`, `DocumentAuthGuard`) |
 | `domain/Access.constants.ts` | Subjects, actions per subject (`PermissionAction`, `AccountStatus`), `DOCUMENT_WRITE_ACTIONS`, DSL operators/variables/limits, error codes, default matrix |
 | `domain/ActorContext.entity.ts` | `ActorContext`, `AuthenticatedAccount`, `RolePolicy`, token scope, `rolePolicyFromRows`, actor builders |
-| `domain/ApiToken.rules.ts` | `API_TOKEN` (token format and limits), `hashApiToken` and `isApiTokenExpired`: the one expiry rule (`expires_at <= now`) for authentication, list status and the update guard |
-| `domain/Conditions.rules.ts` | DSL validation and compilation to parameterized Kysely SQL |
-| `domain/EffectivePolicy.rules.ts` | `effectivePolicy`: one resolver per actor kind (owner, read-only clamp, token scope ∩ creator) |
-| `domain/FieldList.rules.ts` | Field-list check and issue types shared by the two validators |
-| `domain/FieldPaths.rules.ts` | Field-path helpers and the 400s of the field checks (`FIELD_NOT_READABLE`, `FIELD_NOT_WRITABLE`, `FIELD_UNKNOWN`) |
-| `domain/FieldProjection.rules.ts` | `projectTable` / `selectedColumns`: never select unreadable columns (D3) |
-| `domain/PermissionSet.rules.ts` | Save-time check of a role's permission set: `validatePermissionSet` |
-| `domain/PolicyEvaluator.rules.ts` | `PolicyEvaluator.can / canReadDrafts / canWriteAny / fieldsFor / rowFilter` |
-| `domain/QueryFieldAccess.rules.ts` | `QueryGuard`: filter/sort/search only on readable fields (D3) |
-| `domain/Rank.rules.ts` | D6: `outranks` / `assertOutranks`, `requireAccountActor`, `requireOwnerActor` (D20), `grantsBeyondActor` |
-| `domain/RecordReadAccess.rules.ts` | `RecordReadAccess` / `recordReadAccess(actor, readable)`: fields + visible system fields |
-| `domain/RecordSerializer.rules.ts` | `RecordSerializer`: the one record -> response path, masks + `_maskedFields` |
 | `domain/SubjectCatalog.rules.ts` | Known subjects (`*`, registry slugs, system subjects), field paths, DSL field catalog |
 | `domain/SystemRoles.entity.ts` | The system roles with their ranks and default permissions (exports `DefaultPermission`, `SYSTEM_ROLES`, `SystemRoleSlug`, `OWNER_ROLE_SLUG` +10); also the owner-only type list and `isCoveredByWildcard` |
-| `domain/TokenScope.rules.ts` | Save-time check of an API token scope (`validateTokenScope`) and the D5 subset check (`scopeEntriesBeyondCreator`) |
-| `domain/WriteAllowlist.rules.ts` | `WriteAllowlist`: client tree -> writable tree, drops masks, 400 otherwise (D4) |
+| `domain/api-tokens/ApiToken.rules.ts` | API token format, expiry check and hashing (exports `API_TOKEN`, `isApiTokenExpired`, `hashApiToken`) |
+| `domain/api-tokens/TokenScope.rules.ts` | Token scope validation and the entries beyond the creator (exports `validateTokenScope`, `scopeEntriesBeyondCreator`) |
+| `domain/field-access/FieldList.rules.ts` | Raw field-list validation and the issue shape (exports `AccessIssue`, `ValidationResult`, `issue`, `RawFieldLists` +1) |
+| `domain/field-access/FieldPaths.rules.ts` | Field lists as paths: union, intersection, membership, sensitive filter (exports `FieldList`, `fieldPathsOf`, `nonSensitiveFieldList`, `joinFieldPath` +5) |
+| `domain/field-access/FieldProjection.rules.ts` | Column projection of a table by the allowed fields (D3) (exports `projectTable`, `selectedColumns`) |
+| `domain/field-access/QueryFieldAccess.rules.ts` | Guard for the fields a query filters or sorts on (exports `QueryFieldUse`, `QueryGuard`) |
+| `domain/field-access/RecordReadAccess.rules.ts` | Read access of one record: visible, masked and hidden fields (exports `RecordReadAccess`, `recordReadAccess`, `hiddenSystemColumns`) |
+| `domain/field-access/RecordSerializer.rules.ts` | The only record to response path: serializes loaded records with masking (exports `SerializedComponent`, `SerializedComponents`, `SerializedRecord`, `SerializedRowRecord` +3) |
+| `domain/field-access/WriteAllowlist.rules.ts` | Write allowlist: rejects writes outside the allowed fields (exports `WriteAllowlist`) |
+| `domain/policy/Conditions.rules.ts` | Row condition DSL: validation and compile to row filters (exports `ConditionLiteral`, `ConditionValue`, `ConditionClause`, `ConditionSet` +11) |
+| `domain/policy/EffectivePolicy.rules.ts` | Role policy intersected with the token scope (exports `EffectivePolicy`, `intersectTokenScope`, `effectivePolicy`) |
+| `domain/policy/PermissionSet.rules.ts` | Validation of a role permission set (exports `validatePermissionSet`) |
+| `domain/policy/PolicyEvaluator.rules.ts` | Evaluates actions, row filters and field access for an actor (exports `FieldSelection`, `FieldAccess`, `RowCondition`, `RowFilter` +1) |
+| `domain/policy/Rank.rules.ts` | Rank and owner checks on an actor and a locked target (exports `AccountActor`, `requireAccountActor`, `isOwnerActor`, `requireOwnerActor` +4) |
 | `http/AccessHttp.constants.ts` | Account, role and API token routes; `ACCESS_RATE_LIMIT_POLICIES` |
 | `http/ActorThrottleSubject.resolver.ts` | Throttle subject (account id of an account or reviewer actor) read off the actor an earlier guard set |
 | `http/ApiToken.guard.ts` | `ApiTokenAuthenticator` (bearer header, writes `request.user`) and `ApiTokenGuard` |

@@ -38,14 +38,17 @@ A new column: add it to `columnsOf` and the copy. A new action label: add it to 
 <!-- prettier-ignore-start -->
 
 ```
-audit-logs/ (2 files)
+audit-logs/ (5 files)
 ```
 
 Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
+| `AuditLogDetail.tsx` | Row detail dialog: stored fields, metadata, reviewer session link (exports `AuditLogDetail`) |
+| `AuditLogFilters.tsx` | Filter bar and the URL read and write rules for the filters (exports `readFilter`, `writeFilter`, `writeChangedFilter`, `isFiltered` +1) |
 | `AuditLogsPage.tsx` | Page, filter bar, table columns, row detail dialog and the Clean audit logs button (exports `AuditLogsPage`) |
+| `AuditLogsTable.tsx` | Table columns and the actor and action text (exports `AuditLogsCopy`, `actorTextOf`, `actionTextOf`, `columnsOf`) |
 | `PurgeAuditLogsDialog.tsx` | Owner purge dialog (SA-6): editable range, row count of the range, password and 2FA code, inline 400 field errors, toast with the deleted count (exports `PurgeAuditLogsDialog`) |
 
 <!-- prettier-ignore-end -->

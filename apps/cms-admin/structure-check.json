@@ -1,0 +1,170 @@
+{
+  "sourceRoots": ["src", "test"],
+  "frameworkNames": [],
+  "ignore": ["dist"],
+  "countedFixtureFolders": ["test"],
+  "debt": [
+    {
+      "rule": "import-cycle",
+      "path": "src/features/content/fields/DynamicFormRenderer.tsx"
+    },
+    {
+      "rule": "oversized-file",
+      "path": "src/features/content/api/Content.api.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/app/App.store.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/components/useClampedPage.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/components/useRestoreFocus.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/components/useTablePaging.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/locales/en/Status.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/PermissionAction.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/Reviewer.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/config/StripTrailingSlashes.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/access/api/AccessApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/audit-logs/AuditLogsApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/reviewer-session/useReviewerSession.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/session/refresh/SingleFlight.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/session/Session.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/session/store/useAuthSelector.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/session/useCurrentUser.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/setup/useSetupStatus.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/backups/BackupsApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/content-types/ContentTypes.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/content-types/ContentTypesApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/content/api/ContentApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/media/api/Media.queries.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/media/api/MediaApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/reviewer/Reviewer.constants.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/reviewer/ReviewerApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/security/SecurityApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/status/Health.api.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/status/HealthApi.context.tsx"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/lib/DateFormat.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/views/api-tokens/rules/TokenExpiry.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/views/collection-list/bulk/BulkBanner.rules.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/views/schema-builder/useSchemaBuilderNavItems.ts"
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/views/status/useLiveHealth.ts"
+    },
+    {
+      "rule": "crowded-folder",
+      "path": "test"
+    }
+  ],
+  "accepted": [
+    {
+      "rule": "crowded-folder",
+      "path": "src/config/locales/en",
+      "why": "One copy file per screen (ADR 0017)."
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/Auth.feature.ts",
+      "why": "Auth joins two sub-feature APIs, so its wiring files stay separate."
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/password/PasswordApi.context.tsx",
+      "why": "Auth joins two sub-feature APIs, so its wiring files stay separate."
+    },
+    {
+      "rule": "tiny-file",
+      "path": "src/features/auth/setup/SetupApi.context.tsx",
+      "why": "Auth joins two sub-feature APIs, so its wiring files stay separate."
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 import { DomainError } from '../../../common/errors/Domain.errors';
 import { AUTH_ERROR_CODES } from '../domain/Identity.constants';
+import { hashPassword, verifyPassword } from './account/Password.service';
 import { AuthService } from './Auth.service';
-import { hashPassword, verifyPassword } from './Password.service';
 
-jest.mock('./Password.service', () => ({
+jest.mock('./account/Password.service', () => ({
   hashPassword: jest.fn(),
   verifyPassword: jest.fn(() => Promise.resolve(false)),
 }));

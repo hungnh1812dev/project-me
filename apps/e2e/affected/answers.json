@@ -128,6 +128,18 @@
     "ignore": true,
     "note": "user 2026-12-16: no e2e impact; startup is covered by tier-1 Bootstrap integration tests"
   },
+  "apps/cms-api/src/modules/content-engine/domain/migration/MigrationPlan.entity.ts": {
+    "specs": ["SchemaDestructiveSave.e2e.spec.ts"],
+    "note": "qc 2026-12-23: file moved or split in CSC-C with no coverage entry; mapped to the focus spec of its flow (gate row)"
+  },
+  "apps/cms-api/src/modules/identity/application/owner-setup/SeedAccount.service.ts": {
+    "specs": ["OwnerSetup.e2e.spec.ts"],
+    "note": "qc 2026-12-23: file moved or split in CSC-C with no coverage entry; mapped to the focus spec of its flow (gate row)"
+  },
+  "apps/cms-api/src/modules/identity/application/two-factor/TwoFactorReset.service.ts": {
+    "specs": ["TwoFactor.e2e.spec.ts"],
+    "note": "qc 2026-12-23: file moved or split in CSC-C with no coverage entry; mapped to the focus spec of its flow (gate row)"
+  },
   "apps/e2e/.prettierrc.cjs": {
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
@@ -366,6 +378,10 @@
     "specs": ["SiteHeaderNav.e2e.spec.ts"],
     "note": "user 2026-12-17: web layout component; the listed specs test its behaviour in the browser"
   },
+  "apps/web/src/config/auth/Auth.constants.ts": {
+    "specs": ["WebSession.e2e.spec.ts"],
+    "note": "qc 2026-12-23: BFF error codes (CSC-B gate); the coverage map lists no spec for it, WebSession calls the BFF routes that return them"
+  },
   "apps/web/src/config/security/SecurityHeaders.constants.ts": {
     "full": true,
     "note": "user 2026-12-17: values of the security headers next.config.ts sends on every page; no e2e spec checks them yet"
@@ -518,6 +534,14 @@
   "packages/base-config/src/Prettier.setup.ts": {
     "ignore": true,
     "note": "user 2026-12-17: lint and format configuration only, no e2e impact"
+  },
+  "packages/base-config/src/StructureCheck.command.ts": {
+    "ignore": true,
+    "note": "structure check command for lint, no e2e impact (same as FileNames.eslint.ts)"
+  },
+  "packages/base-config/src/StructureCheck.rules.ts": {
+    "ignore": true,
+    "note": "structure check command for lint, no e2e impact (same as FileNames.eslint.ts)"
   },
   "apps/cms-api/src/modules/identity/cli/Seed.command.ts": {
     "full": true,

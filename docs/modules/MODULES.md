@@ -101,7 +101,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| src | `packages/base-config/src` | `docs/modules/base-config/src.md` | complete | - | Shared Prettier, ESLint (with the file-name and html-rendering rules) and Oxlint configs for every package |
+| src | `packages/base-config/src` | `docs/modules/base-config/src.md` | complete | - | Shared Prettier, ESLint (with the file-name and html-rendering rules), Oxlint configs and the structure check command for every package |
 
 ## e2e
 

@@ -12,7 +12,7 @@ import { MAIL_SENDER, type MailSender } from '../../../../infrastructure/mail/Ma
 import { buildOtpMail, OtpService } from '../../../identity';
 import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService } from '../../../security-audit';
 import { AccountStatus } from '../../domain/Access.constants';
-import { type AccountActor } from '../../domain/Rank.rules';
+import { type AccountActor } from '../../domain/policy/Rank.rules';
 import { accountNotInvited, emailTaken } from '../domain/AccessManagement.errors';
 import {
   assertAssignable,

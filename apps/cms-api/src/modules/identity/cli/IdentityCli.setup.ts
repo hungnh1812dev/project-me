@@ -9,9 +9,9 @@ import { PrismaAuditLogRepository } from '../../security-audit';
 import { PrismaAccountRepository } from '../adapters/PrismaAccount.repository';
 import { PrismaSessionRevocationRepository } from '../adapters/PrismaSessionRevocation.repository';
 import type { AuditRecorder } from '../application/Identity.port';
-import { SeedAccountService } from '../application/SeedAccount.service';
-import { SessionRevocationService } from '../application/SessionRevocation.service';
-import { TwoFactorResetService } from '../application/TwoFactorReset.service';
+import { SeedAccountService } from '../application/owner-setup/SeedAccount.service';
+import { SessionRevocationService } from '../application/session/SessionRevocation.service';
+import { TwoFactorResetService } from '../application/two-factor/TwoFactorReset.service';
 
 /** The identity use cases the CLIs run, built without Nest. */
 export interface IdentityCliUseCases {

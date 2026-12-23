@@ -1,5 +1,5 @@
 import { ContentTypeRegistry, mediaFieldNamesByTable } from '../../content-engine';
-import { cloneTree, mediaSlots, type TreeNodeLike } from './MediaSlots.rules';
+import { cloneSlotTree, mediaSlots, type TreeNodeLike } from './MediaSlots.rules';
 
 const GALLERY = {
   slug: 'gallery',
@@ -39,10 +39,10 @@ describe('mediaSlots', () => {
   });
 });
 
-describe('cloneTree', () => {
+describe('cloneSlotTree', () => {
   it('copies the values objects so a write leaves the input alone', () => {
     const original = tree();
-    const copy = cloneTree(original);
+    const copy = cloneSlotTree(original);
     if (copy.values) copy.values['cover'] = 'changed';
     expect(original.values?.['cover']).toBe('a');
     expect(copy.components?.['block']?.[0]).not.toBe(original.components?.['block']?.[0]);

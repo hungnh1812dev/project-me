@@ -20,7 +20,7 @@ import { ContentRegistry } from '../../src/modules/content-engine/application/Co
 import { checkContentMigrations } from '../../src/modules/content-engine/cli/ContentGenerate.command';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import { printSchemaFile } from '../../src/modules/graphql/cli/PrintSchema.command';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   ARTICLE_DEFINITION,
   NOTE_DEFINITION,

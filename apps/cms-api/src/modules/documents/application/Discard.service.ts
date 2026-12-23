@@ -15,7 +15,7 @@ import {
   versionConflict,
 } from '../domain/Documents.errors';
 import { writesEveryField } from '../domain/PublishState.rules';
-import { cloneTree } from '../domain/TreeCloner.rules';
+import { copyDocumentTree } from '../domain/TreeCloner.rules';
 import { DOCUMENT_REPOSITORY, type DocumentRepository } from './Documents.port';
 import type { WrittenRef } from './DocumentsCommand.service';
 import { PublishService, type ActionScope } from './Publish.service';
@@ -99,7 +99,7 @@ export class DiscardService {
       unit,
       type.slug,
       { documentId, status: 'draft' },
-      { ...cloneTree(stored), updatedBy: accountId, restoreComponentUids: true },
+      { ...copyDocumentTree(stored), updatedBy: accountId, restoreComponentUids: true },
     );
     const change = { version: draft.version + 1, updatedBy: accountId };
     await this.documents.setVersionAndEditor(unit, type, draft.id, change);

@@ -36,7 +36,13 @@ export const CONTENT_ROW_MAPPING_FILE = join(
   'domain',
   'ContentRowMapping.rules.ts',
 );
-export const FIELD_PROJECTION_FILE = join(MODULES, 'access', 'domain', 'FieldProjection.rules.ts');
+export const FIELD_PROJECTION_FILE = join(
+  MODULES,
+  'access',
+  'domain',
+  'field-access',
+  'FieldProjection.rules.ts',
+);
 export const RECORD_LOADER_FILES = [CONTENT_REPOSITORY_FILE, TREE_LOADER_FILE];
 /** A file that reads records through the loaders; proves the scanner sees real edges. */
 export const RECORD_LOADER_CONSUMER_FILE = join(
@@ -59,6 +65,7 @@ export const RECORD_SERIALIZER_FILE = join(
   MODULES,
   'access',
   'domain',
+  'field-access',
   'RecordSerializer.rules.ts',
 );
 export const ACCESS_CONSTANTS_FILE = join(MODULES, 'access', 'domain', 'Access.constants.ts');
@@ -84,7 +91,7 @@ export const INTERNAL_COPY_FILES = [
 ];
 
 export const VALUE_KIND_SWITCH_FILES = [
-  join(MODULES, 'access', 'domain', 'Conditions.rules.ts'),
+  join(MODULES, 'access', 'domain', 'policy', 'Conditions.rules.ts'),
   join(MODULES, 'documents', 'domain', 'DocumentFilter.rules.ts'),
 ];
 

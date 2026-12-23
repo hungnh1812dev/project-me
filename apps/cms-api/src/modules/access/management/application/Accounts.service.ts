@@ -16,7 +16,7 @@ import {
 } from '../../../security-audit';
 import { VersionCache } from '../../application/VersionCache.service';
 import { AccountStatus } from '../../domain/Access.constants';
-import { type AccountActor } from '../../domain/Rank.rules';
+import { type AccountActor } from '../../domain/policy/Rank.rules';
 import {
   ACCOUNT_UPDATABLE_FIELDS,
   MANAGEMENT_AUDIT_SUBJECTS,

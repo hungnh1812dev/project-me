@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BFF_ERROR_CODES } from '@/apis/server/bff/Bff.errors';
+import { BFF_ERROR_RESPONSES } from '@/apis/server/bff/Bff.errors';
 
 import { API_ERROR_CODES, API_ERROR_SOURCES, logApiError, WebApiError } from './WebApi.errors';
 
@@ -20,7 +20,9 @@ describe('API_ERROR_CODES', () => {
       'UNAUTHENTICATED',
       'UNKNOWN_ERROR',
     ]);
-    expect(Object.values(API_ERROR_CODES.BFF).sort()).toEqual(Object.keys(BFF_ERROR_CODES).sort());
+    expect(Object.values(API_ERROR_CODES.BFF).sort()).toEqual(
+      Object.keys(BFF_ERROR_RESPONSES).sort(),
+    );
   });
 
   it('has the four client failure kinds', () => {
