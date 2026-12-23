@@ -19,8 +19,8 @@ import {
 import {
   hashPassword,
   PasswordService,
-} from '../../src/modules/identity/application/Password.service';
-import { SecretBox } from '../../src/modules/identity/application/SecretBox.service';
+} from '../../src/modules/identity/application/account/Password.service';
+import { SecretBox } from '../../src/modules/identity/application/account/SecretBox.service';
 import { identityUseCasesOf } from '../../src/modules/identity/cli/IdentityCli.setup';
 import {
   AUTH_ERROR_CODES,

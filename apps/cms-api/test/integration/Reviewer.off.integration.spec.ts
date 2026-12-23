@@ -5,8 +5,8 @@ import {
   openPrisma,
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
-import { AccessTokenService } from '../../src/modules/identity/application/AccessToken.service';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
+import { AccessTokenService } from '../../src/modules/identity/application/session/AccessToken.service';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
 import { COLLECTION_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';

@@ -17,7 +17,7 @@ import { PermissionGuard, RequirePermission } from '../../src/modules/access/htt
 import { MANAGEMENT_ERROR_CODES } from '../../src/modules/access/management/domain/AccessManagement.constants';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { AUDIT_ACTIONS, type AuditAction } from '../../src/modules/security-audit';
 import {
   ARTICLE_DEFINITION,

@@ -21,7 +21,7 @@ import {
   DOCUMENT_REPOSITORY,
   type DocumentRepository,
 } from '../../src/modules/documents/application/Documents.port';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { FAKE_STORAGE_ORIGIN } from '../../src/modules/media/adapters/Fake.adapter';
 import {
   ARTICLE_DEFINITION,

@@ -1,5 +1,8 @@
 import { OWNER_ROLE_SLUG, REVIEWER_ROLE_SLUG } from '../../access';
-import { assertSeedAllowed, SeedAccountError } from '../application/SeedAccount.service';
+import {
+  assertSeedAllowed,
+  SeedAccountError,
+} from '../application/owner-setup/SeedAccount.service';
 import { CliInputError } from './PasswordInput.client';
 import { parseSeedArgs } from './SeedAccount.command';
 

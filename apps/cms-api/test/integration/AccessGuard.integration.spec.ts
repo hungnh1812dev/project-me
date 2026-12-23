@@ -20,7 +20,7 @@ import { OWNER_ONLY_CONTENT_TYPES } from '../../src/modules/access/domain/System
 import { PermissionGuard, RequirePermission } from '../../src/modules/access/http/Permission.guard';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { JwtAuthGuard } from '../../src/modules/identity/http/Jwt.strategy';
 import { IdentityModule } from '../../src/modules/identity/Identity.module';
 import {

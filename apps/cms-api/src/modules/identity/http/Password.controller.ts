@@ -17,7 +17,7 @@ import { Throttle, ThrottleAccount, ThrottleIp } from '../../../common/guards/Th
 import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { requireAccountActor } from '../../access';
 import { HUMAN_CHECK_FORMS, RequireHumanCheck, withoutTurnstileToken } from '../../human-check';
-import { PasswordService } from '../application/Password.service';
+import { PasswordService } from '../application/account/Password.service';
 import { AUTH_ERROR_CODES, AUTH_ERROR_MESSAGES } from '../domain/Identity.constants';
 import { IDENTITY_RATE_LIMIT_POLICIES, PASSWORD_ROUTES } from './IdentityHttp.constants';
 import { JwtAuthGuard, type AuthenticatedRequest } from './Jwt.strategy';

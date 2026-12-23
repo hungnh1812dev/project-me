@@ -7,12 +7,12 @@ import {
   type PrismaHandle,
 } from '../../src/infrastructure/database/PrismaClient.adapter';
 import { OWNER_ROLE_SLUG } from '../../src/modules/access/domain/SystemRoles.entity';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import {
   OwnerBootstrapError,
   type OwnerBootstrapInput,
   type OwnerBootstrapOptions,
-} from '../../src/modules/identity/application/OwnerBootstrap.service';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+} from '../../src/modules/identity/application/owner-setup/OwnerBootstrap.service';
 import { OWNER_BOOTSTRAP_ERRORS } from '../../src/modules/identity/domain/Identity.constants';
 import { IDENTITY_RATE_LIMIT_POLICIES } from '../../src/modules/identity/http/IdentityHttp.constants';
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';

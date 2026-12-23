@@ -186,7 +186,7 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/modules/identity/application/SessionRevocation.service.ts"
+      "path": "src/modules/identity/application/session/SessionRevocation.service.ts"
     },
     {
       "rule": "tiny-file",
@@ -211,10 +211,6 @@
     {
       "rule": "crowded-folder",
       "path": "src/modules/access/domain"
-    },
-    {
-      "rule": "crowded-folder",
-      "path": "src/modules/identity/application"
     },
     {
       "rule": "crowded-folder",

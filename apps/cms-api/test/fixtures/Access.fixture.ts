@@ -15,7 +15,7 @@ import {
 } from '../../src/modules/access/domain/SystemRoles.entity';
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import { PrismaAccountRepository } from '../../src/modules/identity/adapters/PrismaAccount.repository';
-import { OwnerBootstrapService } from '../../src/modules/identity/application/OwnerBootstrap.service';
+import { OwnerBootstrapService } from '../../src/modules/identity/application/owner-setup/OwnerBootstrap.service';
 import { PrismaAuditLogRepository } from '../../src/modules/security-audit';
 
 /** Two small content types: one with a nested component, one flat. */

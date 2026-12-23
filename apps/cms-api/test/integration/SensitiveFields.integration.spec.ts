@@ -18,7 +18,7 @@ import { ContentRegistry } from '../../src/modules/content-engine/application/Co
 import { createMigrationDb } from '../../src/modules/content-engine/cli/ContentEngineCli.setup';
 import type { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../src/modules/human-check';
-import { hashPassword } from '../../src/modules/identity/application/Password.service';
+import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
 import { loadRegistryFromDatabase } from '../fixtures/ContentRegistry.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';

@@ -17,11 +17,14 @@ export { reviewerSessionIdle } from './domain/Identity.errors';
 export type { ReviewerRequestVerdict, ReviewerSessionGate } from './application/Identity.port';
 export { REFRESH_COOKIE } from './http/IdentityHttp.constants';
 export { AllowedOriginGuard } from './http/AllowedOrigin.guard';
-export { AccessSessionService } from './application/AccessSession.service';
-export { AccessTokenService, type SignedReviewerToken } from './application/AccessToken.service';
+export { AccessSessionService } from './application/session/AccessSession.service';
+export {
+  AccessTokenService,
+  type SignedReviewerToken,
+} from './application/session/AccessToken.service';
 export { IdentityModule } from './Identity.module';
-export { TwoFactorChallengeStore } from './application/TwoFactorChallenge.store';
+export { TwoFactorChallengeStore } from './application/two-factor/TwoFactorChallenge.store';
 export { JwtAuthGuard, type AuthenticatedRequest } from '../access';
-export { buildOtpMail, OtpService } from './application/Otp.service';
-export { SessionRevocationService } from './application/SessionRevocation.service';
-export { ReauthenticationService } from './application/Reauthentication.service';
+export { buildOtpMail, OtpService } from './application/two-factor/Otp.service';
+export { SessionRevocationService } from './application/session/SessionRevocation.service';
+export { ReauthenticationService } from './application/session/Reauthentication.service';

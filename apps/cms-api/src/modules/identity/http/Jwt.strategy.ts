@@ -3,8 +3,11 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
 import { JWT_STRATEGY_NAME, type AuthenticatedAccount } from '../../access';
-import { AccessSessionService } from '../application/AccessSession.service';
-import { accessTokenClaimsSchema, AccessTokenService } from '../application/AccessToken.service';
+import { AccessSessionService } from '../application/session/AccessSession.service';
+import {
+  accessTokenClaimsSchema,
+  AccessTokenService,
+} from '../application/session/AccessToken.service';
 import { JWT_ALGORITHM } from '../domain/Identity.constants';
 
 export { JwtAuthGuard, type AuthenticatedAccount, type AuthenticatedRequest } from '../../access';

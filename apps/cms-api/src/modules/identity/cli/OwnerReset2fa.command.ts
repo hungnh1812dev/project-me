@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 
 import { loadAppConfig } from '../../../config/AppConfig.setup';
-import { parseResetEmail } from '../application/TwoFactorReset.service';
+import { parseResetEmail } from '../application/two-factor/TwoFactorReset.service';
 import { CONFIRM_ANSWERS, RESET_2FA_OPTIONS } from '../domain/Identity.constants';
 import { openIdentityCli } from './IdentityCli.setup';
 import { CliInputError } from './PasswordInput.client';
