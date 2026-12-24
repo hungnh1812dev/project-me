@@ -19,11 +19,11 @@ session_checklist_limit: 40000
 
 # Session breaks: 'on' = the manager stops for /clear at the limits above, at the board's `Breaks:` points and after a
 # plan, checkpoint or feature. 'off' = it never stops for one, and the limits above are not used.
-session_break: 'on'
+session_break: 'off'
 
 # Commit question: 'on' = the manager asks before every commit. 'off' = it commits without asking once every other step
 # of the commit gate passes. Pushing, deleting files and passing a checkpoint are always asked.
-commit_ask: 'on'
+commit_ask: 'off'
 
 # Model of each dispatch (haiku, sonnet, opus, fable). Jobs of each key: `.claude/agents/manager.md` "Models".
 # The manager's own model is not here: it is the main session, so it comes from the front matter of
@@ -70,8 +70,8 @@ Applies to the `test_map` keys above. The map says which end-to-end tests run ea
 Source files in scope: every created, changed or deleted source file under `apps/` and `packages/` that is not a test file.
 
 - **New file**: add it under each test (a file in `tests_dir`, named exactly) that exercises the feature it belongs to. The `declared` file is an object: `test name -> [repo paths]`. Never invent a test name. If no test runs the file, record it in `exceptions` as `{"ignore": true, "note": "<reason>"}`, or as `{"full": true, "note": "<reason>"}` when every test loads it.
-- **Changed file**: keep its entries right. If it no longer runs in a test, remove it from that test's list; drop a test entry that becomes empty.
+- **Changed file**: keep its entries right. If it no longer runs in a test, remove it from that test's list; drop a test entry that becomes empty. A change inside the file that keeps its runtime imports (logic, values, copy, exports) needs no entry and no coverage run. A new import of a repo file: add that file under each test that now runs it, unless every test that runs the importer already lists it (`docs/flows/affected-e2e/SPEC.md` AE-25).
 - **Deleted file**: remove every entry for it from `declared` and `exceptions`.
 - **New test** (a file in `tests_dir` you add): if `test_list` is on for you, add it to `test_list` with its flows.
-- Entries in `declared` take effect when `map` is rebuilt, not before. Check the JSON files still parse, then run `node <check> --check`; it must pass.
+- Entries in `declared` take effect when `map` is rebuilt, not before. Check the JSON files still parse, then run `node <check> --check`: it must print no `unjudged` file. Its last line is `no coverage run needed`, or the run set that qc runs at the phase checkpoint (AE-26); a builder never starts a coverage run.
 - Record each change under the **Test map** heading of your report.
