@@ -20,7 +20,7 @@ function message(
 }
 
 /**
- * Sends a presence heartbeat every 20 s while mounted (SPEC D16) and tells
+ * Sends a presence heartbeat every 60 s while mounted (SPEC D16) and tells
  * the editor who else is on the document (a single type has no document id). Polling stops on unmount. A failed
  * heartbeat just hides the banner: presence is a hint, never a blocker.
  */
