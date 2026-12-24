@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Editor } from '@tiptap/react';
+import { useFormContext } from 'react-hook-form';
 import { vi } from 'vitest';
 
 import {
@@ -513,6 +514,72 @@ describe('RichtextInput', () => {
     expect(document.querySelector('[data-slot="richtext"]')).not.toHaveClass(
       'max-h-(--richtext-input-max-height)',
     );
+  });
+});
+
+describe('RichtextInput and stored HTML in another form', () => {
+  function DirtyFlag() {
+    const { formState, watch, reset } = useFormContext<{ body: string }>();
+    return (
+      <>
+        <output aria-label="dirty">{String(formState.isDirty)}</output>
+        <output aria-label="value">{watch('body')}</output>
+        <button type="button" onClick={() => reset({ body: '<p>Other<br />one</p>' })}>
+          Load other
+        </button>
+      </>
+    );
+  }
+  const open = async (body: string) => {
+    render(
+      <TestForm options={{ defaultValues: { body } }}>
+        <RichtextInput name="body" label="Body" labels={LABELS} />
+        <DirtyFlag />
+      </TestForm>,
+    );
+    return editorOf(await screen.findByRole('textbox', { name: 'Body' }));
+  };
+  const dirty = () => screen.getByLabelText('dirty').textContent;
+  const value = () => screen.getByLabelText('value').textContent;
+
+  it.each([
+    ['a line break as the server writes it', '<p>one<br />two</p>'],
+    ['a last list', '<ul><li><p>one</p></li></ul>'],
+    ['list items without a paragraph', '<p>Hi</p><ul><li>one</li></ul>'],
+    ['another tag for bold', '<p><b>one</b></p>'],
+  ])('loading and clicking into %s leaves the form unchanged', async (_, stored) => {
+    const editor = await open(stored);
+    act(() => void editor.commands.setTextSelection(1));
+    expect(dirty()).toBe('false');
+    expect(value()).toBe(stored);
+  });
+
+  it('writes an edit, and is the stored value again after undo', async () => {
+    const stored = '<p>one<br />two</p>';
+    const editor = await open(stored);
+    act(() => void editor.commands.insertContentAt(1, 'X'));
+    expect(value()).toBe('<p>Xone<br>two</p>');
+    expect(dirty()).toBe('true');
+    act(() => void editor.commands.undo());
+    expect(value()).toBe(stored);
+    expect(dirty()).toBe('false');
+    act(() => void editor.commands.redo());
+    expect(value()).toBe('<p>Xone<br>two</p>');
+  });
+
+  it('keeps an empty paragraph the user adds after a paragraph', async () => {
+    const editor = await open('<p>one</p>');
+    act(() => void editor.commands.insertContentAt(editor.state.doc.content.size, '<p></p>'));
+    expect(value()).toBe('<p>one</p><p></p>');
+  });
+
+  it('compares with the new value after a reset', async () => {
+    const editor = await open('<p>one</p>');
+    await userEvent.click(screen.getByRole('button', { name: 'Load other' }));
+    await waitFor(() => expect(editor.getText()).toContain('Other'));
+    act(() => void editor.commands.setTextSelection(1));
+    expect(value()).toBe('<p>Other<br />one</p>');
+    expect(dirty()).toBe('false');
   });
 });
 

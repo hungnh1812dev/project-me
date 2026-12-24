@@ -19,10 +19,17 @@
   "Backups.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "BackupsCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "BackupsProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ComponentItemCollapse.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ContentCollectionReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ComponentItemCollapse.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "ContentCollectionReopen.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
   "ContentConflict.e2e.spec.ts": [
-    "apps/cms-admin/src/views/document-edit/merge/ChangedWords.rules.ts"
+    "apps/cms-admin/src/views/document-edit/merge/ChangedWords.rules.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "ContentDefaults.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentDisplayNames.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
@@ -32,7 +39,8 @@
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
-    "apps/cms-admin/src/views/ContentRoutes.tsx"
+    "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "CvPage.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -46,7 +54,8 @@
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
     "packages/form-commons/src/components/ui/DropdownMenu.tsx",
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
-    "apps/cms-admin/src/views/document-edit/DocumentForm.tsx"
+    "apps/cms-admin/src/views/document-edit/DocumentForm.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "DocumentLifecycle.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
@@ -55,7 +64,8 @@
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-admin/src/views/ContentRoutes.tsx",
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
-    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx"
+    "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
@@ -91,7 +101,10 @@
     "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"
   ],
   "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "PageCvBAdmin.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "PageCvBAdmin.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
   "PaginationAdapter.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/components/useTablePaging.ts"
@@ -134,17 +147,23 @@
     "apps/cms-admin/src/features/reviewer/Reviewer.errors.ts",
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/lib/QueryClient.setup.ts",
-    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx"
+    "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "ReviewerShell.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts"
+    "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
-  "RichtextImageAccess.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "RichtextImageAccess.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
   "RichtextImages.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
-    "apps/web/src/lib/html-parser/HTMLParser.tsx"
+    "apps/web/src/lib/html-parser/HTMLParser.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "SchemaBuilder.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -155,7 +174,8 @@
     "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
     "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
-    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "SchemaBuilderValidateApi.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -199,13 +219,17 @@
   "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ContentForm.e2e.spec.ts": ["apps/cms-admin/src/views/ContentRoutes.tsx"],
+  "ContentForm.e2e.spec.ts": [
+    "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
   "DocumentRoutesByKind.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
-    "apps/cms-admin/src/views/ContentRoutes.tsx"
+    "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "CollectionListFeature.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
@@ -235,5 +259,32 @@
     "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
   ],
-  "MediaLibrary.e2e.spec.ts": ["apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"]
+  "MediaLibrary.e2e.spec.ts": ["apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"],
+  "AdminCardScreens.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "AdminContentCards.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "AdminToastWalk.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "ComponentFields.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "ComponentItemTitleFlow.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "ContentPresence.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "KitInternals.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "MediaChain.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "RichtextToolbar.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ]
 }

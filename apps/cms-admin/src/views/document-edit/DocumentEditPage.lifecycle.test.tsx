@@ -23,6 +23,7 @@ const actions = copy.actions;
 const SLUG = 'cv-page';
 const DOC_ID = 'doc_1';
 const BY_ID = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
+const SAVE = `PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
 const PUBLISH = `POST ${DOCUMENTS.COLLECTION.PUBLISH(SLUG, DOC_ID)}`;
 const UNPUBLISH = `POST ${DOCUMENTS.COLLECTION.UNPUBLISH(SLUG, DOC_ID)}`;
 const DISCARD = `POST ${DOCUMENTS.COLLECTION.DISCARD(SLUG, DOC_ID)}`;
@@ -182,6 +183,48 @@ describe('DocumentEditPage lifecycle: actions', () => {
     expect(JSON.parse(String(api.callsTo(PUBLISH)[0]?.data))).toEqual({ expectedVersion: 3 });
     expect(await screen.findByText(copy.publishState.published)).toBeInTheDocument();
     expect(button(actions.publish)).toBeDisabled();
+  });
+
+  it('enables Publish again after publish, edit and save, with richtext the server rewrote', async () => {
+    const EDITOR_LOAD_MS = 5000;
+    let version = 3;
+    let publishedVersion = 2;
+    let position = 'Engineer';
+    // The server writes `<br />` and no paragraph after the list; the editor writes both otherwise.
+    const summary = '<p>One<br />two</p><ul><li><p>three</p></li></ul>';
+    const { api } = await open('modified', {
+      [BY_ID]: () => {
+        const draft = draftOf(version === publishedVersion ? 'published' : 'modified', version);
+        return { status: 200, data: { ...draft, values: { ...draft.values, position, summary } } };
+      },
+      [PUBLISH]: () => {
+        publishedVersion = version;
+        return { status: 200, data: { documentId: DOC_ID, version } };
+      },
+      [SAVE]: (config) => {
+        const body = JSON.parse(String(config.data)) as { values: { position: string } };
+        position = body.values.position;
+        version += 1;
+        return { status: 200, data: { documentId: DOC_ID, version } };
+      },
+    });
+    // The editor loads lazily; the form must stay clean once it is there.
+    await screen.findByRole('textbox', { name: 'Summary' }, { timeout: EDITOR_LOAD_MS });
+    expect(button(copy.save)).toBeDisabled();
+    await userEvent.click(await screen.findByRole('button', { name: actions.publish }));
+    expect(await screen.findByText(copy.publishState.published)).toBeInTheDocument();
+
+    await dirtyForm();
+    await userEvent.click(screen.getByRole('button', { name: copy.save }));
+    expect(await screen.findByText(copy.publishState.modified)).toBeInTheDocument();
+    await screen.findByRole('textbox', { name: 'Summary' }, { timeout: EDITOR_LOAD_MS });
+    await waitFor(() => expect(button(actions.publish)).toBeEnabled());
+    expect(button(copy.save)).toBeDisabled();
+    // Only the edited field was sent.
+    expect(JSON.parse(String(api.callsTo(SAVE)[0]?.data))).toMatchObject({
+      values: { position: 'Engineer!' },
+    });
+    expect(String(api.callsTo(SAVE)[0]?.data)).not.toContain('summary');
   });
 
   it('confirms Unpublish: Cancel keeps it, confirm unpublishes and shows Draft', async () => {
