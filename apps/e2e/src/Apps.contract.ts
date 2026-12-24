@@ -26,6 +26,9 @@ export {
   CONTENT_LIST_PAGE_SIZE,
   PRESENCE_HEARTBEAT_MS,
 } from '../../cms-admin/src/features/content/Content.constants';
+
+/** Server presence expiry after the last beat: canonical-values "Presence" (cms-api `PRESENCE_TTL_MS`). */
+export const PRESENCE_TTL_MS = 150_000;
 export {
   MAX_FILES_PER_BATCH,
   MAX_PARALLEL_UPLOADS,
