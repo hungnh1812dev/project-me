@@ -108,6 +108,19 @@ Applies to the collection list page (`/content/:slug` of a collection type, modu
   - After an action the list reloads its page (on a page left empty by a delete it goes to the page before) and keeps filters, sort and page size; focus returns to the row's menu button, or after a delete to the table's next row's button (none: the table). Selection and the bulk bar work as today; a row action never changes the selection.
   - Planner decisions: (1) The user's choice of an actions column or a three-dot menu is read as the three-dot menu, so the table keeps its width at 375 px. (2) Discard changes is not in the row menu (not asked); it stays on the edit page. (3) Publish from a row has no dialog, as bulk publish has none; Unpublish and Delete keep a confirm. (4) The ID column, the filter bar and the row actions apply only to this list; other lists of cms-admin take only ADM-16.
 
+### Changed words in the conflict merge (feature `conflict-word-highlight`, user 2026-12-24)
+
+Source request (user 2026-12-24, verbatim): "Thêm tính năng: highlight các từ khác nhau trên màn hình hiện document conflict".
+
+Applies to the version-conflict merge dialog of the document edit page (module `document-edit`, its merge part). cms-admin only: the `409 DOCUMENT_VERSION_CONFLICT` body (api-contract row "Documents") and cms-api do not change.
+
+- **CE-23 Changed words marked.** In each merge entry that shows a changed value on both sides (an entry of change "Changed" on one field, both sides holding a value), the words that differ between the saved version and the editor's version are marked: on the saved side the words the editor's version does not have, on the editor's side the words the saved version does not have. Words both sides share stay unmarked, in their place, so each side still reads as its whole value.
+  - *What is compared.* The text each side shows today (the shown text of a richtext value, "Yes"/"No" of a boolean, the number, the JSON text), never stored HTML. A word is a run of letters and digits in any script (Vietnamese included); punctuation marks are compared one by one; spaces and line breaks are kept as shown but never marked, so a change only in spaces marks nothing. Case counts ("Hello" and "hello" differ). The comparison keeps the longest run of shared words in order, so one inserted word marks only that word, not the rest of the line.
+  - *Not marked.* An added or removed item, an item order ("Moved"), an entry with no value on one side, and any masked field (it shows no value, D3, CE-9; the marks never tell more than the dialog shows today). A side whose text passes the word limit (canonical-values "Conflict merge", `MERGE_WORD_DIFF_MAX_WORDS`) shows its text unmarked, as today, so a long value never slows the dialog.
+  - *Look.* A marked word on the saved side and on the editor's side is set in medium font weight; on the saved side it takes the `warning-soft` tint with a dotted underline, on the editor's side the `success-soft` tint with a solid underline (Q-CWH2), so the sides differ also without color (WCAG 1.4.1); the tint stays readable on the chosen card's tint. Choosing a side, the resolved tree that is sent, and the dialog's layout and keyboard use stay as they are.
+  - *Screen readers.* A marked word is wrapped so a screen reader can tell it apart (a `mark` element with a short hidden prefix per side from the locale file, e.g. "changed:"), and each side with marks ends its accessible text naming the count of changed words; values stay rendered as text, never HTML (D13 unchanged).
+  - Planner decisions: (1) Word level, not letter level, as asked; a word that changes in one letter is marked whole. (2) Both sides marked (saved: what the editor's version lacks; editor's: what it adds), so the editor sees what each choice keeps. (3) One comparison rule in the merge part of `document-edit`, our own code with no diff library (Q-CWH1), used by the dialog only; it needs no new API field. (4) Item summaries of added or removed items are not compared: their other side is empty, so every word would be marked.
+
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 4, 5, 12, 14.
@@ -137,6 +150,12 @@ CE-19..CE-22 (feature `collection-list-table`; the pagination of the same list: 
 15. Filters: "contains" and "does not contain" on a text column, a number comparison on ID, "on", "before" and "between" on Updated, and "is" on Status each narrow the rows as stated; two rows joined by AND and by OR give the intersection and the union; `A AND B OR C` gives `(A AND B) OR C`; typing sends one list request after the pause, not one per key; an empty row is not applied; the 11th row cannot be added; a filter with no match shows the filtered empty state; the old `filter[<path>][<op>]` query answers as before.
 16. The row menu shows Edit, Publish, Unpublish and Delete under the same rights and states as the edit page; Publish publishes at once and the row's Status changes; Unpublish and Delete act only after their confirm; a reviewer sees no actions column; keyboard alone (Tab, Enter, arrow keys, Esc) opens the menu and runs each item, and focus returns as stated.
 
+CE-23 (feature `conflict-word-highlight`):
+
+17. Two editors save the same document from the same version; the second gets the merge dialog. A text field changed from "The quick brown fox" (saved) to "The quick red fox jumps" (editor's) marks "brown" on the saved side and "red" and "jumps" on the editor's side, and nothing else; a Vietnamese value ("Kỹ sư phần mềm" vs "Kỹ sư dữ liệu") marks "phần mềm" and "dữ liệu" only; a change only in spaces or in richtext formatting marks nothing.
+18. An added item, a removed item, a moved order, a masked field and a value over the word limit show no marks; choosing either side and resolving sends the same tree as before the change.
+19. Marks are visible on both the chosen and the other card at 1280 px and 375 px, are told apart without color, and a screen reader reads the per-side prefix of each marked word and the count of changed words.
+
 ## Decisions
 
 **D11 Draft/publish integrity.** Partial unique indexes allow at most one draft and one published row per `document_id`. Publish takes the draft's `expectedVersion`. Components carry a stable `component_uid` (UUID) for diff/merge matching.
@@ -155,12 +174,16 @@ Reviewer write sandbox ([out of scope](../../../SPEC.md)).
 
 An "expand all" or "collapse all" control, collapse state kept across reloads or per user, collapsing a non-repeatable component, and an item title made from a field of a nested component or from more than two fields (CE-6, CE-7, CM-14).
 
+Letter-level marks, marks inside added or removed item summaries or item orders, a note for a richtext change that is only formatting, and changed-word marks anywhere other than the conflict merge dialog (CE-23).
+
 ## Open questions
 
 None.
 
 ## Answered questions
 
+- **Q-CWH1 Word comparison: library or own code (CE-23).** Our own longest-common-run comparison in the merge rules of `document-edit`, capped by the word limit; no diff library (user 2026-12-24).
+- **Q-CWH2 Look of a marked word (CE-23).** Saved side `warning-soft` tint with a dotted underline, editor's side `success-soft` tint with a solid underline, both in medium font weight (user 2026-12-24). The word limit stays 2 000 words per side (canonical-values "Conflict merge", user 2026-12-24).
 - **Q-CLT1 Which row's id (CE-19).** The draft row's id, for both lists, stable for the document's life (user 2026-12-21).
 - **Q-CLT2 Who gets `id` (CE-19).** The REST document answers to signed-in accounts, API tokens and reviewers; not anonymous callers, not GraphQL (user 2026-12-21).
 - **Q-CLT3 AND and OR (CE-21).** A connector per row, AND before OR, groups shown (user 2026-12-21).

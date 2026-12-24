@@ -348,7 +348,8 @@ describe('DocumentEditPage: edit draft', () => {
         puts,
       );
       expect(within(dialog).getByText('Lead')).toBeInTheDocument();
-      expect(within(dialog).getByText('Engineer!')).toBeInTheDocument();
+      expect(within(dialog).getByText('Engineer', { selector: 'mark' })).toBeInTheDocument();
+      expect(within(dialog).getByText('!', { selector: 'mark' })).toBeInTheDocument();
       expect(within(dialog).queryByText(/Initech/)).not.toBeInTheDocument();
       expect(within(dialog).getByText(copy.conflict.summary(1))).toBeVisible();
 

@@ -464,3 +464,237 @@ test.describe.serial(
     });
   },
 );
+
+/** CE-23: the changed words of a text difference, marked on both cards of the merge dialog. */
+const SUMMARY_LABEL = 'Summary';
+const SAME_WORDS = `Same words ${RUN_ID}`;
+const ENGLISH = { saved: 'The quick brown fox', mine: 'The quick red fox jumps' };
+const VIETNAMESE = { saved: 'Kỹ sư phần mềm', mine: 'Kỹ sư dữ liệu' };
+const LONG_WORD = 'Pneumonoultramicroscopicsilicovolcanoconiosis';
+const LONG_WORD_CASE = { saved: ENGLISH.saved, mine: `The quick ${LONG_WORD} fox jumps` };
+const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
+const PHONE_VIEWPORT = { width: 375, height: 812 };
+const HIDDEN_TEXT = /Changed in (the saved|your) version:|\d+ changed words?/;
+
+type Side = typeof merge.saved | typeof merge.mine;
+
+/** The words of each `mark`, without the hidden side prefix. */
+const markedWords = (scope: Locator) =>
+  scope.locator('mark').evaluateAll((marks) =>
+    marks.map((mark) =>
+      Array.from(mark.childNodes)
+        .filter((node) => !(node instanceof HTMLElement && node.classList.contains('sr-only')))
+        .map((node) => node.textContent ?? '')
+        .join('')
+        .trim(),
+    ),
+  );
+
+/** One side of a difference card: the radio card that holds that side's text. */
+const sideOf = (cardLocator: Locator, side: Side) =>
+  cardLocator.locator('label', { has: cardLocator.page().getByRole('radio', { name: side }) });
+
+const markStyle = (mark: Locator) =>
+  mark.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { line: style.textDecorationLine, style: style.textDecorationStyle };
+  });
+
+test.describe.serial(
+  'owner: changed words in the conflict merge dialog (page-cv-a)',
+  { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
+  () => {
+    let context: BrowserContext;
+    let a: Page;
+    let b: Page;
+    let editUrl = '';
+    const consoleProblems: string[] = [];
+
+    test.beforeAll(async ({ browser }) => {
+      context = await browser.newContext();
+      a = await context.newPage();
+      b = await context.newPage();
+      for (const p of [a, b]) {
+        p.on('console', (message) => {
+          if (message.type() === 'error') consoleProblems.push(message.text());
+        });
+        p.on('pageerror', (error) => consoleProblems.push(error.message));
+      }
+      await signInAs(a, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
+    });
+
+    test.afterAll(async () => {
+      await context.close();
+    });
+
+    /** b saves `saved` first; a, loaded before, then saves `mine` and gets the merge dialog. */
+    async function conflictOnPosition(saved: string, mine: string) {
+      await open(b, editUrl);
+      await open(a, editUrl);
+      await fieldByLabel(b, 'Position').fill(saved);
+      expect((await save(b)).ok()).toBe(true);
+      await fieldByLabel(a, 'Position').fill(mine);
+      expect((await save(a)).status()).toBe(HTTP.CONFLICT);
+      const dialog = mergeDialog(a);
+      await expect(dialog).toBeVisible();
+      return dialog;
+    }
+
+    /** Saves the merge with the recorded PUT body of the single write. */
+    async function resolve(dialog: Locator) {
+      const recorder = recordPuts(a);
+      await dialog.getByRole('button', { name: merge.save }).click();
+      await expect(dialog).toBeHidden();
+      await expect(toast(a, copy.saved)).toBeVisible();
+      recorder.stop();
+      expect(recorder.puts).toHaveLength(1);
+      return bodyOf(recorder.puts[0] as Request);
+    }
+
+    test('setup: a draft with three skills', async () => {
+      await a.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await fieldByLabel(a, 'Position').fill(`Marks ${RUN_ID}`);
+      for (const [index, name] of SKILLS.entries()) {
+        await a.getByRole('button', { name: list.addSlot('Skills') }).click();
+        await skillName(a, index).fill(name);
+        await skillLevel(a, index).selectOption({ label: 'Others' });
+      }
+      await a.keyboard.press('Enter');
+      await expect(a).toHaveURL(EDIT_URL);
+      editUrl = a.url();
+    });
+
+    test('English example: marks only brown (saved) and red, jumps (yours); keeping yours sends plain text', async () => {
+      const dialog = await conflictOnPosition(ENGLISH.saved, ENGLISH.mine);
+      const position = card(dialog, 'Position');
+      expect(await markedWords(sideOf(position, merge.saved))).toEqual(['brown']);
+      expect(await markedWords(sideOf(position, merge.mine))).toEqual(['red', 'jumps']);
+      await expect(sideOf(position, merge.saved)).toContainText(merge.changedWordCount(1));
+      await expect(sideOf(position, merge.mine)).toContainText(merge.changedWordCount(2));
+
+      const body = await resolve(dialog);
+      expect((body['values'] as Record<string, unknown>)['position']).toBe(ENGLISH.mine);
+      expect(JSON.stringify(body)).not.toMatch(HIDDEN_TEXT);
+      await expect(fieldByLabel(a, 'Position')).toHaveValue(ENGLISH.mine);
+    });
+
+    test('Vietnamese example: marks only phần, mềm (saved) and dữ, liệu (yours); keeping the saved side writes nothing', async () => {
+      const dialog = await conflictOnPosition(VIETNAMESE.saved, VIETNAMESE.mine);
+      const position = card(dialog, 'Position');
+      expect(await markedWords(sideOf(position, merge.saved))).toEqual(['phần', 'mềm']);
+      expect(await markedWords(sideOf(position, merge.mine))).toEqual(['dữ', 'liệu']);
+
+      // All saved: the form reloads to the saved text and nothing is written.
+      await choose(dialog, 'Position', merge.saved);
+      const recorder = recordPuts(a);
+      await dialog.getByRole('button', { name: merge.save }).click();
+      await expect(dialog).toBeHidden();
+      await expect(fieldByLabel(a, 'Position')).toHaveValue(VIETNAMESE.saved);
+      recorder.stop();
+      expect(recorder.puts).toHaveLength(0);
+    });
+
+    test('a change only in spaces marks nothing and shows no count', async () => {
+      const dialog = await conflictOnPosition('Spaced words here', 'Spaced  words   here');
+      await expect(card(dialog, 'Position')).toBeVisible();
+      await expect(dialog.locator('mark')).toHaveCount(0);
+      await expect(dialog).not.toContainText(/changed words?\b/);
+      const body = await resolve(dialog);
+      expect((body['values'] as Record<string, unknown>)['position']).toBe('Spaced  words   here');
+    });
+
+    test('a richtext change only in formatting marks nothing', async () => {
+      await open(b, editUrl);
+      await open(a, editUrl);
+      const summaryOf = (page: Page) =>
+        page.getByRole('textbox', { name: SUMMARY_LABEL, exact: true });
+      await summaryOf(b).click();
+      await b.keyboard.type(SAME_WORDS);
+      expect((await save(b)).ok()).toBe(true);
+      await summaryOf(a).click();
+      await a.keyboard.type(SAME_WORDS);
+      // Triple-click selects the typed block only (as RichtextToolbar.e2e.spec.ts does).
+      await expect(async () => {
+        await summaryOf(a).getByText(SAME_WORDS).click({ clickCount: 3 });
+        expect(await summaryOf(a).evaluate(() => String(getSelection()))).toBe(SAME_WORDS);
+      }).toPass();
+      await a.getByRole('button', { name: copy.richtext.bold, exact: true }).first().click();
+      await expect(summaryOf(a).locator('strong')).toContainText(SAME_WORDS);
+      expect((await save(a)).status()).toBe(HTTP.CONFLICT);
+      // Same words, other formatting: both cards read the same text and none is marked.
+      const dialog = mergeDialog(a);
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('group')).toHaveCount(1);
+      await expect(dialog).toContainText(SAME_WORDS);
+      await expect(dialog.locator('mark')).toHaveCount(0);
+      await expect(dialog).not.toContainText(/changed words?\b/);
+      await resolve(dialog);
+    });
+
+    test('added, removed and moved items show no marks; keeping yours sends plain text', async () => {
+      await open(b, editUrl);
+      await open(a, editUrl);
+      await skillLevel(b, 1).selectOption({ label: 'Intermediate' });
+      expect((await save(b)).ok()).toBe(true);
+      await skillLevel(a, 0).selectOption({ label: 'Proficient' });
+      await a.getByRole('button', { name: list.remove('Skills', 1) }).click();
+      await a.getByRole('button', { name: list.addSlot('Skills') }).click();
+      await skillName(a, 2).fill(`Delta ${RUN_ID}`);
+      await a.getByRole('button', { name: list.moveUp('Skills', 1) }).click();
+      expect((await save(a)).status()).toBe(HTTP.CONFLICT);
+
+      const dialog = mergeDialog(a);
+      await expect(dialog).toBeVisible();
+      for (const change of [merge.change.added, merge.change.removed, merge.change.moved]) {
+        const cards = dialog.getByRole('group').filter({ hasText: change });
+        await expect(cards.first()).toBeVisible();
+        await expect(cards.locator('mark')).toHaveCount(0);
+        await expect(cards).not.toContainText(/changed words?\b/);
+      }
+      const body = await resolve(dialog);
+      expect(JSON.stringify(body)).not.toMatch(HIDDEN_TEXT);
+    });
+
+    test('both looks on both cards at 1280 and 375 px, chosen or not, with a long word', async () => {
+      const dialog = await conflictOnPosition(LONG_WORD_CASE.saved, LONG_WORD_CASE.mine);
+      const position = card(dialog, 'Position');
+      for (const viewport of [DESKTOP_VIEWPORT, PHONE_VIEWPORT]) {
+        await a.setViewportSize(viewport);
+        for (const chosen of [merge.saved, merge.mine]) {
+          await choose(dialog, 'Position', chosen);
+          const savedMarks = sideOf(position, merge.saved).locator('mark');
+          const mineMarks = sideOf(position, merge.mine).locator('mark');
+          await expect(savedMarks).toHaveCount(1);
+          await expect(mineMarks).toHaveCount(2);
+          await expect(savedMarks.first()).toBeVisible();
+          await expect(mineMarks.first()).toBeVisible();
+          // Told apart without colour: dotted for the saved side, solid for yours.
+          expect(await markStyle(savedMarks.first())).toEqual({
+            line: 'underline',
+            style: 'dotted',
+          });
+          expect(await markStyle(mineMarks.first())).toEqual({ line: 'underline', style: 'solid' });
+          // The hidden prefix of each mark and the count of each side are in the accessible text.
+          await expect(savedMarks.first()).toContainText(merge.changedWordSaved);
+          await expect(mineMarks.first()).toContainText(merge.changedWordMine);
+          await expect(sideOf(position, merge.saved)).toContainText(merge.changedWordCount(1));
+          await expect(sideOf(position, merge.mine)).toContainText(merge.changedWordCount(2));
+          // The long word wraps inside the card; nothing scrolls sideways.
+          const overflows = await dialog.evaluate(
+            (element) => element.scrollWidth > element.clientWidth + 1,
+          );
+          expect(overflows).toBe(false);
+        }
+      }
+      await a.setViewportSize(DESKTOP_VIEWPORT);
+      await resolve(dialog);
+    });
+
+    test('the console stayed free of unexpected errors', () => {
+      const unexpected = consoleProblems.filter(
+        (text) => !text.includes('Failed to load resource'),
+      );
+      expect(unexpected).toEqual([]);
+    });
+  },
+);

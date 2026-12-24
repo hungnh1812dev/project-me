@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Feature(cms-admin, cms-api): the conflict merge dialog marks the changed words on both sides (saved and mine styles, with a screen-reader prefix and count); presence heartbeat every 60 s, entries live 150 s. - `feature/conflict-word-highlight`
+- Chore(e2e): the coverage map check runs a coverage run only for changes that can alter the map, on the related specs and the feature's specs.
+
 ## 0.14.3 (2026-12-23)
 
 | App / package | Version |

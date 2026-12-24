@@ -12,6 +12,7 @@ Part of the [project spec](../../../SPEC.md). Flow `affected-e2e`: [SPEC.md](SPE
 - **Developer or qc**: runs `node scripts/e2e-affected/select.mjs` to print the selection (AE-2), or `pnpm e2e:affected` to print it and run it on a kept dev or smoke stack (AE-2). qc takes the scope of a phase gate set from the selection (AE-11).
 - **Selector script** (`scripts/e2e-affected/select.mjs`): computes the spec list from the lists below; no agent repeats its steps (AE-9).
 - **Lists builder** (`scripts/e2e-affected/build-lists.mjs`): writes the module, flow, import and package lists the selector reads (AE-19). Run it again after a module, flow or import change.
+- **Map check** (`scripts/e2e-coverage/spec-source.mjs --check`): tells which changes can alter the coverage map and which specs a coverage run needs (AE-25, AE-26); the build mode of the same script writes the map after a coverage run.
 - **Playwright** through `scripts/e2e-spec.sh`: runs the list on Chromium with one worker in file order; each spec that declares its setup starts from the baseline snapshot (AE-23).
 
 The steps below are one selection run (a phase checkpoint or a re-test round). The full suite is not part of any run: the user starts it by hand (AE-18), as "Full-suite run" below.
@@ -38,6 +39,30 @@ flowchart TD
   CLO --> SPECS[changed specs + spec-flows AE-21]
   SPECS --> OUT[summary + selected.txt AE-8, AE-2]
   OUT -->|--run| RUN[scripts/e2e-spec.sh: one worker, file order AE-22]
+```
+
+## Map check and coverage run
+
+At each phase checkpoint, by qc (AE-26). The full coverage run of every spec is not part of it: only the user starts that, by hand.
+
+1. qc runs `node scripts/e2e-coverage/spec-source.mjs --check --specs <focus specs of the gate row>`.
+2. The check sorts each file that differs from the map: `logic-only`, `fewer-imports` and `removed` need nothing (AE-25 point 3); `new`, `imports` and `spec` are map factors with their related specs (AE-25 points 2 and 4).
+3. `no coverage run needed`: done; the map stays as it is until the next build.
+4. An `unjudged` file: the row fails back to the builder of the change, who names its specs in `spec-declared-files.json` or `answers.json` (`AGENTS-SETUP.md` "Test map procedure"); then step 1 again.
+5. `coverage run: <run set>`: the related specs plus the feature's specs (AE-26 point 2). Over the limit of AE-26 point 3, the manager asks the user first.
+6. qc runs `node scripts/e2e-coverage/run-coverage.mjs <run set>` on the dev stack with `E2E_COVERAGE=1`, then `node scripts/e2e-coverage/spec-source.mjs`; the check then prints `no coverage run needed`, and the rebuilt map is committed with the phase.
+
+```mermaid
+flowchart TD
+  CHK[spec-source --check --specs focus] --> KIND{map factor?}
+  KIND -->|logic-only, fewer-imports, removed| NONE[no coverage run needed]
+  KIND -->|new file with no entry| JUDGE[builder names its specs: declared or answers]
+  JUDGE --> CHK
+  KIND -->|new, imports, spec| SET[run set: related specs + feature specs]
+  SET -->|over the limit| ASK[manager asks the user]
+  SET --> RUN[run-coverage.mjs run set, dev stack E2E_COVERAGE=1]
+  ASK --> RUN
+  RUN --> BUILD[spec-source.mjs build: map, hashes, imports]
 ```
 
 ## Full-suite run

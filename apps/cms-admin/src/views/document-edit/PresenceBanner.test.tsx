@@ -77,7 +77,7 @@ describe('PresenceBanner', () => {
     expect(screen.queryByText(/also on this document/)).not.toBeInTheDocument();
   });
 
-  it('beats every 20 s and stops after unmount', async () => {
+  it('beats every heartbeat period and stops after unmount', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { api, view } = await open(() => ({ status: 200, data: [] }));
     await screen.findByRole('button', { name: EN_TEXT.content.save });
