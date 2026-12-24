@@ -21,6 +21,9 @@
   "BackupsProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ComponentItemCollapse.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentCollectionReopen.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentConflict.e2e.spec.ts": [
+    "apps/cms-admin/src/views/document-edit/merge/ChangedWords.rules.ts"
+  ],
   "ContentDefaults.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentDisplayNames.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
   "ContentListPaging.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],

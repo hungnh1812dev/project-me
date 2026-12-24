@@ -14,6 +14,7 @@ import { useScreenText } from '@config/locales';
 import type { DocumentTree } from '@features/content/api/Content.api';
 import type { FieldNode } from '@features/content/fields/FieldTree.rules';
 
+import { changedWordsOf } from './ChangedWords.rules';
 import type { ConflictDetails } from './Conflict.rules';
 import { DiffViewerBlock } from './DiffViewerBlock';
 import {
@@ -96,25 +97,33 @@ function MergeDialog({
           </div>
         </div>
         <div className="grid gap-3">
-          {entries.map((entry) => (
-            <DiffViewerBlock
-              key={entry.path}
-              name={`merge:${entry.path}`}
-              title={entryTitle(entry, fields, details, text)}
-              changeLabel={changeLabel(entry, text)}
-              emptyText={copy.noValue}
-              server={{
-                label: copy.saved,
-                content: sideContent(entry, 'server', fields, masked, text),
-              }}
-              client={{
-                label: copy.mine,
-                content: sideContent(entry, 'submitted', fields, masked, text),
-              }}
-              choice={sideOf(state, entry.path)}
-              onChoiceChange={(side) => dispatch({ type: 'choose', path: entry.path, side })}
-            />
-          ))}
+          {entries.map((entry) => {
+            const serverText = sideContent(entry, 'server', fields, masked, text);
+            const submittedText = sideContent(entry, 'submitted', fields, masked, text);
+            const changedWords = changedWordsOf(entry, serverText, submittedText, masked);
+            return (
+              <DiffViewerBlock
+                key={entry.path}
+                name={`merge:${entry.path}`}
+                title={entryTitle(entry, fields, details, text)}
+                changeLabel={changeLabel(entry, text)}
+                emptyText={copy.noValue}
+                changedWordText={{
+                  savedPrefix: copy.changedWordSaved,
+                  minePrefix: copy.changedWordMine,
+                  count: copy.changedWordCount,
+                }}
+                server={{ label: copy.saved, content: serverText, segments: changedWords?.server }}
+                client={{
+                  label: copy.mine,
+                  content: submittedText,
+                  segments: changedWords?.submitted,
+                }}
+                choice={sideOf(state, entry.path)}
+                onChoiceChange={(side) => dispatch({ type: 'choose', path: entry.path, side })}
+              />
+            );
+          })}
         </div>
         <DialogFooter>
           <DialogClose asChild>
