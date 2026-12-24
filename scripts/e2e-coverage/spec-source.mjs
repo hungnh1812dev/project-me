@@ -2,21 +2,37 @@
 // Builds apps/e2e/affected/spec-source-files.json from the coverage run (.e2e-coverage/by-spec.json,
 // written by run-coverage.mjs), and checks it against the working tree.
 //   build (default)  writes the file: each spec and the source files it executed, the source files no
-//                    spec executed (noSpec), and _fileHashes: the sha256 of every source file the
-//                    run saw, so a later check can tell which files changed since.
-//   --check          prints the files that changed since the run, or are new, and the specs that ran
-//                    each changed file (those specs need a new run). Exit 1 when anything changed.
-// Usage: node scripts/e2e-coverage/spec-source.mjs [--check]
+//                    spec executed (noSpec), _fileHashes (sha256 of every source file and spec file) and
+//                    _fileImports (the runtime import targets of every source file), so a later check
+//                    can tell which changes can alter the map. Exit 1, nothing written, when by-spec.json
+//                    lacks a spec on disk.
+//   --check          sorts each file that differs from the map (map-check.mjs) and prints the run set a
+//                    coverage run needs, or `no coverage run needed`. Writes nothing.
+//                    --specs a,b adds the specs of the feature in progress to the run set.
+// Usage: node scripts/e2e-coverage/spec-source.mjs [--check [--specs a,b]]
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { runtimeImportTargets } from '../e2e-affected/source-imports.mjs';
+import { checkMap } from './map-check.mjs';
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const BY_SPEC = join(ROOT, '.e2e-coverage/by-spec.json');
-const OUT = join(ROOT, 'apps/e2e/affected/spec-source-files.json');
+const PATHS = {
+  map: 'apps/e2e/affected/spec-source-files.json',
+  declared: 'apps/e2e/affected/spec-declared-files.json',
+  answers: 'apps/e2e/affected/answers.json',
+  importers: 'apps/e2e/affected/file-importers.json',
+  testsDir: 'apps/e2e/tests',
+};
+const SPEC_FILE = /\.e2e\.spec\.ts$/;
+const OUT = join(ROOT, PATHS.map);
 const check = process.argv.includes('--check');
+const specsArg = process.argv.indexOf('--specs');
+const extraSpecs = specsArg > 0 ? process.argv[specsArg + 1].split(',').filter(Boolean) : [];
 
 const sourceFiles = [
   ...new Set(
@@ -33,6 +49,7 @@ const sourceFiles = [
   ),
 ].filter(
   (file) =>
+    existsSync(join(ROOT, file)) && // git lists a deleted file until it is committed
     /\.(ts|tsx|mjs|cjs|js)$/.test(file) &&
     !/(\.(spec|test)\.[mc]?[jt]sx?$|\/test\/|^(?!apps\/e2e\/).*\.fixture\.[mc]?[jt]sx?$)/.test(
       file,
@@ -45,41 +62,7 @@ const hashOf = (file) =>
     .digest('hex');
 
 if (check) {
-  const stored = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
-  if (!stored || !stored._fileHashes) {
-    console.error(
-      'apps/e2e/affected/spec-source-files.json has no _fileHashes: run the build first.',
-    );
-    process.exit(1);
-  }
-  const specsOf = new Map();
-  for (const [spec, files] of Object.entries(stored)) {
-    if (spec.startsWith('_') || spec === 'noSpec' || !Array.isArray(files)) continue;
-    for (const file of files) specsOf.set(file, [...(specsOf.get(file) ?? []), spec]);
-  }
-  const changed = [];
-  const added = [];
-  for (const file of sourceFiles) {
-    if (!(file in stored._fileHashes)) added.push(file);
-    else if (stored._fileHashes[file] !== hashOf(file)) changed.push(file);
-  }
-  const removed = Object.keys(stored._fileHashes).filter((file) => !sourceFiles.includes(file));
-  for (const file of changed) {
-    const specs = specsOf.get(file) ?? [];
-    console.log(
-      `changed  ${file}: rerun ${specs.length ? specs.join(', ') : 'no spec used it before'}`,
-    );
-  }
-  for (const file of added)
-    console.log(`new      ${file}: no spec has run it yet (rerun the coverage run)`);
-  for (const file of removed) console.log(`removed  ${file}`);
-  const total = changed.length + added.length + removed.length;
-  console.log(
-    total
-      ? `${total} file(s) differ from the coverage run`
-      : 'spec-source-files.json matches the tree',
-  );
-  process.exit(total ? 1 : 0);
+  process.exit(checkMap({ root: ROOT, paths: PATHS, sourceFiles, hashOf, extraSpecs }));
 }
 
 if (!existsSync(BY_SPEC)) {
@@ -89,31 +72,31 @@ if (!existsSync(BY_SPEC)) {
   process.exit(1);
 }
 const bySpec = JSON.parse(readFileSync(BY_SPEC, 'utf8'));
+const specsOnDisk = readdirSync(join(ROOT, PATHS.testsDir)).filter((name) => SPEC_FILE.test(name));
+const notRun = specsOnDisk.filter((name) => !(name in bySpec));
+if (notRun.length) {
+  console.error(
+    `${BY_SPEC} lacks ${notRun.length} spec(s) on disk; nothing written. Run them first:\n  ${notRun.join('\n  ')}`,
+  );
+  process.exit(1);
+}
 const specs = Object.keys(bySpec).sort();
 const used = new Set(specs.flatMap((spec) => bySpec[spec].files));
 const doc = {
   _comment:
-    'Generated by scripts/e2e-coverage/spec-source.mjs from the coverage run (run-coverage.mjs). Each e2e spec and the source files it executed; noSpec: tracked source files no spec executed; _answered: noSpec files answered in answers.json, with the answer. _inferred: noSpec files that import a file a spec executed (not measured). _fileHashes: sha256 of each source file the run saw. Do not edit by hand.',
+    'Generated by scripts/e2e-coverage/spec-source.mjs from the coverage run (run-coverage.mjs). Each e2e spec and the source files it executed; noSpec: tracked source files no spec executed; _answered: noSpec files answered in answers.json, with the answer. _inferred: noSpec files that import a file a spec executed (not measured). _fileHashes: sha256 of each source file and spec file when the map was built. _fileImports: the runtime import targets of each source file then (the baseline of the map check). Do not edit by hand.',
   _source: 'coverage',
   _bySpecSha256: createHash('sha256').update(readFileSync(BY_SPEC)).digest('hex'),
 };
 // Helpers: the files under apps/e2e/src that a spec imports, directly or through another helper. They
 // are test code, so the import is exact; they run with the spec and are listed under it.
 const E2E_SRC = 'apps/e2e/src/';
-const importsOf = (file) => {
-  const text = readFileSync(join(ROOT, file), 'utf8');
-  const found = [];
-  for (const match of text.matchAll(/from\s+['"](\.\.?\/[^'"]+)['"]/g)) {
-    const base = join(dirname(file), match[1]).replace(/\\/g, '/');
-    const candidates = [base + '.ts', base + '.tsx', base + '/index.ts', base];
-    const hit = candidates.find((candidate) => sourceFiles.includes(candidate));
-    if (hit) found.push(hit);
-  }
-  return found;
-};
+const sourceSet = new Set(sourceFiles);
+const importsOf = (file) =>
+  runtimeImportTargets(file, readFileSync(join(ROOT, file), 'utf8'), sourceSet);
 const helpersOf = (spec) => {
   const seen = new Set();
-  const queue = [join('apps/e2e/tests', spec)];
+  const queue = [join(PATHS.testsDir, spec)];
   while (queue.length) {
     for (const next of importsOf(queue.shift())) {
       if (!next.startsWith(E2E_SRC) || seen.has(next)) continue;
@@ -130,9 +113,7 @@ const helperFiles = new Set(Object.values(helpers).flat());
 doc.noSpec = sourceFiles.filter((file) => !used.has(file) && !helperFiles.has(file)).sort();
 // Inferred: a noSpec file that imports a file a spec executed. Not measured and not listed under the
 // spec; _inferred keeps the record for a later decision.
-const importersOf = JSON.parse(
-  readFileSync(join(ROOT, 'apps/e2e/affected/file-importers.json'), 'utf8'),
-);
+const importersOf = JSON.parse(readFileSync(join(ROOT, PATHS.importers), 'utf8'));
 const inferred = {};
 for (const spec of specs) {
   const executed = new Set(bySpec[spec].files);
@@ -144,7 +125,7 @@ for (const spec of specs) {
 // Declared: files a spec runs but coverage cannot see (e.g. a page the spec opens in its own browser
 // context). Kept in apps/e2e/affected/spec-declared-files.json, merged into the spec list and removed
 // from noSpec. A declared file that is not in the source tree is an error.
-const declaredPath = join(ROOT, 'apps/e2e/affected/spec-declared-files.json');
+const declaredPath = join(ROOT, PATHS.declared);
 const declared = existsSync(declaredPath) ? JSON.parse(readFileSync(declaredPath, 'utf8')) : {};
 for (const [spec, files] of Object.entries(declared)) {
   if (spec.startsWith('_')) continue;
@@ -160,12 +141,18 @@ doc._declared = Object.fromEntries(
 );
 doc._inferred = inferred;
 // Answered: noSpec files the team answered in answers.json (copied here, answers.json stays the source).
-const answers = JSON.parse(readFileSync(join(ROOT, 'apps/e2e/affected/answers.json'), 'utf8'));
+const answers = JSON.parse(readFileSync(join(ROOT, PATHS.answers), 'utf8'));
 doc._answered = Object.fromEntries(
   doc.noSpec.filter((file) => file in answers).map((file) => [file, answers[file]]),
 );
-doc._fileHashes = Object.fromEntries(sourceFiles.map((file) => [file, hashOf(file)]));
+const specPaths = specsOnDisk.map((name) => `${PATHS.testsDir}/${name}`);
+doc._fileHashes = Object.fromEntries(
+  [...sourceFiles, ...specPaths].map((file) => [file, hashOf(file)]),
+);
+doc._fileImports = Object.fromEntries(
+  sourceFiles.map((file) => [file, [...new Set(importsOf(file))].sort()]),
+);
 writeFileSync(OUT, `${JSON.stringify(doc, null, 2)}\n`);
 console.log(
-  `wrote apps/e2e/affected/spec-source-files.json: ${specs.length} specs, ${used.size} files measured, ${helperFiles.size} helpers, ${doc.noSpec.length} noSpec`,
+  `wrote ${PATHS.map}: ${specs.length} specs, ${used.size} files measured, ${helperFiles.size} helpers, ${doc.noSpec.length} noSpec`,
 );
