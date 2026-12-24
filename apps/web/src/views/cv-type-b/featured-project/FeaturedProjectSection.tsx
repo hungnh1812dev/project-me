@@ -35,9 +35,12 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
       <article
         className={`border-cv-b-line border-l-cv-b-primary bg-cv-b-fill rounded-lg border border-l-4 p-4 sm:p-5 ${KEEP_TOGETHER_CLASS}`}
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+        {/* Print: the title takes a full line and the period sits at the right of the context line, where it always fits. */}
+        <div className="flex flex-wrap items-start justify-between gap-2 print:gap-y-1">
+          <div className="print:contents">
+            <div
+              className={`flex flex-wrap items-center gap-2 ${hasText(project.context) ? 'print:w-full' : ''}`}
+            >
               {hasText(project.name) ? (
                 <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-base font-bold print:text-sm">
                   {project.name}
@@ -60,7 +63,7 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
               <p className="text-cv-b-muted mt-0.5 text-sm">{project.context}</p>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 print:ml-auto">
             {hasText(project.period) ? <Chip>{project.period}</Chip> : null}
             {hasText(teamSize) ? <Chip>{teamSize}</Chip> : null}
           </div>

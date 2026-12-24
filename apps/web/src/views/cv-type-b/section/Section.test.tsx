@@ -144,7 +144,17 @@ describe('SkillsSection', () => {
 describe('TechTags', () => {
   it('lists each technology as a tag', () => {
     render(<TechTags value={['A', ' ', 'B']} />);
-    expect(screen.getAllByRole('listitem').map((tag) => tag.textContent)).toEqual(['A', 'B']);
+    const tags = screen.getAllByRole('listitem');
+    expect(tags.map((tag) => tag.firstChild?.textContent)).toEqual(['A', 'B']);
+  });
+
+  it('prints the technologies as one comma-separated line', () => {
+    render(<TechTags value={['A', 'B', 'C']} />);
+    expect(screen.getByRole('list')).toHaveTextContent('A, B, C');
+    expect(screen.getByRole('list')).toHaveClass('print:block');
+    const commas = screen.getAllByText(',');
+    expect(commas).toHaveLength(2);
+    commas.forEach((comma) => expect(comma).toHaveClass('hidden', 'print:inline'));
   });
 
   it('is left out with no technology', () => {

@@ -54,16 +54,16 @@ function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommo
   );
 }
 
-/** The printed rail is a background, not the border, so it can start and end at a marker (8px down, under the 7px square). */
-const PRINT_RAIL_CLASS =
-  'print:border-transparent print:bg-[linear-gradient(var(--color-cv-b-rail),var(--color-cv-b-rail))] print:bg-origin-border print:bg-no-repeat';
+/** The rail is a background, not the border, so it can start and end at a marker (8px down, under the square) and still split with its role at a page break. */
+const RAIL_CLASS =
+  'bg-[linear-gradient(var(--color-cv-b-rail),var(--color-cv-b-rail))] bg-origin-border bg-no-repeat';
 
 /** From the first marker of a company to its last one; a single role has no rail. */
-function printRailOf(isFirst: boolean, isLast: boolean): string {
-  if (isFirst && isLast) return 'print:border-transparent';
-  if (isFirst) return `${PRINT_RAIL_CLASS} print:bg-size-[1px_100%] print:bg-position-[0_8px]`;
-  if (isLast) return `${PRINT_RAIL_CLASS} print:bg-size-[1px_8px] print:bg-position-[0_0]`;
-  return `${PRINT_RAIL_CLASS} print:bg-size-[1px_100%] print:bg-position-[0_0]`;
+function railOf(isFirst: boolean, isLast: boolean): string {
+  if (isFirst && isLast) return '';
+  if (isFirst) return `${RAIL_CLASS} bg-size-[1px_100%] bg-position-[0_8px]`;
+  if (isLast) return `${RAIL_CLASS} bg-size-[1px_8px] bg-position-[0_0]`;
+  return `${RAIL_CLASS} bg-size-[1px_100%] bg-position-[0_0]`;
 }
 
 function RoleItem({
@@ -79,15 +79,14 @@ function RoleItem({
 }) {
   const projects = role.projects ?? [];
   return (
-    // The rail is the article's own border (a background in print), so the printer splits it with the content at a page break.
     <article
-      className={`relative ml-[5px] border-l pl-3.5 print:static ${isLast ? 'border-transparent' : 'border-cv-b-rail pb-6'} ${printRailOf(isFirst, isLast)}`}
+      className={`ml-[5px] border-l border-transparent pl-3.5 ${isLast ? '' : 'pb-6'} ${railOf(isFirst, isLast)}`}
     >
       <div className={`${KEEP_TOGETHER_CLASS} break-after-avoid`}>
-        {/* Print: a solid square placed by a float, because Chrome writes positioned or transformed boxes last and that reorders the text an ATS reads. */}
+        {/* Placed by a float: Chrome prints positioned or transformed boxes last, which reorders the text an ATS reads. */}
         <span
           aria-hidden="true"
-          className="border-cv-b-primary bg-cv-b-sheet print:bg-cv-b-primary absolute top-1.5 left-[-0.5px] size-2.75 -translate-x-1/2 rounded-full border-2 print:static print:float-left print:mt-2 print:-ml-[14.5px] print:size-[7px] print:translate-none print:rounded-none print:border-0"
+          className="bg-cv-b-primary float-left mt-1.5 -ml-[19px] size-[9px] print:mt-2 print:-ml-[14.5px] print:size-[7px]"
         />
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           {hasText(role.jobTitle) ? (
@@ -104,7 +103,7 @@ function RoleItem({
         </div>
       ) : null}
       {projects.length > 0 && hasText(text?.project) ? (
-        <p className="font-cv-b-display text-cv-b-primary after:border-cv-b-primary mt-3 flex break-after-avoid items-center gap-2 text-sm font-bold uppercase after:flex-1 after:border-t print:mt-1.5">
+        <p className="font-cv-b-display text-cv-b-primary after:border-cv-b-primary mt-3 flex break-after-avoid items-center gap-2 text-sm font-bold uppercase after:flex-1 after:border-t">
           {text.project}
         </p>
       ) : null}
@@ -133,7 +132,7 @@ function CompanyBlock({
           <div className="flex items-center gap-2">
             <span aria-hidden="true" className="bg-cv-b-primary size-2 rounded-full print:hidden" />
             {hasText(experience.company) ? (
-              <p className="font-cv-b-display text-cv-b-primary text-base font-bold print:text-sm">
+              <p className="font-cv-b-display text-cv-b-primary text-base font-bold print:text-[15px]">
                 {experience.company}
               </p>
             ) : null}
