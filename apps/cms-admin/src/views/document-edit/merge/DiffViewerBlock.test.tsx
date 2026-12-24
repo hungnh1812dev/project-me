@@ -65,12 +65,12 @@ describe('DiffViewerBlock', () => {
           server={{
             label: 'Saved version',
             content: 'The brown',
-            segments: withSegments ? savedSegments : undefined,
+            ...(withSegments && { segments: savedSegments }),
           }}
           client={{
             label: 'Your version',
             content: 'The red fox',
-            segments: withSegments ? mineSegments : undefined,
+            ...(withSegments && { segments: mineSegments }),
           }}
           choice="client"
           onChoiceChange={onChoiceChange}
@@ -123,7 +123,7 @@ describe('DiffViewerBlock', () => {
             segments: [{ text: 'a', isChanged: false }],
           }}
           choice="client"
-          onChoiceChange={vi.fn()}
+          onChoiceChange={vi.fn<(side: string) => void>()}
           emptyText="No value"
           changedWordText={changedWordText}
         />,

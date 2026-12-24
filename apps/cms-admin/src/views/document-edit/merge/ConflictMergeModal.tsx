@@ -113,11 +113,15 @@ function MergeDialog({
                   minePrefix: copy.changedWordMine,
                   count: copy.changedWordCount,
                 }}
-                server={{ label: copy.saved, content: serverText, segments: changedWords?.server }}
+                server={{
+                  label: copy.saved,
+                  content: serverText,
+                  ...(changedWords && { segments: changedWords.server }),
+                }}
                 client={{
                   label: copy.mine,
                   content: submittedText,
-                  segments: changedWords?.submitted,
+                  ...(changedWords && { segments: changedWords.submitted }),
                 }}
                 choice={sideOf(state, entry.path)}
                 onChoiceChange={(side) => dispatch({ type: 'choose', path: entry.path, side })}
