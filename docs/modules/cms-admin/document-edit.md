@@ -39,10 +39,10 @@ Field types and their inputs live in `features/content` (`features/content/field
 
 ```
 document-edit/ (5 files)
-  merge/ (6 files)
+  merge/ (7 files)
 ```
 
-Tests: 12 files (not listed).
+Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
@@ -51,6 +51,7 @@ Tests: 12 files (not listed).
 | `DocumentForm.tsx` | `DocumentForm`: the form of one loaded draft or the create form: save and merge mutations, conflict modal, error alert, document actions |
 | `DocumentPanelHeader.tsx` | `DocumentPanelHeader`: sticky header row, name (one line, ellipsis) and badge at the left, actions at the right (CE-18); keeps toasts below it |
 | `PresenceBanner.tsx` | `PresenceBanner`: who else has this document open (presence query; the single route when no document id) |
+| `merge/ChangedWords.rules.ts` | Changed-words rule of a merge entry (CE-23): splits shown text into words, compares both sides by longest common run, returns marked segments; null for unmarked cases and past the word limit |
 | `merge/Conflict.rules.ts` | `conflictDetailsOf` and the 409 conflict types (server and submitted records, diff entries) |
 | `merge/ConflictMergeModal.tsx` | `ConflictMergeModal`: field-by-field merge dialog, resends the resolved tree |
 | `merge/DiffViewerBlock.tsx` | `DiffViewerBlock`: one changed field shown server vs mine with a side choice |
