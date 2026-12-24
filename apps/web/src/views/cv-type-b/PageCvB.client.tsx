@@ -78,10 +78,10 @@ function CvBDocument({
               <td className="p-0 align-top">
                 <div className="print:px-cv-page px-5 pb-8 sm:px-8 print:pt-3 print:pb-0">
                   <SummarySection cv={cv} text={text} />
-                  <EducationsSection cv={cv} text={text} />
                   <SkillsSection cv={cv} text={text} />
                   <WorkExperienceSection cv={cv} text={text} />
                   <FeaturedProjectSection cv={cv} text={text} />
+                  <EducationsSection cv={cv} text={text} />
                   <LanguagesSection cv={cv} text={text} />
                 </div>
               </td>

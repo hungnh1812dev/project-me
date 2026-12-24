@@ -67,10 +67,10 @@ const A4_PRINT_WIDTH_PX = 1280;
 const MAIN_SCREEN_MAX_WIDTH_PX = 1024;
 const SECTION = {
   summary: 'About me',
-  educations: 'Educations',
   skills: 'Skills',
   work: 'Work experiences',
   featured: CV_B_FEATURED_LABEL,
+  educations: 'Educations',
   languages: 'Languages',
 };
 const SECTION_LABELS = Object.values(SECTION);
@@ -205,13 +205,13 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
         PROFILE_NAME,
         PROFILE_EMAIL,
         SECTION.summary,
-        SECTION.educations,
-        'Example Tech University',
         SECTION.skills,
         SECTION.work,
         SECRET_COMPANY,
         SECTION.featured,
         'Featured Harbor Site',
+        SECTION.educations,
+        'Example Tech University',
         SECTION.languages,
         'English',
       ];
@@ -255,12 +255,12 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     }) => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(SECTION_LABELS);
-      // The institution, the skill groups, the job title and the featured project; the company is a bar.
+      // The skill groups, the job title, the featured project and the institution; the company is a bar.
       await expect(page.getByRole('heading', { level: 3 })).toHaveText([
-        'Example Tech University',
         ...CV_B_SKILL_GROUPS.map(({ group }) => group),
         'Senior Developer',
         'Featured Harbor Site',
+        'Example Tech University',
       ]);
       await expect(page.getByRole('heading', { level: 4 })).toHaveText([
         'Role Project One',
@@ -518,12 +518,13 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       expect(content).not.toContain(e2eEnv.webUrl);
       // A skill group name outside the old options prints as written.
       expect(content).toContain('Ways of working');
-      // The printed timeline adds no text and keeps the stored order: work, featured project, languages.
+      // The printed timeline adds no text and keeps the stored order: work, featured project, education, languages.
       const stored = pdfStoredText(path).toLowerCase();
       const positions = [
         SECTION.work,
         SECRET_COMPANY,
         'Featured Harbor Site',
+        SECTION.educations,
         SECTION.languages,
       ].map((marker) => stored.indexOf(marker.replace(/\s+/g, '').toLowerCase()));
       expect(positions).not.toContain(-1);
