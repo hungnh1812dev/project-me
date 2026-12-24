@@ -27,7 +27,9 @@ describe('the CV labels in the mock', () => {
   });
 
   it('holds the CV-B toolbar keys and none of the old ones', () => {
-    for (const key of ['showAvatar', 'headerStyle', 'printColor']) expect(text[key]).toBeTruthy();
+    for (const key of ['showAvatar', 'headerStyle', 'printColor', 'featuredProjectFirst']) {
+      expect(text[key]).toBeTruthy();
+    }
     for (const key of ['photo', 'darkHeader', 'blackAndWhite'])
       expect(text).not.toHaveProperty(key);
   });

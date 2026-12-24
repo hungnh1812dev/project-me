@@ -1,6 +1,6 @@
 {
   "name": "@abyss/cms-admin",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "private": true,
   "description": "Abyss CMS admin console (React 19 + Vite)",
   "type": "module",

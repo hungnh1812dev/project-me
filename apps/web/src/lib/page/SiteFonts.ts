@@ -1,4 +1,5 @@
-import { Archivo, Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { Archivo, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 
 // next/font needs literal options at module scope, so the face settings are written out per call.
 const display = Archivo({
@@ -18,9 +19,15 @@ const mono = JetBrains_Mono({
   preload: false,
   variable: '--font-face-mono',
 });
-// Only the printed CV-B uses it (an ATS misreads the screen faces, "a11y" as "ally"), so its file is not preloaded.
-const print = Inter({
-  subsets: ['latin', 'latin-ext', 'vietnamese'],
+// Only the printed CV-B uses it (an ATS misreads the screen faces, "a11y" as "ally"), so its files are not preloaded.
+// Static files, one per weight: Google serves Inter as a variable font, which Chrome embeds in a PDF as Type 3, and some readers then lose the spaces between bold words.
+const print = localFont({
+  src: [
+    { path: '../../assets/fonts/inter/Inter-400.woff2', weight: '400', style: 'normal' },
+    { path: '../../assets/fonts/inter/Inter-500.woff2', weight: '500', style: 'normal' },
+    { path: '../../assets/fonts/inter/Inter-600.woff2', weight: '600', style: 'normal' },
+    { path: '../../assets/fonts/inter/Inter-700.woff2', weight: '700', style: 'normal' },
+  ],
   display: 'swap',
   preload: false,
   variable: '--font-face-print',

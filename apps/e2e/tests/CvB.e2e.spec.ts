@@ -27,7 +27,14 @@ import {
   UNKNOWN_DOCUMENT_ID,
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { hasPdfTools, pdfFonts, pdfInfo, pdfPageInk, pdfText } from '../src/PdfTools.client';
+import {
+  hasPdfTools,
+  pdfFonts,
+  pdfInfo,
+  pdfPageInk,
+  pdfStoredText,
+  pdfText,
+} from '../src/PdfTools.client';
 import {
   publishCollectionDocument,
   publishSingleDocument,
@@ -60,10 +67,10 @@ const A4_PRINT_WIDTH_PX = 1280;
 const MAIN_SCREEN_MAX_WIDTH_PX = 1024;
 const SECTION = {
   summary: 'About me',
-  educations: 'Educations',
   skills: 'Skills',
   work: 'Work experiences',
   featured: CV_B_FEATURED_LABEL,
+  educations: 'Educations',
   languages: 'Languages',
 };
 const SECTION_LABELS = Object.values(SECTION);
@@ -198,13 +205,13 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
         PROFILE_NAME,
         PROFILE_EMAIL,
         SECTION.summary,
-        SECTION.educations,
-        'Example Tech University',
         SECTION.skills,
         SECTION.work,
         SECRET_COMPANY,
         SECTION.featured,
         'Featured Harbor Site',
+        SECTION.educations,
+        'Example Tech University',
         SECTION.languages,
         'English',
       ];
@@ -248,12 +255,12 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     }) => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.getByRole('heading', { level: 2 })).toHaveText(SECTION_LABELS);
-      // The institution, the skill groups, the job title and the featured project; the company is a bar.
+      // The skill groups, the job title, the featured project and the institution; the company is a bar.
       await expect(page.getByRole('heading', { level: 3 })).toHaveText([
-        'Example Tech University',
         ...CV_B_SKILL_GROUPS.map(({ group }) => group),
         'Senior Developer',
         'Featured Harbor Site',
+        'Example Tech University',
       ]);
       await expect(page.getByRole('heading', { level: 4 })).toHaveText([
         'Role Project One',
@@ -511,8 +518,21 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       expect(content).not.toContain(e2eEnv.webUrl);
       // A skill group name outside the old options prints as written.
       expect(content).toContain('Ways of working');
+      // The printed timeline adds no text and keeps the stored order: work, featured project, education, languages.
+      const stored = pdfStoredText(path).toLowerCase();
+      const positions = [
+        SECTION.work,
+        SECRET_COMPANY,
+        'Featured Harbor Site',
+        SECTION.educations,
+        SECTION.languages,
+      ].map((marker) => stored.indexOf(marker.replace(/\s+/g, '').toLowerCase()));
+      expect(positions).not.toContain(-1);
+      expect(positions).toEqual([...positions].sort((left, right) => left - right));
       // The CV-B print uses Inter, loaded with the site fonts.
       expect(pdfFonts(path)).toMatch(/Inter/i);
+      // A Type 3 font (what Chrome makes of a variable font) loses the spaces between words in some readers.
+      expect(pdfFonts(path)).not.toContain('Type 3');
     });
   });
 
@@ -553,6 +573,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     const loadedFamilies = await page.evaluate(() =>
       [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family),
     );
-    expect(loadedFamilies.some((family) => family.includes('Inter'))).toBe(false);
+    // next/font/local names the family after its constant in SiteFonts.ts, `print`.
+    expect(loadedFamilies.filter((family) => /inter|print/i.test(family))).toEqual([]);
   });
 });

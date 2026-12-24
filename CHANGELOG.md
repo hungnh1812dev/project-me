@@ -6,8 +6,37 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.6 (2026-12-24)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.6  |
+| cms-api       | 0.13.4  |
+| cms-admin     | 0.12.5  |
+| web           | 0.13.6  |
+
+- Feature(web): the CV-B toolbar has a "Featured project first" switch that puts the featured project above the work experience, on screen and in print; its label is the `featuredProjectFirst` key of `cv-common-text`. - branch: hotfix/publish-state-and-cv-b-order
+- BugFixed(cms-admin): a document with richtext no longer counts as edited when it is only opened or just saved, so Publish is enabled after a save. - branch: hotfix/publish-state-and-cv-b-order
+- BugFixed(cms-admin): the collection list's bulk Publish and Unpublish are disabled when no selected document can take the action. - branch: hotfix/publish-state-and-cv-b-order
+
+## 0.14.5 (2026-12-24)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.5  |
+| cms-api       | 0.13.4  |
+| cms-admin     | 0.12.4  |
+| web           | 0.13.5  |
+
 ### Changes
 
+- Feature(web): the CV-B role timeline is a line from the first to the last role of a company with a small solid square at each job title, and it is now printed too, also across a page break, with the PDF text order unchanged. - branch: feature/cv-b-print-timeline
+- Feature(web): the CV-B featured project shows its repository link on the left and its live link on the right, on screen and in print. - branch: feature/cv-b-print-timeline
+- Feature(web): the CV-B section titles on screen and the company names in print are larger, so neither looks smaller than a job title. - branch: feature/cv-b-print-timeline
+- Feature(web): the printed CV-B page lists project technologies separated by commas, prints the skills at 10 pt, puts the featured project's period on the right and leaves more room above the project label. - branch: feature/cv-b-print-timeline
+- Feature(web): the CV-B page shows Education after the featured project, so skills and work experience come first. - branch: feature/cv-b-print-timeline
+- BugFixed(web): the printed CV-B page embeds static Inter files instead of a variable font, so every PDF reader keeps the spaces between bold words (name, job titles, section titles). - branch: feature/cv-b-print-timeline
+- BugFixed(web): a CV-B skill shows its years with no space before the unit, `React (4y)`. - branch: feature/cv-b-print-timeline
 - Chore(root): the README screenshots include the conflict dialog.
 
 ## 0.14.4 (2026-12-24)
