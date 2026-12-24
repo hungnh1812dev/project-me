@@ -75,9 +75,13 @@ export function FeaturedProjectSection({ cv, text }: { cv: PageCvB; text: CvComm
         ) : null}
         <div className="border-cv-b-line mt-3 flex flex-col gap-2.5 border-t pt-3 empty:hidden">
           <TechTags value={project.techStack} />
-          <div className="flex flex-wrap items-center justify-between gap-2 print:justify-start print:gap-x-4">
-            <LinkLine icon="liveLink" label={text?.webLink} href={project.liveLink} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <LinkLine icon="repository" label={text?.projectLink} href={project.repositoryLink} />
+            {hasText(project.liveLink) ? (
+              <div className="sm:ml-auto">
+                <LinkLine icon="liveLink" label={text?.webLink} href={project.liveLink} />
+              </div>
+            ) : null}
           </div>
         </div>
       </article>
