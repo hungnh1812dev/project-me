@@ -185,7 +185,7 @@ describe('DocumentEditPage lifecycle: actions', () => {
     expect(button(actions.publish)).toBeDisabled();
   });
 
-  it('enables Publish again after publish, edit and save, with richtext the server rewrote', async () => {
+  it('enables Publish after one save when Publish was pressed first, with richtext the server rewrote', async () => {
     const EDITOR_LOAD_MS = 5000;
     let version = 3;
     let publishedVersion = 2;
@@ -215,12 +215,16 @@ describe('DocumentEditPage lifecycle: actions', () => {
     expect(await screen.findByText(copy.publishState.published)).toBeInTheDocument();
 
     await dirtyForm();
+    // Publish pressed before Save does nothing and must not leave the form stuck.
+    await userEvent.click(screen.getByRole('button', { name: actions.publish }));
+    expect(api.callsTo(PUBLISH)).toHaveLength(1);
     await userEvent.click(screen.getByRole('button', { name: copy.save }));
     expect(await screen.findByText(copy.publishState.modified)).toBeInTheDocument();
     await screen.findByRole('textbox', { name: 'Summary' }, { timeout: EDITOR_LOAD_MS });
     await waitFor(() => expect(button(actions.publish)).toBeEnabled());
     expect(button(copy.save)).toBeDisabled();
-    // Only the edited field was sent.
+    // One save was enough, and only the edited field was sent.
+    expect(api.callsTo(SAVE)).toHaveLength(1);
     expect(JSON.parse(String(api.callsTo(SAVE)[0]?.data))).toMatchObject({
       values: { position: 'Engineer!' },
     });
