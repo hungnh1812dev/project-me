@@ -1,6 +1,6 @@
 {
   "name": "@abyss/web",
-  "version": "0.13.4",
+  "version": "0.13.5",
   "private": true,
   "description": "Abyss public site (Next.js 16 App Router)",
   "type": "module",

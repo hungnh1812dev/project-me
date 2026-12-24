@@ -64,10 +64,10 @@ describe('PageCvBClient', () => {
       (heading) => heading.textContent,
     );
     expect(headings.slice(-5)).toEqual([
-      TEXT.educations,
       TEXT.skills,
       TEXT.experiences,
       TEXT.featuredProject,
+      TEXT.educations,
       TEXT.languages,
     ]);
     expect(container.querySelector('header')?.parentElement).toHaveClass(
@@ -223,10 +223,10 @@ describe('PageCvBClient', () => {
       const headings = [...(body?.querySelectorAll('h2') ?? [])].map((h) => h.textContent);
       expect(headings).toEqual([
         TEXT.summary,
-        TEXT.educations,
         TEXT.skills,
         TEXT.experiences,
         TEXT.featuredProject,
+        TEXT.educations,
         TEXT.languages,
       ]);
       expect(body?.querySelector('div')).toHaveClass('print:px-cv-page');

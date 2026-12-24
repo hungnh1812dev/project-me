@@ -126,7 +126,7 @@ export const CV_B_ROLE_LIVE_LINK = 'https://example.com/cv-b-role-live-project';
 
 /** The skill groups of the CV-B payload: the `h3` text of each group (the page adds a colon with CSS, so the accessible name is `<group>:`) and the text of each skill item, a comma after all but the last (`name (<experience> <years>),` or `name,`). */
 export const CV_B_SKILL_GROUPS = [
-  { group: 'Core Skills', pills: ['React (4 years),', 'TypeScript (3 years)'] },
+  { group: 'Core Skills', pills: ['React (4years),', 'TypeScript (3years)'] },
   { group: 'Ways of working', pills: ['Ownership,', 'Code review'] },
 ];
 
