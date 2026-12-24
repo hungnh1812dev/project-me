@@ -47,6 +47,7 @@ const commonTextLabels = (): Record<string, string> => ({
   showAvatar: 'Photo',
   headerStyle: 'Dark header',
   printColor: 'Black and white',
+  featuredProjectFirst: 'Featured project first',
   years: 'years',
   spotlight: 'Spotlight',
   project: 'Project',
@@ -130,7 +131,7 @@ export const CV_B_SKILL_GROUPS = [
   { group: 'Ways of working', pills: ['Ownership,', 'Code review'] },
 ];
 
-export const CV_B_TOOLBAR_LABELS = ['Dark header', 'Black and white'];
+export const CV_B_TOOLBAR_LABELS = ['Dark header', 'Black and white', 'Featured project first'];
 
 /** A CV-B with one featured project, two skill groups with nested skills, one role with two projects, one education and one language. */
 export const cvBPayload = (

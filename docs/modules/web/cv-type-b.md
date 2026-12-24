@@ -14,7 +14,7 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-The page `/cv/b/<documentId>` (PS-9, PS-10) shown only to the signed-in owner: one ATS-friendly column on a white sheet, with an owner toolbar above it (Photo, Dark header, Black and white, Print). Renamed from `views/cv-b`; the page component names (`PageCvB*`) are kept.
+The page `/cv/b/<documentId>` (PS-9, PS-10) shown only to the signed-in owner: one ATS-friendly column on a white sheet, with an owner toolbar above it (Photo, Dark header, Black and white, Featured project first, Print). Renamed from `views/cv-b`; the page component names (`PageCvB*`) are kept.
 
 ## Techniques
 
@@ -51,14 +51,14 @@ Tests: 9 files (not listed).
 | File | Description |
 |---|---|
 | `CvBIcon.tsx` | The 17 decorative outline icons (`aria-hidden`, no text); the only file here with an `svg` (exports `CvBIconName`, `CV_B_ICON_PATHS`, `CvBIcon`) |
-| `PageCvB.client.tsx` | Client shell: reads the CV through the BFF, sets the title `name - position`, shows the fallback states; holds the view options (not stored; start state: photo on when a safe profile photo exists, dark header, colour) and renders the toolbar and the white sheet (header, then the sections in PS-9 order: summary, education, skills, work experience, featured project, languages) (exports `PageCvBClientProps`, `PageCvBClient`) |
+| `PageCvB.client.tsx` | Client shell: reads the CV through the BFF, sets the title `name - position`, shows the fallback states; holds the view options (not stored; start state: photo on when a safe profile photo exists, dark header, colour, work experience before the featured project) and renders the toolbar and the white sheet (header, then the sections in PS-9 order, the featured project before the work experience when switched so) (exports `PageCvBClientProps`, `PageCvBClient`) |
 | `PageCvB.data.ts` | Server only: the owner's token read of the CV and profile (stored text as is) and the BFF answer `answerCvBRead` (exports `loadPageCvBForOwner`, `answerCvBRead`) |
 | `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV and profile selections), its result types and `skillGroupsOf` (exports `PageCvBFeaturedProject`, `PageCvBSkill`, `PageCvBProject`, `PageCvBRole` +9) |
 | `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels, inside a `data-wide-page` wrapper (exports `PageCvBProps`, `PageCvB`) |
 | `featured-project/FeaturedProjectSection.tsx` | The featured project on the spotlight band: one `article` with an `h3` with the role and badge beside it, context line, period and team size chips, summary, impact, technology tags (comma-separated text in print) and icon links, repository left and live right (exports `FeaturedProjectSection`) |
 | `header/Header.tsx` | The CV header band in a light or dark style: photo (when switched on and safe, alt = name), the `h1` name, the position and the contact list, each value after its icon (exports `Header`) |
 | `section/Section.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), richtext class, chips, technology tags, icon link lines, the http(s) check, the Summary, Skills (one row per group: `<group>:` then comma-separated `name (4y)`, unit from `cvCommonText.years`), Education and Languages sections (exports `isWebAddress`, `KEEP_TOGETHER_CLASS`, `SectionTone` +9) |
-| `toolbar/Toolbar.tsx` | The owner bar above the sheet: Photo, Dark header and Black and white switches (`aria-pressed`, labels from the common text; a blank label or no photo leaves one out) and Print last as the one primary; `print:hidden` (exports `HeaderStyle`, `ViewOptions`, `TOOLBAR_SWITCHES`, `Toolbar`) |
+| `toolbar/Toolbar.tsx` | The owner bar above the sheet: Photo, Dark header, Black and white and Featured project first switches (`aria-pressed`, labels from the common text; a blank label, no photo or no featured project leaves one out) and Print last as the one primary; `print:hidden` (exports `HeaderStyle`, `ViewOptions`, `TOOLBAR_SWITCHES`, `Toolbar`) |
 | `work-experiences/WorkExperienceSection.tsx` | Work experience: per company a bar, its roles on a timeline (title, period chip, achievements; the rail is a background that runs from the first marker of a company to its last one, and the marker is a solid square placed by a float, since a positioned box would reorder the PDF text), one `project` subheading and each project as a card (title line of `h4`, team size and live link; summary, contributions, tags) (exports `WorkExperienceSection`) |
 
 <!-- prettier-ignore-end -->

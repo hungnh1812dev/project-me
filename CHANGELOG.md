@@ -6,6 +6,19 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.6 (2026-12-24)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.6  |
+| cms-api       | 0.13.4  |
+| cms-admin     | 0.12.5  |
+| web           | 0.13.6  |
+
+- Feature(web): the CV-B toolbar has a "Featured project first" switch that puts the featured project above the work experience, on screen and in print; its label is the `featuredProjectFirst` key of `cv-common-text`. - branch: hotfix/publish-state-and-cv-b-order
+- BugFixed(cms-admin): a document with richtext no longer counts as edited when it is only opened or just saved, so Publish is enabled after a save. - branch: hotfix/publish-state-and-cv-b-order
+- BugFixed(cms-admin): the collection list's bulk Publish and Unpublish are disabled when no selected document can take the action. - branch: hotfix/publish-state-and-cv-b-order
+
 ## 0.14.5 (2026-12-24)
 
 | App / package | Version |
