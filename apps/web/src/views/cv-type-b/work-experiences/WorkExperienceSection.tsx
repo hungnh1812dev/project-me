@@ -67,21 +67,22 @@ function RoleItem({
   return (
     // The rail is the article's own border, so the printer splits it with the content at a page break.
     <article
-      className={`relative ml-[5px] border-l pl-3.5 print:static print:border-transparent ${isLast ? 'border-transparent' : 'border-cv-b-rail pb-6'}`}
+      className={`relative ml-[5px] border-l pl-3.5 print:static ${isLast ? 'print:border-cv-b-rail border-transparent' : 'border-cv-b-rail pb-6'}`}
     >
-      <span
-        aria-hidden="true"
-        className="border-cv-b-primary bg-cv-b-sheet absolute top-1.5 left-[-0.5px] size-2.75 -translate-x-1/2 rounded-full border-2 print:hidden"
-      />
-      <div
-        className={`flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-baseline justify-between gap-2`}
-      >
-        {hasText(role.jobTitle) ? (
-          <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-sm font-bold uppercase">
-            {role.jobTitle}
-          </h3>
-        ) : null}
-        {hasText(role.period) ? <Chip>{role.period}</Chip> : null}
+      <div className={`${KEEP_TOGETHER_CLASS} break-after-avoid`}>
+        {/* Print: a solid square placed by a float, because Chrome writes positioned or transformed boxes last and that reorders the text an ATS reads. */}
+        <span
+          aria-hidden="true"
+          className="border-cv-b-primary bg-cv-b-sheet print:bg-cv-b-primary absolute top-1.5 left-[-0.5px] size-2.75 -translate-x-1/2 rounded-full border-2 print:static print:float-left print:mt-2 print:-ml-[14px] print:size-2 print:translate-none print:rounded-none print:border-0"
+        />
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          {hasText(role.jobTitle) ? (
+            <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-sm font-bold uppercase">
+              {role.jobTitle}
+            </h3>
+          ) : null}
+          {hasText(role.period) ? <Chip>{role.period}</Chip> : null}
+        </div>
       </div>
       {hasText(role.achievements) ? (
         <div className="mt-2">

@@ -27,7 +27,14 @@ import {
   UNKNOWN_DOCUMENT_ID,
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { hasPdfTools, pdfFonts, pdfInfo, pdfPageInk, pdfText } from '../src/PdfTools.client';
+import {
+  hasPdfTools,
+  pdfFonts,
+  pdfInfo,
+  pdfPageInk,
+  pdfStoredText,
+  pdfText,
+} from '../src/PdfTools.client';
 import {
   publishCollectionDocument,
   publishSingleDocument,
@@ -511,6 +518,16 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       expect(content).not.toContain(e2eEnv.webUrl);
       // A skill group name outside the old options prints as written.
       expect(content).toContain('Ways of working');
+      // The printed timeline adds no text and keeps the stored order: work, featured project, languages.
+      const stored = pdfStoredText(path).toLowerCase();
+      const positions = [
+        SECTION.work,
+        SECRET_COMPANY,
+        'Featured Harbor Site',
+        SECTION.languages,
+      ].map((marker) => stored.indexOf(marker.replace(/\s+/g, '').toLowerCase()));
+      expect(positions).not.toContain(-1);
+      expect(positions).toEqual([...positions].sort((left, right) => left - right));
       // The CV-B print uses Inter, loaded with the site fonts.
       expect(pdfFonts(path)).toMatch(/Inter/i);
     });

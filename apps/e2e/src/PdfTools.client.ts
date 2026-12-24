@@ -31,6 +31,10 @@ export const pdfFonts = (path: string): string =>
 export const pdfText = (path: string): string =>
   execFileSync('pdftotext', ['-layout', path, '-'], { encoding: 'utf8' });
 
+/** The text in the order the PDF stores it, as an ATS reads it, with no white space. */
+export const pdfStoredText = (path: string): string =>
+  execFileSync('pdftotext', ['-raw', path, '-'], { encoding: 'utf8' }).replace(/\s+/g, '');
+
 const INK_THRESHOLD = 200;
 const PAPER_THRESHOLD = 254;
 

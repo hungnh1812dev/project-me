@@ -47,13 +47,15 @@ describe('WorkExperienceSection', () => {
     expect(screen.getByRole('heading', { level: 4, name: 'Velocity Rush rebrand' })).toBeVisible();
   });
 
-  it('draws the rail on every role but the last of a company', () => {
+  it('draws the rail on every role but the last of a company on screen, and on every role in print', () => {
     const { container } = render(
       <WorkExperienceSection cv={withRoles([roleOf(), roleOf(), roleOf()])} text={TEXT} />,
     );
     const articles = Array.from(container.querySelectorAll('article'));
     const hasRail = (article: Element) => article.classList.contains('border-cv-b-rail');
     expect(articles.map(hasRail)).toEqual([true, true, false]);
+    expect(articles.at(-1)).toHaveClass('border-transparent', 'print:border-cv-b-rail');
+    articles.forEach((article) => expect(article).not.toHaveClass('print:border-transparent'));
     expect(articles.map((article) => article.querySelectorAll('.rounded-full').length)).toEqual([
       1, 1, 1,
     ]);
@@ -63,12 +65,25 @@ describe('WorkExperienceSection', () => {
     const { container } = render(
       <WorkExperienceSection cv={withRoles([roleOf(), roleOf()])} text={TEXT} />,
     );
-    const decorations = container.querySelectorAll('article > span.absolute');
+    const decorations = container.querySelectorAll('article span.absolute');
     expect(decorations.length).toBe(2);
     decorations.forEach((span) => {
       expect(span).toHaveAttribute('aria-hidden', 'true');
       expect(span).toBeEmptyDOMElement();
     });
+  });
+
+  it('prints the timeline marker as a solid square that is neither positioned nor transformed', () => {
+    const { container } = render(<WorkExperienceSection cv={withRoles([roleOf()])} text={TEXT} />);
+    const marker = container.querySelector('article span.absolute');
+    expect(marker).not.toHaveClass('print:hidden');
+    expect(marker).toHaveClass('print:rounded-none', 'print:border-0', 'print:bg-cv-b-primary');
+    // A positioned or transformed box is written last in the PDF, which reorders the text an ATS reads.
+    expect(marker).toHaveClass('print:static', 'print:float-left', 'print:translate-none');
+    expect(container.querySelector('article')).toHaveClass('print:static');
+    // The marker shares an unbreakable box with its title, so a page break never parts them.
+    expect(marker?.parentElement).toHaveClass('break-inside-avoid', 'break-after-avoid');
+    expect(marker?.parentElement).toContainElement(screen.getByRole('heading', { level: 3 }));
   });
 
   it('writes the project label once above the projects of a role, outside the cards', () => {

@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- Feature(web): the printed CV-B page shows the role timeline: a line beside every role, also across a page break, and a small solid square at each job title, with the PDF text order unchanged. - branch: feature/cv-b-print-timeline
+- BugFixed(web): a CV-B skill shows its years with no space before the unit, `React (4y)`. - branch: feature/cv-b-print-timeline
 - Chore(root): the README screenshots include the conflict dialog.
 
 ## 0.14.4 (2026-12-24)
