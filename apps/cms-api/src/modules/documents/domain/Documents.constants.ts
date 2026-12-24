@@ -155,8 +155,11 @@ export const SYSTEM_FIELD_KINDS: Readonly<Record<RecordSystemField, ConditionVal
 /** Name of the placeholder uid of a submitted component item that has none yet. */
 export const NEW_ITEM_UID = '';
 
-/** SPEC D16 presence: a heartbeat keeps an editor listed for this long. */
-export const PRESENCE_TTL_MS = 45_000;
+/**
+ * SPEC D16 presence: a heartbeat keeps an editor listed for this long (canonical-values "Presence").
+ * Stays above the cms-admin heartbeat interval so two missed beats do not drop an editor.
+ */
+export const PRESENCE_TTL_MS = 150_000;
 
 /** Most live presence entries held in memory; at the cap new editors are refused (429). */
 export const PRESENCE_MAX_ENTRIES = 5_000;
