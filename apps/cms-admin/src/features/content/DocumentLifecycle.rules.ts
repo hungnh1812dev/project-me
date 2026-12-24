@@ -24,6 +24,16 @@ export interface LifecycleInput {
   writesEveryField: boolean;
 }
 
+/** Whether the publish state lets a document be published: it has changes that are not live. */
+export function isPublishable(publishState: PublishState | undefined): boolean {
+  return publishState === PUBLISH_STATE.DRAFT || publishState === PUBLISH_STATE.MODIFIED;
+}
+
+/** Whether the publish state lets a document be unpublished: it has a live version. */
+export function isUnpublishable(publishState: PublishState | undefined): boolean {
+  return publishState === PUBLISH_STATE.MODIFIED || publishState === PUBLISH_STATE.PUBLISHED;
+}
+
 const HIDDEN: LifecycleActionState = { isShown: false, isEnabled: false };
 const SHOWN_ENABLED: LifecycleActionState = { isShown: true, isEnabled: true };
 
@@ -43,14 +53,10 @@ export function lifecycleActionsOf({
   writesEveryField,
 }: LifecycleInput): Record<LifecycleAction, LifecycleActionState> {
   const hasLifecycle = draftAndPublish && publishState !== undefined;
-  const isDraftOrModified =
-    publishState === PUBLISH_STATE.DRAFT || publishState === PUBLISH_STATE.MODIFIED;
-  const isLive =
-    publishState === PUBLISH_STATE.MODIFIED || publishState === PUBLISH_STATE.PUBLISHED;
   return {
     edit: rights.update ? SHOWN_ENABLED : HIDDEN,
-    publish: shownWhen(hasLifecycle && rights.publish, isDraftOrModified),
-    unpublish: shownWhen(hasLifecycle && rights.unpublish, isLive),
+    publish: shownWhen(hasLifecycle && rights.publish, isPublishable(publishState)),
+    unpublish: shownWhen(hasLifecycle && rights.unpublish, isUnpublishable(publishState)),
     discard: shownWhen(
       hasLifecycle && rights.update && writesEveryField,
       publishState === PUBLISH_STATE.MODIFIED,
