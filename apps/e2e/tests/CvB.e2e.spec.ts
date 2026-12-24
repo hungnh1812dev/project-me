@@ -530,6 +530,8 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       expect(positions).toEqual([...positions].sort((left, right) => left - right));
       // The CV-B print uses Inter, loaded with the site fonts.
       expect(pdfFonts(path)).toMatch(/Inter/i);
+      // A Type 3 font (what Chrome makes of a variable font) loses the spaces between words in some readers.
+      expect(pdfFonts(path)).not.toContain('Type 3');
     });
   });
 
@@ -570,6 +572,7 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     const loadedFamilies = await page.evaluate(() =>
       [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family),
     );
-    expect(loadedFamilies.some((family) => family.includes('Inter'))).toBe(false);
+    // next/font/local names the family after its constant in SiteFonts.ts, `print`.
+    expect(loadedFamilies.filter((family) => /inter|print/i.test(family))).toEqual([]);
   });
 });
