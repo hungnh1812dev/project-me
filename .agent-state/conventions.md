@@ -18,6 +18,9 @@ Cross-cutting facts; grep the section you need, never read whole. Areas: `conven
 - CI has no e2e job (user, T37g): e2e runs locally only.
 
 ## User decisions in force
+- Coverage run scope (user 2026-12-24): run `run-coverage.mjs` only for a change that can alter the map (new file, new import, changed or new spec), and only for the specs related to it plus the feature's specs; never for logic-only changes.
+- Merge dialog changed words (user 2026-12-24): own word comparison, no diff library (Q-CWH1); 2 000-word limit per side; saved side warning style, mine success style (Q-CWH2).
+- Presence timings (user 2026-12-24): heartbeat every 60 s, entries live 150 s (canonical-values "Presence").
 - E2e map updates (user 2026-12-18): whoever changes a source file decides its coverage-map entry (`test_map` procedure in AGENTS-SETUP.md) and makes it in that same change; no full `run-coverage.mjs` run per feature or to fix a stale map. Ask the user only when the entry is unclear.
 - Map refresh for internal-only changes (user 2026-12-23): a change that only alters logic inside a file (no import, export or executed-set change) needs no map rebuild and no spec rerun; the map's stored hash may stay stale until the next planned coverage rebuild. Never rebuild the map or rerun specs for a single-identifier or single-line internal change.
 - Audit fixes (user 2026-12-22): clear only high and critical findings; no major-version upgrade without the user's review.

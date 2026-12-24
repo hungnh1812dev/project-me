@@ -6,7 +6,12 @@ import {
   inviteAccount,
 } from '../src/Accounts.fixture';
 import { API_PATHS } from '../src/Api.endpoints';
-import { ADMIN_COPY, contentNewPath, PRESENCE_HEARTBEAT_MS } from '../src/Apps.contract';
+import {
+  ADMIN_COPY,
+  contentNewPath,
+  PRESENCE_HEARTBEAT_MS,
+  PRESENCE_TTL_MS,
+} from '../src/Apps.contract';
 import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { ownerApiToken, signInAs } from '../src/Session.fixture';
@@ -17,9 +22,10 @@ declareSpecSetup({ limited: false });
 const copy = ADMIN_COPY.content;
 const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;
 const BEAT_WAIT_MS = PRESENCE_HEARTBEAT_MS + 10_000;
-/** Server TTL (45 s) plus one beat plus slack. */
-const EXPIRY_WAIT_MS = 45_000 + PRESENCE_HEARTBEAT_MS + 10_000;
-const TEST_TIMEOUT_MS = 180_000;
+/** Server TTL (150 s) plus one beat (60 s) plus slack. */
+const EXPIRY_WAIT_MS = PRESENCE_TTL_MS + PRESENCE_HEARTBEAT_MS + 10_000;
+/** The longest test waits one beat window, then the expiry, after the page load. */
+const TEST_TIMEOUT_MS = BEAT_WAIT_MS + EXPIRY_WAIT_MS + 60_000;
 const EDITOR_EMAIL = `e2e-presence-${RUN_ID}@domain.localhost`;
 const EDITOR_NAME = `Presence ${RUN_ID}`;
 const EDITOR_PASSWORD = `${e2eEnv.ownerPassword.slice(0, 40)}-presence`;

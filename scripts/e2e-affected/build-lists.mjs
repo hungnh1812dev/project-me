@@ -7,8 +7,10 @@
 // Read-only apart from the output files. Exit 1 when the sources disagree.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, posix, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { runtimeImportTargets, runtimePackageNames } from './source-imports.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'apps/e2e/affected');
@@ -61,6 +63,7 @@ const owner = (file) => folders.find((f) => file === f || file.startsWith(`${f}/
 const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n')
   .filter((file) => file && existsSync(join(ROOT, file))); // deleted files stay listed by git until committed
+const trackedSet = new Set(tracked);
 
 // Flow -> module lists, checked against the module index.
 const flowModules = parseFlowModules();
@@ -75,49 +78,6 @@ for (const [flow, mods] of Object.entries(flowModules)) {
 }
 
 // Import graph between modules (relative imports, the tsconfig path aliases and @abyss/form-commons).
-const aliases = [];
-for (const dir of ['apps/cms-admin', 'apps/web', 'apps/e2e', 'packages/form-commons']) {
-  const tsconfig = join(ROOT, dir, 'tsconfig.json');
-  if (!existsSync(tsconfig)) continue;
-  const json = JSON.parse(readFileSync(tsconfig, 'utf8').replace(/\/\/.*$/gm, ''));
-  for (const [key, [target]] of Object.entries(json.compilerOptions?.paths ?? {})) {
-    aliases.push({
-      prefix: key.replace(/\*$/, ''),
-      target: posix.normalize(posix.join(dir, target.replace(/\*$/, ''))),
-      dir,
-    });
-  }
-}
-aliases.sort((a, b) => b.prefix.length - a.prefix.length);
-
-// Returns the repo path a specifier points at, or null for packages outside the repo.
-function resolveSpecifier(file, spec) {
-  if (spec.startsWith('.')) return posix.normalize(posix.join(posix.dirname(file), spec));
-  if (spec === '@abyss/form-commons' || spec.startsWith('@abyss/form-commons/')) {
-    const rest = spec.slice('@abyss/form-commons'.length).replace(/^\//, '');
-    return posix.join('packages/form-commons/src', rest);
-  }
-  const appDir = aliases.find((a) => file.startsWith(`${a.dir}/`))?.dir;
-  for (const a of aliases) {
-    if (a.dir === appDir && spec.startsWith(a.prefix)) {
-      return posix.join(a.target, spec.slice(a.prefix.length));
-    }
-  }
-  return null;
-}
-
-// Runtime imports only: `import type` and `export type` leave no code behind.
-function specifiers(source) {
-  const found = [];
-  const re =
-    /(?:import|export)(\s+type)?\s[^'"]*?from\s+['"]([^'"]+)['"]|import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
-  for (const m of source.matchAll(re)) {
-    if (m[1]) continue;
-    found.push(m[2] ?? m[3] ?? m[4]);
-  }
-  return found;
-}
-
 const uses = {};
 const unowned = [];
 for (const file of tracked) {
@@ -128,9 +88,7 @@ for (const file of tracked) {
     continue;
   }
   const source = readFileSync(join(ROOT, file), 'utf8');
-  for (const spec of specifiers(source)) {
-    const target = resolveSpecifier(file, spec);
-    if (!target) continue;
+  for (const target of runtimeImportTargets(file, source, trackedSet)) {
     const to = owner(target);
     if (!to || to === from) continue;
     (uses[from] ??= new Set()).add(to);
@@ -145,45 +103,16 @@ for (const [from, targets] of Object.entries(uses)) {
 // Files of each module (tracked files; the module owns the most specific folder).
 // File-level graph for files outside any module too (shell code, app roots):
 // file -> files that import it, and external package -> files that import it.
-const trackedSet = new Set(tracked);
-function toTrackedFile(path) {
-  for (const candidate of [
-    path,
-    `${path}.ts`,
-    `${path}.tsx`,
-    `${path}.js`,
-    `${path}.mjs`,
-    `${path}/index.ts`,
-    `${path}/index.tsx`,
-  ]) {
-    if (trackedSet.has(candidate)) return candidate;
-  }
-  return null;
-}
 const importersOf = {};
 const packageUsers = {};
 for (const file of tracked) {
   if (!SOURCE.test(file) || TEST_FILE.test(file)) continue;
   const source = readFileSync(join(ROOT, file), 'utf8');
-  for (const spec of specifiers(source)) {
-    if (spec.startsWith('.')) {
-      const target = toTrackedFile(resolveSpecifier(file, spec));
-      if (target && target !== file) (importersOf[target] ??= new Set()).add(file);
-      continue;
-    }
-    const target = resolveSpecifier(file, spec);
-    if (target) {
-      const resolved = toTrackedFile(target);
-      if (resolved && resolved !== file) (importersOf[resolved] ??= new Set()).add(file);
-      if (spec.startsWith('@abyss/')) {
-        const pkg = spec.split('/').slice(0, 2).join('/');
-        (packageUsers[pkg] ??= new Set()).add(file);
-      }
-      continue;
-    }
-    const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
-    (packageUsers[name] ??= new Set()).add(file);
+  for (const target of runtimeImportTargets(file, source, trackedSet)) {
+    if (target !== file) (importersOf[target] ??= new Set()).add(file);
   }
+  for (const name of runtimePackageNames(file, source))
+    (packageUsers[name] ??= new Set()).add(file);
 }
 const sortedSets = (obj) =>
   Object.fromEntries(
@@ -222,7 +151,7 @@ if (existsSync(join(ROOT, REGISTRY))) {
   const registry = read(REGISTRY);
   const importedAs = new Map();
   for (const m of registry.matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'([^']+)'/g)) {
-    const target = toTrackedFile(resolveSpecifier(REGISTRY, m[2]));
+    const target = runtimeImportTargets(REGISTRY, `import '${m[2]}'`, trackedSet)[0];
     if (!target) continue;
     for (const name of m[1]
       .split(',')

@@ -1,2 +1,2 @@
 pnpm format:staged
-node scripts/e2e-coverage/spec-source.mjs --check || echo "warning: spec-source-files.json is stale; rerun scripts/e2e-coverage/run-coverage.mjs for the specs listed above"
+node scripts/e2e-coverage/spec-source.mjs --check || echo "warning: the e2e coverage map may need a run; read the last line above (the run set to run, or the files to judge in spec-declared-files.json or answers.json)"

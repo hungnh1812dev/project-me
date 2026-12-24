@@ -258,6 +258,10 @@ export const CONTENT_COPY = {
     saved: 'Saved version',
     mine: 'Your version',
     noValue: 'No value',
+    changedWordSaved: 'Changed in the saved version:',
+    changedWordMine: 'Changed in your version:',
+    changedWordCount: (count: number) =>
+      count === 1 ? '1 changed word' : `${count} changed words`,
     save: 'Save merged draft',
     cancel: 'Cancel',
     saving: 'Saving',
