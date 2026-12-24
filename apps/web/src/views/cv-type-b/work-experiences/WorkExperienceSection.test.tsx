@@ -47,18 +47,31 @@ describe('WorkExperienceSection', () => {
     expect(screen.getByRole('heading', { level: 4, name: 'Velocity Rush rebrand' })).toBeVisible();
   });
 
-  it('draws the rail on every role but the last of a company on screen, and on every role in print', () => {
+  it('draws the rail on every role but the last of a company on screen', () => {
     const { container } = render(
       <WorkExperienceSection cv={withRoles([roleOf(), roleOf(), roleOf()])} text={TEXT} />,
     );
     const articles = Array.from(container.querySelectorAll('article'));
     const hasRail = (article: Element) => article.classList.contains('border-cv-b-rail');
     expect(articles.map(hasRail)).toEqual([true, true, false]);
-    expect(articles.at(-1)).toHaveClass('border-transparent', 'print:border-cv-b-rail');
-    articles.forEach((article) => expect(article).not.toHaveClass('print:border-transparent'));
     expect(articles.map((article) => article.querySelectorAll('.rounded-full').length)).toEqual([
       1, 1, 1,
     ]);
+  });
+
+  it('prints the rail from the first marker of a company to its last one', () => {
+    const { container, rerender } = render(
+      <WorkExperienceSection cv={withRoles([roleOf(), roleOf(), roleOf()])} text={TEXT} />,
+    );
+    const [first, middle, last] = Array.from(container.querySelectorAll('article'));
+    expect(first).toHaveClass('print:bg-size-[1px_100%]', 'print:bg-position-[0_8px]');
+    expect(middle).toHaveClass('print:bg-size-[1px_100%]', 'print:bg-position-[0_0]');
+    expect(last).toHaveClass('print:bg-size-[1px_8px]', 'print:bg-position-[0_0]');
+
+    rerender(<WorkExperienceSection cv={withRoles([roleOf()])} text={TEXT} />);
+    const only = container.querySelector('article');
+    expect(only).toHaveClass('print:border-transparent');
+    expect(only?.className).not.toContain('print:bg-size');
   });
 
   it('makes the timeline elements hidden from assistive tech and free of text', () => {
