@@ -50,6 +50,12 @@ The admin console, with sample data. Click an image to see it full size.
     </td>
   </tr>
   <tr>
+    <td colspan="2" valign="top">
+      <a href="docs/screenshots/admin-conflict-dialog.png"><img src="docs/screenshots/admin-conflict-dialog.png" alt="Conflict dialog"></a>
+      <br><b>Conflict dialog</b><br>When someone else saved first, compare both versions word by word, choose per field, then save the merged draft.
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="docs/screenshots/admin-schema-builder.png"><img src="docs/screenshots/admin-schema-builder.png" alt="Schema builder"></a>
       <br><b>Schema builder</b><br>Design a content type by adding or dragging fields, then export its schema.

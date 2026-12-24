@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### Changes
+
+- Chore(root): the README screenshots include the conflict dialog.
+
 ## 0.14.4 (2026-12-24)
 
 | App / package | Version |
