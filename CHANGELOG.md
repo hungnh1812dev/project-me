@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.5 (2026-12-24)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.5  |
+| cms-api       | 0.13.4  |
+| cms-admin     | 0.12.4  |
+| web           | 0.13.5  |
+
 ### Changes
 
 - Feature(web): the CV-B role timeline is a line from the first to the last role of a company with a small solid square at each job title, and it is now printed too, also across a page break, with the PDF text order unchanged. - branch: feature/cv-b-print-timeline
