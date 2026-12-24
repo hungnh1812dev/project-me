@@ -313,10 +313,11 @@ The full list is in [docs/adr/](docs/adr).
 
 ## How it was built
 
-- **AI code agents as support:** I used them to help with planning, coding, tests and review.
-- **My process:** the agents follow roles, rules and approval steps that I defined. ([.claude/](.claude))
-- **Specs first:** requirements, scope and the threat model are written down and guide each change. ([SPEC.md](SPEC.md))
-- **Traceable changes:** every release is recorded with what changed. ([CHANGELOG.md](CHANGELOG.md))
+I built this project with AI coding agents working in a pipeline I defined: planning, building, QA and security review are separate roles, each with written rules, checklists and approval gates. The specs, decisions, test results and process files are kept in the repository on purpose, so you can judge both the code and the way it was produced.
+
+- [SPEC.md](SPEC.md): objective, threat model, scope and the index of all specs
+- [.claude/](.claude): agent roles and skills
+- [CHANGELOG.md](CHANGELOG.md): every release with its changes
 
 ## License
 
