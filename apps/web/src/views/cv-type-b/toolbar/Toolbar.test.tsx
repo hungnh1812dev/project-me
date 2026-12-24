@@ -7,7 +7,12 @@ import type { CvProfile } from '@/features/cv';
 import { Toolbar, TOOLBAR_SWITCHES, type ViewOptions } from './Toolbar';
 
 const TEXT = PAGE_CV_MOCK.cvCommonText.text;
-const START: ViewOptions = { isPhotoShown: true, headerStyle: 'light', isBlackAndWhite: false };
+const START: ViewOptions = {
+  isPhotoShown: true,
+  headerStyle: 'light',
+  isBlackAndWhite: false,
+  isFeaturedProjectFirst: false,
+};
 const PROFILE = {
   avatar: { url: 'https://res.cloudinary.com/x/a.jpg', alt: null },
 } as CvProfile;
@@ -17,7 +22,14 @@ const renderBar = (
   onChange = vi.fn<(options: ViewOptions) => void>(),
 ) => {
   const view = render(
-    <Toolbar text={TEXT} profile={PROFILE} options={START} onChange={onChange} {...props} />,
+    <Toolbar
+      text={TEXT}
+      profile={PROFILE}
+      hasFeaturedProject
+      options={START}
+      onChange={onChange}
+      {...props}
+    />,
   );
   return { ...view, onChange };
 };
@@ -25,9 +37,15 @@ const renderBar = (
 const buttonNames = () => screen.getAllByRole('button').map((button) => button.textContent);
 
 describe('CvBToolbar', () => {
-  it('lists Photo, Dark header, Black and white, then Print last as the one primary', () => {
+  it('lists Photo, Dark header, Black and white, Featured project first, then Print last as the one primary', () => {
     renderBar();
-    expect(buttonNames()).toEqual([TEXT.showAvatar, TEXT.headerStyle, TEXT.printColor, TEXT.print]);
+    expect(buttonNames()).toEqual([
+      TEXT.showAvatar,
+      TEXT.headerStyle,
+      TEXT.printColor,
+      TEXT.featuredProjectFirst,
+      TEXT.print,
+    ]);
     const primary = screen
       .getAllByRole('button')
       .filter((button) => button.getAttribute('data-variant') === 'primary');
@@ -44,7 +62,7 @@ describe('CvBToolbar', () => {
   });
 
   it('shows the pressed state of each switch with aria-pressed, never with words', () => {
-    renderBar({ options: { isPhotoShown: true, headerStyle: 'dark', isBlackAndWhite: false } });
+    renderBar({ options: { ...START, headerStyle: 'dark' } });
     expect(screen.getByRole('button', { name: TEXT.showAvatar ?? '' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -67,27 +85,37 @@ describe('CvBToolbar', () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...START, headerStyle: 'dark' });
     await userEvent.click(screen.getByRole('button', { name: TEXT.printColor ?? '' }));
     expect(onChange).toHaveBeenLastCalledWith({ ...START, isBlackAndWhite: true });
+    await userEvent.click(screen.getByRole('button', { name: TEXT.featuredProjectFirst ?? '' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...START, isFeaturedProjectFirst: true });
   });
 
   it('toggles back from the pressed state', () => {
-    const [photo, header, blackAndWhite] = TOOLBAR_SWITCHES;
+    const [photo, header, blackAndWhite, order] = TOOLBAR_SWITCHES;
     const pressed: ViewOptions = {
       isPhotoShown: true,
       headerStyle: 'dark',
       isBlackAndWhite: true,
+      isFeaturedProjectFirst: true,
     };
     expect(photo?.toggle(pressed).isPhotoShown).toBe(false);
     expect(header?.toggle(pressed).headerStyle).toBe('light');
     expect(blackAndWhite?.toggle(pressed).isBlackAndWhite).toBe(false);
+    expect(order?.toggle(pressed).isFeaturedProjectFirst).toBe(false);
   });
 
   it('leaves the Photo switch out without a safe profile photo', () => {
     const { rerender, onChange } = renderBar({ profile: null });
-    expect(buttonNames()).toEqual([TEXT.headerStyle, TEXT.printColor, TEXT.print]);
+    expect(buttonNames()).toEqual([
+      TEXT.headerStyle,
+      TEXT.printColor,
+      TEXT.featuredProjectFirst,
+      TEXT.print,
+    ]);
     rerender(
       <Toolbar
         text={TEXT}
         profile={{ avatar: { url: 'javascript:alert(1)', alt: null } } as CvProfile}
+        hasFeaturedProject
         options={START}
         onChange={onChange}
       />,
@@ -95,14 +123,26 @@ describe('CvBToolbar', () => {
     expect(screen.queryByRole('button', { name: TEXT.showAvatar ?? '' })).not.toBeInTheDocument();
   });
 
+  it('leaves the order switch out without a featured project', () => {
+    renderBar({ hasFeaturedProject: false });
+    expect(buttonNames()).not.toContain(TEXT.featuredProjectFirst);
+  });
+
   it('leaves out each control whose label is blank', () => {
     renderBar({ text: { ...TEXT, headerStyle: '  ', print: null } });
-    expect(buttonNames()).toEqual([TEXT.showAvatar, TEXT.printColor]);
+    expect(buttonNames()).toEqual([TEXT.showAvatar, TEXT.printColor, TEXT.featuredProjectFirst]);
   });
 
   it('renders no bar when no control remains', () => {
     const { container } = renderBar({
-      text: { ...TEXT, showAvatar: null, headerStyle: null, printColor: null, print: null },
+      text: {
+        ...TEXT,
+        showAvatar: null,
+        headerStyle: null,
+        printColor: null,
+        featuredProjectFirst: null,
+        print: null,
+      },
     });
     expect(container).toBeEmptyDOMElement();
   });
