@@ -93,6 +93,7 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
 ## Follow-ups
+- `ContentForm.e2e.spec.ts:229` fails when run after `AdminContentCards` (on develop code too): a field edited within ms of a save is reset by the reload -> real but rare lost edit, user decides, unscheduled. (from admin-boardui-redesign, 2026-12-26)
 - table-page-size draft `plan-table-page-size` still open and out of date (not built; not a feature here) -> user decides: rebase and apply, or drop. (from conflict-word-highlight, 2026-12-24)
 - Committed e2e lists in apps/e2e/affected drift from the build (about 1800 lines, prettier formatting and a stale modules.json), predating the map check; decide whether to regenerate them -> unscheduled. (from coverage-map-check)
 - Criterion 42 in docs/flows/affected-e2e/SPEC.md shows commas in the run set; the check prints it space-separated, which run-coverage accepts -> spec wording to align (affected-e2e). (from coverage-map-check)
