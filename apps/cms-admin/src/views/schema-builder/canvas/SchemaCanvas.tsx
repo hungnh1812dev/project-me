@@ -28,7 +28,7 @@ function ListZone({ ownerId, children }: { ownerId: ListOwnerId; children: React
   return (
     <div
       ref={setNodeRef}
-      className={`grid min-h-10 gap-2 rounded-control ${isOver ? 'bg-nav-active' : ''}`}
+      className={`grid min-h-10 gap-2 rounded-control ${isOver ? 'bg-info-soft' : ''}`}
     >
       {children}
     </div>

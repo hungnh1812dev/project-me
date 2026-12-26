@@ -4,11 +4,10 @@
  * Layer 2 (semantic): what components use (shadcn naming + status tokens).
  *
  * Themes (D23): `:root` is the default look (palette A, used by apps/web);
- * `[data-theme='premium']` is the cms-admin look. A new semantic token gets a
+ * `[data-theme='boardui']` is the cms-admin look (D37). A new semantic token gets a
  * value in both blocks; the default equals the look the default apps have today.
  * `[data-theme='site-light']` and `[data-theme='site-dark']` are the apps/web site
  * themes (WEB-14, ADR 0030); the dark block is screen-only so print stays light.
- * The system font stack stays a placeholder until the user picks a font.
  */
 :root {
   /* ---- input growth limits (JSON and richtext inputs grow with content between them) ---- */
@@ -37,14 +36,22 @@
   --abyss-brand-600: oklch(0.48 0.09 255);
   --abyss-brand-700: oklch(0.42 0.085 255);
 
-  /* ---- primitive: premium accents (indigo, rose) ---- */
-  --abyss-indigo-50: oklch(0.962 0.018 272.314);
-  --abyss-indigo-500: oklch(0.585 0.233 277.117);
-  --abyss-indigo-600: oklch(0.511 0.262 276.966);
-  --abyss-indigo-700: oklch(0.457 0.24 277.023);
-  --abyss-rose-50: oklch(0.969 0.015 12.422);
-  --abyss-rose-600: oklch(0.586 0.253 17.585);
-  --abyss-rose-700: oklch(0.514 0.222 16.935);
+  /* ---- primitive: BoardUI scales (neutral, blue, red; D37) ---- */
+  --abyss-neutral-100: #f7f7f7;
+  --abyss-neutral-200: #ebebeb;
+  --abyss-neutral-450: #8a8a8a;
+  --abyss-neutral-600: oklch(0.439 0 0);
+  --abyss-neutral-950: oklch(0.145 0 0);
+  --abyss-blue-50: oklch(0.97 0.014 254.604);
+  --abyss-blue-500: oklch(0.623 0.214 259.815);
+  --abyss-blue-600: oklch(0.546 0.245 262.881);
+  --abyss-blue-700: oklch(0.488 0.243 264.376);
+  --abyss-blue-800: oklch(0.424 0.199 265.638);
+  --abyss-signal-red-50: oklch(0.971 0.013 17.38);
+  --abyss-signal-red-500: oklch(0.637 0.237 25.331);
+  --abyss-signal-red-600: oklch(0.577 0.245 27.325);
+  --abyss-signal-red-700: oklch(0.505 0.213 27.518);
+  --abyss-signal-red-800: oklch(0.444 0.177 26.899);
 
   /* ---- primitive: site themes (apps/web, ADR 0030 decision 2) ---- */
   --abyss-site-navy-600: #1e3a5f;
@@ -96,16 +103,30 @@
   --accent: var(--abyss-slate-100);
   --accent-foreground: var(--abyss-slate-900);
 
+  --field: var(--card);
+  --sidebar: var(--card);
+  --sidebar-hover: var(--muted);
+
   /* ---- semantic: lines and focus ---- */
   --border: var(--abyss-slate-200);
+  /* Hairline of cards and dialogs; transparent still outlines them in forced-colours mode. */
+  --card-border: transparent;
   /* Input borders need 3:1 against the surface (WCAG 1.4.11). */
   --input: var(--abyss-slate-450);
   --ring: var(--abyss-brand-500);
+  --focus-ring: color-mix(in oklab, var(--ring) 50%, transparent);
+  --focus-ring-destructive: color-mix(in oklab, var(--destructive) 40%, transparent);
+  --focus-ring-width: 3px;
 
   /* ---- semantic: actions ---- */
   --primary: var(--abyss-brand-600);
   --primary-hover: var(--abyss-brand-700);
+  --primary-pressed: var(--primary-hover);
   --primary-foreground: var(--abyss-slate-0);
+  /* Button fills laid over the solid colour; `none` shows the solid colour alone. */
+  --gradient-primary: none;
+  --gradient-destructive: none;
+  --gradient-nav-active: none;
   --secondary: var(--abyss-slate-0);
   --secondary-hover: var(--abyss-slate-100);
   --secondary-foreground: var(--abyss-slate-900);
@@ -122,6 +143,7 @@
   --warning-strong: var(--abyss-amber-700);
   --destructive: var(--abyss-red-600);
   --destructive-hover: var(--abyss-red-700);
+  --destructive-pressed: var(--destructive-hover);
   --destructive-foreground: var(--abyss-slate-0);
   --destructive-soft: var(--abyss-red-50);
   --destructive-strong: var(--abyss-red-700);
@@ -134,20 +156,26 @@
   --radius-control: var(--radius);
   --radius-surface: calc(var(--radius) + 2px);
   --radius-item: var(--radius);
+  --radius-panel: var(--radius-surface);
   /* "No shadow" is a zero shadow, never `none`: Tailwind lists the shadow after the focus ring in one box-shadow, and `none` inside that list voids the whole declaration, ring included. */
   --shadow-card: 0 0 #0000;
   --shadow-card-hover: 0 0 #0000;
   --shadow-bar-top: 0 -1px 0 0 var(--border);
   --shadow-overlay: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-panel: 0 0 #0000;
   --shadow-primary: 0 0 #0000;
   --shadow-primary-hover: 0 0 #0000;
   --focus-edge: transparent;
   --duration-fast: 150ms;
   --duration-base: 150ms;
+  --duration-menu: var(--duration-base);
+  --ease-enter: ease-out;
   --nav-active: color-mix(in oklab, var(--primary) 10%, transparent);
   --nav-active-foreground: var(--foreground);
   --nav-indicator: var(--primary);
   --header: var(--card);
+  --avatar: var(--nav-active);
+  --avatar-foreground: var(--nav-active-foreground);
   --shadow-raised: var(--shadow-overlay);
 
   /* ---- semantic: size and type ---- */
@@ -161,51 +189,80 @@
     monospace;
 }
 
-/* cms-admin: ADM-2, ADM-3, ADM-9 values (D23). */
-[data-theme='premium'] {
-  --muted-foreground: var(--abyss-slate-600);
-  --code: var(--abyss-slate-900);
-  --code-foreground: var(--abyss-slate-100);
-  --code-muted-foreground: var(--abyss-slate-400);
-  --code-syntax-key: var(--abyss-blue-300);
-  --code-syntax-string: var(--abyss-site-green-300);
-  --code-syntax-number: var(--abyss-site-amber-300);
-  --code-syntax-keyword: var(--abyss-site-red-300);
-  --accent: var(--abyss-slate-100);
-  --ring: var(--abyss-indigo-500);
-  --focus-edge: var(--abyss-indigo-600);
+/* cms-admin: ADM-2, ADM-3, ADM-5, ADM-9, ADM-19 values, from BoardUI (D37). */
+[data-theme='boardui'] {
+  --background: var(--abyss-slate-0);
+  --foreground: var(--abyss-neutral-950);
+  --card-foreground: var(--abyss-neutral-950);
+  --popover-foreground: var(--abyss-neutral-950);
+  --muted: var(--abyss-neutral-100);
+  --muted-foreground: var(--abyss-neutral-600);
+  --accent: var(--abyss-neutral-100);
+  --accent-foreground: var(--abyss-neutral-950);
+  --field: var(--abyss-neutral-100);
+  --sidebar: var(--abyss-neutral-100);
+  --sidebar-hover: var(--abyss-neutral-200);
 
-  --primary: var(--abyss-indigo-600);
-  --primary-hover: var(--abyss-indigo-700);
-  --secondary: var(--abyss-slate-100);
-  --secondary-hover: var(--abyss-slate-200);
-  --secondary-foreground: var(--abyss-slate-700);
-  --secondary-border: var(--secondary);
+  --border: var(--abyss-neutral-200);
+  --card-border: var(--abyss-neutral-200);
+  --input: var(--abyss-neutral-450);
+  --ring: var(--abyss-blue-500);
+  --focus-ring: var(--abyss-blue-500);
+  --focus-ring-destructive: var(--abyss-signal-red-500);
+  --focus-ring-width: 2px;
+  --focus-edge: var(--abyss-blue-600);
 
-  --destructive: var(--abyss-rose-600);
-  --destructive-hover: var(--abyss-rose-700);
-  --destructive-soft: var(--abyss-rose-50);
-  --destructive-strong: var(--abyss-rose-700);
-  --info: var(--abyss-indigo-600);
-  --info-soft: var(--abyss-indigo-50);
-  --info-strong: var(--abyss-indigo-700);
+  --primary: var(--abyss-blue-600);
+  --primary-hover: var(--abyss-blue-700);
+  --primary-pressed: var(--abyss-blue-800);
+  --gradient-primary: linear-gradient(180deg, var(--abyss-blue-600), var(--abyss-blue-700));
+  --gradient-nav-active: var(--gradient-primary);
+  --secondary: var(--abyss-slate-0);
+  --secondary-hover: var(--abyss-neutral-100);
+  --secondary-foreground: var(--abyss-neutral-950);
+  --secondary-border: var(--abyss-neutral-200);
 
-  --radius-control: 0.75rem;
+  --destructive: var(--abyss-signal-red-600);
+  --destructive-hover: var(--abyss-signal-red-700);
+  --destructive-pressed: var(--abyss-signal-red-800);
+  --gradient-destructive: linear-gradient(
+    180deg,
+    var(--abyss-signal-red-600),
+    var(--abyss-signal-red-700)
+  );
+  --destructive-soft: var(--abyss-signal-red-50);
+  --destructive-strong: var(--abyss-signal-red-700);
+  --info: var(--abyss-blue-600);
+  --info-soft: var(--abyss-blue-50);
+  --info-strong: var(--abyss-blue-700);
+
+  --radius-control: 0.625rem;
   --radius-surface: 1rem;
+  --radius-panel: 1.5rem;
   --radius-item: 0.5rem;
-  --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.06);
-  --shadow-card-hover: 0 8px 20px -6px rgb(15 23 42 / 0.12), 0 2px 6px -2px rgb(15 23 42 / 0.06);
-  --shadow-bar-top: 0 -6px 16px -8px rgb(15 23 42 / 0.12);
-  --shadow-overlay: 0 12px 32px -8px rgb(15 23 42 / 0.18), 0 4px 10px -4px rgb(15 23 42 / 0.08);
-  --shadow-primary: 0 4px 12px -2px color-mix(in oklab, var(--abyss-indigo-600) 35%, transparent);
-  --shadow-primary-hover: 0 6px 16px -2px
-    color-mix(in oklab, var(--abyss-indigo-600) 45%, transparent);
+  --shadow-card: 0 1px 1px 0 rgb(0 0 0 / 0.05);
+  --shadow-card-hover: 0 2px 4px -1px rgb(0 0 0 / 0.06), 0 4px 6px -1px rgb(0 0 0 / 0.1);
+  --shadow-panel:
+    0 1px 0 0 rgb(0 0 0 / 0.02), 0 1px 12px 0 rgb(0 0 0 / 0.06), 0 0 1px 0 rgb(0 0 0 / 0.32);
+  --shadow-bar-top: 0 -1px 0 0 var(--border);
+  --shadow-overlay: 0 4px 6px -2px rgb(0 0 0 / 0.05), 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --shadow-primary: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-primary-hover: var(--shadow-primary);
 
-  --duration-fast: 200ms;
+  --duration-fast: 150ms;
   --duration-base: 300ms;
-  --nav-active: var(--abyss-indigo-50);
-  --nav-active-foreground: var(--abyss-indigo-700);
-  --nav-indicator: var(--abyss-indigo-600);
+  --duration-menu: var(--duration-fast);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --nav-active: var(--abyss-blue-600);
+  --nav-active-foreground: var(--abyss-slate-0);
+  --nav-indicator: transparent;
+  --avatar: var(--info-soft);
+  --avatar-foreground: var(--info-strong);
+
+  /* The app loads the font files (cms-admin `styles/fonts.css`). */
+  --font-family-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
 }
 
 /* apps/web: WEB-14 values (ADR 0030 decision 2). Light values and every shared value. */

@@ -76,7 +76,7 @@ export function FieldRow({
     <div
       data-selected={isSelected ? 'true' : undefined}
       className={`flex flex-wrap items-center gap-1.5 rounded-control border px-2 py-1.5 shadow-xs transition-colors ${
-        isSelected ? 'border-primary bg-nav-active' : 'border-border bg-card hover:border-border/80'
+        isSelected ? 'border-primary bg-info-soft' : 'border-border bg-card hover:border-border/80'
       }`}
     >
       {dragHandle}
