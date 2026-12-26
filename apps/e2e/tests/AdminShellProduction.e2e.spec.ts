@@ -8,6 +8,8 @@ declareSpecSetup({ limited: false });
 const DESKTOP = { width: 1280, height: 800 };
 const NOTIFICATIONS_REGION = /^Notifications/;
 const HEADER_HEIGHT_PX = '64px';
+/** A computed colour with an alpha part: `rgba(...)` or `oklch(... / a)`. */
+const TRANSLUCENT = /rgba|\//;
 
 test.describe('shell in the production build', { tag: ['@cms-admin', '@cms-api'] }, () => {
   test('sticky sidebar and header render from the production CSS, no console error, toast region mounted', async ({
@@ -33,7 +35,7 @@ test.describe('shell in the production build', { tag: ['@cms-admin', '@cms-api']
         asideShadow: aside.boxShadow,
         headerSticky: header.position,
         headerHeight: header.height,
-        headerBlur: header.backdropFilter || header.getPropertyValue('-webkit-backdrop-filter'),
+        headerBackground: header.backgroundColor,
         activeBackground: active ? getComputedStyle(active).backgroundColor : null,
         stylesheets: document.styleSheets.length,
       };
@@ -42,7 +44,8 @@ test.describe('shell in the production build', { tag: ['@cms-admin', '@cms-api']
     expect(shell.asideShadow).not.toBe('none');
     expect(shell.headerSticky).toBe('sticky');
     expect(shell.headerHeight).toBe(HEADER_HEIGHT_PX);
-    expect(shell.headerBlur).toContain('blur');
+    // Opaque, so content scrolling under the bar does not show through.
+    expect(shell.headerBackground).not.toMatch(TRANSLUCENT);
     expect(shell.activeBackground).not.toBeNull();
     expect(shell.activeBackground).not.toBe('rgba(0, 0, 0, 0)');
 
