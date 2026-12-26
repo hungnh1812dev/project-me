@@ -6,7 +6,7 @@ import { ChangePasswordSection } from './ChangePasswordSection';
 export function ChangePasswordPage() {
   const { security } = useScreenText('security');
   return (
-    <div className="grid gap-6">
+    <div data-page-width="form" className="grid gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{security.changePassword.pageTitle}</h1>
       <ChangePasswordSection />
     </div>

@@ -19,12 +19,12 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
-      <div className="grid gap-1.5">
+    <div className="flex flex-col gap-3 pb-1 sm:flex-row sm:items-center sm:justify-between">
+      <div className="grid gap-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1
             tabIndex={-1}
-            className="m-0 text-2xl font-bold tracking-tight break-words text-foreground outline-none sm:text-3xl"
+            className="m-0 text-xl leading-6.5 font-medium break-words text-foreground outline-none"
           >
             {title}
           </h1>

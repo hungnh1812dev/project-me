@@ -54,7 +54,7 @@ export function ProfilePage() {
   ];
 
   return (
-    <div className="grid gap-6">
+    <div data-page-width="form" className="grid gap-6">
       <div className="grid gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
         <p className="text-sm text-muted-foreground">{copy.description}</p>

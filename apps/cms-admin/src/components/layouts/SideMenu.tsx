@@ -19,11 +19,11 @@ import { useNavGroupOpenState } from './useNavGroupOpenState';
 
 const SKELETON_ROW_COUNT = 3;
 
-const NAV_ITEM_CLASS = `rounded-item px-3 py-1.5 text-sm transition-colors duration-fast ${CONTROL_FOCUS_RING_ONLY_CLASSES}`;
+const NAV_ITEM_CLASS = `min-h-9 rounded-control px-3 py-2 text-sm leading-5 transition-colors duration-fast ${CONTROL_FOCUS_RING_ONLY_CLASSES}`;
 
-const LINK_CLASS = `relative block break-words ${NAV_ITEM_CLASS} text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-nav-active aria-[current=page]:font-medium aria-[current=page]:text-nav-active-foreground aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-1.5 aria-[current=page]:before:left-0 aria-[current=page]:before:w-[3px] aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-nav-indicator`;
+const LINK_CLASS = `relative block break-words ${NAV_ITEM_CLASS} text-muted-foreground hover:bg-sidebar-hover hover:text-foreground aria-[current=page]:bg-nav-active aria-[current=page]:bg-(image:--gradient-nav-active) aria-[current=page]:font-medium aria-[current=page]:text-nav-active-foreground aria-[current=page]:shadow-primary aria-[current=page]:focus-visible:ring-offset-2 aria-[current=page]:focus-visible:ring-offset-card aria-[current=page]:focus-visible:outline-transparent`;
 
-const GROUP_TOGGLE_CLASS = `flex w-full items-center gap-2 text-left hover:bg-muted hover:text-foreground ${NAV_ITEM_CLASS}`;
+const GROUP_TOGGLE_CLASS = `flex w-full items-center gap-2 text-left hover:bg-sidebar-hover hover:text-foreground ${NAV_ITEM_CLASS}`;
 
 interface MenuProps {
   /** Called after a link is chosen; the mobile sheet closes itself with it. */
@@ -64,14 +64,14 @@ export function AppNameLink() {
     <Link
       to={APP_ROUTES.HOME}
       onClick={(event) => handleClick(event, APP_ROUTES.HOME)}
-      className={`group duration-fast flex items-center gap-2.5 rounded-item py-1 text-sm font-semibold tracking-tight transition-opacity hover:opacity-90 ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
+      className={`group duration-fast flex items-center gap-2.5 rounded-item py-1 text-sm font-medium transition-opacity hover:opacity-90 ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
     >
       <img
         src={APP_ICON_PATHS.ICON}
         alt=""
         width={28}
         height={28}
-        className="size-7 rounded-control shadow-xs"
+        className="size-7 rounded-item"
       />
       <span className="text-foreground">{COMMON_TEXT.app.name}</span>
     </Link>
@@ -83,7 +83,7 @@ function SkeletonRows() {
     <div aria-busy="true" className="grid gap-1 px-3">
       <output className="sr-only">{COMMON_TEXT.nav.loading}</output>
       {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
-        <div key={index} className="h-6 animate-pulse rounded bg-muted" />
+        <div key={index} className="h-6 animate-pulse rounded-item bg-sidebar-hover" />
       ))}
     </div>
   );
@@ -148,11 +148,11 @@ function SubGroup({ sub, items, openState, onNavigate }: SubGroupProps) {
           <span className="flex-1">{sub.label}</span>
           <ChevronDown
             aria-hidden="true"
-            className={`duration-fast size-4 shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`}
+            className={`duration-base size-4 shrink-0 transition-transform ease-enter ${isOpen ? '' : '-rotate-90'}`}
           />
         </button>
       </h3>
-      <div id={listId} hidden={!isOpen} className="ml-5 border-l border-border pl-1">
+      <div id={listId} hidden={!isOpen} className="nav-group ml-5 border-l border-border pl-1">
         <ItemList items={items} onNavigate={onNavigate} />
       </div>
     </div>
@@ -220,7 +220,7 @@ export function SideMenu({ nav, onNavigate }: MenuProps & { nav: NavSource }) {
   const openState = useNavGroupOpenState();
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {menu.isEmpty ? (
           <WelcomePanel />
         ) : (

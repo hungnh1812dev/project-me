@@ -188,6 +188,7 @@ export function DocumentForm({
     <FormProvider {...form}>
       <form
         ref={formRef}
+        data-page-width="form"
         noValidate
         className="grid grid-cols-[minmax(0,1fr)] gap-6"
         onSubmit={(event) => {

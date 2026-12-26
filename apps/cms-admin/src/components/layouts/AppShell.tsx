@@ -14,8 +14,8 @@ export function AppShell({ nav }: { nav: NavSource }) {
   return (
     <LeaveGuardProvider>
       <div className="min-h-dvh bg-background md:flex md:h-dvh">
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card shadow-card md:sticky md:top-0 md:flex md:h-dvh forced-colors:border-r">
-          <div className="flex h-(--top-bar-height) items-center border-b border-border px-4">
+        <aside className="hidden w-65 shrink-0 flex-col overflow-hidden rounded-panel border border-card bg-sidebar shadow-panel md:sticky md:top-3 md:z-30 md:my-3 md:ml-3 md:flex md:h-[calc(100dvh-1.5rem)]">
+          <div className="flex items-center px-5 pt-4 pb-2">
             <AppNameLink />
           </div>
           <SideMenu nav={nav} />
@@ -23,7 +23,7 @@ export function AppShell({ nav }: { nav: NavSource }) {
         <div className="min-w-0 flex-1 md:overflow-y-auto">
           <TopBar nav={nav} />
           {isReviewer ? <ReviewerBanner /> : null}
-          <main className="mx-auto flex max-w-5xl flex-col gap-6 p-6 lg:gap-8 lg:p-8">
+          <main className="mx-auto flex max-w-(--page-max-width) flex-col gap-4 p-4 has-[[data-page-width=form]]:max-w-(--form-page-max-width) lg:gap-6 lg:p-6">
             <Outlet />
           </main>
         </div>

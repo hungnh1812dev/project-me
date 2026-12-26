@@ -259,7 +259,7 @@ describe('SideMenu', () => {
 
     await userEvent.click(link);
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(link).toHaveClass('aria-[current=page]:bg-nav-active', 'rounded-item');
+    expect(link).toHaveClass('aria-[current=page]:bg-nav-active', 'rounded-control');
     const others = within(mainNav())
       .getAllByRole('link')
       .filter((other) => other !== link);

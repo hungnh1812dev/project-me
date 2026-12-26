@@ -6,7 +6,7 @@ import { TwoFactorSection } from './TwoFactorSection';
 export function SecuritySettingsPage() {
   const { security } = useScreenText('security');
   return (
-    <div className="grid gap-6">
+    <div data-page-width="form" className="grid gap-6">
       <div className="grid gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{security.title}</h1>
         <p className="text-sm text-muted-foreground">{security.description}</p>

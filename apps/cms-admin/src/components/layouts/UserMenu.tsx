@@ -86,7 +86,7 @@ function AccountMenu() {
           <span className="text-sm font-semibold text-foreground">{user.displayName}</span>
           <span className="text-xs font-normal text-muted-foreground">{user.email}</span>
           <div className="mt-0.5">
-            <span className="inline-flex items-center rounded-control bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            <span className="inline-flex items-center rounded-item bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
               {user.role}
             </span>
           </div>

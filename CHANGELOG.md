@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- Feature(cms-admin, form-commons): new cms-admin look from BoardUI with beUI motion (D37): theme `boardui` in place of `premium`, Inter font, restyled controls, dialogs and menus, inset sidebar panel, wider page column. apps/web is unchanged. - `feature/admin-boardui-redesign`
+
 ### Changes
 
 - Chore(root): the README screenshots include the conflict dialog.
