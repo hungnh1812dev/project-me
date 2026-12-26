@@ -9,7 +9,7 @@
   "AdminContentCards.e2e.spec.ts": ["content-editing", "admin-shell"],
   "AdminCsp.e2e.spec.ts": ["admin-shell"],
   "AdminListSheets.e2e.spec.ts": ["admin-shell"],
-  "AdminPremiumTheme.e2e.spec.ts": ["admin-shell"],
+  "AdminTheme.e2e.spec.ts": ["admin-shell"],
   "AdminRememberMe.e2e.spec.ts": ["sign-in"],
   "AdminScreenText.e2e.spec.ts": ["admin-shell"],
   "AdminSessionRetry.e2e.spec.ts": ["sign-in"],

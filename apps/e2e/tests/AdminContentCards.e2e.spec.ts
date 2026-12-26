@@ -13,7 +13,10 @@ declareSpecSetup({ limited: false });
 const SEED_PICK_NAME = /^Select seed-image.*\.png$/;
 const SEED_FILE_PATTERN = /seed-image.*\.png/;
 const SURFACE_RADIUS_PX = '16px';
-const TRANSPARENT = /rgba\(0, 0, 0, 0\)|transparent/;
+/** `--card-border` of the boardui theme (neutral-200). */
+const HAIRLINE = 'rgb(235, 235, 235)';
+/** `--focus-ring-width` of the boardui theme. */
+const FOCUS_RING = '0px 0px 0px 2px';
 const MAX_CLEANUP_ROUNDS = 50;
 const media = ADMIN_COPY.media;
 const bulk = ADMIN_COPY.content.bulk;
@@ -78,7 +81,7 @@ test.describe.serial(
       await expect(pick).toBeVisible();
       const rest = await cardOf(pick);
       expect(rest.radius).toBe(SURFACE_RADIUS_PX);
-      expect(rest.borderColor).toMatch(TRANSPARENT);
+      expect(rest.borderColor).toBe(HAIRLINE);
       await pick.hover();
       await expect.poll(async () => (await cardOf(pick)).shadow).not.toBe(rest.shadow);
       await page.mouse.move(0, 0);
@@ -90,7 +93,7 @@ test.describe.serial(
       await expect(pick).toBeFocused();
       await expect
         .poll(() => pick.evaluate((el) => getComputedStyle(el).boxShadow))
-        .toContain('3px');
+        .toContain(FOCUS_RING);
       expect(await pick.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
       await page.keyboard.press('Enter');
       await expect(dialog).toBeHidden();
@@ -156,7 +159,7 @@ test.describe.serial(
       await expect(block).toBeVisible();
       const info = await cardOf(block);
       expect(info.radius).toBe(SURFACE_RADIUS_PX);
-      expect(info.borderColor).toMatch(TRANSPARENT);
+      expect(info.borderColor).toBe(HAIRLINE);
       expect(info.nested).toBe(false);
       await b.close();
     });

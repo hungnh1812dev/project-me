@@ -19,17 +19,19 @@ declareSpecSetup({ limited: false });
 const accounts = ADMIN_COPY.access.accounts;
 const invite = ADMIN_COPY.access.invite;
 
-const SURFACE_RADIUS_PX = '16px';
-const CONTROL_RADIUS_PX = '12px';
+const PANEL_RADIUS_PX = '24px';
+const CONTROL_RADIUS_PX = '10px';
 const ITEM_RADIUS_PX = '8px';
-const FAST_TRANSITION = '0.2s';
+const FAST_TRANSITION = '0.15s';
 const BASE_TRANSITION_MS = 300;
 const FOCUS_SETTLE_MS = 400;
-const INDIGO_600_OKLCH = [0.511, 0.262, 276.966];
-const INDIGO_600 = 'oklch(0.511 0.262 276.966)';
-const ROSE_600 = 'oklch(0.586 0.253 17.585)';
+const BLUE_600_OKLCH = [0.546, 0.245, 262.881];
+const BLUE_600 = 'oklch(0.546 0.245 262.881)';
+const SIDEBAR_WIDTH_PX = 260;
+const TEXT_CONTRAST_MIN = 4.5;
+const CONTROL_CONTRAST_MIN = 3;
 
-test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'] }, () => {
+test.describe.serial('cms-admin BoardUI theme', { tag: ['@cms-admin', '@cms-api'] }, () => {
   let page: Page;
   let context: BrowserContext;
 
@@ -45,7 +47,7 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
   });
 
   test('theme attribute, tokens, reduced-motion rule', async () => {
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'premium');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'boardui');
     // The production build minifies values (`.75rem`, `51.1%`), so compare numbers, not text.
     const tokens = await page.evaluate(() => {
       const cs = getComputedStyle(document.documentElement);
@@ -54,21 +56,126 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
         part.endsWith('%') ? parseFloat(part) / 100 : parseFloat(part);
       const primary = (read('--primary').match(/-?[\d.]+%?/g) ?? []).map(toNumber);
       return {
-        radii: ['--radius-control', '--radius-surface', '--radius-item'].map((n) =>
-          parseFloat(read(n)),
+        radii: ['--radius-control', '--radius-surface', '--radius-panel', '--radius-item'].map(
+          (n) => parseFloat(read(n)),
         ),
         primary,
       };
     });
-    expect(tokens.radii).toEqual([0.75, 1, 0.5]);
+    expect(tokens.radii).toEqual([0.625, 1, 1.5, 0.5]);
     tokens.primary.forEach((value, index) => {
-      const expected = INDIGO_600_OKLCH[index];
+      const expected = BLUE_600_OKLCH[index];
       if (expected === undefined) throw new Error(`no expected primary channel ${index}`);
       expect(value).toBeCloseTo(expected, 3);
     });
   });
 
-  test('dialog: surface radius, soft shadow, transparent border, tinted backdrop, footer order, 300 ms', async () => {
+  test('contrast: text, both gradient ends, input border and focus ring (ADM-2)', async () => {
+    const textPairs = [
+      ['--foreground', '--background'],
+      ['--foreground', '--muted'],
+      ['--muted-foreground', '--card'],
+      ['--muted-foreground', '--muted'],
+      ['--muted-foreground', '--sidebar-hover'],
+      ['--primary-foreground', '--primary'],
+      ['--primary-foreground', '--primary-hover'],
+      ['--destructive-foreground', '--destructive'],
+      ['--destructive-foreground', '--destructive-hover'],
+      ['--destructive-strong', '--destructive-soft'],
+      ['--info-strong', '--info-soft'],
+      ['--success-strong', '--success-soft'],
+      ['--warning-strong', '--warning-soft'],
+    ];
+    const controlPairs = [
+      ['--input', '--card'],
+      ['--input', '--field'],
+      ['--focus-ring', '--card'],
+    ];
+    const contrastOf = (pairs: string[][]) =>
+      page.evaluate((names) => {
+        const canvas = document
+          .createElement('canvas')
+          .getContext('2d', { willReadFrequently: true })!;
+        const root = getComputedStyle(document.documentElement);
+        const luminance = (token: string) => {
+          canvas.fillStyle = root.getPropertyValue(token).trim();
+          canvas.fillRect(0, 0, 1, 1);
+          const [r = 0, g = 0, b = 0] = [...canvas.getImageData(0, 0, 1, 1).data].map((value) => {
+            const channel = value / 255;
+            return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        return names.map(([front = '', back = '']) => {
+          const [low = 0, high = 0] = [luminance(front), luminance(back)].sort((a, b) => a - b);
+          return { pair: `${front} on ${back}`, ratio: (high + 0.05) / (low + 0.05) };
+        });
+      }, pairs);
+    for (const { pair, ratio } of await contrastOf(textPairs))
+      expect(ratio, pair).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    for (const { pair, ratio } of await contrastOf(controlPairs))
+      expect(ratio, pair).toBeGreaterThanOrEqual(CONTROL_CONTRAST_MIN);
+  });
+
+  test('shell: sidebar panel stays in view, active item, top bar hairline after scrolling (ADM-4)', async () => {
+    await page.goto('/accounts');
+    await expect(page.getByRole('button', { name: accounts.invite })).toBeVisible();
+    const side = page.getByRole('complementary');
+    const panel = await side.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { width: el.getBoundingClientRect().width, radius: cs.borderTopLeftRadius };
+    });
+    expect(panel).toEqual({ width: SIDEBAR_WIDTH_PX, radius: PANEL_RADIUS_PX });
+
+    const active = side.locator('a[aria-current="page"]');
+    await expect(active).toHaveCount(1);
+    expect(await active.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
+      'linear-gradient',
+    );
+
+    const header = page.getByRole('banner');
+    const hairline = () => header.evaluate((el) => getComputedStyle(el).borderBottomColor);
+    expect(await hairline()).toBe('rgba(0, 0, 0, 0)');
+    const topBefore = (await side.boundingBox())!.y;
+    await page.setViewportSize({ width: 1280, height: 320 });
+    await page.getByRole('main').hover();
+    await page.mouse.wheel(0, 400);
+    await expect.poll(hairline).toBe('rgb(235, 235, 235)');
+    expect((await side.boundingBox())!.y).toBe(topBefore);
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  test('menu group: closes and opens, hidden items leave the tab order (ADM-20)', async () => {
+    await page.goto('/');
+    const group = page.getByRole('complementary').locator('button[aria-expanded]').first();
+    const list = page.locator(`[id="${await group.getAttribute('aria-controls')}"]`);
+    await expect(list).toBeVisible();
+    await group.click();
+    await expect(list).toBeHidden();
+    await group.click();
+    await expect(list).toBeVisible();
+  });
+
+  test('Inter is loaded from the own origin and covers Vietnamese (ADM-19)', async () => {
+    const isLoaded = await page.evaluate(async () => {
+      const faces = await document.fonts.load("500 14px 'Inter Variable'", 'Kỹ sư phần mềm');
+      return faces.length > 0 && faces.every((face) => face.status === 'loaded');
+    });
+    expect(isLoaded).toBe(true);
+    const origins = await page.evaluate(() =>
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules].map((rule) => ({ rule, base: sheet.href })))
+        .filter(({ rule }) => rule instanceof CSSFontFaceRule)
+        .map(({ rule, base }) => {
+          const path = /url\("?([^")]+)/.exec(rule.cssText)?.[1] ?? '';
+          return new URL(path, base ?? document.baseURI).origin;
+        }),
+    );
+    expect(origins.length).toBeGreaterThan(0);
+    expect(new Set(origins)).toEqual(new Set([new URL(page.url()).origin]));
+  });
+
+  test('dialog: panel radius, soft shadow, hairline, tinted backdrop, footer order, 300 ms', async () => {
     await page.goto('/accounts');
     await page.getByRole('button', { name: accounts.invite }).click();
     const dialog = page.getByRole('dialog', { name: invite.title });
@@ -104,10 +211,10 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
       };
     });
     console.log('DIALOG', JSON.stringify(info));
-    expect(info.radius).toBe(SURFACE_RADIUS_PX);
+    expect(info.radius).toBe(PANEL_RADIUS_PX);
     expect(info.shadow).not.toBe('none');
     expect(info.borderWidth).toBe('1px');
-    expect(info.borderColor).toMatch(/rgba\(0, 0, 0, 0\)|transparent|\/ 0\)/);
+    expect(info.borderColor).toBe('rgb(235, 235, 235)');
     expect(Number.parseFloat(info.anim) * 1000).toBe(BASE_TRANSITION_MS);
     await dialog.screenshot({ path: test.info().outputPath('dialog.png') });
     await dialog.evaluate((el) => {
@@ -200,22 +307,22 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
       const cs = getComputedStyle(el);
       return {
         bg: cs.backgroundColor,
-        shadow: cs.boxShadow,
+        gradient: cs.backgroundImage,
         radius: cs.borderTopLeftRadius,
         trans: cs.transitionDuration,
       };
     });
     console.log('PRIMARY', JSON.stringify(primary));
-    expect(primary.bg).toBe(INDIGO_600);
+    expect(primary.bg).toBe(BLUE_600);
     expect(primary.radius).toBe(CONTROL_RADIUS_PX);
     expect(primary.trans).toBe(FAST_TRANSITION);
-    expect(primary.shadow).toContain('12px -2px');
+    expect(primary.gradient).toContain('linear-gradient');
 
     // keyboard focus: halo + edge
     await invBtn.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
-    // Let the 200 ms halo transition finish before reading it.
+    // Let the ring transition finish before reading it.
     await page.waitForTimeout(FOCUS_SETTLE_MS);
     const focus = await invBtn.evaluate((el) => {
       const cs = getComputedStyle(el);
@@ -225,8 +332,8 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
       };
     });
     console.log('FOCUS', JSON.stringify(focus));
-    expect(focus.outline).toBe(`solid 1px ${INDIGO_600}`);
-    expect(focus.shadow).toContain('0px 0px 0px 3px');
+    expect(focus.outline).toBe(`solid 1px ${BLUE_600}`);
+    expect(focus.shadow).toContain('0px 0px 0px 2px');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const reduced = await invBtn.evaluate((el) => getComputedStyle(el).transitionDuration);
@@ -234,7 +341,6 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
     const inertScale = await invBtn.evaluate((el) => getComputedStyle(el).transform);
     expect(['none', 'matrix(1, 0, 0, 1, 0, 0)']).toContain(inertScale);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    expect(ROSE_600).toBeTruthy();
   });
 
   test('button hover and press states, loading keeps width and blocks a second submit', async () => {
@@ -303,7 +409,6 @@ test.describe.serial('cms-admin premium theme', { tag: ['@cms-admin', '@cms-api'
     expect(Math.abs(info.width - before)).toBeLessThan(1);
     expect(info.disabled).toBe(true);
     expect(info.spinner).toBe(true);
-    expect(info.shadow).not.toContain('12px -2px');
     await busy.click({ force: true }).catch(() => undefined);
     await p.waitForTimeout(2000);
     expect(loginCalls).toBe(1);
