@@ -31,7 +31,7 @@ export function Avatar({ src, name, email = '', className, ...props }: AvatarPro
     <AvatarPrimitive.Root
       data-slot="avatar"
       className={cn(
-        'bg-nav-active text-nav-active-foreground ring-border relative flex size-9 shrink-0 overflow-hidden rounded-full text-sm font-semibold shadow-xs ring-1',
+        'bg-avatar text-avatar-foreground ring-border relative flex size-9 shrink-0 overflow-hidden rounded-full text-sm font-semibold shadow-xs ring-1',
         className,
       )}
       {...props}

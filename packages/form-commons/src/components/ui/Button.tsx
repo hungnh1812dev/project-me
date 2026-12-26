@@ -24,7 +24,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-primary text-primary-foreground shadow-primary hover:bg-primary-hover hover:shadow-primary-hover active:bg-primary-hover',
+          'bg-primary bg-(image:--gradient-primary) text-primary-foreground shadow-primary hover:bg-primary-hover hover:bg-none hover:shadow-primary-hover active:bg-primary-pressed',
         secondary:
           'border-secondary-border bg-secondary text-secondary-foreground hover:bg-secondary-hover active:bg-secondary-hover',
         success:
@@ -32,7 +32,7 @@ const buttonVariants = cva(
         warning:
           'border-warning bg-warning-soft text-warning-strong hover:bg-warning/20 active:bg-warning/30',
         destructive:
-          'bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-hover ' +
+          'bg-destructive bg-(image:--gradient-destructive) text-destructive-foreground hover:bg-destructive-hover hover:bg-none active:bg-destructive-pressed ' +
           CONTROL_FOCUS_DESTRUCTIVE_CLASSES,
         ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent',
         link: 'text-primary underline-offset-4 hover:underline',
@@ -50,6 +50,17 @@ const buttonVariants = cva(
     },
   },
 );
+
+/** The label turns transparent while loading, so the spinner names its colour itself. */
+const SPINNER_COLOR_CLASSES = {
+  primary: 'text-primary-foreground',
+  secondary: 'text-secondary-foreground',
+  success: 'text-success-foreground',
+  warning: 'text-warning-strong',
+  destructive: 'text-destructive-foreground',
+  ghost: 'text-foreground',
+  link: 'text-primary',
+} as const;
 
 type ButtonProps = React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
@@ -87,23 +98,24 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, className }), loading && 'text-transparent')}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
     >
+      {children}
       {loading ? (
-        <>
-          <span className="invisible inline-flex items-center gap-2">{children}</span>
-          <span
-            data-slot="button-spinner"
-            aria-hidden="true"
-            className="absolute size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-          />
-        </>
-      ) : (
-        children
-      )}
+        <span
+          data-slot="button-spinner"
+          aria-hidden="true"
+          className={cn(
+            'animate-fade-in absolute inline-flex',
+            SPINNER_COLOR_CLASSES[variant ?? 'secondary'],
+          )}
+        >
+          <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        </span>
+      ) : null}
     </button>
   );
 }

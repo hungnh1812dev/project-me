@@ -27,7 +27,7 @@ const MAX_VISIBLE_TOASTS = 3;
 const DEFAULT_TOAST_TOP = '5rem';
 /** A page that pins its own header sets this custom property on the root to push the toasts below it. */
 const TOAST_TOP_VARIABLE = '--toast-top';
-/** Longest exit animation (`--duration-base` in the premium theme) before a closed toast is dropped. */
+/** Longest exit animation (`--duration-base` in the cms-admin theme) before a closed toast is dropped. */
 const EXIT_REMOVAL_DELAY_MS = 300;
 
 const TOAST_TONES: Record<
