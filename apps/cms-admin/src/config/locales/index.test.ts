@@ -78,6 +78,17 @@ describe('useScreenText', () => {
     expect(result.current).toBe(loading.value);
   });
 
+  it('raises no React warning when the load settles between two renders', async () => {
+    vi.resetModules();
+    const fresh = await import('.');
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const Probe = () => createElement('p', null, fresh.useScreenText('backups').backups.title);
+    render(createElement(Suspense, { fallback: null }, createElement(Probe)));
+    expect(await screen.findByText(EN_TEXT.backups.title)).toBeTruthy();
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it('still suspends while a load is unsettled', async () => {
     vi.resetModules();
     const fresh = await import('.');
