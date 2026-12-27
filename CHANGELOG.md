@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.7 (2026-12-27)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.7  |
+| cms-api       | 0.13.5  |
+| cms-admin     | 0.12.6  |
+| web           | 0.13.7  |
+
 ### New features
 
 - Feature(cms-admin, form-commons): new cms-admin look from BoardUI with beUI motion (D37): theme `boardui` in place of `premium`, Inter font, restyled controls, dialogs and menus, buttons with their own pressed colour and a circle spinner while loading, inset sidebar panel, wider page column; list screens share one table with a header that stays in view, row hover and selection colours, matching loading rows and a bulk action bar that never moves the table; the status home, signed-out pages, document edit, file library, schema builder and account pages follow the same look, the file picker marks the attached file (on the profile page, the current avatar), and the schema builder no longer scrolls sideways on a phone. apps/web is unchanged. - `feature/admin-boardui-redesign`
