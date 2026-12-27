@@ -169,7 +169,7 @@ export function SchemaDragContext({ tree, onAdd, onMove, children }: SchemaDragC
         {children}
         <DragOverlay dropAnimation={null}>
           {activeId === null ? null : (
-            <div className="rounded-control border border-primary bg-card px-3 py-2 text-sm font-medium shadow-md">
+            <div className="rounded-control border border-primary bg-card px-3 py-2 text-sm font-medium shadow-overlay">
               {labelOf(activeId)}
             </div>
           )}

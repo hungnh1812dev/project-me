@@ -69,7 +69,7 @@ export function OpenSchemaDialog({ onLoad, onClose, onCloseAutoFocus }: OpenSche
               type="button"
               disabled={loadFile.isPending}
               onClick={() => choose(entry)}
-              className="flex w-full items-baseline justify-between gap-3 rounded-md border border-border px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+              className="duration-fast flex w-full cursor-pointer items-baseline justify-between gap-3 rounded-control border border-border px-3 py-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring active:bg-accent-pressed disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span className="font-medium">{nameOf(entry)}</span>
               {entry.displayName === null ? null : (

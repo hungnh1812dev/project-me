@@ -196,7 +196,7 @@ export function SchemaBuilderPage() {
               />
               <Card className="grid gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="m-0 text-base font-semibold">{copy.fields.heading}</h2>
+                  <h2 className="m-0 text-base leading-6 font-medium">{copy.fields.heading}</h2>
                   <p className="m-0 text-sm text-muted-foreground tabular-nums">
                     {copy.fields.count(tree.fields.length)}
                   </p>

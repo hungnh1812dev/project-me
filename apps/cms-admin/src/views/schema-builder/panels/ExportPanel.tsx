@@ -160,7 +160,7 @@ export function ExportPanel({
 
   return (
     <Card className="grid gap-3">
-      <h2 className="m-0 text-base font-semibold">{copy.heading}</h2>
+      <h2 className="m-0 text-base leading-6 font-medium">{copy.heading}</h2>
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={!canExport} onClick={() => void copyJson()}>
           {copy.copy}
@@ -186,7 +186,7 @@ export function ExportPanel({
       ) : null}
       {hasExported && !tree.changedSinceSnapshot && saved !== null ? (
         <div className="grid gap-2 border-t border-border pt-3">
-          <h3 className="m-0 text-sm font-semibold">{copy.save.result.heading}</h3>
+          <h3 className="m-0 text-sm font-medium">{copy.save.result.heading}</h3>
           <p className="m-0 text-sm font-medium">{copy.save.result.files}</p>
           <ul className="m-0 grid min-w-0 gap-1 pl-5 text-sm text-muted-foreground">
             {saved.files.map((file) => (
@@ -200,7 +200,7 @@ export function ExportPanel({
               ? copy.save.result.noMigration
               : copy.save.result.migration(saved.migration)}
           </p>
-          <h3 className="m-0 text-sm font-semibold">{copy.nextSteps.heading}</h3>
+          <h3 className="m-0 text-sm font-medium">{copy.nextSteps.heading}</h3>
           <ol className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
             {copy.save.result.nextSteps.map((step) => (
               <li key={step}>{step}</li>
@@ -209,7 +209,7 @@ export function ExportPanel({
         </div>
       ) : hasExported && !tree.changedSinceSnapshot ? (
         <div className="grid gap-2 border-t border-border pt-3">
-          <h3 className="m-0 text-sm font-semibold">{copy.nextSteps.heading}</h3>
+          <h3 className="m-0 text-sm font-medium">{copy.nextSteps.heading}</h3>
           <ol className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
             <li>{copy.nextSteps.saveFile(tree.slug)}</li>
             {copy.nextSteps.steps.map((step) => (

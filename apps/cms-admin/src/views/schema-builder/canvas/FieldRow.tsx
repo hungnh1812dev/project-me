@@ -75,8 +75,8 @@ export function FieldRow({
   return (
     <div
       data-selected={isSelected ? 'true' : undefined}
-      className={`flex flex-wrap items-center gap-1.5 rounded-control border px-2 py-1.5 shadow-xs transition-colors ${
-        isSelected ? 'border-primary bg-info-soft' : 'border-border bg-card hover:border-border/80'
+      className={`flex flex-wrap items-center gap-1.5 rounded-control border px-2 py-1.5 transition-colors ${
+        isSelected ? 'border-primary bg-info-soft' : 'border-border bg-card hover:border-input'
       }`}
     >
       {dragHandle}
@@ -86,7 +86,7 @@ export function FieldRow({
         aria-pressed={isSelected}
         aria-label={copy.row.select(field.name)}
         onClick={onSelect}
-        className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+        className="duration-fast flex min-w-0 flex-1 basis-40 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-item px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring active:bg-accent-pressed"
       >
         <span className="truncate text-sm font-medium">{field.name || ' '}</span>
         <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -96,7 +96,7 @@ export function FieldRow({
         {markers.map((marker) => (
           <span
             key={marker}
-            className="rounded-control border border-border/70 bg-muted/70 px-2 py-0.5 text-xs font-medium text-muted-foreground shadow-2xs"
+            className="rounded-item bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
           >
             {marker}
           </span>
@@ -108,7 +108,7 @@ export function FieldRow({
           </span>
         ) : null}
       </button>
-      <div className="flex items-center">
+      <div className="ml-auto flex items-center">
         <IconButton
           type="button"
           variant="ghost"

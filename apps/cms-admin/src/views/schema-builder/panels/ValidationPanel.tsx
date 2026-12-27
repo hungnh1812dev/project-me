@@ -70,7 +70,7 @@ export function ValidationPanel({
   return (
     <Card className="grid gap-3" aria-busy={isChecking}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold">{copy.heading}</h2>
+        <h2 className="m-0 text-base leading-6 font-medium">{copy.heading}</h2>
         {isChecking && validation !== null ? (
           <output className="text-sm text-muted-foreground">{copy.checking}</output>
         ) : null}
