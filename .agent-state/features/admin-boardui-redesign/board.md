@@ -16,10 +16,7 @@ Branch: `feature/admin-boardui-redesign`. Plan: `tasks/plan.md` "Feature admin-b
 - [ ] CBRC: waiting for the user's look at the screens
 
 ## Notes
-- Open: `docs/screenshots/*.png` (README) still show the old look; retake them once the user accepts the screens.
-- Open: a hard load of the schema builder logs React's conditional `use()` error on the dev server (`config/locales/index.ts`, older than this branch).
-- ABR-12: the picker attaches a file on the first click, so there is no selected state to mark.
 - Fixed: edits typed between a document write and the reload of its draft were lost (`ContentForm.e2e.spec.ts:229` after `AdminContentCards`); fields are now locked for that time. Unit test covers it; the two specs pass in that order (dev stack).
-- Open: `scripts/e2e-snapshot.sh` restore sometimes fails on the smoke stack ("database is being accessed by other users"): cms-api reconnects between the disconnect and the drop.
+- The profile page's avatar picker shows no mark: `/auth/me` gives the avatar's address, not its media id.
 - Old dev database and media saved in `.dev-stack/backup-2026-12-26/`.
 - Web baseline screenshots for criterion 10 were taken in the session scratchpad; `/cv` byte-equal, `/` differs only in the "Last checked" time.

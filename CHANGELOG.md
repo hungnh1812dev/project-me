@@ -8,15 +8,17 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### New features
 
-- Feature(cms-admin, form-commons): new cms-admin look from BoardUI with beUI motion (D37): theme `boardui` in place of `premium`, Inter font, restyled controls, dialogs and menus, buttons with their own pressed colour and a circle spinner while loading, inset sidebar panel, wider page column; list screens share one table with a header that stays in view, row hover and selection colours, matching loading rows and a bulk action bar that never moves the table; the status home, signed-out pages, document edit, file library, schema builder and account pages follow the same look, and the schema builder no longer scrolls sideways on a phone. apps/web is unchanged. - `feature/admin-boardui-redesign`
+- Feature(cms-admin, form-commons): new cms-admin look from BoardUI with beUI motion (D37): theme `boardui` in place of `premium`, Inter font, restyled controls, dialogs and menus, buttons with their own pressed colour and a circle spinner while loading, inset sidebar panel, wider page column; list screens share one table with a header that stays in view, row hover and selection colours, matching loading rows and a bulk action bar that never moves the table; the status home, signed-out pages, document edit, file library, schema builder and account pages follow the same look, the file picker marks the attached file, and the schema builder no longer scrolls sideways on a phone. apps/web is unchanged. - `feature/admin-boardui-redesign`
 
 ### Changes
 
-- Chore(root): the README screenshots include the conflict dialog.
+- Chore(root): the README screenshots include the conflict dialog and show the new cms-admin look.
+- Chore(e2e): restoring the baseline database no longer fails when cms-api reconnects during the restore.
 
 ### Bug fixes
 
 - BugFixed(cms-admin): text typed in a content document between Save (or Publish, Unpublish, Discard) and the reload of the draft is no longer lost: the fields are locked until the new draft is loaded. - `feature/admin-boardui-redesign`
+- BugFixed(cms-admin): opening the schema builder by its address no longer logs a React `use()` error on the dev server. - `feature/admin-boardui-redesign`
 
 ## 0.14.4 (2026-12-24)
 
