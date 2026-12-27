@@ -127,7 +127,7 @@ describe('GET /auth/me avatar (IAM-7; Postgres 17 via Testcontainers)', () => {
     expect(await avatarOf(user.token)).toBeNull();
   });
 
-  it('answers the url and thumbnail of a live image avatar', async () => {
+  it('answers the public id, url and thumbnail of a live image avatar', async () => {
     const user = await signedIn('editor');
     const file = await uploaded();
     await db.prisma.account.update({
@@ -135,7 +135,11 @@ describe('GET /auth/me avatar (IAM-7; Postgres 17 via Testcontainers)', () => {
       data: { avatarMediaId: file.internalId },
     });
     const row = await db.prisma.fileLibrary.findUniqueOrThrow({ where: { id: file.internalId } });
-    expect(await avatarOf(user.token)).toEqual({ url: row.url, thumbnailUrl: row.thumbnailUrl });
+    expect(await avatarOf(user.token)).toEqual({
+      id: row.documentId,
+      url: row.url,
+      thumbnailUrl: row.thumbnailUrl,
+    });
   });
 
   it('409 MEDIA_IN_USE when deleting the avatar file; deleting works once the avatar is cleared', async () => {
@@ -269,7 +273,7 @@ describe('PATCH /auth/me avatar (IAM-8; Postgres 17 via Testcontainers)', () => 
     const set = await patchAvatar(user.token, { avatarMediaId: file.id });
     expect(set.status).toBe(200);
     expect(set.body).toMatchObject({
-      avatar: { url: file.url, thumbnailUrl: file.thumbnailUrl },
+      avatar: { id: file.id, url: file.url, thumbnailUrl: file.thumbnailUrl },
       role,
     });
     expect(await storedAvatar(user.accountId)).toBe(file.internalId);

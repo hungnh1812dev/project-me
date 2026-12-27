@@ -50,6 +50,8 @@ export type LoginResult =
     };
 
 export interface AccountAvatar {
+  /** The public File Library id, never the internal row number. */
+  readonly id: string;
   readonly url: string;
   readonly thumbnailUrl: string | null;
 }
@@ -279,6 +281,8 @@ export class AuthService {
   private async avatarOf(avatarMediaId: number | null): Promise<AccountAvatar | null> {
     if (avatarMediaId === null) return null;
     const image = await this.images.findLiveImage(avatarMediaId);
-    return image === null ? null : { url: image.url, thumbnailUrl: image.thumbnailUrl };
+    return image === null
+      ? null
+      : { id: image.documentId, url: image.url, thumbnailUrl: image.thumbnailUrl };
   }
 }

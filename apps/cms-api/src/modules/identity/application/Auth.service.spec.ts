@@ -74,12 +74,15 @@ describe('AuthService.me avatar', () => {
     expect(findLiveImage).toHaveBeenCalledWith(7);
   });
 
-  it('answers the url and thumbnail of a live image', async () => {
-    const findLiveImage = jest
-      .fn()
-      .mockResolvedValue({ id: 7, url: '/u/a.png', thumbnailUrl: '/u/a-t.png' });
+  it('answers the public id, url and thumbnail of a live image', async () => {
+    const findLiveImage = jest.fn().mockResolvedValue({
+      id: 7,
+      documentId: 'media-1',
+      url: '/u/a.png',
+      thumbnailUrl: '/u/a-t.png',
+    });
     const me = await serviceWith(7, findLiveImage).me('doc-1');
-    expect(me.avatar).toEqual({ url: '/u/a.png', thumbnailUrl: '/u/a-t.png' });
+    expect(me.avatar).toEqual({ id: 'media-1', url: '/u/a.png', thumbnailUrl: '/u/a-t.png' });
   });
 });
 

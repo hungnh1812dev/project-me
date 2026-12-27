@@ -102,6 +102,7 @@ export function ProfilePage() {
         <MediaPickerDialog
           open={isPicking}
           allowedKinds={AVATAR_PICKER_KINDS}
+          selectedId={user.avatar?.id}
           onClose={() => {
             setIsPicking(false);
             // The dialog hands focus back to the page after it unmounts; take it after that.

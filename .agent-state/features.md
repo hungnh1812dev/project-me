@@ -272,6 +272,5 @@ Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (
 - structure-cleanup: AdminCardScreens roles test times out when run alone (spec isolation, shares one signed-in page) -> unscheduled; passes in the whole file.
 - structure-cleanup: qc tier 2 created one document "qcword" on the dev database -> user may delete it on the dev DB.
 - structure-cleanup: CHANGELOG.md and README.md have uncommitted changes that are not from this feature -> user decides.
-- admin-boardui-redesign: the profile page's avatar picker marks no file, because `/auth/me` gives the avatar's address and not its media id (needs cms-api) -> unscheduled.
 - admin-boardui-redesign: the e2e coverage map is stale for the changed specs (`spec-source.mjs --check` lists a coverage run); `e2e:affected` leaves out AdminCsp and AdminTheme -> unscheduled.
 - admin-boardui-redesign: the old dev database and media are kept in `.dev-stack/backup-2026-12-26/` -> user decides when to delete.
