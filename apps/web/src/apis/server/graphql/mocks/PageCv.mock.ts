@@ -205,6 +205,7 @@ export const PAGE_CV_MOCK = {
       showAvatar: 'Photo',
       headerStyle: 'Dark header',
       printColor: 'Black and white',
+      featuredProjectFirst: 'Featured project first',
       spotlight: 'Spotlight',
       project: 'Project',
       years: 'y',

@@ -29,11 +29,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
 import { readCspNonce } from '@/constants/Security.constants';
 
-import {
-  buildRichtextExtensions,
-  normalizeRichtextHtml,
-  type RichtextTool,
-} from './Richtext.setup';
+import { buildRichtextExtensions, type RichtextTool } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
 import type { RichtextToolbarColors } from './RichtextTextColor';
 import {
@@ -43,6 +39,7 @@ import {
   type RichtextToolbarControl,
   type RichtextToolbarOptions,
 } from './RichtextToolbar';
+import { useStoredHtml } from './useStoredHtml';
 
 export type { RichtextImage, RichtextLabels, RichtextTool };
 
@@ -218,6 +215,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   const value = typeof field.value === 'string' ? field.value : '';
 
   const { onChange, onBlur } = field;
+  const { rememberLoaded, valueOf, showOutsideValue } = useStoredHtml(value);
   const editor = useEditor({
     extensions: React.useMemo(() => buildRichtextExtensions(tools), [tools]),
     content: value,
@@ -232,20 +230,19 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
       },
     },
     shouldRerenderOnTransaction: true,
-    onUpdate: ({ editor: current }) => onChange(normalizeRichtextHtml(current.getHTML())),
+    onCreate: ({ editor: current }) => rememberLoaded(current),
+    onUpdate: ({ editor: current }) => onChange(valueOf(current)),
     onBlur: () => onBlur(),
   });
 
   // Reflect outside changes (form reset, loaded document) into the editor.
   React.useEffect(() => {
-    if (!editor) return;
-    if (normalizeRichtextHtml(editor.getHTML()) !== value) {
-      editor.commands.setContent(value, { emitUpdate: false });
-    }
-  }, [editor, value]);
+    if (editor) showOutsideValue(editor, value);
+  }, [editor, value, showOutsideValue]);
 
   React.useEffect(() => {
-    editor?.setEditable(!disabled);
+    // No update event: the content did not change, so the form value must not either.
+    editor?.setEditable(!disabled, false);
   }, [editor, disabled]);
 
   return (

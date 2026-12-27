@@ -7,6 +7,7 @@ import {
   LIST_KEY,
   open,
   page,
+  row,
   rows5,
   SLUG,
 } from '@test/CollectionListPage.fixture';
@@ -181,6 +182,32 @@ describe('CollectionListPage: bulk actions', () => {
     await screen.findByRole('dialog');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(button).toHaveFocus());
+  });
+
+  it.each([
+    ['drafts', ['draft', 'draft'], { publish: true, unpublish: false }],
+    ['published documents', ['published', 'published'], { publish: false, unpublish: true }],
+    ['a modified document', ['modified'], { publish: true, unpublish: true }],
+    [
+      'a draft and a published document',
+      ['draft', 'published'],
+      { publish: true, unpublish: true },
+    ],
+  ] as const)('enables only the actions that fit %s', async (_, states, on) => {
+    const rows = states.map((publishState, index) => row(index + 1, { publishState }));
+    await open({ [LIST_KEY]: () => ({ status: 200, data: page(rows) }) });
+    await screen.findByRole('link', { name: 'Post 1' });
+    await userEvent.click(screen.getByRole('checkbox', { name: copy.selectAll }));
+    const count = rows.length;
+    expect(screen.getByRole('button', { name: bulk.publish(count) })).toHaveProperty(
+      'disabled',
+      !on.publish,
+    );
+    expect(screen.getByRole('button', { name: bulk.unpublish(count) })).toHaveProperty(
+      'disabled',
+      !on.unpublish,
+    );
+    expect(screen.getByRole('button', { name: bulk.delete(count) })).toBeEnabled();
   });
 
   it('selects every row of the page from the header checkbox', async () => {

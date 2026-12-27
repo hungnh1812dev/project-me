@@ -52,10 +52,19 @@ function CvBDocument({
     isPhotoShown: true,
     headerStyle: 'dark',
     isBlackAndWhite: false,
+    isFeaturedProjectFirst: false,
   });
+  const experience = <WorkExperienceSection key="experience" cv={cv} text={text} />;
+  const featuredProject = <FeaturedProjectSection key="featuredProject" cv={cv} text={text} />;
   return (
     <>
-      <Toolbar text={text} profile={profile} options={options} onChange={setOptions} />
+      <Toolbar
+        text={text}
+        profile={profile}
+        hasFeaturedProject={cv.featuredProject !== null}
+        options={options}
+        onChange={setOptions}
+      />
       <div
         className={`bg-cv-b-sheet font-cv-b-body text-cv-b-text max-w-cv-b-sheet sm:shadow-cv-b-sheet -mx-4 w-auto [print-color-adjust:exact] sm:mx-auto sm:w-full sm:rounded-xl print:mx-0 print:max-w-none print:rounded-none print:shadow-none print:filter-none print:[--font-face-body:var(--font-face-print)] print:[--font-face-display:var(--font-face-print)] print:[--font-face-mono:var(--font-face-print)] print:[--leading-relaxed:1.35] print:[--spacing:0.1875rem] ${options.isBlackAndWhite ? 'contrast-[1.06] grayscale' : ''}`}
       >
@@ -78,10 +87,12 @@ function CvBDocument({
               <td className="p-0 align-top">
                 <div className="print:px-cv-page px-5 pb-8 sm:px-8 print:pt-3 print:pb-0">
                   <SummarySection cv={cv} text={text} />
-                  <EducationsSection cv={cv} text={text} />
                   <SkillsSection cv={cv} text={text} />
-                  <WorkExperienceSection cv={cv} text={text} />
-                  <FeaturedProjectSection cv={cv} text={text} />
+                  {/* Moved in the document, not by CSS: the PDF text order must follow it. */}
+                  {options.isFeaturedProjectFirst
+                    ? [featuredProject, experience]
+                    : [experience, featuredProject]}
+                  <EducationsSection cv={cv} text={text} />
                   <LanguagesSection cv={cv} text={text} />
                 </div>
               </td>

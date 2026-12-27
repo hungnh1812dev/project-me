@@ -149,3 +149,13 @@ export const richtextExtensions = buildRichtextExtensions();
 export function normalizeRichtextHtml(html: string): string {
   return html === EMPTY_DOC_HTML ? '' : html;
 }
+
+/**
+ * Without the empty paragraph Tiptap adds by itself after a last block that is no paragraph (a
+ * list, a quote); one after a paragraph is the user's own and stays. For comparing only.
+ */
+export function withoutAddedBlank(html: string): string {
+  if (!html.endsWith(EMPTY_DOC_HTML)) return html;
+  const before = html.slice(0, -EMPTY_DOC_HTML.length);
+  return before === '' || before.endsWith('</p>') ? html : before;
+}

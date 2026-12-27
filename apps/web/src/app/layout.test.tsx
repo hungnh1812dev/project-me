@@ -25,9 +25,14 @@ vi.mock('next/font/google', () => {
     Archivo: face('display'),
     Space_Grotesk: face('body'),
     JetBrains_Mono: face('mono'),
-    Inter: face('print'),
   };
 });
+vi.mock('next/font/local', () => ({
+  default: (options: unknown) => {
+    fontOptions.print = options;
+    return { variable: 'face-print' };
+  },
+}));
 vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
@@ -241,13 +246,25 @@ describe('RootLayout', () => {
     ['display', '--font-face-display', {}],
     ['body', '--font-face-body', {}],
     ['mono', '--font-face-mono', { preload: false }],
-    ['print', '--font-face-print', { preload: false }],
   ] as const)('loads the %s face with its subsets, swap and variable', (name, variable, extra) => {
     expect(fontOptions[name]).toEqual({
       subsets: ['latin', 'latin-ext', 'vietnamese'],
       display: 'swap',
       variable,
       ...extra,
+    });
+  });
+
+  it('loads the print face from static Inter files, one per weight, never a variable font', () => {
+    expect(fontOptions.print).toEqual({
+      src: ['400', '500', '600', '700'].map((weight) => ({
+        path: `../../assets/fonts/inter/Inter-${weight}.woff2`,
+        weight,
+        style: 'normal',
+      })),
+      display: 'swap',
+      preload: false,
+      variable: '--font-face-print',
     });
   });
 

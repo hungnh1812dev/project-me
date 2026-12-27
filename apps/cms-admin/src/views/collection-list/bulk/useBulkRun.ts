@@ -7,6 +7,7 @@ import type { BulkItem, DocumentListItem } from '@features/content/api/Content.a
 import { CONTENT_QUERY_KEYS } from '@features/content/api/Content.queries';
 import { useContentApi } from '@features/content/api/ContentApi.context';
 import { BULK_ACTION, type BulkAction } from '@features/content/Content.constants';
+import { isPublishable, isUnpublishable } from '@features/content/DocumentLifecycle.rules';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { documentNameOf } from '../Collection.columns';
@@ -88,6 +89,10 @@ export function useBulkRun({
     setBanner(null);
     run.mutate({ action, rows: selectedRows });
   };
+  // One row the action fits is enough; a row it does not fit is reported by the run. A row
+  // without a state (the caller cannot read drafts) leaves the decision to the API.
+  const fitsAnyRow = (fits: typeof isPublishable) =>
+    selectedRows.some((row) => row.publishState === undefined || fits(row.publishState));
   const inFlight = run.isPending ? run.variables?.action : undefined;
 
   const barActions: BarAction[] = [
@@ -97,6 +102,7 @@ export function useBulkRun({
             id: BULK_ACTION.PUBLISH,
             label: bulkCopy.publish(selectedRows.length),
             variant: 'success' as const,
+            disabled: !fitsAnyRow(isPublishable),
             loading: inFlight === BULK_ACTION.PUBLISH,
             onClick: () => start(BULK_ACTION.PUBLISH),
           },
@@ -108,6 +114,7 @@ export function useBulkRun({
             id: BULK_ACTION.UNPUBLISH,
             label: bulkCopy.unpublish(selectedRows.length),
             variant: 'warning' as const,
+            disabled: !fitsAnyRow(isUnpublishable),
             loading: inFlight === BULK_ACTION.UNPUBLISH,
             onClick: () => start(BULK_ACTION.UNPUBLISH),
           },

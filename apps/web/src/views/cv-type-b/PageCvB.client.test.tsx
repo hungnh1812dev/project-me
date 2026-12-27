@@ -64,10 +64,10 @@ describe('PageCvBClient', () => {
       (heading) => heading.textContent,
     );
     expect(headings.slice(-5)).toEqual([
-      TEXT.educations,
       TEXT.skills,
       TEXT.experiences,
       TEXT.featuredProject,
+      TEXT.educations,
       TEXT.languages,
     ]);
     expect(container.querySelector('header')?.parentElement).toHaveClass(
@@ -168,6 +168,24 @@ describe('PageCvBClient', () => {
       expect(document.cookie).toBe('');
     });
 
+    it('moves the featured project above the work experience and back', async () => {
+      answerWith(DATA);
+      renderPage();
+      const order = await screen.findByRole('button', { name: TEXT.featuredProjectFirst ?? '' });
+      const titles = () =>
+        screen
+          .getAllByRole('heading', { level: 2 })
+          .map((heading) => heading.textContent)
+          .filter((title) => title === TEXT.experiences || title === TEXT.featuredProject);
+      expect(order).toHaveAttribute('aria-pressed', 'false');
+      expect(titles()).toEqual([TEXT.experiences, TEXT.featuredProject]);
+      await userEvent.click(order);
+      expect(order).toHaveAttribute('aria-pressed', 'true');
+      expect(titles()).toEqual([TEXT.featuredProject, TEXT.experiences]);
+      await userEvent.click(order);
+      expect(titles()).toEqual([TEXT.experiences, TEXT.featuredProject]);
+    });
+
     it('has no photo control when the profile has no photo', async () => {
       answerWith(DATA);
       renderPage();
@@ -223,10 +241,10 @@ describe('PageCvBClient', () => {
       const headings = [...(body?.querySelectorAll('h2') ?? [])].map((h) => h.textContent);
       expect(headings).toEqual([
         TEXT.summary,
-        TEXT.educations,
         TEXT.skills,
         TEXT.experiences,
         TEXT.featuredProject,
+        TEXT.educations,
         TEXT.languages,
       ]);
       expect(body?.querySelector('div')).toHaveClass('print:px-cv-page');

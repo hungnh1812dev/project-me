@@ -47,7 +47,7 @@ forms/ (1 file)
   json-input/ (2 files)
   media-input/ (5 files)
   number-input/ (2 files)
-  richtext-input/ (8 files)
+  richtext-input/ (9 files)
   select-input/ (2 files)
   sortable-sheet/ (7 files)
   switch-input/ (2 files)
@@ -82,12 +82,13 @@ Tests: 19 files (not listed).
 | `number-input/index.ts` | Re-exports the folder's component and types |
 | `richtext-input/Richtext.setup.ts` | `richtextExtensions`, `buildRichtextExtensions`, `RichtextTool`, `normalizeRichtextHtml`, `paletteHexOf`: Tiptap setup |
 | `richtext-input/Richtext.styles.ts` | `RICHTEXT_CONTENT_CLASS`: content styles of the editor |
-| `richtext-input/RichtextInput.tsx` | `RichtextInput`: form-bound Tiptap editor with toolbar and image hook |
+| `richtext-input/RichtextInput.tsx` | `RichtextInput`: form-bound Tiptap editor with toolbar and image hook; loading, focusing or undoing back keeps the stored HTML, so a form is dirty only after a real edit |
 | `richtext-input/RichtextTextColor.ts` | `buildColorControl`: text colour toolbar control |
 | `richtext-input/RichtextToolbar.ts` | `buildRichtextToolbar`: toolbar groups, buttons and menus as data, filtered by `tools` |
 | `richtext-input/RichtextToolbarControls.ts` | Mark, block, alignment, block type, link and image control builders of the toolbar |
 | `richtext-input/RichtextView.tsx` | `RichtextView`: read-only rich text from sanitised HTML (non-editable Tiptap, no toolbar) |
 | `richtext-input/index.ts` | Re-exports the folder's component and types |
+| `richtext-input/useStoredHtml.ts` | `useStoredHtml`: keeps the form value equal to the stored HTML until the editor's content really changes |
 | `select-input/SelectInput.tsx` | `SelectInput`: form-bound select |
 | `select-input/index.ts` | Re-exports the folder's component and types |
 | `sortable-sheet/SheetFrame.tsx` | `SheetFrame`, `SHEET_HEADER_CELL_CLASSES`, `SHEET_CELL_CLASSES`: the box of a sheet's table (sticky header when it fits, sideways scroll when not) and the shared cell look |

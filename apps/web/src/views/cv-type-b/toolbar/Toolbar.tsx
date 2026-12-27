@@ -17,11 +17,13 @@ export interface ViewOptions {
   isPhotoShown: boolean;
   headerStyle: HeaderStyle;
   isBlackAndWhite: boolean;
+  /** The featured project comes before the work experience, on screen and in print. */
+  isFeaturedProjectFirst: boolean;
 }
 
 interface ToolbarSwitch {
   option: keyof ViewOptions;
-  label: 'showAvatar' | 'headerStyle' | 'printColor';
+  label: 'showAvatar' | 'headerStyle' | 'printColor' | 'featuredProjectFirst';
   icon: CvBIconName;
   isPressed: (options: ViewOptions) => boolean;
   toggle: (options: ViewOptions) => ViewOptions;
@@ -53,6 +55,16 @@ export const TOOLBAR_SWITCHES: readonly ToolbarSwitch[] = [
     isPressed: (options) => options.isBlackAndWhite,
     toggle: (options) => ({ ...options, isBlackAndWhite: !options.isBlackAndWhite }),
   },
+  {
+    option: 'isFeaturedProjectFirst',
+    label: 'featuredProjectFirst',
+    icon: 'sectionOrder',
+    isPressed: (options) => options.isFeaturedProjectFirst,
+    toggle: (options) => ({
+      ...options,
+      isFeaturedProjectFirst: !options.isFeaturedProjectFirst,
+    }),
+  },
 ];
 
 const SWITCH_CLASS =
@@ -64,17 +76,22 @@ const PRINT_CLASS =
 export function Toolbar({
   text,
   profile,
+  hasFeaturedProject,
   options,
   onChange,
 }: {
   text: CvCommonText | null;
   profile: CvProfile | null;
+  /** Without one there is nothing to move, so its switch is left out. */
+  hasFeaturedProject: boolean;
   options: ViewOptions;
   onChange: (options: ViewOptions) => void;
 }) {
   const switches = TOOLBAR_SWITCHES.filter(
     ({ label, option }) =>
-      hasText(text?.[label]) && (option !== 'isPhotoShown' || hasProfilePhoto(profile?.avatar)),
+      hasText(text?.[label]) &&
+      (option !== 'isPhotoShown' || hasProfilePhoto(profile?.avatar)) &&
+      (option !== 'isFeaturedProjectFirst' || hasFeaturedProject),
   );
   if (switches.length === 0 && !hasText(text?.print)) return null;
   return (

@@ -68,7 +68,7 @@ export function Section({
           </span>
           <h2
             id={titleId}
-            className="font-cv-b-display text-cv-b-ink text-xs font-bold uppercase print:text-base"
+            className="font-cv-b-display text-cv-b-ink text-base font-bold uppercase"
           >
             {title}
           </h2>
@@ -99,18 +99,19 @@ export function Chip({
   );
 }
 
-/** The technologies as small tags; nothing when there is no technology. */
+/** The technologies as small tags, printed as one comma-separated line so an ATS can tell them apart; nothing when there is no technology. */
 export function TechTags({ value }: { value: unknown }) {
   const names = techNamesOf(value);
   if (names.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className="flex flex-wrap gap-1.5 text-xs print:block">
       {names.map((name, index) => (
         <li
           key={`${name}-${index}`}
-          className="font-cv-b-mono text-cv-b-muted border-cv-b-line-soft bg-cv-b-chip rounded border px-1.5 py-0.5 text-xs"
+          className="font-cv-b-mono text-cv-b-muted border-cv-b-line-soft bg-cv-b-chip rounded border px-1.5 py-0.5 text-xs print:inline print:border-0 print:bg-transparent print:p-0"
         >
           {name}
+          {index < names.length - 1 ? <span className="hidden print:inline">, </span> : null}
         </li>
       ))}
     </ul>
@@ -185,11 +186,11 @@ export function SkillsSection({ cv, text }: SectionProps) {
             className={`flex flex-col gap-1 sm:flex-row sm:items-start sm:gap-3 print:flex-row print:gap-3 ${KEEP_TOGETHER_CLASS}`}
           >
             {group === null ? null : (
-              <h3 className="font-cv-b-display text-cv-b-ink text-xs leading-relaxed font-bold wrap-break-word after:content-[':'] sm:w-28 sm:shrink-0 print:w-46 print:shrink-0">
+              <h3 className="font-cv-b-display text-cv-b-ink text-xs leading-relaxed font-bold wrap-break-word after:content-[':'] sm:w-28 sm:shrink-0 print:w-46 print:shrink-0 print:text-[10pt]">
                 {group}
               </h3>
             )}
-            <ul className="text-cv-b-ink min-w-0 flex-1 text-xs leading-relaxed">
+            <ul className="text-cv-b-ink min-w-0 flex-1 text-xs leading-relaxed print:text-[10pt]">
               {skills.map(({ name, experience }, index) => (
                 <li key={`${name}-${index}`} className="inline">
                   {name}
@@ -197,7 +198,7 @@ export function SkillsSection({ cv, text }: SectionProps) {
                     <>
                       {' '}
                       <span className="text-cv-b-muted">
-                        ({hasText(text?.years) ? `${experience} ${text.years.trim()}` : experience})
+                        ({hasText(text?.years) ? `${experience}${text.years.trim()}` : experience})
                       </span>
                     </>
                   )}

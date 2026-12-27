@@ -47,28 +47,52 @@ describe('WorkExperienceSection', () => {
     expect(screen.getByRole('heading', { level: 4, name: 'Velocity Rush rebrand' })).toBeVisible();
   });
 
-  it('draws the rail on every role but the last of a company', () => {
-    const { container } = render(
+  it('sizes the section title and the company name above the job title', () => {
+    render(<WorkExperienceSection cv={withRoles([roleOf()])} text={TEXT} />);
+    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('text-base', 'uppercase');
+    expect(screen.getByText('Acme')).toHaveClass('text-base', 'print:text-[15px]');
+    expect(screen.getByRole('heading', { level: 3 })).toHaveClass('text-sm');
+  });
+
+  it('draws the rail from the first marker of a company to its last one', () => {
+    const { container, rerender } = render(
       <WorkExperienceSection cv={withRoles([roleOf(), roleOf(), roleOf()])} text={TEXT} />,
     );
-    const articles = Array.from(container.querySelectorAll('article'));
-    const hasRail = (article: Element) => article.classList.contains('border-cv-b-rail');
-    expect(articles.map(hasRail)).toEqual([true, true, false]);
-    expect(articles.map((article) => article.querySelectorAll('.rounded-full').length)).toEqual([
-      1, 1, 1,
-    ]);
+    const [first, middle, last] = Array.from(container.querySelectorAll('article'));
+    expect(first).toHaveClass('bg-size-[1px_100%]', 'bg-position-[0_8px]');
+    expect(middle).toHaveClass('bg-size-[1px_100%]', 'bg-position-[0_0]');
+    expect(last).toHaveClass('bg-size-[1px_8px]', 'bg-position-[0_0]');
+
+    rerender(<WorkExperienceSection cv={withRoles([roleOf()])} text={TEXT} />);
+    const only = container.querySelector('article');
+    expect(only).toHaveClass('border-transparent');
+    expect(only?.className).not.toContain('bg-size');
   });
 
   it('makes the timeline elements hidden from assistive tech and free of text', () => {
     const { container } = render(
       <WorkExperienceSection cv={withRoles([roleOf(), roleOf()])} text={TEXT} />,
     );
-    const decorations = container.querySelectorAll('article > span.absolute');
+    const decorations = container.querySelectorAll('article span.float-left');
     expect(decorations.length).toBe(2);
     decorations.forEach((span) => {
       expect(span).toHaveAttribute('aria-hidden', 'true');
       expect(span).toBeEmptyDOMElement();
     });
+  });
+
+  it('draws the timeline marker as a solid square that is neither positioned nor transformed', () => {
+    const { container } = render(<WorkExperienceSection cv={withRoles([roleOf()])} text={TEXT} />);
+    const marker = container.querySelector('article span.float-left');
+    expect(marker).toHaveClass('bg-cv-b-primary');
+    expect(marker).not.toHaveClass('print:hidden');
+    // A positioned or transformed box is printed last in the PDF, which reorders the text an ATS reads.
+    for (const element of [marker, container.querySelector('article')]) {
+      expect(element?.className).not.toMatch(/\b(relative|absolute|rounded-full|translate)\b/);
+    }
+    // The marker shares an unbreakable box with its title, so a page break never parts them.
+    expect(marker?.parentElement).toHaveClass('break-inside-avoid', 'break-after-avoid');
+    expect(marker?.parentElement).toContainElement(screen.getByRole('heading', { level: 3 }));
   });
 
   it('writes the project label once above the projects of a role, outside the cards', () => {
@@ -96,7 +120,7 @@ describe('WorkExperienceSection', () => {
     expect(
       within(card)
         .getAllByRole('listitem')
-        .map((item) => item.textContent),
+        .map((item) => item.firstChild?.textContent),
     ).toEqual(expect.arrayContaining(['Next.js', 'Strapi']));
   });
 

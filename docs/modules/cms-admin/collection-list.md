@@ -60,7 +60,7 @@ Tests: 9 files (not listed).
 | `bulk/BulkBanner.tsx` | Result banner of a bulk run (exports `BulkBanner`) |
 | `bulk/BulkCreateDialog.tsx` | JSON import dialog (a `JsonInput editor="code"`) and its parser (exports `parseImportText`, `BulkCreateDialog`) |
 | `bulk/BulkDeleteDialog.tsx` | Confirm dialog for bulk delete (exports `BulkDeleteDialog`) |
-| `bulk/useBulkRun.ts` | Runs bulk actions (exports `BulkRunInput`, `useBulkRun`) |
+| `bulk/useBulkRun.ts` | Runs bulk actions; Publish and Unpublish are disabled when no selected row's publish state fits (exports `BulkRunInput`, `useBulkRun`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

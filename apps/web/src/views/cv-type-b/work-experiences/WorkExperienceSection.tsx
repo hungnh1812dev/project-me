@@ -54,34 +54,48 @@ function ProjectCard({ project, text }: { project: PageCvBProject; text: CvCommo
   );
 }
 
+/** The rail is a background, not the border, so it can start and end at a marker (8px down, under the square) and still split with its role at a page break. */
+const RAIL_CLASS =
+  'bg-[linear-gradient(var(--color-cv-b-rail),var(--color-cv-b-rail))] bg-origin-border bg-no-repeat';
+
+/** From the first marker of a company to its last one; a single role has no rail. */
+function railOf(isFirst: boolean, isLast: boolean): string {
+  if (isFirst && isLast) return '';
+  if (isFirst) return `${RAIL_CLASS} bg-size-[1px_100%] bg-position-[0_8px]`;
+  if (isLast) return `${RAIL_CLASS} bg-size-[1px_8px] bg-position-[0_0]`;
+  return `${RAIL_CLASS} bg-size-[1px_100%] bg-position-[0_0]`;
+}
+
 function RoleItem({
   role,
+  isFirst,
   isLast,
   text,
 }: {
   role: PageCvBRole;
+  isFirst: boolean;
   isLast: boolean;
   text: CvCommonText | null;
 }) {
   const projects = role.projects ?? [];
   return (
-    // The rail is the article's own border, so the printer splits it with the content at a page break.
     <article
-      className={`relative ml-[5px] border-l pl-3.5 print:static print:border-transparent ${isLast ? 'border-transparent' : 'border-cv-b-rail pb-6'}`}
+      className={`ml-[5px] border-l border-transparent pl-3.5 ${isLast ? '' : 'pb-6'} ${railOf(isFirst, isLast)}`}
     >
-      <span
-        aria-hidden="true"
-        className="border-cv-b-primary bg-cv-b-sheet absolute top-1.5 left-[-0.5px] size-2.75 -translate-x-1/2 rounded-full border-2 print:hidden"
-      />
-      <div
-        className={`flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-baseline justify-between gap-2`}
-      >
-        {hasText(role.jobTitle) ? (
-          <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-sm font-bold uppercase">
-            {role.jobTitle}
-          </h3>
-        ) : null}
-        {hasText(role.period) ? <Chip>{role.period}</Chip> : null}
+      <div className={`${KEEP_TOGETHER_CLASS} break-after-avoid`}>
+        {/* Placed by a float: Chrome prints positioned or transformed boxes last, which reorders the text an ATS reads. */}
+        <span
+          aria-hidden="true"
+          className="bg-cv-b-primary float-left mt-1.5 -ml-[19px] size-[9px] print:mt-2 print:-ml-[14.5px] print:size-[7px]"
+        />
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          {hasText(role.jobTitle) ? (
+            <h3 className="font-cv-b-display text-cv-b-ink break-after-avoid text-sm font-bold uppercase">
+              {role.jobTitle}
+            </h3>
+          ) : null}
+          {hasText(role.period) ? <Chip>{role.period}</Chip> : null}
+        </div>
       </div>
       {hasText(role.achievements) ? (
         <div className="mt-2">
@@ -89,7 +103,7 @@ function RoleItem({
         </div>
       ) : null}
       {projects.length > 0 && hasText(text?.project) ? (
-        <p className="font-cv-b-display text-cv-b-primary after:border-cv-b-primary mt-3 flex break-after-avoid items-center gap-2 text-sm font-bold uppercase after:flex-1 after:border-t print:mt-1.5">
+        <p className="font-cv-b-display text-cv-b-primary after:border-cv-b-primary mt-3 flex break-after-avoid items-center gap-2 text-sm font-bold uppercase after:flex-1 after:border-t">
           {text.project}
         </p>
       ) : null}
@@ -118,7 +132,7 @@ function CompanyBlock({
           <div className="flex items-center gap-2">
             <span aria-hidden="true" className="bg-cv-b-primary size-2 rounded-full print:hidden" />
             {hasText(experience.company) ? (
-              <p className="font-cv-b-display text-cv-b-primary text-base font-bold print:text-sm">
+              <p className="font-cv-b-display text-cv-b-primary text-base font-bold print:text-[15px]">
                 {experience.company}
               </p>
             ) : null}
@@ -135,6 +149,7 @@ function CompanyBlock({
         <RoleItem
           key={`${role.jobTitle}-${index}`}
           role={role}
+          isFirst={index === 0}
           isLast={index === roles.length - 1}
           text={text}
         />
