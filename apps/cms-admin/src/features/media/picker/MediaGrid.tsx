@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Button, Card, IconButton, MediaDetails, MediaPreview } from '@abyss/form-commons';
 import { EmptyState } from '@components/PageStates';
 import { useScreenText } from '@config/locales';
-import { ExternalLink, ImageIcon, Pencil, Replace, Trash2 } from 'lucide-react';
+import { Check, ExternalLink, ImageIcon, Pencil, Replace, Trash2 } from 'lucide-react';
 
 import type { MediaFile } from '../api/Media.api';
 
@@ -25,6 +25,8 @@ interface MediaGridProps {
   /** A reviewer sees placeholders, so the link to the original is left out. */
   isPreviewHidden?: boolean;
   onSelect?: (file: MediaFile) => void;
+  /** The file already attached, marked in `pick` mode. */
+  selectedId?: string | undefined;
   isLoading?: boolean;
   /** Shown in place of the grid when loading failed. */
   error?: ReactNode;
@@ -120,6 +122,7 @@ export function MediaGrid({
   actions = {},
   isPreviewHidden = false,
   onSelect,
+  selectedId,
   isLoading = false,
   error,
   emptyTitle,
@@ -152,10 +155,19 @@ export function MediaGrid({
               <button
                 type="button"
                 aria-label={copy.picker.select(file.fileName)}
+                aria-pressed={selectedId === undefined ? undefined : file.id === selectedId}
                 onClick={() => onSelect?.(file)}
-                className="grid h-full w-full cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-3 text-left"
+                className={`relative grid h-full w-full cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-3 text-left ${file.id === selectedId ? 'ring-2 ring-primary' : ''}`}
               >
                 <MediaPreview file={file} height="card" labels={cardLabels} />
+                {file.id === selectedId ? (
+                  <span
+                    data-slot="media-selected"
+                    className="absolute top-6 right-6 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground"
+                  >
+                    <Check aria-hidden="true" className="size-4" />
+                  </span>
+                ) : null}
                 <MediaDetails file={file} />
               </button>
             </Card>

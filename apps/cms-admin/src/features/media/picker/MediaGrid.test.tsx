@@ -46,6 +46,18 @@ describe('MediaGrid', () => {
     expect(screen.getByText('2 KB')).toBeInTheDocument();
   });
 
+  it('marks the attached file in the picker with its state and a check, not colour alone', () => {
+    const { container } = render(
+      <MediaGrid mode="pick" files={[file(), PDF]} selectedId="f2" emptyTitle="none" />,
+    );
+    const cardOf = (name: string) => screen.getByRole('button', { name: copy.picker.select(name) });
+    expect(cardOf('cv.pdf')).toHaveAttribute('aria-pressed', 'true');
+    expect(cardOf('portrait.jpg')).toHaveAttribute('aria-pressed', 'false');
+    const marks = container.querySelectorAll('[data-slot="media-selected"]');
+    expect(marks).toHaveLength(1);
+    expect(cardOf('cv.pdf')).toContainElement(marks[0] as HTMLElement);
+  });
+
   it('shows only the actions passed in, with view original for images only', async () => {
     const onDelete = vi.fn<(target: MediaFile, opener: HTMLElement) => void>();
     render(

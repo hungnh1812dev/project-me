@@ -81,6 +81,7 @@ export function MediaField({
       {canRead ? (
         <MediaPickerDialog
           open={picking}
+          selectedId={mediaToForm(field.value)?.id}
           onClose={() => setPicking(false)}
           allowedKinds={allowedKinds === undefined ? undefined : allowedKindsOf(allowedKinds)}
           onSelect={(file) => {
