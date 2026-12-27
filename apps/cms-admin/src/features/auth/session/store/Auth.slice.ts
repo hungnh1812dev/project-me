@@ -5,6 +5,8 @@ import type { LoginNotice } from '../../login/LoginNotice.rules';
 
 /** The account's profile image; the thumbnail is the small one shown in menus, null when none was made. */
 export interface AccountAvatar {
+  /** Its File Library id. */
+  id: string;
   url: string;
   thumbnailUrl: string | null;
 }

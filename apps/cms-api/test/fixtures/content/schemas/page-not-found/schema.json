@@ -1,0 +1,18 @@
+{
+  "slug": "page-not-found",
+  "displayName": "Page Not Found",
+  "kind": "single",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "title",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
+      "name": "description",
+      "type": "richtext",
+      "width": "full"
+    }
+  ]
+}

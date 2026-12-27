@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, CONTROL_FOCUS_RING_ONLY_CLASSES, FormAlert, TextInput } from '@abyss/form-commons';
+import { Button, FormAlert, TextInput } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
+import { AuthPageTitle } from '@components/layouts/AuthPageLayout';
 import { APP_ROUTES } from '@config/App.routes';
 import { OTP_CODE_LENGTH } from '@config/Auth.constants';
 import { COMMON_TEXT } from '@config/locales';
@@ -133,20 +134,17 @@ export function ChoosePasswordStep({
 
   return (
     <>
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className={`mt-6 text-2xl font-semibold tracking-tight ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
-      >
-        {COMMON_TEXT.password.reset.title}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {resent
-          ? COMMON_TEXT.password.codeResent(email)
-          : COMMON_TEXT.password.reset.codeSent(email)}
-      </p>
+      <AuthPageTitle
+        headingRef={headingRef}
+        title={COMMON_TEXT.password.reset.title}
+        description={
+          resent
+            ? COMMON_TEXT.password.codeResent(email)
+            : COMMON_TEXT.password.reset.codeSent(email)
+        }
+      />
       <FormProvider {...form}>
-        <form noValidate onSubmit={(event) => void onSubmit(event)} className="mt-6 grid gap-4">
+        <form noValidate onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
           {error !== null ? (
             <FormAlert tone={ALERT_TONE_BY_ERROR[error.kind]}>{error.message}</FormAlert>
           ) : null}
@@ -208,7 +206,7 @@ export function ChoosePasswordStep({
           </Button>
         </form>
       </FormProvider>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
           variant="link"
           className="h-auto px-0"

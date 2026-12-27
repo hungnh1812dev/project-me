@@ -5,9 +5,9 @@ import { Slot } from 'radix-ui';
 
 import { CONTROL_FOCUS_RING_ONLY_CLASSES } from '@/components/ui/Control.constants';
 
-/** The transparent border shows as an outline in forced-colours mode. */
+/** A theme without a card hairline keeps a transparent border: it shows as an outline in forced-colours mode. */
 const cardVariants = cva(
-  'rounded-surface border border-transparent bg-card text-card-foreground shadow-card',
+  'rounded-surface border border-card-border bg-card text-card-foreground shadow-card',
   {
     variants: {
       padding: {

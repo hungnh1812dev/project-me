@@ -14,7 +14,7 @@
       "leave": "Leave without saving"
     },
     "pagination": {
-      "range": "SAMPLE\u2013undefined of undefined",
+      "range": "SAMPLE–undefined of undefined",
       "rowsPerPage": "Rows per page",
       "page": "Page",
       "pageOf": "of SAMPLE pages",
@@ -1491,7 +1491,7 @@
           "title": "Save to schema folder",
           "create": "This creates content/schemas/SAMPLE/schema.json for a new content type.",
           "update": "This replaces content/schemas/SAMPLE/schema.json with this definition.",
-          "migration": "A content migration is generated with it. Nothing is applied to a database.",
+          "migration": "A content migration is generated when the database has to change. Nothing is applied to a database.",
           "cancel": "Cancel",
           "confirm": "Save files"
         },
@@ -1512,7 +1512,7 @@
           "migration": "Migration: SAMPLE",
           "noMigration": "No migration was needed.",
           "nextSteps": {
-            "0": "On the dev stack, run pnpm dev:stack to apply the migration and restart cms-api.",
+            "0": "On the dev stack, run pnpm dev:stack to apply the change and restart cms-api.",
             "1": "For a deploy, review the diff, commit, build the image and roll it out."
           }
         },
@@ -1658,5 +1658,29 @@
       },
       "done": "SAMPLE audit events deleted"
     }
+  },
+  "schemaDelete": {
+    "heading": "Delete content type",
+    "hint": "Takes this content type out of the schema folder. You see what is deleted first.",
+    "action": "Delete content type",
+    "dialog": {
+      "title": "Delete this content type",
+      "intro": "Deleting SAMPLE (undefined) makes these changes:",
+      "warning": "The documents in these tables cannot be restored from this page, and no backup is taken. Sites and apps that read this type stop getting it.",
+      "hintApply": "Delete now: the migration drops the tables when it is applied.",
+      "hintSchemaOnly": "Delete from schema only: the type leaves the schema, the API and this app, and its tables stay in the database with their data.",
+      "hintPermissions": "Role permissions for this type stay stored. A new type with the same slug gets them again.",
+      "schemaOnlyBlocked": "This type has data kept from an earlier change, so its tables cannot be kept again.",
+      "cancel": "Cancel",
+      "schemaOnly": "Delete from schema only",
+      "apply": "Delete now"
+    },
+    "result": "Deleted from the schema folder",
+    "files": "Files changed",
+    "refusalHeading": "Not deleted",
+    "busy": "Another save or delete is running. Try again in a moment.",
+    "pending": "The schema folder has changes that no migration holds yet, or this type’s folder holds other files. Nothing was deleted.",
+    "notFound": "This content type is no longer in the schema folder.",
+    "failed": "The content type was not deleted and no file was changed. Try again."
   }
 }

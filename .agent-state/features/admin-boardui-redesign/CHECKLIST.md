@@ -1,0 +1,27 @@
+# Checklist - admin-boardui-redesign
+Base: fab2c6b0 · Updated: 2026-12-27 at close
+Run in the main session without qc or security-qc agents (checker `session`).
+
+| ID | Description | Input | Expected output | Checker | Method | Source | Status | Note |
+|---|---|---|---|---|---|---|---|---|
+| CBRA-1 | Type-check, lint, unit tests and structure check are clean | `pnpm typecheck`; `pnpm lint`; `pnpm test`; `.claude/bin/module-index --check` | No errors, no new warnings; the last prints nothing | session | T1 cli | planner | pass | clean |
+| CBRA-2 | Only semantic tokens; `premium` is gone | The grep of success criterion 1 on the files of this phase | No match | session | T1 cli | planner | pass | only two comments in Richtext.setup.ts match (the richtext palette) |
+| CBRA-3 | Contrast pairs of the spec | Dev stack; computed colours | Every pair reaches its need | session | T2 browser | planner | pass | measured in the browser, AA reached |
+| CBRA-4 | Focus, button states, overlays, reduced motion (criteria 3, 4) | Keyboard walk over shell, a list, a form, a dialog | ADM-5, ADM-9 and ADM-20 hold; nothing animates with reduced motion | session | T2 browser | planner | pass | button states measured for 7 variants, then fixed (6c093f65); AdminTheme e2e green |
+| CBRA-5 | Shell at 375, 768 and 1440 px (criterion 5) | Long page; active item; mobile sheet; reviewer and no-right roles | ADM-4 holds; Welcome panel and reviewer banner show as before | session | T2 browser | planner | pass | AdminShell and SideMenu e2e green |
+| CBRA-6 | apps/web unchanged (criterion 10) | Screenshots of `/` and `/cv`, both themes, against the baseline | No difference | session | T2 browser | planner | pass | `/cv` byte-equal; `/` differs only in the "Last checked" time |
+| CBRA-7 | User looks at the running screens | Dev stack, the screens of this phase | The user accepts the look or lists changes before the next phase | user | T2 browser | planner | pass | user asked for button changes, then approved phase 2 |
+| CBRB-1 | Type-check, lint, unit tests and structure check are clean | `pnpm typecheck`; `pnpm lint`; `pnpm test`; `.claude/bin/module-index --check` | No errors, no new warnings; the last prints nothing | session | T1 cli | planner | pass | clean; one Tooltip unit test failed once under load and passed on rerun |
+| CBRB-2 | Seven lists and the permission matrix (criterion 6) | Each at 375, 768, 1440 px: normal, empty, loading, failed | ADM-17 holds; no sideways page scroll; no layout shift from skeleton to rows | session | T2 browser | planner | pass | Backups and Reviewer sessions rows were seen only later, at the README screenshots |
+| CBRB-3 | Sticky header, bulk bar, refetch (ADM-20) | A list of 50 rows; select, unselect, change page | Header stays visible where the table fits; table does not move; old rows stay while loading | session | T2 browser | planner | pass | new e2e checks green |
+| CBRB-4 | List e2e specs | The focus specs on the dev stack | Green; no role, name or label query changed in the diff | session | T2 cli | planner | pass | 20 files, 164 tests green |
+| CBRB-5 | User looks at the running screens | Dev stack, the screens of this phase | The user accepts the look or lists changes before the next phase | user | T2 browser | planner | pass | user approved phase 3 |
+| CBRC-1 | Type-check, lint, unit tests and structure check are clean | `pnpm typecheck`; `pnpm lint`; `pnpm test`; `.claude/bin/module-index --check` | No errors, no new warnings; the last prints nothing | session | T1 cli | planner | pass | rerun at close, exit 0 |
+| CBRC-2 | No raw colour, radius or shadow left (criterion 1) | The grep over cms-admin and form-commons components | No match | session | T1 cli | planner | pass | as CBRA-2 |
+| CBRC-3 | Every screen of the views registry (criterion 7) | 375, 768, 1440 px | Look as specified, no sideways page scroll, no console error | session | T2 browser | planner | pass | AdminCardScreens walks every screen at the three widths |
+| CBRC-4 | Edit, publish, conflict, media attach, schema drag (behaviour kept) | The focus specs on the dev stack | Green; only look assertions changed | session | T2 cli | planner | pass | green; last run 53 tests after the final fixes |
+| CBRC-5 | Inter and CSP on the built image (criterion 8) | Full stack; network panel; a Vietnamese title | Fonts come from the own origin; Vietnamese glyphs use Inter; no CSP error | session | T3 browser | planner | pass | AdminCsp and AdminTheme green on the production images |
+| CBRC-6 | Licences and dependencies | `git diff` of `package.json` files and `THIRD-PARTY-NOTICES.md` | Inter is the only new package; notices of BoardUI, beUI and Inter present; no Pro code | session | T1 static | planner | pass | checked in the session, not by security-qc; Inter 5.3.2 is the only new package |
+| CBRC-7 | apps/web unchanged (criterion 10) | As CBRA | No difference | session | T2 browser | planner | pass | as CBRA-6 |
+| CBRC-8 | Phase gate | Affected e2e set on the full stack | Green | session | T3 cli | planner | pass | all 114 spec files on the production images; harness and test failures passed on rerun; 7 rate-limit-reset specs and the schema save specs ran on dev; 8 tests stay skipped. The four fixes after it ran only on dev |
+| CBRC-9 | User looks at the running screens | Dev stack, the screens of this phase | The user accepts the look or lists changes before the next phase | user | T2 browser | planner | pass | user asked for the leftovers to be fixed, then approved the close |

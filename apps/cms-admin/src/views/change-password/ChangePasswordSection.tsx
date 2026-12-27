@@ -94,7 +94,7 @@ export function ChangePasswordSection() {
     <Card asChild className="grid gap-4">
       <section aria-labelledby="password-heading">
         <div className="grid gap-1">
-          <h2 id="password-heading" className="text-base font-semibold">
+          <h2 id="password-heading" className="text-base leading-6 font-medium">
             {copy.changePassword.title}
           </h2>
           <p className="text-sm text-muted-foreground">{copy.changePassword.description}</p>

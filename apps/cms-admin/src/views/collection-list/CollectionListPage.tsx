@@ -20,7 +20,7 @@ import { useBulkRun } from './bulk/useBulkRun';
 import { collectionColumnsOf, documentNameOf } from './Collection.columns';
 import { CollectionHeading } from './CollectionHeading';
 import { CollectionTable } from './CollectionTable';
-import { ListFilters } from './ListFilters';
+import { LIST_TOOLBAR_CLASSES, ListFilters } from './ListFilters';
 import { useRowActions } from './RowActionsMenu';
 import { useCollectionList } from './useCollectionList';
 
@@ -123,6 +123,14 @@ export function CollectionListPage({
     text,
     hasAnyActions ? renderRowActions : undefined,
   );
+  // Before the rows arrive only the type and the rights say which columns come.
+  const skeletonColumns = collectionColumnsOf(
+    slug,
+    valueFields,
+    draftAndPublish,
+    text,
+    selectable || (!caller.isReadOnly && can('update')) ? () => null : undefined,
+  );
 
   const heading = (
     <CollectionHeading
@@ -143,7 +151,10 @@ export function CollectionListPage({
     return (
       <div className="grid gap-6">
         {heading}
-        <TableSkeleton label={list.loading} />
+        <div className="grid gap-3">
+          <div className={LIST_TOOLBAR_CLASSES} />
+          <TableSkeleton label={list.loading} />
+        </div>
       </div>
     );
   }
@@ -171,60 +182,66 @@ export function CollectionListPage({
       {bulk.banner === null ? null : (
         <BulkBanner banner={bulk.banner} onDismiss={bulk.clearBanner} />
       )}
-      {documents.isPending || (documents.isError && isForbidden(documents.error)) ? null : (
-        <ListFilters
-          columns={filterColumns}
-          rows={filterRows}
-          canAdd={canAddFilter}
-          refusal={filterRefusal}
-          onAdd={addFilter}
-          onChange={changeFilter}
-          onRemove={removeFilter}
-          onClear={clearFilters}
-        />
-      )}
-      {documents.isPending ? (
-        <TableSkeleton label={list.loading} />
-      ) : documents.isError && filterRefusal === null ? (
-        isForbidden(documents.error) ? (
-          <FormAlert tone="info">{list.forbidden}</FormAlert>
-        ) : (
-          <LoadError
-            message={list.loadFailed}
-            isRetrying={documents.isFetching}
-            onRetry={() => void documents.refetch()}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        {documents.isPending ? (
+          // Holds the toolbar's place, so the table does not move when it arrives.
+          <div className={LIST_TOOLBAR_CLASSES} />
+        ) : documents.isError && isForbidden(documents.error) ? null : (
+          <ListFilters
+            columns={filterColumns}
+            rows={filterRows}
+            canAdd={canAddFilter}
+            refusal={filterRefusal}
+            onAdd={addFilter}
+            onChange={changeFilter}
+            onRemove={removeFilter}
+            onClear={clearFilters}
+            isCovered={selectable && selectedRows.length > 0}
+            bulkBar={
+              selectable ? (
+                <BulkActionBar
+                  selectedCount={selectedRows.length}
+                  actions={bulk.barActions}
+                  busy={bulk.isRunning}
+                  onClear={clearSelection}
+                  labels={{
+                    region: bulkCopy.region,
+                    selected: bulkCopy.selected,
+                    clear: bulkCopy.clear,
+                  }}
+                />
+              ) : null
+            }
           />
-        )
-      ) : rows.length === 0 && page === 1 && hasAppliedFilters ? (
-        <EmptyState
-          title={list.filters.noMatch}
-          hint={list.filters.noMatchHint}
-          action={
-            <Button type="button" onClick={clearFilters}>
-              {list.filters.clear}
-            </Button>
-          }
-        />
-      ) : rows.length === 0 && page === 1 ? (
-        <EmptyState
-          title={caller.isReadOnly ? list.nothingPublished : list.empty}
-          hint={canCreate ? list.emptyHint : list.emptyHintReadOnly}
-        />
-      ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          {selectable ? (
-            <BulkActionBar
-              selectedCount={selectedRows.length}
-              actions={bulk.barActions}
-              busy={bulk.isRunning}
-              onClear={clearSelection}
-              labels={{
-                region: bulkCopy.region,
-                selected: bulkCopy.selected,
-                clear: bulkCopy.clear,
-              }}
+        )}
+        {documents.isPending ? (
+          <TableSkeleton label={list.loading} columns={skeletonColumns} isSelectable={selectable} />
+        ) : documents.isError && filterRefusal === null ? (
+          isForbidden(documents.error) ? (
+            <FormAlert tone="info">{list.forbidden}</FormAlert>
+          ) : (
+            <LoadError
+              message={list.loadFailed}
+              isRetrying={documents.isFetching}
+              onRetry={() => void documents.refetch()}
             />
-          ) : null}
+          )
+        ) : rows.length === 0 && page === 1 && hasAppliedFilters ? (
+          <EmptyState
+            title={list.filters.noMatch}
+            hint={list.filters.noMatchHint}
+            action={
+              <Button type="button" onClick={clearFilters}>
+                {list.filters.clear}
+              </Button>
+            }
+          />
+        ) : rows.length === 0 && page === 1 ? (
+          <EmptyState
+            title={caller.isReadOnly ? list.nothingPublished : list.empty}
+            hint={canCreate ? list.emptyHint : list.emptyHintReadOnly}
+          />
+        ) : (
           <CollectionTable
             caption={list.tableLabel(displayName)}
             columns={columns}
@@ -248,8 +265,8 @@ export function CollectionListPage({
                   }
             }
           />
-        </div>
-      )}
+        )}
+      </div>
       <BulkDeleteDialog
         onCloseAutoFocus={restoreFocus}
         count={selectedRows.length}

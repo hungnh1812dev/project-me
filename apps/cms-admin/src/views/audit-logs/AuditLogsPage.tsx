@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, FormAlert, SortableSheet } from '@abyss/form-commons';
-import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
+import { Button, FormAlert, SortableSheet } from '@abyss/form-commons';
+import {
+  EmptyState,
+  LoadError,
+  PageHeader,
+  TableCard,
+  TableSkeleton,
+} from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { useTablePaging } from '@components/useTablePaging';
@@ -44,6 +50,11 @@ export function AuditLogsPage() {
     setSearchParams(writeChangedFilter(filter, patch));
   const rows = logs.data?.data ?? [];
 
+  const columns = columnsOf(copy, (row, opener) => {
+    detailFocus.rememberOpener(opener);
+    setOpened(row);
+  });
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <PageHeader
@@ -74,7 +85,7 @@ export function AuditLogsPage() {
             onChange={change}
           />
           {logs.isPending ? (
-            <TableSkeleton label={copy.loading} />
+            <TableSkeleton label={copy.loading} columns={columns} />
           ) : logs.isError ? (
             isForbidden(logs.error) ? (
               <FormAlert tone="info">{copy.forbidden}</FormAlert>
@@ -86,23 +97,17 @@ export function AuditLogsPage() {
               />
             )
           ) : rows.length === 0 ? (
-            <div className="grid justify-items-start gap-1">
-              <p className="m-0 font-medium">
-                {isFiltered(filter) ? copy.emptyFiltered : copy.empty}
-              </p>
-              <p className="m-0 text-sm text-muted-foreground">
-                {isFiltered(filter) ? copy.emptyFilteredHint : copy.emptyHint}
-              </p>
-            </div>
+            <EmptyState
+              title={isFiltered(filter) ? copy.emptyFiltered : copy.empty}
+              hint={isFiltered(filter) ? copy.emptyFilteredHint : copy.emptyHint}
+            />
           ) : (
-            <Card padding="flush" className="relative overflow-x-auto">
+            <TableCard>
               <SortableSheet
                 className="rounded-none border-0"
                 caption={copy.tableLabel}
-                columns={columnsOf(copy, (row, opener) => {
-                  detailFocus.rememberOpener(opener);
-                  setOpened(row);
-                })}
+                columns={columns}
+                busy={logs.isPlaceholderData}
                 rows={rows}
                 getRowId={(row) => row.id}
                 getRowLabel={(row) => formatDateTime(row.createdAt)}
@@ -118,7 +123,7 @@ export function AuditLogsPage() {
                   change({});
                 }}
               />
-            </Card>
+            </TableCard>
           )}
         </>
       ) : (

@@ -51,7 +51,7 @@ describe('authSlice', () => {
     const store = createAuthTestStore();
     store.dispatch(accessTokenReceived('token-1'));
     store.dispatch(signedIn(TEST_USER));
-    const avatar = { url: '/media/a.png', thumbnailUrl: '/media/a-thumb.png' };
+    const avatar = { id: 'media-1', url: '/media/a.png', thumbnailUrl: '/media/a-thumb.png' };
     store.dispatch(currentUserReplaced({ ...TEST_USER, avatar }));
     expect(selectCurrentUser(store.getState())?.avatar).toEqual(avatar);
     expect(selectSessionStatus(store.getState())).toBe('authenticated');

@@ -20,6 +20,9 @@ import { lifecycleActionsOf } from '@features/content/DocumentLifecycle.rules';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { EllipsisVertical } from 'lucide-react';
 
+/** Mutation key of every write that reloads the draft of a type's open document. */
+export const documentWriteKey = (slug: string) => ['document-write', slug] as const;
+
 const LIFECYCLE_TOAST_KEY = 'document-lifecycle';
 
 type ConfirmedAction = 'unpublish' | 'discard';
@@ -84,6 +87,7 @@ export function DocumentActions({
 
   const refetch = () => invalidateDocumentQueries(queryClient, slug, record?.documentId);
   const lifecycle = useMutation({
+    mutationKey: documentWriteKey(slug),
     mutationFn: async (action: 'publish' | ConfirmedAction) => {
       const documentId = record?.documentId ?? '';
       const version = record?.version ?? 0;

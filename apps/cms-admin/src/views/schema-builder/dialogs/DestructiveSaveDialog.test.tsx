@@ -17,6 +17,7 @@ function show(props: Partial<Parameters<typeof DestructiveSaveDialog>[0]> = {}) 
   renderInApp(
     createTestServices().services,
     <DestructiveSaveDialog
+      text={{ ...copy, hints: [copy.hintApply, copy.hintSchemaOnly] }}
       changes={CHANGES}
       schemaOnlyAllowed
       isSaving={false}

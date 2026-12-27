@@ -35,7 +35,7 @@ describe('session', () => {
   });
 
   it('replaces the current user with the answer to setAvatar and keeps it when the call fails', async () => {
-    const avatar = { url: '/full.png', thumbnailUrl: null };
+    const avatar = { id: 'media-1', url: '/full.png', thumbnailUrl: null };
     let shouldFail = false;
     const { services } = createTestServices({
       [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),

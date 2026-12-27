@@ -32,7 +32,7 @@ generated, the definition must pass the validator.
 | Key               | Type                         | Meaning                                                                                                                                                       |
 | ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `slug`            | string, kebab-case           | API name and source of the root table name. `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`.                                                                                  |
-| `displayName`     | string, 1-60 characters      | Label the admin UI shows for the type. Required. Metadata only: changing it generates a comment-only migration (no DDL) and updates the stored definition.    |
+| `displayName`     | string, 1-60 characters      | Label the admin UI shows for the type. Required. Metadata only: changing it writes only `snapshot.json` (CM-17) and updates the stored definition.            |
 | `kind`            | `"single"` \| `"collection"` | `single`: one document (e.g. a settings page). `collection`: many documents.                                                                                  |
 | `draftAndPublish` | boolean                      | `true`: edits are drafts until published. `false`: every save is live.                                                                                        |
 | `linkOnly`        | boolean, optional            | `true` (collection only, CM-13): documents are reached only by `documentId`, never by a list. Missing means `false`. Metadata only: changing it makes no SQL. |
@@ -86,7 +86,7 @@ Column types are chosen by the SQL generator; see [Migrations](#migrations).
 
 ### Type-specific keys
 
-Allowed only on the type named; anywhere else they are `schema.invalid`. Both are metadata only, like `width`: changing them generates a comment-only migration (no DDL) and updates the stored definition.
+Allowed only on the type named; anywhere else they are `schema.invalid`. Both are metadata only, like `width`: changing them writes only `snapshot.json` (CM-17) and updates the stored definition.
 
 | Key            | On                       | Type                                      | Meaning                                                                                                                                                                                                                                                    |
 | -------------- | ------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -134,7 +134,7 @@ A component is a field of type `component` with its own `fields`:
   `text`, `string`, `enumeration`, `integer`, `biginteger`, `decimal`,
   `float`, `double`, `date`, `datetime`, `time`). cms-admin shows the title
   (and the subtitle) in the collapsed item header. Metadata only, like
-  `width`: a change plans a comment-only migration and stored documents are
+  `width`: a change writes only `snapshot.json` and stored documents are
   unchanged.
 - Components are defined inline and owned by their parent: there is no
   reuse between types and no link table. Deleting a parent row deletes its
@@ -474,9 +474,9 @@ pnpm build && pnpm content:migrate        # apply pending migrations (needs the 
    snapshot is in the repo, so generating needs no database and gives the
    same result on every machine.
 3. Writes `NNNN_<name>.sql` (next sequence number) and the new snapshot.
-   Nothing changed → nothing written. A change with no DDL (e.g. `string` →
-   `richtext`, `kind`, `unsigned`, `options`, `default`) still writes a comment-only migration so the
-   `_content_types` row gets updated.
+   Nothing changed → nothing written. A change with no SQL (e.g. `string` →
+   `richtext`, `kind`, `unsigned`, `options`, `default`) writes only the new
+   snapshot (CM-17); `content:migrate` copies it into `_content_types`.
 
 | Change                                  | SQL                                            | Destructive? |
 | --------------------------------------- | ---------------------------------------------- | ------------ |

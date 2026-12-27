@@ -20,6 +20,7 @@ import {
   type DataStep,
 } from '../domain/DataStep.rules';
 import {
+  hasSqlStatements,
   planContentMigration,
   renderMigrationSql,
   type DestructiveChange,
@@ -40,8 +41,9 @@ export interface GenerateOptions {
 
 export type GenerateResult =
   | { status: 'no-changes' }
-  | { status: 'dry-run'; fileName: string; sql: string; plan: MigrationPlan }
-  | { status: 'written'; fileName: string; sql: string; plan: MigrationPlan };
+  /** `fileName` is null when only definition metadata changed: no SQL file, just the snapshot (CM-17). */
+  | { status: 'dry-run'; fileName: string | null; sql: string; plan: MigrationPlan }
+  | { status: 'written'; fileName: string | null; sql: string; plan: MigrationPlan };
 
 export class DestructiveChangeError extends ContentEngineError {
   constructor(readonly changes: readonly DestructiveChange[]) {
@@ -76,9 +78,10 @@ export async function generateContentMigration(options: GenerateOptions): Promis
     return { status: 'no-changes' };
   }
 
-  const { plan, fileName } = planned;
+  const { plan } = planned;
   const dataStep = await readDataStep(options.dataStepFile, plan);
   const sql = renderMigrationSql(plan, dataStep);
+  const fileName = hasSqlStatements(plan) || dataStep ? planned.fileName : null;
 
   if (options.dryRun) return { status: 'dry-run', fileName, sql, plan };
   const undeclared = dataStep
@@ -88,7 +91,8 @@ export async function generateContentMigration(options: GenerateOptions): Promis
     throw new DestructiveChangeError(undeclared);
   }
 
-  await writeMigration(options.migrationsDir, fileName, sql, plan.nextSnapshot);
+  const file = fileName === null ? null : { name: fileName, sql };
+  await writeMigration(options.migrationsDir, file, plan.nextSnapshot);
   return { status: 'written', fileName, sql, plan };
 }
 
@@ -120,6 +124,8 @@ export async function checkContentMigrations(options: GenerateOptions): Promise<
   return result;
 }
 
+const METADATA_ONLY = 'snapshot.json only: definition metadata changed, the database did not.';
+
 function report(result: GenerateResult): string {
   switch (result.status) {
     case 'no-changes':
@@ -129,9 +135,11 @@ function report(result: GenerateResult): string {
         result.plan.destructiveChanges.length > 0
           ? `\nDestructive changes (declare each in a data step, or --allow-destructive for test data):\n- ${describe(result.plan.destructiveChanges)}\n`
           : '';
+      if (result.fileName === null) return `Dry run, would update ${METADATA_ONLY}`;
       return `Dry run, would write ${result.fileName}:\n\n${result.sql}${warning}`;
     }
     case 'written':
+      if (result.fileName === null) return `Updated ${METADATA_ONLY}`;
       return `Wrote ${result.fileName} (${result.plan.statements.length + result.plan.destructiveStatements.length} statements).`;
   }
 }

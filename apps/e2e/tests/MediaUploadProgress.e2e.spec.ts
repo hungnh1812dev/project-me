@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { pngOf } from '../src/Png.fixture';
@@ -10,6 +11,7 @@ import { signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PROFILE_SLUG);
 
 const copy = ADMIN_COPY.media;
 const dialogCopy = copy.uploadDialog;

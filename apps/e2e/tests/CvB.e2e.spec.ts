@@ -215,9 +215,13 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
         SECTION.languages,
         'English',
       ];
-      const positions = markers.map((marker) => body.indexOf(marker.toLowerCase()));
-      expect(positions, markers.join(' | ')).not.toContain(-1);
-      expect(positions).toEqual([...positions].sort((left, right) => left - right));
+      // Each marker is looked for after the one before: the toolbar switch also says "featured project".
+      let from = 0;
+      for (const marker of markers) {
+        const position = body.indexOf(marker.toLowerCase(), from);
+        expect(position, `${marker} comes next in ${markers.join(' | ')}`).toBeGreaterThan(-1);
+        from = position;
+      }
 
       for (const { group, pills } of CV_B_SKILL_GROUPS) {
         await expect(

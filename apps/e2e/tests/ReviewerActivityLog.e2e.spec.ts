@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, REVIEWER_ERROR_CODES, RUN_ID } from '../src/E2e.constants';
 import {
   bearer,
@@ -12,6 +13,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes('en-vocab');
 
 const REQUEST_ACTION = 'reviewer.request';
 const SESSION_CREATED_ACTION = 'reviewer.session_created';

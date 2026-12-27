@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Button, Card, FormAlert, SortableSheet, type SheetColumn } from '@abyss/form-commons';
-import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
+import {
+  EmptyState,
+  LoadError,
+  PageHeader,
+  TableCard,
+  TableSkeleton,
+} from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
@@ -54,6 +60,7 @@ function readColumnsOf<Row extends ReviewerBackup>(copy: BackupsCopy): SheetColu
   return [
     {
       key: 'created',
+      noWrap: true,
       header: copy.columns.created,
       rowHeader: true,
       renderCell: (backup) => (
@@ -159,7 +166,7 @@ export function BackupsPage() {
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
         </Card>
       ) : backups.isPending ? (
-        <TableSkeleton label={copy.loading} />
+        <TableSkeleton label={copy.loading} columns={ownerColumnsOf(openDownload, copy)} />
       ) : backups.isError ? (
         isBackupsNotConfigured(backups.error) ? (
           <EmptyState title={copy.notConfigured.title} hint={copy.notConfigured.hint} />
@@ -200,7 +207,7 @@ export function BackupsPage() {
               {backups.data.data.some((backup) => backup.fileName.endsWith(ENCRYPTED_EXTENSION)) ? (
                 <FormAlert tone="info">{copy.encryptedNote}</FormAlert>
               ) : null}
-              <Card padding="flush" className="relative overflow-x-auto shadow-card">
+              <TableCard>
                 <SortableSheet
                   className="rounded-none border-0"
                   caption={copy.tableLabel}
@@ -217,10 +224,10 @@ export function BackupsPage() {
                   sizes={paging.sizes}
                   onPageSize={paging.setPageSize}
                 />
-              </Card>
+              </TableCard>
             </>
           ) : (
-            <Card padding="flush" className="relative overflow-x-auto shadow-card">
+            <TableCard>
               <SortableSheet
                 className="rounded-none border-0"
                 caption={copy.tableLabel}
@@ -237,7 +244,7 @@ export function BackupsPage() {
                 sizes={paging.sizes}
                 onPageSize={paging.setPageSize}
               />
-            </Card>
+            </TableCard>
           )}
         </>
       )}

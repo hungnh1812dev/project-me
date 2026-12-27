@@ -70,7 +70,7 @@ function MediaDetails({ file }: MediaDetailsProps) {
         {file.provider === undefined ? null : (
           <span
             data-slot="media-provider"
-            className="bg-muted rounded-sm px-1.5 py-0.5 font-medium"
+            className="bg-muted rounded-item px-1.5 py-0.5 font-medium"
           >
             {file.provider}
           </span>

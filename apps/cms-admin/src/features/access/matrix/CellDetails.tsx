@@ -60,7 +60,7 @@ export function CellDetails({
         const badJson = invalidConditions.has(key);
         return (
           <div key={action} className="grid content-start gap-3">
-            <h3 className="m-0 text-sm font-semibold">{actionLabel}</h3>
+            <h3 className="m-0 text-sm font-medium">{actionLabel}</h3>
             {kind !== null && contentType !== undefined ? (
               <FieldPicker
                 legend={

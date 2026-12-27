@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type APIResponse } from '@playwri
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { API_ERROR_CODES } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
   HTTP,
   REVIEWER_IDLE_TIMEOUT_SECONDS,
@@ -20,6 +21,7 @@ import { shiftReviewerSessionActivity } from '../src/SmokeDatabase.client';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes('en-vocab');
 
 const IDLE_ACTION = 'reviewer.idle_end';
 const READABLE_SLUG = 'en-vocab';

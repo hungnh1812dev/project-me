@@ -101,11 +101,15 @@ export type ContentFolderState =
 
 /** Everything one save writes. File content is final text; nothing here is a path from a request. */
 export interface ContentFolderChange {
-  mode: 'create' | 'update';
+  /** `delete` removes the type's `schema.json` and its folder. */
+  mode: 'create' | 'update' | 'delete';
   slug: string;
-  schemaText: string;
+  /** null in `delete` mode only. */
+  schemaText: string | null;
+  /** null when the plan holds no SQL statement (CM-17). */
+  migration: { fileName: string; sql: string } | null;
   /** null when the plan holds no change: the snapshot is then left as it is. */
-  migration: { fileName: string; sql: string; snapshot: DefinitionSnapshot } | null;
+  snapshot: DefinitionSnapshot | null;
   derivedFiles: readonly { fileName: string; text: string }[];
 }
 
@@ -114,6 +118,14 @@ export class ContentFolderExistsError extends ContentEngineError {
   constructor() {
     super('The content type folder already exists.');
     this.name = 'ContentFolderExistsError';
+  }
+}
+
+/** Thrown by `write` in `delete` mode when the type folder holds anything but its `schema.json`. */
+export class ContentFolderStrayFileError extends ContentEngineError {
+  constructor() {
+    super('The content type folder holds other files.');
+    this.name = 'ContentFolderStrayFileError';
   }
 }
 
@@ -130,9 +142,9 @@ export interface ContentFolder {
   read(): Promise<ContentFolderState>;
   /**
    * Writes the change all or nothing: on any failure every file it touched
-   * returns to its content and a created folder is removed.
+   * returns to its content, a created folder is removed and a deleted one is back.
    * @returns the written paths relative to `apps/cms-api`.
-   * @throws ContentFolderExistsError, ContentFolderError.
+   * @throws ContentFolderExistsError, ContentFolderStrayFileError, ContentFolderError.
    */
   write(change: ContentFolderChange): Promise<string[]>;
   /**

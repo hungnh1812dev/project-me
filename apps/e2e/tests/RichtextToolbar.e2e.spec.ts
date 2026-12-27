@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 import { ADMIN_COPY, contentEditPath, contentNewPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
   createCvPage,
@@ -14,6 +15,7 @@ import { signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const richtext = ADMIN_COPY.content.richtext;
 

@@ -66,6 +66,42 @@ describe('DocumentEditPage: cache after a write', () => {
   });
 });
 
+describe('DocumentEditPage: edits during a write', () => {
+  const draftKey = `GET ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`;
+
+  it('locks the fields from Save until the saved draft is loaded', async () => {
+    let version = 3;
+    let position = 'Engineer';
+    let releaseDraft = () => {};
+    const { api } = await open(contentEditPath(SLUG, DOC_ID), {
+      [draftKey]: async () => {
+        if (version === 4) await new Promise<void>((resolve) => (releaseDraft = resolve));
+        return { status: 200, data: draft({ version, values: { position } }) };
+      },
+      [`PUT ${DOCUMENTS.COLLECTION.BY_ID(SLUG, DOC_ID)}`]: () => {
+        version = 4;
+        position = 'Lead';
+        return { status: 200, data: { documentId: DOC_ID, version } };
+      },
+    });
+    const field = await screen.findByLabelText('Position');
+    expect(field).toBeEnabled();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Lead');
+    await userEvent.click(screen.getByRole('button', { name: copy.save }));
+
+    await waitFor(() => expect(api.callsTo(draftKey)).toHaveLength(2));
+    expect(screen.getByLabelText('Position')).toBeDisabled();
+    // `inert` also locks the rich text editor, which a disabled fieldset does not reach.
+    expect(screen.getByLabelText('Position').closest('fieldset')).toHaveAttribute('inert');
+
+    releaseDraft();
+    await waitFor(() => expect(screen.getByLabelText('Position')).toBeEnabled());
+    expect(screen.getByLabelText('Position')).toHaveValue('Lead');
+    expect(screen.getByLabelText('Position').closest('fieldset')).not.toHaveAttribute('inert');
+  });
+});
+
 describe('DocumentEditPage: form key', () => {
   const OTHER_SLUG = 'note';
   const otherType = {

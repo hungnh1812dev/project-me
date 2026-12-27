@@ -2,22 +2,19 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
-import {
-  CONTENT_TYPE_NAMES,
-  editUrlPattern,
-  PAGE_CV_A_NAME,
-  PAGE_CV_A_SLUG,
-} from '../src/E2e.constants';
+import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
+import { editUrlPattern, PAGE_CV_A_NAME, PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-status');
 
 const copy = ADMIN_COPY.content;
 const MENU_LABEL = ADMIN_COPY.access.nav.label;
-const OTHER_NAME = CONTENT_TYPE_NAMES['page-status'];
+const OTHER_NAME = contentTypeName('page-status');
 const OTHER_SLUG = 'page-status';
 
 // Text field "Name" and richtext field "Summary" of page-cv-a.

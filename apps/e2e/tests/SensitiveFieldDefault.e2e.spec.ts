@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import {
@@ -13,6 +14,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, PROFILE_SLUG);
 
 const SENSITIVE_FIELDS = ['address', 'phone', 'email', 'github'];
 const MASK = '***';

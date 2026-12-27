@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Button, Card, FormAlert, useToast, type ToastTone } from '@abyss/form-commons';
+import { Chip } from '@components/Chip';
 import { useScreenText } from '@config/locales';
 import { useCurrentUser, useSession } from '@features/auth';
 
@@ -51,7 +52,7 @@ export function TwoFactorSection() {
     <Card asChild className="grid gap-4">
       <section aria-labelledby="two-factor-heading">
         <div className="grid gap-1">
-          <h2 id="two-factor-heading" className="text-base font-semibold">
+          <h2 id="two-factor-heading" className="text-base leading-6 font-medium">
             {copy.title}
           </h2>
           <p className="text-sm text-muted-foreground">{copy.description}</p>
@@ -60,19 +61,13 @@ export function TwoFactorSection() {
         <dl className="flex items-center gap-3 text-sm">
           <dt className="text-muted-foreground">{copy.statusLabel}</dt>
           <dd>
-            <span
-              className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium ${
-                method === null
-                  ? 'bg-muted text-muted-foreground'
-                  : 'bg-success-soft text-success-strong'
-              }`}
-            >
+            <Chip tone={method === null ? 'neutral' : 'success'}>
               {method === 'totp'
                 ? copy.statusTotp
                 : method === 'email'
                   ? copy.statusEmail
                   : copy.statusOff}
-            </span>
+            </Chip>
           </dd>
         </dl>
 

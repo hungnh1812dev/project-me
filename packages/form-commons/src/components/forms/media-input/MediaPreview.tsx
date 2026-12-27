@@ -71,7 +71,7 @@ function MediaPreview({ file, height, labels, actions, className }: MediaPreview
     <div
       data-slot="media-preview"
       className={cn(
-        'border-border bg-muted relative flex w-full items-center justify-center overflow-hidden rounded-md border',
+        'border-border bg-muted rounded-item relative flex w-full items-center justify-center overflow-hidden border',
         HEIGHT_CLASS[height],
         className,
       )}
@@ -91,7 +91,7 @@ function MediaPreview({ file, height, labels, actions, className }: MediaPreview
       {badge !== undefined && badgeText !== undefined ? (
         <span
           data-slot={`media-${badge.kind}-badge`}
-          className="bg-card text-card-foreground border-border absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-medium"
+          className="bg-card text-card-foreground border-border rounded-item absolute bottom-2 left-2 inline-flex items-center gap-1 border px-1.5 py-0.5 text-xs font-medium"
         >
           {createElement(presentation?.icon ?? File, {
             'aria-hidden': true,
@@ -103,7 +103,7 @@ function MediaPreview({ file, height, labels, actions, className }: MediaPreview
       {actions === undefined ? null : (
         <div
           data-slot="media-preview-actions"
-          className="[&_button]:bg-card [&_button]:shadow-overlay absolute top-2 right-2 flex gap-1 [&_button]:rounded-full"
+          className="[&_:is(a,button)]:bg-card [&_:is(a,button)]:shadow-card absolute top-2 right-2 flex gap-1 [&_:is(a,button)]:rounded-full"
         >
           {actions}
         </div>

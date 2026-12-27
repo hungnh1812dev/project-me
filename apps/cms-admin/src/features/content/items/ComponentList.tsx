@@ -25,18 +25,21 @@ export interface ComponentListProps {
 
 const ITEM_CLASSES = 'grid grid-cols-1 gap-4';
 
-/** A top-level item is a Card; an item inside another item is a muted section (no card in a card). */
+/**
+ * A top-level item is a Card; an item inside another item is a muted section (no card in a card),
+ * where hovered buttons take the next darker step to stay visible.
+ */
 function Item({ isNested, children }: { isNested: boolean; children: ReactNode }) {
   if (isNested)
     return (
       <li
-        className={`${ITEM_CLASSES} rounded-control border border-border/50 bg-muted/40 p-4 shadow-xs`}
+        className={`${ITEM_CLASSES} rounded-control bg-muted p-4 [--accent:var(--accent-pressed)]`}
       >
         {children}
       </li>
     );
   return (
-    <Card asChild padding="compact" className="border border-border shadow-xs">
+    <Card asChild padding="compact">
       <li className={ITEM_CLASSES}>{children}</li>
     </Card>
   );
@@ -102,7 +105,7 @@ function ItemRow({
                 aria-controls={bodyId}
                 aria-label={copy.toggleItem(headerText)}
                 onClick={toggle}
-                className={`flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent p-1 text-left text-sm font-medium text-foreground hover:bg-muted ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
+                className={`duration-fast flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent p-1 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent active:bg-accent-pressed ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
               >
                 {isOpen ? (
                   <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
@@ -230,7 +233,7 @@ export function ComponentList({ node, name, masked, depth }: ComponentListProps)
     >
       <h2
         id={headingId}
-        className={depth > 1 ? 'm-0 text-sm font-semibold' : 'm-0 text-base font-semibold'}
+        className={depth > 1 ? 'm-0 text-sm font-medium' : 'm-0 text-base leading-6 font-medium'}
       >
         {node.label}
       </h2>

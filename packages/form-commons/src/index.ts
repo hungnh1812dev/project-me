@@ -111,8 +111,10 @@ export {
   type FileNameProps,
 } from './components/forms/media-input';
 export {
+  SheetSkeleton,
   SortableSheet,
   type SheetColumn,
+  type SheetSkeletonProps,
   type SheetSort,
   type SheetSortDirection,
   type SortableSheetLabels,

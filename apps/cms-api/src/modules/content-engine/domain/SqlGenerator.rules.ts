@@ -41,7 +41,11 @@ export type {
   SnapshotEntry,
 } from './migration/MigrationPlan.entity';
 export { buildSnapshot, emptySnapshot, hashDefinition } from './migration/MigrationSnapshot.rules';
-export { confirmsPlan, renderMigrationSql } from './migration/MigrationRender.rules';
+export {
+  confirmsPlan,
+  hasSqlStatements,
+  renderMigrationSql,
+} from './migration/MigrationRender.rules';
 export { pairRenamedTables, type RenamedTable } from './migration/RenamedTables.rules';
 export { columnType, quoteIdentifier } from './migration/TableDdl.rules';
 

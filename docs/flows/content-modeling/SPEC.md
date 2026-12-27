@@ -60,6 +60,10 @@ The schema format of the content type files (`apps/cms-api/content/schemas/<slug
   2. a dropped table takes its kept columns with it, and a dropped table with kept tables below it drops them first (children first), as the parent foreign key needs.
   A renamed table (CM-5) renames its kept entries. A snapshot without `kept` reads as none (as CM-6 reads old snapshots), and `content:generate --check` compares definitions only, so a save that keeps data passes it.
 
+### Migration files only for database changes (user 2026-12-27)
+
+- **CM-17 No SQL, no migration file.** `content:generate` and the schema builder write a `content/migrations/<NNNN>_<label>.sql` file only when the plan has at least one SQL statement or a data step (CM-12). A change of definition metadata only (labels, widths, `options`, `default`, `text` to `string`, a kept drop of CM-16) updates `snapshot.json` alone, and `content:migrate`, which runs on every deploy, copies it into `content._content_types`. Where CM-1, CM-8 and other places say "comment-only migration", this holds instead. Migration files already written stay as they are.
+
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 16, 31.

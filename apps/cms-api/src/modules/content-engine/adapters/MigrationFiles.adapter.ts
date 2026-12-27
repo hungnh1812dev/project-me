@@ -309,17 +309,16 @@ function snapshotToWrite(snapshot: DefinitionSnapshot): DefinitionSnapshot {
     : { ...rest, kept: [...kept].sort(byKeptTarget) };
 }
 
+/** `file` is null for a change of definition metadata only: the snapshot alone is written (CM-17). */
 export async function writeMigration(
   migrationsDir: string,
-  name: string,
-  sql: string,
+  file: { name: string; sql: string } | null,
   snapshot: DefinitionSnapshot,
 ): Promise<void> {
   await mkdir(migrationsDir, { recursive: true });
-  await writeFile(join(migrationsDir, name), sql, {
-    encoding: UTF8,
-    flag: 'wx',
-  });
+  if (file !== null) {
+    await writeFile(join(migrationsDir, file.name), file.sql, { encoding: UTF8, flag: 'wx' });
+  }
   await writeFile(
     join(migrationsDir, MIGRATION_SNAPSHOT_FILE),
     `${JSON.stringify(snapshotToWrite(snapshot), null, 2)}\n`,

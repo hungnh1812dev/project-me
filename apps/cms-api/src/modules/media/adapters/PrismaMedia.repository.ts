@@ -345,7 +345,7 @@ export class PrismaMediaRepository implements MediaRepository {
     const runner = unit === undefined ? this.prisma : prismaTxOf(unit);
     const row = await runner.fileLibrary.findFirst({
       where: { id: mediaId, deletedAt: null, mimeType: { in: [...mimeTypes] } },
-      select: { id: true, url: true, thumbnailUrl: true },
+      select: { id: true, documentId: true, url: true, thumbnailUrl: true },
     });
     return row ?? undefined;
   }

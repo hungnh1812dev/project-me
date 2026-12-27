@@ -39,6 +39,10 @@ const TEXT_INPUT_KINDS: Readonly<Record<string, 'text' | 'number' | 'date'>> = {
   datetime: 'date',
 };
 
+/** One 48 px line whose children share a cell, so swapping them never moves the table. */
+export const LIST_TOOLBAR_CLASSES =
+  'grid min-h-12 grid-cols-[minmax(0,1fr)] items-center *:col-start-1 *:row-start-1';
+
 export interface ListFiltersProps {
   columns: readonly FilterColumn[];
   rows: readonly FilterRow[];
@@ -49,6 +53,9 @@ export interface ListFiltersProps {
   onChange: (id: string, change: FilterRowChange) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
+  /** The bulk action bar; while rows are selected it covers the bar's buttons, conditions stay below. */
+  bulkBar?: ReactNode;
+  isCovered?: boolean;
 }
 
 /**
@@ -64,6 +71,8 @@ export function ListFilters({
   onChange,
   onRemove,
   onClear,
+  bulkBar,
+  isCovered = false,
 }: ListFiltersProps) {
   const text = useScreenText('content').content;
   const copy = text.collection;
@@ -217,39 +226,45 @@ export function ListFilters({
   const positionOf = new Map(rows.map((row, index) => [row.id, index + 1]));
   return (
     <section aria-label={filters.heading} className="grid gap-3" ref={barRef}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 mr-2 text-sm font-semibold text-foreground">{filters.heading}</h2>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              ref={addRef}
-              type="button"
-              size="sm"
-              aria-disabled={!canAdd}
-              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-              onClick={() => {
-                if (!canAdd) return;
-                isFocusingNewRow.current = true;
-                onAdd();
-              }}
-            >
-              <Plus aria-hidden="true" />
-              {filters.add}
+      <div className={LIST_TOOLBAR_CLASSES}>
+        <div
+          inert={isCovered}
+          className={`flex min-w-0 flex-wrap items-center gap-2 ${isCovered ? 'invisible' : ''}`}
+        >
+          <h2 className="m-0 mr-2 text-sm font-semibold text-foreground">{filters.heading}</h2>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                ref={addRef}
+                type="button"
+                size="sm"
+                aria-disabled={!canAdd}
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                onClick={() => {
+                  if (!canAdd) return;
+                  isFocusingNewRow.current = true;
+                  onAdd();
+                }}
+              >
+                <Plus aria-hidden="true" />
+                {filters.add}
+              </Button>
+            </TooltipTrigger>
+            {canAdd ? null : <TooltipContent>{filters.addLimit(MAX_LIST_FILTERS)}</TooltipContent>}
+          </Tooltip>
+          {rows.length === 0 ? null : (
+            <Button type="button" size="sm" variant="ghost" onClick={onClear}>
+              {filters.clear}
             </Button>
-          </TooltipTrigger>
-          {canAdd ? null : <TooltipContent>{filters.addLimit(MAX_LIST_FILTERS)}</TooltipContent>}
-        </Tooltip>
-        {rows.length === 0 ? null : (
-          <Button type="button" size="sm" variant="ghost" onClick={onClear}>
-            {filters.clear}
-          </Button>
-        )}
+          )}
+        </div>
+        {bulkBar}
       </div>
       {filterGroupsOf(rows).map((group, groupIndex) => (
         <fieldset
           key={group[0]?.id ?? groupIndex}
           aria-label={filters.groupLabel(groupIndex + 1)}
-          className="rounded-card m-0 grid min-w-0 gap-1 border border-border bg-muted/40 p-1"
+          className="m-0 grid min-w-0 gap-1 rounded-control border border-border bg-muted/40 p-1"
         >
           {group.map((row) => renderRow(row, positionOf.get(row.id) ?? 0))}
         </fieldset>

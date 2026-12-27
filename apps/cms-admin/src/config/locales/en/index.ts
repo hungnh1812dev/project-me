@@ -7,6 +7,7 @@ import { LOGIN_COPY } from './Login';
 import { MEDIA_COPY } from './Media';
 import { REVIEWER_COPY } from './Reviewer';
 import { SCHEMA_BUILDER_COPY } from './SchemaBuilder';
+import { SCHEMA_DELETE_COPY } from './SchemaDelete';
 import { SECURITY_COPY } from './Security';
 import { SETUP_COPY } from './Setup';
 import { PAGE_COPY, STATUS_COPY } from './Status';
@@ -29,4 +30,5 @@ export const EN_TEXT = {
   backups: BACKUPS_COPY,
   auditLogs: AUDIT_LOGS_COPY,
   schemaBuilder: SCHEMA_BUILDER_COPY,
+  schemaDelete: SCHEMA_DELETE_COPY,
 } as const;

@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
+import { SheetSkeleton } from './SheetSkeleton';
 import { SortableSheet, type SheetColumn, type SheetSort } from './SortableSheet';
 
 interface Row {
@@ -144,5 +145,36 @@ describe('SortableSheet', () => {
     for (const row of rows) {
       expect(within(row).getByRole('checkbox')).not.toBeChecked();
     }
+  });
+
+  it('dims only the rows while busy, so the sticky header stays opaque', () => {
+    render(
+      <SortableSheet
+        caption="People"
+        columns={COLUMNS}
+        rows={ROWS}
+        getRowId={(r) => r.id}
+        getRowLabel={(r) => r.name}
+        busy
+      />,
+    );
+    const table = screen.getByRole('table', { name: 'People' });
+    expect(table).toHaveAttribute('aria-busy', 'true');
+    expect(table).not.toHaveClass('opacity-60');
+    expect(table.querySelector('tbody')).toHaveClass('opacity-60');
+  });
+});
+
+describe('SheetSkeleton', () => {
+  it('shows the real headers over placeholder rows, hidden from assistive tech', () => {
+    const { container } = render(<SheetSkeleton columns={COLUMNS} isSelectable rowCount={2} />);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect([...container.querySelectorAll('th')].map((cell) => cell.textContent)).toEqual([
+      '',
+      'Name',
+      'Score',
+    ]);
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(container.querySelectorAll('tbody tr:first-child td')).toHaveLength(3);
   });
 });

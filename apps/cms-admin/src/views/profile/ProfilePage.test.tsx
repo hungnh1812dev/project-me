@@ -16,11 +16,19 @@ import { vi } from 'vitest';
 
 const { REFRESH, ME } = API_ENDPOINTS.AUTH;
 const copy = EN_TEXT.security.profile;
-const AVATAR = { url: 'https://cdn.test/me.png', thumbnailUrl: 'https://cdn.test/me-t.png' };
-const NEW_AVATAR = { url: 'https://cdn.test/new.png', thumbnailUrl: 'https://cdn.test/new-t.png' };
+const AVATAR = {
+  id: 'media-0',
+  url: 'https://cdn.test/me.png',
+  thumbnailUrl: 'https://cdn.test/me-t.png',
+};
+const NEW_AVATAR = {
+  id: 'media-1',
+  url: 'https://cdn.test/new.png',
+  thumbnailUrl: 'https://cdn.test/new-t.png',
+};
 
 const PICKED_FILE: MediaFile = {
-  id: 'media-1',
+  id: NEW_AVATAR.id,
   fileName: 'portrait.png',
   mimeType: 'image/png',
   size: 2048,
@@ -122,6 +130,14 @@ describe('ProfilePage', () => {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(change).toHaveFocus());
+  });
+
+  it('marks the current avatar in the picker', async () => {
+    await open({ ...TEST_USER, avatar: NEW_AVATAR });
+    await userEvent.click(screen.getByRole('button', { name: copy.avatar.change }));
+    const dialog = await screen.findByRole('dialog');
+    const file = await within(dialog).findByRole('button', { name: /portrait\.png/ });
+    expect(file).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('saves a picked image at once, shows it and toasts', async () => {

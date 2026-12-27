@@ -91,7 +91,7 @@ export function FieldPicker({
                     <span className="text-xs text-muted-foreground">{copy.component}</span>
                   ) : null}
                   {field.sensitive ? (
-                    <span className="rounded-sm bg-warning-soft px-1.5 py-0.5 text-xs font-medium text-warning-strong">
+                    <span className="rounded-item bg-warning-soft px-1.5 py-0.5 text-xs font-medium text-warning-strong">
                       {copy.sensitive}
                     </span>
                   ) : null}

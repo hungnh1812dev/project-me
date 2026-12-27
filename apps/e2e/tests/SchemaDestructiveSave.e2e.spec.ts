@@ -1,11 +1,11 @@
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
+import { rememberContentFolder } from '../src/ContentFolder.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
-import { restoreTrackedFiles } from '../src/SmokeDatabase.client';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
@@ -14,12 +14,10 @@ const copy = ADMIN_COPY.schemaBuilder;
 const save = copy.export.save;
 const SCHEMAS = new URL('../../cms-api/content/schemas/', import.meta.url);
 const MIGRATIONS = new URL('../../cms-api/content/migrations/', import.meta.url);
-const GENERATED_TRACKED = ['snapshot.json', '../schema.graphql'];
 const NOT_FOUND = 404;
 // POST /content-types/schema-save allows 10 hits per owner per minute; one test uses up to 6.
 const SAVE_WINDOW_MS = 61_000;
 const SLUG_PREFIX = 'e2e-destructive-';
-const KEPT_LINE = '-- Kept';
 const DISCARDS_LINE = '-- Discards';
 const DROP_COLUMN = 'DROP COLUMN';
 const STRING_TYPE = copy.fieldGroups.textInput;
@@ -113,9 +111,8 @@ test.describe(
   { tag: ['@cms-admin', '@cms-api', '@schema-builder'] },
   () => {
     test.describe.configure({ mode: 'serial' });
-    const slugs: string[] = [];
-    // Stays undefined when the switch is off and the test is skipped: afterEach must then remove nothing.
-    let migrationsBefore: Set<string> | undefined;
+    // Stays undefined when the switch is off and the test is skipped: there is then nothing to undo.
+    let restore: (() => void) | undefined;
     let isFirstTest = true;
 
     test.beforeEach(async ({ request }) => {
@@ -125,29 +122,18 @@ test.describe(
         headers: bearer(token),
       });
       test.skip(list.status() === NOT_FOUND, 'schema save switch is off on this stack');
-      migrationsBefore = migrationNames();
+      restore = rememberContentFolder();
       if (!isFirstTest) await new Promise((resolve) => setTimeout(resolve, SAVE_WINDOW_MS));
       isFirstTest = false;
     });
 
-    // Undo everything the saves wrote: the scratch type folders, the new migrations, the tracked snapshot.
     test.afterEach(() => {
-      if (!migrationsBefore) return;
-      for (const slug of slugs.splice(0)) {
-        rmSync(new URL(`${slug}/`, SCHEMAS), { recursive: true, force: true });
-      }
-      for (const name of migrationNames()) {
-        if (!migrationsBefore.has(name) && name !== 'snapshot.json') {
-          rmSync(new URL(name, MIGRATIONS));
-        }
-      }
-      restoreTrackedFiles(GENERATED_TRACKED, MIGRATIONS);
-      migrationsBefore = undefined;
+      restore?.();
+      restore = undefined;
     });
 
     test('Cancel writes nothing; Delete from schema only keeps the column', async ({ page }) => {
       const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
-      slugs.push(slug);
       await createAndReopen(page, slug);
       const afterCreate = migrationNames();
 
@@ -169,14 +155,13 @@ test.describe(
         .getByRole('button', { name: save.destructive.schemaOnly })
         .click();
       await expect(page.getByText(save.result.heading)).toBeVisible();
-      const text = newMigrationText(afterCreate);
-      expect(text).toContain(KEPT_LINE);
-      expect(text).not.toContain(DROP_COLUMN);
+      // The database does not change, so only the snapshot records the kept column (CM-17).
+      expect(migrationNames()).toEqual(afterCreate);
+      expect(snapshotText()).toContain('"kept"');
     });
 
     test('Delete now drops the column and records the discard', async ({ page }) => {
       const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
-      slugs.push(slug);
       await createAndReopen(page, slug);
       const afterCreate = migrationNames();
 
@@ -192,7 +177,6 @@ test.describe(
       page,
     }) => {
       const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
-      slugs.push(slug);
       await createAndReopen(page, slug);
       const afterCreate = migrationNames();
 
@@ -201,7 +185,7 @@ test.describe(
       await expect(page.getByText(save.result.heading)).toBeVisible();
       expect(snapshotText()).toContain('"kept"');
       const afterKeep = migrationNames();
-      expect(afterKeep.size).toBeGreaterThan(afterCreate.size);
+      expect(afterKeep).toEqual(afterCreate);
 
       await addStringField(page);
       await saveToSchemaFolder(page);
@@ -226,7 +210,6 @@ test.describe(
       page,
     }) => {
       const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
-      slugs.push(slug);
       await createAndReopen(page, slug);
       await addStringField(page);
       await saveToSchemaFolder(page);
@@ -264,7 +247,6 @@ test.describe(
 
     test('An additive save shows no dialog and ignores a destructive body', async ({ page }) => {
       const slug = `${SLUG_PREFIX}${Date.now().toString(36)}`;
-      slugs.push(slug);
       await createAndReopen(page, slug);
       await addStringField(page);
       await page.route('**/content-types/schema-save', async (route) => {

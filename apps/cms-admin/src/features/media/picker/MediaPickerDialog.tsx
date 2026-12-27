@@ -33,12 +33,15 @@ export function MediaPickerDialog({
   open,
   onClose,
   onSelect,
+  selectedId,
   onlyImages = false,
   allowedKinds,
 }: {
   open: boolean;
   onClose: () => void;
   onSelect: (file: MediaFile) => void;
+  /** The file already attached; the grid marks it. */
+  selectedId?: string | undefined;
   onlyImages?: boolean;
   /** Kinds a limited field allows; absent: every file is listed and no `kind` is sent. */
   allowedKinds?: readonly MediaKind[] | undefined;
@@ -96,6 +99,7 @@ export function MediaPickerDialog({
           isLoading={media.isPending}
           error={loadError}
           onSelect={onSelect}
+          selectedId={selectedId}
           emptyTitle={isFiltered ? mediaCopy.grid.noResults : copy.empty}
           {...(isFiltered ? { emptyHint: mediaCopy.grid.noResultsHint } : {})}
         />

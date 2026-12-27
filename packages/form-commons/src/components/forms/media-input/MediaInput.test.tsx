@@ -211,7 +211,7 @@ describe('MediaInput frame', () => {
   it('holds the preview and details in one bordered frame', () => {
     const { container } = render(<MediaInput label="Photo" labels={labels} value={file} />);
     const frame = container.querySelector('[data-slot="media-frame"]');
-    expect(frame).toHaveClass('rounded-md', 'border', 'border-border', 'bg-card', 'p-3');
+    expect(frame).toHaveClass('rounded-control', 'border', 'border-border', 'bg-card', 'p-3');
     expect(frame?.querySelector('[data-slot="media-details"]')).not.toBeNull();
   });
 
@@ -253,7 +253,7 @@ describe('formatFileSize', () => {
       />,
     );
     const frame = document.querySelector('[data-slot="media-frame"]');
-    expect(frame).toHaveClass('p-6', 'rounded-md');
+    expect(frame).toHaveClass('p-6', 'rounded-control');
     expect(frame).not.toHaveClass('p-3', 'max-w-sm');
     const field = document.querySelector('[data-slot="field"]');
     expect(field).toHaveClass('max-w-sm');

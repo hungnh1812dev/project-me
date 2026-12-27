@@ -14,7 +14,7 @@ Flows: [`account-profile`](../../flows/account-profile/FLOW.md).
 
 ## Purpose
 
-The low-level controls every app and every `forms/` component builds on, styled with the shared theme tokens (`src/styles/tokens.css`: `:root` default look, `[data-theme='premium']` for cms-admin, D23; `[data-theme='site-light']` and `[data-theme='site-dark']` for apps/web, set by web `features/site-theme`, the dark block screen-only (WEB-14); `theme.css` maps them to Tailwind names such as `rounded-control`, `shadow-card`, `duration-fast`, `nav-active`).
+The low-level controls every app and every `forms/` component builds on, styled with the shared theme tokens (`src/styles/tokens.css`: `:root` default look, `[data-theme='boardui']` for cms-admin, D23 and D37; `[data-theme='site-light']` and `[data-theme='site-dark']` for apps/web, set by web `features/site-theme`, the dark block screen-only (WEB-14); `theme.css` maps them to Tailwind names such as `rounded-control`, `shadow-card`, `duration-fast`, `nav-active`).
 
 ## Techniques
 
@@ -48,11 +48,11 @@ Tests: 13 files (not listed).
 | File | Description |
 |---|---|
 | `Avatar.tsx` | `Avatar`: round Radix avatar (decorative image, initials fallback, theme tokens, size by class); `initialsOf` initials rule |
-| `Button.tsx` | `Button`, `buttonVariants`: button with variants and sizes |
-| `Card.tsx` | `Card`, `cardVariants`: premium surface card (padding variants, interactive hover and focus, `asChild`) |
+| `Button.tsx` | `Button`, `buttonVariants`: button with variants and sizes; pressed colours, the loading circle (`--spinner-ring`, `--spinner-head`, `--loading-opacity`) and the disabled pointer (`--disabled-pointer-events`, `--disabled-cursor`) come from tokens |
+| `Card.tsx` | `Card`, `cardVariants`: surface card (padding variants, interactive hover and focus, `asChild`) |
 | `Checkbox.tsx` | `Checkbox`: Radix checkbox |
 | `CodeTextarea.tsx` | `CodeTextarea`: `Textarea` on a dark code surface (`bg-code` tokens) with a line-number gutter, no wrap; grows with its text between the JSON height tokens (`field-sizing: content`, else a `scrollHeight` measure) |
-| `Control.constants.ts` | Shared focus (3 px ring plus 1 px `focus-edge` edge, exported), focus-within, destructive focus and invalid class sets for controls |
+| `Control.constants.ts` | Shared focus (ring of `--focus-ring-width` in `focus-ring` plus a 1 px `focus-edge` edge, exported), focus-within, destructive focus and invalid class sets for controls |
 | `Dialog.tsx` | `Dialog` and its parts (content, header, footer, title, description, overlay) |
 | `DropdownMenu.tsx` | `DropdownMenu` and its parts (trigger, content, item, label, separator); the item takes `variant` `default` or `destructive` |
 | `IconButton.tsx` | `IconButton`: icon-only button with an accessible label |

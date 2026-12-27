@@ -6,3 +6,4 @@ export {
   type SortableSheetLabels,
   type SortableSheetProps,
 } from './SortableSheet';
+export { SheetSkeleton, type SheetSkeletonProps } from './SheetSkeleton';

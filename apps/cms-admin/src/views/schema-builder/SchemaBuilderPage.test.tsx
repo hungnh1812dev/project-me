@@ -320,6 +320,96 @@ describe('SchemaBuilderPage: save to the schema folder', () => {
       expect(body.definition['x-extra']).toEqual({ a: 1 });
     });
 
+    describe('delete content type', () => {
+      const { SCHEMA_DELETE } = API_ENDPOINTS.CONTENT_TYPES;
+      const deleteCopy = EN_TEXT.schemaDelete;
+      const asksFirst: FakeHandler = (config) => {
+        const { destructive } = JSON.parse(String(config.data)) as { destructive?: unknown };
+        return destructive === undefined
+          ? {
+              status: 409,
+              data: {
+                errorCode: 'SCHEMA_SAVE_DESTRUCTIVE',
+                details: {
+                  changes: [
+                    { target: 'cv_page', description: 'Drop table cv_page', kind: 'drop-table' },
+                  ],
+                  schemaOnlyAllowed: true,
+                },
+              },
+            }
+          : {
+              status: 200,
+              data: {
+                files: ['content/schemas/cv-page/schema.json'],
+                migration: '0040_cv_page_delete.sql',
+              },
+            };
+      };
+      const openWith = async (answer: FakeHandler) => {
+        const { api } = await open(TEST_USER, undefined, {
+          ...openable,
+          [`POST ${SCHEMA_DELETE}`]: answer,
+        });
+        await openCvPage();
+        return api;
+      };
+      const pressDelete = () =>
+        userEvent.click(screen.getByRole('button', { name: deleteCopy.action }));
+
+      it('is offered on an opened type only', async () => {
+        await open(TEST_USER, undefined, openable);
+        await userEvent.click(await screen.findByRole('button', { name: copy.start.newType }));
+        expect(screen.queryByRole('button', { name: deleteCopy.action })).toBeNull();
+        await openCvPage();
+        expect(screen.getByRole('button', { name: deleteCopy.action })).toBeInTheDocument();
+      });
+
+      it('lists the tables first, deletes on the choice and returns to the start', async () => {
+        const api = await openWith(asksFirst);
+        await pressDelete();
+        const dialog = await screen.findByRole('dialog', { name: deleteCopy.dialog.title });
+        expect(dialog).toHaveTextContent('Drop table cv_page');
+        expect(dialog).toHaveTextContent(deleteCopy.dialog.intro('CV page', 'cv-page'));
+        expect(dialog).toHaveTextContent(deleteCopy.dialog.hintPermissions);
+        await userEvent.click(screen.getByRole('button', { name: deleteCopy.dialog.apply }));
+
+        expect(await screen.findByRole('heading', { name: deleteCopy.result })).toBeInTheDocument();
+        expect(screen.getByRole('region', { name: deleteCopy.result })).toHaveFocus();
+        expect(screen.getByText(/0040_cv_page_delete\.sql/)).toBeInTheDocument();
+        expect(screen.queryByLabelText(new RegExp(copy.typeKeys.slug))).toBeNull();
+        const calls = api.callsTo(`POST ${SCHEMA_DELETE}`);
+        expect(calls.map((call) => JSON.parse(String(call.data)) as unknown)).toEqual([
+          { slug: 'cv-page' },
+          { slug: 'cv-page', destructive: { action: 'apply', targets: ['cv_page'] } },
+        ]);
+      });
+
+      it('keeps the work on Cancel and gives the focus back', async () => {
+        const api = await openWith(asksFirst);
+        await pressDelete();
+        await userEvent.click(
+          await screen.findByRole('button', { name: deleteCopy.dialog.cancel }),
+        );
+        await vi.waitFor(() =>
+          expect(screen.getByRole('button', { name: deleteCopy.action })).toHaveFocus(),
+        );
+        expect(slugInput()).toHaveValue('cv-page');
+        expect(api.callsTo(`POST ${SCHEMA_DELETE}`)).toHaveLength(1);
+      });
+
+      it.each([
+        ['SCHEMA_FOLDER_PENDING', 409, deleteCopy.pending],
+        ['SCHEMA_FILE_NOT_FOUND', 404, deleteCopy.notFound],
+        ['SCHEMA_SAVE_FAILED', 500, deleteCopy.failed],
+      ])('says why on %s and keeps the work', async (errorCode, status, text) => {
+        await openWith(() => ({ status, data: { errorCode } }));
+        await pressDelete();
+        expect(await screen.findByText(text, { exact: false })).toBeInTheDocument();
+        expect(slugInput()).toHaveValue('cv-page');
+      });
+    });
+
     it('keeps an unknown key in Copy JSON', async () => {
       const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

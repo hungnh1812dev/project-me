@@ -1,4 +1,5 @@
 @import 'tailwindcss';
 @import '@abyss/form-commons/theme.css';
+@import './fonts.css';
 @import './base.css';
 @import './app.css';

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { ADMIN_COPY } from '../src/Apps.contract';
-import { CONTENT_TYPE_NAMES, PAGE_CV_A_SLUG, PAGE_CV_B_SLUG } from '../src/E2e.constants';
+import { listedContentTypes } from '../src/ContentTypes.fixture';
 import { e2eEnv } from '../src/E2e.env';
 import { expectSignedIn, submitLogin } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
@@ -24,21 +24,9 @@ const PROTECTED_PATHS = [
   '/content/x/some-doc',
 ];
 const PUBLIC_PATHS = ['/login', '/set-password', '/reset-password'];
-// Side menu order: content types, then Utilities, then System settings.
-// Content types show their display name, in the order the API lists them.
-const EXPECTED_OWNER_NAV = [
-  CONTENT_TYPE_NAMES['common-text'],
-  CONTENT_TYPE_NAMES['cv-common-text'],
-  CONTENT_TYPE_NAMES['cv-profile'],
-  CONTENT_TYPE_NAMES.footer,
-  CONTENT_TYPE_NAMES.header,
-  CONTENT_TYPE_NAMES['module-auth'],
-  CONTENT_TYPE_NAMES['module-consent'],
-  CONTENT_TYPE_NAMES['page-not-found'],
-  CONTENT_TYPE_NAMES['page-status'],
-  CONTENT_TYPE_NAMES['en-vocab'],
-  CONTENT_TYPE_NAMES[PAGE_CV_A_SLUG],
-  CONTENT_TYPE_NAMES[PAGE_CV_B_SLUG],
+// Side menu order: single types, collections (display names, in the order the API lists them),
+// then Utilities, then System settings.
+const OWNER_NAV_AFTER_CONTENT = [
   nav.media,
   ADMIN_COPY.access.nav.backups,
   ADMIN_COPY.schemaBuilder.title,
@@ -85,9 +73,15 @@ test(
   'owner: nav order, deep links and unknown path',
   { tag: ['@cms-admin', '@cms-api'] },
   async ({ page }) => {
-    await submitLogin(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
+    const types = await listedContentTypes(page, () =>
+      submitLogin(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword),
+    );
     const links = page.getByRole('navigation', { name: nav.label }).getByRole('link');
-    await expect(links).toHaveText(EXPECTED_OWNER_NAV);
+    await expect(links).toHaveText([
+      ...types.filter((type) => type.kind === 'single').map((type) => type.displayName),
+      ...types.filter((type) => type.kind === 'collection').map((type) => type.displayName),
+      ...OWNER_NAV_AFTER_CONTENT,
+    ]);
 
     for (const path of ['/accounts', '/roles', '/api-tokens', '/media', '/reviewer']) {
       await page.goto(path);

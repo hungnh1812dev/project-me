@@ -26,6 +26,7 @@ const SEED_BASE = 950;
 const MEDIA_IN_USE_CODE = 'MEDIA_IN_USE';
 
 interface Avatar {
+  id: string;
   url: string;
   thumbnailUrl: string;
 }
@@ -55,6 +56,10 @@ async function webSession(page: Page): Promise<{ user: Record<string, unknown> }
   const response = await page.request.get(`${e2eEnv.webUrl}${BFF_PATHS.SESSION}`);
   return (await response.json()) as { user: Record<string, unknown> };
 }
+
+/** The web session drops the media id: only cms-admin's picker needs it. */
+const asWebAvatar = (avatar: Avatar | null) =>
+  avatar && { url: avatar.url, thumbnailUrl: avatar.thumbnailUrl };
 
 const adminMenuButton = (page: Page) => page.getByRole('button', { name: /^Account menu for / });
 const webImage = (page: Page) => webAccountMenuTrigger(page).locator('img');
@@ -106,7 +111,8 @@ test.describe(
 
         const set = await adminAvatar(request, token);
         const { user } = await webSession(web);
-        expect(user.avatar).toEqual(set);
+        expect(set?.id).toBe(imageId);
+        expect(user.avatar).toEqual(asWebAvatar(set));
         expect(Object.keys(user).sort()).toEqual(['avatar', 'displayName', 'email', 'id', 'role']);
 
         const inUse = await request.delete(`${mediaUrl}/${imageId}`, { headers: bearer(token) });
@@ -127,7 +133,7 @@ test.describe(
         const afterReplace = await adminAvatar(request, token);
         expect(afterReplace).not.toBeNull();
         expect(afterReplace?.url).not.toBe(set?.url);
-        expect((await webSession(web)).user.avatar).toEqual(afterReplace);
+        expect((await webSession(web)).user.avatar).toEqual(asWebAvatar(afterReplace));
         await web.reload();
         await expect(webImage(web)).toBeVisible();
 

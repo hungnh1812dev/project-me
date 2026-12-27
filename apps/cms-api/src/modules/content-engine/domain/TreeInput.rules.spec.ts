@@ -1,21 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
+import { frozenSchemaFile } from '../../../../test/fixtures/ContentRegistry.fixture';
 import { CONTENT_ERROR_CODES } from './ContentEngine.constants';
 import { ContentTypeRegistry, type TableNode } from './ContentTypeRegistry.entity';
 import { assertTreeInput, ContentTreeError } from './TreeInput.rules';
 
-const PAGE_CV_A_PATH = join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-  'content',
-  'schemas',
-  'page-cv-a',
-  'schema.json',
-);
+const PAGE_CV_A_PATH = frozenSchemaFile('page-cv-a');
 const UID = '0b9e7c1e-4c4e-4b8a-9f00-5d2a3c1b7e10';
 
 function pageCvARoot(): TableNode {

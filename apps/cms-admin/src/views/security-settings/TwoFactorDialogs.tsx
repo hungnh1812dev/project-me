@@ -70,7 +70,7 @@ export function TotpSetupDialog({ onClose, onDone, onStateChanged }: DialogProps
         ) : (
           <div aria-live="polite" aria-busy="true" className="grid justify-items-start gap-3">
             <span className="sr-only">{copy.totpSetup.loading}</span>
-            <div className="size-44 animate-pulse rounded-md bg-muted" />
+            <div className="size-44 animate-pulse rounded-control bg-muted" />
             <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
           </div>
         )

@@ -66,7 +66,7 @@ describe('createAuthApi', () => {
   });
 
   describe('current user', () => {
-    const avatar = { url: '/media/a.png', thumbnailUrl: '/media/a-thumb.png' };
+    const avatar = { id: 'media-1', url: '/media/a.png', thumbnailUrl: '/media/a-thumb.png' };
     const account = {
       id: 'acc_owner',
       email: 'owner@domain.localhost',

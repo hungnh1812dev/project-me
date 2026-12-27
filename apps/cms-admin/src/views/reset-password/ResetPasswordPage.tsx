@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, FormAlert, TextInput } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
-import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
+import { AuthPageLayout, AuthPageTitle } from '@components/layouts/AuthPageLayout';
 import { COMMON_TEXT } from '@config/locales';
 import { BackToSignIn } from '@features/auth/login/BackToSignIn';
 import { toPasswordError, type PasswordError } from '@features/auth/password/Password.errors';
@@ -66,14 +66,12 @@ function RequestCodeStep({ onSent }: { onSent: (email: string) => void }) {
 
   return (
     <>
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">
-        {COMMON_TEXT.password.reset.requestTitle}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {COMMON_TEXT.password.reset.requestDescription}
-      </p>
+      <AuthPageTitle
+        title={COMMON_TEXT.password.reset.requestTitle}
+        description={COMMON_TEXT.password.reset.requestDescription}
+      />
       <FormProvider {...form}>
-        <form noValidate onSubmit={(event) => void onSubmit(event)} className="mt-6 grid gap-4">
+        <form noValidate onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
           {error !== null ? (
             <FormAlert tone={ALERT_TONE_BY_ERROR[error.kind]}>{error.message}</FormAlert>
           ) : null}

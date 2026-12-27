@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, FormAlert, TextInput } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
-import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
+import { AuthPageLayout, AuthPageTitle } from '@components/layouts/AuthPageLayout';
 import { APP_ROUTES } from '@config/App.routes';
 import { OTP_CODE_LENGTH } from '@config/Auth.constants';
 import { COMMON_TEXT } from '@config/locales';
@@ -107,12 +107,12 @@ export function SetPasswordPage() {
 
   return (
     <AuthPageLayout>
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">
-        {COMMON_TEXT.password.set.title}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">{COMMON_TEXT.password.set.description}</p>
+      <AuthPageTitle
+        title={COMMON_TEXT.password.set.title}
+        description={COMMON_TEXT.password.set.description}
+      />
       <FormProvider {...form}>
-        <form noValidate onSubmit={(event) => void onSubmit(event)} className="mt-6 grid gap-4">
+        <form noValidate onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
           {error !== null ? (
             <FormAlert tone={ALERT_TONE_BY_ERROR[error.kind]}>{error.message}</FormAlert>
           ) : null}
@@ -164,7 +164,7 @@ export function SetPasswordPage() {
           </Button>
         </form>
       </FormProvider>
-      <div className="mt-4 grid gap-3">
+      <div className="grid gap-3">
         <HumanCheckField
           formId={HUMAN_CHECK_FORMS.PASSWORD_RESET}
           text={COMMON_TEXT.password.humanCheck}

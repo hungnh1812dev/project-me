@@ -25,6 +25,7 @@ import {
   generateContentMigration,
   type GenerateOptions,
 } from '../../src/modules/content-engine/cli/ContentGenerate.command';
+import { frozenSchemaFile } from '../fixtures/ContentRegistry.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 
 const PAGE_CV_A = 'page-cv-a';
@@ -69,10 +70,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     const schemasDir = join(root, 'schemas');
     await mkdir(schemasDir);
     await mkdir(join(schemasDir, PAGE_CV_A));
-    await copyFile(
-      schemaFilePath(DEFAULT_CONTENT_PATHS.schemasDir, PAGE_CV_A),
-      schemaFilePath(schemasDir, PAGE_CV_A),
-    );
+    await copyFile(frozenSchemaFile(PAGE_CV_A), schemaFilePath(schemasDir, PAGE_CV_A));
 
     const database = `t_${randomUUID().replace(/-/g, '')}`;
     await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
@@ -251,7 +249,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     });
   });
 
-  it('stores a changed displayName without running DDL', async () => {
+  it('stores a changed displayName from the snapshot alone, with no migration file (CM-17)', async () => {
     const ws = await workspace();
     await generate(ws);
     await migrate(ws);
@@ -260,11 +258,11 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     const definition = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
     await writeFile(file, JSON.stringify({ ...definition, displayName: 'Renamed Page CV' }));
 
-    expect(await generate(ws)).toMatchObject({ status: 'written', fileName: '0002_test.sql' });
-    const migration = await readFile(join(ws.migrationsDir, '0002_test.sql'), 'utf8');
-    expect(migration).toContain('Definition metadata only: no DDL needed.');
+    expect(await generate(ws)).toMatchObject({ status: 'written', fileName: null });
+    expect(await generate(ws)).toEqual({ status: 'no-changes' });
+    expect(await readdir(ws.migrationsDir)).toEqual(['0001_test.sql', 'snapshot.json']);
     expect(await migrate(ws)).toMatchObject({
-      applied: ['0002_test.sql'],
+      applied: [],
       upserted: ['page-cv-a'],
     });
 

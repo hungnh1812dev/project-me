@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
 import { inviteAccount } from '../src/Accounts.fixture';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
+import { contentTypeSlugs } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { bearer, ownerApiToken, signInAsOwner, withHumanCheck } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
@@ -95,8 +96,9 @@ test.describe(
 );
 
 const SCHEMA_DIR = new URL('../../cms-api/content/schemas/', import.meta.url);
+/** Enough to show that a stored slug collides; each check is one throttled call. */
+const COLLISION_SAMPLES = 2;
 const COLLISION_RULE = 'identifier.collision';
-const EXISTING_SLUGS = ['module-auth', 'page-status'];
 const RETIRED_SLUGS = ['sign-in-text', 'status-page-text'];
 
 test.describe(
@@ -116,27 +118,24 @@ test.describe(
         return (await answer.json()) as ValidateAnswer;
       };
 
-      const files = readdirSync(SCHEMA_DIR, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => `${entry.name}.json`);
-      expect(files).toEqual(expect.arrayContaining(EXISTING_SLUGS.map((slug) => `${slug}.json`)));
-      for (const file of files) {
+      const slugs = contentTypeSlugs();
+      for (const slug of slugs) {
         const definition = JSON.parse(
-          readFileSync(new URL(`${file.replace(/\.json$/, '')}/schema.json`, SCHEMA_DIR), 'utf8'),
+          readFileSync(new URL(`${slug}/schema.json`, SCHEMA_DIR), 'utf8'),
         ) as {
           slug: string;
         };
-        expect(await post(definition, 'update'), file).toEqual({ valid: true, errors: [] });
+        expect(await post(definition, 'update'), slug).toEqual({ valid: true, errors: [] });
       }
 
-      for (const slug of EXISTING_SLUGS) {
+      for (const slug of slugs.slice(0, COLLISION_SAMPLES)) {
         const answer = await post({ ...validDefinition, slug }, 'create');
         expect(answer.valid).toBe(false);
         const collision = answer.errors.find((error) => error.rule === COLLISION_RULE);
         expect(collision?.message).toContain(slug);
         expect(JSON.stringify(answer)).not.toMatch(/table|fields\[/i);
       }
-      for (const slug of RETIRED_SLUGS) {
+      for (const slug of RETIRED_SLUGS.filter((retired) => !slugs.includes(retired))) {
         expect(await post({ ...validDefinition, slug }, 'create')).toEqual({
           valid: true,
           errors: [],

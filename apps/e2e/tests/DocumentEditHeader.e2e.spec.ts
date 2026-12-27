@@ -2,19 +2,15 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentEditPath, contentNewPath } from '../src/Apps.contract';
-import {
-  CONTENT_TYPE_NAMES,
-  HTTP,
-  PAGE_CV_A_NAME,
-  PAGE_CV_A_SLUG,
-  RUN_ID,
-} from '../src/E2e.constants';
+import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
+import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { contentSaveButton } from '../src/Locators.fixture';
 import { publishCollectionDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-not-found');
 
 const copy = ADMIN_COPY.content;
 const actions = copy.actions;
@@ -244,7 +240,7 @@ test.describe.serial(
       });
       expect(response.status()).toBe(HTTP.OK);
       await page.goto(`/content/${slug}`);
-      await expect(heading(page)).toHaveText(CONTENT_TYPE_NAMES[slug]);
+      await expect(heading(page)).toHaveText(contentTypeName(slug));
       await expect(contentSaveButton(page)).toBeVisible();
       await expect(contentSaveButton(page)).toHaveAttribute('data-variant', 'primary');
       await expect(panelHeader(page).getByRole('group', { name: actions.group })).toHaveCount(1);

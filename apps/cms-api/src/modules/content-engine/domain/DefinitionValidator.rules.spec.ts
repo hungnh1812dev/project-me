@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
+import { frozenSchemaFile } from '../../../../test/fixtures/ContentRegistry.fixture';
 import {
   DEFINITION_RULES,
   DISPLAY_NAME_MAX_LENGTH,
@@ -19,17 +19,7 @@ import {
   type DefinitionValidationError,
 } from './DefinitionValidator.rules';
 
-const PAGE_CV_A_PATH = join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-  'content',
-  'schemas',
-  'page-cv-a',
-  'schema.json',
-);
+const PAGE_CV_A_PATH = frozenSchemaFile('page-cv-a');
 
 type Field = Record<string, unknown>;
 

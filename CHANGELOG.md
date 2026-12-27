@@ -6,6 +6,23 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+### New features
+
+- Feature(cms-admin, form-commons): new cms-admin look from BoardUI with beUI motion (D37): theme `boardui` in place of `premium`, Inter font, restyled controls, dialogs and menus, buttons with their own pressed colour and a circle spinner while loading, inset sidebar panel, wider page column; list screens share one table with a header that stays in view, row hover and selection colours, matching loading rows and a bulk action bar that never moves the table; the status home, signed-out pages, document edit, file library, schema builder and account pages follow the same look, the file picker marks the attached file (on the profile page, the current avatar), and the schema builder no longer scrolls sideways on a phone. apps/web is unchanged. - `feature/admin-boardui-redesign`
+- Feature(cms-api, cms-admin): the schema builder can delete a content type: it lists the tables first and the owner chooses to drop them or keep them in the database. - `feature/schema-manage`
+
+### Changes
+
+- Chore(cms-api, cms-admin, e2e): tests no longer depend on the number or the list of content types; adding or deleting a type needs no test change. - `feature/schema-manage`
+- Chore(cms-api): saving a schema, and `content:generate`, write a SQL migration file only when the database changes; a label or option change updates `snapshot.json` alone. - `feature/schema-manage`
+- Chore(root): the README screenshots show the new cms-admin look.
+- Chore(e2e): restoring the baseline database no longer fails when cms-api reconnects during the restore.
+
+### Bug fixes
+
+- BugFixed(cms-admin): text typed in a content document between Save (or Publish, Unpublish, Discard) and the reload of the draft is no longer lost: the fields are locked until the new draft is loaded. - `feature/admin-boardui-redesign`
+- BugFixed(cms-admin): opening the schema builder by its address no longer logs a React `use()` error on the dev server. - `feature/admin-boardui-redesign`
+
 ## 0.14.6 (2026-12-24)
 
 | App / package | Version |

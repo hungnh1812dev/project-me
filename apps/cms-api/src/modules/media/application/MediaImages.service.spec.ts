@@ -1,8 +1,8 @@
 import type { AccessPolicyService, ActorContext } from '../../access';
-import type { MediaRepository } from './Media.port';
+import type { LiveMediaFile, MediaRepository } from './Media.port';
 import { MediaImagesService } from './MediaImages.service';
 
-function serviceWith(found: { id: number; url: string; thumbnailUrl: string | null } | undefined) {
+function serviceWith(found: LiveMediaFile | undefined) {
   const findLiveOfMimeTypes = jest.fn(() => Promise.resolve(found));
   const findReadableFiles = jest.fn(() => Promise.resolve(new Map()));
   const rowFilter = jest.fn(() => ({ allowed: true, where: null }));
@@ -17,7 +17,12 @@ function serviceWith(found: { id: number; url: string; thumbnailUrl: string | nu
 
 describe('MediaImagesService.findLiveImage', () => {
   it('returns the delivery values of a live image', async () => {
-    const file = { id: 4, url: 'https://x/a.png', thumbnailUrl: 'https://x/a_t.png' };
+    const file = {
+      id: 4,
+      documentId: 'uuid-1',
+      url: 'https://x/a.png',
+      thumbnailUrl: 'https://x/a_t.png',
+    };
     const { service, findLiveOfMimeTypes } = serviceWith(file);
     await expect(service.findLiveImage(4)).resolves.toEqual(file);
     const mimeTypes = (findLiveOfMimeTypes.mock.calls[0] as unknown[])[1] as string[];
@@ -39,7 +44,7 @@ describe('MediaImagesService.findLiveImage', () => {
 
 describe('MediaImagesService.findReadableLiveImage', () => {
   const actor = {} as ActorContext;
-  const live = { id: 4, url: 'https://x/a.png', thumbnailUrl: null };
+  const live = { id: 4, documentId: 'uuid-1', url: 'https://x/a.png', thumbnailUrl: null };
 
   it('resolves the public id to the internal one and returns the live image', async () => {
     const { service, findReadableFiles, findLiveOfMimeTypes } = serviceWith(live);
@@ -69,6 +74,7 @@ describe('MediaImagesService.findReadableLiveImage', () => {
   it('gives a reviewer the placeholder URLs, never the stored ones (RV-12)', async () => {
     const { service, findReadableFiles } = serviceWith({
       id: 4,
+      documentId: 'uuid-1',
       url: 'https://x/a.png',
       thumbnailUrl: 'https://x/a_t.png',
     });
@@ -76,6 +82,7 @@ describe('MediaImagesService.findReadableLiveImage', () => {
     const reviewer = { kind: 'reviewer' } as ActorContext;
     await expect(service.findReadableLiveImage(reviewer, 'uuid-1')).resolves.toEqual({
       id: 4,
+      documentId: 'uuid-1',
       url: '/api/v1/media-placeholders/image.svg',
       thumbnailUrl: '/api/v1/media-placeholders/image.svg',
     });

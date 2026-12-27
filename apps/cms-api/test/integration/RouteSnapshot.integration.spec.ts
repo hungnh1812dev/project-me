@@ -63,6 +63,7 @@ const EXPECTED_ROUTES: string[] = [
   'GET /api/v1/content-types/:slug',
   'POST /api/v1/content-types/validate',
   'POST /api/v1/content-types/schema-save',
+  'POST /api/v1/content-types/schema-save/delete',
   'POST /api/v1/documents/collection/:slug/bulk/create',
   'POST /api/v1/documents/collection/:slug/bulk/publish',
   'POST /api/v1/documents/collection/:slug/bulk/unpublish',

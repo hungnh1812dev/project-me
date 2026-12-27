@@ -1,119 +1,83 @@
-import { Button, Card } from '@abyss/form-commons';
+import type { ReactNode } from 'react';
+import { Button, Card, FormAlert } from '@abyss/form-commons';
+import { Chip, type ChipTone } from '@components/Chip';
 import { useScreenText } from '@config/locales';
 import { healthUrl } from '@features/status/Health.api';
 import { formatTime } from '@lib/DateFormat.rules';
-import { Activity, AlertCircle, Clock, RefreshCw, Server } from 'lucide-react';
+import { Activity, Clock, RefreshCw, Server } from 'lucide-react';
 
 import { useLiveHealth, type LiveHealthState } from './useLiveHealth';
 
-const BADGE_TONE: Record<LiveHealthState, string> = {
-  checking: 'bg-muted text-muted-foreground border border-border/60',
-  ok: 'bg-success-soft text-success-strong border border-success/30',
-  error: 'bg-destructive-soft text-destructive-strong border border-destructive/30',
+const STATE_TONE: Record<LiveHealthState, ChipTone> = {
+  checking: 'neutral',
+  ok: 'success',
+  error: 'error',
 };
 
-const DOT_TONE: Record<LiveHealthState, string> = {
-  checking: 'bg-muted-foreground',
-  ok: 'bg-success',
-  error: 'bg-destructive',
-};
+/** One figure of the card: a label over its value, on a neutral tile. */
+function StatTile({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 content-start gap-1 rounded-control bg-muted p-4">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="m-0 flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
+        {children}
+      </dd>
+    </div>
+  );
+}
 
 export function StatusCard() {
   const { status } = useScreenText('status');
   const { state, isFetching, lastCheckedAt, refetch } = useLiveHealth();
 
   return (
-    <Card asChild padding="flush">
-      <section
-        aria-labelledby="api-status-title"
-        className="overflow-hidden border border-border shadow-card"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-card/60 px-6 py-5">
-          <div className="flex items-center gap-3.5">
-            <div
-              className={`flex size-10 items-center justify-center rounded-control ${
-                state === 'ok'
-                  ? 'bg-success-soft text-success-strong ring-1 ring-success/30'
-                  : state === 'error'
-                    ? 'bg-destructive-soft text-destructive-strong ring-1 ring-destructive/30'
-                    : 'bg-muted text-muted-foreground'
-              }`}
-            >
+    <Card asChild>
+      <section aria-labelledby="api-status-title" className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-muted text-primary">
               <Server aria-hidden="true" className="size-5" />
-            </div>
-            <div>
-              <h2 id="api-status-title" className="text-base font-semibold text-foreground">
+            </span>
+            <div className="min-w-0">
+              <h2 id="api-status-title" className="m-0 text-sm font-medium text-foreground">
                 {status.cardTitle}
               </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">{status.cardDescription}</p>
+              <p className="m-0 text-xs text-muted-foreground">{status.cardDescription}</p>
             </div>
           </div>
-          <output
-            className={`inline-flex items-center gap-2 rounded-control px-3 py-1 text-xs font-semibold tracking-wide shadow-xs ${BADGE_TONE[state]}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`size-2 rounded-full ${DOT_TONE[state]} ${state === 'ok' ? 'animate-pulse' : ''}`}
-            />
-            {status.state[state]}
+          <output>
+            <Chip tone={STATE_TONE[state]}>{status.state[state]}</Chip>
           </output>
         </div>
 
-        <dl className="grid grid-cols-1 divide-y divide-border text-sm sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-          <div className="flex flex-col justify-center px-6 py-4">
-            <dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              {status.endpointLabel}
-            </dt>
-            <dd className="mt-1.5 flex items-center gap-2 font-mono text-xs break-all text-foreground">
-              <span className="inline-flex rounded-item bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
-                GET
-              </span>
-              <span className="truncate" title={healthUrl}>
-                {healthUrl}
-              </span>
-            </dd>
-          </div>
-          <div className="flex flex-col justify-center px-6 py-4">
-            <dt className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              {status.lastCheckedLabel}
-            </dt>
-            <dd className="mt-1.5 flex items-center gap-2 text-xs font-medium text-foreground tabular-nums">
-              <Clock aria-hidden="true" className="size-4 text-muted-foreground" />
-              {lastCheckedAt ? (
-                <time dateTime={lastCheckedAt.toISOString()}>{formatTime(lastCheckedAt)}</time>
-              ) : (
-                status.notCheckedYet
-              )}
-            </dd>
-          </div>
+        <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <StatTile label={status.endpointLabel}>
+            <span className="text-muted-foreground">GET</span>
+            <span className="truncate" title={healthUrl}>
+              {healthUrl}
+            </span>
+          </StatTile>
+          <StatTile label={status.lastCheckedLabel}>
+            <Clock aria-hidden="true" className="size-4 text-muted-foreground" />
+            {lastCheckedAt ? (
+              <time dateTime={lastCheckedAt.toISOString()} className="tabular-nums">
+                {formatTime(lastCheckedAt)}
+              </time>
+            ) : (
+              status.notCheckedYet
+            )}
+          </StatTile>
         </dl>
 
-        {state === 'error' ? (
-          <p
-            role="alert"
-            className="mx-6 mt-2 mb-4 flex items-center gap-2 rounded-control bg-destructive-soft px-4 py-2.5 text-xs font-medium text-destructive-strong"
-          >
-            <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
-            {status.errorHint}
-          </p>
-        ) : null}
+        {state === 'error' ? <FormAlert tone="error">{status.errorHint}</FormAlert> : null}
 
-        <div className="flex items-center justify-between border-t border-border bg-muted/20 px-6 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Activity aria-hidden="true" className="size-3.5 text-primary" />
+            <Activity aria-hidden="true" className="size-3.5" />
             Live Health Monitoring
           </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={isFetching}
-            onClick={() => void refetch()}
-            className="shadow-xs"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={`mr-1.5 size-3.5 ${isFetching ? 'animate-spin' : ''}`}
-            />
+          <Button variant="secondary" size="sm" loading={isFetching} onClick={() => void refetch()}>
+            <RefreshCw aria-hidden="true" />
             {status.checkAgain}
           </Button>
         </div>

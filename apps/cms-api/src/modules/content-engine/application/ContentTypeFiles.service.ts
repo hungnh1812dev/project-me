@@ -10,15 +10,20 @@ import {
 import { isSchemaOnlyAllowed, keepDroppedTargets } from '../domain/KeptTargets.rules';
 import {
   confirmsPlan,
+  hasSqlStatements,
   planContentMigration,
   renderMigrationSql,
   type DestructiveChange,
   type DestructiveDecision,
+  type MigrationPlan,
 } from '../domain/SqlGenerator.rules';
 import {
   CONTENT_FOLDER,
   ContentFolderExistsError,
+  ContentFolderStrayFileError,
   type ContentFolder,
+  type ContentFolderChange,
+  type ContentFolderState,
   type DerivedContentFile,
 } from './ContentEngine.port';
 
@@ -30,6 +35,12 @@ export interface SaveDefinitionInput {
   mode: SaveMode;
   derivedFiles: readonly DerivedContentFile[];
   /** The owner's answer to a save that deletes data; ignored when the plan deletes nothing. */
+  destructive?: DestructiveDecision;
+}
+
+export interface DeleteDefinitionInput {
+  slug: string;
+  derivedFiles: readonly DerivedContentFile[];
   destructive?: DestructiveDecision;
 }
 
@@ -53,12 +64,16 @@ export interface SchemaFileText {
   json: string;
 }
 
-const UPDATE_LABEL_SUFFIX = '_update';
+type WriteMode = ContentFolderChange['mode'];
+type RefusedPlan = Extract<SaveDefinitionOutcome, { status: 'destructive' }>;
+type AcceptedPlan =
+  { status: 'no-changes' } | { status: 'accepted'; plan: MigrationPlan; fileName: string };
+
+const LABEL_SUFFIXES = { create: '', update: '_update', delete: '_delete' } as const;
 
 /** Migration labels hold `[a-z0-9_]` only, so each `-` of a slug becomes `_`. */
-function migrationLabelOf(slug: string, mode: SaveMode): string {
-  const base = slug.replaceAll('-', '_');
-  return mode === 'update' ? `${base}${UPDATE_LABEL_SUFFIX}` : base;
+function migrationLabelOf(slug: string, mode: WriteMode): string {
+  return `${slug.replaceAll('-', '_')}${LABEL_SUFFIXES[mode]}`;
 }
 
 function displayNameOf(schemaText: string | null): string | null {
@@ -127,78 +142,100 @@ export class ContentTypeFilesService {
     if (!validated.ok) return { status: 'invalid', errors: validated.errors };
     const definition = validated.definition;
 
-    const current = planContentMigration({
-      previous: state.snapshot,
-      definitions: state.definitions,
-      lastSequence: state.lastSequence,
-      label: migrationLabelOf(definition.slug, input.mode),
-    });
-    if (current.status === 'planned') return { status: 'folder-pending' };
+    if (!isInStep(state)) return { status: 'folder-pending' };
 
     if (input.mode === 'update' && !exists) return { status: 'file-not-found' };
 
     const next = sortBySlug([...others, definition]);
-    const planned = planContentMigration({
-      previous: state.snapshot,
-      definitions: next,
-      lastSequence: state.lastSequence,
-      label: migrationLabelOf(definition.slug, input.mode),
-    });
-    if (planned.status === 'planned' && planned.plan.destructiveChanges.length > 0) {
-      const { plan } = planned;
-      const { destructive } = input;
-      if (destructive === undefined || !confirmsPlan(plan, destructive)) {
-        return {
-          status: 'destructive',
-          changes: plan.destructiveChanges,
-          schemaOnlyAllowed: isSchemaOnlyAllowed(plan),
-        };
-      }
-      const written =
-        destructive.action === DESTRUCTIVE_SAVE_ACTIONS.SCHEMA_ONLY
-          ? keepDroppedTargets(plan)
-          : plan;
-      return this.write(input, definition, next, { ...planned, plan: written }, destructive);
-    }
+    const label = migrationLabelOf(definition.slug, input.mode);
+    const plan = decidePlan(state, next, label, input.destructive);
+    if (plan.status === 'destructive') return plan;
+    const schemaText = `${JSON.stringify(input.definition, null, 2)}\n`;
+    return this.write({ ...input, slug: definition.slug, schemaText }, next, plan);
+  }
 
-    return this.write(input, definition, next, planned);
+  /** Removes one type from the folder with the migration that drops or keeps its tables (SB-24). */
+  async deleteDefinition(input: DeleteDefinitionInput): Promise<SaveDefinitionOutcome> {
+    const state = await this.folder.read();
+    if (state.status === 'unloadable' || !isInStep(state)) return { status: 'folder-pending' };
+    const next = state.definitions.filter(({ slug }) => slug !== input.slug);
+    if (next.length === state.definitions.length) return { status: 'file-not-found' };
+
+    const label = migrationLabelOf(input.slug, 'delete');
+    const plan = decidePlan(state, next, label, input.destructive);
+    if (plan.status === 'destructive') return plan;
+    return this.write({ ...input, mode: 'delete', schemaText: null }, next, plan);
   }
 
   private async write(
-    input: SaveDefinitionInput,
-    definition: ContentTypeDefinition,
+    input: Pick<ContentFolderChange, 'mode' | 'slug' | 'schemaText'> & DeleteDefinitionInput,
     next: readonly ContentTypeDefinition[],
-    planned: ReturnType<typeof planContentMigration>,
-    decision?: DestructiveDecision,
+    accepted: AcceptedPlan,
   ): Promise<SaveDefinitionOutcome> {
+    const { mode, slug, schemaText } = input;
+    const planned = accepted.status === 'accepted' ? accepted : null;
+    const migration =
+      planned !== null && hasSqlStatements(planned.plan)
+        ? {
+            fileName: planned.fileName,
+            sql: renderMigrationSql(
+              planned.plan,
+              undefined,
+              planned.plan.destructiveChanges.length > 0 ? input.destructive : undefined,
+            ),
+          }
+        : null;
     try {
       const files = await this.folder.write({
-        mode: input.mode,
-        slug: definition.slug,
-        schemaText: `${JSON.stringify(input.definition, null, 2)}\n`,
-        migration:
-          planned.status === 'planned'
-            ? {
-                fileName: planned.fileName,
-                sql: renderMigrationSql(planned.plan, undefined, decision),
-                snapshot: planned.plan.nextSnapshot,
-              }
-            : null,
+        mode,
+        slug,
+        schemaText,
+        migration,
+        snapshot: planned?.plan.nextSnapshot ?? null,
         derivedFiles: input.derivedFiles.map((file) => ({
           fileName: file.fileName,
           text: file.render(next),
         })),
       });
-      return {
-        status: 'saved',
-        files,
-        migration: planned.status === 'planned' ? planned.fileName : null,
-      };
+      return { status: 'saved', files, migration: migration?.fileName ?? null };
     } catch (error) {
       if (error instanceof ContentFolderExistsError) return { status: 'file-exists' };
+      if (error instanceof ContentFolderStrayFileError) return { status: 'folder-pending' };
       throw error;
     }
   }
+}
+
+type LoadedFolder = Extract<ContentFolderState, { status: 'loaded' }>;
+
+/** The folder holds no change the snapshot misses, so a new migration holds this change only. */
+function isInStep(state: LoadedFolder): boolean {
+  const { snapshot: previous, definitions, lastSequence } = state;
+  const plan = planContentMigration({ previous, definitions, lastSequence, label: '' });
+  return plan.status === 'no-changes';
+}
+
+/** Plans the next folder content; a plan that deletes data needs the owner's matching decision. */
+function decidePlan(
+  state: LoadedFolder,
+  next: readonly ContentTypeDefinition[],
+  label: string,
+  decision: DestructiveDecision | undefined,
+): AcceptedPlan | RefusedPlan {
+  const { snapshot: previous, lastSequence } = state;
+  const planned = planContentMigration({ previous, definitions: next, lastSequence, label });
+  if (planned.status === 'no-changes') return planned;
+  const { plan, fileName } = planned;
+  if (plan.destructiveChanges.length === 0) return { status: 'accepted', plan, fileName };
+  if (decision === undefined || !confirmsPlan(plan, decision)) {
+    return {
+      status: 'destructive',
+      changes: plan.destructiveChanges,
+      schemaOnlyAllowed: isSchemaOnlyAllowed(plan),
+    };
+  }
+  const isKeeping = decision.action === DESTRUCTIVE_SAVE_ACTIONS.SCHEMA_ONLY;
+  return { status: 'accepted', plan: isKeeping ? keepDroppedTargets(plan) : plan, fileName };
 }
 
 function sortBySlug(definitions: ContentTypeDefinition[]): ContentTypeDefinition[] {
