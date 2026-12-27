@@ -17,7 +17,7 @@ export function PageHeader({
   action,
 }: {
   title: ReactNode;
-  description: ReactNode;
+  description?: ReactNode;
   /** Small status shown right after the title, outside the heading text. */
   badge?: ReactNode;
   action?: ReactNode;
@@ -35,9 +35,9 @@ export function PageHeader({
           </h1>
           {badge}
         </div>
-        <PageDescription>{description}</PageDescription>
+        {description === undefined ? null : <PageDescription>{description}</PageDescription>}
       </div>
-      {action === undefined ? null : <div className="shrink-0">{action}</div>}
+      {action === undefined ? null : <div className="max-w-full">{action}</div>}
     </div>
   );
 }
@@ -118,7 +118,7 @@ export function EmptyState({
   return (
     <Card className="flex flex-col items-center justify-center gap-2 py-12 text-center">
       {icon ? <div className="text-muted-foreground/60">{icon}</div> : null}
-      <p className="m-0 text-sm font-semibold text-foreground">{title}</p>
+      <p className="m-0 text-sm font-medium text-foreground">{title}</p>
       {hint === undefined ? null : (
         <p className="m-0 max-w-sm text-xs text-muted-foreground">{hint}</p>
       )}

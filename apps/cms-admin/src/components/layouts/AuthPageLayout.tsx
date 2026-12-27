@@ -1,17 +1,53 @@
-import type { ReactNode } from 'react';
-import { Card } from '@abyss/form-commons';
+import type { ReactNode, Ref } from 'react';
+import { Card, CONTROL_FOCUS_RING_ONLY_CLASSES } from '@abyss/form-commons';
+import { APP_ICON_PATHS } from '@config/App.routes';
 import { COMMON_TEXT } from '@config/locales';
 
-/** Narrow single-column frame of the signed-out pages (sign in, reset, set). */
+const ICON_SIZE_PX = 40;
+
+/** One centred panel for the signed-out pages (sign in, reset, set, owner setup), ADM-18. */
 export function AuthPageLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh px-4 py-12 sm:py-20">
+    <div className="grid min-h-dvh content-center px-4 py-12">
       <main className="mx-auto w-full max-w-sm">
-        <Card className="grid gap-4">
-          <p className="m-0 text-sm font-semibold">{COMMON_TEXT.app.name}</p>
+        <Card className="grid grid-cols-[minmax(0,1fr)] gap-6 rounded-panel! sm:p-8">
+          <div className="flex items-center gap-3">
+            <img
+              src={APP_ICON_PATHS.ICON}
+              alt=""
+              width={ICON_SIZE_PX}
+              height={ICON_SIZE_PX}
+              className="size-10"
+            />
+            <p className="m-0 text-sm font-medium">{COMMON_TEXT.app.name}</p>
+          </div>
           {children}
         </Card>
       </main>
+    </div>
+  );
+}
+
+/** Title and description of a signed-out page; `headingRef` lets a new step take focus. */
+export function AuthPageTitle({
+  title,
+  description,
+  headingRef,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  headingRef?: Ref<HTMLHeadingElement>;
+}) {
+  return (
+    <div className="grid gap-1">
+      <h1
+        ref={headingRef}
+        tabIndex={headingRef === undefined ? undefined : -1}
+        className={`m-0 rounded-item text-xl leading-6.5 font-medium ${CONTROL_FOCUS_RING_ONLY_CLASSES}`}
+      >
+        {title}
+      </h1>
+      <p className="m-0 text-sm text-muted-foreground">{description}</p>
     </div>
   );
 }
