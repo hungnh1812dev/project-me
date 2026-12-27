@@ -48,7 +48,7 @@ Tests: 13 files (not listed).
 | File | Description |
 |---|---|
 | `Avatar.tsx` | `Avatar`: round Radix avatar (decorative image, initials fallback, theme tokens, size by class); `initialsOf` initials rule |
-| `Button.tsx` | `Button`, `buttonVariants`: button with variants and sizes; pressed colours, the loading overlay (`--loading-veil`, `--loading-opacity`) and the disabled pointer (`--disabled-pointer-events`, `--disabled-cursor`) come from tokens |
+| `Button.tsx` | `Button`, `buttonVariants`: button with variants and sizes; pressed colours, the loading circle (`--spinner-ring`, `--spinner-head`, `--loading-opacity`) and the disabled pointer (`--disabled-pointer-events`, `--disabled-cursor`) come from tokens |
 | `Card.tsx` | `Card`, `cardVariants`: surface card (padding variants, interactive hover and focus, `asChild`) |
 | `Checkbox.tsx` | `Checkbox`: Radix checkbox |
 | `CodeTextarea.tsx` | `CodeTextarea`: `Textarea` on a dark code surface (`bg-code` tokens) with a line-number gutter, no wrap; grows with its text between the JSON height tokens (`field-sizing: content`, else a `scrollHeight` measure) |

@@ -52,21 +52,16 @@ const buttonVariants = cva(
   },
 );
 
-/**
- * The loading overlay per variant: the spinner's colour on a veil of the button's own fill.
- * `-inset-px` also covers a transparent border. Ghost and link have no fill, so their label hides instead.
- */
-const LOADING_OVERLAY_CLASSES = {
-  primary: '-inset-px bg-primary/(--loading-veil) text-primary-foreground',
-  secondary: 'inset-0 bg-secondary/(--loading-veil) text-secondary-foreground',
-  success: '-inset-px bg-success/(--loading-veil) text-success-foreground',
-  warning: 'inset-0 bg-warning-soft/(--loading-veil) text-warning-strong',
-  destructive: '-inset-px bg-destructive/(--loading-veil) text-destructive-foreground',
-  ghost: 'inset-0 text-foreground',
-  link: 'inset-0 text-primary',
+/** The label turns transparent while loading, so the spinner names its colour itself. */
+const SPINNER_COLOR_CLASSES = {
+  primary: 'text-primary-foreground',
+  secondary: 'text-secondary-foreground',
+  success: 'text-success-foreground',
+  warning: 'text-warning-strong',
+  destructive: 'text-destructive-foreground',
+  ghost: 'text-foreground',
+  link: 'text-primary',
 } as const;
-
-const HIDDEN_LABEL_VARIANTS: readonly string[] = ['ghost', 'link'];
 
 type ButtonProps = React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
@@ -104,10 +99,7 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(
-        buttonVariants({ variant, size, className }),
-        loading && HIDDEN_LABEL_VARIANTS.includes(variant ?? 'secondary') && 'text-transparent',
-      )}
+      className={cn(buttonVariants({ variant, size, className }), loading && 'text-transparent')}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
@@ -118,11 +110,11 @@ function Button({
           data-slot="button-spinner"
           aria-hidden="true"
           className={cn(
-            'animate-fade-in absolute inline-flex items-center justify-center rounded-[inherit]',
-            LOADING_OVERLAY_CLASSES[variant ?? 'secondary'],
+            'animate-fade-in absolute inset-0 inline-flex items-center justify-center',
+            SPINNER_COLOR_CLASSES[variant ?? 'secondary'],
           )}
         >
-          <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          <span className="size-4 animate-spin rounded-full border-2 border-current/(--spinner-ring) border-t-current/(--spinner-head)" />
         </span>
       ) : null}
     </button>

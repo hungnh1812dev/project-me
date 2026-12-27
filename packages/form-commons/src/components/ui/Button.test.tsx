@@ -44,23 +44,10 @@ describe('Button', () => {
       'aria-hidden',
       'true',
     );
-    // The label stays readable under the overlay.
-    expect(button).not.toHaveClass('text-transparent');
+    expect(button).toHaveClass('text-transparent');
     await userEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
-
-  it.each(['ghost', 'link'] as const)(
-    '%s has no fill, so its label hides while loading',
-    (variant) => {
-      render(
-        <Button variant={variant} loading>
-          Resend
-        </Button>,
-      );
-      expect(screen.getByRole('button', { name: 'Resend' })).toHaveClass('text-transparent');
-    },
-  );
 
   it('renders its child element with asChild', () => {
     render(

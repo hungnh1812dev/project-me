@@ -135,8 +135,9 @@
   --secondary-pressed: var(--secondary-hover);
   --accent-pressed: var(--accent);
   --link-pressed: var(--primary);
-  /* Button states: a loading button's veil over its label and its opacity; a disabled one's pointer. */
-  --loading-veil: 100%;
+  /* Button states: a loading button's opacity and its spinner (strength of the ring and of its moving quarter); a disabled one's pointer. */
+  --spinner-ring: 100%;
+  --spinner-head: 0%;
   --loading-opacity: 0.5;
   --disabled-pointer-events: none;
   --disabled-cursor: default;
@@ -235,7 +236,8 @@
   --accent-pressed: var(--abyss-neutral-200);
   --link-pressed: var(--abyss-blue-800);
   --success-pressed: var(--abyss-green-800);
-  --loading-veil: 75%;
+  --spinner-ring: 30%;
+  --spinner-head: 100%;
   --loading-opacity: 1;
   --disabled-pointer-events: auto;
   --disabled-cursor: not-allowed;
