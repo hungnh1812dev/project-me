@@ -179,7 +179,7 @@ function TokenFormBody({
           </div>
           <section aria-labelledby="token-scope-title" className="grid gap-2">
             <div className="grid gap-1">
-              <h3 id="token-scope-title" className="m-0 text-sm font-semibold">
+              <h3 id="token-scope-title" className="m-0 text-sm font-medium">
                 {copy.scopeTitle}
               </h3>
               <p className="m-0 text-sm text-muted-foreground">{copy.scopeDescription}</p>

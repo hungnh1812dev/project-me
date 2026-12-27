@@ -116,7 +116,7 @@ function MatrixSection({
   return (
     <section aria-labelledby={headingId} className="grid gap-3">
       <div className="grid gap-1">
-        <h2 id={headingId} className="m-0 text-base font-semibold">
+        <h2 id={headingId} className="m-0 text-base leading-6 font-medium">
           {title}
         </h2>
         <p className="m-0 text-sm text-muted-foreground">{description}</p>

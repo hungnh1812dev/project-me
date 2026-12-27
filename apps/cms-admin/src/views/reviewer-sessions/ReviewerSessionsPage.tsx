@@ -191,7 +191,9 @@ function SessionNote({ session, copy }: { session: ReviewerSession; copy: Review
         )
       ) : (
         <Suspense
-          fallback={<div aria-busy="true" className="h-10 animate-pulse rounded-md bg-muted" />}
+          fallback={
+            <div aria-busy="true" className="h-10 animate-pulse rounded-control bg-muted" />
+          }
         >
           <RichtextView html={session.note} label={copy.noteLabel} tools={REVIEWER_NOTE_TOOLS} />
         </Suspense>

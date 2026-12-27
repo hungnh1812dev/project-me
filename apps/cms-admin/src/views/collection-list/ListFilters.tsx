@@ -264,7 +264,7 @@ export function ListFilters({
         <fieldset
           key={group[0]?.id ?? groupIndex}
           aria-label={filters.groupLabel(groupIndex + 1)}
-          className="rounded-card m-0 grid min-w-0 gap-1 border border-border bg-muted/40 p-1"
+          className="m-0 grid min-w-0 gap-1 rounded-control border border-border bg-muted/40 p-1"
         >
           {group.map((row) => renderRow(row, positionOf.get(row.id) ?? 0))}
         </fieldset>

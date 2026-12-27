@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Avatar, Button, Card, FormAlert, useToast } from '@abyss/form-commons';
+import { PageHeader } from '@components/PageStates';
 import { REVIEWER_ROLE_SLUG } from '@config/Auth.constants';
 import { API_ERROR_CODES } from '@config/Http.constants';
 import { useScreenText } from '@config/locales';
@@ -55,10 +56,7 @@ export function ProfilePage() {
 
   return (
     <div data-page-width="form" className="grid gap-6">
-      <div className="grid gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
-        <p className="text-sm text-muted-foreground">{copy.description}</p>
-      </div>
+      <PageHeader title={copy.title} description={copy.description} />
       <Card className="grid max-w-md gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <Avatar
