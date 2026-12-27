@@ -121,7 +121,8 @@ test.describe.serial(
     });
 
     test('a stale list: publishing a changed document names the conflict, retry succeeds', async () => {
-      const target = set[2] as string;
+      // Unpublished above: Publish is off for a row the list shows as published.
+      const target = set[0] as string;
       const other = await page.context().newPage();
       await other.goto(contentListPath(PAGE_CV_A_SLUG));
       await other.getByRole('link', { name: target, exact: true }).click();
