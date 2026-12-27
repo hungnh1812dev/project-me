@@ -12,7 +12,7 @@ Branch: `feature/admin-boardui-redesign`. Plan: `tasks/plan.md` "Feature admin-b
 
 ## Phase 3: Remaining screens
 - [x] ABR-10 to ABR-14
-- [x] ABR-15: affected e2e set on the production images; the specs that reset rate limits (route off in production) and the schema save specs ran on the dev stack
+- [x] ABR-15: every e2e spec on the production images (the selector leaves out AdminCsp and AdminTheme, so they were added by hand); the specs that reset rate limits (route off in production) and the schema save specs ran on the dev stack
 - [ ] CBRC: waiting for the user's look at the screens
 
 ## Notes
