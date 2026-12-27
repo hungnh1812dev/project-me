@@ -11,7 +11,6 @@ import {
 import { MASKED_FIELDS_KEY } from '../../src/modules/access/domain/Access.constants';
 import { createContentDb } from '../../src/modules/content-engine/adapters/ContentDatabase.adapter';
 import { KyselyContentRepository } from '../../src/modules/content-engine/adapters/KyselyContent.repository';
-import { DEFAULT_CONTENT_PATHS } from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
 import { runContentMigrations } from '../../src/modules/content-engine/adapters/MigrationRunner.adapter';
 import type { ContentDatabase } from '../../src/modules/content-engine/adapters/TreeLoader.adapter';
 import { ContentRegistry } from '../../src/modules/content-engine/application/ContentRegistry.service';
@@ -20,7 +19,10 @@ import type { ContentTypeRegistry } from '../../src/modules/content-engine/domai
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../src/modules/human-check';
 import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { seedRolePermissions, seedSystemRoles } from '../fixtures/Access.fixture';
-import { loadRegistryFromDatabase } from '../fixtures/ContentRegistry.fixture';
+import {
+  FROZEN_CONTENT_PATHS,
+  loadRegistryFromDatabase,
+} from '../fixtures/ContentRegistry.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
 import { COLLECTION_DOCUMENTS, SINGLE_DOCUMENTS } from '../fixtures/DocumentRoutes.fixture';
@@ -82,7 +84,7 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
     const migrationDb = createMigrationDb(databaseUrl);
     let registry: ContentTypeRegistry;
     try {
-      await runContentMigrations(migrationDb, DEFAULT_CONTENT_PATHS.migrationsDir);
+      await runContentMigrations(migrationDb, FROZEN_CONTENT_PATHS.migrationsDir);
       registry = await loadRegistryFromDatabase(migrationDb);
     } finally {
       await migrationDb.destroy();

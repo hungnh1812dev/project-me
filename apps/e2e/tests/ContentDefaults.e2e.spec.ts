@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
@@ -9,6 +10,7 @@ import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes('header');
 
 // The header single type (apps/cms-api/content/schemas/header). Its `navs` entries default
 // `requiresRole` to `public`; the document itself has no field with a default, so the spec

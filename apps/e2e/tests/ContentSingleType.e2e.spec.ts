@@ -2,19 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
-import {
-  CONTENT_TYPE_NAMES,
-  editUrlPattern,
-  HTTP,
-  PAGE_CV_A_NAME,
-  PAGE_CV_A_SLUG,
-} from '../src/E2e.constants';
+import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
+import { editUrlPattern, HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-not-found', 'page-status');
 
 const copy = ADMIN_COPY.content;
 const list = copy.collection;
@@ -127,9 +123,9 @@ test(
 
 // Real single type of the dev data (no document seeded): Page Not Found, a "Title" text field.
 const REAL_SINGLE_SLUG = 'page-not-found';
-const REAL_SINGLE_NAME = CONTENT_TYPE_NAMES[REAL_SINGLE_SLUG];
+const REAL_SINGLE_NAME = contentTypeName(REAL_SINGLE_SLUG);
 const SECOND_SINGLE_SLUG = 'page-status';
-const SECOND_SINGLE_NAME = CONTENT_TYPE_NAMES[SECOND_SINGLE_SLUG];
+const SECOND_SINGLE_NAME = contentTypeName(SECOND_SINGLE_SLUG);
 const MENU_LABEL = ADMIN_COPY.access.nav.label;
 
 test.describe(

@@ -1,0 +1,18 @@
+{
+  "slug": "cv-common-text",
+  "displayName": "CV Common Text",
+  "kind": "single",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "text",
+      "displayName": "Common Text",
+      "type": "json"
+    },
+    {
+      "name": "noCvText",
+      "displayName": "Not Found CV",
+      "type": "richtext"
+    }
+  ]
+}

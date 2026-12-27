@@ -7,6 +7,7 @@ import {
   contentEditPath,
   contentListPath,
 } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
   HTTP,
   PAGE_CV_A_SLUG,
@@ -26,6 +27,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: true });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-not-found');
 
 const copy = ADMIN_COPY.content;
 // Real single type of the dev data (no document seeded): a "Title" text field.

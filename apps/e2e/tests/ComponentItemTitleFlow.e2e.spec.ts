@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
   contentSaveButton,
@@ -15,6 +16,7 @@ import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const builder = ADMIN_COPY.schemaBuilder;
 const content = ADMIN_COPY.content;

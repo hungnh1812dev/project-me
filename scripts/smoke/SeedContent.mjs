@@ -2,7 +2,7 @@
 // where <kind> (single or collection) is the kind the type's schema file declares.
 // The text comes from the web mocks (the same data as WEB_COPY in apps/e2e), so the staging web
 // renders on the stack the text the @web specs look for. Run by scripts/smoke/content.sh.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT_DIR = path.join(import.meta.dirname, '../..');
@@ -64,7 +64,10 @@ const outDir = process.argv[2];
 if (!outDir) throw new Error('Usage: SeedContent.mjs <out dir>');
 mkdirSync(outDir, { recursive: true });
 for (const { slug, data } of SEEDS) {
-  const schema = JSON.parse(readFileSync(path.join(SCHEMAS_DIR, slug, 'schema.json'), 'utf8'));
+  const schemaFile = path.join(SCHEMAS_DIR, slug, 'schema.json');
+  // The owner may delete a type; the pages built from it are then broken, not the seed.
+  if (!existsSync(schemaFile)) continue;
+  const schema = JSON.parse(readFileSync(schemaFile, 'utf8'));
   const kindDir = path.join(outDir, schema.kind);
   mkdirSync(kindDir, { recursive: true });
   writeFileSync(

@@ -27,6 +27,7 @@ import {
   seedRolePermissions,
   seedSystemRoles,
 } from '../fixtures/Access.fixture';
+import { FROZEN_CONTENT_PATHS, frozenSchemaFile } from '../fixtures/ContentRegistry.fixture';
 import { createCoreTemplate } from '../fixtures/CoreDb.fixture';
 import {
   dbEnvOf,
@@ -136,7 +137,15 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
 
   async function resetContentDir(): Promise<void> {
     await rm(contentDir, { recursive: true, force: true });
-    await cp(REAL_CONTENT_DIR, contentDir, { recursive: true });
+    await cp(FROZEN_CONTENT_PATHS.schemasDir, join(contentDir, 'schemas'), { recursive: true });
+    await cp(FROZEN_CONTENT_PATHS.migrationsDir, join(contentDir, 'migrations'), {
+      recursive: true,
+    });
+    await printSchemaFile({
+      schemasDir: join(contentDir, 'schemas'),
+      sdlFile: join(contentDir, 'schema.graphql'),
+      shouldCheckOnly: false,
+    });
   }
 
   beforeAll(async () => {
@@ -447,9 +456,9 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
         join(contentDir, 'schemas', 'common-text', 'schema.json'),
         JSON.stringify(newDefinition('common-text', { displayName: 'Hand edited' })),
       );
-      const handEdited = JSON.parse(
-        await readFile(join(REAL_CONTENT_DIR, 'schemas', 'cv-profile', 'schema.json'), 'utf8'),
-      ) as { fields: { name: string; type: string }[] };
+      const handEdited = JSON.parse(await readFile(frozenSchemaFile('cv-profile'), 'utf8')) as {
+        fields: { name: string; type: string }[];
+      };
       await writeFile(
         join(contentDir, 'schemas', 'cv-profile', 'schema.json'),
         JSON.stringify({

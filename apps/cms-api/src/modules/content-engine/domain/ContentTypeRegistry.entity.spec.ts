@@ -1,21 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
+import { frozenSchemaFile } from '../../../../test/fixtures/ContentRegistry.fixture';
 import { ContentEngineError } from './ContentDocument.entity';
 import { CONTENT_ERROR_CODES } from './ContentEngine.constants';
 import { ContentTypeRegistry, UnknownContentTypeError } from './ContentTypeRegistry.entity';
 
-const PAGE_CV_A_PATH = join(
-  __dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-  'content',
-  'schemas',
-  'page-cv-a',
-  'schema.json',
-);
+const PAGE_CV_A_PATH = frozenSchemaFile('page-cv-a');
 
 function loadPageCvA(): Record<string, unknown> {
   return JSON.parse(readFileSync(PAGE_CV_A_PATH, 'utf8')) as Record<string, unknown>;

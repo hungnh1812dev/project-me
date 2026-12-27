@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton } from '../src/Locators.fixture';
@@ -8,6 +9,7 @@ import { signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, PROFILE_SLUG);
 
 /** The opt-in dev-stack seed (`pnpm dev:stack:seed`) holds one image whose stored name starts with `seed-image`; on a stack without it the picker test uploads its own. */
 const SEED_PICK_NAME = /^Select seed-image.*\.png$/;

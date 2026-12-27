@@ -1,11 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const SURFACE_RADIUS_PX = '16px';
 /** The signed-out panel takes the larger radius (ADM-3). */

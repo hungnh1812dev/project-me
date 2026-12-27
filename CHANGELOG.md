@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ### Changes
 
+- Chore(cms-api, cms-admin, e2e): tests no longer depend on the number or the list of content types; adding or deleting a type needs no test change. - `feature/schema-manage`
 - Chore(cms-api): saving a schema, and `content:generate`, write a SQL migration file only when the database changes; a label or option change updates `snapshot.json` alone. - `feature/schema-manage`
 - Chore(root): the README screenshots include the conflict dialog and show the new cms-admin look.
 - Chore(e2e): restoring the baseline database no longer fails when cms-api reconnects during the restore.

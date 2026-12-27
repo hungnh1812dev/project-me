@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { readdir } from 'node:fs/promises';
 
 import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Client, Pool } from 'pg';
 
 import { KyselyContentRepository } from '../../src/modules/content-engine/adapters/KyselyContent.repository';
-import { DEFAULT_CONTENT_PATHS } from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
 import { runContentMigrations } from '../../src/modules/content-engine/adapters/MigrationRunner.adapter';
 import type { ContentDatabase } from '../../src/modules/content-engine/adapters/TreeLoader.adapter';
 import type {
@@ -23,7 +23,10 @@ import {
   UnknownContentTypeError,
 } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import type { ComponentInput } from '../../src/modules/content-engine/domain/TreeInput.rules';
-import { loadRegistryFromDatabase } from '../fixtures/ContentRegistry.fixture';
+import {
+  FROZEN_CONTENT_PATHS,
+  loadRegistryFromDatabase,
+} from '../fixtures/ContentRegistry.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 
@@ -115,7 +118,7 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
 
     const migrationDb = createMigrationDb(url.toString());
     try {
-      await runContentMigrations(migrationDb, DEFAULT_CONTENT_PATHS.migrationsDir);
+      await runContentMigrations(migrationDb, FROZEN_CONTENT_PATHS.migrationsDir);
       registry = await loadRegistryFromDatabase(migrationDb);
     } finally {
       await migrationDb.destroy();
@@ -170,24 +173,12 @@ describe('KyselyContentRepository on page-cv-a (Postgres 17 via Testcontainers)'
   }
 
   describe('registry', () => {
-    it('resolves page-cv-a to its table plans', () => {
+    it('resolves page-cv-a to its table plans', async () => {
       const type = registry.resolve(SLUG);
       expect(type.tables).toHaveLength(PAGE_CV_A_TABLE_COUNT);
       expect(type.root.plan.name).toBe('page_cv_a');
-      expect(registry.slugs()).toEqual([
-        'common-text',
-        'cv-common-text',
-        'cv-profile',
-        'en-vocab',
-        'footer',
-        'header',
-        'module-auth',
-        'module-consent',
-        SLUG,
-        'page-cv-b',
-        'page-not-found',
-        'page-status',
-      ]);
+      const folders = await readdir(FROZEN_CONTENT_PATHS.schemasDir);
+      expect(registry.slugs()).toEqual(folders.sort());
     });
 
     it('rejects an unknown slug with a typed error before any SQL', async () => {

@@ -1,0 +1,1187 @@
+{
+  "formatVersion": 1,
+  "contentTypes": {
+    "common-text": {
+      "hash": "165f94b35d0f791bc6bdbd44f29bbe5f42e6b6ba81d0d899ece12f4d6361c1de",
+      "definition": {
+        "slug": "common-text",
+        "displayName": "Common Text",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "text",
+            "type": "json"
+          }
+        ]
+      },
+      "indexes": ["common_text_draft_upd_idx", "common_text_pub_upd_idx"]
+    },
+    "cv-common-text": {
+      "hash": "6535ea509cc871b9af71278d73bfd6f2aa6d1947772df42b23a5b9311c10f5e9",
+      "definition": {
+        "slug": "cv-common-text",
+        "displayName": "CV Common Text",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "text",
+            "displayName": "Common Text",
+            "type": "json"
+          },
+          {
+            "name": "noCvText",
+            "displayName": "Not Found CV",
+            "type": "richtext"
+          }
+        ]
+      },
+      "indexes": ["cv_common_text_draft_upd_idx", "cv_common_text_pub_upd_idx"]
+    },
+    "cv-profile": {
+      "hash": "a8ab1fc890fa4100e1aa47384e1e671861bcb84e556dba8e60fa63cb9c1825bc",
+      "definition": {
+        "slug": "cv-profile",
+        "displayName": "CV Profile",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "name",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "address",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "phone",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "email",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "linkedin",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "github",
+            "sensitive": true,
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "avatar",
+            "type": "media"
+          }
+        ]
+      },
+      "indexes": ["cv_profile_draft_upd_idx", "cv_profile_pub_upd_idx"]
+    },
+    "en-vocab": {
+      "hash": "57b70413984edefd6dd9871edab6b44c4fc11b79ce7b98828be1c7e961bdb374",
+      "definition": {
+        "slug": "en-vocab",
+        "displayName": "English Vocabulary",
+        "kind": "collection",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "word",
+            "required": true,
+            "displayName": "Word",
+            "type": "text",
+            "width": "1/3"
+          },
+          {
+            "name": "partOfSpeech",
+            "required": true,
+            "displayName": "Part of speech",
+            "type": "text",
+            "width": "1/3"
+          },
+          {
+            "name": "level",
+            "displayName": "CEFR level",
+            "type": "enumeration",
+            "width": "1/3",
+            "options": ["A1", "A2", "B1", "B2", "C1", "C2"]
+          },
+          {
+            "name": "phonetic",
+            "required": true,
+            "displayName": "Phonetic (IPA)",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "meaningVi",
+            "required": true,
+            "displayName": "Vietnamese meaning",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "definition",
+            "displayName": "English definition",
+            "type": "string"
+          },
+          {
+            "name": "note",
+            "displayName": "Note",
+            "type": "string"
+          },
+          {
+            "name": "relatedWords",
+            "displayName": "Same root words",
+            "type": "component",
+            "component": "related_word",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "word",
+                "required": true,
+                "displayName": "Word",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "partOfSpeech",
+                "required": true,
+                "displayName": "Part of speech",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "phonetic",
+                "required": true,
+                "displayName": "Phonetic (IPA)",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "meaningVi",
+                "required": true,
+                "displayName": "Vietnamese meaning",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "formula",
+                "displayName": "Word formation",
+                "type": "text",
+                "width": "full"
+              }
+            ]
+          },
+          {
+            "name": "commonPhrases",
+            "displayName": "Common phrases",
+            "type": "component",
+            "component": "common_phrase",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "phrase",
+                "required": true,
+                "displayName": "Phrase",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "meaningVi",
+                "displayName": "Vietnamese meaning",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["en_vocab_draft_upd_idx", "en_vocab_pub_upd_idx"]
+    },
+    "footer": {
+      "hash": "10fcc6313197b3fe2bef034803a7e5b1fb3785639163743ed7c9436729931f9b",
+      "definition": {
+        "slug": "footer",
+        "displayName": "Footer",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "linksTitle",
+            "displayName": "Links Title",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "description",
+            "type": "richtext",
+            "width": "full"
+          },
+          {
+            "name": "copyright",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "links",
+            "type": "component",
+            "component": "link",
+            "repeatable": true,
+            "titleField": "label",
+            "fields": [
+              {
+                "name": "label",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "url",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["footer_draft_upd_idx", "footer_pub_upd_idx"]
+    },
+    "header": {
+      "hash": "d01745d16c1b4608d54dacc0c7f9e41774471e06460446739ae7ea6b6ceefec4",
+      "definition": {
+        "slug": "header",
+        "displayName": "Header",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "appName",
+            "displayName": "App Name",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "appIcon",
+            "displayName": "App Icon",
+            "type": "media",
+            "width": "1/2"
+          },
+          {
+            "name": "navs",
+            "type": "component",
+            "component": "nav",
+            "repeatable": true,
+            "titleField": "title",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "link",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "requiresRole",
+                "type": "enumeration",
+                "width": "1/2",
+                "options": ["public", "owner", "admin", "editor"],
+                "default": "public"
+              },
+              {
+                "name": "subNavs",
+                "type": "component",
+                "component": "subNav",
+                "repeatable": true,
+                "fields": [
+                  {
+                    "name": "title",
+                    "type": "text",
+                    "width": "1/2"
+                  },
+                  {
+                    "name": "link",
+                    "type": "text",
+                    "width": "1/2"
+                  },
+                  {
+                    "name": "requiresRole",
+                    "type": "enumeration",
+                    "width": "1/2",
+                    "options": ["public", "owner", "admin", "editor"],
+                    "default": "public"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "author",
+            "type": "component",
+            "component": "author",
+            "fields": [
+              {
+                "name": "btnLoginText",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "btnLogoutText",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["header_draft_upd_idx", "header_pub_upd_idx"]
+    },
+    "module-auth": {
+      "hash": "880240b1d60e2c44bda0777588994ebd74f2bd6d0f1fea87cb6cb33bee99f30b",
+      "definition": {
+        "slug": "module-auth",
+        "displayName": "Module Auth",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "title",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "emailLabel",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "passwordLabel",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "rememberMeLabel",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "rememberMeHint",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "submit",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "cancel",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "humanCheck",
+            "type": "component",
+            "component": "signInHumanCheck",
+            "fields": [
+              {
+                "name": "loading",
+                "type": "text"
+              },
+              {
+                "name": "required",
+                "type": "text"
+              },
+              {
+                "name": "expired",
+                "type": "text"
+              },
+              {
+                "name": "failed",
+                "type": "text"
+              },
+              {
+                "name": "unavailable",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "validation",
+            "type": "component",
+            "component": "signInValidation",
+            "fields": [
+              {
+                "name": "emailRequired",
+                "type": "text"
+              },
+              {
+                "name": "emailInvalid",
+                "type": "text"
+              },
+              {
+                "name": "passwordRequired",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "errors",
+            "type": "component",
+            "component": "signInErrors",
+            "fields": [
+              {
+                "name": "invalidCredentials",
+                "type": "text"
+              },
+              {
+                "name": "rateLimitedSecondsOne",
+                "type": "text"
+              },
+              {
+                "name": "rateLimitedSecondsOther",
+                "type": "text"
+              },
+              {
+                "name": "rateLimitedMinutesOne",
+                "type": "text"
+              },
+              {
+                "name": "rateLimitedMinutesOther",
+                "type": "text"
+              },
+              {
+                "name": "rateLimited",
+                "type": "text"
+              },
+              {
+                "name": "network",
+                "type": "text"
+              },
+              {
+                "name": "unexpected",
+                "type": "text"
+              },
+              {
+                "name": "humanCheckFailed",
+                "type": "text"
+              },
+              {
+                "name": "humanCheckUnavailable",
+                "type": "text"
+              },
+              {
+                "name": "privileged",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "twoFactor",
+            "type": "component",
+            "component": "signInTwoFactor",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "totpDescription",
+                "type": "text"
+              },
+              {
+                "name": "emailDescription",
+                "type": "text"
+              },
+              {
+                "name": "emailWarning",
+                "type": "text"
+              },
+              {
+                "name": "totpLabel",
+                "type": "text"
+              },
+              {
+                "name": "emailLabel",
+                "type": "text"
+              },
+              {
+                "name": "totpHint",
+                "type": "text"
+              },
+              {
+                "name": "emailHint",
+                "type": "text"
+              },
+              {
+                "name": "codeInvalid",
+                "type": "text"
+              },
+              {
+                "name": "submit",
+                "type": "text"
+              },
+              {
+                "name": "cancel",
+                "type": "text"
+              },
+              {
+                "name": "resend",
+                "type": "text"
+              },
+              {
+                "name": "resent",
+                "type": "text"
+              },
+              {
+                "name": "expired",
+                "type": "text"
+              },
+              {
+                "name": "invalidCode",
+                "type": "text"
+              },
+              {
+                "name": "unsupportedMethod",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "signedInAs",
+            "type": "text"
+          },
+          {
+            "name": "signOutFailed",
+            "type": "text"
+          }
+        ]
+      },
+      "indexes": ["module_auth_draft_upd_idx", "module_auth_pub_upd_idx"]
+    },
+    "module-consent": {
+      "hash": "fde56a9cbdfb03b294d8fef9c8d79f56f9c8fc0f33b39e4d26c48a5a4e562435",
+      "definition": {
+        "slug": "module-consent",
+        "displayName": "Consent Banner",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "message",
+            "type": "richtext",
+            "width": "full"
+          },
+          {
+            "name": "accept",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "reject",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "settings",
+            "type": "text",
+            "width": "1/2"
+          }
+        ]
+      },
+      "indexes": ["module_consent_draft_upd_idx", "module_consent_pub_upd_idx"]
+    },
+    "page-cv-a": {
+      "hash": "5668a521bb9638e19b8d3346e0b2d398f38722863adeb42bac7aad4528176ba4",
+      "definition": {
+        "slug": "page-cv-a",
+        "displayName": "Page CV (Type A)",
+        "kind": "collection",
+        "draftAndPublish": true,
+        "linkOnly": true,
+        "fields": [
+          {
+            "name": "name",
+            "type": "text",
+            "width": "1/3"
+          },
+          {
+            "name": "position",
+            "type": "text",
+            "width": "1/3"
+          },
+          {
+            "name": "isMain",
+            "displayName": "Main Page",
+            "type": "boolean",
+            "width": "1/3"
+          },
+          {
+            "name": "summary",
+            "type": "richtext"
+          },
+          {
+            "name": "skills",
+            "type": "component",
+            "component": "skill",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "skill",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "level",
+                "type": "enumeration",
+                "width": "1/2",
+                "options": ["Proficient", "Intermediate", "Working Knowledge", "Others"],
+                "default": "Others"
+              }
+            ]
+          },
+          {
+            "name": "experiences",
+            "type": "component",
+            "component": "experience",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "company",
+                "sensitive": true,
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "location",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "period",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "roles",
+                "type": "component",
+                "component": "role",
+                "repeatable": true,
+                "fields": [
+                  {
+                    "name": "position",
+                    "type": "text",
+                    "width": "1/3"
+                  },
+                  {
+                    "name": "period",
+                    "type": "text",
+                    "width": "1/3"
+                  },
+                  {
+                    "name": "teamSize",
+                    "displayName": "Team Size",
+                    "type": "integer",
+                    "width": "1/3",
+                    "unsigned": true
+                  },
+                  {
+                    "name": "projects",
+                    "type": "text"
+                  },
+                  {
+                    "name": "techStacks",
+                    "displayName": "Technical Stacks",
+                    "type": "json"
+                  },
+                  {
+                    "name": "responsibilities",
+                    "type": "richtext"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "projects",
+            "type": "component",
+            "component": "project",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "name",
+                "type": "text",
+                "width": "1/3"
+              },
+              {
+                "name": "teamSize",
+                "displayName": "Team Size",
+                "type": "integer",
+                "width": "1/3",
+                "unsigned": true
+              },
+              {
+                "name": "role",
+                "type": "text",
+                "width": "1/3"
+              },
+              {
+                "name": "liveLink",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "repositoryLink",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "techStack",
+                "type": "json"
+              },
+              {
+                "name": "responsibilities",
+                "type": "richtext"
+              }
+            ]
+          },
+          {
+            "name": "educations",
+            "type": "component",
+            "component": "education",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "degree",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "institution",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "period",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "location",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          },
+          {
+            "name": "languages",
+            "type": "component",
+            "component": "language",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "language",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "level",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          },
+          {
+            "name": "references",
+            "type": "component",
+            "component": "reference",
+            "repeatable": true,
+            "fields": [
+              {
+                "name": "name",
+                "type": "text"
+              },
+              {
+                "name": "role",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "phone",
+                "sensitive": true,
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["page_cv_a_draft_upd_idx", "page_cv_a_pub_upd_idx"]
+    },
+    "page-cv-b": {
+      "hash": "64a450a766f6db5c9b6b38af84677be224c23b9cdf7d2b8e858b26f1263d3268",
+      "definition": {
+        "slug": "page-cv-b",
+        "displayName": "Page CV (Type B)",
+        "kind": "collection",
+        "draftAndPublish": true,
+        "linkOnly": true,
+        "fields": [
+          {
+            "name": "name",
+            "type": "text",
+            "width": "1/3"
+          },
+          {
+            "name": "position",
+            "type": "text",
+            "width": "1/3"
+          },
+          {
+            "name": "summary",
+            "type": "richtext"
+          },
+          {
+            "name": "featuredProject",
+            "displayName": "Featured Project",
+            "type": "component",
+            "component": "featuredProject",
+            "repeatable": false,
+            "fields": [
+              {
+                "name": "name",
+                "type": "text",
+                "width": "1/3"
+              },
+              {
+                "name": "context",
+                "type": "text",
+                "width": "1/3"
+              },
+              {
+                "name": "role",
+                "type": "text",
+                "width": "1/3"
+              },
+              {
+                "name": "period",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "teamSize",
+                "displayName": "Team Size",
+                "type": "integer",
+                "width": "1/2",
+                "unsigned": true
+              },
+              {
+                "name": "summary",
+                "type": "string"
+              },
+              {
+                "name": "impact",
+                "type": "richtext"
+              },
+              {
+                "name": "techStack",
+                "displayName": "Tech Stack",
+                "type": "json"
+              },
+              {
+                "name": "liveLink",
+                "displayName": "Live Link",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "repositoryLink",
+                "displayName": "Repository Link",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          },
+          {
+            "name": "skills",
+            "type": "component",
+            "component": "skillGroup",
+            "repeatable": true,
+            "titleField": "name",
+            "fields": [
+              {
+                "name": "name",
+                "type": "text"
+              },
+              {
+                "name": "items",
+                "type": "component",
+                "component": "skill",
+                "repeatable": true,
+                "titleField": "name",
+                "subtitleField": "experience",
+                "fields": [
+                  {
+                    "name": "name",
+                    "type": "text",
+                    "width": "1/2"
+                  },
+                  {
+                    "name": "experience",
+                    "type": "integer",
+                    "width": "1/2",
+                    "unsigned": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "experiences",
+            "type": "component",
+            "component": "experience",
+            "repeatable": true,
+            "titleField": "company",
+            "subtitleField": "location",
+            "fields": [
+              {
+                "name": "company",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "location",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "roles",
+                "type": "component",
+                "component": "role",
+                "repeatable": true,
+                "titleField": "jobTitle",
+                "subtitleField": "period",
+                "fields": [
+                  {
+                    "name": "jobTitle",
+                    "displayName": "Job Title",
+                    "type": "text",
+                    "width": "1/2"
+                  },
+                  {
+                    "name": "period",
+                    "type": "text",
+                    "width": "1/2"
+                  },
+                  {
+                    "name": "achievements",
+                    "type": "richtext"
+                  },
+                  {
+                    "name": "projects",
+                    "type": "component",
+                    "component": "project",
+                    "repeatable": true,
+                    "titleField": "name",
+                    "subtitleField": "summary",
+                    "fields": [
+                      {
+                        "name": "name",
+                        "type": "text",
+                        "width": "1/2"
+                      },
+                      {
+                        "name": "teamSize",
+                        "displayName": "Team Size",
+                        "type": "integer",
+                        "width": "1/2",
+                        "unsigned": true
+                      },
+                      {
+                        "name": "summary",
+                        "type": "string"
+                      },
+                      {
+                        "name": "techStack",
+                        "displayName": "Tech Stack",
+                        "type": "json"
+                      },
+                      {
+                        "name": "contributions",
+                        "type": "richtext"
+                      },
+                      {
+                        "name": "liveLink",
+                        "displayName": "Live Link",
+                        "type": "text"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "educations",
+            "type": "component",
+            "component": "education",
+            "repeatable": true,
+            "titleField": "institution",
+            "subtitleField": "degree",
+            "fields": [
+              {
+                "name": "institution",
+                "type": "text",
+                "width": "1/3"
+              },
+              {
+                "name": "degree",
+                "type": "text",
+                "width": "1/3"
+              },
+              {
+                "name": "period",
+                "type": "text",
+                "width": "1/3"
+              }
+            ]
+          },
+          {
+            "name": "languages",
+            "type": "component",
+            "component": "language",
+            "repeatable": true,
+            "titleField": "language",
+            "subtitleField": "level",
+            "fields": [
+              {
+                "name": "language",
+                "type": "text",
+                "width": "1/2"
+              },
+              {
+                "name": "level",
+                "type": "text",
+                "width": "1/2"
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["page_cv_b_draft_upd_idx", "page_cv_b_pub_upd_idx"]
+    },
+    "page-not-found": {
+      "hash": "20116e13524f77a648c4e33d40966c73f31c0e32c8aa1a603990bb4713b4b738",
+      "definition": {
+        "slug": "page-not-found",
+        "displayName": "Page Not Found",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "title",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "description",
+            "type": "richtext",
+            "width": "full"
+          }
+        ]
+      },
+      "indexes": ["page_not_found_draft_upd_idx", "page_not_found_pub_upd_idx"]
+    },
+    "page-status": {
+      "hash": "f41fe0de51b0a295b0cac6a34a6127bb107ea6f96ad666934bdc2281e2b3a05e",
+      "definition": {
+        "slug": "page-status",
+        "displayName": "Page Status",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "title",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "cardTitle",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "cardDescription",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "endpointLabel",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "lastCheckedLabel",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "notCheckedYet",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "stateChecking",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "stateOk",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "stateError",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "errorHint",
+            "type": "text",
+            "width": "1/2"
+          },
+          {
+            "name": "checkAgain",
+            "type": "text",
+            "width": "1/2"
+          }
+        ]
+      },
+      "indexes": ["page_status_draft_upd_idx", "page_status_pub_upd_idx"]
+    }
+  }
+}

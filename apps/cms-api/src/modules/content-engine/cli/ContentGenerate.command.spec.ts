@@ -2,7 +2,8 @@ import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { DEFAULT_CONTENT_PATHS, schemaFilePath } from '../adapters/MigrationFiles.adapter';
+import { frozenSchemaFile } from '../../../../test/fixtures/ContentRegistry.fixture';
+import { schemaFilePath } from '../adapters/MigrationFiles.adapter';
 import { ContentEngineError } from '../domain/ContentDocument.entity';
 import {
   checkContentMigrations,
@@ -22,10 +23,7 @@ describe('content:generate --check', () => {
     const schemasDir = join(root, 'schemas');
     await mkdir(schemasDir);
     await mkdir(join(schemasDir, PAGE_CV_A));
-    await copyFile(
-      schemaFilePath(DEFAULT_CONTENT_PATHS.schemasDir, PAGE_CV_A),
-      schemaFilePath(schemasDir, PAGE_CV_A),
-    );
+    await copyFile(frozenSchemaFile(PAGE_CV_A), schemaFilePath(schemasDir, PAGE_CV_A));
     options = {
       schemasDir,
       migrationsDir: join(root, 'migrations'),

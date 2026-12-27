@@ -25,6 +25,7 @@ import {
   generateContentMigration,
   type GenerateOptions,
 } from '../../src/modules/content-engine/cli/ContentGenerate.command';
+import { frozenSchemaFile } from '../fixtures/ContentRegistry.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 
 const PAGE_CV_A = 'page-cv-a';
@@ -69,10 +70,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     const schemasDir = join(root, 'schemas');
     await mkdir(schemasDir);
     await mkdir(join(schemasDir, PAGE_CV_A));
-    await copyFile(
-      schemaFilePath(DEFAULT_CONTENT_PATHS.schemasDir, PAGE_CV_A),
-      schemaFilePath(schemasDir, PAGE_CV_A),
-    );
+    await copyFile(frozenSchemaFile(PAGE_CV_A), schemaFilePath(schemasDir, PAGE_CV_A));
 
     const database = `t_${randomUUID().replace(/-/g, '')}`;
     await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);

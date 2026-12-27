@@ -2,12 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { openRole, permissionCell, roleSaveButton } from '../src/AccessPages.fixture';
 import { ADMIN_COPY } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { PROFILE_SLUG } from '../src/E2e.constants';
 import { toast } from '../src/Locators.fixture';
 import { setReviewerRoleRows, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PROFILE_SLUG);
 
 const access = ADMIN_COPY.access;
 const READER_ROLE_NAME = 'Reviewer';

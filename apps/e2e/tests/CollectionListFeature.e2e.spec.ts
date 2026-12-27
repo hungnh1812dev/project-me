@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page, type Request } from '@playwright
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
   bearer,
@@ -15,6 +16,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 /** Collection list feature, end to end: pager, query and table UI together, for owner and reviewer (collection-list-table CLF-1..CLF-8). */
 
@@ -342,6 +344,7 @@ test.describe.serial(
       browser,
       request,
     }) => {
+      skipWithoutContentTypes(VOCAB_SLUG);
       test.setTimeout(REVIEWER_TEST_TIMEOUT_MS);
       // page-cv-a is owner-only, so the reviewer reads a listable collection: published English Vocabulary.
       const total = REVIEWER_DOC_COUNT;

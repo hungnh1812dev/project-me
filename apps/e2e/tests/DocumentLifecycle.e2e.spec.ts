@@ -8,6 +8,7 @@ import {
   contentListPath,
   contentNewPath,
 } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { toast } from '../src/Locators.fixture';
 import {
@@ -19,6 +20,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const copy = ADMIN_COPY.content;
 const actions = copy.actions;

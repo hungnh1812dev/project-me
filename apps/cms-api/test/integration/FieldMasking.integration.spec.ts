@@ -20,7 +20,6 @@ import {
   type FieldAccess,
 } from '../../src/modules/access/domain/policy/PolicyEvaluator.rules';
 import { KyselyContentRepository } from '../../src/modules/content-engine/adapters/KyselyContent.repository';
-import { DEFAULT_CONTENT_PATHS } from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
 import { runContentMigrations } from '../../src/modules/content-engine/adapters/MigrationRunner.adapter';
 import {
   loadComponentTrees,
@@ -35,7 +34,10 @@ import {
   type RegisteredContentType,
 } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import { systemRole } from '../fixtures/Access.fixture';
-import { loadRegistryFromDatabase } from '../fixtures/ContentRegistry.fixture';
+import {
+  FROZEN_CONTENT_PATHS,
+  loadRegistryFromDatabase,
+} from '../fixtures/ContentRegistry.fixture';
 import { inContentUnit } from '../fixtures/ContentUnit.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 
@@ -103,7 +105,7 @@ describe('field masking against Postgres (D3/D4, §12-4/§12-5 building blocks)'
     const migrationDb = createMigrationDb(url.toString());
     let registry: ContentTypeRegistry;
     try {
-      await runContentMigrations(migrationDb, DEFAULT_CONTENT_PATHS.migrationsDir);
+      await runContentMigrations(migrationDb, FROZEN_CONTENT_PATHS.migrationsDir);
       registry = await loadRegistryFromDatabase(migrationDb);
     } finally {
       await migrationDb.destroy();
