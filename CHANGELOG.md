@@ -9,9 +9,11 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 ### New features
 
 - Feature(cms-admin, form-commons): new cms-admin look from BoardUI with beUI motion (D37): theme `boardui` in place of `premium`, Inter font, restyled controls, dialogs and menus, buttons with their own pressed colour and a circle spinner while loading, inset sidebar panel, wider page column; list screens share one table with a header that stays in view, row hover and selection colours, matching loading rows and a bulk action bar that never moves the table; the status home, signed-out pages, document edit, file library, schema builder and account pages follow the same look, the file picker marks the attached file (on the profile page, the current avatar), and the schema builder no longer scrolls sideways on a phone. apps/web is unchanged. - `feature/admin-boardui-redesign`
+- Feature(cms-api, cms-admin): the schema builder can delete a content type: it lists the tables first and the owner chooses to drop them or keep them in the database. - `feature/schema-manage`
 
 ### Changes
 
+- Chore(cms-api): saving a schema, and `content:generate`, write a SQL migration file only when the database changes; a label or option change updates `snapshot.json` alone. - `feature/schema-manage`
 - Chore(root): the README screenshots include the conflict dialog and show the new cms-admin look.
 - Chore(e2e): restoring the baseline database no longer fails when cms-api reconnects during the restore.
 
