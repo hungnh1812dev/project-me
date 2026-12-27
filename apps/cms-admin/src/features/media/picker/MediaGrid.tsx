@@ -153,14 +153,17 @@ export function MediaGrid({
                 type="button"
                 aria-label={copy.picker.select(file.fileName)}
                 onClick={() => onSelect?.(file)}
-                className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)] gap-3 text-left"
+                className="grid h-full w-full cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-3 text-left"
               >
                 <MediaPreview file={file} height="card" labels={cardLabels} />
                 <MediaDetails file={file} />
               </button>
             </Card>
           ) : (
-            <Card padding="compact" className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            <Card
+              padding="compact"
+              className="grid h-full grid-cols-[minmax(0,1fr)] content-start gap-3"
+            >
               <MediaPreview
                 file={file}
                 height="card"

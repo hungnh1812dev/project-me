@@ -41,7 +41,7 @@ export function Preview({ file }: { file: File }) {
     return () => URL.revokeObjectURL(url);
   }, [file, isImage]);
   return (
-    <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-muted text-muted-foreground">
+    <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-item border border-border bg-muted text-muted-foreground">
       {isImage ? (
         <img ref={imageRef} alt={copy.previewAlt(file.name)} className="size-full object-cover" />
       ) : (
