@@ -253,7 +253,7 @@ test.describe(
       expect(documentRequests).toContain(`POST ${API_PATHS.singleDocument(SINGLE_SLUG)}`);
 
       await page.getByRole('button', { name: copy.actions.publish, exact: true }).click();
-      await expect(page.getByText(copy.actions.published)).toBeVisible();
+      await expect(page.getByText(copy.actions.published).first()).toBeVisible();
       expect(documentRequests).toContain(`POST ${API_PATHS.singleDocumentPublish(SINGLE_SLUG)}`);
       expect(documentRequests.some((entry) => entry.includes(COLLECTION_SEGMENT))).toBe(false);
 
