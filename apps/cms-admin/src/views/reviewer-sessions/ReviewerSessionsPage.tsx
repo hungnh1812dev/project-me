@@ -1,6 +1,13 @@
 import { lazy, Suspense } from 'react';
-import { Card, FormAlert, SortableSheet, type SheetColumn } from '@abyss/form-commons';
-import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
+import { FormAlert, SortableSheet, type SheetColumn } from '@abyss/form-commons';
+import { Chip } from '@components/Chip';
+import {
+  EmptyState,
+  LoadError,
+  PageHeader,
+  TableCard,
+  TableSkeleton,
+} from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useTablePaging } from '@components/useTablePaging';
@@ -29,9 +36,9 @@ const RichtextView = lazy(() =>
   })),
 );
 
-const SEAT_CLASS = {
-  held: 'bg-success-soft text-success-strong',
-  released: 'bg-muted text-muted-foreground',
+const SEAT_TONE = {
+  held: 'success',
+  released: 'neutral',
 } as const;
 
 /** `/reviewer` (owner): the on/off switch and who asked for access. */
@@ -51,13 +58,12 @@ export function ReviewerSessionsPage() {
     return (
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <PageHeader title={copy.title} description={copy.description} />
-        <div className="grid justify-items-start gap-1">
-          <p className="m-0 font-medium">{copy.featureOff.title}</p>
-          <p className="m-0 max-w-prose text-sm text-muted-foreground">{copy.featureOff.hint}</p>
-        </div>
+        <EmptyState title={copy.featureOff.title} hint={copy.featureOff.hint} />
       </div>
     );
   }
+
+  const columns = sessionColumnsOf(copy);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
@@ -69,7 +75,7 @@ export function ReviewerSessionsPage() {
         </p>
       )}
       {sessions.isPending ? (
-        <TableSkeleton label={copy.loading} />
+        <TableSkeleton label={copy.loading} columns={columns} />
       ) : sessions.isError ? (
         isForbidden(sessions.error) ? (
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
@@ -81,17 +87,15 @@ export function ReviewerSessionsPage() {
           />
         )
       ) : rows.length === 0 ? (
-        <div className="grid justify-items-start gap-1">
-          <p className="m-0 font-medium">{copy.empty}</p>
-          <p className="m-0 text-sm text-muted-foreground">{copy.emptyHint}</p>
-        </div>
+        <EmptyState title={copy.empty} hint={copy.emptyHint} />
       ) : (
-        <Card padding="flush" className="relative overflow-x-auto">
+        <TableCard>
           <SortableSheet
             className="rounded-none border-0"
             caption={copy.tableLabel}
-            columns={sessionColumnsOf(copy)}
+            columns={columns}
             rows={rows}
+            busy={sessions.isPlaceholderData}
             getRowId={(session) => session.id}
             getRowLabel={(session) => formatDateTime(session.createdAt)}
           />
@@ -105,7 +109,7 @@ export function ReviewerSessionsPage() {
               onPageSize={setPageSize}
             />
           )}
-        </Card>
+        </TableCard>
       )}
     </div>
   );
@@ -130,6 +134,7 @@ const sessionColumnsOf = (copy: ReviewerCopy): readonly SheetColumn<ReviewerSess
   },
   {
     key: 'started',
+    noWrap: true,
     header: copy.columns.started,
     renderCell: (session) => (
       <span className="tabular-nums">{formatDateTime(session.createdAt)}</span>
@@ -137,6 +142,7 @@ const sessionColumnsOf = (copy: ReviewerCopy): readonly SheetColumn<ReviewerSess
   },
   {
     key: 'ended',
+    noWrap: true,
     header: copy.columns.ended,
     renderCell: (session) =>
       session.endedAt === null ? (
@@ -155,13 +161,7 @@ const sessionColumnsOf = (copy: ReviewerCopy): readonly SheetColumn<ReviewerSess
     header: copy.columns.seat,
     renderCell: (session) => {
       const seat = session.holdsSeat ? 'held' : 'released';
-      return (
-        <span
-          className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium ${SEAT_CLASS[seat]}`}
-        >
-          {copy.seat[seat]}
-        </span>
-      );
+      return <Chip tone={SEAT_TONE[seat]}>{copy.seat[seat]}</Chip>;
     },
   },
 ];

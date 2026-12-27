@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react';
-import { Button, Card, FormAlert, SortableSheet, useToast } from '@abyss/form-commons';
-import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
+import { Button, FormAlert, SortableSheet, useToast } from '@abyss/form-commons';
+import {
+  EmptyState,
+  LoadError,
+  PageHeader,
+  TableCard,
+  TableSkeleton,
+} from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
@@ -110,7 +116,7 @@ export function AccountsPage() {
         }
       />
       {accounts.isPending ? (
-        <TableSkeleton label={copy.loading} />
+        <TableSkeleton label={copy.loading} columns={columns} rowLines={2} />
       ) : accounts.isError ? (
         isForbidden(accounts.error) ? (
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
@@ -122,17 +128,18 @@ export function AccountsPage() {
           />
         )
       ) : page > lastPage ? (
-        <TableSkeleton label={copy.loading} />
+        <TableSkeleton label={copy.loading} columns={columns} rowLines={2} />
       ) : accounts.data.data.length === 0 ? (
         <EmptyState title={copy.empty} hint={copy.emptyHint} />
       ) : (
-        <Card padding="flush" className="relative overflow-x-auto shadow-card">
+        <TableCard>
           {isReviewerAccountRows(accounts.data.data) ? (
             <SortableSheet
               className="rounded-none border-0"
               caption={copy.tableLabel}
               columns={reviewerAccountColumns(text)}
               rows={accounts.data.data}
+              busy={accounts.isPlaceholderData}
               getRowId={reviewerAccountRowId}
               getRowLabel={(account) => account.displayName}
             />
@@ -142,6 +149,7 @@ export function AccountsPage() {
               caption={copy.tableLabel}
               columns={columns}
               rows={accounts.data.data}
+              busy={accounts.isPlaceholderData}
               getRowId={(account) => account.id}
               getRowLabel={(account) => account.displayName}
             />
@@ -154,7 +162,7 @@ export function AccountsPage() {
             sizes={sizes}
             onPageSize={setPageSize}
           />
-        </Card>
+        </TableCard>
       )}
       {caller.isReadOnly ? null : (
         <>

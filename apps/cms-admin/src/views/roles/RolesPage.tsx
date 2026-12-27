@@ -1,11 +1,16 @@
 import {
-  Card,
   CONTROL_FOCUS_RING_ONLY_CLASSES,
   FormAlert,
   SortableSheet,
   type SheetColumn,
 } from '@abyss/form-commons';
-import { EmptyState, LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
+import {
+  EmptyState,
+  LoadError,
+  PageHeader,
+  TableCard,
+  TableSkeleton,
+} from '@components/PageStates';
 import { rolePermissionsPath } from '@config/App.routes';
 import { useScreenText, type ScreenText } from '@config/locales';
 import { isForbidden } from '@features/access/Access.errors';
@@ -21,12 +26,13 @@ export function RolesPage() {
   const copy = useScreenText('access').access.roles;
   const roles = useRolesQuery();
   const { isReadOnly } = useCallerAccess();
+  const columns = roleColumnsOf(copy, isReadOnly);
 
   return (
     <div className="grid gap-6">
       <PageHeader title={copy.title} description={copy.description} />
       {roles.isPending ? (
-        <TableSkeleton label={copy.loading} />
+        <TableSkeleton label={copy.loading} columns={columns} />
       ) : roles.isError ? (
         isForbidden(roles.error) ? (
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
@@ -40,16 +46,16 @@ export function RolesPage() {
       ) : roles.data.length === 0 ? (
         <EmptyState title={copy.empty} />
       ) : (
-        <Card padding="flush" className="relative overflow-x-auto">
+        <TableCard>
           <SortableSheet
             className="rounded-none border-0"
             caption={copy.tableLabel}
-            columns={roleColumnsOf(copy, isReadOnly)}
+            columns={columns}
             rows={roles.data}
             getRowId={(role) => role.slug}
             getRowLabel={(role) => role.name}
           />
-        </Card>
+        </TableCard>
       )}
     </div>
   );

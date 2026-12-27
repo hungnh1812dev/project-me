@@ -62,12 +62,14 @@ export function columnsOf(
     {
       key: 'target',
       header: copy.columns.target,
-      renderCell: (row) => <span className="break-all">{valueOf(row.targetId)}</span>,
+      renderCell: (row) => (
+        <span className="block min-w-40 break-all">{valueOf(row.targetId)}</span>
+      ),
     },
     {
       key: 'ip',
       header: copy.columns.ip,
-      renderCell: (row) => <span className="break-all tabular-nums">{valueOf(row.ip)}</span>,
+      renderCell: (row) => <span className="block min-w-28 break-all">{valueOf(row.ip)}</span>,
     },
     {
       key: 'details',

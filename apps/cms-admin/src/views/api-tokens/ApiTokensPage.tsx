@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react';
+import { Button, FormAlert, SortableSheet, useToast, type ToastTone } from '@abyss/form-commons';
 import {
-  Button,
-  Card,
-  FormAlert,
-  SortableSheet,
-  useToast,
-  type ToastTone,
-} from '@abyss/form-commons';
-import { LoadError, PageHeader, TableSkeleton } from '@components/PageStates';
+  EmptyState,
+  LoadError,
+  PageHeader,
+  TableCard,
+  TableSkeleton,
+} from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useRestoreFocus } from '@components/useRestoreFocus';
@@ -123,7 +122,7 @@ export function ApiTokensPage() {
         }
       />
       {tokens.isPending ? (
-        <TableSkeleton label={copy.loading} />
+        <TableSkeleton label={copy.loading} columns={columns} />
       ) : tokens.isError ? (
         isForbidden(tokens.error) ? (
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
@@ -135,21 +134,17 @@ export function ApiTokensPage() {
           />
         )
       ) : page > lastPage ? (
-        <TableSkeleton label={copy.loading} />
+        <TableSkeleton label={copy.loading} columns={columns} />
       ) : rows.length === 0 ? (
-        <div className="grid justify-items-start gap-1">
-          <p className="m-0 font-medium">{copy.empty}</p>
-          <p className="m-0 text-sm text-muted-foreground">
-            {canCreate ? copy.emptyHint : copy.emptyHintReadOnly}
-          </p>
-        </div>
+        <EmptyState title={copy.empty} hint={canCreate ? copy.emptyHint : copy.emptyHintReadOnly} />
       ) : (
-        <Card padding="flush" className="relative overflow-x-auto shadow-card">
+        <TableCard>
           <SortableSheet
             className="rounded-none border-0"
             caption={copy.tableLabel}
             columns={columns}
             rows={rows}
+            busy={tokens.isPlaceholderData}
             getRowId={(token) => token.id}
             getRowLabel={(token) => token.name}
           />
@@ -163,7 +158,7 @@ export function ApiTokensPage() {
               onPageSize={setPageSize}
             />
           )}
-        </Card>
+        </TableCard>
       )}
       <TokenFormDialog
         target={dialog}

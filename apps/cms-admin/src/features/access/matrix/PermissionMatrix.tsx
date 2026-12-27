@@ -125,16 +125,16 @@ function MatrixSection({
         <table className="w-full border-collapse text-sm">
           <thead className="bg-muted text-left text-muted-foreground">
             <tr>
-              <th scope="col" className="px-3 py-2 font-medium">
+              <th scope="col" className="h-10 px-3 font-medium">
                 {copy.subjectColumn}
               </th>
               {PERMISSION_ACTIONS.map((action) => (
-                <th key={action} scope="col" className="px-3 py-2 text-center font-medium">
+                <th key={action} scope="col" className="h-10 px-3 text-center font-medium">
                   {copy.actions[action]}
                 </th>
               ))}
               {showsDetails ? (
-                <th scope="col" className="px-3 py-2">
+                <th scope="col" className="h-10 px-3">
                   <span className="sr-only">{copy.details}</span>
                 </th>
               ) : null}
@@ -159,7 +159,7 @@ function MatrixSection({
               );
               return (
                 <Fragment key={subject}>
-                  <tr className="border-t border-border">
+                  <tr className="h-12 border-t border-border transition-colors duration-(--duration-fast) hover:bg-accent">
                     <th
                       scope="row"
                       className={`px-3 py-2 text-left font-medium ${
