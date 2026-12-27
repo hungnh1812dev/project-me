@@ -21,11 +21,11 @@ import {
 } from '@features/content/fields/Document.form';
 import { DynamicFormRenderer } from '@features/content/fields/DynamicFormRenderer';
 import { withMaskedFields, type FieldNode } from '@features/content/fields/FieldTree.rules';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 
-import { DocumentActions } from './DocumentActions';
+import { DocumentActions, documentWriteKey } from './DocumentActions';
 import { DocumentPanelHeader } from './DocumentPanelHeader';
 import { conflictDetailsOf, type ConflictDetails } from './merge/Conflict.rules';
 import { ConflictMergeModal } from './merge/ConflictMergeModal';
@@ -95,7 +95,11 @@ export function DocumentForm({
   const showSavedToast = () =>
     showToast({ tone: 'success', title: copy.saved, key: DOCUMENT_TOAST_KEY.saved });
 
+  // A write ends by loading the new draft, which starts the form again: an edit made before that would be lost.
+  const isWriting = useIsMutating({ mutationKey: documentWriteKey(slug) }) > 0;
+
   const save = useMutation({
+    mutationKey: documentWriteKey(slug),
     mutationFn: (values: FormValues) => {
       if (record === null) {
         const tree = toDocumentTree(fields, values, null, masked);
@@ -232,7 +236,12 @@ export function DocumentForm({
           </div>
         )}
         {/* A reviewer reads only: inputs are disabled and there is no Save. */}
-        <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
+        <fieldset
+          disabled={readOnly || isWriting}
+          // The rich text editor is not a form control, so `disabled` alone leaves it editable.
+          inert={isWriting}
+          className="m-0 min-w-0 border-0 p-0"
+        >
           <DynamicFormRenderer fields={fields} masked={masked} />
         </fieldset>
       </form>

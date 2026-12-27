@@ -14,6 +14,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - Chore(root): the README screenshots include the conflict dialog.
 
+### Bug fixes
+
+- BugFixed(cms-admin): text typed in a content document between Save (or Publish, Unpublish, Discard) and the reload of the draft is no longer lost: the fields are locked until the new draft is loaded. - `feature/admin-boardui-redesign`
+
 ## 0.14.4 (2026-12-24)
 
 | App / package | Version |
