@@ -204,11 +204,14 @@ test.describe.serial(
       const statusHeader = table(page).getByRole('columnheader', { name: list.columns.status });
       await statusHeader.getByRole('button').click();
       await expect(statusHeader).toHaveAttribute('aria-sort', 'ascending');
+      // The header turns at once; the request follows it.
+      await expect
+        .poll(() => listParams(listRequests.at(-1) as Request).get('sort') ?? '')
+        .toContain('publishState');
       const afterSort = listParams(listRequests.at(-1) as Request);
       expect(afterSort.get('pageSize')).toBe(String(PAGE_SIZE));
       expect(hasKeyWith(afterSort, 'where')).toBe(true);
       expect(hasKeyWith(afterSort, 'join')).toBe(true);
-      expect(afterSort.get('sort') ?? '').toContain('publishState');
       await expect(pager(page)).toContainText(paging.range(1, PAGE_SIZE, 11));
 
       // Next keeps filter and sort.
