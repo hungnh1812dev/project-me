@@ -8,11 +8,24 @@ import { declareSpecSetup } from '../src/SpecSetup.fixture';
 declareSpecSetup({ limited: false });
 
 const SURFACE_RADIUS_PX = '16px';
+/** The signed-out panel takes the larger radius (ADM-3). */
+const PANEL_RADIUS_PX = '24px';
 const NARROW_VIEWPORT = { width: 375, height: 800 };
 const WIDE_VIEWPORT = { width: 1280, height: 800 };
+/** Every screen of the views registry is walked at these widths (cms-admin success criterion 7). */
+const WALK_VIEWPORTS = [
+  NARROW_VIEWPORT,
+  { width: 768, height: 1024 },
+  { width: 1440, height: 900 },
+];
 const OVERFLOW_TOLERANCE_PX = 1;
 /** Screens checked on their own below: roles (its table), and the empty or prompt states of the others. */
-const CARDLESS_PATHS = ['/roles', '/backups', `/content/${PAGE_CV_A_SLUG}`];
+const CARDLESS_PATHS = [
+  '/roles',
+  '/backups',
+  `/content/${PAGE_CV_A_SLUG}`,
+  `/content/${PAGE_CV_A_SLUG}/new`,
+];
 const CARD_WAIT_MS = 5000;
 const TRANSPARENT = /rgba\(0, 0, 0, 0\)|transparent/;
 /** `--card-border` of the boardui theme (neutral-200). */
@@ -33,7 +46,10 @@ const CARD_PATHS = [
   '/reviewer',
   '/backups',
   '/media',
+  '/audit-logs',
+  '/schema-builder',
   `/content/${PAGE_CV_A_SLUG}`,
+  `/content/${PAGE_CV_A_SLUG}/new`,
 ];
 
 /** Cards of the page: computed radius, border and shadow, and whether one sits inside another. */
@@ -97,7 +113,7 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
         expect(cards, path).toHaveLength(1);
         const [card] = cards;
         if (!card) throw new Error(`no card on ${path}`);
-        expect(card.radius, path).toBe(SURFACE_RADIUS_PX);
+        expect(card.radius, path).toBe(PANEL_RADIUS_PX);
         expect(card.borderColor, path).toBe(HAIRLINE);
         expect(card.shadow, path).not.toBe('none');
         await expect(page.locator('main button[type="submit"]'), path).toHaveCount(1);
@@ -140,7 +156,7 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
     await signInAs(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
   });
 
-  for (const viewport of [WIDE_VIEWPORT, NARROW_VIEWPORT]) {
+  for (const viewport of WALK_VIEWPORTS) {
     test(`signed in: every screen is cards, no nesting, no overflow at ${viewport.width}px`, async () => {
       await page.setViewportSize(viewport);
       const report: string[] = [];
