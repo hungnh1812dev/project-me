@@ -15,9 +15,12 @@ const EN_LOADERS = {
   reviewer: () =>
     import('./en/Reviewer').then(({ REVIEWER_COPY }) => ({ reviewer: REVIEWER_COPY })),
   schemaBuilder: () =>
-    import('./en/SchemaBuilder').then(({ SCHEMA_BUILDER_COPY }) => ({
-      schemaBuilder: SCHEMA_BUILDER_COPY,
-    })),
+    Promise.all([import('./en/SchemaBuilder'), import('./en/SchemaDelete')]).then(
+      ([{ SCHEMA_BUILDER_COPY }, { SCHEMA_DELETE_COPY }]) => ({
+        schemaBuilder: SCHEMA_BUILDER_COPY,
+        schemaDelete: SCHEMA_DELETE_COPY,
+      }),
+    ),
   security: () =>
     import('./en/Security').then(({ SECURITY_COPY }) => ({ security: SECURITY_COPY })),
   setup: () => import('./en/Setup').then(({ SETUP_COPY }) => ({ setup: SETUP_COPY })),

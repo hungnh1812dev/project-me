@@ -8,14 +8,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@abyss/form-commons';
-import { useScreenText } from '@config/locales';
 import {
   DESTRUCTIVE_SAVE_ACTION,
   type DestructiveSaveAction,
   type SchemaSaveChange,
 } from '@features/content-types';
 
+/** The words of one confirmation: a save (SB-22) or a deleted type (SB-23). */
+export interface DestructiveDialogText {
+  title: string;
+  intro: string;
+  warning: string;
+  hints: readonly string[];
+  schemaOnlyBlocked: string;
+  cancel: string;
+  schemaOnly: string;
+  apply: string;
+}
+
 interface DestructiveSaveDialogProps {
+  text: DestructiveDialogText;
   changes: SchemaSaveChange[];
   /** False when a change cannot stay in the database, so only "Delete now" is offered (SB-22). */
   schemaOnlyAllowed: boolean;
@@ -25,8 +37,9 @@ interface DestructiveSaveDialogProps {
   onCloseAutoFocus: (event: Event) => void;
 }
 
-/** The owner's confirmation before a save that deletes data (SB-22); Cancel is the first focus. */
+/** The owner's confirmation before a save or a delete that loses data (SB-22, SB-23); Cancel is the first focus. */
 export function DestructiveSaveDialog({
+  text,
   changes,
   schemaOnlyAllowed,
   isSaving,
@@ -34,7 +47,6 @@ export function DestructiveSaveDialog({
   onCancel,
   onCloseAutoFocus,
 }: DestructiveSaveDialogProps) {
-  const copy = useScreenText('schemaBuilder').schemaBuilder.export.save.destructive;
   const blockedReasonId = useId();
   return (
     <Dialog open onOpenChange={(isOpen) => (isOpen || isSaving ? undefined : onCancel())}>
@@ -44,8 +56,8 @@ export function DestructiveSaveDialog({
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{copy.title}</DialogTitle>
-          <DialogDescription>{copy.intro}</DialogDescription>
+          <DialogTitle>{text.title}</DialogTitle>
+          <DialogDescription>{text.intro}</DialogDescription>
         </DialogHeader>
         <ul className="m-0 grid gap-1 pl-5 text-sm">
           {changes.map((change) => (
@@ -54,17 +66,18 @@ export function DestructiveSaveDialog({
         </ul>
         {schemaOnlyAllowed ? null : (
           <p id={blockedReasonId} className="m-0 text-sm text-warning-strong">
-            {copy.schemaOnlyBlocked}
+            {text.schemaOnlyBlocked}
           </p>
         )}
-        <p className="m-0 text-sm font-medium text-destructive-strong">{copy.warning}</p>
+        <p className="m-0 text-sm font-medium text-destructive-strong">{text.warning}</p>
         <ul className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
-          <li>{copy.hintApply}</li>
-          <li>{copy.hintSchemaOnly}</li>
+          {text.hints.map((hint) => (
+            <li key={hint}>{hint}</li>
+          ))}
         </ul>
         <DialogFooter>
           <Button type="button" disabled={isSaving} onClick={onCancel}>
-            {copy.cancel}
+            {text.cancel}
           </Button>
           <Button
             type="button"
@@ -73,7 +86,7 @@ export function DestructiveSaveDialog({
             aria-describedby={schemaOnlyAllowed ? undefined : blockedReasonId}
             onClick={() => onChoose(DESTRUCTIVE_SAVE_ACTION.SCHEMA_ONLY)}
           >
-            {copy.schemaOnly}
+            {text.schemaOnly}
           </Button>
           <Button
             type="button"
@@ -81,7 +94,7 @@ export function DestructiveSaveDialog({
             loading={isSaving}
             onClick={() => onChoose(DESTRUCTIVE_SAVE_ACTION.APPLY)}
           >
-            {copy.apply}
+            {text.apply}
           </Button>
         </DialogFooter>
       </DialogContent>

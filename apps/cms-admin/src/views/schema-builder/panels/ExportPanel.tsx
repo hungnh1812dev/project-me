@@ -20,6 +20,7 @@ import type { SchemaTree } from '../canvas/SchemaTree.reducer';
 import { DestructiveSaveDialog } from '../dialogs/DestructiveSaveDialog';
 import { SaveSchemaDialog } from '../dialogs/SaveSchemaDialog';
 import { serializeSchemaTree } from '../rules/SchemaJson.rules';
+import { WrittenFiles } from './WrittenFiles';
 
 const JSON_MIME_TYPE = 'application/json';
 const COPY_TOAST_KEY = 'schema-builder-copy';
@@ -185,28 +186,11 @@ export function ExportPanel({
         </FormAlert>
       ) : null}
       {hasExported && !tree.changedSinceSnapshot && saved !== null ? (
-        <div className="grid gap-2 border-t border-border pt-3">
-          <h3 className="m-0 text-sm font-medium">{copy.save.result.heading}</h3>
-          <p className="m-0 text-sm font-medium">{copy.save.result.files}</p>
-          <ul className="m-0 grid min-w-0 gap-1 pl-5 text-sm text-muted-foreground">
-            {saved.files.map((file) => (
-              <li key={file} className="min-w-0 break-all">
-                <code>{file}</code>
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 text-sm text-muted-foreground">
-            {saved.migration === null
-              ? copy.save.result.noMigration
-              : copy.save.result.migration(saved.migration)}
-          </p>
-          <h3 className="m-0 text-sm font-medium">{copy.nextSteps.heading}</h3>
-          <ol className="m-0 grid gap-1 pl-5 text-sm text-muted-foreground">
-            {copy.save.result.nextSteps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </div>
+        <WrittenFiles
+          heading={copy.save.result.heading}
+          filesLabel={copy.save.result.files}
+          result={saved}
+        />
       ) : hasExported && !tree.changedSinceSnapshot ? (
         <div className="grid gap-2 border-t border-border pt-3">
           <h3 className="m-0 text-sm font-medium">{copy.nextSteps.heading}</h3>
@@ -230,6 +214,10 @@ export function ExportPanel({
       ) : null}
       {destructive === null ? null : (
         <DestructiveSaveDialog
+          text={{
+            ...copy.save.destructive,
+            hints: [copy.save.destructive.hintApply, copy.save.destructive.hintSchemaOnly],
+          }}
           changes={destructive.changes}
           schemaOnlyAllowed={destructive.schemaOnlyAllowed}
           isSaving={saveSchema.isPending}
