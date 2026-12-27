@@ -44,10 +44,23 @@ describe('Button', () => {
       'aria-hidden',
       'true',
     );
-    expect(button).toHaveClass('text-transparent');
+    // The label stays readable under the overlay.
+    expect(button).not.toHaveClass('text-transparent');
     await userEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it.each(['ghost', 'link'] as const)(
+    '%s has no fill, so its label hides while loading',
+    (variant) => {
+      render(
+        <Button variant={variant} loading>
+          Resend
+        </Button>,
+      );
+      expect(screen.getByRole('button', { name: 'Resend' })).toHaveClass('text-transparent');
+    },
+  );
 
   it('renders its child element with asChild', () => {
     render(
@@ -77,17 +90,17 @@ describe('Button styling hooks', () => {
     );
     expect(screen.getByRole('button', { name: 'Save' })).toHaveClass(
       'shadow-primary',
-      'hover:shadow-primary-hover',
+      'not-disabled:hover:shadow-primary-hover',
     );
     const destructive = screen.getByRole('button', { name: 'Delete' });
-    expect(destructive.className).not.toMatch(/(^|\s)(hover:)?shadow-primary/);
+    expect(destructive.className).not.toMatch(/shadow-primary/);
     expect(destructive).toHaveClass('focus-visible:outline-destructive');
   });
 
   it('pressed scale is off under reduced motion; disabled drops the shadow', () => {
     render(<Button disabled>Save</Button>);
     expect(screen.getByRole('button')).toHaveClass(
-      'active:scale-[0.98]',
+      'not-disabled:active:scale-[0.98]',
       'motion-reduce:active:scale-100',
       'disabled:shadow-none',
     );

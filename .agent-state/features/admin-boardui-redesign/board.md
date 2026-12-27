@@ -13,6 +13,7 @@ Branch: `feature/admin-boardui-redesign`. Plan: `tasks/plan.md` "Feature admin-b
 - [ ] ABR-10 to ABR-15
 
 ## Notes
+- Phase 2: Publish from the list row menu shows no spinner while it runs. Phase 3: hand-made buttons (schema builder rows, media tiles, component collapse) have no pressed colour.
 - Phase 2: at 768 px `PageHeader` squeezes the title beside two buttons; stack it below `lg` on the collection list.
 - Fixed: edits typed between a document write and the reload of its draft were lost (`ContentForm.e2e.spec.ts:229` after `AdminContentCards`); fields are now locked for that time. Unit test covers it; the two specs in that order are not rerun yet.
 - Old dev database and media saved in `.dev-stack/backup-2026-12-26/`.

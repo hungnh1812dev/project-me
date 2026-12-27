@@ -26,6 +26,7 @@
   --color-code-syntax-keyword: var(--code-syntax-keyword);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-pressed: var(--accent-pressed);
   --color-field: var(--field);
   --color-sidebar: var(--sidebar);
   --color-sidebar-hover: var(--sidebar-hover);
@@ -36,13 +37,16 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-pressed: var(--primary-pressed);
+  --color-link-pressed: var(--link-pressed);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-pressed: var(--secondary-pressed);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary-border: var(--secondary-border);
   --color-success: var(--success);
   --color-success-hover: var(--success-hover);
+  --color-success-pressed: var(--success-pressed);
   --color-success-foreground: var(--success-foreground);
   --color-success-soft: var(--success-soft);
   --color-success-strong: var(--success-strong);

@@ -77,6 +77,7 @@
   --abyss-green-50: oklch(0.965 0.025 155);
   --abyss-green-600: oklch(0.5 0.09 155);
   --abyss-green-700: oklch(0.43 0.08 155);
+  --abyss-green-800: oklch(0.36 0.07 155);
   --abyss-amber-50: oklch(0.97 0.035 85);
   --abyss-amber-500: oklch(0.6 0.12 70);
   --abyss-amber-700: oklch(0.47 0.09 65);
@@ -131,10 +132,19 @@
   --secondary-hover: var(--abyss-slate-100);
   --secondary-foreground: var(--abyss-slate-900);
   --secondary-border: var(--input);
+  --secondary-pressed: var(--secondary-hover);
+  --accent-pressed: var(--accent);
+  --link-pressed: var(--primary);
+  /* Button states: a loading button's veil over its label and its opacity; a disabled one's pointer. */
+  --loading-veil: 100%;
+  --loading-opacity: 0.5;
+  --disabled-pointer-events: none;
+  --disabled-cursor: default;
 
   /* ---- semantic: status (solid, soft background, strong text) ---- */
   --success: var(--abyss-green-600);
   --success-hover: var(--abyss-green-700);
+  --success-pressed: var(--success-hover);
   --success-foreground: var(--abyss-slate-0);
   --success-soft: var(--abyss-green-50);
   --success-strong: var(--abyss-green-700);
@@ -221,6 +231,14 @@
   --secondary-hover: var(--abyss-neutral-100);
   --secondary-foreground: var(--abyss-neutral-950);
   --secondary-border: var(--abyss-neutral-200);
+  --secondary-pressed: var(--abyss-neutral-200);
+  --accent-pressed: var(--abyss-neutral-200);
+  --link-pressed: var(--abyss-blue-800);
+  --success-pressed: var(--abyss-green-800);
+  --loading-veil: 75%;
+  --loading-opacity: 1;
+  --disabled-pointer-events: auto;
+  --disabled-cursor: not-allowed;
 
   --destructive: var(--abyss-signal-red-600);
   --destructive-hover: var(--abyss-signal-red-700);

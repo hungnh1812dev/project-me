@@ -409,6 +409,8 @@ test.describe.serial('cms-admin BoardUI theme', { tag: ['@cms-admin', '@cms-api'
     expect(Math.abs(info.width - before)).toBeLessThan(1);
     expect(info.disabled).toBe(true);
     expect(info.spinner).toBe(true);
+    // Loading keeps its full colour, so it does not read as disabled.
+    expect(info.opacity).toBe('1');
     await busy.click({ force: true }).catch(() => undefined);
     await p.waitForTimeout(2000);
     expect(loginCalls).toBe(1);
