@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -128,17 +128,22 @@ describe('snapshot kept entries', () => {
 
   it('writes kept sorted by target, and no key when nothing is kept', async () => {
     const base = buildSnapshot([POST]);
-    await writeMigration(migrationsDir, '0001_a.sql', '-- a', {
-      ...base,
-      kept: [{ target: 'post.b' }, { target: 'post.a' }],
-    });
+    await writeMigration(
+      migrationsDir,
+      { name: '0001_a.sql', sql: '-- a' },
+      {
+        ...base,
+        kept: [{ target: 'post.b' }, { target: 'post.a' }],
+      },
+    );
     const written = JSON.parse(await readFile(join(migrationsDir, 'snapshot.json'), 'utf8')) as {
       kept: unknown;
     };
     expect(written.kept).toEqual([{ target: 'post.a' }, { target: 'post.b' }]);
 
-    await writeMigration(migrationsDir, '0002_b.sql', '-- b', { ...base, kept: [] });
+    await writeMigration(migrationsDir, null, { ...base, kept: [] });
     const empty = await readFile(join(migrationsDir, 'snapshot.json'), 'utf8');
+    expect(await readdir(migrationsDir)).toEqual(['0001_a.sql', 'snapshot.json']);
     expect(empty).toBe(`${JSON.stringify(base, null, 2)}\n`);
   });
 });

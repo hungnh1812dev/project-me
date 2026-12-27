@@ -49,6 +49,7 @@ export const PUBLIC_HANDLERS: readonly PublicHandler[] = [
     'validate',
     'schemaSaveStatus',
     'saveSchema',
+    'deleteSchema',
     'listSchemaFiles',
     'readSchemaFile',
   ]),

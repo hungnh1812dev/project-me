@@ -251,7 +251,7 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     });
   });
 
-  it('stores a changed displayName without running DDL', async () => {
+  it('stores a changed displayName from the snapshot alone, with no migration file (CM-17)', async () => {
     const ws = await workspace();
     await generate(ws);
     await migrate(ws);
@@ -260,11 +260,11 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     const definition = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>;
     await writeFile(file, JSON.stringify({ ...definition, displayName: 'Renamed Page CV' }));
 
-    expect(await generate(ws)).toMatchObject({ status: 'written', fileName: '0002_test.sql' });
-    const migration = await readFile(join(ws.migrationsDir, '0002_test.sql'), 'utf8');
-    expect(migration).toContain('Definition metadata only: no DDL needed.');
+    expect(await generate(ws)).toMatchObject({ status: 'written', fileName: null });
+    expect(await generate(ws)).toEqual({ status: 'no-changes' });
+    expect(await readdir(ws.migrationsDir)).toEqual(['0001_test.sql', 'snapshot.json']);
     expect(await migrate(ws)).toMatchObject({
-      applied: ['0002_test.sql'],
+      applied: [],
       upserted: ['page-cv-a'],
     });
 

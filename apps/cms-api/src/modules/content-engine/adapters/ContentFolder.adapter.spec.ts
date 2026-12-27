@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import {
   ContentFolderError,
   ContentFolderExistsError,
+  ContentFolderStrayFileError,
   type ContentFolderChange,
 } from '../application/ContentEngine.port';
 import { checkContentMigrations } from '../cli/ContentGenerate.command';
@@ -57,12 +58,9 @@ describe('FsContentFolder', () => {
       schemaText: `${JSON.stringify(definition, null, 2)}\n`,
       migration:
         planned.status === 'planned'
-          ? {
-              fileName: planned.fileName,
-              sql: `-- ${definition.slug}\n`,
-              snapshot: planned.plan.nextSnapshot,
-            }
+          ? { fileName: planned.fileName, sql: `-- ${definition.slug}\n` }
           : null,
+      snapshot: planned.status === 'planned' ? planned.plan.nextSnapshot : null,
       derivedFiles,
     };
   }
@@ -176,6 +174,48 @@ describe('FsContentFolder', () => {
     const failure = await folder.write(change).catch((error: unknown) => error);
     expect(String((failure as Error).message)).not.toContain(root);
     expect((failure as Error).message).not.toMatch(/ENOENT/);
+  });
+
+  describe('delete', () => {
+    const removal = (over: Partial<ContentFolderChange> = {}): ContentFolderChange => ({
+      mode: 'delete',
+      slug: 'post',
+      schemaText: null,
+      migration: null,
+      snapshot: null,
+      derivedFiles: [],
+      ...over,
+    });
+
+    it('removes the schema file and its folder', async () => {
+      expect(await folder.write(removal())).toEqual(['content/schemas/post/schema.json']);
+      expect(await readdir(join(contentDir, 'schemas'))).toEqual([]);
+    });
+
+    it('brings the type back when a later write fails', async () => {
+      const before = await listing();
+      const change = removal({ derivedFiles: [{ fileName: 'missing-dir/x', text: '' }] });
+      await expect(folder.write(change)).rejects.toBeInstanceOf(ContentFolderError);
+      expect(await listing()).toEqual(before);
+    });
+
+    it('refuses a type folder that holds another file and changes nothing', async () => {
+      await writeFile(join(contentDir, 'schemas', 'post', 'notes.md'), 'mine');
+      const before = await listing();
+      await expect(folder.write(removal())).rejects.toBeInstanceOf(ContentFolderStrayFileError);
+      expect(await listing()).toEqual(before);
+    });
+
+    it('refuses a symbolic link in place of the type folder', async () => {
+      const outside = join(root, 'outside');
+      await mkdir(outside);
+      await writeFile(join(outside, 'schema.json'), '{}');
+      await symlink(outside, join(contentDir, 'schemas', 'linked'));
+      await expect(folder.write(removal({ slug: 'linked' }))).rejects.toBeInstanceOf(
+        ContentFolderError,
+      );
+      expect(await readdir(outside)).toEqual(['schema.json']);
+    });
   });
 
   it('refuses a second create of the same folder', async () => {

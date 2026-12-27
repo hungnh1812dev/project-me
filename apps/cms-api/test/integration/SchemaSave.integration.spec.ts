@@ -41,6 +41,7 @@ import { createTestApp, type ProviderOverride } from '../fixtures/TestApp.fixtur
 
 const PASSWORD = 'correct horse battery staple';
 const SCHEMA_SAVE = '/api/v1/content-types/schema-save';
+const SCHEMA_DELETE = `${SCHEMA_SAVE}/delete`;
 const LOGIN = '/api/v1/auth/login';
 const REAL_CONTENT_DIR = resolve(__dirname, '../../content');
 const OCTET_RANGE = 250;
@@ -480,6 +481,25 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
     });
   });
 
+  async function expectGeneratorsPass(): Promise<void> {
+    await expect(
+      checkContentMigrations({
+        schemasDir: join(contentDir, 'schemas'),
+        migrationsDir: join(contentDir, 'migrations'),
+        label: 'check',
+        allowDestructive: false,
+        dryRun: true,
+      }),
+    ).resolves.toMatchObject({ status: 'no-changes' });
+    await expect(
+      printSchemaFile({
+        schemasDir: join(contentDir, 'schemas'),
+        sdlFile: join(contentDir, 'schema.graphql'),
+        shouldCheckOnly: true,
+      }),
+    ).resolves.toEqual({ status: 'up-to-date' });
+  }
+
   describe('destructive confirmation (SBD-3, SB-18, SB-22)', () => {
     beforeEach(useFreshSaveApp);
     afterEach(() => saveApp.close());
@@ -504,25 +524,6 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
         mode: 'update',
         ...(destructive === undefined ? {} : { destructive }),
       });
-
-    async function expectGeneratorsPass(): Promise<void> {
-      await expect(
-        checkContentMigrations({
-          schemasDir: join(contentDir, 'schemas'),
-          migrationsDir: join(contentDir, 'migrations'),
-          label: 'check',
-          allowDestructive: false,
-          dryRun: true,
-        }),
-      ).resolves.toMatchObject({ status: 'no-changes' });
-      await expect(
-        printSchemaFile({
-          schemasDir: join(contentDir, 'schemas'),
-          sdlFile: join(contentDir, 'schema.graphql'),
-          shouldCheckOnly: true,
-        }),
-      ).resolves.toEqual({ status: 'up-to-date' });
-    }
 
     const BODY_400 = [
       ['an unknown key', { action: 'apply', targets: ['scratch.note'], extra: 1 }],
@@ -595,13 +596,13 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       expect(await lastMigration()).toContain(', 2026-12-02, schema save');
     });
 
-    it('writes the kept line and no DROP for schema-only, and both generators pass', async () => {
+    it('writes the kept snapshot and no migration for schema-only, and both generators pass', async () => {
       await createScratch();
+      const before = await migrationsOf();
       const res = await dropNote({ action: 'schema-only', targets: ['scratch.note'] });
       expect(res.status).toBe(200);
-      const sql = await lastMigration();
-      expect(sql).toMatch(/-- Kept scratch\.note: owner \d+, \d{4}-\d{2}-\d{2}, schema save/);
-      expect(sql).not.toMatch(/DROP COLUMN/i);
+      expect(res.body).toMatchObject({ migration: null });
+      expect(await migrationsOf()).toEqual(before);
       const snapshot = await readFile(join(contentDir, 'migrations', 'snapshot.json'), 'utf8');
       expect(snapshot).toContain('"kept"');
       await expectGeneratorsPass();
@@ -617,6 +618,94 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       expect(await lastMigration()).not.toMatch(/Discards|Kept/);
       const refused = await ownerSave({ definition: scratch([TITLE, NOTE]), mode: 'create' });
       expect(JSON.stringify(refused.body)).not.toContain(tempRoot);
+    });
+  });
+
+  describe('delete a type (SB-24)', () => {
+    beforeEach(useFreshSaveApp);
+    afterEach(() => saveApp.close());
+
+    const remove = (body: unknown, token: string | undefined = ownerToken, app = saveApp) =>
+      request(app.getHttpServer())
+        .post(SCHEMA_DELETE)
+        .set(headers(token))
+        .send(body as object);
+    const createScratch = async () => {
+      const res = await ownerSave({ definition: newDefinition('scratch'), mode: 'create' });
+      expect(res.status).toBe(200);
+    };
+    const schemaNames = () => readdir(join(contentDir, 'schemas'));
+
+    it('is owner only and off with the switch, before the body is read', async () => {
+      const anonymous = await request(saveApp.getHttpServer()).post(SCHEMA_DELETE).send({});
+      expect(anonymous.status).toBe(401);
+      for (const role of ['admin', 'editor', 'guest']) {
+        expect((await remove({}, tokens[role])).status).toBe(403);
+      }
+      const off = await remove({}, ownerToken, appOff);
+      expect(off.status).toBe(404);
+      expect(off.body).toMatchObject({ errorCode: 'SCHEMA_SAVE_OFF' });
+    });
+
+    it.each([
+      ['no slug', {}],
+      ['a path as slug', { slug: '../migrations' }],
+      ['an unknown key', { slug: 'scratch', mode: 'delete' }],
+      ['empty targets', { slug: 'scratch', destructive: { action: 'apply', targets: [] } }],
+    ])('answers 400 and writes nothing for %s', async (_label, body) => {
+      const before = await listing(contentDir);
+      expect((await remove(body)).status).toBe(400);
+      expect(await listing(contentDir)).toEqual(before);
+    });
+
+    it('asks with the tables first, then drops them and leaves both generators passing', async () => {
+      await createScratch();
+      const before = await listing(contentDir);
+      const asked = await remove({ slug: 'scratch' });
+      expect(asked.status).toBe(409);
+      expect(asked.body).toMatchObject({
+        errorCode: 'SCHEMA_SAVE_DESTRUCTIVE',
+        details: { changes: [{ target: 'scratch', kind: 'drop-table' }], schemaOnlyAllowed: true },
+      });
+      const stale = { action: 'apply', targets: ['scratch', 'other'] };
+      expect((await remove({ slug: 'scratch', destructive: stale })).status).toBe(409);
+      expect(await listing(contentDir)).toEqual(before);
+
+      const destructive = { action: 'apply', targets: ['scratch'] };
+      const done = await remove({ slug: 'scratch', destructive });
+      expect(done.status).toBe(200);
+      const { migration } = done.body as { migration: string };
+      expect(migration).toMatch(/_scratch_delete\.sql$/);
+      const sql = await readFile(join(contentDir, 'migrations', migration), 'utf8');
+      expect(sql).toContain('DROP TABLE "content"."scratch"');
+      expect(await schemaNames()).not.toContain('scratch');
+      await expectGeneratorsPass();
+      expect((await remove({ slug: 'scratch' })).status).toBe(404);
+    });
+
+    it('keeps the tables on schema-only: no migration file, and a new create may drop them', async () => {
+      await createScratch();
+      const names = await readdir(join(contentDir, 'migrations'));
+      const destructive = { action: 'schema-only', targets: ['scratch'] };
+      const done = await remove({ slug: 'scratch', destructive });
+      expect(done.body).toMatchObject({ migration: null });
+      expect(await readdir(join(contentDir, 'migrations'))).toEqual(names);
+      await expectGeneratorsPass();
+
+      const again = await ownerSave({ definition: newDefinition('scratch'), mode: 'create' });
+      expect(again.status).toBe(409);
+      expect(again.body).toMatchObject({ details: { changes: [{ kind: 'drop-kept' }] } });
+    });
+
+    it('answers 500 with no path and brings the type back when a write fails', async () => {
+      await createScratch();
+      const before = await listing(contentDir);
+      folder.shouldFailNextWrite = true;
+      const destructive = { action: 'apply', targets: ['scratch'] };
+      const res = await remove({ slug: 'scratch', destructive });
+      expect(res.status).toBe(500);
+      expect(JSON.stringify(res.body)).not.toContain(tempRoot);
+      expect(await listing(contentDir)).toEqual(before);
     });
   });
 
