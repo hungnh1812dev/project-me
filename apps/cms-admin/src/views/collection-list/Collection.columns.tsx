@@ -116,6 +116,7 @@ export function collectionColumnsOf(
       : []),
     {
       key: LIST_UPDATED_KEY,
+      noWrap: true,
       header: list.columns.updated,
       sortable: true,
       rowHeader: !hasValueColumns,

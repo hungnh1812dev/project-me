@@ -1,0 +1,43 @@
+{
+  "slug": "footer",
+  "displayName": "Footer",
+  "kind": "single",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "linksTitle",
+      "displayName": "Links Title",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
+      "name": "description",
+      "type": "richtext",
+      "width": "full"
+    },
+    {
+      "name": "copyright",
+      "type": "text",
+      "width": "1/2"
+    },
+    {
+      "name": "links",
+      "type": "component",
+      "component": "link",
+      "repeatable": true,
+      "titleField": "label",
+      "fields": [
+        {
+          "name": "label",
+          "type": "text",
+          "width": "1/2"
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "width": "1/2"
+        }
+      ]
+    }
+  ]
+}

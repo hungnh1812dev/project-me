@@ -1,10 +1,11 @@
 import type { Stats } from 'node:fs';
-import { lstat, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import {
   ContentFolderError,
   ContentFolderExistsError,
+  ContentFolderStrayFileError,
   type ContentFolder,
   type ContentFolderChange,
   type ContentFolderState,
@@ -123,15 +124,18 @@ export class FsContentFolder implements ContentFolder {
     await this.refuseSymbolicLinks(change, typeDir, targets);
     const undos: Undo[] = [];
     try {
-      await this.prepareTypeFolder(change.mode, typeDir, undos);
-      await this.replaceFile(targets.schema, change.schemaText, undos);
+      if (change.schemaText === null) {
+        await this.removeType(typeDir, targets.schema, undos);
+      } else {
+        await this.prepareTypeFolder(change.mode, typeDir, undos);
+        await this.replaceFile(targets.schema, change.schemaText, undos);
+      }
       if (change.migration !== null) {
         await this.createFile(targets.migration, change.migration.sql, undos);
-        await this.replaceFile(
-          targets.snapshot,
-          `${JSON.stringify(change.migration.snapshot, null, 2)}\n`,
-          undos,
-        );
+      }
+      if (change.snapshot !== null) {
+        const text = `${JSON.stringify(change.snapshot, null, 2)}\n`;
+        await this.replaceFile(targets.snapshot, text, undos);
       }
       for (const file of targets.derived) {
         await this.replaceFile(file.path, file.text, undos);
@@ -139,6 +143,7 @@ export class FsContentFolder implements ContentFolder {
     } catch (error) {
       await rollBack(undos);
       if (error instanceof ContentFolderExistsError) throw error;
+      if (error instanceof ContentFolderStrayFileError) throw error;
       throw new ContentFolderError();
     }
     return this.writtenPaths(targets, change);
@@ -179,7 +184,8 @@ export class FsContentFolder implements ContentFolder {
     targets: ReturnType<FsContentFolder['targetsOf']>,
   ): Promise<void> {
     const paths = [this.schemasDir, this.migrationsDir, typeDir, targets.schema];
-    if (change.migration !== null) paths.push(targets.migration, targets.snapshot);
+    if (change.migration !== null) paths.push(targets.migration);
+    if (change.snapshot !== null) paths.push(targets.snapshot);
     for (const { path } of targets.derived) {
       paths.push(path);
       if (dirname(path) !== this.contentDir) paths.push(dirname(path));
@@ -200,7 +206,7 @@ export class FsContentFolder implements ContentFolder {
     typeDir: string,
     undos: Undo[],
   ): Promise<void> {
-    if (mode === 'update') return;
+    if (mode !== 'create') return;
     try {
       await mkdir(typeDir);
     } catch (error) {
@@ -208,6 +214,17 @@ export class FsContentFolder implements ContentFolder {
       throw error;
     }
     undos.push(() => rm(typeDir, { recursive: true, force: true }));
+  }
+
+  /** Removes `schema.json`, then the folder without recursion, so a file added meanwhile is never deleted. */
+  private async removeType(typeDir: string, schemaPath: string, undos: Undo[]): Promise<void> {
+    const entries = await readdir(typeDir);
+    if (entries.some((name) => name !== SCHEMA_FILE_NAME)) throw new ContentFolderStrayFileError();
+    const before = await readFile(schemaPath, UTF8);
+    undos.push(() => writeFile(schemaPath, before, UTF8));
+    await rm(schemaPath);
+    await rmdir(typeDir);
+    undos.push(async () => void (await mkdir(typeDir)));
   }
 
   /** Writes a file that may exist, keeping its old content (or its absence) for the rollback. */
@@ -235,7 +252,8 @@ export class FsContentFolder implements ContentFolder {
   ): string[] {
     const appRoot = dirname(this.contentDir);
     const paths = [targets.schema];
-    if (change.migration !== null) paths.push(targets.migration, targets.snapshot);
+    if (change.migration !== null) paths.push(targets.migration);
+    if (change.snapshot !== null) paths.push(targets.snapshot);
     paths.push(...targets.derived.map((file) => file.path));
     return paths.map((path) => relative(appRoot, path).split(sep).join('/'));
   }

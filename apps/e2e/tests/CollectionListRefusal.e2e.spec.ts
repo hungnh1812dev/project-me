@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 import { contentListPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 /** FX15: a list request refused with 400 whose body has no string `message` must not leave a blank alert or a bare empty table. */
 

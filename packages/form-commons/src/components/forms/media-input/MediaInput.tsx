@@ -135,7 +135,7 @@ function MediaInput({
             <div
               data-slot="media-empty"
               className={cn(
-                'border-input bg-card flex h-(--size-media-preview) w-full flex-col items-center justify-center gap-4 rounded-md border border-dashed p-4',
+                'border-input bg-card rounded-control flex h-(--size-media-preview) w-full flex-col items-center justify-center gap-4 border border-dashed p-4',
                 className,
               )}
             >
@@ -165,7 +165,7 @@ function MediaInput({
             <div
               data-slot="media-frame"
               className={cn(
-                'border-border bg-card grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-md border p-3',
+                'border-border bg-card rounded-control grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 border p-3',
                 error !== undefined && 'border-destructive',
                 className,
               )}

@@ -243,7 +243,8 @@ export const SCHEMA_BUILDER_COPY = {
           `This creates content/schemas/${slug}/schema.json for a new content type.`,
         update: (slug: string) =>
           `This replaces content/schemas/${slug}/schema.json with this definition.`,
-        migration: 'A content migration is generated with it. Nothing is applied to a database.',
+        migration:
+          'A content migration is generated when the database has to change. Nothing is applied to a database.',
         cancel: 'Cancel',
         confirm: 'Save files',
       },
@@ -266,7 +267,7 @@ export const SCHEMA_BUILDER_COPY = {
         migration: (name: string) => `Migration: ${name}`,
         noMigration: 'No migration was needed.',
         nextSteps: [
-          'On the dev stack, run pnpm dev:stack to apply the migration and restart cms-api.',
+          'On the dev stack, run pnpm dev:stack to apply the change and restart cms-api.',
           'For a deploy, review the diff, commit, build the image and roll it out.',
         ],
       },

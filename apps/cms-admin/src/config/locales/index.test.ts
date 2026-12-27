@@ -19,7 +19,7 @@ describe('loadScreenText', () => {
     ['login', { login: EN_TEXT.login }],
     ['media', { media: EN_TEXT.media }],
     ['reviewer', { reviewer: EN_TEXT.reviewer }],
-    ['schemaBuilder', { schemaBuilder: EN_TEXT.schemaBuilder }],
+    ['schemaBuilder', { schemaBuilder: EN_TEXT.schemaBuilder, schemaDelete: EN_TEXT.schemaDelete }],
     ['security', { security: EN_TEXT.security }],
     ['setup', { setup: EN_TEXT.setup }],
     ['status', { page: EN_TEXT.page, status: EN_TEXT.status }],
@@ -76,6 +76,17 @@ describe('useScreenText', () => {
     expect(loading.status).toBe('fulfilled');
     const { result } = renderHook(() => useScreenText('login'));
     expect(result.current).toBe(loading.value);
+  });
+
+  it('raises no React warning when the load settles between two renders', async () => {
+    vi.resetModules();
+    const fresh = await import('.');
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const Probe = () => createElement('p', null, fresh.useScreenText('backups').backups.title);
+    render(createElement(Suspense, { fallback: null }, createElement(Probe)));
+    expect(await screen.findByText(EN_TEXT.backups.title)).toBeTruthy();
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 
   it('still suspends while a load is unsettled', async () => {

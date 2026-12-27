@@ -160,6 +160,8 @@ export interface PurgeCandidate {
 /** The delivery values of a live file. */
 export interface LiveMediaFile {
   readonly id: number;
+  /** The id the File Library API gives the file. */
+  readonly documentId: string;
   readonly url: string;
   readonly thumbnailUrl: string | null;
 }

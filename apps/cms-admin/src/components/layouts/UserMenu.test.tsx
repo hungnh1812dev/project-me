@@ -32,7 +32,7 @@ async function open(user: CurrentUser = TEST_USER) {
   return { ...harness, trigger };
 }
 
-const AVATAR = { url: '/media/full.png', thumbnailUrl: '/media/thumb.png' };
+const AVATAR = { id: 'media-1', url: '/media/full.png', thumbnailUrl: '/media/thumb.png' };
 
 /** jsdom never loads images; this stub settles the load the avatar waits for. */
 function stubImageLoading(outcome: 'load' | 'error') {

@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page, type Request } from '@pla
 
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton } from '../src/Locators.fixture';
@@ -11,6 +12,7 @@ import { insertLibraryFiles } from '../src/SmokeDatabase.client';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PROFILE_SLUG);
 
 const copy = ADMIN_COPY.media;
 const content = ADMIN_COPY.content;

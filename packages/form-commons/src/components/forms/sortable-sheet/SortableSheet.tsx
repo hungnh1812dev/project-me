@@ -3,6 +3,7 @@ import { cn } from 'cn';
 
 import { Checkbox } from '@/components/ui/Checkbox';
 
+import { SHEET_HEADER_CELL_CLASSES, SheetFrame } from './SheetFrame';
 import { SheetHeaderCell } from './SheetHeaderCell';
 import { SheetRow } from './SheetRow';
 import { useRowSelection } from './useRowSelection';
@@ -22,6 +23,8 @@ export interface SheetColumn<TRow> {
   sortable?: boolean | undefined;
   /** Numbers read best right-aligned. */
   align?: 'left' | 'right' | undefined;
+  /** Keeps short values such as dates on one line; the table scrolls sideways sooner instead. */
+  noWrap?: boolean | undefined;
   /** The cell becomes the row's `th` (the row's name for screen readers). */
   rowHeader?: boolean | undefined;
 }
@@ -74,24 +77,24 @@ function SortableSheet<TRow>({
   const selection = useRowSelection(rows.map(getRowId), selectedIds, onSelectedChange);
 
   return (
-    <div
-      className={cn('border-border bg-card relative overflow-x-auto rounded-md border', className)}
-    >
+    <SheetFrame className={className}>
       <table
         aria-busy={busy || undefined}
-        className={cn('w-full border-collapse text-sm transition-opacity', busy && 'opacity-60')}
+        className="w-full border-separate border-spacing-0 text-sm"
       >
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-muted text-muted-foreground text-left">
+        <thead>
           <tr>
             {selection.isSelectable ? (
-              <th scope="col" className="w-10 px-3 py-2">
-                <Checkbox
-                  aria-label={labels?.selectAll}
-                  checked={selection.checkedState}
-                  disabled={rows.length === 0}
-                  onCheckedChange={selection.toggleAll}
-                />
+              <th scope="col" className={cn(SHEET_HEADER_CELL_CLASSES, 'w-10')}>
+                <span className="flex">
+                  <Checkbox
+                    aria-label={labels?.selectAll}
+                    checked={selection.checkedState}
+                    disabled={rows.length === 0}
+                    onCheckedChange={selection.toggleAll}
+                  />
+                </span>
               </th>
             ) : null}
             {columns.map((column) => (
@@ -104,7 +107,8 @@ function SortableSheet<TRow>({
             ))}
           </tr>
         </thead>
-        <tbody>
+        {/* Only the rows dim: a see-through header would show the rows below it. */}
+        <tbody className={cn('duration-fast transition-opacity', busy && 'opacity-60')}>
           {rows.map((row) => {
             const id = getRowId(row);
             return (
@@ -126,7 +130,7 @@ function SortableSheet<TRow>({
           })}
         </tbody>
       </table>
-    </div>
+    </SheetFrame>
   );
 }
 

@@ -37,7 +37,7 @@ psql_admin() {
   docker exec -i "$E2E_DB_CONTAINER" psql -v ON_ERROR_STOP=1 -q -U "$E2E_DB_USER" -d postgres -c "$1" >/dev/null
 }
 
-# A template copy needs no other session on the source, and a drop needs none on the target.
+# A template copy needs no other session on the source.
 disconnect() {
   psql_admin "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$1' AND pid <> pg_backend_pid();"
 }
@@ -53,8 +53,8 @@ restore_database() {
   found="$(docker exec "$E2E_DB_CONTAINER" psql -tA -U "$E2E_DB_USER" -d postgres \
     -c "SELECT 1 FROM pg_database WHERE datname = '$SNAPSHOT_DB';")"
   [[ "$found" == "1" ]] || { echo "no database snapshot $SNAPSHOT_DB: run take first" >&2; exit 1; }
-  disconnect "$E2E_DB_NAME"
-  psql_admin "DROP DATABASE $E2E_DB_NAME;"
+  # FORCE ends the open sessions in the same step: the API reconnects between a disconnect and a drop.
+  psql_admin "DROP DATABASE $E2E_DB_NAME WITH (FORCE);"
   psql_admin "CREATE DATABASE $E2E_DB_NAME TEMPLATE $SNAPSHOT_DB;"
 }
 

@@ -50,6 +50,7 @@ export const CONTENT_TYPES_ROUTES = {
   BY_SLUG: ':slug',
   VALIDATE: 'validate',
   SCHEMA_SAVE: 'schema-save',
+  SCHEMA_DELETE: 'schema-save/delete',
   SCHEMA_FILES: 'schema-save/files',
   SCHEMA_FILE: 'schema-save/files/:slug',
 } as const;
@@ -64,7 +65,7 @@ export const CONTENT_TYPES_RATE_LIMIT_POLICIES = {
       windowMs: ONE_MINUTE_MS,
     },
   ],
-  /** `POST /content-types/schema-save` (SB-18, D24): its own counter, per owner, in memory. */
+  /** `POST /content-types/schema-save` and its `/delete` (SB-18, SB-24, D24): one counter, per owner, in memory. */
   SCHEMA_SAVE: [
     {
       name: 'schema-save:actor',
@@ -96,18 +97,26 @@ const validateDefinitionSchema = z.strictObject({
   mode: z.enum([DEFINITION_VALIDATION_MODES.CREATE, DEFINITION_VALIDATION_MODES.UPDATE]),
 });
 
+const destructiveSchema = z
+  .strictObject({
+    action: z.enum([DESTRUCTIVE_SAVE_ACTIONS.APPLY, DESTRUCTIVE_SAVE_ACTIONS.SCHEMA_ONLY]),
+    targets: z
+      .array(z.string().max(DESTRUCTIVE_TARGET_MAX_LENGTH).regex(CHANGE_TARGET_PATTERN))
+      .min(1)
+      .max(DESTRUCTIVE_TARGETS_MAX)
+      .refine((targets) => new Set(targets).size === targets.length),
+  })
+  .optional();
+
 /** `POST /content-types/schema-save` (SB-18, SB-22): the definition body plus the owner's optional confirmation. */
 const saveSchemaBodySchema = validateDefinitionSchema.extend({
-  destructive: z
-    .strictObject({
-      action: z.enum([DESTRUCTIVE_SAVE_ACTIONS.APPLY, DESTRUCTIVE_SAVE_ACTIONS.SCHEMA_ONLY]),
-      targets: z
-        .array(z.string().max(DESTRUCTIVE_TARGET_MAX_LENGTH).regex(CHANGE_TARGET_PATTERN))
-        .min(1)
-        .max(DESTRUCTIVE_TARGETS_MAX)
-        .refine((targets) => new Set(targets).size === targets.length),
-    })
-    .optional(),
+  destructive: destructiveSchema,
+});
+
+/** `POST /content-types/schema-save/delete` (SB-24). */
+const deleteSchemaBodySchema = z.strictObject({
+  slug: schemaFileSlugSchema,
+  destructive: destructiveSchema,
 });
 
 /**
@@ -190,5 +199,15 @@ export class ContentTypesController {
     const owner = requireOwnerActor(req.user.actor);
     this.schemaSave.requireEnabled();
     return this.schemaSave.save(owner, parseRequest(saveSchemaBodySchema, body));
+  }
+  /** The guards and their order are those of the save. */
+  @Post(CONTENT_TYPES_ROUTES.SCHEMA_DELETE)
+  @HttpCode(HttpStatus.OK)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @Throttle(CONTENT_TYPES_RATE_LIMIT_POLICIES.SCHEMA_SAVE)
+  deleteSchema(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<SchemaSaveResult> {
+    const owner = requireOwnerActor(req.user.actor);
+    this.schemaSave.requireEnabled();
+    return this.schemaSave.deleteType(owner, parseRequest(deleteSchemaBodySchema, body));
   }
 }

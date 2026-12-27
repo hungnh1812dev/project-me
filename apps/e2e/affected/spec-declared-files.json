@@ -1,45 +1,162 @@
 {
   "_comment": "Files a spec runs that the coverage run cannot record (a page the spec opens in a browser context it creates itself). Merged into spec-source-files.json by scripts/e2e-coverage/spec-source.mjs. Add a file here only when the spec really renders it.",
-  "AccessAdminLimited.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AccountAvatar.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminAuth.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminCsp.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminHomeStatus.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminListSheets.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminRememberMe.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminScreenText.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminSessionRetry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminShell.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminShellMedia.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminShellProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AdminTabs.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ApiTokens.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AuditLogs.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "AvatarAcrossApps.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "Backups.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "BackupsCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "BackupsProduction.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "AccessAdminLimited.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "AccountAvatar.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminAuth.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminCsp.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "AdminHomeStatus.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminListSheets.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminRememberMe.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminScreenText.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminSessionRetry.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminShell.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminShellMedia.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminShellProduction.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminTabs.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "ApiTokens.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AuditLogs.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AvatarAcrossApps.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "Backups.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "BackupsCard.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "BackupsProduction.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
   "ComponentItemCollapse.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "ContentCollectionReopen.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "ContentConflict.e2e.spec.ts": [
     "apps/cms-admin/src/views/document-edit/merge/ChangedWords.rules.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
-  "ContentDefaults.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ContentDisplayNames.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "ContentListPaging.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "ContentDefaults.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "ContentDisplayNames.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "ContentListPaging.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
   "ContentSingleType.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "CvPage.e2e.spec.ts": [
@@ -47,7 +164,12 @@
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
-  "DialogFooters.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "DialogFooters.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
   "DocumentEditHeader.e2e.spec.ts": [
     "apps/cms-admin/src/views/document-edit/DocumentPanelHeader.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentActions.tsx",
@@ -55,6 +177,9 @@
     "packages/form-commons/src/components/ui/DropdownMenu.tsx",
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
     "apps/cms-admin/src/views/document-edit/DocumentForm.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "DocumentLifecycle.e2e.spec.ts": [
@@ -65,10 +190,23 @@
     "apps/cms-admin/src/views/ContentRoutes.tsx",
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
     "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
-  "FeatureProviders.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "FeatureRegistry.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "FeatureProviders.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "FeatureRegistry.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
   "HtmlParserHostile.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
@@ -77,7 +215,10 @@
   "LinkOnlyList.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
-    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
   ],
   "DocumentListQuery.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/adapters/DocumentFilterSql.adapter.ts",
@@ -88,55 +229,83 @@
     "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
-    "apps/cms-api/src/modules/documents/http/DocumentsHttp.constants.ts"
+    "apps/cms-api/src/modules/documents/http/DocumentsHttp.constants.ts",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "ListQueryLimits.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
-    "apps/cms-api/src/modules/documents/http/Documents.requests.ts"
+    "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "MediaLibraryState.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"
+    "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
   ],
-  "OwnerSetup.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "OwnerSetup.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
   "PageCvBAdmin.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "PaginationAdapter.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
-    "apps/cms-admin/src/components/useTablePaging.ts"
+    "apps/cms-admin/src/components/useTablePaging.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
   ],
-  "PasswordReset.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "PasswordReset.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
   "CollectionListRefusal.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
     "apps/cms-admin/src/features/content/Content.errors.ts",
     "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
-    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilter.rules.ts",
     "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
     "apps/cms-admin/src/views/collection-list/RowActionsMenu.tsx",
-    "apps/cms-admin/src/features/content/Content.constants.ts"
+    "apps/cms-admin/src/features/content/Content.constants.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
   ],
   "ReviewerApiLock.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
-    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts"
+    "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "ReviewerConsole.e2e.spec.ts": [
     "apps/cms-admin/src/config/Reviewer.constants.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
-    "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx"
+    "packages/form-commons/src/components/forms/richtext-input/RichtextView.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "ReviewerReadCache.e2e.spec.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts",
@@ -148,21 +317,31 @@
     "apps/cms-admin/src/features/reviewer/Reviewer.queries.ts",
     "apps/cms-admin/src/lib/QueryClient.setup.ts",
     "apps/cms-admin/src/views/login/ReviewerEntryDialog.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "ReviewerShell.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "RichtextImageAccess.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "RichtextImages.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "SchemaBuilder.e2e.spec.ts": [
@@ -175,6 +354,14 @@
     "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
     "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "SchemaBuilderValidateApi.e2e.spec.ts": [
@@ -186,7 +373,11 @@
     "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
     "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
-    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "SchemaDestructiveSave.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -197,7 +388,15 @@
     "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
     "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
-    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
+    "apps/e2e/src/ContentFolder.fixture.ts"
   ],
   "SchemaOpenReopen.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -208,19 +407,48 @@
     "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
     "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
-    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts"
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
+    "apps/e2e/src/ContentFolder.fixture.ts",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
-  "SideMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "SideMenu.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
   "SiteRichtextFields.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx"
   ],
-  "StatusCard.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "TwoFactor.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
-  "UserMenu.e2e.spec.ts": ["apps/cms-admin/src/config/locales/en/AuditLogs.ts"],
+  "StatusCard.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "TwoFactor.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "UserMenu.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
   "ContentForm.e2e.spec.ts": [
     "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "DocumentRoutesByKind.e2e.spec.ts": [
@@ -229,6 +457,9 @@
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-admin/src/views/ContentRoutes.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "CollectionListFeature.e2e.spec.ts": [
@@ -243,7 +474,11 @@
     "apps/cms-admin/src/features/content/api/Content.queries.ts",
     "apps/cms-admin/src/features/content/Content.constants.ts",
     "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
-    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "CollectionListTable.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
@@ -257,34 +492,182 @@
     "apps/cms-admin/src/features/content/api/Content.queries.ts",
     "apps/cms-admin/src/features/content/Content.constants.ts",
     "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
-    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx"
+    "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
-  "MediaLibrary.e2e.spec.ts": ["apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts"],
-  "AdminCardScreens.e2e.spec.ts": [
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  "MediaLibrary.e2e.spec.ts": [
+    "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
   ],
-  "AdminContentCards.e2e.spec.ts": [
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  "AccessAdmin.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "AdminTheme.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminReadRequests.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
+    "apps/e2e/src/ContentFolder.fixture.ts",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "AdminToastWalk.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
-  "ComponentFields.e2e.spec.ts": [
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  "AuditLogsPage.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
   ],
-  "ComponentItemTitleFlow.e2e.spec.ts": [
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  "CollectionListDisplay.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "ContentBulk.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
   ],
   "ContentPresence.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
   "KitInternals.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "MediaLibraryEdges.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "SensitiveFieldDefaultEditor.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "TablePagination.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "AdminCardScreens.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "AdminContentCards.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "ComponentFields.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "ComponentItemTitleFlow.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+  ],
+  "MediaAttach.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "MediaAudioUpload.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
   ],
   "MediaChain.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
   ],
+  "MediaUpload.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "MediaUploadProgress.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts"
+  ],
+  "MediaUploadWalk.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
   "RichtextToolbar.e2e.spec.ts": [
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
-  ]
+  ],
+  "DocumentValues.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
+  "ReviewerActivityLog.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
+  "ReviewerIdle.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
+  "ReviewerIdleRules.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
+  "SchemaCreateDelete.e2e.spec.ts": [
+    "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
+    "apps/e2e/src/ContentFolder.fixture.ts",
+    "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDragKeyboard.sensors.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaDrop.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTree.rules.ts",
+    "apps/cms-admin/src/views/schema-builder/canvas/SchemaTreeFields.reducer.ts",
+    "apps/cms-admin/src/views/schema-builder/dialogs/DefaultValueControl.tsx",
+    "apps/cms-admin/src/views/schema-builder/dialogs/EnumOptionsEditor.tsx",
+    "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
+    "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts",
+    "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
+    "apps/cms-admin/src/components/Chip.tsx"
+  ],
+  "SensitiveFieldDefault.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"]
 }

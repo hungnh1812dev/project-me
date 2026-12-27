@@ -34,23 +34,6 @@ function load(text: string): SchemaTree {
 }
 
 describe('schema files round trip', () => {
-  it('finds the repository schemas', () => {
-    expect([...schemaFiles].sort()).toEqual([
-      'common-text',
-      'cv-common-text',
-      'cv-profile',
-      'en-vocab',
-      'footer',
-      'header',
-      'module-auth',
-      'module-consent',
-      'page-cv-a',
-      'page-cv-b',
-      'page-not-found',
-      'page-status',
-    ]);
-  });
-
   it.each(schemaFiles)('%s keeps the same JSON value', (name) => {
     const text = readFileSync(join(SCHEMAS_DIR, name, 'schema.json'), 'utf8');
     const { json, definition } = serializeSchemaTree(load(text));

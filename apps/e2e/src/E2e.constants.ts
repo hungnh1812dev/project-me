@@ -101,22 +101,6 @@ export const PAGE_CV_B_SLUG = 'page-cv-b';
 /** Display name of page-cv-b; screens show it, never the slug. */
 export const PAGE_CV_B_NAME = 'Page CV (Type B)';
 
-/** Display names of the content types of the smoke and dev stacks (the repo schemas), by slug. */
-export const CONTENT_TYPE_NAMES = {
-  'common-text': 'Common Text',
-  'cv-common-text': 'CV Common Text',
-  header: 'Header',
-  'module-auth': 'Module Auth',
-  'module-consent': 'Consent Banner',
-  footer: 'Footer',
-  'page-not-found': 'Page Not Found',
-  'page-status': 'Page Status',
-  'en-vocab': 'English Vocabulary',
-  [PAGE_CV_A_SLUG]: PAGE_CV_A_NAME,
-  [PAGE_CV_B_SLUG]: PAGE_CV_B_NAME,
-  'cv-profile': 'CV Profile',
-} as const;
-
 /** Single type of the smoke stack with a media field (avatar). */
 export const PROFILE_SLUG = 'cv-profile';
 

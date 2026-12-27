@@ -1,14 +1,15 @@
 import { Button, type SheetColumn } from '@abyss/form-commons';
+import { Chip, type ChipTone } from '@components/Chip';
 import type { ScreenText } from '@config/locales';
 import type { Account, ReviewerAccount } from '@features/access/api/Access.api';
 import { formatDate } from '@lib/DateFormat.rules';
 
 import { AccountRowActions } from './AccountRowActions';
 
-const STATUS_CLASS: Record<Account['status'], string> = {
-  invited: 'bg-info-soft text-info-strong border border-border/40',
-  active: 'bg-success-soft text-success-strong border border-border/40',
-  disabled: 'bg-muted text-muted-foreground border border-border/40',
+const STATUS_TONE: Record<Account['status'], ChipTone> = {
+  invited: 'info',
+  active: 'success',
+  disabled: 'neutral',
 };
 
 interface AccountColumnsOptions {
@@ -19,9 +20,6 @@ interface AccountColumnsOptions {
   text: ScreenText<'access'>;
   onDisable: (account: Account, opener: HTMLElement) => void;
 }
-
-const STATUS_BADGE_CLASSES =
-  'inline-flex items-center rounded-control px-2.5 py-0.5 text-xs font-medium tracking-wide shadow-xs';
 
 /** The actions column exists only for actors who may invite or disable. */
 export function accountColumns({
@@ -64,8 +62,8 @@ export function accountColumns({
         <>
           <span className="font-semibold text-foreground">{account.displayName}</span>
           {account.id === currentUserId ? (
-            <span className="ml-2 rounded-control bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-              {copy.you}
+            <span className="ml-2">
+              <Chip>{copy.you}</Chip>
             </span>
           ) : null}
           <span className="block text-xs font-normal text-muted-foreground">{account.email}</span>
@@ -75,19 +73,13 @@ export function accountColumns({
     {
       key: 'role',
       header: copy.columns.role,
-      renderCell: (account) => (
-        <span className="inline-flex items-center rounded-control bg-muted/60 px-2 py-0.5 text-xs font-medium text-foreground">
-          {account.role.name}
-        </span>
-      ),
+      renderCell: (account) => <Chip>{account.role.name}</Chip>,
     },
     {
       key: 'status',
       header: copy.columns.status,
       renderCell: (account) => (
-        <span className={`${STATUS_BADGE_CLASSES} ${STATUS_CLASS[account.status]}`}>
-          {copy.status[account.status]}
-        </span>
+        <Chip tone={STATUS_TONE[account.status]}>{copy.status[account.status]}</Chip>
       ),
     },
     {
@@ -97,6 +89,7 @@ export function accountColumns({
     },
     {
       key: 'created',
+      noWrap: true,
       header: copy.columns.created,
       renderCell: (account) => (
         <span className="tabular-nums">{formatDate(account.createdAt)}</span>
@@ -121,23 +114,18 @@ export function reviewerAccountColumns(text: ScreenText<'access'>): SheetColumn<
     {
       key: 'role',
       header: copy.columns.role,
-      renderCell: (account) => (
-        <span className="inline-flex items-center rounded-control bg-muted/60 px-2 py-0.5 text-xs font-medium text-foreground">
-          {account.roleName}
-        </span>
-      ),
+      renderCell: (account) => <Chip>{account.roleName}</Chip>,
     },
     {
       key: 'status',
       header: copy.columns.status,
       renderCell: (account) => (
-        <span className={`${STATUS_BADGE_CLASSES} ${STATUS_CLASS[account.status]}`}>
-          {copy.status[account.status]}
-        </span>
+        <Chip tone={STATUS_TONE[account.status]}>{copy.status[account.status]}</Chip>
       ),
     },
     {
       key: 'created',
+      noWrap: true,
       header: copy.columns.created,
       renderCell: (account) => (
         <span className="tabular-nums">{formatDate(account.createdAt)}</span>

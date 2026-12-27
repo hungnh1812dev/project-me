@@ -45,6 +45,12 @@ export function useSaveSchema() {
   return useMutation({ mutationFn: saveSchema, retry: false });
 }
 
+/** Deletes a type from the schema folder; never retried, like a save. */
+export function useDeleteSchema() {
+  const { deleteSchema } = useContentTypesApi();
+  return useMutation({ mutationFn: deleteSchema, retry: false });
+}
+
 export const SCHEMA_FILES_QUERY_KEY = ['content-types', 'schema-files'] as const;
 
 /**

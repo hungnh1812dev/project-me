@@ -318,3 +318,66 @@ for (const surface of SURFACES) {
     },
   );
 }
+
+/** ADM-17 and ADM-20: the shared table while a long list scrolls, reloads and has rows selected. */
+test.describe(
+  'long collection list',
+  { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
+  () => {
+    const surface = SURFACES[0]!;
+    const list = ADMIN_COPY.content.collection;
+    const tableTop = (page: Page) =>
+      page.getByRole('table').evaluate((table) => table.getBoundingClientRect().top + scrollY);
+    const headerTop = (page: Page) =>
+      page
+        .getByRole('columnheader')
+        .last()
+        .evaluate((cell) => cell.getBoundingClientRect().top);
+
+    test('the header stays below the top bar while the page scrolls; a wide table scrolls in its card', async ({
+      page,
+    }) => {
+      await surface.open(page, { total: LONG_TOTAL, requests: [] });
+      await controls(page, surface.navLabel).rowsPerPage.selectOption(String(FIFTY));
+      await expect(surface.rows(page)).toHaveCount(FIFTY);
+      await surface.rows(page).nth(TWENTY).scrollIntoViewIfNeeded();
+      await surface.rows(page).last().scrollIntoViewIfNeeded();
+      const barBottom = await page
+        .getByRole('banner')
+        .evaluate((bar) => bar.getBoundingClientRect().bottom);
+      await expect.poll(() => headerTop(page)).toBeCloseTo(barBottom, 0);
+
+      await page.setViewportSize({ width: PHONE_WIDTH, height: PHONE_HEIGHT });
+      const widths = await page.getByRole('table').evaluate((table) => ({
+        page: document.documentElement.scrollWidth - window.innerWidth,
+        frame: getComputedStyle(table.parentElement!).overflowX,
+        isWide: table.scrollWidth > table.parentElement!.clientWidth,
+      }));
+      expect(widths.page).toBeLessThanOrEqual(0);
+      if (widths.isWide) expect(widths.frame).toBe('auto');
+    });
+
+    test('selecting rows swaps the toolbar for the bulk bar and never moves the table', async ({
+      page,
+    }) => {
+      await surface.open(page, { total: LONG_TOTAL, requests: [] });
+      await expect(surface.rows(page).first()).toBeVisible();
+      const addFilter = page.getByRole('button', { name: list.filters.add });
+      const bar = page.getByRole('region', { name: ADMIN_COPY.content.bulk.region });
+      for (const width of [1280, PHONE_WIDTH]) {
+        await page.setViewportSize({ width, height: PHONE_HEIGHT });
+        await expect(addFilter).toBeVisible();
+        const before = await tableTop(page);
+        const box = surface.rows(page).first().getByRole('checkbox');
+        await box.click();
+        await expect(bar).toBeVisible();
+        await expect(addFilter).toBeHidden();
+        expect(await tableTop(page)).toBe(before);
+        await box.click();
+        await expect(bar).toHaveCount(0);
+        await expect(addFilter).toBeVisible();
+        expect(await tableTop(page)).toBe(before);
+      }
+    });
+  },
+);

@@ -1,16 +1,10 @@
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
-import {
-  CONTENT_TYPE_NAMES,
-  HTTP,
-  PAGE_CV_A_SLUG,
-  PAGE_CV_B_SLUG,
-  RUN_ID,
-} from '../src/E2e.constants';
+import { rememberContentFolder } from '../src/ContentFolder.fixture';
+import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
+import { HTTP, PAGE_CV_A_SLUG, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import {
@@ -22,7 +16,6 @@ import {
   signOutFromUserMenu,
   withHumanCheck,
 } from '../src/Session.fixture';
-import { restoreTrackedFiles } from '../src/SmokeDatabase.client';
 import { declareSpecSetup, ownData } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: true });
@@ -40,12 +33,6 @@ const STATUS_SLUG = 'page-status';
 const NOT_FOUND_SLUG = 'page-not-found';
 const NO_LOOP_WAIT_MS = 2_000;
 const PAGES = [PAGE_CV_A_SLUG, PAGE_CV_B_SLUG, SINGLE_SLUG] as const;
-const STATUS_SCHEMA_FILE = new URL(
-  `../../cms-api/content/schemas/${STATUS_SLUG}/schema.json`,
-  import.meta.url,
-);
-const MIGRATIONS = new URL('../../cms-api/content/migrations/', import.meta.url);
-const GENERATED_TRACKED = ['snapshot.json'];
 const EDITOR_ROLE_SLUG = 'editor';
 const CONTENT_WILDCARD = '*';
 const UPDATE_ACTION = 'update';
@@ -78,7 +65,7 @@ const openFromMenu = (page: Page, name: string) =>
   mainMenu(page).getByRole('link', { name, exact: true }).click();
 
 async function openContentFromMenu(page: Page, slug: string): Promise<void> {
-  await openFromMenu(page, CONTENT_TYPE_NAMES[slug as keyof typeof CONTENT_TYPE_NAMES]);
+  await openFromMenu(page, contentTypeName(slug));
   await expect(page).toHaveURL(new RegExp(`/content/${slug}(/|$)`));
 }
 
@@ -163,6 +150,7 @@ test.describe(
     });
 
     test('moving between content pages reads each type once and never reads the roles', async () => {
+      skipWithoutContentTypes(...PAGES);
       const rolesBefore = rolesReads(log);
       const readsBefore = PAGES.map((slug) => typeReads(log, slug));
       for (const slug of [...PAGES, ...PAGES]) await openContentFromMenu(page, slug);
@@ -187,22 +175,15 @@ test.describe(
     test('saving a type in the schema builder reads its schema again at once', async ({
       request,
     }) => {
+      skipWithoutContentTypes(STATUS_SLUG);
       const token = await ownerApiToken(request);
       const files = await request.get(apiUrl(API_PATHS.SCHEMA_SAVE_FILES), {
         headers: bearer(token),
       });
       test.skip(files.status() === HTTP.NOT_FOUND, 'schema save switch is off on this stack');
 
-      const original = readFileSync(STATUS_SCHEMA_FILE, 'utf8');
-      const migrationsBefore = new Set(readdirSync(MIGRATIONS));
-      ownData('test', () => {
-        writeFileSync(STATUS_SCHEMA_FILE, original);
-        for (const name of readdirSync(MIGRATIONS)) {
-          if (!migrationsBefore.has(name)) rmSync(new URL(name, MIGRATIONS));
-        }
-        restoreTrackedFiles(GENERATED_TRACKED, MIGRATIONS);
-        return Promise.resolve();
-      });
+      const restore = rememberContentFolder();
+      ownData('test', () => Promise.resolve(restore()));
 
       // The shell stays loaded: every move below is an in-app link, so the kept read survives.
       await page.goto('/');
@@ -226,6 +207,7 @@ test.describe(
     });
 
     test('signing out and in as another account reads the schemas again', async () => {
+      skipWithoutContentTypes(SINGLE_SLUG);
       test.skip(
         !e2eEnv.editorEmail || !e2eEnv.editorPassword,
         'E2E_EDITOR_EMAIL / PASSWORD not set',
@@ -276,6 +258,7 @@ test.describe(
       browser,
       request,
     }) => {
+      skipWithoutContentTypes(COLLECTION_SLUG);
       test.skip(
         !e2eEnv.editorEmail || !e2eEnv.editorPassword,
         'E2E_EDITOR_EMAIL / PASSWORD not set',
@@ -348,6 +331,7 @@ test.describe(
       browser,
       request,
     }) => {
+      skipWithoutContentTypes(NOT_FOUND_SLUG);
       test.skip(
         !e2eEnv.editorEmail || !e2eEnv.editorPassword,
         'E2E_EDITOR_EMAIL / PASSWORD not set',

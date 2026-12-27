@@ -26,6 +26,7 @@ export type { DefinitionCheckStatus } from './useDefinitionValidation';
 export {
   useContentTypesQuery,
   useLoadSchemaFile,
+  useDeleteSchema,
   useSaveSchema,
   useSchemaFiles,
   useSchemaSaveStatus,

@@ -7,6 +7,7 @@ import {
   contentEditPath,
   contentListPath,
 } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
   HTTP,
   PAGE_CV_A_SLUG,
@@ -26,6 +27,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: true });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-not-found');
 
 const copy = ADMIN_COPY.content;
 // Real single type of the dev data (no document seeded): a "Title" text field.
@@ -253,7 +255,7 @@ test.describe(
       expect(documentRequests).toContain(`POST ${API_PATHS.singleDocument(SINGLE_SLUG)}`);
 
       await page.getByRole('button', { name: copy.actions.publish, exact: true }).click();
-      await expect(page.getByText(copy.actions.published)).toBeVisible();
+      await expect(page.getByText(copy.actions.published).first()).toBeVisible();
       expect(documentRequests).toContain(`POST ${API_PATHS.singleDocumentPublish(SINGLE_SLUG)}`);
       expect(documentRequests.some((entry) => entry.includes(COLLECTION_SEGMENT))).toBe(false);
 

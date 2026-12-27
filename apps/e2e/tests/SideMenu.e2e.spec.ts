@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { ADMIN_COPY, API_ENDPOINTS, APP_ROUTES } from '../src/Apps.contract';
-import { CONTENT_TYPE_NAMES } from '../src/E2e.constants';
+import { listedContentTypes } from '../src/ContentTypes.fixture';
 import { e2eEnv } from '../src/E2e.env';
 import {
   accountMenuTrigger,
@@ -19,8 +19,6 @@ const DESKTOP = { width: 1280, height: 800 };
 const TABLET = { width: 768, height: 900 };
 const PHONE = { width: 375, height: 700 };
 
-// Every content type of the stack: the six seeded ones plus site, sign-in, status page and CV page text.
-const EXPECTED_CONTENT_TYPE_COUNT = 12;
 const EDITOR_ROLE = 'editor';
 
 const mainMenu = (page: Page) => page.getByRole('navigation', { name: nav.label });
@@ -118,11 +116,9 @@ test.describe('side menu', { tag: ['@cms-admin', '@cms-api'] }, () => {
     page,
   }) => {
     await page.setViewportSize(DESKTOP);
-    await signInAsOwner(page);
+    const types = await listedContentTypes(page, () => signInAsOwner(page));
     const menu = mainMenu(page);
-    const entries = Object.entries(CONTENT_TYPE_NAMES);
-    expect(entries).toHaveLength(EXPECTED_CONTENT_TYPE_COUNT);
-    for (const [slug, name] of entries) {
+    for (const { slug, displayName: name } of types) {
       await expect(menu.getByRole('link', { name, exact: true })).toHaveAttribute(
         'href',
         `/content/${slug}`,

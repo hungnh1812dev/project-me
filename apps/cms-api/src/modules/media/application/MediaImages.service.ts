@@ -47,6 +47,6 @@ export class MediaImagesService {
     const image = await this.findLiveImage(file.id, unit);
     if (image === null || actor.kind !== 'reviewer') return image;
     const url = mediaPlaceholderUrlOf('image');
-    return { id: image.id, url, thumbnailUrl: image.thumbnailUrl === null ? null : url };
+    return { ...image, url, thumbnailUrl: image.thumbnailUrl === null ? null : url };
   }
 }

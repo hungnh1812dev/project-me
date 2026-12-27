@@ -77,11 +77,16 @@ export interface SchemaSaveRequest extends DefinitionValidationRequest {
   destructive?: DestructiveSaveConfirmation;
 }
 
-/** What the save route answers on success. */
+export interface SchemaDeleteRequest {
+  slug: string;
+  destructive?: DestructiveSaveConfirmation;
+}
+
+/** What the save and delete routes answer on success. */
 export interface SchemaSaveResult {
-  /** Written files, relative to `apps/cms-api`. */
+  /** Written or removed files, relative to `apps/cms-api`. */
   files: string[];
-  /** Name of the generated migration; null when the plan had no change. */
+  /** Name of the generated migration; null when the database does not change. */
   migration: string | null;
 }
 
@@ -194,6 +199,14 @@ export function createContentTypesApi(client: AxiosInstance) {
     saveSchema: async (request: SchemaSaveRequest): Promise<SchemaSaveResult> => {
       const { data } = await client.post<SchemaSaveResult>(
         API_ENDPOINTS.CONTENT_TYPES.SCHEMA_SAVE,
+        request,
+      );
+      return data;
+    },
+    /** Takes a type out of the schema folder; without a confirmation it answers the changes to confirm. */
+    deleteSchema: async (request: SchemaDeleteRequest): Promise<SchemaSaveResult> => {
+      const { data } = await client.post<SchemaSaveResult>(
+        API_ENDPOINTS.CONTENT_TYPES.SCHEMA_DELETE,
         request,
       );
       return data;

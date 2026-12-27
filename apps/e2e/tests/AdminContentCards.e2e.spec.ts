@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton } from '../src/Locators.fixture';
@@ -8,12 +9,16 @@ import { signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG, PROFILE_SLUG);
 
 /** The opt-in dev-stack seed (`pnpm dev:stack:seed`) holds one image whose stored name starts with `seed-image`; on a stack without it the picker test uploads its own. */
 const SEED_PICK_NAME = /^Select seed-image.*\.png$/;
 const SEED_FILE_PATTERN = /seed-image.*\.png/;
 const SURFACE_RADIUS_PX = '16px';
-const TRANSPARENT = /rgba\(0, 0, 0, 0\)|transparent/;
+/** `--card-border` of the boardui theme (neutral-200). */
+const HAIRLINE = 'rgb(235, 235, 235)';
+/** `--focus-ring-width` of the boardui theme. */
+const FOCUS_RING = '0px 0px 0px 2px';
 const MAX_CLEANUP_ROUNDS = 50;
 const media = ADMIN_COPY.media;
 const bulk = ADMIN_COPY.content.bulk;
@@ -78,7 +83,7 @@ test.describe.serial(
       await expect(pick).toBeVisible();
       const rest = await cardOf(pick);
       expect(rest.radius).toBe(SURFACE_RADIUS_PX);
-      expect(rest.borderColor).toMatch(TRANSPARENT);
+      expect(rest.borderColor).toBe(HAIRLINE);
       await pick.hover();
       await expect.poll(async () => (await cardOf(pick)).shadow).not.toBe(rest.shadow);
       await page.mouse.move(0, 0);
@@ -90,7 +95,7 @@ test.describe.serial(
       await expect(pick).toBeFocused();
       await expect
         .poll(() => pick.evaluate((el) => getComputedStyle(el).boxShadow))
-        .toContain('3px');
+        .toContain(FOCUS_RING);
       expect(await pick.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
       await page.keyboard.press('Enter');
       await expect(dialog).toBeHidden();
@@ -156,7 +161,7 @@ test.describe.serial(
       await expect(block).toBeVisible();
       const info = await cardOf(block);
       expect(info.radius).toBe(SURFACE_RADIUS_PX);
-      expect(info.borderColor).toMatch(TRANSPARENT);
+      expect(info.borderColor).toBe(HAIRLINE);
       expect(info.nested).toBe(false);
       await b.close();
     });

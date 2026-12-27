@@ -1,11 +1,11 @@
 import type { ComponentProps } from 'react';
 import {
-  Card,
   SortableSheet,
   type SheetColumn,
   type SheetSort,
   type SortableSheetLabels,
 } from '@abyss/form-commons';
+import { TableCard } from '@components/PageStates';
 import { Pagination } from '@components/Pagination';
 import type { DocumentListItem } from '@features/content/api/Content.api';
 
@@ -43,7 +43,7 @@ export function CollectionTable({
   paging?: Omit<PaginationProps, 'count'> | undefined;
 }) {
   return (
-    <Card padding="flush" className="min-w-0 overflow-hidden shadow-card">
+    <TableCard>
       <div ref={setRegion} tabIndex={-1} className="outline-none">
         <SortableSheet
           className="rounded-none border-0"
@@ -62,6 +62,6 @@ export function CollectionTable({
         />
       </div>
       {paging === undefined ? null : <Pagination {...paging} count={rows.length} />}
-    </Card>
+    </TableCard>
   );
 }

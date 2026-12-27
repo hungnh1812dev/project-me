@@ -52,7 +52,7 @@ describe('Card', () => {
     );
     expect(screen.getByTestId('on')).toHaveClass(
       'hover:shadow-card-hover',
-      'focus-visible:ring-[3px]',
+      'focus-visible:ring-(length:--focus-ring-width)',
     );
     expect(screen.getByTestId('off')).not.toHaveClass('hover:shadow-card-hover');
   });

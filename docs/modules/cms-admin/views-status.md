@@ -45,8 +45,8 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `StatusCard.tsx` | The service status card (exports `StatusCard`) |
-| `StatusPage.tsx` | The home page (exports `StatusPage`) |
+| `StatusCard.tsx` | `StatusCard`: the service status with its endpoint and last check on neutral tiles |
+| `StatusPage.tsx` | `StatusPage`: the home page, page header and quick action tiles |
 | `useLiveHealth.ts` | Liveness state of cms-api for the card (exports `LiveHealthState`, `useLiveHealth`) |
 
 <!-- prettier-ignore-end -->

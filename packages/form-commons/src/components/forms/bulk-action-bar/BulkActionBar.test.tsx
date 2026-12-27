@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 
@@ -43,6 +43,17 @@ describe('BulkActionBar', () => {
     expect(onPublish).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Clear selection' }));
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves after its exit animation, out of reach meanwhile', async () => {
+    const bar = (count: number) => (
+      <BulkActionBar selectedCount={count} actions={[]} onClear={() => undefined} labels={LABELS} />
+    );
+    const { container, rerender } = render(bar(2));
+    rerender(bar(0));
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument();
+    expect(screen.getByText('2 selected')).toBeInTheDocument();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it('disables everything while busy', () => {

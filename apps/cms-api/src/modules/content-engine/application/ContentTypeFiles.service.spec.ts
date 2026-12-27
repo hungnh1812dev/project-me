@@ -2,6 +2,7 @@ import type { ContentTypeDefinition } from '../domain/DefinitionSchema.rules';
 import { buildSnapshot, type DestructiveDecision } from '../domain/SqlGenerator.rules';
 import {
   ContentFolderExistsError,
+  ContentFolderStrayFileError,
   type ContentFolder,
   type ContentFolderChange,
   type ContentFolderState,
@@ -91,10 +92,7 @@ describe('ContentTypeFilesService.saveDefinition', () => {
     expect(change?.mode).toBe('create');
     expect(change?.schemaText).toBe(`${JSON.stringify(definitionOf('page-cv-b'), null, 2)}\n`);
     expect(change?.migration?.sql).toContain('page_cv_b');
-    expect(Object.keys(change?.migration?.snapshot.contentTypes ?? {})).toEqual([
-      'alpha',
-      'page-cv-b',
-    ]);
+    expect(Object.keys(change?.snapshot?.contentTypes ?? {})).toEqual(['alpha', 'page-cv-b']);
   });
 
   it('renders each derived file from the full new set of definitions', async () => {
@@ -115,7 +113,19 @@ describe('ContentTypeFilesService.saveDefinition', () => {
     const folder = folderWith([definitionOf('alpha')]);
     const outcome = await save(folder, definitionOf('alpha'), 'update');
     expect(outcome).toMatchObject({ status: 'saved', migration: null });
-    expect(folder.written[0]?.migration).toBeNull();
+    expect(folder.written[0]).toMatchObject({ migration: null, snapshot: null });
+  });
+
+  it('writes the snapshot and no migration when only definition metadata changes', async () => {
+    const folder = folderWith([definitionOf('alpha')]);
+    const renamed = { ...definitionOf('alpha'), displayName: 'Renamed' };
+    expect(await save(folder, renamed, 'update')).toMatchObject({
+      status: 'saved',
+      migration: null,
+    });
+    const [change] = folder.written;
+    expect(change?.migration).toBeNull();
+    expect(change?.snapshot?.contentTypes.alpha?.definition.displayName).toBe('Renamed');
   });
 
   it('leaves the old file of the same slug out of the validation in update mode only', async () => {
@@ -229,13 +239,14 @@ describe('ContentTypeFilesService.saveDefinition', () => {
       const folder = withBody();
       const outcome = await save(folder, dropBody, 'update', decisionOf('apply', ['alpha.body']));
       expect(outcome).toMatchObject({ status: 'saved' });
-      const migration = folder.written[0]?.migration;
+      const [change] = folder.written;
+      const migration = change?.migration;
       expect(migration?.sql).toContain('-- Discards alpha.body: owner 7, 2026-12-01, schema save');
       expect(migration?.sql).toContain('DROP COLUMN "body"');
-      expect(migration?.snapshot.kept).toBeUndefined();
+      expect(change?.snapshot?.kept).toBeUndefined();
     });
 
-    it('writes no drop, a Kept line and the kept snapshot on schema-only', async () => {
+    it('writes the kept snapshot and no migration on schema-only', async () => {
       const folder = withBody();
       const outcome = await save(
         folder,
@@ -243,11 +254,20 @@ describe('ContentTypeFilesService.saveDefinition', () => {
         'update',
         decisionOf('schema-only', ['alpha.body']),
       );
-      expect(outcome).toMatchObject({ status: 'saved' });
-      const migration = folder.written[0]?.migration;
-      expect(migration?.sql).toContain('-- Kept alpha.body: owner 7, 2026-12-01, schema save');
-      expect(migration?.sql).not.toContain('DROP COLUMN');
-      expect(migration?.snapshot.kept).toEqual([{ target: 'alpha.body' }]);
+      expect(outcome).toMatchObject({ status: 'saved', migration: null });
+      const [change] = folder.written;
+      expect(change?.migration).toBeNull();
+      expect(change?.snapshot?.kept).toEqual([{ target: 'alpha.body' }]);
+    });
+
+    it('writes a Kept line when the same save also needs SQL', async () => {
+      const folder = withBody();
+      const next = definitionOf('alpha', ['title', 'note']);
+      await save(folder, next, 'update', decisionOf('schema-only', ['alpha.body']));
+      const sql = folder.written[0]?.migration?.sql;
+      expect(sql).toContain('-- Kept alpha.body: owner 7, 2026-12-01, schema save');
+      expect(sql).toContain('ADD COLUMN "note"');
+      expect(sql).not.toContain('DROP COLUMN');
     });
 
     it('refuses schema-only for a type change and answers schemaOnlyAllowed false', async () => {
@@ -287,6 +307,64 @@ describe('ContentTypeFilesService.saveDefinition', () => {
     const folder = folderWith([]);
     folder.writeError = new Error('disk');
     await expect(save(folder, definitionOf('beta'), 'create')).rejects.toThrow('disk');
+  });
+});
+
+describe('ContentTypeFilesService.deleteDefinition', () => {
+  const remove = (folder: ContentFolder, slug: string, destructive?: DestructiveDecision) =>
+    new ContentTypeFilesService(folder).deleteDefinition({
+      slug,
+      derivedFiles: [SDL_FILE],
+      ...(destructive === undefined ? {} : { destructive }),
+    });
+  const twoTypes = () => folderWith([definitionOf('alpha'), definitionOf('page-b')], 3);
+
+  it('lists the tables and writes nothing until the owner confirms', async () => {
+    const folder = twoTypes();
+    expect(await remove(folder, 'page-b')).toEqual({
+      status: 'destructive',
+      changes: [{ target: 'page_b', description: 'Drop table page_b', kind: 'drop-table' }],
+      schemaOnlyAllowed: true,
+    });
+    expect(folder.written).toHaveLength(0);
+  });
+
+  it('drops the tables on apply and leaves the other types in every file', async () => {
+    const folder = twoTypes();
+    const outcome = await remove(folder, 'page-b', decisionOf('apply', ['page_b']));
+    expect(outcome).toMatchObject({ status: 'saved', migration: '0004_page_b_delete.sql' });
+    const [change] = folder.written;
+    expect(change).toMatchObject({
+      mode: 'delete',
+      slug: 'page-b',
+      schemaText: null,
+      derivedFiles: [{ fileName: 'schema.graphql', text: 'alpha' }],
+    });
+    expect(change?.migration?.sql).toContain('-- Discards page_b: owner 7');
+    expect(change?.migration?.sql).toContain('DROP TABLE "content"."page_b"');
+    expect(Object.keys(change?.snapshot?.contentTypes ?? {})).toEqual(['alpha']);
+  });
+
+  it('keeps the tables and writes no migration on schema-only', async () => {
+    const folder = twoTypes();
+    const outcome = await remove(folder, 'page-b', decisionOf('schema-only', ['page_b']));
+    expect(outcome).toMatchObject({ status: 'saved', migration: null });
+    expect(folder.written[0]?.snapshot?.kept).toEqual([{ target: 'page_b' }]);
+  });
+
+  it('refuses an unknown type, a folder out of step and a folder with other files', async () => {
+    expect(await remove(twoTypes(), 'nope')).toEqual({ status: 'file-not-found' });
+
+    const pending = twoTypes();
+    if (pending.state.status !== 'loaded') throw new Error('not loaded');
+    pending.state = { ...pending.state, snapshot: buildSnapshot([definitionOf('alpha')]) };
+    expect(await remove(pending, 'alpha')).toEqual({ status: 'folder-pending' });
+
+    const stray = twoTypes();
+    stray.writeError = new ContentFolderStrayFileError();
+    expect(await remove(stray, 'page-b', decisionOf('apply', ['page_b']))).toEqual({
+      status: 'folder-pending',
+    });
   });
 });
 

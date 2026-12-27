@@ -1,14 +1,15 @@
 import { Button, type SheetColumn } from '@abyss/form-commons';
+import { Chip, type ChipTone } from '@components/Chip';
 import type { ScreenText } from '@config/locales';
 import type { ApiToken } from '@features/access/api/Access.api';
 import { formatDate } from '@lib/DateFormat.rules';
 
 import { scopeSummary } from './rules/TokenScope.rules';
 
-const STATUS_CLASS: Record<ApiToken['status'], string> = {
-  active: 'bg-success-soft text-success-strong',
-  expired: 'bg-warning-soft text-warning-strong',
-  revoked: 'bg-muted text-muted-foreground',
+const STATUS_TONE: Record<ApiToken['status'], ChipTone> = {
+  active: 'success',
+  expired: 'warning',
+  revoked: 'neutral',
 };
 
 function accessText(token: ApiToken, text: ScreenText<'access'>): string {
@@ -114,15 +115,12 @@ export function apiTokenColumns({
       key: 'status',
       header: copy.columns.status,
       renderCell: (token) => (
-        <span
-          className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[token.status]}`}
-        >
-          {copy.status[token.status]}
-        </span>
+        <Chip tone={STATUS_TONE[token.status]}>{copy.status[token.status]}</Chip>
       ),
     },
     {
       key: 'expires',
+      noWrap: true,
       header: copy.columns.expires,
       renderCell: (token) => (
         <span className="tabular-nums">
@@ -132,6 +130,7 @@ export function apiTokenColumns({
     },
     {
       key: 'lastUsed',
+      noWrap: true,
       header: copy.columns.lastUsed,
       renderCell: (token) => (
         <span className="tabular-nums">

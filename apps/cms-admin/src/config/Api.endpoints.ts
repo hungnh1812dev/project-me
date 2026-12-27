@@ -52,6 +52,7 @@ export const API_ENDPOINTS = {
     LIST: '/content-types',
     VALIDATE: '/content-types/validate',
     SCHEMA_SAVE: '/content-types/schema-save',
+    SCHEMA_DELETE: '/content-types/schema-save/delete',
     SCHEMA_FILES: '/content-types/schema-save/files',
     SCHEMA_FILE: (slug: string) => `/content-types/schema-save/files/${encodeURIComponent(slug)}`,
     ONE: (slug: string) => `/content-types/${encodeURIComponent(slug)}`,

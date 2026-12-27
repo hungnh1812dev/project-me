@@ -103,7 +103,7 @@ function DiffViewerBlock({
         <legend className="sr-only">{title}</legend>
         <div className="flex items-center justify-between gap-2" aria-hidden>
           <span className="text-sm font-medium text-foreground">{title}</span>
-          <span className="rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+          <span className="rounded-item bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
             {changeLabel}
           </span>
         </div>

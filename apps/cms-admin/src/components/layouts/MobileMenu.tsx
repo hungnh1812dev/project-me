@@ -13,7 +13,7 @@ import type { NavSource } from '@config/NavSections.constants';
 import { SideMenu } from './SideMenu';
 
 const SHEET_CLASS =
-  'top-0 left-0 flex h-dvh max-h-none w-72 max-w-[calc(100%-3rem)] translate-x-0 translate-y-0 flex-col gap-0 rounded-none rounded-r-surface p-0';
+  'inset-y-3 left-3 flex h-auto max-h-none w-72 max-w-[calc(100%-3rem)] translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden bg-sidebar p-0';
 
 /** The Menu button that opens the side menu as a sheet; the top bar shows it below `md`. */
 export function MobileMenu({ nav }: { nav: NavSource }) {
@@ -26,8 +26,8 @@ export function MobileMenu({ nav }: { nav: NavSource }) {
         <Button size="sm">{COMMON_TEXT.nav.menu}</Button>
       </DialogTrigger>
       <DialogContent className={SHEET_CLASS} aria-describedby={undefined}>
-        <div className="flex items-center justify-between gap-3 px-4 py-2 shadow-card">
-          <DialogTitle className="text-sm">{COMMON_TEXT.app.name}</DialogTitle>
+        <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
+          <DialogTitle className="text-sm font-medium">{COMMON_TEXT.app.name}</DialogTitle>
           <DialogClose asChild>
             <Button size="sm">{COMMON_TEXT.nav.closeMenu}</Button>
           </DialogClose>

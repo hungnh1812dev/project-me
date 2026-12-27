@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page, type Request } from '@playwright
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
 import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
@@ -19,6 +20,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const copy = ADMIN_COPY.schemaBuilder;
 const leave = ADMIN_COPY.common.leaveDialog;

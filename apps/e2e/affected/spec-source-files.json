@@ -5371,7 +5371,7 @@
     "packages/form-commons/src/components/ui/Toast.tsx",
     "packages/form-commons/src/human-check/Turnstile.client.ts"
   ],
-  "AdminPremiumTheme.e2e.spec.ts": [
+  "AdminTheme.e2e.spec.ts": [
     "apps/cms-admin/src/app/App.store.ts",
     "apps/cms-admin/src/app/App.tsx",
     "apps/cms-admin/src/app/AppProviders.tsx",
@@ -60946,7 +60946,7 @@
       "packages/form-commons/src/constants/Richtext.constants.ts",
       "packages/form-commons/src/human-check/index.ts"
     ],
-    "AdminPremiumTheme.e2e.spec.ts": [
+    "AdminTheme.e2e.spec.ts": [
       "apps/cms-api/src/common/types/ClientMeta.entity.ts",
       "apps/cms-api/src/modules/content-engine/domain/field-types/FieldType.entity.ts",
       "packages/form-commons/src/components/forms/field/index.ts",
@@ -63875,7 +63875,7 @@
     "apps/e2e/tests/AdminCsp.e2e.spec.ts": "e9c2c5da5915ade04ec92abd3b63954b92a8d47e5f0dc90cbf57aa42e49a5b20",
     "apps/e2e/tests/AdminHomeStatus.e2e.spec.ts": "de15350b81d1803bc6c95d7b98fd4deeab4e4b99f3b1e22d71d33fed79c9b057",
     "apps/e2e/tests/AdminListSheets.e2e.spec.ts": "1b7adc05f2249b7c23f27ba57fb02e34449427298cd174becf287eed7462f93c",
-    "apps/e2e/tests/AdminPremiumTheme.e2e.spec.ts": "4c9311cbcaace472ba434321355254210a98baf57f1d0e8949e17aed288be3f3",
+    "apps/e2e/tests/AdminTheme.e2e.spec.ts": "4c9311cbcaace472ba434321355254210a98baf57f1d0e8949e17aed288be3f3",
     "apps/e2e/tests/AdminReadRequests.e2e.spec.ts": "42adfbb8611f2c4e5b5d8bbd1d0361a39573b1ffb1ec38f11abe4e2c8346faab",
     "apps/e2e/tests/AdminRememberMe.e2e.spec.ts": "231c2d8cf96274555ce71008a8644a9088933b08970f7521e20c5eb946289ead",
     "apps/e2e/tests/AdminScreenText.e2e.spec.ts": "daa5b1e536e9b587228cc4a75a288451ded5dabd57576bf3fff9cc70f992b0ff",

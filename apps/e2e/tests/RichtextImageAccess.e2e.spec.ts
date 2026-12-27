@@ -2,11 +2,13 @@ import { expect, test } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { signInAsOwnerWithRole } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const richtext = ADMIN_COPY.content.richtext;
 const EDITOR_ROLE = 'editor';

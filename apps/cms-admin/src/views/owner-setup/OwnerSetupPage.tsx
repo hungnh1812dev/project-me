@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, FormAlert, TextInput } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
-import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
+import { AuthPageLayout, AuthPageTitle } from '@components/layouts/AuthPageLayout';
 import { APP_ROUTES } from '@config/App.routes';
 import {
   OWNER_DISPLAY_NAME_MAX_LENGTH,
@@ -137,14 +137,14 @@ export function OwnerSetupPage() {
   if (status.isPending) {
     return (
       <AuthPageLayout>
-        <output className="mt-6 block text-sm text-muted-foreground">{copy.checking}</output>
+        <output className="block text-sm text-muted-foreground">{copy.checking}</output>
       </AuthPageLayout>
     );
   }
   if (status.isError) {
     return (
       <AuthPageLayout>
-        <div className="mt-6 grid gap-3">
+        <div className="grid gap-3">
           <FormAlert tone="warning">{copy.statusFailed}</FormAlert>
           <div>
             <Button variant="secondary" onClick={() => void status.refetch()}>
@@ -181,10 +181,9 @@ export function OwnerSetupPage() {
 
   return (
     <AuthPageLayout>
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">{copy.title}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{copy.description}</p>
+      <AuthPageTitle title={copy.title} description={copy.description} />
       <FormProvider {...form}>
-        <form noValidate onSubmit={(event) => void onSubmit(event)} className="mt-6 grid gap-4">
+        <form noValidate onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
           {formAlert !== null ? <FormAlert tone="error">{formAlert}</FormAlert> : null}
           <TextInput<SetupValues>
             name="setupToken"

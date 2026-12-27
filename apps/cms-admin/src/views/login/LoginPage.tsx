@@ -8,7 +8,7 @@ import {
 } from '@abyss/form-commons';
 import { HUMAN_CHECK_FORMS, resetTurnstile, useTurnstile } from '@abyss/form-commons/human-check';
 import { HumanCheckField } from '@components/HumanCheckField';
-import { AuthPageLayout } from '@components/layouts/AuthPageLayout';
+import { AuthPageLayout, AuthPageTitle } from '@components/layouts/AuthPageLayout';
 import { useRestoreFocus } from '@components/useRestoreFocus';
 import { APP_ROUTES } from '@config/App.routes';
 import { useScreenText, type ScreenText } from '@config/locales';
@@ -181,10 +181,9 @@ export function LoginPage() {
 
   return (
     <AuthPageLayout>
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">{copy.title}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{copy.description}</p>
+      <AuthPageTitle title={copy.title} description={copy.description} />
       {isSetupOpen ? (
-        <div className="mt-6 grid gap-3">
+        <div className="grid gap-3">
           <FormAlert tone="info">{copy.setupPrompt.message}</FormAlert>
           <div>
             <Button asChild variant="secondary">
@@ -194,7 +193,7 @@ export function LoginPage() {
         </div>
       ) : null}
       <FormProvider {...form}>
-        <form noValidate onSubmit={(event) => void onSubmit(event)} className="mt-6 grid gap-4">
+        <form noValidate onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
           {notice !== undefined ? (
             <FormAlert tone={NOTICE_TONE[notice]}>
               {noticeCopyOf(copy, idleMinutesOf(endNoticeIdleSeconds))[notice]}
@@ -202,7 +201,7 @@ export function LoginPage() {
           ) : null}
           {challengeExpired ? <FormAlert tone="info">{copy.twoFactor.expired}</FormAlert> : null}
           {error !== null ? (
-            <p role="alert" className={`rounded-md px-3 py-2 text-sm ${ALERT_TONE[error.kind]}`}>
+            <p role="alert" className={`rounded-item px-3 py-2 text-sm ${ALERT_TONE[error.kind]}`}>
               {error.message}
             </p>
           ) : null}
@@ -242,13 +241,13 @@ export function LoginPage() {
           </Button>
         </form>
       </FormProvider>
-      <p className="mt-4">
+      <p className="m-0">
         <Button asChild variant="link" className="h-auto px-0">
           <Link to={APP_ROUTES.RESET_PASSWORD}>{copy.forgotPassword}</Link>
         </Button>
       </p>
       {isReviewerEntryOpen ? (
-        <div className="mt-6 border-t border-border pt-6">
+        <div className="border-t border-border pt-6">
           <Button
             type="button"
             variant="secondary"

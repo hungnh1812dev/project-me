@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type APIResponse } from '@playwri
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { API_ERROR_CODES } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { HTTP, REVIEWER_IDLE_TIMEOUT_SECONDS, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import {
@@ -18,6 +19,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes('en-vocab');
 
 const READABLE_SLUG = 'en-vocab';
 const READ_ROWS = [{ subject: READABLE_SLUG, action: 'read' }];

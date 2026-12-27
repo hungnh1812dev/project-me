@@ -1,20 +1,17 @@
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-
 import { expect, test } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
+import { rememberContentFolder } from '../src/ContentFolder.fixture';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
-import { restoreTrackedFiles } from '../src/SmokeDatabase.client';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes('page-status');
 
 const copy = ADMIN_COPY.schemaBuilder;
 const SLUG = 'page-status';
-const FILE = new URL(`../../cms-api/content/schemas/${SLUG}/schema.json`, import.meta.url);
-const MIGRATIONS = new URL('../../cms-api/content/migrations/', import.meta.url);
-const GENERATED_TRACKED = ['snapshot.json'];
 const NOT_FOUND = 404;
 const NEW_NAME = `Module Status ${Date.now().toString(36)}`;
 
@@ -33,8 +30,7 @@ test.describe(
       });
       test.skip(list.status() === NOT_FOUND, 'schema save switch is off on this stack');
 
-      const original = readFileSync(FILE, 'utf8');
-      const migrationsBefore = new Set(readdirSync(MIGRATIONS));
+      const restore = rememberContentFolder();
       try {
         await signInAsOwner(page);
         await page.goto('/schema-builder');
@@ -61,12 +57,7 @@ test.describe(
         await expect(page.getByLabel(copy.typeKeys.displayName)).toHaveValue(NEW_NAME);
         await expect(page.getByLabel(copy.typeKeys.slug)).toHaveAttribute('readonly', '');
       } finally {
-        // Undo what the save generated: the file, the new migration and the tracked outputs.
-        writeFileSync(FILE, original);
-        for (const name of readdirSync(MIGRATIONS)) {
-          if (!migrationsBefore.has(name)) rmSync(new URL(name, MIGRATIONS));
-        }
-        restoreTrackedFiles(GENERATED_TRACKED, MIGRATIONS);
+        restore();
       }
     });
   },

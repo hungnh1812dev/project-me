@@ -52,6 +52,8 @@ interface RowActionsMenuProps {
   rights: LifecycleRights;
   /** An action is running or waiting for its confirm; items stay listed but cannot start another. */
   isBusy: boolean;
+  /** This row's own action is running: the menu button shows the spinner but keeps focus. */
+  isRunning: boolean;
   onAct: (action: RowAction, row: DocumentListItem) => void;
 }
 
@@ -63,6 +65,7 @@ export function RowActionsMenu({
   draftAndPublish,
   rights,
   isBusy,
+  isRunning,
   onAct,
 }: RowActionsMenuProps) {
   const copy = useScreenText('content').content.collection.rowActions;
@@ -77,9 +80,17 @@ export function RowActionsMenu({
           type="button"
           variant="ghost"
           label={copy.menuLabel(name)}
+          aria-busy={isRunning || undefined}
           {...{ [ROW_ACTIONS_ATTRIBUTE]: row.documentId }}
         >
-          <EllipsisVertical aria-hidden="true" />
+          {isRunning ? (
+            <span
+              aria-hidden="true"
+              className="size-4 animate-spin rounded-full border-2 border-current/(--spinner-ring) border-t-current/(--spinner-head)"
+            />
+          ) : (
+            <EllipsisVertical aria-hidden="true" />
+          )}
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -255,6 +266,7 @@ export function useRowActions({ slug, rows, nameOf, draftAndPublish, rights }: R
         draftAndPublish={draftAndPublish}
         rights={rights}
         isBusy={isBusy}
+        isRunning={run.isPending && run.variables.row.documentId === row.documentId}
         onAct={act}
       />
     ),

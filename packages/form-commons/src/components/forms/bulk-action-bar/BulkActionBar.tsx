@@ -31,9 +31,27 @@ export interface BulkActionBarProps {
   className?: string | undefined;
 }
 
+/** How long the bar stays after the last row is unselected; not shorter than its exit animation. */
+const EXIT_REMOVAL_DELAY_MS = 150;
+
+/** The last count above zero, kept until the exit animation has run; 0 = nothing to show. */
+function useLingeringCount(selectedCount: number): number {
+  const [shownCount, setShownCount] = React.useState(selectedCount);
+  if (selectedCount > 0 && selectedCount !== shownCount) setShownCount(selectedCount);
+
+  React.useEffect(() => {
+    if (selectedCount > 0) return undefined;
+    const removal = setTimeout(() => setShownCount(0), EXIT_REMOVAL_DELAY_MS);
+    return () => clearTimeout(removal);
+  }, [selectedCount]);
+
+  return selectedCount > 0 ? selectedCount : shownCount;
+}
+
 /**
  * Toolbar over a table with the count of selected rows and what can be done
- * with them. Renders nothing while no row is selected.
+ * with them. Renders nothing while no row is selected. One line at every width
+ * (it scrolls sideways when narrow), so it never pushes the table.
  */
 function BulkActionBar({
   selectedCount,
@@ -43,17 +61,24 @@ function BulkActionBar({
   busy = false,
   className,
 }: BulkActionBarProps) {
-  if (selectedCount === 0) return null;
+  const shownCount = useLingeringCount(selectedCount);
+  if (shownCount === 0) return null;
+  const isLeaving = selectedCount === 0;
   return (
     <section
       aria-label={labels.region}
+      aria-hidden={isLeaving || undefined}
+      inert={isLeaving}
       className={cn(
-        'border-border bg-muted flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border px-3 py-2',
+        'border-border bg-muted rounded-control flex h-12 items-center gap-4 overflow-x-auto border px-3',
+        isLeaving ? 'animate-bar-out' : 'animate-bar-in',
         className,
       )}
     >
-      <output className="text-sm font-medium tabular-nums">{labels.selected(selectedCount)}</output>
-      <div className="flex flex-wrap items-center gap-2">
+      <output className="text-sm font-medium whitespace-nowrap tabular-nums">
+        {labels.selected(shownCount)}
+      </output>
+      <div className="flex items-center gap-2">
         {actions.map((action) => (
           <Button
             key={action.id}

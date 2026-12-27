@@ -28,8 +28,8 @@ export function TypeKeysForm({ tree, isSlugLocked, keyErrors, onSetKey }: TypeKe
 
   return (
     <Card className="grid gap-4">
-      <h2 className="m-0 text-base font-semibold">{copy.heading}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <h2 className="m-0 text-base leading-6 font-medium">{copy.heading}</h2>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field
           label={copy.slug}
           description={isSlugLocked ? copy.slugLockedHint : copy.slugHint}

@@ -105,7 +105,7 @@ export function ReviewerEntryDialog({
               <div
                 aria-busy="true"
                 aria-live="polite"
-                className="max-h-60 min-h-32 animate-pulse rounded-md bg-muted"
+                className="max-h-60 min-h-32 animate-pulse rounded-control bg-muted"
               >
                 <span className="sr-only">{copy.noteLoading}</span>
               </div>

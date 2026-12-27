@@ -44,6 +44,7 @@ describe('Button', () => {
       'aria-hidden',
       'true',
     );
+    expect(button).toHaveClass('text-transparent');
     await userEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -63,11 +64,11 @@ describe('Button styling hooks', () => {
   it('uses the shared focus edge classes and the control radius', () => {
     render(<Button>Save</Button>);
     const button = screen.getByRole('button');
-    expect(button).toHaveClass('rounded-control', 'focus-visible:ring-ring/50');
+    expect(button).toHaveClass('rounded-control', 'focus-visible:ring-focus-ring');
     expect(button).toHaveClass('focus-visible:outline-focus-edge');
   });
 
-  it('primary carries the primary shadow tokens; destructive none, with a rose focus', () => {
+  it('primary carries the primary shadow tokens; destructive none, with a red focus', () => {
     render(
       <>
         <Button variant="primary">Save</Button>
@@ -76,17 +77,17 @@ describe('Button styling hooks', () => {
     );
     expect(screen.getByRole('button', { name: 'Save' })).toHaveClass(
       'shadow-primary',
-      'hover:shadow-primary-hover',
+      'not-disabled:hover:shadow-primary-hover',
     );
     const destructive = screen.getByRole('button', { name: 'Delete' });
-    expect(destructive.className).not.toMatch(/(^|\s)(hover:)?shadow-primary/);
+    expect(destructive.className).not.toMatch(/shadow-primary/);
     expect(destructive).toHaveClass('focus-visible:outline-destructive');
   });
 
   it('pressed scale is off under reduced motion; disabled drops the shadow', () => {
     render(<Button disabled>Save</Button>);
     expect(screen.getByRole('button')).toHaveClass(
-      'active:scale-[0.98]',
+      'not-disabled:active:scale-[0.98]',
       'motion-reduce:active:scale-100',
       'disabled:shadow-none',
     );

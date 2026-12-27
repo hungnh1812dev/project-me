@@ -56,6 +56,14 @@ The structure check keeps the file and folder limits of `code-standards` §4.4 i
 7. **Output.** Each finding is one line, `<rule> <path>[ <symbol>]: <measure> - <what to do>`, where the fix is the one from `code-standards` §4.4: merge into the nearest neighbour, split by use case, group into use-case sub-folders, or keep one owner and import it through its `index.ts`.
 8. **Adding to it.** A new rule is one rule id and one function in the command, added to this list first; a new package opts in with one `structure-check.json`; a new framework export or file name is one `frameworkNames` entry in that package; a package whose shared fixtures live outside `test/` lists that folder in `countedFixtureFolders`.
 
+## Tests and the content types of the repository
+
+Applies to: content-modeling, schema-builder, content-editing, access-admin.
+
+1. The owner adds, edits and deletes content types freely (schema-builder SB-18, SB-24), so no unit, integration or e2e test asserts how many types exist or lists them all. A test that walks them reads `apps/cms-api/content/schemas/`.
+2. A cms-api integration test that needs a certain type takes it from the frozen fixture folder of the tests, never from the repository's schemas. The migration history specs are the exception.
+3. An e2e spec that uses a type only as a sample skips with a reason when the type is gone. A spec of a page apps/web builds from a type fails when that type is gone, because the page is broken too.
+
 ## Production config and security headers (D17)
 
 1. With `NODE_ENV=production`, config fails fast on `MAIL_PROVIDER=console`, a missing secret, or a secret under 32 bytes; the boot config summary redacts secrets (D17, criterion 15).
@@ -135,7 +143,7 @@ Every app keeps these rules: cms-api (API-3), cms-admin (ADM-12), web (public-si
 ## Design tokens and themes (D23)
 
 - Every colour, radius, shadow and duration value lives once, in form-commons `src/styles/tokens.css`: primitives (raw scales, never used by components), then semantic tokens per theme (`:root` default, `[data-theme='<name>']` blocks); `theme.css` maps semantic tokens to Tailwind names. Apps and form-commons components read semantic tokens only.
-- An app picks its theme with `data-theme` on `<html>` (cms-admin: `premium`; web: its light or dark site theme, the visitor's choice, web WEB-14). A new semantic token gets a value in every theme block, the default equal to the look the default apps have today.
+- An app picks its theme with `data-theme` on `<html>` (cms-admin: `boardui`; web: its light or dark site theme, the visitor's choice, web WEB-14). A new semantic token gets a value in every theme block, the default equal to the look the default apps have today.
 
 ## Versions, change log, DevOps patches
 

@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, APP_ROUTES, contentListPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { MEDIA_STORAGE_HOST_PATTERN, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
   endReview,
@@ -14,6 +15,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const reviewerCopy = ADMIN_COPY.reviewer;
 const NOTE = `Reviewer console visit ${RUN_ID}`;

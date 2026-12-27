@@ -1,6 +1,6 @@
 # Abyss: headless CMS and portfolio platform
 
-A full-stack TypeScript monorepo: a headless CMS with its own content modeling engine, an admin console, and a public Next.js site for a CV and portfolio. I built it to show how I design a system where **access control, auditability and testability** are requirements from the start, not additions at the end.
+A full-stack TypeScript monorepo: a headless CMS with its own content modeling engine, an admin console, and a public Next.js site for a CV and portfolio. I built it to show how I design a system where **access control and auditability** are requirements from the start, not additions at the end.
 
 ![Node](https://img.shields.io/badge/Node-%3E%3D24-339933?logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -28,9 +28,8 @@ The link to the live application is on my CV. To explore everything, including t
 
 | Area            | What is in the repository                                                                |
 | --------------- | ---------------------------------------------------------------------------------------- |
-| Applications    | REST + GraphQL API, admin console (SPA), public site, end-to-end test app                |
+| Applications    | REST + GraphQL API, admin console (SPA), public site                                     |
 | Shared packages | Form component library, slider engine, lint / TypeScript base config                     |
-| Tests           | About 6,900 unit and integration test cases, plus 114 Playwright spec files              |
 | Documentation   | Specs per business flow, 37 architecture decision records, one page per module           |
 | Delivery        | GitHub Actions with affected-app detection, container images to GHCR, deployment runbook |
 
@@ -111,7 +110,6 @@ The admin console, with sample data. Click an image to see it full size.
 - **Clean architecture layers in the API,** enforced by architecture tests instead of convention. ([ADR 0006](docs/adr/0006-cms-api-clean-architecture-layers.md))
 - **Backend-for-frontend** on the public site: the browser only talks to the Next.js server, and API tokens never reach it. ([ADR 0018](docs/adr/0018-web-bff.md))
 - **Contracts checked in CI:** the build fails when committed content migrations, the GraphQL schema or the shared public constants drift from the code.
-- **Affected-only test runs:** a script selects the Playwright specs a change can affect. ([affected e2e](docs/flows/affected-e2e/SPEC.md))
 - **Written decisions:** requirements, rules and trade-offs are recorded before and during the build.
 
 ## Architecture
@@ -263,7 +261,7 @@ This stops the apps and removes the demo containers and their data.
 
 To run a single app with your own database, or the production-like stack behind Traefik (`pnpm smoke`), see the [local run guide](docs/guidelines/local-run.md).
 
-## Tests and quality checks
+## Checks
 
 ```bash
 APP_ENV=development pnpm typecheck   # the web app reads APP_ENV while generating route types
@@ -310,7 +308,6 @@ A few records worth reading:
 - [0012: separate database roles](docs/adr/0012-database-role-separation.md)
 - [0018: backend-for-frontend on the public site](docs/adr/0018-web-bff.md)
 - [0026: data steps in content migrations](docs/adr/0026-content-migration-data-steps.md)
-- [0034: shared state and worker tiers in e2e runs](docs/adr/0034-e2e-shared-state-groups-and-worker-tiers.md)
 
 The full list is in [docs/adr/](docs/adr).
 

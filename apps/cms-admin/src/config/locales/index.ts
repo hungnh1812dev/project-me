@@ -1,5 +1,3 @@
-import { use } from 'react';
-
 import { APP_COPY, COMMON_COPY, NAV_COPY, PASSWORD_COPY, SESSION_COPY } from './en/Common';
 
 export type Locale = 'en';
@@ -17,9 +15,12 @@ const EN_LOADERS = {
   reviewer: () =>
     import('./en/Reviewer').then(({ REVIEWER_COPY }) => ({ reviewer: REVIEWER_COPY })),
   schemaBuilder: () =>
-    import('./en/SchemaBuilder').then(({ SCHEMA_BUILDER_COPY }) => ({
-      schemaBuilder: SCHEMA_BUILDER_COPY,
-    })),
+    Promise.all([import('./en/SchemaBuilder'), import('./en/SchemaDelete')]).then(
+      ([{ SCHEMA_BUILDER_COPY }, { SCHEMA_DELETE_COPY }]) => ({
+        schemaBuilder: SCHEMA_BUILDER_COPY,
+        schemaDelete: SCHEMA_DELETE_COPY,
+      }),
+    ),
   security: () =>
     import('./en/Security').then(({ SECURITY_COPY }) => ({ security: SECURITY_COPY })),
   setup: () => import('./en/Setup').then(({ SETUP_COPY }) => ({ setup: SETUP_COPY })),
@@ -98,11 +99,15 @@ export const preloadScreenText = (
 ): Promise<unknown[]> => Promise.all(screens.map((screen) => loadScreenText(screen, locale)));
 
 /**
- * Suspends on the first visit of a screen; returns at once when it is preloaded.
- * A settled load is read directly: `use` on a thenable React did not create still
- * stalls a route change that renders inside a transition (React 19.3.1).
+ * Suspends on the first visit of a screen; returns at once when it is preloaded. The promise is thrown, not
+ * passed to `use`: `use` must be called the same number of times on every render, and a settled
+ * thenable passed to it stalls a route change inside a transition (React 19.3.1).
  */
 export const useScreenText = <S extends ScreenName>(screen: S): ScreenText<S> => {
-  const loading = loadScreenText(screen) as SettledPromise<ScreenText<S>>;
-  return loading.status === 'fulfilled' ? loading.value : use(loading);
+  const load = loadScreenText(screen) as SettledPromise<ScreenText<S>>;
+  if (load.status === 'fulfilled') return load.value;
+  if (load.status === 'rejected')
+    throw load.reason instanceof Error ? load.reason : new Error(String(load.reason));
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- Suspense reads a thrown promise as "still loading"
+  throw load;
 };

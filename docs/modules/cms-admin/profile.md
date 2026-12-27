@@ -18,7 +18,7 @@ Shows the signed-in account's own profile (name, email, role) under Settings. Th
 
 ## Techniques
 
-Reads the current user from the auth feature (`useCurrentUser`). A large `Avatar` sits above the details; "Change avatar" opens the media feature's `MediaPickerDialog` limited to images, "Remove avatar" shows while an avatar is set. A pick or remove calls `session.setAvatar` at once (the store then replaces the current user, so the page and the user menu update without a reload); success is a toast, failure an inline `FormAlert` (`AVATAR_NOT_AN_IMAGE` has its own text) and the avatar stays. Both buttons are shown only to a non-reviewer role with media read (`useCallerAccess`, `MEDIA_SUBJECT`); both are busy while the call runs.
+Reads the current user from the auth feature (`useCurrentUser`). A large `Avatar` sits above the details; "Change avatar" opens the media feature's `MediaPickerDialog` limited to images with the current avatar marked, "Remove avatar" shows while an avatar is set. A pick or remove calls `session.setAvatar` at once (the store then replaces the current user, so the page and the user menu update without a reload); success is a toast, failure an inline `FormAlert` (`AVATAR_NOT_AN_IMAGE` has its own text) and the avatar stays. Both buttons are shown only to a non-reviewer role with media read (`useCallerAccess`, `MEDIA_SUBJECT`); both are busy while the call runs.
 
 ## Technologies
 

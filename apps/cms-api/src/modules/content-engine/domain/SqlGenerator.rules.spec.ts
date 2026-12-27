@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
+import { frozenSchemaFile } from '../../../../test/fixtures/ContentRegistry.fixture';
 import type { DataStep } from './DataStep.rules';
 import type {
   ComponentFieldDefinition,
@@ -20,10 +20,7 @@ import {
 } from './SqlGenerator.rules';
 
 const PAGE_CV_A: ContentTypeDefinition = JSON.parse(
-  readFileSync(
-    join(__dirname, '..', '..', '..', '..', 'content', 'schemas', 'page-cv-a', 'schema.json'),
-    'utf8',
-  ),
+  readFileSync(frozenSchemaFile('page-cv-a'), 'utf8'),
 ) as ContentTypeDefinition;
 
 function post(fields: FieldDefinition[]): ContentTypeDefinition {

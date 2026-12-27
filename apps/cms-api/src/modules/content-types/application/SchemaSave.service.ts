@@ -8,7 +8,9 @@ import type { AccountActor } from '../../access';
 import {
   ContentTypeFilesService,
   type DerivedContentFile,
+  type DestructiveDecision,
   type DestructiveSaveAction,
+  type SaveDefinitionOutcome,
   type SaveMode,
   type SchemaFileEntry,
   type SchemaFileText,
@@ -43,6 +45,11 @@ export interface DestructiveConfirmation {
 export interface SchemaSaveInput {
   definition: Record<string, unknown>;
   mode: SaveMode;
+  destructive?: DestructiveConfirmation | undefined;
+}
+
+export interface SchemaDeleteInput {
+  slug: string;
   destructive?: DestructiveConfirmation | undefined;
 }
 
@@ -90,17 +97,42 @@ export class SchemaSaveService {
   }
 
   async save(actor: AccountActor, input: SchemaSaveInput): Promise<SchemaSaveResult> {
+    const { destructive, ...rest } = input;
+    const subject = { slug: String(input.definition.slug), mode: input.mode, destructive };
+    return this.runAlone(actor, subject, (decision) =>
+      this.files.saveDefinition({ ...rest, derivedFiles: this.derivedFiles, ...decision }),
+    );
+  }
+
+  /** SB-24: takes the type out of the schema folder, under the same lock and refusals as a save. */
+  async deleteType(actor: AccountActor, input: SchemaDeleteInput): Promise<SchemaSaveResult> {
+    const { slug, destructive } = input;
+    return this.runAlone(actor, { slug, mode: 'delete', destructive }, (decision) =>
+      this.files.deleteDefinition({ slug, derivedFiles: this.derivedFiles, ...decision }),
+    );
+  }
+
+  private async runAlone(
+    actor: AccountActor,
+    subject: {
+      slug: string;
+      mode: SaveMode | 'delete';
+      destructive: DestructiveConfirmation | undefined;
+    },
+    change: (decision: { destructive?: DestructiveDecision }) => Promise<SaveDefinitionOutcome>,
+  ): Promise<SchemaSaveResult> {
     this.requireEnabled();
     if (this.isSaving) throw schemaSaveBusy();
     this.isSaving = true;
+    const { slug, mode, destructive } = subject;
     try {
-      const outcome = await this.run(actor, input);
+      const outcome = await this.attempt(() => change(this.decisionOf(actor, destructive)));
       if (outcome.status !== 'saved') throw schemaSaveRefusalOf(outcome);
-      const confirmed = input.destructive
-        ? ` destructive=${input.destructive.action} targets=${input.destructive.targets.join(',')}`
+      const confirmed = destructive
+        ? ` destructive=${destructive.action} targets=${destructive.targets.join(',')}`
         : '';
       this.logger.info(
-        `schema saved actor=${actor.accountId} slug=${String(input.definition.slug)} mode=${input.mode} migration=${outcome.migration ?? 'none'}${confirmed}`,
+        `schema saved actor=${actor.accountId} slug=${slug} mode=${mode} migration=${outcome.migration ?? 'none'}${confirmed}`,
         LOG_CONTEXT,
       );
       return { files: outcome.files, migration: outcome.migration };
@@ -110,20 +142,20 @@ export class SchemaSaveService {
   }
 
   /** The decider and the date come from the session and the server clock, never from the body. */
-  private async run(actor: AccountActor, input: SchemaSaveInput) {
-    const { destructive, ...rest } = input;
+  private decisionOf(
+    actor: AccountActor,
+    destructive: DestructiveConfirmation | undefined,
+  ): { destructive?: DestructiveDecision } {
+    if (!destructive) return {};
+    const decidedOn = new Date(this.clock.now()).toISOString().slice(0, ISO_DATE_LENGTH);
+    return { destructive: { ...destructive, decidedBy: actor.accountId, decidedOn } };
+  }
+
+  private async attempt(
+    change: () => Promise<SaveDefinitionOutcome>,
+  ): Promise<SaveDefinitionOutcome> {
     try {
-      return await this.files.saveDefinition({
-        ...rest,
-        derivedFiles: this.derivedFiles,
-        ...(destructive && {
-          destructive: {
-            ...destructive,
-            decidedBy: actor.accountId,
-            decidedOn: new Date(this.clock.now()).toISOString().slice(0, ISO_DATE_LENGTH),
-          },
-        }),
-      });
+      return await change();
     } catch (error) {
       this.logger.error(
         `schema save failed: ${error instanceof Error ? error.name : 'unknown'}`,

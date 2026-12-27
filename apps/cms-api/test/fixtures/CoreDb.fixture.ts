@@ -6,9 +6,9 @@ import { promisify } from 'node:util';
 
 import { Client } from 'pg';
 
-import { DEFAULT_CONTENT_PATHS } from '../../src/modules/content-engine/adapters/MigrationFiles.adapter';
 import { runContentMigrations } from '../../src/modules/content-engine/adapters/MigrationRunner.adapter';
 import { createMigrationDb } from '../../src/modules/content-engine/cli/ContentEngineCli.setup';
+import { FROZEN_CONTENT_PATHS } from './ContentRegistry.fixture';
 import { dbEnvOf } from './Env.fixture';
 
 const run = promisify(execFile);
@@ -183,11 +183,11 @@ export async function dropRoles(serverUrl: string, roles: string[]): Promise<voi
   });
 }
 
-/** Runs the content migrations (the real content:migrate path). */
+/** Runs the content migrations of the frozen schema folder, by the path content:migrate takes. */
 export async function migrateContent(databaseUrl: string): Promise<void> {
   const db = createMigrationDb(databaseUrl);
   try {
-    await runContentMigrations(db, DEFAULT_CONTENT_PATHS.migrationsDir);
+    await runContentMigrations(db, FROZEN_CONTENT_PATHS.migrationsDir);
   } finally {
     await db.destroy();
   }

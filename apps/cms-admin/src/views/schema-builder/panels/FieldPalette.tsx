@@ -37,7 +37,7 @@ export function FieldPalette({ canAddComponent, onPick }: FieldPaletteProps) {
   return (
     <section aria-labelledby="schema-palette-heading" className="grid gap-3">
       <div className="grid gap-1">
-        <h2 id="schema-palette-heading" className="m-0 text-base font-semibold">
+        <h2 id="schema-palette-heading" className="m-0 text-base leading-6 font-medium">
           {copy.fields.paletteHeading}
         </h2>
         <p className="m-0 text-sm text-muted-foreground">{copy.fields.paletteHint}</p>
@@ -73,7 +73,7 @@ function PaletteItemRow({ type, icon: Icon, label, onPick }: PaletteItemProps) {
   return (
     <li
       ref={setNodeRef}
-      className={`flex items-center gap-1 rounded-control border border-border bg-card p-1 shadow-xs transition-colors hover:border-primary/40 ${isDragging ? 'opacity-60 ring-2 ring-primary' : ''}`}
+      className={`flex items-center gap-1 rounded-control border border-border bg-card p-1 transition-colors hover:border-input ${isDragging ? 'opacity-60 ring-2 ring-primary' : ''}`}
     >
       <IconButton
         ref={setActivatorNodeRef}
@@ -89,7 +89,8 @@ function PaletteItemRow({ type, icon: Icon, label, onPick }: PaletteItemProps) {
       <Button
         type="button"
         size="sm"
-        className="min-w-0 flex-1 justify-start"
+        variant="ghost"
+        className="min-w-0 flex-1 justify-start px-2"
         onClick={() => onPick(type)}
       >
         <Icon aria-hidden="true" />

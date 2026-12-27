@@ -38,7 +38,7 @@ A new menu item: add the page to `views/Views.registry.ts` and its section in `N
 <!-- prettier-ignore-start -->
 
 ```
-components/ (9 files)
+components/ (10 files)
   layouts/ (8 files)
 ```
 
@@ -46,25 +46,26 @@ Tests: 9 files (not listed).
 
 | File | Description |
 |---|---|
+| `Chip.tsx` | `Chip`: a state or role as text on a tinted chip, by tone |
 | `ConfirmDialog.tsx` | `ConfirmDialog`: two-button confirmation (Cancel focused first, confirm button names the action); used by `DocumentActions` and the leave guard |
 | `HumanCheckField.tsx` | `HumanCheckField`: the Turnstile slot of a form plus its "required" line (D25) |
 | `Modal.tsx` | `Modal`, `ModalActions`: dialog frame with the standard button order; an outside click closes it only with `isDismissedOutside` |
-| `PageStates.tsx` | `PageHeader` (optional `badge`), `PageDescription` (the description line under a title), `TableSkeleton` (neutral rows in a flush `Card`), `LoadError`, `EmptyState` (title, optional hint, icon and action in a `Card`): page title and loading, error and empty states |
+| `PageStates.tsx` | `PageHeader` (optional `badge`), `PageDescription` (the description line under a title), `TableCard` (the clipping card of every list table and its pagination), `TableSkeleton` (placeholder rows under the list's real `columns`), `LoadError`, `EmptyState` (title, optional hint, icon and action in a `Card`): page title and loading, error and empty states |
 | `Pagination.tsx` | `Pagination`: the kit `TablePagination` driven by the API `meta`; texts from `common.pagination`, optional `sizes` and `onPageSize` show rows per page; `TABLE_PAGE_SIZES` (10, 20, 50, 100) |
 | `ScreenTextBoundary.tsx` | `ScreenTextBoundary`: holds a route back until its `textScreens` text is loaded (title skeleton), a loading screen throws its promise (no `use`, so no conditional-use warning); an already loaded screen renders at once; shows `LoadError` when the load fails, and its retry clears the failed loads (`retryFailedScreenText`) and loads again; optional `fallback` replaces the skeleton |
 | `useClampedPage.ts` | `useClampedPage`: keeps the current page within the last page |
 | `useRestoreFocus.ts` | `useRestoreFocus`: puts focus back on the opener after a dialog closes |
 | `useTablePaging.ts` | `useTablePaging(defaultPageSize, maxPageSize?)`: page and page size state (the page keeps the page in range with `useClampedPage` after its query); a size change goes to page 1, `sizes` are `TABLE_PAGE_SIZES` up to the cap plus the default |
-| `layouts/AppShell.tsx` | `AppShell`: signed-in layout (sticky full-height white sidebar with a soft edge shadow, side menu, sticky top bar, reviewer banner, outlet in a padded column with section gap) |
-| `layouts/AuthPageLayout.tsx` | `AuthPageLayout`: centered `Card` frame for sign-in and password pages |
+| `layouts/AppShell.tsx` | `AppShell`: signed-in layout (inset sidebar panel that stays in view, side menu, sticky top bar, reviewer banner, outlet in a padded column of `--page-max-width`; a page whose root has `data-page-width="form"` gets `--form-page-max-width`) |
+| `layouts/AuthPageLayout.tsx` | `AuthPageLayout`: centred panel with the app icon for the signed-out pages; `AuthPageTitle`: its title and description |
 | `layouts/LeaveGuard.tsx` | `LeaveGuardProvider` (in `AppShell`), `useLeaveGuard(shouldConfirm)` (a page with unsaved work registers; adds `beforeunload`), `useConfirmLeave` (`confirmLeave()` resolves `true` at once with no guard), `useGuardedLinkClick` (shell links hold navigation until the user confirms) |
-| `layouts/MobileMenu.tsx` | `MobileMenu`: the side menu in a drawer on small screens (same item styles as the sidebar) |
+| `layouts/MobileMenu.tsx` | `MobileMenu`: the side menu in a sheet on small screens (same panel and item styles as the sidebar) |
 | `layouts/SideMenu.tsx` | `SideMenu`, `AppNameLink` (shows the static `icon.png`, `alt=""`, beside the app name): grouped, permission-filtered navigation with collapsible groups; when no item is readable (access ready, catalog not loading or failed) it shows the Welcome panel (`NAV_COPY.welcomeTitle`, `welcomeText`, no control, no nav landmark) in the sidebar and the sheet; items use `rounded-item`, the active page (`aria-current`) gets `bg-nav-active` and a 3 px `bg-nav-indicator` bar |
-| `layouts/TopBar.tsx` | `TopBar`: sticky blurred 64 px top bar on every width: app name and mobile menu below `md`, user menu at the right |
+| `layouts/TopBar.tsx` | `TopBar`: sticky white 64 px top bar on every width, with a hairline once content scrolls under it: app name and mobile menu below `md`, user menu at the right |
 | `layouts/UserMenu.tsx` | `UserMenu`: avatar menu (form-commons `Avatar`, showing the account image when it has one) (profile, password, security, sign out; a reviewer session gets "End review" only); its links and Sign out ask the leave guard first |
 | `layouts/useNavGroupOpenState.ts` | `useNavGroupOpenState`: remembers which menu groups are open |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
 
-The top bar's height is the CSS variable `--top-bar-height` (`styles/app.css`, 4rem): `TopBar` and the `AppShell` logo row read it, and a sticky page header sits at `top-(--top-bar-height)`.
+The top bar's height is the CSS variable `--top-bar-height` (`styles/app.css`, 4rem): `TopBar` reads it, and a sticky page header sits at `top-(--top-bar-height)`.

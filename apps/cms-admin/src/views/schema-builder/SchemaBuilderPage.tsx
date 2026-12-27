@@ -1,6 +1,5 @@
 import { useMemo, useReducer, useRef, useState } from 'react';
 import { Card, FormAlert } from '@abyss/form-commons';
-import { ConfirmDialog } from '@components/ConfirmDialog';
 import { useLeaveGuard } from '@components/layouts/LeaveGuard';
 import { PageHeader } from '@components/PageStates';
 import { useRestoreFocus } from '@components/useRestoreFocus';
@@ -11,6 +10,7 @@ import {
   useSchemaSaveStatus,
   type DefinitionError,
   type DefinitionValidationMode,
+  type SchemaSaveResult,
 } from '@features/content-types';
 import { refreshContentTypeSchema } from '@features/content/api/Content.queries';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,9 +28,12 @@ import {
 import { FieldPropertiesDialog } from './dialogs/FieldPropertiesDialog';
 import { ImportSchemaDialog } from './dialogs/ImportSchemaDialog';
 import { OpenSchemaDialog } from './dialogs/OpenSchemaDialog';
+import { RestartDialog } from './dialogs/RestartDialog';
+import { DeleteTypePanel } from './panels/DeleteTypePanel';
 import { ExportPanel } from './panels/ExportPanel';
 import { FieldPalette } from './panels/FieldPalette';
 import { StartActions, type StartKind } from './panels/StartActions';
+import { StartCard } from './panels/StartCard';
 import { TypeKeysForm } from './panels/TypeKeysForm';
 import { ValidationPanel } from './panels/ValidationPanel';
 import type { FieldTypeName } from './rules/FieldTypes.registry';
@@ -49,6 +52,7 @@ export function SchemaBuilderPage() {
   const [isStarted, setIsStarted] = useState(false);
   const [workOrigin, setWorkOrigin] = useState<WorkOrigin>('new');
   const [workId, setWorkId] = useState(0);
+  const [deleted, setDeleted] = useState<SchemaSaveResult | null>(null);
   const [pendingStart, setPendingStart] = useState<StartKind | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isOpenSchemaOpen, setIsOpenSchemaOpen] = useState(false);
@@ -177,13 +181,7 @@ export function SchemaBuilderPage() {
           <FormAlert tone="info">{copy.forbidden}</FormAlert>
         </Card>
       ) : !isStarted ? (
-        <Card className="grid justify-items-start gap-3">
-          <div className="grid gap-1">
-            <p className="m-0 text-sm font-medium">{copy.start.title}</p>
-            <p className="m-0 max-w-prose text-sm text-muted-foreground">{copy.start.hint}</p>
-          </div>
-          {startActions}
-        </Card>
+        <StartCard actions={startActions} deleted={deleted} />
       ) : (
         <SchemaDragContext tree={tree} onAdd={addToList} onMove={moveField}>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
@@ -196,7 +194,7 @@ export function SchemaBuilderPage() {
               />
               <Card className="grid gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="m-0 text-base font-semibold">{copy.fields.heading}</h2>
+                  <h2 className="m-0 text-base leading-6 font-medium">{copy.fields.heading}</h2>
                   <p className="m-0 text-sm text-muted-foreground tabular-nums">
                     {copy.fields.count(tree.fields.length)}
                   </p>
@@ -243,17 +241,22 @@ export function SchemaBuilderPage() {
                   void refreshContentTypeSchema(queryClient, savedSlug);
                 }}
               />
+              {workOrigin === 'opened' ? (
+                <DeleteTypePanel
+                  key={`delete-${workId}`}
+                  tree={tree}
+                  onDeleted={(result) => {
+                    setIsStarted(false);
+                    setDeleted(result);
+                  }}
+                />
+              ) : null}
             </div>
           </div>
         </SchemaDragContext>
       )}
-      <ConfirmDialog
+      <RestartDialog
         open={pendingStart !== null}
-        title={copy.restartDialog.title}
-        description={copy.restartDialog.description}
-        cancelLabel={copy.restartDialog.cancel}
-        confirmLabel={copy.restartDialog.confirm}
-        confirmVariant="destructive"
         onConfirm={confirmRestart}
         onCancel={() => setPendingStart(null)}
         onCloseFocus={() => restoreFocus(new Event('focus'))}

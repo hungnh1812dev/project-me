@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { ADMIN_COPY, APP_ROUTES, contentListPath, contentNewPath } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
 import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
@@ -14,6 +15,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 // The Vite dev server sends no CSP, so on the dev stack this spec has nothing
 // to catch; it guards the production build behind nginx (tier 3).

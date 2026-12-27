@@ -186,10 +186,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "test/fixtures/ContentRegistry.fixture.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "test/fixtures/ContentUnit.fixture.ts"
     },
     {

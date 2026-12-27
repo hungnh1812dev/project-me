@@ -83,7 +83,7 @@ describe('CollectionListPage: bulk actions', () => {
         expectedVersion: r.version,
       })),
     );
-    expect(screen.queryByText(bulk.selected(5))).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: bulk.region })).not.toBeInTheDocument();
   });
 
   it('reports per-item failures and keeps the failed rows selected', async () => {

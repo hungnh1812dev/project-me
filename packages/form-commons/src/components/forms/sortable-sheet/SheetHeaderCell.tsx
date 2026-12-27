@@ -2,6 +2,7 @@ import { cn } from 'cn';
 
 import { CONTROL_FOCUS_CLASSES } from '@/components/ui/Control.constants';
 
+import { SHEET_HEADER_CELL_CLASSES } from './SheetFrame';
 import type { SheetColumn, SheetSort, SheetSortDirection } from './SortableSheet';
 
 const ARIA_SORT = {
@@ -53,7 +54,7 @@ function SheetHeaderCell<TRow>({ column, sort, onSortChange }: SheetHeaderCellPr
     <th
       scope="col"
       aria-sort={isSortable && activeDirection !== null ? ARIA_SORT[activeDirection] : undefined}
-      className={cn('px-3 py-2 font-medium', column.align === 'right' && 'text-right')}
+      className={cn(SHEET_HEADER_CELL_CLASSES, column.align === 'right' && 'text-right')}
     >
       {isSortable ? (
         <button

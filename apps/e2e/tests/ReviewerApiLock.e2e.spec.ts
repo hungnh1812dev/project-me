@@ -2,6 +2,7 @@ import { expect, test, type APIRequestContext, type APIResponse } from '@playwri
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { API_ERROR_CODES } from '../src/Apps.contract';
+import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
   HTTP,
   PAGE_CV_A_SLUG,
@@ -20,6 +21,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: true });
+skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const READ_ROWS = ['*', ...REVIEWER_READABLE_SYSTEM_SUBJECTS].map((subject) => ({
   subject,
