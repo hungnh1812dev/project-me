@@ -1,31 +1,21 @@
-import { useScreenText, type ScreenText } from '@config/locales';
+import { Chip, type ChipTone } from '@components/Chip';
+import { useScreenText } from '@config/locales';
 
 import { PUBLISH_STATE, type PublishState } from '../Content.constants';
 
-type PublishStateCopy = ScreenText<'content'>['content']['publishState'];
-
-const badgeStyleOf = (
-  copy: PublishStateCopy,
-): Record<PublishState, { label: string; className: string }> => ({
-  [PUBLISH_STATE.DRAFT]: { label: copy.draft, className: 'bg-muted text-muted-foreground' },
-  [PUBLISH_STATE.MODIFIED]: {
-    label: copy.modified,
-    className: 'bg-warning-soft text-warning-strong',
-  },
-  [PUBLISH_STATE.PUBLISHED]: {
-    label: copy.published,
-    className: 'bg-success-soft text-success-strong',
-  },
-});
+const STATE_TONES: Readonly<Record<PublishState, ChipTone>> = {
+  [PUBLISH_STATE.DRAFT]: 'neutral',
+  [PUBLISH_STATE.MODIFIED]: 'warning',
+  [PUBLISH_STATE.PUBLISHED]: 'success',
+};
 
 /** A document's publish state as text on a tinted chip (edit page header, list column). */
 export function PublishStateBadge({ state }: { state: PublishState }) {
-  const { label, className } = badgeStyleOf(useScreenText('content').content.publishState)[state];
-  return (
-    <span
-      className={`inline-flex items-center rounded-control border border-border/40 px-2.5 py-0.5 text-xs font-medium tracking-wide shadow-xs ${className}`}
-    >
-      {label}
-    </span>
-  );
+  const copy = useScreenText('content').content.publishState;
+  const labels: Record<PublishState, string> = {
+    [PUBLISH_STATE.DRAFT]: copy.draft,
+    [PUBLISH_STATE.MODIFIED]: copy.modified,
+    [PUBLISH_STATE.PUBLISHED]: copy.published,
+  };
+  return <Chip tone={STATE_TONES[state]}>{labels[state]}</Chip>;
 }

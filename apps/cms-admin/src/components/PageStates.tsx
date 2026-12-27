@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
-import { Button, Card, FormAlert } from '@abyss/form-commons';
+import {
+  Button,
+  Card,
+  FormAlert,
+  SheetSkeleton,
+  type SheetColumn,
+  type SheetSkeletonProps,
+} from '@abyss/form-commons';
 import { COMMON_TEXT } from '@config/locales';
-
-/** Skeleton rows shown while a table loads. */
-const TABLE_SKELETON_ROWS = 3;
 
 /** Page title block of a list page. */
 export function PageHeader({
@@ -19,8 +23,9 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 pb-1 sm:flex-row sm:items-center sm:justify-between">
-      <div className="grid gap-1">
+    <div className="flex flex-wrap items-start justify-between gap-3 pb-1">
+      {/* Wraps the action below the text when both no longer fit side by side. */}
+      <div className="grid min-w-0 flex-1 basis-72 gap-1">
         <div className="flex flex-wrap items-center gap-3">
           <h1
             tabIndex={-1}
@@ -54,28 +59,45 @@ export function TitleSkeleton({ label }: { label: string }) {
   );
 }
 
-/** Rows of grey bars shaped like the table that is loading. */
-export function TableSkeleton({ label }: { label: string }) {
+/**
+ * The card of a list's table and its pagination. It clips instead of scrolling, so the table
+ * header can stick to the page and only a table wider than the card scrolls (ADM-17, ADM-20).
+ */
+export function TableCard({ children }: { children: ReactNode }) {
   return (
-    <Card
-      padding="flush"
-      aria-busy="true"
-      aria-live="polite"
-      className="grid gap-px overflow-hidden shadow-card"
-    >
-      <span className="sr-only">{label}</span>
-      <div className="h-11 border-b border-border bg-muted/60" />
-      {Array.from({ length: TABLE_SKELETON_ROWS }, (_, index) => (
-        <div
-          key={index}
-          className="flex items-center gap-4 border-b border-border/50 bg-card px-4 py-3.5 last:border-b-0"
-        >
-          <div className="h-4 w-1/3 animate-pulse rounded-item bg-muted" />
-          <div className="h-4 w-1/6 animate-pulse rounded-item bg-muted" />
-          <div className="h-4 w-1/6 animate-pulse rounded-item bg-muted" />
-        </div>
-      ))}
+    <Card padding="flush" className="relative min-w-0 overflow-clip">
+      {children}
     </Card>
+  );
+}
+
+const BLANK_COLUMNS: readonly SheetColumn<never>[] = ['first', 'second', 'third'].map((key) => ({
+  key,
+  header: null,
+  renderCell: () => null,
+}));
+
+/** Placeholder rows of the table that is loading, under its real headers when the columns are known. */
+export function TableSkeleton<TRow>({
+  label,
+  columns,
+  isSelectable,
+  rowLines,
+}: {
+  label: string;
+} & Partial<Pick<SheetSkeletonProps<TRow>, 'columns' | 'isSelectable' | 'rowLines'>>) {
+  const look = { isSelectable, rowLines, className: 'rounded-none border-0' };
+  return (
+    <div aria-busy="true" aria-live="polite" className="min-w-0">
+      <span className="sr-only">{label}</span>
+      <TableCard>
+        {columns === undefined ? (
+          <SheetSkeleton columns={BLANK_COLUMNS} {...look} />
+        ) : (
+          <SheetSkeleton columns={columns} {...look} />
+        )}
+      </TableCard>
+    </div>
   );
 }
 
@@ -94,7 +116,7 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <Card className="flex flex-col items-center justify-center gap-2 py-12 text-center shadow-card">
+    <Card className="flex flex-col items-center justify-center gap-2 py-12 text-center">
       {icon ? <div className="text-muted-foreground/60">{icon}</div> : null}
       <p className="m-0 text-sm font-semibold text-foreground">{title}</p>
       {hint === undefined ? null : (

@@ -3,6 +3,8 @@
 :root {
   /* Height of the top bar and the side menu's logo row; sticky page headers sit just below it. */
   --top-bar-height: 4rem;
+  /* Table headers stick below the top bar (form-commons `SheetFrame`). */
+  --table-header-top: var(--top-bar-height);
   /* Content column of list pages, and of pages that set `data-page-width="form"` (ADM-4). */
   --page-max-width: 81.25rem;
   --form-page-max-width: 64rem;
