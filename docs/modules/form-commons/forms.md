@@ -49,7 +49,7 @@ forms/ (1 file)
   number-input/ (2 files)
   richtext-input/ (8 files)
   select-input/ (2 files)
-  sortable-sheet/ (5 files)
+  sortable-sheet/ (7 files)
   switch-input/ (2 files)
   table-pagination/ (2 files)
   text-area-input/ (2 files)
@@ -61,7 +61,7 @@ Tests: 19 files (not listed).
 | File | Description |
 |---|---|
 | `FieldWiring.setup.ts` | `useRequiredFormContext`, `useFieldIds`, `useRegisteredField`: shared wiring of inputs to the form |
-| `bulk-action-bar/BulkActionBar.tsx` | `BulkActionBar`: actions for the selected rows |
+| `bulk-action-bar/BulkActionBar.tsx` | `BulkActionBar`: actions for the selected rows, one 48 px line that slides in and out |
 | `bulk-action-bar/index.ts` | Re-exports the folder's component and types |
 | `checkbox-input/CheckboxInput.tsx` | `CheckboxInput`: form-bound checkbox |
 | `checkbox-input/index.ts` | Re-exports the folder's component and types |
@@ -90,9 +90,11 @@ Tests: 19 files (not listed).
 | `richtext-input/index.ts` | Re-exports the folder's component and types |
 | `select-input/SelectInput.tsx` | `SelectInput`: form-bound select |
 | `select-input/index.ts` | Re-exports the folder's component and types |
+| `sortable-sheet/SheetFrame.tsx` | `SheetFrame`, `SHEET_HEADER_CELL_CLASSES`, `SHEET_CELL_CLASSES`: the box of a sheet's table (sticky header when it fits, sideways scroll when not) and the shared cell look |
 | `sortable-sheet/SheetHeaderCell.tsx` | `SheetHeaderCell`: sortable column header |
 | `sortable-sheet/SheetRow.tsx` | `SheetRow`: one selectable row |
-| `sortable-sheet/SortableSheet.tsx` | `SortableSheet`: table with sorting and row selection |
+| `sortable-sheet/SheetSkeleton.tsx` | `SheetSkeleton`: placeholder rows under a sheet's real columns while it loads |
+| `sortable-sheet/SortableSheet.tsx` | `SortableSheet`: table with sorting and row selection; its header sticks below `--table-header-top` while the table fits its frame |
 | `sortable-sheet/index.ts` | Re-exports the folder's component and types |
 | `sortable-sheet/useRowSelection.ts` | `useRowSelection`, `getCheckedState`: row selection state |
 | `switch-input/SwitchInput.tsx` | `SwitchInput`: form-bound switch |
