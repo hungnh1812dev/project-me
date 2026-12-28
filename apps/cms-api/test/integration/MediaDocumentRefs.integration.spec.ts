@@ -695,7 +695,7 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
     const CLOUDINARY_IMAGE = 'https://res.cloudinary.com/demo/image/upload/v1/folder/c.jpg';
     const S3_IMAGE = 'https://my-bucket.s3.eu-west-1.amazonaws.com/uploads/s.jpg';
 
-    it('embeds a placeholder without provider and rewrites every richtext image', async () => {
+    it('embeds a placeholder without provider and rewrites every richtext image (an external https image is kept for the editor)', async () => {
       const { id, url } = await uploaded();
       const providerFile = async (provider: 'cloudinary' | 's3', fileUrl: string) => {
         const row = await db.prisma.fileLibrary.create({
@@ -745,7 +745,7 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
       expect(json).not.toContain('s.jpg');
       expect(json).not.toContain('c.jpg');
       const reviewerBody = String(record.values['body']);
-      expect(reviewerBody.split(`src="${PLACEHOLDER}"`)).toHaveLength(4);
+      expect(reviewerBody.split(`src="${PLACEHOLDER}"`)).toHaveLength(5);
       expect(String(record.values['body'])).toContain(`src="${PLACEHOLDER}"`);
 
       const asEditor = await http().get(`${DOCS}/${documentId}`).set(bearer(editor));
@@ -753,6 +753,7 @@ describe('document media references (T29; Postgres 17 via Testcontainers)', () =
       expect(editorJson).toContain(url);
       expect(editorJson).toContain(CLOUDINARY_IMAGE);
       expect(editorJson).toContain(S3_IMAGE);
+      expect(editorJson).toContain('https://evil.example/y.png');
     });
   });
 });
