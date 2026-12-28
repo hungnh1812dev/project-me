@@ -1,3 +1,8 @@
+import {
+  RICHTEXT_GALLERY_MAX_IMAGES,
+  RICHTEXT_IMAGE_ALT_MAX_LENGTH,
+  RICHTEXT_URL_MAX_LENGTH,
+} from '../ContentEngine.constants';
 import { sanitizeRichtext } from './RichtextSanitizer.rules';
 
 describe('sanitizeRichtext', () => {
@@ -12,6 +17,53 @@ describe('sanitizeRichtext', () => {
       '<a href="https://x.dev" target="_blank" rel="noopener noreferrer">a</a>',
     );
     expect(sanitizeRichtext('<a href="mailto:a@b.c">m</a>')).toBe('<a href="mailto:a@b.c">m</a>');
+  });
+
+  describe('new-tab links (RT-2)', () => {
+    it.each<[string, string, string]>([
+      [
+        '_blank gets rel',
+        '<a href="https://x.dev" target="_blank">a</a>',
+        '<a href="https://x.dev" target="_blank" rel="noopener noreferrer">a</a>',
+      ],
+      [
+        '_blank replaces any incoming rel',
+        '<a href="https://x.dev" target="_blank" rel="nofollow opener">a</a>',
+        '<a href="https://x.dev" target="_blank" rel="noopener noreferrer">a</a>',
+      ],
+      [
+        '_top is dropped with rel',
+        '<a href="https://x.dev" target="_top" rel="author">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        '_self is dropped',
+        '<a href="https://x.dev" target="_self">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        'named target is dropped',
+        '<a href="https://x.dev" target="frame1">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        'empty target is dropped',
+        '<a href="https://x.dev" target="">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        'target without href',
+        '<a target="_blank">a</a>',
+        '<a target="_blank" rel="noopener noreferrer">a</a>',
+      ],
+      [
+        'no target is unchanged',
+        '<a href="https://x.dev" title="t">a</a>',
+        '<a href="https://x.dev" title="t">a</a>',
+      ],
+    ])('%s', (_name, input, expected) => {
+      expect(sanitizeRichtext(input)).toBe(expected);
+    });
   });
 
   const payloads: Array<[string, string]> = [
@@ -117,11 +169,8 @@ describe('sanitizeRichtext', () => {
       ).toBe(`<img src="${src}" alt="A" data-media-id="${id}" />`);
     });
 
-    it.each([
-      ['missing', ''],
-      ['not a UUID', ' data-media-id="x"'],
-    ])('drops the img when data-media-id is %s', (_name, attr) => {
-      expect(sanitizeRichtext(`<img src="${src}"${attr}>`, { imageOrigins })).toBe('');
+    it('drops the img when data-media-id is not a UUID (a missing one is an external image, RT-4)', () => {
+      expect(sanitizeRichtext(`<img src="${src}" data-media-id="x">`, { imageOrigins })).toBe('');
     });
 
     it('keeps an http img from the local origin and drops a scheme or port mismatch', () => {
@@ -174,6 +223,158 @@ describe('sanitizeRichtext', () => {
       const html = `<img src="${src}" data-media-id="${id}">`;
       expect(sanitizeRichtext(html)).toBe('');
       expect(sanitizeRichtext(html, { imageOrigins: [] })).toBe('');
+    });
+  });
+
+  describe('external images (RT-4)', () => {
+    const id = '0197f3a0-7b1c-7c3e-8a52-0123456789ab';
+    const imageOrigins = ['https://res.cloudinary.com'];
+
+    it('keeps an https image with its alt and no other attribute', () => {
+      expect(
+        sanitizeRichtext('<img src="https://cdn.example/a.png" alt="A" onerror="x" width="9">'),
+      ).toBe('<img src="https://cdn.example/a.png" alt="A" />');
+    });
+
+    it('cuts the alt at the media alt cap', () => {
+      const out = sanitizeRichtext(
+        `<img src="https://cdn.example/a.png" alt="${'a'.repeat(RICHTEXT_IMAGE_ALT_MAX_LENGTH + 5)}">`,
+      );
+      expect(out).toBe(
+        `<img src="https://cdn.example/a.png" alt="${'a'.repeat(RICHTEXT_IMAGE_ALT_MAX_LENGTH)}" />`,
+      );
+    });
+
+    it.each([
+      ['http', 'http://cdn.example/a.png'],
+      ['data', 'data:image/png;base64,AAAA'],
+      ['javascript', 'javascript:alert(1)'],
+      ['protocol relative', '//host/a.png'],
+      ['credentials', 'https://user:pw@host/a.png'],
+      ['scheme without slashes', 'https:host/a.png'],
+      ['malformed', 'https://'],
+      ['over the cap', `https://cdn.example/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - 19)}`],
+    ])('drops an image with %s src', (_name, src) => {
+      expect(sanitizeRichtext(`<p>a<img src="${src}"></p>`)).toBe('<p>a</p>');
+    });
+
+    it.each([
+      ['lower-case scheme and host', 'https://cdn.example/a.png'],
+      ['default port removed', 'https://cdn.example/a.png'],
+      ['upper-case host lowered', 'https://cdn.example/a.png'],
+      ['empty path as a slash', 'https://cdn.example/'],
+      ['empty path with a query', 'https://cdn.example/?x=1'],
+      ['punycode host', 'https://xn--bcher-kva.example/a.png'],
+    ])('keeps the stored form byte for byte: %s', (_name, src) => {
+      expect(sanitizeRichtext(`<img src="${src}">`)).toBe(`<img src="${src}" />`);
+    });
+
+    it.each([
+      ['upper-case scheme', 'HTTPS://cdn.example/a.png'],
+      ['upper-case host', 'https://CDN.EXAMPLE/a.png'],
+      ['default port', 'https://cdn.example:443/a.png'],
+      ['empty path', 'https://cdn.example'],
+      ['empty path with a query', 'https://cdn.example?x=1'],
+      ['unicode host', 'https://bücher.example/a.png'],
+    ])('drops the typed form the editor normalises: %s', (_name, src) => {
+      expect(sanitizeRichtext(`<p>a<img src="${src}"></p>`)).toBe('<p>a</p>');
+    });
+
+    it('keeps an image exactly at the cap', () => {
+      const src = `https://cdn.example/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - 20)}`;
+      expect(src).toHaveLength(RICHTEXT_URL_MAX_LENGTH);
+      expect(sanitizeRichtext(`<img src="${src}">`)).toBe(`<img src="${src}" />`);
+    });
+
+    it('applies the library rule to an image with a data-media-id, so a forged external one is dropped', () => {
+      expect(
+        sanitizeRichtext(`<img src="https://cdn.example/a.png" data-media-id="${id}">`, {
+          imageOrigins,
+        }),
+      ).toBe('');
+    });
+
+    it('drops a link href over the cap and keeps one within it', () => {
+      const long = `https://x.dev/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH)}`;
+      expect(sanitizeRichtext(`<a href="${long}">a</a>`)).toBe('<a>a</a>');
+      expect(sanitizeRichtext('<a href="https://x.dev/p">a</a>')).toBe(
+        '<a href="https://x.dev/p">a</a>',
+      );
+    });
+  });
+
+  describe('galleries (RT-6)', () => {
+    const imageOrigins = ['https://res.cloudinary.com'];
+    const idOf = (n: number) => `0197f3a0-7b1c-7c3e-8a52-${String(n).padStart(12, '0')}`;
+    const imageOf = (n: number) =>
+      `<img src="https://res.cloudinary.com/i${n}.png" alt="a${n}" data-media-id="${idOf(n)}" />`;
+    const galleryOf = (...inner: string[]) => `<div data-gallery="">${inner.join('')}</div>`;
+    const clean = (html: string) => sanitizeRichtext(html, { imageOrigins });
+
+    it('keeps the library images, with the attribute value emptied, and drops the rest', () => {
+      const html = `<div data-gallery="x">${imageOf(1)}${imageOf(2)}text<img src="https://cdn.example/e.png" alt="e">${imageOf(3)}<script>alert(1)</script></div>`;
+      expect(clean(html)).toBe(galleryOf(imageOf(1), imageOf(2), imageOf(3)));
+    });
+
+    it('keeps the first images up to the cap', () => {
+      const images = Array.from({ length: RICHTEXT_GALLERY_MAX_IMAGES + 3 }, (_, n) =>
+        imageOf(n + 1),
+      );
+      const out = clean(galleryOf(...images));
+      expect(out).toBe(galleryOf(...images.slice(0, RICHTEXT_GALLERY_MAX_IMAGES)));
+    });
+
+    it.each([
+      ['empty', '<div data-gallery=""></div>'],
+      ['text only', '<div data-gallery="">just text</div>'],
+      ['external image only', '<div data-gallery=""><img src="https://cdn.example/e.png"></div>'],
+      [
+        'image from a foreign origin',
+        `<div data-gallery=""><img src="https://evil.test/a.png" data-media-id="${idOf(1)}"></div>`,
+      ],
+    ])('drops a gallery with no valid image: %s', (_name, html) => {
+      expect(clean(`<p>a</p>${html}<p>b</p>`)).toBe('<p>a</p><p>b</p>');
+    });
+
+    it('unwraps a div without data-gallery and keeps its text and images', () => {
+      expect(clean(`<div class="x">text ${imageOf(1)}</div>`)).toBe(`text ${imageOf(1)}`);
+    });
+
+    it('closes the tags after a plain div correctly (no fake closing tag)', () => {
+      expect(clean('<div class="x">a</div><p>old</p>')).toBe('a<p>old</p>');
+      expect(clean('<div>a</div><p style="text-align:center">old</p>')).toBe(
+        'a<p style="text-align: center">old</p>',
+      );
+    });
+
+    it('unwraps nested plain divs and keeps a gallery inside one', () => {
+      expect(clean(`<div><div>x</div><p>y</p></div>`)).toBe('x<p>y</p>');
+      expect(clean(`<div>t${galleryOf(imageOf(1))}</div><p>z</p>`)).toBe(
+        `t${galleryOf(imageOf(1))}<p>z</p>`,
+      );
+    });
+
+    it('counts a library image inside a plain div of a gallery as a direct child', () => {
+      expect(
+        clean(`<div data-gallery=""><div>${imageOf(1)}</div>${imageOf(2)}</div><p>z</p>`),
+      ).toBe(`${galleryOf(imageOf(1), imageOf(2))}<p>z</p>`);
+    });
+
+    it('keeps no image wrapped in another tag, and removes a nested gallery with its images', () => {
+      const html = galleryOf(`<p>${imageOf(1)}</p>`, imageOf(2), galleryOf(imageOf(3)), imageOf(4));
+      expect(clean(html)).toBe(galleryOf(imageOf(2), imageOf(4)));
+    });
+
+    it('keeps a gallery inside a list item and keeps every gallery of the text', () => {
+      expect(
+        clean(`<ul><li>${galleryOf(imageOf(1))}</li></ul><p>x</p>${galleryOf(imageOf(2))}`),
+      ).toBe(`<ul><li>${galleryOf(imageOf(1))}</li></ul><p>x</p>${galleryOf(imageOf(2))}`);
+    });
+
+    it('drops other attributes of the gallery div', () => {
+      expect(
+        clean(`<div data-gallery="" class="c" style="x:y" onclick="z">${imageOf(1)}</div>`),
+      ).toBe(galleryOf(imageOf(1)));
     });
   });
 

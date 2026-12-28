@@ -30,6 +30,7 @@
   --color-field: var(--field);
   --color-sidebar: var(--sidebar);
   --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-heading: var(--sidebar-heading);
   --color-border: var(--border);
   --color-card-border: var(--card-border);
   --color-input: var(--input);

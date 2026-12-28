@@ -81,6 +81,8 @@ export const API_ENDPOINTS = {
     LIST: '/media',
     ONE: (id: string) => `/media/${encodeURIComponent(id)}`,
     FILE: (id: string) => `/media/${encodeURIComponent(id)}/file`,
+    /** What a reviewer gets for every image URL. */
+    PLACEHOLDER_IMAGE: '/media-placeholders/image.svg',
   },
   /**
    * Documents by type kind (CE-10..CE-12, CE-15, CE-16). `slug` = content type,

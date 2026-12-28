@@ -394,6 +394,51 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
     });
   });
 
+  test('an experience with no company shows its roles with no bar and no location, on screen and in print', async ({
+    page,
+    request,
+  }) => {
+    const bareName = `E2E CV B No Company ${Date.now()}`;
+    const bareLocation = 'E2E No Company Location';
+    const roleOf = (jobTitle: string) => ({ values: { jobTitle, period: '2022 - 2024' } });
+    const bare = await publishCollectionDocument(request, ownerToken, PAGE_CV_B_SLUG, {
+      values: { name: bareName, position: CV_POSITION, summary: '<p>No company.</p>' },
+      components: {
+        experiences: [
+          {
+            values: { company: 'E2E With Company', location: 'E2E Company Location' },
+            components: { roles: [roleOf('E2E Company Role')] },
+          },
+          {
+            values: { company: '', location: bareLocation },
+            components: {
+              roles: [roleOf('E2E Freelance Role One'), roleOf('E2E Freelance Role Two')],
+            },
+          },
+        ],
+      },
+    });
+    try {
+      await openWebAsOwner(page);
+      for (const media of ['screen', 'print'] as const) {
+        await page.emulateMedia({ media });
+        await page.goto(webUrl(cvBPath(bare.documentId)));
+        await expect(page.getByRole('heading', { level: 1, name: PROFILE_NAME })).toBeVisible();
+        await expect(
+          page.getByRole('heading', { level: 3, name: 'E2E Freelance Role One' }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('heading', { level: 3, name: 'E2E Freelance Role Two' }),
+        ).toBeVisible();
+        await expect(page.getByText(bareLocation)).toHaveCount(0);
+        await expect(page.getByText('E2E With Company', { exact: true })).toHaveCount(1);
+        await expect(page.getByText('E2E Company Location')).toHaveCount(1);
+      }
+    } finally {
+      await bare.restore(request);
+    }
+  });
+
   test('signed out, the CV link, a malformed id, an unknown id and /cv/b are the same 404 page', async ({
     page,
   }) => {

@@ -27,6 +27,8 @@ interface MediaGridProps {
   onSelect?: (file: MediaFile) => void;
   /** The file already attached, marked in `pick` mode. */
   selectedId?: string | undefined;
+  /** Multi-select `pick` mode: the chosen files in order; a card shows a check and its position. */
+  selectedIds?: readonly string[] | undefined;
   isLoading?: boolean;
   /** Shown in place of the grid when loading failed. */
   error?: ReactNode;
@@ -123,6 +125,7 @@ export function MediaGrid({
   isPreviewHidden = false,
   onSelect,
   selectedId,
+  selectedIds,
   isLoading = false,
   error,
   emptyTitle,
@@ -146,6 +149,10 @@ export function MediaGrid({
       />
     );
 
+  const isMulti = selectedIds !== undefined;
+  const positionOf = (id: string) => (selectedIds ?? []).indexOf(id) + 1;
+  const isSelected = (id: string) => (isMulti ? positionOf(id) > 0 : id === selectedId);
+
   return (
     <ul aria-label={copy.grid.label} className={GRID_CLASSES}>
       {files.map((file) => (
@@ -155,17 +162,25 @@ export function MediaGrid({
               <button
                 type="button"
                 aria-label={copy.picker.select(file.fileName)}
-                aria-pressed={selectedId === undefined ? undefined : file.id === selectedId}
+                aria-pressed={isMulti || selectedId !== undefined ? isSelected(file.id) : undefined}
                 onClick={() => onSelect?.(file)}
-                className={`relative grid h-full w-full cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-3 text-left ${file.id === selectedId ? 'ring-2 ring-primary' : ''}`}
+                className={`relative grid h-full w-full cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-3 text-left ${isSelected(file.id) ? 'ring-2 ring-primary' : ''}`}
               >
                 <MediaPreview file={file} height="card" labels={cardLabels} />
-                {file.id === selectedId ? (
+                {isSelected(file.id) ? (
                   <span
                     data-slot="media-selected"
-                    className="absolute top-6 right-6 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground"
+                    className="absolute top-6 right-6 flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full bg-primary px-1 text-xs font-medium text-primary-foreground tabular-nums"
                   >
                     <Check aria-hidden="true" className="size-4" />
+                    {isMulti ? (
+                      <span
+                        data-slot="media-position"
+                        aria-label={copy.picker.position(positionOf(file.id))}
+                      >
+                        {positionOf(file.id)}
+                      </span>
+                    ) : null}
                   </span>
                 ) : null}
                 <MediaDetails file={file} />

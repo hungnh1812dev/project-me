@@ -40,7 +40,11 @@ function componentEntries(): Record<string, string> {
  * entry, the CSP nonce constant (barrel + richtext) shares a chunk with the
  * Tiptap editor, so importing it from the barrel loads Tiptap eagerly.
  */
-const CONSTANT_ENTRIES = { 'security/index': 'src/constants/Security.constants.ts' };
+const CONSTANT_ENTRIES = {
+  'security/index': 'src/constants/Security.constants.ts',
+  // Same reason: the gallery limits are read by an eager cms-admin dialog.
+  'richtext-limits/index': 'src/constants/Richtext.constants.ts',
+};
 
 /**
  * The CodeMirror setup loaded on demand by `JsonCodeEditor`. As an entry it keeps one stable

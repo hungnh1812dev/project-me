@@ -1,0 +1,148 @@
+/*
+ * ImageGallery (RT-7, AS-37). Colours, radii, gap and the thumbnail height come from
+ * `--ab-slider-*` custom properties; each fallback is a semantic token of form-commons `tokens.css` (D23).
+ *
+ * Public properties:
+ *   --ab-slider-gallery-gap           Gap between images, thumbnails and the strip buttons (0.5rem).
+ *   --ab-slider-gallery-thumb-height  Height of a thumbnail (96px).
+ *   --ab-slider-gallery-ratio         Aspect ratio of the main image and of the two columns (16 / 9).
+ *   --ab-slider-gallery-surface       Surface behind the main image.
+ *   --ab-slider-gallery-ring          Ring of the selected thumbnail.
+ *   --ab-slider-radius                Corner radius of images and buttons.
+ */
+.ab-slider-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ab-slider-gallery-gap, 0.5rem);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ab-slider-gallery--pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ab-slider-gallery__single {
+  display: block;
+  max-width: 100%;
+}
+
+.ab-slider-gallery__cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--ab-slider-gallery-ratio, 16 / 9);
+  object-fit: cover;
+  border-radius: var(--ab-slider-radius, var(--radius-surface, 0));
+}
+
+.ab-slider-gallery__main {
+  aspect-ratio: var(--ab-slider-gallery-ratio, 16 / 9);
+  overflow: hidden;
+  background: var(--ab-slider-gallery-surface, var(--muted));
+  border-radius: var(--ab-slider-radius, var(--radius-surface, 0));
+}
+
+.ab-slider-gallery__main img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ab-slider-gallery__strip {
+  display: flex;
+  align-items: center;
+  gap: var(--ab-slider-gallery-gap, 0.5rem);
+}
+
+.ab-slider-gallery__thumbs {
+  --ab-slider-height: var(--ab-slider-gallery-thumb-height, 96px);
+  /* One thumbnail shape for every image: 4 / 3 at the thumbnail height, plus the gap. */
+  --ab-slider-slide-size: calc(
+    var(--ab-slider-gallery-thumb-height, 96px) * 4 / 3 + var(--ab-slider-gallery-gap, 0.5rem)
+  );
+
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.ab-slider-gallery__thumb-slide {
+  /* Fills the strip height, so the thumbnail is 4 / 3 whatever the image's own ratio. */
+  height: 100%;
+  padding-inline: calc(var(--ab-slider-gallery-gap, 0.5rem) / 2);
+}
+
+.ab-slider-gallery__thumb {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ab-slider-radius, var(--radius-item, 0));
+  background: var(--ab-slider-gallery-surface, var(--muted));
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.ab-slider-gallery__thumb:hover,
+.ab-slider-gallery__thumb[aria-current='true'] {
+  opacity: 1;
+}
+
+.ab-slider-gallery__thumb[aria-current='true'] {
+  /* Inset, because the strip clips anything drawn outside its box. */
+  box-shadow: inset 0 0 0 2px var(--ab-slider-gallery-ring, var(--primary));
+}
+
+.ab-slider-gallery__thumb:focus-visible,
+.ab-slider-gallery__nav:focus-visible {
+  outline: 2px solid var(--ab-slider-focus-ring, var(--ring));
+  outline-offset: -2px;
+}
+
+.ab-slider-gallery__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.ab-slider-gallery__nav {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--ab-slider-control-color, var(--border));
+  border-radius: var(--ab-slider-radius, var(--radius-control, 0));
+  background: transparent;
+  color: var(--ab-slider-control-text-color, var(--foreground));
+  cursor: pointer;
+}
+
+.ab-slider-gallery__nav:hover:not(:disabled) {
+  border-color: var(--ab-slider-control-active-color, var(--primary-hover));
+}
+
+.ab-slider-gallery__nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media print {
+  .ab-slider-gallery__strip {
+    display: none;
+  }
+}

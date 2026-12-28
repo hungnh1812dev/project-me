@@ -149,6 +149,41 @@ describe('WorkExperienceSection', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it.each([null, '', '  '])('shows no bar and no location when the company is %j', (company) => {
+    const { container } = render(
+      <WorkExperienceSection
+        cv={cvOf({
+          experiences: [{ company, location: 'Hue', roles: [roleOf({ jobTitle: 'Freelance' })] }],
+        })}
+        text={TEXT}
+      />,
+    );
+    expect(screen.queryByText('Hue')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('span.rounded-full.size-2')).toHaveLength(0);
+    expect(screen.getByRole('heading', { level: 3, name: 'Freelance' })).toBeVisible();
+  });
+
+  it('keeps the markers and the rail of a company-less experience with 2 roles', () => {
+    const { container } = render(
+      <WorkExperienceSection
+        cv={cvOf({
+          experiences: [{ company: null, location: 'Hue', roles: [roleOf(), roleOf()] }],
+        })}
+        text={TEXT}
+      />,
+    );
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
+    const [first, last] = Array.from(container.querySelectorAll('article'));
+    expect(first).toHaveClass('bg-size-[1px_100%]', 'bg-position-[0_8px]');
+    expect(last).toHaveClass('bg-size-[1px_8px]');
+    expect(container.querySelectorAll('article span.float-left')).toHaveLength(2);
+  });
+
+  it('keeps the company dot when a company is set', () => {
+    const { container } = render(<WorkExperienceSection cv={withRoles([roleOf()])} text={TEXT} />);
+    expect(container.querySelectorAll('span.rounded-full.size-2')).toHaveLength(1);
+  });
+
   it('is left out with no role', () => {
     const { container } = render(
       <WorkExperienceSection

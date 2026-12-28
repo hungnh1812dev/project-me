@@ -46,13 +46,15 @@ nonce_of() { header Content-Security-Policy | sed -n "s/.*'nonce-\([^']*\)'.*/\1
 check_web_security_headers() {
   request GET "$WEB_ORIGIN/"
   expect_common_security_headers "web /"
-  local web_csp web_nonce_1 web_nonce_2
+  local web_csp web_img_src web_nonce_1 web_nonce_2
   web_csp="$(header Content-Security-Policy)"
   web_nonce_1="$(nonce_of)"
   if [[ -n "$web_nonce_1" ]]; then pass "web CSP carries a script nonce"; else fail "web CSP has no nonce: '$web_csp'"; fi
   if [[ "$web_csp" == *"script-src 'self' 'nonce-"*"'strict-dynamic'"*"$TURNSTILE_ORIGIN"* ]]; then pass "web CSP script-src: nonce + strict-dynamic + Turnstile"; else fail "web CSP script-src: '$web_csp'"; fi
   if [[ "$web_csp" == *"frame-ancestors 'none'"* && "$web_csp" == *"style-src-attr 'unsafe-inline'"* && "$web_csp" == *"$CLOUDINARY_ORIGIN"* ]]; then pass "web CSP has frame-ancestors, style-src-attr and Cloudinary img-src"; else fail "web CSP directives: '$web_csp'"; fi
   if [[ "$web_csp" == *"$ADMIN_ORIGIN"* ]]; then pass "web CSP img-src holds the admin origin (local media)"; else fail "web CSP img-src lacks the admin origin: '$web_csp'"; fi
+  web_img_src="$(printf '%s' "$web_csp" | tr ';' '\n' | grep -E '^ *img-src ' || true)"
+  if [[ " $web_img_src " == *" https: "* && " $web_img_src " != *" http: "* ]]; then pass "web CSP img-src allows https: and not http: (external richtext images)"; else fail "web CSP img-src: '$web_img_src'"; fi
   # The nonce on the page must match the header, and change on every response.
   if grep -q "nonce=\"$web_nonce_1\"" "$BODY"; then pass "web page scripts carry the header nonce"; else fail "web page has no script with the header nonce"; fi
   request GET "$WEB_ORIGIN/"
@@ -80,6 +82,7 @@ check_admin_security_headers() {
   if [[ "$admin_csp" == *"script-src 'self' $TURNSTILE_ORIGIN;"* && "$admin_csp" == *"frame-src $TURNSTILE_ORIGIN;"* && "$admin_csp" == *"connect-src 'self' $ADMIN_ORIGIN;"* && "$admin_csp" == *"$CLOUDINARY_ORIGIN"* ]]; then pass "admin CSP: script-src self + Turnstile, frame-src Turnstile only, connect-src is the API origin (no path), Cloudinary img-src"; else fail "admin CSP: '$admin_csp'"; fi
   admin_img_src="$(printf '%s' "$admin_csp" | tr ';' '\n' | grep -E '^ *img-src ' || true)"
   if [[ "$admin_img_src" != *" $WEB_ORIGIN"* && "$admin_img_src" == *"$CLOUDINARY_ORIGIN"* ]]; then pass "admin CSP img-src holds Cloudinary and no web origin (local media is same-origin)"; else fail "admin CSP img-src: '$admin_img_src'"; fi
+  if [[ " $admin_img_src " == *" https: "* && " $admin_img_src " != *" http: "* ]]; then pass "admin CSP img-src allows https: and not http: (external richtext images)"; else fail "admin CSP img-src: '$admin_img_src'"; fi
   # style-src carries a per-request nonce (Radix scroll-lock style); the HTML
   # shell exposes the same value in a meta tag, and it changes per response.
   admin_style_nonce="$(nonce_of)"

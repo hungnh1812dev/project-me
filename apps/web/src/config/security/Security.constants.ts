@@ -24,6 +24,12 @@ export const RICHTEXT_TEXT_COLOR_HEXES = [
 /** `text-align` values kept on richtext paragraphs and headings; mirrors cms-api `richtextTextAlignments`. */
 export const RICHTEXT_TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const;
 
+/** Longest richtext URL kept: a link `href` or an external image `src` (RT-4); mirrors cms-api `RICHTEXT_URL_MAX_LENGTH`. */
+export const RICHTEXT_URL_MAX_LENGTH = 2048;
+
+/** Longest `alt` kept on an external richtext image; mirrors cms-api `RICHTEXT_IMAGE_ALT_MAX_LENGTH`. */
+export const RICHTEXT_IMAGE_ALT_MAX_LENGTH = 500;
+
 /** Request header the proxy sets so the root layout knows the tag manager is on for this request. */
 export const TAG_MANAGER_ID_HEADER = 'x-tag-manager-id';
 
@@ -51,7 +57,11 @@ const NONE = "'none'";
 export const CSP_KEYWORDS = {
   SELF,
   NONE,
+  HTTPS_SCHEME: 'https:',
   STRICT_DYNAMIC: "'strict-dynamic'",
   UNSAFE_INLINE: "'unsafe-inline'",
   UNSAFE_EVAL: "'unsafe-eval'",
 } as const;
+
+/** Most images kept in one richtext gallery (RT-6); mirrors cms-api `RICHTEXT_GALLERY_MAX_IMAGES`. */
+export const RICHTEXT_GALLERY_MAX_IMAGES = 20;

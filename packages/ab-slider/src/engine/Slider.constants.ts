@@ -58,6 +58,10 @@ export const DEFAULT_LABELS = {
   next: 'Next slide',
   play: 'Play',
   pause: 'Pause',
+  gallery: 'Image gallery',
+  showImage: 'Show image {n} of {count}',
+  previousImage: 'Previous image',
+  nextImage: 'Next image',
 } as const;
 
 export type Labels = { [Key in keyof typeof DEFAULT_LABELS]: string };

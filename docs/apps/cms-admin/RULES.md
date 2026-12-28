@@ -22,11 +22,12 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 ## CSP (D17)
 
 - The CSP comes from the nginx config: `script-src 'self'`, `connect-src` from env, `img-src` including Cloudinary. No `'unsafe-eval'`: the bundle never calls `eval` or `new Function`, so Zod runs `jitless` (D17, ADR 0015).
+- `img-src` also allows `https:`, so an external richtext image shows in the editor (D38, richtext RT-4; Q-RTE1).
 
 ## Look and tokens (D23, D37)
 
 - Components use semantic tokens only (Tailwind classes such as `bg-card`, `text-muted-foreground`, `rounded-control`, `shadow-card`, `duration-fast`); never a palette class (`bg-indigo-600`), raw colour, arbitrary radius or shadow. A missing token is added to form-commons `tokens.css` (both theme blocks) first.
-- Surfaces: one `Card` (form-commons) per block; no card inside a card; the only frames are the hairline of `Card`, inputs, secondary buttons and table rows (ADM-3). A gradient appears only on primary and destructive buttons and the active nav item (D37).
+- Surfaces: one `Card` (form-commons) per block; no card inside a card; the only frames are the hairline of `Card`, inputs, secondary buttons and table rows (ADM-3). A gradient appears only on primary and destructive buttons (D37).
 - Focus: never remove focus styles; interactive elements use the shared focus classes of form-commons (ADM-9).
 - Tables: every list uses the shared table look (ADM-17); a view sets columns, never its own header, row or cell colours.
 - BoardUI: port from its Free source only, onto form-commons primitives; never add its package, React Aria or Pro code (D37).

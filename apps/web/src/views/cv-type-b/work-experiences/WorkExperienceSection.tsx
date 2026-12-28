@@ -122,20 +122,17 @@ function CompanyBlock({
   text: CvCommonText | null;
 }) {
   const roles = experience.roles ?? [];
-  const hasBar = [experience.company, experience.location].some(hasText);
   return (
     <div className="mt-4 first:mt-0">
-      {hasBar ? (
+      {hasText(experience.company) ? (
         <div
           className={`bg-cv-b-chip border-cv-b-line mb-3 flex ${KEEP_TOGETHER_CLASS} break-after-avoid flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2`}
         >
           <div className="flex items-center gap-2">
             <span aria-hidden="true" className="bg-cv-b-primary size-2 rounded-full print:hidden" />
-            {hasText(experience.company) ? (
-              <p className="font-cv-b-display text-cv-b-primary text-base font-bold print:text-[15px]">
-                {experience.company}
-              </p>
-            ) : null}
+            <p className="font-cv-b-display text-cv-b-primary text-base font-bold print:text-[15px]">
+              {experience.company}
+            </p>
           </div>
           {hasText(experience.location) ? (
             <span className="text-cv-b-muted inline-flex items-center gap-1 text-xs">
@@ -164,7 +161,7 @@ export function WorkExperienceSection({ cv, text }: { cv: PageCvB; text: CvCommo
   return (
     <Section title={text?.experiences} icon="experiences">
       {experiences.map((experience, index) => (
-        <CompanyBlock key={`${experience.company}-${index}`} experience={experience} text={text} />
+        <CompanyBlock key={index} experience={experience} text={text} />
       ))}
     </Section>
   );

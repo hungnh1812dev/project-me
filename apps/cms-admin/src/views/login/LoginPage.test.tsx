@@ -283,6 +283,18 @@ describe('LoginPage', () => {
       ).toBeVisible();
     });
 
+    it('puts the entry button before the email field so a short screen shows it first', async () => {
+      await openLoginWithReviewerStatus(() => ({
+        status: 200,
+        data: { enabled: true, isOpen: true },
+      }));
+      const button = await screen.findByRole('button', { name: EN_TEXT.reviewer.entry.open });
+      const emailField = screen.getByLabelText(new RegExp(EN_TEXT.login.emailLabel));
+      expect(
+        button.compareDocumentPosition(emailField) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
     it.each([
       ['closed', () => ({ status: 200, data: { enabled: true, isOpen: false } })],
       ['off', () => ({ status: 404 })],

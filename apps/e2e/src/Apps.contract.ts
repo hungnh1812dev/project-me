@@ -29,6 +29,8 @@ export {
 
 /** Server presence expiry after the last beat: canonical-values "Presence" (cms-api `PRESENCE_TTL_MS`). */
 export const PRESENCE_TTL_MS = 150_000;
+export { SITE_CONTROL_TEXT } from '../../web/src/config/fallback/LastResort.constants';
+export { RICHTEXT_GALLERY_MAX_IMAGES } from '../../web/src/config/security/Security.constants';
 export {
   MAX_FILES_PER_BATCH,
   MAX_PARALLEL_UPLOADS,

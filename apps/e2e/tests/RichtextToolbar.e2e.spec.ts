@@ -1,4 +1,11 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Dialog,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import { ADMIN_COPY, contentEditPath, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
@@ -18,10 +25,16 @@ declareSpecSetup({ limited: false });
 skipWithoutContentTypes(PAGE_CV_A_SLUG);
 
 const richtext = ADMIN_COPY.content.richtext;
+const linkDialog = richtext.linkDialog;
 
 const FIELD_LABEL = 'Summary';
 const BODY_TEXT = 'Toolbar sample';
 const LINK_HREF = 'https://example.com/toolbar';
+const LINK_HREF_EDITED = 'https://example.com/edited';
+const BARE_ADDRESS = 'example.com/bare';
+const LINK_TEXT = 'Typed link text';
+const NEW_TAB_TARGET = '_blank';
+const NEW_TAB_REL = 'noopener noreferrer';
 const SETTLE_MS = 150;
 const TOOLTIP_TIMEOUT_MS = 3_000;
 const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const;
@@ -95,40 +108,101 @@ test.describe.serial(
       });
     }
 
-    test('link: prompt sets it, cancel changes nothing, empty prompt and Remove link unset it', async () => {
+    test('link dialog: set, edit with prefill, remove, cancel, Esc and a refused address; no browser prompt', async () => {
       await editor.click();
       await page.keyboard.press('ControlOrMeta+A');
       await page.keyboard.press('Delete');
       await page.keyboard.type(BODY_TEXT);
       await selectLine(editor);
 
-      const link = button(toolbar, richtext.link);
-      const prompts: string[] = [];
-      page.once('dialog', (dialog) => {
-        prompts.push(dialog.message());
+      const browserDialogs: string[] = [];
+      const onDialog = (dialog: Dialog) => {
+        browserDialogs.push(dialog.message());
         void dialog.dismiss();
-      });
-      await link.click();
-      await expect(editor.locator('a')).toHaveCount(0);
-      expect(prompts).toEqual([richtext.linkPrompt]);
+      };
+      page.on('dialog', onDialog);
 
-      page.once('dialog', (dialog) => void dialog.accept(LINK_HREF));
+      const link = button(toolbar, richtext.link);
+      const dialog = page.getByRole('dialog', { name: linkDialog.title });
+      const address = dialog.getByLabel(linkDialog.address);
+
+      // Cancel and Esc change nothing and give the focus back to the editor.
       await link.click();
+      await expect(dialog).toBeVisible();
+      await address.fill(LINK_HREF);
+      await dialog.getByRole('button', { name: linkDialog.cancel, exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(editor.locator('a')).toHaveCount(0);
+      await expect(editor).toBeFocused();
+      await link.click();
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(editor.locator('a')).toHaveCount(0);
+      await expect(editor).toBeFocused();
+
+      // A refused address keeps Apply disabled and shows the error; a valid one applies.
+      await link.click();
+      const apply = dialog.getByRole('button', { name: linkDialog.apply, exact: true });
+      await expect(apply).toBeDisabled();
+      for (const refused of ['javascript:alert(1)', 'data:text/html,x', '//host/path']) {
+        await address.fill(refused);
+        await expect(apply).toBeDisabled();
+        await expect(dialog).toContainText(linkDialog.errorNotAccepted);
+      }
+      await address.fill(LINK_HREF);
+      await expect(apply).toBeEnabled();
+      await apply.click();
+      await expect(dialog).toBeHidden();
       await expect(editor.locator('a')).toHaveAttribute('href', LINK_HREF);
+      await expect(editor.locator('a')).not.toHaveAttribute('target', /.+/);
       await expect(link).toHaveAttribute('aria-pressed', 'true');
 
-      page.once('dialog', (dialog) => void dialog.accept(''));
+      // Edit: the dialog opens prefilled, Text is hidden, Remove link is offered.
+      await editor.locator('a').click();
       await link.click();
+      await expect(address).toHaveValue(LINK_HREF);
+      await expect(dialog.getByLabel(linkDialog.text)).toHaveCount(0);
+      await address.fill(LINK_HREF_EDITED);
+      await apply.click();
+      await expect(editor.locator('a')).toHaveAttribute('href', LINK_HREF_EDITED);
+
+      // Remove link inside the dialog.
+      await editor.locator('a').click();
+      await link.click();
+      await dialog.getByRole('button', { name: linkDialog.remove, exact: true }).click();
+      await expect(dialog).toBeHidden();
       await expect(editor.locator('a')).toHaveCount(0);
       await expect(link).toHaveAttribute('aria-pressed', 'false');
 
+      // The toolbar's own Remove link button still unsets a link.
       await selectLine(editor);
-      page.once('dialog', (dialog) => void dialog.accept(LINK_HREF));
       await link.click();
+      await address.fill(LINK_HREF);
+      await apply.click();
       await expect(editor.locator('a')).toHaveCount(1);
       await button(toolbar, richtext.unlink).click();
       await expect(editor.locator('a')).toHaveCount(0);
       await expect(editor).toContainText(BODY_TEXT);
+
+      page.off('dialog', onDialog);
+      expect(browserDialogs).toEqual([]);
+    });
+
+    test('link dialog: a bare cursor asks for the text and a bare address gets https://', async () => {
+      await editor.click();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.press('Delete');
+      await button(toolbar, richtext.link).click();
+      const dialog = page.getByRole('dialog', { name: linkDialog.title });
+      await dialog.getByLabel(linkDialog.address).fill(BARE_ADDRESS);
+      await expect(dialog).toContainText(
+        linkDialog.savedAs.replace('{address}', `https://${BARE_ADDRESS}`),
+      );
+      await dialog.getByLabel(linkDialog.text).fill(LINK_TEXT);
+      await dialog.getByRole('button', { name: linkDialog.apply, exact: true }).click();
+      await expect(editor.locator('a')).toHaveText(LINK_TEXT);
+      await expect(editor.locator('a')).toHaveAttribute('href', `https://${BARE_ADDRESS}`);
     });
   },
 );
@@ -177,14 +251,15 @@ test.describe.serial(
         richtext.horizontalRule,
         richtext.link,
         richtext.unlink,
-        richtext.insertImage,
+        richtext.insertMedia.label,
+        richtext.gallery.button,
       ]);
       await expect(toolbar.getByRole('separator')).toHaveCount(SEPARATOR_COUNT);
       await expect(toolbar.locator('button svg')).toHaveCount((await toolbarNames(toolbar)).length);
     });
 
     test('hovering an icon shows its name as a tooltip', async () => {
-      for (const label of [richtext.bold, richtext.alignCenter, richtext.insertImage]) {
+      for (const label of [richtext.bold, richtext.alignCenter, richtext.insertMedia.label]) {
         await button(toolbar, label).hover();
         await expect(page.getByRole('tooltip')).toHaveText(label, { timeout: TOOLTIP_TIMEOUT_MS });
         await page.keyboard.press('Escape');
@@ -365,6 +440,32 @@ test.describe.serial(
         await lineOf(`Aligned ${css}`).click();
         await expect(button(toolbar, label)).toHaveAttribute('aria-pressed', 'true');
       }
+    });
+
+    test('a new-tab link comes back unchanged and reopens with the option checked', async () => {
+      await writeLines([BODY_TEXT]);
+      await selectLine(editor);
+      const dialog = page.getByRole('dialog', { name: linkDialog.title });
+      await button(toolbar, richtext.link).click();
+      await dialog.getByLabel(linkDialog.address).fill(LINK_HREF);
+      await dialog.getByRole('checkbox', { name: linkDialog.newTab }).check();
+      await dialog.getByRole('button', { name: linkDialog.apply, exact: true }).click();
+      await expect(editor.locator('a')).toHaveAttribute('target', NEW_TAB_TARGET);
+      await expect(editor.locator('a')).toHaveAttribute('rel', NEW_TAB_REL);
+
+      const before = await saveAndReload();
+      expect(await editor.innerHTML()).toBe(before);
+      const { summary: stored } = await readDraft(api, token(), draft.documentId);
+      expect(stored).toContain(`target="${NEW_TAB_TARGET}"`);
+      expect(stored).toContain(`rel="${NEW_TAB_REL}"`);
+
+      await editor.locator('a').click();
+      await button(toolbar, richtext.link).click();
+      await expect(dialog.getByRole('checkbox', { name: linkDialog.newTab })).toBeChecked();
+      await dialog.getByRole('checkbox', { name: linkDialog.newTab }).uncheck();
+      await dialog.getByRole('button', { name: linkDialog.apply, exact: true }).click();
+      await expect(editor.locator('a')).not.toHaveAttribute('target', /.+/);
+      await expect(editor.locator('a')).not.toHaveAttribute('rel', /.+/);
     });
 
     test('a crafted save keeps no foreign colour, position style, foreign image or handler', async () => {

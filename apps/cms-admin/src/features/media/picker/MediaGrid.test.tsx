@@ -87,6 +87,29 @@ describe('MediaGrid', () => {
     expect(onSelect).toHaveBeenCalledWith(target);
   });
 
+  it('multi pick mode marks each chosen card with a check and its position in the selection', async () => {
+    const onSelect = vi.fn<(target: MediaFile) => void>();
+    const third = file({ id: 'f3', fileName: 'third.jpg' });
+    const { container } = render(
+      <MediaGrid
+        mode="pick"
+        files={[file(), PDF, third]}
+        selectedIds={['f3', 'f1']}
+        onSelect={onSelect}
+        emptyTitle="none"
+      />,
+    );
+    const cardOf = (name: string) => screen.getByRole('button', { name: copy.picker.select(name) });
+    expect(cardOf('third.jpg')).toHaveAttribute('aria-pressed', 'true');
+    expect(cardOf('portrait.jpg')).toHaveAttribute('aria-pressed', 'true');
+    expect(cardOf('cv.pdf')).toHaveAttribute('aria-pressed', 'false');
+    const positions = container.querySelectorAll('[data-slot="media-position"]');
+    expect([...positions].map((node) => node.textContent)).toEqual(['2', '1']);
+    expect(container.querySelectorAll('[data-slot="media-selected"]')).toHaveLength(2);
+    await userEvent.click(cardOf('cv.pdf'));
+    expect(onSelect).toHaveBeenCalledWith(PDF);
+  });
+
   it('renders loading, error and empty states', () => {
     const { rerender } = render(<MediaGrid mode="pick" files={[]} isLoading emptyTitle="none" />);
     expect(screen.getByText(copy.loading)).toBeInTheDocument();

@@ -670,10 +670,42 @@
         "horizontalRule": "Divider",
         "link": "Link",
         "unlink": "Remove link",
-        "linkPrompt": "Link address (https://, mailto: or tel:). Leave empty to remove the link.",
+        "linkDialog": {
+          "title": "Link",
+          "address": "Address",
+          "text": "Text",
+          "newTab": "Open in a new tab",
+          "apply": "Apply",
+          "remove": "Remove link",
+          "cancel": "Cancel",
+          "savedAs": "Will be saved as {address}",
+          "errorNotAccepted": "Use https://, http://, mailto: or tel:, or a web address such as example.com/page.",
+          "errorTooLong": "This address is too long."
+        },
+        "externalImageDialog": {
+          "title": "External image",
+          "address": "Image address",
+          "alt": "Alt text",
+          "insert": "Insert image",
+          "cancel": "Cancel",
+          "errorNotAccepted": "Use a full address that starts with https:// and has no user name or password.",
+          "errorTooLong": "This address is too long.",
+          "previewFailed": "The image did not load here. You can still insert it; check the address."
+        },
         "textColor": "Text colour",
         "clearTextColor": "Clear colour",
-        "insertImage": "Insert image",
+        "insertMedia": {
+          "label": "Insert media",
+          "upload": "Upload new image",
+          "library": "Choose from library",
+          "external": "External image link"
+        },
+        "gallery": {
+          "button": "Image gallery",
+          "block": "Image gallery",
+          "edit": "Edit gallery",
+          "remove": "Remove gallery"
+        },
         "colors": {
           "gray": "Gray",
           "red": "Red",
@@ -880,14 +912,19 @@
       "loading": "Loading media files",
       "empty": "The library is empty. Close this and upload a new file.",
       "select": "Select SAMPLE",
-      "cancel": "Cancel"
-    },
-    "imageInsert": {
-      "title": "Insert an image",
-      "description": "Upload a new image or pick one from the File Library.",
-      "upload": "Upload a new image",
-      "library": "Choose from library",
-      "cancel": "Cancel"
+      "position": "Position SAMPLE",
+      "cancel": "Cancel",
+      "gallery": {
+        "title": "Image gallery",
+        "description": "Pick the images of the gallery in the order they should appear.",
+        "limitsHint": "Choose SAMPLE images. To move an image, unselect it and select it again.",
+        "selectedCount": "SAMPLE selected",
+        "tooMany": "A gallery holds at most SAMPLE images.",
+        "uploadMore": "Upload new images",
+        "insert": "Insert gallery",
+        "save": "Save gallery",
+        "cancel": "Cancel"
+      }
     },
     "previewHiddenForReviewers": "Preview hidden for reviewers"
   },
@@ -1119,10 +1156,42 @@
       "horizontalRule": "Divider",
       "link": "Link",
       "unlink": "Remove link",
-      "linkPrompt": "Link address (https://, mailto: or tel:). Leave empty to remove the link.",
+      "linkDialog": {
+        "title": "Link",
+        "address": "Address",
+        "text": "Text",
+        "newTab": "Open in a new tab",
+        "apply": "Apply",
+        "remove": "Remove link",
+        "cancel": "Cancel",
+        "savedAs": "Will be saved as {address}",
+        "errorNotAccepted": "Use https://, http://, mailto: or tel:, or a web address such as example.com/page.",
+        "errorTooLong": "This address is too long."
+      },
+      "externalImageDialog": {
+        "title": "External image",
+        "address": "Image address",
+        "alt": "Alt text",
+        "insert": "Insert image",
+        "cancel": "Cancel",
+        "errorNotAccepted": "Use a full address that starts with https:// and has no user name or password.",
+        "errorTooLong": "This address is too long.",
+        "previewFailed": "The image did not load here. You can still insert it; check the address."
+      },
       "textColor": "Text colour",
       "clearTextColor": "Clear colour",
-      "insertImage": "Insert image",
+      "insertMedia": {
+        "label": "Insert media",
+        "upload": "Upload new image",
+        "library": "Choose from library",
+        "external": "External image link"
+      },
+      "gallery": {
+        "button": "Image gallery",
+        "block": "Image gallery",
+        "edit": "Edit gallery",
+        "remove": "Remove gallery"
+      },
       "colors": {
         "gray": "Gray",
         "red": "Red",
@@ -1134,6 +1203,12 @@
         "violet": "Violet",
         "pink": "Pink"
       }
+    },
+    "richtextGallery": {
+      "gallery": "Image gallery",
+      "showImage": "Show image {n} of {count}",
+      "previousImage": "Previous image",
+      "nextImage": "Next image"
     },
     "richtextLoading": "Loading the text editor…",
     "invalidInteger": "Enter a whole number, for example 12.",

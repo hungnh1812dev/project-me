@@ -54,6 +54,14 @@ export const HUMAN_CHECK_COPY = {
   },
 } as const;
 
+/** Texts of the gallery slider shown inside the rich text editor (the `ImageGallery` labels of ab-slider). */
+export const RICHTEXT_GALLERY_VIEW_COPY = {
+  gallery: 'Image gallery',
+  showImage: 'Show image {n} of {count}',
+  previousImage: 'Previous image',
+  nextImage: 'Next image',
+} as const;
+
 /** Labels of the form-commons rich text editor; shared by content fields and the reviewer entry note. */
 export const RICHTEXT_COPY = {
   toolbar: 'Text formatting',
@@ -83,10 +91,44 @@ export const RICHTEXT_COPY = {
   horizontalRule: 'Divider',
   link: 'Link',
   unlink: 'Remove link',
-  linkPrompt: 'Link address (https://, mailto: or tel:). Leave empty to remove the link.',
+  linkDialog: {
+    title: 'Link',
+    address: 'Address',
+    text: 'Text',
+    newTab: 'Open in a new tab',
+    apply: 'Apply',
+    remove: 'Remove link',
+    cancel: 'Cancel',
+    savedAs: 'Will be saved as {address}',
+    errorNotAccepted:
+      'Use https://, http://, mailto: or tel:, or a web address such as example.com/page.',
+    errorTooLong: 'This address is too long.',
+  },
+  externalImageDialog: {
+    title: 'External image',
+    address: 'Image address',
+    alt: 'Alt text',
+    insert: 'Insert image',
+    cancel: 'Cancel',
+    errorNotAccepted:
+      'Use a full address that starts with https:// and has no user name or password.',
+    errorTooLong: 'This address is too long.',
+    previewFailed: 'The image did not load here. You can still insert it; check the address.',
+  },
   textColor: 'Text colour',
   clearTextColor: 'Clear colour',
-  insertImage: 'Insert image',
+  insertMedia: {
+    label: 'Insert media',
+    upload: 'Upload new image',
+    library: 'Choose from library',
+    external: 'External image link',
+  },
+  gallery: {
+    button: 'Image gallery',
+    block: 'Image gallery',
+    edit: 'Edit gallery',
+    remove: 'Remove gallery',
+  },
   colors: {
     gray: 'Gray',
     red: 'Red',

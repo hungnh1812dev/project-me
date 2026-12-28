@@ -5,6 +5,7 @@ import { ADMIN_COPY, contentEditPath } from '../src/Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import { pngOf } from '../src/Png.fixture';
 import {
+  chooseInsertMedia,
   watchAccessToken,
   type DraftRef,
   type UploadedImage,
@@ -16,7 +17,6 @@ declareSpecSetup({ limited: false });
 
 const richtext = ADMIN_COPY.content.richtext;
 const media = ADMIN_COPY.media;
-const insertCopy = media.imageInsert;
 const uploadCopy = media.uploadDialog;
 
 const SUMMARY_LABEL = 'Summary';
@@ -137,8 +137,7 @@ test.describe.serial(
     test('upload in the editor dialog inserts a richtext image and saving stores it', async () => {
       await editor.click();
       const toolbar = page.getByRole('toolbar', { name: richtext.toolbar }).first();
-      await toolbar.getByRole('button', { name: richtext.insertImage, exact: true }).click();
-      await dialog().getByRole('button', { name: insertCopy.upload }).click();
+      await chooseInsertMedia(page, toolbar, 'upload');
       await dialog()
         .getByTestId('upload-dialog-input')
         .setInputFiles({ name: FILE_NAME, mimeType: 'image/png', buffer: pngOf(SEED) });

@@ -108,7 +108,7 @@ Source request (user 2026-12-08): "all input component support inject tailwindcs
 
 ## Richtext (D13)
 
-Applies to flows: `content-editing`, `public-site`.
+Applies to flows: `content-editing`, `public-site`, `richtext`.
 
 1. Sanitize richtext on the server when it is written (`sanitize-html` allowlist) and again on web when it is rendered (DOMPurify, inside `HTMLParser` only, D34) (D13, criterion 14).
 2. No global "XSS pipe" that rewrites all input (D13).

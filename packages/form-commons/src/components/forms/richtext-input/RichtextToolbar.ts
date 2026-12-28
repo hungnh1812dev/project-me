@@ -1,7 +1,10 @@
 import type { Editor } from '@tiptap/react';
-import { Link, Link2Off, Minus, Redo2, Undo2, type LucideIcon } from 'lucide-react';
+import { Images, Link, Link2Off, Minus, Redo2, Undo2, type LucideIcon } from 'lucide-react';
 
+import type { RichtextExternalImageDialogLabels } from './dialogs/RichtextExternalImageDialog';
+import type { RichtextLinkDialogLabels } from './dialogs/RichtextLinkDialog';
 import type { RichtextTool } from './Richtext.setup';
+import type { RichtextGalleryLabels } from './RichtextGallery';
 import {
   buildColorControl,
   type RichtextColorLabels,
@@ -11,15 +14,22 @@ import {
   BLOCKS,
   buildAlignmentButtons,
   buildBlockTypeMenu,
-  buildImageButton,
+  buildImageMenu,
   MARKS,
   plainButton,
-  promptForLink,
   toggleButton,
 } from './RichtextToolbarControls';
 
 const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 type HeadingLabelKey = `heading${(typeof HEADING_LEVELS)[number]}`;
+
+/** Names the "Insert media" menu and its items. */
+export interface RichtextInsertMediaLabels {
+  label: string;
+  upload: string;
+  library: string;
+  external: string;
+}
 
 export type RichtextLabels = {
   toolbar: string;
@@ -44,9 +54,10 @@ export type RichtextLabels = {
   horizontalRule: string;
   link: string;
   unlink: string;
-  /** Shown by the link prompt. */
-  linkPrompt: string;
-  insertImage: string;
+  linkDialog: RichtextLinkDialogLabels;
+  externalImageDialog: RichtextExternalImageDialogLabels;
+  insertMedia: RichtextInsertMediaLabels;
+  gallery: RichtextGalleryLabels;
 } & RichtextColorLabels &
   Record<HeadingLabelKey, string>;
 
@@ -72,22 +83,38 @@ export interface RichtextToolbarMenu {
   key: string;
   label: string;
   currentLabel: string;
+  /** Set: the menu button shows this icon (named by `label`) instead of `currentLabel`. */
+  icon?: LucideIcon;
   items: RichtextToolbarMenuItem[];
 }
 
 export type RichtextToolbarControl =
   RichtextToolbarButton | RichtextToolbarMenu | RichtextToolbarColors;
 
-/** What the host receives to put a File Library image at the cursor. */
+/** An image at the cursor: a File Library one has a `mediaId`, an external one (RT-4) has none. */
 export interface RichtextImage {
   src: string;
   alt: string;
-  mediaId: string;
+  mediaId?: string;
+}
+
+/** A host source of images: it receives `insert` and calls it with the chosen image. */
+export type RequestImage = (insert: (image: RichtextImage) => void) => void;
+
+/** The "Insert media" menu shows an item for each source the host gives; "External image link" is always there. */
+export interface RichtextImageSources {
+  upload?: RequestImage | undefined;
+  library?: RequestImage | undefined;
 }
 
 export interface RichtextToolbarOptions {
-  /** Shows the image button; it hands the host an `insert` function. */
-  onRequestImage?: ((insert: (image: RichtextImage) => void) => void) | undefined;
+  imageSources?: RichtextImageSources | undefined;
+  /** Called by the link button, which has no dialog of its own; the host opens it. */
+  onRequestLink?: (() => void) | undefined;
+  /** Opens the external image dialog; the "Insert media" menu item calls it. */
+  onRequestExternalImage?: (() => void) | undefined;
+  /** Opens the host's gallery dialog; the "Image gallery" button shows only with it. */
+  onRequestGallery?: (() => void) | undefined;
   /** Shows only these tools; unset shows all. */
   tools?: readonly RichtextTool[] | undefined;
 }
@@ -110,8 +137,9 @@ type ToolEntry = readonly [
 export function buildRichtextToolbar(
   editor: Editor,
   labels: RichtextLabels,
-  { onRequestImage, tools }: RichtextToolbarOptions = {},
+  options: RichtextToolbarOptions = {},
 ): RichtextToolbarGroup[] {
+  const { onRequestLink, onRequestGallery, tools } = options;
   const entries: ToolEntry[] = [
     [
       'undo',
@@ -164,23 +192,31 @@ export function buildRichtextToolbar(
           icon: Link,
           isActive: editor.isActive('link'),
           isDisabled: false,
-          run: () => promptForLink(editor, labels),
+          run: () => onRequestLink?.(),
         },
         plainButton('unlink', labels.unlink, Link2Off, !editor.isActive('link'), () =>
           editor.chain().focus().extendMarkRange('link').unsetLink().run(),
         ),
       ],
     ],
-    ...(onRequestImage
-      ? [['image', 'image', () => [buildImageButton(editor, labels, onRequestImage)]] as ToolEntry]
-      : []),
+    ['image', 'image', () => [buildImageMenu(editor, labels, options)]],
+    [
+      'gallery',
+      'image',
+      () =>
+        onRequestGallery
+          ? [plainButton('gallery', labels.gallery.button, Images, false, onRequestGallery)]
+          : [],
+    ],
   ];
   const groups: RichtextToolbarGroup[] = [];
   for (const [tool, groupKey, build] of entries) {
     if (tools && !tools.includes(tool)) continue;
+    const controls = build();
+    if (controls.length === 0) continue;
     const group = groups.find((candidate) => candidate.key === groupKey);
-    if (group) group.controls.push(...build());
-    else groups.push({ key: groupKey, controls: build() });
+    if (group) group.controls.push(...controls);
+    else groups.push({ key: groupKey, controls });
   }
   return groups;
 }

@@ -24,6 +24,12 @@ const READ_ROWS = READ_SUBJECTS.map((subject) => ({ subject, action: 'read' }));
 const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 /** Session routes (pass, refresh) are the only writes a reviewer shell may send. */
 const SESSION_PATHS = [API_PATHS.AUTH_PREFIX, API_PATHS.REVIEWER.PREFIX];
+const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
+const SHORT_VIEWPORTS = [
+  { width: 1024, height: 500 },
+  { width: 667, height: 300 },
+  { width: 360, height: 640 },
+];
 const UNKNOWN_ROLE_ID = '00000000-0000-4000-8000-000000000000';
 const SCREENS = [
   {
@@ -64,7 +70,7 @@ test.describe('reviewer console', { tag: ['@cms-admin', '@cms-api', '@reviewer']
     await setReviewerAccess(api, false);
     await setReviewerRoleRows(api, READ_ROWS);
     await api.dispose();
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const context = await browser.newContext({ viewport: DESKTOP_VIEWPORT });
     page = await context.newPage();
   });
 
@@ -86,6 +92,29 @@ test.describe('reviewer console', { tag: ['@cms-admin', '@cms-api', '@reviewer']
     await setReviewerAccess(request, true);
     await page.reload();
     await expect(page.getByRole('button', { name: reviewerCopy.entry.open })).toBeVisible();
+  });
+
+  test('the entry stays inside the window and uncovered on a short screen', async () => {
+    const entry = page.getByRole('button', { name: reviewerCopy.entry.open });
+    for (const viewport of SHORT_VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await page.goto('/login');
+      await expect(entry).toBeVisible();
+      const box = await entry.boundingBox();
+      expect(box).not.toBeNull();
+      if (!box) return;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      const isTopmost = await entry.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return hit !== null && element.contains(hit);
+      });
+      expect(isTopmost).toBe(true);
+    }
+    await page.setViewportSize(DESKTOP_VIEWPORT);
   });
 
   test('a visit with a note opens a read-only console that sends no write, presence, draft or storage request', async () => {

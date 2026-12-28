@@ -461,16 +461,17 @@ describe('document bulk (T34; Postgres 17 via Testcontainers)', () => {
       expect(refs).toHaveLength(1);
     });
 
-    it('stores only the richtext img from the active media origin', async () => {
+    it('keeps a library img from the active media origin and an external https img', async () => {
       const mediaId = await seedMediaFile(db.prisma);
-      const body = `<p><img src="${FAKE_STORAGE_ORIGIN}/a.png" alt="a" data-media-id="${mediaId}"><img src="https://evil.example/b.png" alt="b"></p>`;
+      const body = `<p><img src="${FAKE_STORAGE_ORIGIN}/a.png" alt="a" data-media-id="${mediaId}"><img src="https://evil.example/b.png" alt="b"><img src="https://evil.example/c.png" alt="c" data-media-id="${mediaId}"></p>`;
       const res = await bulk('article', 'create', owner, {
         atomic: true,
         items: [article('Img', 3, { values: { title: 'Img', priority: 3, body } })],
       });
       const [draft] = await rows((res.body as BulkBody).results[0]?.documentId as string);
       expect(draft?.body).toContain(`${FAKE_STORAGE_ORIGIN}/a.png`);
-      expect(draft?.body).not.toContain('evil.example');
+      expect(draft?.body).toContain('https://evil.example/b.png');
+      expect(draft?.body).not.toContain('evil.example/c.png');
     });
 
     it('atomic: one bad item fails the request and writes nothing', async () => {

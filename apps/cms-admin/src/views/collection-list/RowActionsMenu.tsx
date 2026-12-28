@@ -109,6 +109,7 @@ export function RowActionsMenu({
         ) : null}
         {menu.unpublish.isShown ? (
           <DropdownMenuItem
+            variant="destructive"
             disabled={!menu.unpublish.isEnabled || isBusy}
             onSelect={() => onAct('unpublish', row)}
           >
