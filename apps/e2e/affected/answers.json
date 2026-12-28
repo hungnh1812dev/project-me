@@ -911,6 +911,19 @@
     "ignore": true,
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
   },
+  "apps/web/src/config/security/Security.constants.ts": {
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "note": "qc 2026-12-28 (user decision): richtext URL and alt limits and the CSP keywords the web proxy and html-parser use; the coverage map lists no spec for it, these two specs render saved richtext and load the CV page under the web CSP"
+  },
+  "packages/form-commons/src/components/forms/richtext-input/index.ts": {
+    "specs": [
+      "RichtextImages.e2e.spec.ts",
+      "RichtextToolbar.e2e.spec.ts",
+      "RichtextImageAccess.e2e.spec.ts",
+      "MediaChain.e2e.spec.ts"
+    ],
+    "note": "qc 2026-12-28 (user decision): barrel of the richtext editor exports; the coverage map lists no spec for it, these specs drive the editor toolbar and image flows"
+  },
   "pnpm-workspace.yaml": {
     "ignore": true,
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
