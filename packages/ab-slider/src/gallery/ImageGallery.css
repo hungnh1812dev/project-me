@@ -73,6 +73,8 @@
 }
 
 .ab-slider-gallery__thumb-slide {
+  /* Fills the strip height, so the thumbnail is 4 / 3 whatever the image's own ratio. */
+  height: 100%;
   padding-inline: calc(var(--ab-slider-gallery-gap, 0.5rem) / 2);
 }
 
