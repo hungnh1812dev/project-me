@@ -1,7 +1,7 @@
 'use client';
 
-import { createContext, createElement, useContext, type ReactNode } from 'react';
-import { ImageGallery, type GalleryImage } from '@abyss/ab-slider/react';
+import { createContext, createElement, lazy, Suspense, useContext, type ReactNode } from 'react';
+import type { GalleryImage } from '@abyss/ab-slider/react';
 import parse, { Element, type DOMNode, type HTMLReactParserOptions } from 'html-react-parser';
 
 import { SITE_CONTROL_TEXT } from '@/config/fallback/LastResort.constants';
@@ -23,6 +23,11 @@ export function HTMLParserProvider({
 }) {
   return <ImageOriginsContext value={imageOrigins}>{children}</ImageOriginsContext>;
 }
+
+/** Loaded on the first page that shows a gallery, so `gsap` stays out of every other page (CRTC-17). */
+const ImageGallery = lazy(() =>
+  import('@abyss/ab-slider/react').then((module) => ({ default: module.ImageGallery })),
+);
 
 const GALLERY_LABELS = {
   gallery: SITE_CONTROL_TEXT.gallery,
@@ -50,8 +55,19 @@ function withGalleries(options: HTMLParserOptions | undefined): HTMLParserOption
       if (replaced !== undefined && replaced !== null && replaced !== false) return replaced;
       if (!isGalleryElement(node)) return undefined;
       const images = galleryImagesOf(node);
-      if (images.length === 0) return <></>;
-      return <ImageGallery images={images} labels={GALLERY_LABELS} />;
+      const [firstImage] = images;
+      if (!firstImage) return <></>;
+      const singleImage = createElement('img', {
+        className: 'ab-slider-gallery__single',
+        src: firstImage.src,
+        alt: firstImage.alt,
+      });
+      if (images.length === 1) return singleImage;
+      return (
+        <Suspense fallback={singleImage}>
+          <ImageGallery images={images} labels={GALLERY_LABELS} />
+        </Suspense>
+      );
     },
   };
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { Element } from 'html-react-parser';
 
 import {
@@ -98,10 +98,9 @@ describe('HTMLParser', () => {
         </HTMLParserProvider>,
       );
 
-    it('renders a gallery as the image gallery with its images', () => {
+    it('renders a gallery as the image gallery with its images', async () => {
       const { container } = renderWith(gallery(2));
-      const group = container.querySelector('[aria-label="Image gallery"]');
-      expect(group).not.toBeNull();
+      const group = await screen.findByRole('group', { name: 'Image gallery' });
       expect(group?.querySelectorAll('img')).toHaveLength(2);
       expect(container.querySelector('[data-gallery]')).toBeNull();
     });
@@ -119,11 +118,11 @@ describe('HTMLParser', () => {
       expect(container.querySelector('[aria-label="Image gallery"]')).toBeNull();
     });
 
-    it('keeps the gallery when a caller replaces img', () => {
+    it('keeps the gallery when a caller replaces img', async () => {
       const replace: HTMLParserOptions['replace'] = (node) =>
         node instanceof Element && node.name === 'img' ? <b data-replaced /> : undefined;
       const { container } = renderWith(`${gallery(2)}${image(3)}`, { replace });
-      expect(container.querySelector('[aria-label="Image gallery"]')).not.toBeNull();
+      await screen.findByRole('group', { name: 'Image gallery' });
       expect(container.querySelectorAll('[data-replaced]')).toHaveLength(1);
     });
 
@@ -137,7 +136,10 @@ describe('HTMLParser', () => {
       expect(container.querySelector('[aria-label="Image gallery"]')).toBeNull();
     });
 
-    it('gives the same markup on the server render and in the browser', () => {
+    it('gives the same markup on the server render and in the browser', async () => {
+      renderWith(gallery(3));
+      await screen.findByRole('group', { name: 'Image gallery' });
+      cleanup();
       const tree = (
         <HTMLParserProvider imageOrigins={origins}>
           <HTMLParser content={`<p>a</p>${gallery(3)}`} />
@@ -151,6 +153,30 @@ describe('HTMLParser', () => {
       });
       expect(consoleError).not.toHaveBeenCalled();
       consoleError.mockRestore();
+    });
+
+    it('loads the gallery code only for a content that shows a gallery', async () => {
+      vi.resetModules();
+      const loaded = vi.fn<() => void>();
+      vi.doMock('@abyss/ab-slider/react', async (importOriginal) => {
+        loaded();
+        return importOriginal();
+      });
+      const fresh = await import('./HTMLParser');
+      const { rerender } = render(
+        <fresh.HTMLParserProvider imageOrigins={origins}>
+          <fresh.HTMLParser content={`<p>a</p>${image(1)}${gallery(1)}`} />
+        </fresh.HTMLParserProvider>,
+      );
+      expect(loaded).not.toHaveBeenCalled();
+      rerender(
+        <fresh.HTMLParserProvider imageOrigins={origins}>
+          <fresh.HTMLParser content={gallery(2)} />
+        </fresh.HTMLParserProvider>,
+      );
+      await screen.findByRole('group', { name: 'Image gallery' });
+      expect(loaded).toHaveBeenCalledTimes(1);
+      vi.doUnmock('@abyss/ab-slider/react');
     });
   });
 });
