@@ -86,6 +86,19 @@ const galleriesOn = (scope: Page | Locator, texts: GalleryTexts = viewCopy): Loc
 /** `has` / `hasNot` locators are matched inside each gallery, so they start at the page, never at the field. */
 const pageOf = (scope: Page | Locator): Page => ('page' in scope ? scope.page() : scope);
 
+/** Thumbnail buttons must fill the 96 px strip at 4 / 3 (128 x 96); RTE-25, CRTC-qc#5. */
+const THUMB_SIZE = { width: 128, height: 96 };
+const expectThumbsFillStrip = async (gallery: Locator): Promise<void> => {
+  const sizes = await gallery.locator('button.ab-slider-gallery__thumb').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const box = node.getBoundingClientRect();
+      return { width: Math.round(box.width), height: Math.round(box.height) };
+    }),
+  );
+  expect(sizes.length).toBeGreaterThan(0);
+  for (const size of sizes) expect(size).toEqual(THUMB_SIZE);
+};
+
 /** A gallery by its layout: two columns (no buttons) or the main image with a strip of `count` thumbnails. */
 const pairGallery = (scope: Page | Locator, texts: GalleryTexts = viewCopy): Locator =>
   galleriesOn(scope, texts).filter({ hasNot: pageOf(scope).getByRole('button') });
@@ -220,6 +233,7 @@ test.describe.serial(
       await insertGallery([0, 1, 2, 3, 4]);
       const strip = stripGallery(editor, STRIP_SIZE);
       await expect(strip).toHaveCount(1);
+      await expectThumbsFillStrip(strip);
       await expect(mainImage(strip)).toHaveAttribute('src', files[0]?.url ?? '');
       await expect(strip.getByRole('button', { name: viewCopy.previousImage })).toHaveCount(0);
       await expect(strip.getByRole('button', { name: viewCopy.nextImage })).toHaveCount(0);
@@ -365,6 +379,7 @@ test.describe.serial(
         .toBe(true);
 
       const five = stripGallery(page, STRIP_SIZE, SITE_CONTROL_TEXT);
+      await expectThumbsFillStrip(five);
       await expect(five.getByRole('button', { name: SITE_CONTROL_TEXT.nextImage })).toHaveCount(0);
       const fourth = five.getByRole('button', {
         name: showImage(FOURTH, STRIP_SIZE, SITE_CONTROL_TEXT),
