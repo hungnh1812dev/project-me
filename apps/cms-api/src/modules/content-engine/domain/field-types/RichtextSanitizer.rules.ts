@@ -57,6 +57,8 @@ const ALIGN_STYLE = new RegExp(
   `^\\s*text-align\\s*:\\s*(${RICHTEXT_TEXT_ALIGNMENTS.join('|')})\\s*(?:;\\s*)?$`,
   'i',
 );
+const NEW_TAB_TARGET = '_blank';
+const NEW_TAB_REL = 'noopener noreferrer';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface RichtextSanitizeContext {
@@ -67,6 +69,15 @@ export interface RichtextSanitizeContext {
 function withoutStyle(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
   const { style: _style, ...rest } = attribs;
   return rest;
+}
+
+/** RT-2: `target` survives only as `_blank`, always with `rel="noopener noreferrer"` (no window.opener leak); any other `target` goes with its `rel`. */
+function withNewTabRule(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
+  if (attribs.target === undefined) return attribs;
+  const { target, rel: _rel, ...rest } = attribs;
+  return target.trim().toLowerCase() === NEW_TAB_TARGET
+    ? { ...rest, target: NEW_TAB_TARGET, rel: NEW_TAB_REL }
+    : rest;
 }
 
 function paletteColorOf(style: string | undefined): string | undefined {
@@ -115,11 +126,7 @@ function toOriginSet(origins: readonly string[] = []): ReadonlySet<string> {
 function buildOptions(context: RichtextSanitizeContext): sanitizeHtml.IOptions {
   const origins = toOriginSet(context.imageOrigins);
   const transformTags: sanitizeHtml.IOptions['transformTags'] = {
-    // Links that open a new tab must not leak window.opener.
-    a: (tagName, attribs) => ({
-      tagName,
-      attribs: attribs.target ? { ...attribs, rel: 'noopener noreferrer' } : attribs,
-    }),
+    a: (tagName, attribs) => ({ tagName, attribs: withNewTabRule(attribs) }),
     span: (tagName, attribs) => {
       const hex = paletteColorOf(attribs.style);
       return hex

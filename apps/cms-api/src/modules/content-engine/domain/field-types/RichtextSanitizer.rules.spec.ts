@@ -14,6 +14,53 @@ describe('sanitizeRichtext', () => {
     expect(sanitizeRichtext('<a href="mailto:a@b.c">m</a>')).toBe('<a href="mailto:a@b.c">m</a>');
   });
 
+  describe('new-tab links (RT-2)', () => {
+    it.each<[string, string, string]>([
+      [
+        '_blank gets rel',
+        '<a href="https://x.dev" target="_blank">a</a>',
+        '<a href="https://x.dev" target="_blank" rel="noopener noreferrer">a</a>',
+      ],
+      [
+        '_blank replaces any incoming rel',
+        '<a href="https://x.dev" target="_blank" rel="nofollow opener">a</a>',
+        '<a href="https://x.dev" target="_blank" rel="noopener noreferrer">a</a>',
+      ],
+      [
+        '_top is dropped with rel',
+        '<a href="https://x.dev" target="_top" rel="author">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        '_self is dropped',
+        '<a href="https://x.dev" target="_self">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        'named target is dropped',
+        '<a href="https://x.dev" target="frame1">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        'empty target is dropped',
+        '<a href="https://x.dev" target="">a</a>',
+        '<a href="https://x.dev">a</a>',
+      ],
+      [
+        'target without href',
+        '<a target="_blank">a</a>',
+        '<a target="_blank" rel="noopener noreferrer">a</a>',
+      ],
+      [
+        'no target is unchanged',
+        '<a href="https://x.dev" title="t">a</a>',
+        '<a href="https://x.dev" title="t">a</a>',
+      ],
+    ])('%s', (_name, input, expected) => {
+      expect(sanitizeRichtext(input)).toBe(expected);
+    });
+  });
+
   const payloads: Array<[string, string]> = [
     ['script tag', '<p>a</p><script>alert(1)</script>'],
     ['img onerror', '<img src=x onerror=alert(1)>'],
