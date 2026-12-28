@@ -36,7 +36,7 @@ One row per input field. `Route` is the cms-api route (and the web BFF route bef
 
 ## web
 
-| Screen                            | Field | Route | Schema | Caps | Sinks | Probe |
-| --------------------------------- | ----- | ----- | ------ | ---- | ----- | ----- |
-| sign-in dialog (both steps)       | -     | -     | -      | -    | -     | -     |
-| `/cv/{documentId}` (path segment) | -     | -     | -      | -    | -     | -     |
+| Screen                              | Field | Route | Schema | Caps | Sinks | Probe |
+| ----------------------------------- | ----- | ----- | ------ | ---- | ----- | ----- |
+| sign-in dialog (both steps)         | -     | -     | -      | -    | -     | -     |
+| `/cv/b/{documentId}` (path segment) | -     | -     | -      | -    | -     | -     |
