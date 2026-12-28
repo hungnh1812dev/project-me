@@ -13,7 +13,7 @@ An editor writes a richtext field in the cms-admin document form (the Tiptap inp
 
 Source request (user 2026-12-27, verbatim): "Update: cms-admin - richtexteditor - thêm popup nhúng link, có option open blank - hiện tại đang dùng alert popup - insert media: chuyển thành dropdown với 3 options: + new media: upload và sử dụng + library: chọn hình có sẵn + external link - thêm image galery: cho phép chọn từ hình trở lên + 2 column với 2 hình + từ 3 hình trở lên dùng abslider, 1 hình lớn, và slider nhỏ hơn ở dưới, select slide sẽ hiện hình lớn ở trên, slider có 2 button navigation ở 2 bên và aligh height center, active slider mới hiện navigation. dùng HTMLParser để parse và có options trên properies để custom options cho html react parser parse option để handle image galery".
 
-User answers (2026-12-27): a gallery needs at least 2 images (Q-RTE3); 2 images show as two columns, 3 or more as one full-width image over a slider that does not loop, is centred, and moves only when its thumbnails are wider than it (the existing AbSlider, Q-RTE4); the slider is 32 px high (Q-RTE2); a gallery shows in the cms-admin editor and in every `HTMLParser` of the web, with the parser options set through a prop (Q-RTE5).
+User answers (2026-12-27): a gallery needs at least 2 images (Q-RTE3); 2 images show as two columns, 3 or more as one full-width image over a slider that does not loop, is centred, and moves only when its thumbnails are wider than it (the existing AbSlider, Q-RTE4); the slider is 96 px high (Q-RTE2, user 2026-12-28); a gallery shows in the cms-admin editor and in every `HTMLParser` of the web, with the parser options set through a prop (Q-RTE5).
 
 ## Requirements
 
@@ -106,10 +106,10 @@ Reordering gallery images by drag, captions, a lightbox or full-screen view, aut
 ## Open questions
 
 - **Q-RTE1 External images and the CSP (D38 point 2).** To show an external image, the web and cms-admin CSPs must let images load from other hosts. Recommended: allow `https:` in `img-src` of both (any HTTPS host; a visitor's browser then contacts the image host, which sees the visitor's IP and the site origin but not the page path, `Referrer-Policy: strict-origin-when-cross-origin`). Other choice: a deploy-time list of allowed image hosts (one env key per app and the same list in cms-api's sanitizer); tighter, but each new host needs a deploy change. The spec is written with the recommended answer.
-- **Q-RTE2 Thumbnail height.** The user wrote "slider height: 32px"; AbSlider has no height of its own, so it is taken as the thumbnail strip height, 32 px (a CSS custom property, so a later change is one value). Recommended: keep 32 px as written; if 128 px (Tailwind `h-32`) was meant, say so.
 
 ## Answered questions
 
+- **Q-RTE2 Thumbnail height.** The thumbnail strip is 96 px high: each thumbnail is 96 px high at its 4 / 3 shape (128 px wide), set as the fallback of the gallery's thumbnail height property (RT-7 "Look"), so a theme can still change it in one value (user 2026-12-28).
 - **Q-RTE3 Gallery minimum.** At least 2 images; 1 image stays a plain image (user 2026-12-27).
 - **Q-RTE4 Slider.** The repo's AbSlider, no new dependency; bounded, centred, active only when the thumbnails overflow (user 2026-12-27).
 - **Q-RTE5 Where a gallery shows.** The cms-admin editor and every `HTMLParser` consumer of the web, with parser options set through a prop (user 2026-12-27).
