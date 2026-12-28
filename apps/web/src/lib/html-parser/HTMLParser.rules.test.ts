@@ -1,5 +1,6 @@
 import {
   CLOUDINARY_IMAGE_ORIGIN,
+  RICHTEXT_GALLERY_MAX_IMAGES,
   RICHTEXT_IMAGE_ALT_MAX_LENGTH,
   RICHTEXT_URL_MAX_LENGTH,
 } from '@/config/security/Security.constants';
@@ -207,6 +208,64 @@ describe('HTML sanitizer', () => {
       const long = `https://x.dev/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH)}`;
       expect(sanitize(`<a href="${long}">a</a>`)).toBe('<a>a</a>');
       expect(sanitize('<a href="https://x.dev/p">a</a>')).toBe('<a href="https://x.dev/p">a</a>');
+    });
+  });
+
+  describe('galleries (RT-6)', () => {
+    const idOf = (n: number) => `0197f3a0-7b1c-7c3e-8a52-${String(n).padStart(12, '0')}`;
+    const imageOf = (n: number) =>
+      `<img src="${CLOUDINARY_IMAGE_ORIGIN}/i${n}.png" alt="a${n}" data-media-id="${idOf(n)}">`;
+    const galleryOf = (...inner: string[]) => `<div data-gallery="">${inner.join('')}</div>`;
+
+    it('keeps the library images, with the attribute value emptied, and drops the rest', () => {
+      const html = `<div data-gallery="x">${imageOf(1)}${imageOf(2)}text<img src="https://cdn.example/e.png" alt="e">${imageOf(3)}<script>alert(1)</script></div>`;
+      expect(sanitize(html)).toBe(galleryOf(imageOf(1), imageOf(2), imageOf(3)));
+    });
+
+    it('keeps the first images up to the cap', () => {
+      const images = Array.from({ length: RICHTEXT_GALLERY_MAX_IMAGES + 3 }, (_, n) =>
+        imageOf(n + 1),
+      );
+      expect(sanitize(galleryOf(...images))).toBe(
+        galleryOf(...images.slice(0, RICHTEXT_GALLERY_MAX_IMAGES)),
+      );
+    });
+
+    it.each([
+      ['empty', '<div data-gallery=""></div>'],
+      ['text only', '<div data-gallery="">just text</div>'],
+      ['external image only', '<div data-gallery=""><img src="https://cdn.example/e.png"></div>'],
+      [
+        'image from a foreign origin',
+        `<div data-gallery=""><img src="https://evil.test/a.png" data-media-id="${idOf(1)}"></div>`,
+      ],
+    ])('drops a gallery with no valid image: %s', (_name, html) => {
+      expect(sanitize(`<p>a</p>${html}<p>b</p>`)).toBe('<p>a</p><p>b</p>');
+    });
+
+    it('can end with one image when the other image origin is not allowed', () => {
+      const foreign = `<img src="https://evil.test/a.png" data-media-id="${idOf(2)}">`;
+      expect(sanitize(galleryOf(imageOf(1), foreign))).toBe(galleryOf(imageOf(1)));
+    });
+
+    it('unwraps a div without data-gallery and keeps its text and images', () => {
+      expect(sanitize(`<div class="x">text ${imageOf(1)}</div>`)).toBe(`text ${imageOf(1)}`);
+    });
+
+    it('keeps no image wrapped in another tag, and removes a nested gallery with its images', () => {
+      const html = galleryOf(`<p>${imageOf(1)}</p>`, imageOf(2), galleryOf(imageOf(3)), imageOf(4));
+      expect(sanitize(html)).toBe(galleryOf(imageOf(2), imageOf(4)));
+    });
+
+    it('keeps a gallery inside a list item and keeps every gallery of the text', () => {
+      const html = `<ul><li>${galleryOf(imageOf(1))}</li></ul><p>x</p>${galleryOf(imageOf(2))}`;
+      expect(sanitize(html)).toBe(html);
+    });
+
+    it('drops other attributes of the gallery div', () => {
+      expect(
+        sanitize(`<div data-gallery="" class="c" style="x:y" onclick="z">${imageOf(1)}</div>`),
+      ).toBe(galleryOf(imageOf(1)));
     });
   });
 

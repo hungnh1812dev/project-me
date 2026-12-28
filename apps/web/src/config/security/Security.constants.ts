@@ -62,3 +62,6 @@ export const CSP_KEYWORDS = {
   UNSAFE_INLINE: "'unsafe-inline'",
   UNSAFE_EVAL: "'unsafe-eval'",
 } as const;
+
+/** Most images kept in one richtext gallery (RT-6); mirrors cms-api `RICHTEXT_GALLERY_MAX_IMAGES`. */
+export const RICHTEXT_GALLERY_MAX_IMAGES = 20;

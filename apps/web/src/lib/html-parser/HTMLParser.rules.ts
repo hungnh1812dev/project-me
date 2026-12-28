@@ -1,6 +1,7 @@
 import DOMPurify, { type Config } from 'isomorphic-dompurify';
 
 import {
+  RICHTEXT_GALLERY_MAX_IMAGES,
   RICHTEXT_IMAGE_ALT_MAX_LENGTH,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLOR_HEXES,
@@ -39,14 +40,17 @@ const ALLOWED_TAGS = [
   'a',
   'span',
   'img',
+  'div',
 ];
 // Allowed per element, by isTagKept, not for the whole document.
-const CONDITIONAL_TAGS = ['SPAN', 'IMG'];
+const CONDITIONAL_TAGS = ['SPAN', 'IMG', 'DIV'];
+const GALLERY_ATTRIBUTE = 'data-gallery';
 const ALIGNABLE_TAGS = ['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
 const ATTRIBUTES_BY_TAG: Record<string, readonly string[]> = {
   A: ['href', 'title', 'target', 'rel'],
   SPAN: ['style'],
   IMG: ['src', 'alt', 'data-media-id'],
+  DIV: [GALLERY_ATTRIBUTE],
   ...Object.fromEntries(ALIGNABLE_TAGS.map((tag) => [tag, ['style']])),
 };
 const ALLOWED_ATTRIBUTES = [...new Set(Object.values(ATTRIBUTES_BY_TAG).flat())];
@@ -148,13 +152,15 @@ function isAllowedImage(element: Element, imageOrigins: readonly string[]): bool
   }
 }
 
-/** A span without a palette colour and an img without a valid source are removed (a span keeps its text). */
+/** A span without a palette colour, a div without `data-gallery` and an img without a valid source are removed (a span or div keeps its content). */
 function isTagKept(element: Element, imageOrigins: readonly string[]): boolean {
   switch (element.nodeName) {
     case 'SPAN':
       return paletteColorOf(element.getAttribute('style')) !== undefined;
     case 'IMG':
       return isAllowedImage(element, imageOrigins);
+    case 'DIV':
+      return element.hasAttribute(GALLERY_ATTRIBUTE);
     default:
       return true;
   }
@@ -217,6 +223,27 @@ function applyLinkRules(node: Element): void {
   applyNewTabRule(node);
 }
 
+function isLibraryImage(node: Element): boolean {
+  return node.nodeName === 'IMG' && node.hasAttribute('data-media-id');
+}
+
+/** RT-6: each outermost gallery is rebuilt from its direct library `img` children only (no text, other tag or nested gallery), keeps the first RICHTEXT_GALLERY_MAX_IMAGES and is dropped when empty. Mirrors cms-api. */
+function rebuildGalleries(root: DocumentFragment): void {
+  const galleries = Array.from(root.querySelectorAll(`div[${GALLERY_ATTRIBUTE}]`));
+  for (const gallery of galleries) {
+    if (!root.contains(gallery)) continue;
+    const images = Array.from(gallery.children)
+      .filter(isLibraryImage)
+      .slice(0, RICHTEXT_GALLERY_MAX_IMAGES);
+    if (images.length === 0) {
+      gallery.remove();
+      continue;
+    }
+    gallery.setAttribute(GALLERY_ATTRIBUTE, '');
+    gallery.replaceChildren(...images);
+  }
+}
+
 function configurePurifier(): void {
   if (isConfigured) return;
   isConfigured = true;
@@ -237,7 +264,12 @@ export function sanitizeHtml(content: string, imageOrigins: readonly string[]): 
   configurePurifier();
   activeImageOrigins = imageOrigins;
   try {
-    return DOMPurify.sanitize(content, CONFIG);
+    const fragment = DOMPurify.sanitize(content, { ...CONFIG, RETURN_DOM_FRAGMENT: true });
+    if (!fragment) return '';
+    rebuildGalleries(fragment);
+    const holder = fragment.ownerDocument.createElement('div');
+    holder.appendChild(fragment);
+    return holder.innerHTML;
   } finally {
     activeImageOrigins = [];
   }
