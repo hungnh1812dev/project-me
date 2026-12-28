@@ -11,6 +11,8 @@ const FIRST_C1_CONTROL = 0x7f;
 const LAST_C1_CONTROL = 0x9f;
 const WHITESPACE = /\s/;
 const DEFAULT_SCHEME = 'https://';
+const HTTPS_PREFIX = /^https:\/\//i;
+const AUTHORITY_END = /[/?#]/;
 
 const hasControlCharacter = (text: string) =>
   [...text].some((character) => {
@@ -40,4 +42,38 @@ export function checkLinkAddress(input: string): LinkAddressCheck {
     return { ok: false, error: 'not-accepted' };
   }
   return { ok: true, address: `${DEFAULT_SCHEME}${address}`, schemeAdded: true };
+}
+
+export type ExternalImageAddressCheck =
+  { ok: true; address: string } | { ok: false; error: LinkAddressErrorKind };
+
+const REFUSED: ExternalImageAddressCheck = { ok: false, error: 'not-accepted' };
+
+/**
+ * The address an external image may store (RT-4): an absolute `https://` URL with a host, no user
+ * name or password, within the length cap; the address is kept as written, never completed.
+ */
+export function checkExternalImageAddress(input: string): ExternalImageAddressCheck {
+  const address = input.trim();
+  if (address === '') return { ok: false, error: 'empty' };
+  if (address.length > RICHTEXT_URL_MAX_LENGTH) return { ok: false, error: 'too-long' };
+  if (hasControlCharacter(address) || WHITESPACE.test(address) || address.includes('\\')) {
+    return REFUSED;
+  }
+  if (!HTTPS_PREFIX.test(address)) return REFUSED;
+
+  const afterScheme = address.slice('https://'.length);
+  const authorityEnd = afterScheme.search(AUTHORITY_END);
+  const authority = authorityEnd === -1 ? afterScheme : afterScheme.slice(0, authorityEnd);
+  if (authority === '' || authority.includes('@')) return REFUSED;
+
+  try {
+    const url = new URL(address);
+    const hasHost = url.hostname !== '';
+    return url.protocol === 'https:' && hasHost && url.username === '' && url.password === ''
+      ? { ok: true, address }
+      : REFUSED;
+  } catch {
+    return REFUSED;
+  }
 }

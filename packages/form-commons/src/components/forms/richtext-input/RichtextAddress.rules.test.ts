@@ -1,6 +1,6 @@
 import { RICHTEXT_URL_MAX_LENGTH } from '@/constants/Richtext.constants';
 
-import { checkLinkAddress } from './RichtextAddress.rules';
+import { checkExternalImageAddress, checkLinkAddress } from './RichtextAddress.rules';
 
 describe('checkLinkAddress', () => {
   it.each([
@@ -56,5 +56,60 @@ describe('checkLinkAddress', () => {
     const atCap = prefix + 'x'.repeat(RICHTEXT_URL_MAX_LENGTH - prefix.length);
     expect(checkLinkAddress(atCap)).toMatchObject({ ok: true });
     expect(checkLinkAddress(`${atCap}x`)).toEqual({ ok: false, error: 'too-long' });
+  });
+});
+
+describe('checkExternalImageAddress', () => {
+  it.each([
+    'https://cdn.example/a.png',
+    'HTTPS://Cdn.example/a.png?x=1#y',
+    'https://cdn.example:8443/a.png',
+  ])('keeps %s as written', (input) => {
+    expect(checkExternalImageAddress(input)).toEqual({ ok: true, address: input });
+  });
+
+  it('trims the address and never adds a scheme', () => {
+    expect(checkExternalImageAddress('  https://cdn.example/a.png ')).toEqual({
+      ok: true,
+      address: 'https://cdn.example/a.png',
+    });
+    expect(checkExternalImageAddress('cdn.example/a.png')).toEqual({
+      ok: false,
+      error: 'not-accepted',
+    });
+  });
+
+  it.each([
+    'http://cdn.example/a.png',
+    'javascript:alert(1)',
+    'data:image/png;base64,AAAA',
+    'mailto:a@b.example',
+    '//cdn.example/a.png',
+    'https:host',
+    'https:/host',
+    'https:///x',
+    'https://',
+    'https://user@cdn.example/a.png',
+    'https://user:pw@cdn.example/a.png',
+    'https://a%40b@cdn.example/a.png',
+    'https://@cdn.example/a.png',
+    'https:\\\\cdn.example\\a.png',
+    'https://cdn.example\\a.png',
+    'https://cdn.example:65536/a.png',
+    'https://cdn .example/a.png',
+    'https://cdn.example/a.png\u0000',
+  ])('rejects %j as not accepted', (input) => {
+    expect(checkExternalImageAddress(input)).toEqual({ ok: false, error: 'not-accepted' });
+  });
+
+  it('rejects an empty address', () => {
+    expect(checkExternalImageAddress('  ')).toEqual({ ok: false, error: 'empty' });
+  });
+
+  it('accepts exactly the longest address and rejects one character more', () => {
+    const prefix = 'https://a.co/';
+    const atCap = prefix + 'x'.repeat(RICHTEXT_URL_MAX_LENGTH - prefix.length);
+    expect(checkExternalImageAddress(atCap)).toMatchObject({ ok: true });
+    expect(checkExternalImageAddress(`${atCap}x`)).toEqual({ ok: false, error: 'too-long' });
   });
 });

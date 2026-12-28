@@ -17,9 +17,10 @@ import {
 } from '@/components/ui/Control.constants';
 import { readCspNonce } from '@/constants/Security.constants';
 
+import { RichtextExternalImageDialog } from './dialogs/RichtextExternalImageDialog';
+import { RichtextLinkDialog } from './dialogs/RichtextLinkDialog';
 import { buildRichtextExtensions, type RichtextTool } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
-import { RichtextLinkDialog } from './RichtextLinkDialog';
 import {
   buildRichtextToolbar,
   type RichtextImage,
@@ -77,6 +78,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   });
   const isRequired = required ?? Boolean(rules?.required);
   const [isLinkDialogOpen, setIsLinkDialogOpen] = React.useState(false);
+  const [isExternalImageDialogOpen, setIsExternalImageDialogOpen] = React.useState(false);
   const value = typeof field.value === 'string' ? field.value : '';
 
   const { onChange, onBlur } = field;
@@ -139,6 +141,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
               {buildRichtextToolbar(editor, labels, {
                 onRequestImage,
                 onRequestLink: () => setIsLinkDialogOpen(true),
+                onRequestExternalImage: () => setIsExternalImageDialogOpen(true),
                 tools,
               }).map((group, index) => (
                 <React.Fragment key={group.key}>
@@ -151,6 +154,14 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
             </Toolbar.Root>
           )}
           <EditorContent editor={editor} id={control.id} className={RICHTEXT_CONTENT_CLASS} />
+          {editor && (
+            <RichtextExternalImageDialog
+              editor={editor}
+              labels={labels.externalImageDialog}
+              open={isExternalImageDialogOpen}
+              onOpenChange={setIsExternalImageDialogOpen}
+            />
+          )}
           {editor && (
             <RichtextLinkDialog
               editor={editor}

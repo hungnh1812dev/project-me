@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Editor } from '@tiptap/react';
+import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { useFormContext } from 'react-hook-form';
 import { vi } from 'vitest';
 
@@ -13,6 +14,8 @@ import {
   type RichtextTool,
 } from '.';
 import { TestForm } from '../../../../test/TestForm.fixture';
+import { RichtextExternalImageDialog } from './dialogs/RichtextExternalImageDialog';
+import { buildRichtextExtensions } from './Richtext.setup';
 
 const LABELS: RichtextLabels = {
   toolbar: 'Formatting',
@@ -53,6 +56,16 @@ const LABELS: RichtextLabels = {
     savedAs: 'Will be saved as {address}',
     errorNotAccepted: 'Use https, http, mailto or tel.',
     errorTooLong: 'Too long.',
+  },
+  externalImageDialog: {
+    title: 'External image dialog',
+    address: 'Image address',
+    alt: 'Alt text',
+    insert: 'Insert external image',
+    cancel: 'Cancel',
+    errorNotAccepted: 'Use https only.',
+    errorTooLong: 'Too long.',
+    previewFailed: 'Preview failed.',
   },
   textColor: 'Text colour',
   clearTextColor: 'Clear colour',
@@ -817,5 +830,96 @@ describe('link dialog (RT-1)', () => {
     );
     expect(editorOf(textbox).getHTML()).toContain('href="https://a.example"');
     expect(onValid).not.toHaveBeenCalled();
+  });
+});
+
+describe('external image dialog (RT-4)', () => {
+  function Harness({ initial = '' }: { initial?: string }) {
+    const editor = useEditor({
+      extensions: buildRichtextExtensions(),
+      content: initial,
+      immediatelyRender: false,
+      editorProps: { attributes: { role: 'textbox' } },
+    });
+    const [open, setOpen] = React.useState(true);
+    return (
+      <>
+        <EditorContent editor={editor} />
+        {editor && (
+          <RichtextExternalImageDialog
+            editor={editor}
+            labels={LABELS.externalImageDialog}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        )}
+      </>
+    );
+  }
+
+  const openDialog = async (initial?: string) => {
+    render(<Harness {...(initial === undefined ? {} : { initial })} />);
+    return screen.findByRole('dialog', { name: 'External image dialog' });
+  };
+  const insertButton = (dialog: HTMLElement) =>
+    within(dialog).getByRole('button', { name: 'Insert external image' });
+  const htmlOf = () => editorOf(document.querySelector('.ProseMirror') as HTMLElement).getHTML();
+
+  it('disables Insert and shows the error for a refused address', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    expect(insertButton(dialog)).toBeDisabled();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'http://a.example/x.png',
+    );
+    expect(within(dialog).getByText('Use https only.')).toBeInTheDocument();
+    expect(insertButton(dialog)).toBeDisabled();
+    expect(within(dialog).queryByRole('img')).toBeNull();
+  });
+
+  it('stores <img src alt> with no data-media-id and closes the dialog', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'https://cdn.example/a.png',
+    );
+    await user.type(within(dialog).getByRole('textbox', { name: 'Alt text' }), 'A cat');
+    expect(within(dialog).getByRole('img', { name: 'A cat' })).toHaveAttribute(
+      'src',
+      'https://cdn.example/a.png',
+    );
+    await user.click(insertButton(dialog));
+    expect(htmlOf()).toContain('<img src="https://cdn.example/a.png" alt="A cat">');
+    expect(htmlOf()).not.toContain('data-media-id');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('warns when the preview fails and keeps Insert enabled', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'https://cdn.example/missing.png',
+    );
+    fireEvent.error(dialog.querySelector('img') as HTMLImageElement);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Preview failed.');
+    expect(insertButton(dialog)).toBeEnabled();
+  });
+
+  it('keeps a stored external image and drops one whose address is refused', async () => {
+    await openDialog(
+      '<p><img src="https://cdn.example/a.png" alt="ok"><img src="http://cdn.example/b.png"><img src="https://u:p@cdn.example/c.png"><img src="data:image/png;base64,AAAA"></p>',
+    );
+    await waitFor(() =>
+      expect(htmlOf()).toContain('<img src="https://cdn.example/a.png" alt="ok">'),
+    );
+    expect(htmlOf().match(/<img /g)).toHaveLength(1);
+  });
+
+  it('keeps a library image with its media id', async () => {
+    await openDialog('<p><img src="https://files.example/x.png" alt="" data-media-id="m1"></p>');
+    await waitFor(() => expect(htmlOf()).toContain('data-media-id="m1"'));
   });
 });

@@ -12,6 +12,8 @@ import {
   RICHTEXT_TEXT_COLORS,
 } from '@/constants/Richtext.constants';
 
+import { checkExternalImageAddress } from './RichtextAddress.rules';
+
 /** What an empty Tiptap document serializes to. */
 const EMPTY_DOC_HTML = '<p></p>';
 
@@ -97,8 +99,24 @@ const NewTabLink = Link.extend({
   },
 });
 
-/** An image is always a File Library reference, so it carries its media id. */
+/**
+ * A library image carries its media id; an external one has none and is kept, on paste or load,
+ * only when its address passes `checkExternalImageAddress` (RT-4). Embedded `data:` images are dropped.
+ */
 const MediaImage = Image.extend({
+  parseHTML() {
+    return [
+      {
+        tag: 'img[src]',
+        getAttrs: (element: HTMLElement) => {
+          const src = element.getAttribute('src') ?? '';
+          if (/^data:/i.test(src.trim())) return false;
+          if (element.hasAttribute('data-media-id')) return {};
+          return checkExternalImageAddress(src).ok ? {} : false;
+        },
+      },
+    ];
+  },
   addAttributes() {
     return {
       ...this.parent?.(),

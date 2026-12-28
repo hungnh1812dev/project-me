@@ -1,8 +1,9 @@
 import type { Editor } from '@tiptap/react';
 import { Link, Link2Off, Minus, Redo2, Undo2, type LucideIcon } from 'lucide-react';
 
+import type { RichtextExternalImageDialogLabels } from './dialogs/RichtextExternalImageDialog';
+import type { RichtextLinkDialogLabels } from './dialogs/RichtextLinkDialog';
 import type { RichtextTool } from './Richtext.setup';
-import type { RichtextLinkDialogLabels } from './RichtextLinkDialog';
 import {
   buildColorControl,
   type RichtextColorLabels,
@@ -45,6 +46,7 @@ export type RichtextLabels = {
   link: string;
   unlink: string;
   linkDialog: RichtextLinkDialogLabels;
+  externalImageDialog: RichtextExternalImageDialogLabels;
   insertImage: string;
 } & RichtextColorLabels &
   Record<HeadingLabelKey, string>;
@@ -77,11 +79,11 @@ export interface RichtextToolbarMenu {
 export type RichtextToolbarControl =
   RichtextToolbarButton | RichtextToolbarMenu | RichtextToolbarColors;
 
-/** What the host receives to put a File Library image at the cursor. */
+/** An image at the cursor: a File Library one has a `mediaId`, an external one (RT-4) has none. */
 export interface RichtextImage {
   src: string;
   alt: string;
-  mediaId: string;
+  mediaId?: string;
 }
 
 export interface RichtextToolbarOptions {
@@ -89,6 +91,8 @@ export interface RichtextToolbarOptions {
   onRequestImage?: ((insert: (image: RichtextImage) => void) => void) | undefined;
   /** Called by the link button, which has no dialog of its own; the host opens it. */
   onRequestLink?: (() => void) | undefined;
+  /** Opens the external image dialog; the "Insert media" menu item calls it. */
+  onRequestExternalImage?: (() => void) | undefined;
   /** Shows only these tools; unset shows all. */
   tools?: readonly RichtextTool[] | undefined;
 }

@@ -18,7 +18,7 @@ Form-bound inputs and list helpers shared by the apps: every input wires itself 
 
 ## Techniques
 
-`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (its styles take the CSP nonce of `readCspNonce` in `Security.constants.ts`, palette colours, HTML normalizing, the link mark that stores `target` only as `_blank` with `rel="noopener noreferrer"`); `RichtextAddress.rules.ts` holds `checkLinkAddress`, the one link address rule (accepted schemes, `https://` added to a bare address, error kinds) both richtext dialogs use; `RichtextLinkDialog.tsx` is the link tool's dialog (address, text, new-tab option, remove; opened by the toolbar's `onRequestLink`, labels in `RichtextLabels.linkDialog`); toolbar built from data (`buildRichtextToolbar`); the optional `tools` prop narrows the toolbar and, through `buildRichtextExtensions`, the extensions (a tool left out drops its pasted content). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); every input follows it (the rule: `docs/global/RULES.md` "Form inputs (form-commons)"); `JsonInput` takes `editor` (`'text'` default: `CodeTextarea`; `'code'`: `JsonCodeEditor`, CodeMirror loaded on demand, same validation on blur and submit); `JsonInput` and `TextAreaInput` pass `className` to the `CodeTextarea` frame, `RichtextInput` merges it onto its editor frame. Heights: `JsonInput` ignores `rows` and grows with its text between the JSON height tokens; `RichtextInput` grows between the richtext tokens, scrolls inside its frame past the max and keeps the toolbar sticky at the top.
+`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (its styles take the CSP nonce of `readCspNonce` in `Security.constants.ts`, palette colours, HTML normalizing, the link mark that stores `target` only as `_blank` with `rel="noopener noreferrer"`); `RichtextAddress.rules.ts` holds `checkLinkAddress`, the one link address rule (accepted schemes, `https://` added to a bare address, error kinds) both richtext dialogs use; `checkExternalImageAddress` is the external image address rule (https only, host, no credentials); `dialogs/RichtextLinkDialog.tsx` is the link tool's dialog (address, text, new-tab option, remove; opened by the toolbar's `onRequestLink`, labels in `RichtextLabels.linkDialog`); `dialogs/RichtextExternalImageDialog.tsx` is the external image dialog (address, alt text, preview; opened through `RichtextInput`'s internal state, which the "Insert media" menu item will call; labels in `RichtextLabels.externalImageDialog`; the image node stores no `data-media-id` for it); toolbar built from data (`buildRichtextToolbar`); the optional `tools` prop narrows the toolbar and, through `buildRichtextExtensions`, the extensions (a tool left out drops its pasted content). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); every input follows it (the rule: `docs/global/RULES.md` "Form inputs (form-commons)"); `JsonInput` takes `editor` (`'text'` default: `CodeTextarea`; `'code'`: `JsonCodeEditor`, CodeMirror loaded on demand, same validation on blur and submit); `JsonInput` and `TextAreaInput` pass `className` to the `CodeTextarea` frame, `RichtextInput` merges it onto its editor frame. Heights: `JsonInput` ignores `rows` and grows with its text between the JSON height tokens; `RichtextInput` grows between the richtext tokens, scrolls inside its frame past the max and keeps the toolbar sticky at the top.
 
 ## Technologies
 
@@ -47,7 +47,8 @@ forms/ (1 file)
   json-input/ (2 files)
   media-input/ (5 files)
   number-input/ (2 files)
-  richtext-input/ (12 files)
+  richtext-input/ (11 files)
+    dialogs/ (2 files)
   select-input/ (2 files)
   sortable-sheet/ (7 files)
   switch-input/ (2 files)
@@ -82,9 +83,8 @@ Tests: 20 files (not listed).
 | `number-input/index.ts` | Re-exports the folder's component and types |
 | `richtext-input/Richtext.setup.ts` | `richtextExtensions`, `buildRichtextExtensions`, `RichtextTool`, `normalizeRichtextHtml`, `paletteHexOf`: Tiptap setup; the link mark keeps `target` only as `_blank` with `rel` (RT-2) |
 | `richtext-input/Richtext.styles.ts` | `RICHTEXT_CONTENT_CLASS`: content styles of the editor |
-| `richtext-input/RichtextAddress.rules.ts` | `checkLinkAddress`: the one link address rule (RT-1): accepted schemes as written, `https://` added to a bare address, error kinds `empty`, `too-long`, `not-accepted` |
+| `richtext-input/RichtextAddress.rules.ts` | `checkLinkAddress`: the one link address rule (RT-1): accepted schemes as written, `https://` added to a bare address, error kinds `empty`, `too-long`, `not-accepted`; `checkExternalImageAddress`: the external image address rule (RT-4) |
 | `richtext-input/RichtextInput.tsx` | `RichtextInput`: form-bound Tiptap editor with toolbar and image hook; loading, focusing or undoing back keeps the stored HTML, so a form is dirty only after a real edit |
-| `richtext-input/RichtextLinkDialog.tsx` | `RichtextLinkDialog`: link dialog (RT-1) over `checkLinkAddress`; applies, replaces or removes the link and returns focus to the editor |
 | `richtext-input/RichtextTextColor.ts` | `buildColorControl`: text colour toolbar control |
 | `richtext-input/RichtextToolbar.ts` | `buildRichtextToolbar`: toolbar groups, buttons and menus as data, filtered by `tools` |
 | `richtext-input/RichtextToolbarControlView.tsx` | `ToolbarControl`: renders one toolbar control (button, block type menu, colour popover) |
@@ -92,6 +92,8 @@ Tests: 20 files (not listed).
 | `richtext-input/RichtextView.tsx` | `RichtextView`: read-only rich text from sanitised HTML (non-editable Tiptap, no toolbar) |
 | `richtext-input/index.ts` | Re-exports the folder's component and types |
 | `richtext-input/useStoredHtml.ts` | `useStoredHtml`: keeps the form value equal to the stored HTML until the editor's content really changes |
+| `richtext-input/dialogs/RichtextExternalImageDialog.tsx` | `RichtextExternalImageDialog`: external image dialog (RT-4) over `checkExternalImageAddress`; address, alt text, preview with a failure warning; inserts `<img src alt>` with no media id and returns focus to the editor |
+| `richtext-input/dialogs/RichtextLinkDialog.tsx` | `RichtextLinkDialog`: link dialog (RT-1) over `checkLinkAddress`; applies, replaces or removes the link and returns focus to the editor |
 | `select-input/SelectInput.tsx` | `SelectInput`: form-bound select |
 | `select-input/index.ts` | Re-exports the folder's component and types |
 | `sortable-sheet/SheetFrame.tsx` | `SheetFrame`, `SHEET_HEADER_CELL_CLASSES`, `SHEET_CELL_CLASSES`: the box of a sheet's table (sticky header when it fits, sideways scroll when not) and the shared cell look |

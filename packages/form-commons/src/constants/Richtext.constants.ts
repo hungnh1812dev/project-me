@@ -4,6 +4,9 @@ export const RICHTEXT_LINK_PROTOCOLS = ['http', 'https', 'mailto', 'tel'];
 /** Longest link address the editor and the server accept, in characters. */
 export const RICHTEXT_URL_MAX_LENGTH = 2048;
 
+/** Longest `alt` of an external image, in characters; the media alt cap (cms-api `ALT_MAX_LENGTH`). */
+export const RICHTEXT_IMAGE_ALT_MAX_LENGTH = 500;
+
 /** A link opened in a new tab is stored with this `target` and `rel` (RT-2). */
 export const RICHTEXT_LINK_NEW_TAB_TARGET = '_blank';
 export const RICHTEXT_LINK_NEW_TAB_REL = 'noopener noreferrer';

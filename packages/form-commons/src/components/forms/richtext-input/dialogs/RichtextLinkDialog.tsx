@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
 import { RICHTEXT_LINK_NEW_TAB_TARGET } from '@/constants/Richtext.constants';
 
-import { checkLinkAddress } from './RichtextAddress.rules';
+import { checkLinkAddress } from '../RichtextAddress.rules';
 
 /** Text of the link dialog; `savedAs` holds the `{address}` placeholder. */
 export interface RichtextLinkDialogLabels {

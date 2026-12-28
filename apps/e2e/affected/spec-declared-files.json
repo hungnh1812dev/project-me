@@ -646,7 +646,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "packages/form-commons/src/components/forms/richtext-input/RichtextAddress.rules.ts",
-    "packages/form-commons/src/components/forms/richtext-input/RichtextLinkDialog.tsx",
+    "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextLinkDialog.tsx",
     "packages/form-commons/src/components/forms/richtext-input/RichtextToolbarControlView.tsx",
     "packages/form-commons/src/constants/Richtext.constants.ts"
   ],

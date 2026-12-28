@@ -96,6 +96,17 @@ export const RICHTEXT_COPY = {
       'Use https://, http://, mailto: or tel:, or a web address such as example.com/page.',
     errorTooLong: 'This address is too long.',
   },
+  externalImageDialog: {
+    title: 'External image',
+    address: 'Image address',
+    alt: 'Alt text',
+    insert: 'Insert image',
+    cancel: 'Cancel',
+    errorNotAccepted:
+      'Use a full address that starts with https:// and has no user name or password.',
+    errorTooLong: 'This address is too long.',
+    previewFailed: 'The image did not load here. You can still insert it; check the address.',
+  },
   textColor: 'Text colour',
   clearTextColor: 'Clear colour',
   insertImage: 'Insert image',
