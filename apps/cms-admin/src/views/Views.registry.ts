@@ -6,6 +6,7 @@ import { useAuditLogsNavItems } from '@features/audit-logs/AuditLogs.queries';
 import { useBackupsNavItems } from '@features/backups/Backups.queries';
 import { useContentNavItems } from '@features/content/useContentNavItems';
 import { REVIEWER_SETTINGS_SUBJECT } from '@features/reviewer/Reviewer.constants';
+import { Image, KeyRound, ShieldCheck, UserCheck, Users } from 'lucide-react';
 
 import { AccountsPage } from './accounts/AccountsPage';
 import { ApiTokensPage } from './api-tokens/ApiTokensPage';
@@ -64,6 +65,7 @@ export const VIEWS: readonly View[] = [
     navItems: [
       {
         label: COMMON_TEXT.nav.accounts,
+        icon: Users,
         path: APP_ROUTES.ACCOUNTS,
         section: 'systemSettings',
         subject: 'accounts',
@@ -78,6 +80,7 @@ export const VIEWS: readonly View[] = [
     navItems: [
       {
         label: COMMON_TEXT.nav.roles,
+        icon: ShieldCheck,
         path: APP_ROUTES.ROLES,
         section: 'systemSettings',
         subject: 'roles',
@@ -92,6 +95,7 @@ export const VIEWS: readonly View[] = [
     navItems: [
       {
         label: COMMON_TEXT.nav.apiTokens,
+        icon: KeyRound,
         path: APP_ROUTES.API_TOKENS,
         section: 'systemSettings',
         subject: 'api_tokens',
@@ -107,6 +111,7 @@ export const VIEWS: readonly View[] = [
     navItems: [
       {
         label: COMMON_TEXT.nav.media,
+        icon: Image,
         path: APP_ROUTES.MEDIA,
         section: 'utilities',
         subject: 'media',
@@ -121,6 +126,7 @@ export const VIEWS: readonly View[] = [
     navItems: [
       {
         label: COMMON_TEXT.nav.reviewer,
+        icon: UserCheck,
         path: APP_ROUTES.REVIEWER_SESSIONS,
         section: 'systemSettings',
         subject: REVIEWER_SETTINGS_SUBJECT,

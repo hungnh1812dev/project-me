@@ -2,6 +2,7 @@ import { APP_ROUTES } from '@config/App.routes';
 import { COMMON_TEXT } from '@config/locales';
 import type { NavItem, NavItemsState } from '@config/NavSections.constants';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ScrollText } from 'lucide-react';
 
 import { useCallerAccess } from '../access';
 import {
@@ -27,6 +28,7 @@ const EMPTY_FILTER: AuditLogFilter = { page: 1, from: '', to: '', action: '', re
 /** The owner-only rule has no permission subject; this names the link for the shell's check. */
 const AUDIT_LOGS_NAV_ITEM: NavItem = {
   label: COMMON_TEXT.nav.auditLogs,
+  icon: ScrollText,
   path: APP_ROUTES.AUDIT_LOGS,
   section: 'systemSettings',
   subject: 'audit_logs',
