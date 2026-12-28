@@ -731,101 +731,13 @@
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
-  "packages/ab-slider/package.json": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/React.entry.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/index.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/Autoplay.rules.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/AutoplayIndicator.tsx": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/Controls.css": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/SliderCounter.tsx": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/SliderProgressRings.tsx": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/SliderDots.tsx": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/controls/useAutoplay.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
   "packages/ab-slider/playground/ControlSections.tsx": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
   },
-  "packages/ab-slider/src/gallery/index.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
-  },
-  "packages/ab-slider/src/gallery/ImageGallery.tsx": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
-  },
-  "packages/ab-slider/src/gallery/ImageGallery.css": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
-  },
   "packages/ab-slider/playground/GallerySections.tsx": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
-  },
-  "packages/ab-slider/src/engine/Drag.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/KeyInput.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/Layout.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/Motion.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/Position.rules.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/Slider.constants.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/Slider.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/WheelInput.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/index.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
   "packages/ab-slider/src/index.ts": {
     "ignore": true,
@@ -847,10 +759,6 @@
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
-  "packages/ab-slider/src/react/index.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
   "packages/ab-slider/tsconfig.json": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
@@ -862,10 +770,6 @@
   "packages/ab-slider/vitest.config.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/engine/Slider.css": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
   },
   "packages/ab-slider/vite.config.ts": {
     "ignore": true,
@@ -900,14 +804,6 @@
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },
   "packages/ab-slider/src/plugins/TopCardPlugin.ts": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/react/AbSlider.tsx": {
-    "ignore": true,
-    "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
-  },
-  "packages/ab-slider/src/react/useSliderState.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"
   },

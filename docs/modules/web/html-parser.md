@@ -22,11 +22,11 @@ The allowlist and hooks sit in `HTMLParser.rules.ts` (pure, client-safe). DOMPur
 
 ## Technologies
 
-`isomorphic-dompurify` (its package exports load jsdom on the server only; the browser build holds no jsdom, checked by grepping `.next/static`), `html-react-parser`, `server-only`.
+`isomorphic-dompurify` (its package exports load jsdom on the server only; the browser build holds no jsdom, checked by grepping `.next/static`), `html-react-parser`, `@abyss/ab-slider` (with `gsap`; `ImageGallery` for RT-7), `server-only`.
 
 ## Entry points
 
-`HTMLParser` (`content`, `component` default `div`, `className`), `HTMLParserProvider` (`imageOrigins`) from `HTMLParser.tsx` (client); `hasHtmlText` from `HTMLParser.server.ts`; `sanitizeHtml` from `HTMLParser.rules.ts`.
+`HTMLParser` (`content`, `component` default `div`, `className`, `parserOptions`), `HTMLParserOptions` (the options type callers use), `HTMLParserProvider` (`imageOrigins`) from `HTMLParser.tsx` (client); `hasHtmlText` from `HTMLParser.server.ts`; `sanitizeHtml` from `HTMLParser.rules.ts`.
 
 ## Where to change what
 
@@ -34,6 +34,7 @@ The allowlist and hooks sit in `HTMLParser.rules.ts` (pure, client-safe). DOMPur
 - The new-tab link rule (RT-2): `applyNewTabRule` in `HTMLParser.rules.ts`; `target` stays only as `_blank` with `rel="noopener noreferrer"`, any other `target` goes with its `rel`; same cases as cms-api's `RichtextSanitizer.rules.spec.ts`.
 - The external image rule (RT-4): an `img` without `data-media-id` stays only with an absolute `https:` `src` (no credentials, within `RICHTEXT_URL_MAX_LENGTH`, alt cut at `RICHTEXT_IMAGE_ALT_MAX_LENGTH`); an `img` with `data-media-id` keeps the image-origin rule; a link `href` over the cap is dropped. `isAllowedImage` in `HTMLParser.rules.ts`; same cases as cms-api's `RichtextSanitizer.rules.spec.ts`.
 - The gallery rule (RT-6): a `div` stays only with `data-gallery` (value emptied, other divs unwrapped); `rebuildGalleries` in `HTMLParser.rules.ts` rebuilds each outermost gallery from its direct library `img` children (no text, other tag, nested gallery; an image failing the image-origin rule is already gone, so a gallery can end with 0 or 1 images), keeps the first `RICHTEXT_GALLERY_MAX_IMAGES` and drops an empty gallery; same cases as cms-api's `RichtextSanitizer.rules.spec.ts`.
+- Gallery display (RT-7, D38 point 6): `withGalleries` in `HTMLParser.tsx` turns each sanitized `div[data-gallery]` into `ImageGallery` with the `SITE_CONTROL_TEXT` gallery labels; a caller's `parserOptions.replace` runs first and wins where it returns something, other option keys pass through; the `@abyss/ab-slider/styles.css` import sits in `assets/styles/global.css`.
 - A new prop (additive): `HTMLParser.tsx`.
 - Keep: only this module imports DOMPurify or `html-react-parser` (D34); the browser bundle never holds jsdom.
 
@@ -52,7 +53,7 @@ Tests: 3 files (not listed).
 |---|---|
 | `HTMLParser.rules.ts` | D13 render allowlist and hooks; `sanitizeHtml(content, imageOrigins)` |
 | `HTMLParser.server.ts` | `hasHtmlText`: anything left after sanitizing with the server image origins |
-| `HTMLParser.tsx` | client `HTMLParser` component and `HTMLParserProvider` of the image origins |
+| `HTMLParser.tsx` | client `HTMLParser` (with `parserOptions` and default gallery rendering) and `HTMLParserProvider` of the image origins |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

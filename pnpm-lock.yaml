@@ -345,6 +345,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@abyss/ab-slider':
+        specifier: workspace:*
+        version: link:../../packages/ab-slider
       '@abyss/form-commons':
         specifier: workspace:*
         version: link:../../packages/form-commons
@@ -360,6 +363,9 @@ importers:
       get-nonce:
         specifier: 1.0.1
         version: 1.0.1
+      gsap:
+        specifier: 3.15.1
+        version: 3.15.1
       html-react-parser:
         specifier: 6.1.13
         version: 6.1.13(@types/react@19.3.0)(react@19.3.1)
