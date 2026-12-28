@@ -1,6 +1,6 @@
 ---
 flow: richtext
-modules: packages/form-commons/src/components/forms, apps/cms-admin/src/features/content, apps/cms-admin/src/features/media, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/media, apps/web/src/lib/html-parser, packages/ab-slider/src/engine, packages/ab-slider/src/react
+modules: packages/form-commons/src/components/forms, apps/cms-admin/src/features/content, apps/cms-admin/src/features/media, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/media, apps/web/src/lib/html-parser, packages/ab-slider/src/engine, packages/ab-slider/src/react, packages/ab-slider/src/gallery
 ---
 
 # Richtext: flow
@@ -60,7 +60,8 @@ sequenceDiagram
 | `apps/cms-api/src/modules/media` | Media references, URL rewrite and reviewer placeholders of every richtext image, gallery images included (RT-6; unchanged) | [media.md](../../modules/cms-api/media.md) |
 | `apps/web/src/lib/html-parser` | Render allowlist, `parserOptions` and the default gallery handling (RT-2, RT-4, RT-6, RT-9) | [html-parser.md](../../modules/web/html-parser.md) |
 | `packages/ab-slider/src/engine` | Bounded, centred slider of the thumbnail strip, active only when it overflows; gallery label defaults (RT-7) | [engine.md](../../modules/ab-slider/engine.md) |
-| `packages/ab-slider/src/react` | `AbSlider` and `useSliderState` used by `ImageGallery` (a new `gallery` module, added to this list when it is built) (RT-7) | [react.md](../../modules/ab-slider/react.md) |
+| `packages/ab-slider/src/react` | `AbSlider` and `useSliderState` used by `ImageGallery` (RT-7) | [react.md](../../modules/ab-slider/react.md) |
+| `packages/ab-slider/src/gallery` | `ImageGallery`: one image, two columns, or the main image over the thumbnail strip with its buttons (RT-7) | [gallery.md](../../modules/ab-slider/gallery.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

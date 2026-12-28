@@ -3,7 +3,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig } from 'tsup';
 
 /** Joined in this order into `dist/styles.css` (AS-37); a file that does not exist yet is skipped. */
-const STYLE_FILES = ['src/engine/Slider.css', 'src/controls/Controls.css'] as const;
+const STYLE_FILES = [
+  'src/engine/Slider.css',
+  'src/controls/Controls.css',
+  'src/gallery/ImageGallery.css',
+] as const;
 
 const REACT_ENTRY_FILE = 'dist/react.js';
 const CLIENT_DIRECTIVE = "'use client';";

@@ -775,6 +775,22 @@
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8); the playground is a local dev page"
   },
+  "packages/ab-slider/src/gallery/index.ts": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
+  },
+  "packages/ab-slider/src/gallery/ImageGallery.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
+  },
+  "packages/ab-slider/src/gallery/ImageGallery.css": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
+  },
+  "packages/ab-slider/playground/GallerySections.tsx": {
+    "ignore": true,
+    "note": "no app imports @abyss/ab-slider yet (Q-AS8); moves with RTE-17 and RTE-20"
+  },
   "packages/ab-slider/src/engine/Drag.ts": {
     "ignore": true,
     "note": "no app imports @abyss/ab-slider yet (Q-AS8)"

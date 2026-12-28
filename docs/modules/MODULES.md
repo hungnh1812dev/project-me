@@ -117,6 +117,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | plugins | `packages/ab-slider/src/plugins` | `docs/modules/ab-slider/plugins.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Slide effect plugins (coverflow, focus, spring, stack, top card, virtual slides) that draw through the engine hooks |
 | react | `packages/ab-slider/src/react` | `docs/modules/ab-slider/react.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md), [`richtext`](../flows/richtext/FLOW.md) | React component and state hook for the slider |
 | controls | `packages/ab-slider/src/controls` | `docs/modules/ab-slider/controls.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Slider controls: dots, counter, progress rings, autoplay and its indicator |
+| gallery | `packages/ab-slider/src/gallery` | `docs/modules/ab-slider/gallery.md` | complete | [`richtext`](../flows/richtext/FLOW.md) | Image gallery for richtext: one image, two columns, or a main image over a thumbnail strip (RT-7) |
 
 ## Topic docs
 
