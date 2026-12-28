@@ -15,7 +15,7 @@ Part of the [project spec](../../../SPEC.md). Flow `public-site`: [SPEC.md](SPEC
 
 ## Steps
 
-1. The visitor opens a link `/cv/<documentId>` the owner shared (PS-5); the Next server renders the not-found page (HTTP 404) when the id is malformed or the visitor is not the signed-in owner, else the `PageCv` page (labels only, no CV data) with a per-request CSP nonce (D17); the owner's browser reads the CV through `GET /api/v1/cv/{documentId}` with the session (D21) and shows the CV, the not-found message or the no-CV-live text (PS-2, PS-10). The owner who signs in from the header on a CV link gets the page again with the CV. Every `/cv` response carries the no-index and no-store headers of PS-5. A link `/cv/b/<documentId>` renders `PageCvB` the same way, read through `GET /api/v1/cv/b/{documentId}` (PS-9, PS-10).
+1. The visitor opens a link `/cv/b/<documentId>` the owner shared (PS-5, PS-9); the Next server renders the not-found page (HTTP 404) when the id is malformed or the visitor is not the signed-in owner, else the `PageCvB` page (labels only, no CV data) with a per-request CSP nonce (D17); the owner's browser reads the CV through `GET /api/v1/cv/b/{documentId}` with the session (D21) and shows the CV, the not-found message or the no-CV-live text (PS-2, PS-10). The owner who signs in from the header on a CV link gets the page again with the CV. Every `/cv` response carries the no-index and no-store headers of PS-5; any other path under `/cv`, the retired CV-A address `/cv/<documentId>` included, is the not-found page (PS-19).
 2. The server posts the page's GraphQL operations (PS-1) to `/api/v1/graphql` with `APP_API_TOKEN` (WEB-2); cms-api applies limits, builds the schema for the actor's readable types and resolves through `DocumentsQueryService` (masked).
 3. Next.js caches each answer for its own revalidate seconds (default 180 s, WEB-4); where WEB-5 allows, a failed query (a null single type included) comes from the mocks; an empty list never does.
 4. Richtext is sanitized again with DOMPurify when rendering (D13).
@@ -63,7 +63,7 @@ sequenceDiagram
 | `apps/web/src/features/cv` | What both CV pages share: labels, profile, id check, owner render and read | [cv.md](../../modules/web/cv.md) |
 | `apps/web/src/features/status` | Service status card (`GET /api/v1/health`) | [status.md](../../modules/web/status.md) |
 | `apps/web/src/views/status` | Status view | [views-status.md](../../modules/web/views-status.md) |
-| `apps/web/src/features/session` | Who is signed in, for `GET /api/v1/cv/{documentId}` | [session.md](../../modules/web/session.md) |
+| `apps/web/src/features/session` | Who is signed in, for `GET /api/v1/cv/b/{documentId}` | [session.md](../../modules/web/session.md) |
 | `apps/web/src/features/crawler-files` | `robots.txt` and `sitemap.xml`, per request (PS-4) | [crawler-files.md](../../modules/web/crawler-files.md) |
 | `apps/web/src/features/site-header` | The header query: app name, navs and sub navs (PS-1) | [site-header.md](../../modules/web/site-header.md) |
 | `apps/web/src/features/consent` | Consent banner, stored choice and the tag after Accept (PS-15) | [consent.md](../../modules/web/consent.md) |

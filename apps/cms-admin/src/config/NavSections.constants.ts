@@ -1,13 +1,13 @@
-import { Files, FileText, Layers, Settings, Wrench, type LucideIcon } from 'lucide-react';
+import { FileText, Layers, type LucideIcon } from 'lucide-react';
 
 import { COMMON_TEXT } from './locales';
 import type { PermissionAction } from './PermissionAction.constants';
 
-/** A heading of the side menu; `subSections` nest under it, items attach to leaves. */
+/** A heading of the side menu; `subSections` (rows with an icon) nest under it, items attach to leaves. */
 interface NavSectionDefinition {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
   subSections?: readonly NavSectionDefinition[];
 }
 
@@ -19,14 +19,13 @@ export const NAV_SECTIONS = [
   {
     id: 'content',
     label: COMMON_TEXT.nav.content,
-    icon: Files,
     subSections: [
       { id: 'singleTypes', label: COMMON_TEXT.nav.singleTypes, icon: FileText },
       { id: 'collectionTypes', label: COMMON_TEXT.nav.collectionTypes, icon: Layers },
     ],
   },
-  { id: 'utilities', label: COMMON_TEXT.nav.utilities, icon: Wrench },
-  { id: 'systemSettings', label: COMMON_TEXT.nav.systemSettings, icon: Settings },
+  { id: 'utilities', label: COMMON_TEXT.nav.utilities },
+  { id: 'systemSettings', label: COMMON_TEXT.nav.systemSettings },
 ] as const satisfies readonly NavSectionDefinition[];
 
 type LeafIds<Section> = Section extends {
@@ -53,6 +52,8 @@ export const DATA_BACKED_SECTION_ID = 'content';
 /** A nav link, listed under `section`, shown only to callers holding `action` on `subject`. */
 export interface NavItem {
   label: string;
+  /** Shown on first-level links; a link inside a sub-group has none. */
+  icon?: LucideIcon;
   path: string;
   section: NavSectionId;
   subject: string;

@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import type { RichtextImage, RichtextLabels } from '@abyss/form-commons/richtext-input';
+import { API_ENDPOINTS } from '@config/Api.endpoints';
+import { appEnv } from '@config/App.env';
 
 import { useCallerAccess } from '../../access';
 import { ImageGalleryDialog, ImageInsertDialog, MEDIA_SUBJECT } from '../../media';
@@ -15,6 +17,9 @@ const RichtextInput = lazy(() =>
 const ImageGallery = lazy(() =>
   import('@abyss/ab-slider/react').then((module) => ({ default: module.ImageGallery })),
 );
+
+/** The path cms-api gives every image of a reviewer, on the API's own prefix. */
+const REVIEWER_PLACEHOLDER_IMAGE_SRC = `${new URL(appEnv.apiBaseUrl, window.location.origin).pathname}${API_ENDPOINTS.MEDIA.PLACEHOLDER_IMAGE}`;
 
 type GalleryViewLabels = NonNullable<ComponentProps<typeof ImageGallery>['labels']>;
 
@@ -66,6 +71,8 @@ export function RichtextField({
       >
         <RichtextInput
           name={name}
+          disabled={caller.isReadOnly}
+          placeholderImageSrc={caller.isReadOnly ? REVIEWER_PLACEHOLDER_IMAGE_SRC : undefined}
           label={label}
           labels={labels}
           imageSources={{

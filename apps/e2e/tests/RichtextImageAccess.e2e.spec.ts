@@ -76,6 +76,50 @@ test.describe(
       expect(mediaRequests).toEqual([]);
     });
 
+    const galleryCopy = ADMIN_COPY.media.picker.gallery;
+    const galleryButton = (page: Page) =>
+      page
+        .getByRole('toolbar', { name: richtext.toolbar })
+        .first()
+        .getByRole('button', { name: richtext.gallery.button, exact: true });
+    const openNew = async (page: Page) => {
+      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await expect(page.getByRole('toolbar', { name: richtext.toolbar }).first()).toBeVisible();
+    };
+    const galleryUpload = (page: Page) =>
+      page
+        .getByRole('dialog', { name: galleryCopy.title })
+        .getByRole('button', { name: galleryCopy.uploadMore });
+
+    test('owner: the gallery dialog offers the upload (RT-5)', async ({ page }) => {
+      await signInAsOwner(page);
+      await openNew(page);
+      await galleryButton(page).click();
+      await expect(galleryUpload(page)).toBeVisible();
+    });
+
+    test('media:read only: the gallery dialog opens without the upload (RT-5)', async ({
+      page,
+    }) => {
+      await signInAsOwnerWithRole(page, EDITOR_ROLE, [...contentRows, ...mediaRows(['read'])]);
+      await openNew(page);
+      await galleryButton(page).click();
+      await expect(page.getByRole('dialog', { name: galleryCopy.title })).toBeVisible();
+      await expect(galleryUpload(page)).toHaveCount(0);
+    });
+
+    test('media:create only: no gallery button (RT-5)', async ({ page }) => {
+      await signInAsOwnerWithRole(page, EDITOR_ROLE, [...contentRows, ...mediaRows(['create'])]);
+      await openNew(page);
+      await expect(galleryButton(page)).toHaveCount(0);
+    });
+
+    test('no media rights: no gallery button (RT-5)', async ({ page }) => {
+      await signInAsOwnerWithRole(page, EDITOR_ROLE, contentRows);
+      await openNew(page);
+      await expect(galleryButton(page)).toHaveCount(0);
+    });
+
     test('the menu opens by keyboard, arrows move and Esc returns the focus to the button', async ({
       page,
     }) => {

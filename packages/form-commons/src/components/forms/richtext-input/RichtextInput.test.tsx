@@ -930,3 +930,27 @@ describe('external image dialog (RT-4)', () => {
     await waitFor(() => expect(htmlOf()).toContain('data-media-id="m1"'));
   });
 });
+
+describe('placeholder image of a reviewer (RT-4)', () => {
+  const PLACEHOLDER = '/api/v1/media-placeholders/image.svg';
+  const htmlWith = async (placeholderImageSrc: string | null, html: string) => {
+    const { Editor } = await import('@tiptap/react');
+    const editor = new Editor({
+      extensions: buildRichtextExtensions(undefined, undefined, placeholderImageSrc),
+      content: html,
+    });
+    const out = editor.getHTML();
+    editor.destroy();
+    return out;
+  };
+
+  it('keeps an image without a media id whose src is the placeholder', async () => {
+    const out = await htmlWith(PLACEHOLDER, `<p><img src="${PLACEHOLDER}"></p>`);
+    expect(out).toContain(`src="${PLACEHOLDER}"`);
+  });
+
+  it('drops that image when no placeholder is set, and any other relative src', async () => {
+    expect(await htmlWith(null, `<p><img src="${PLACEHOLDER}"></p>`)).not.toContain('<img');
+    expect(await htmlWith(PLACEHOLDER, '<p><img src="/other.svg"></p>')).not.toContain('<img');
+  });
+});

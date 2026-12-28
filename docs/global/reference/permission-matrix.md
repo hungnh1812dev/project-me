@@ -24,7 +24,7 @@ Custom roles take ranks 11–39 (see [canonical-values.md](canonical-values.md))
 
 Actions, in column order: `read`, `create`, `update`, `delete`, `publish`, `unpublish`.
 
-`*` covers every content type except the owner-only types `page-cv-a`, `page-cv-b` and `cv-profile`; those are reached by the owner only, or by a row that names the slug.
+`*` covers every content type except the owner-only types `page-cv-b` and `cv-profile`; those are reached by the owner only, or by a row that names the slug.
 
 `—` = no default row (not granted). `n/a` = the action does not exist for that subject.
 

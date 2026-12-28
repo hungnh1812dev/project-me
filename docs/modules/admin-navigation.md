@@ -20,8 +20,8 @@ A section or sub-heading with no visible item is not rendered (today both conten
 
 - Desktop (`md` and up): fixed side menu on the left, full height, with the app name at the top; the page (`<main>`) scrolls on its own. The reviewer banner stays above the page content.
 - Below `md`: a top bar with the app name and a "Menu" button (`aria-expanded`, `aria-controls`) that opens the same menu in a kit `Dialog` sheet from the left; Esc and the close button close it; choosing a link closes it.
-- Groups and icons (admin-ui-refresh, UIS-2): Content, Utilities and System settings are three groups, each heading with a `lucide-react` icon and a divider between groups. Single types and Collection types are sub-groups with their own icon; their items sit indented on a guide line. Every `NAV_SECTIONS` entry and sub-section carries an `icon` (a new section = one entry with label and icon, plus one copy label). Items stay text links.
-- Sub-groups collapse with a button (`aria-expanded`, `aria-controls`, named by the group label), open by default. The open state is `{ [sectionId]: boolean }` in `localStorage` under `NAV_GROUP_OPEN_STORAGE_KEY` (`NavSections.constants.ts`), read and written by `components/layouts/useNavGroupOpenState.ts`; a storage error falls back to open. The active link uses `NavLink` active state with `aria-current="page"`, a muted primary tint and a left accent, from semantic tokens only. Section headings are small, muted, not links.
+- Groups and icons (look: cms-admin ADM-4; design and rejected variants: [sidemenu-redesign.md](../apps/cms-admin/design/sidemenu-redesign.md)): Content, Utilities and System settings are three groups, each with a title chip and no icon. The icon marks a first-level row: a sub-section's `icon` in `NAV_SECTIONS`, or `NavItem.icon` on a link. Links inside a sub-group have none. A first-level link without an icon keeps the empty slot, so labels stay aligned.
+- Sub-groups collapse with a button (`aria-expanded`, `aria-controls`, named by the group label), open by default. The open state is `{ [sectionId]: boolean }` in `localStorage` under `NAV_GROUP_OPEN_STORAGE_KEY` (`NavSections.constants.ts`), read and written by `components/layouts/useNavGroupOpenState.ts`; a storage error falls back to open. The active link uses `NavLink` active state with `aria-current="page"`; a closed sub-group holding the open page has `aria-current="true"` on its button. Section titles are not links.
 - Content menu items are labelled with the content type's `displayName` (never the slug; the path keeps the slug); the link carries a `title` with the full name and long names wrap (DPN-3).
 - The landmark stays `<nav aria-label={COMMON_TEXT.access.nav.label}>` so existing e2e locators keep working; the user block is a second landmark (`COMMON_TEXT.session.mainNav`), as today.
 - Loading: while the caller's permissions or the content-types catalog load, the menu shows skeleton rows of the same height; on a catalog error the Content section shows one line with a Retry button. Static sections render as soon as permissions are ready.
@@ -52,7 +52,7 @@ Added by planner DESIGN reviewer-empty-sidebar (2026-11-10, feature `admin-ui-pr
 
 ## Extension path
 
-- New page in an existing section: one nav item with `section` in the feature's `feature.ts`.
+- New page in an existing section: one nav item with `section` and `icon` where its view or feature declares it.
 - New section: one entry in `NAV_SECTIONS` plus one copy label.
 - New content type: nothing (it appears from the catalog under its kind).
 

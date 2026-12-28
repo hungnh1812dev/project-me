@@ -36,7 +36,7 @@ Every table has `id` (int identity PK), `created_at`, `updated_at`. User-facing 
   - `INDEX (parent_id, order_index)`
   - **No `_lnk` tables**: components are owned exclusively, so cascade delete removes orphans by construction.
 - The generator **fails** (never truncates) when a composed name exceeds 63 bytes or two names collide after normalisation.
-- `page-cv-a.json` produces **6 tables**: root + skill, experience, experience__role, project, education (migration 0013, feature `web-part-queries`). `cv-page.json` (8 tables) is removed (public-site PS-3).
+- `cv-page.json` (8 tables) and `page-cv-a.json` (6 tables) are removed with their tables (public-site PS-3, PS-19); every schema file gets its tables by the rules above.
 
 ### 8.3 Conditions DSL (ABAC)
 

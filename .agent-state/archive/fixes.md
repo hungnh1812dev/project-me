@@ -20,3 +20,5 @@ FX19 Stabilise the mobile drawer outside-tap close in MobileNavDrawer spec · d4
 FX20 Always send pageSize in the content list request · 9d9c3346 · fixed/content-list-page-size
 FX21 Restore the cms-admin env and axios types in the e2e typecheck · 9137dbe3 · fixed/e2e-typecheck-interceptor-path
 FX22 Make the e2e cms-admin type references lint-clean · c108ca33 · fixed/e2e-cms-admin-types-lint
+FX24 Richtext toolbar paints over the sticky document header · 25461e87 · fixed/richtext-toolbar-header-overlap
+FX25 ab-slider format check fix · 73e3882e · fixed/ci-format-build-ab-slider

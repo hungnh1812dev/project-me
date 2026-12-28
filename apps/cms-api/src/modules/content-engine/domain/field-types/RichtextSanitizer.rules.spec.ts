@@ -340,6 +340,26 @@ describe('sanitizeRichtext', () => {
       expect(clean(`<div class="x">text ${imageOf(1)}</div>`)).toBe(`text ${imageOf(1)}`);
     });
 
+    it('closes the tags after a plain div correctly (no fake closing tag)', () => {
+      expect(clean('<div class="x">a</div><p>old</p>')).toBe('a<p>old</p>');
+      expect(clean('<div>a</div><p style="text-align:center">old</p>')).toBe(
+        'a<p style="text-align: center">old</p>',
+      );
+    });
+
+    it('unwraps nested plain divs and keeps a gallery inside one', () => {
+      expect(clean(`<div><div>x</div><p>y</p></div>`)).toBe('x<p>y</p>');
+      expect(clean(`<div>t${galleryOf(imageOf(1))}</div><p>z</p>`)).toBe(
+        `t${galleryOf(imageOf(1))}<p>z</p>`,
+      );
+    });
+
+    it('counts a library image inside a plain div of a gallery as a direct child', () => {
+      expect(
+        clean(`<div data-gallery=""><div>${imageOf(1)}</div>${imageOf(2)}</div><p>z</p>`),
+      ).toBe(`${galleryOf(imageOf(1), imageOf(2))}<p>z</p>`);
+    });
+
     it('keeps no image wrapped in another tag, and removes a nested gallery with its images', () => {
       const html = galleryOf(`<p>${imageOf(1)}</p>`, imageOf(2), galleryOf(imageOf(3)), imageOf(4));
       expect(clean(html)).toBe(galleryOf(imageOf(2), imageOf(4)));

@@ -251,17 +251,19 @@ describe('document write API (T21; Postgres 17 via Testcontainers)', () => {
       expect(rows[0]?.published_at).toBeNull();
     });
 
-    it('stores only the richtext img from the active media origin, on create and update', async () => {
+    it('keeps a library img from the active media origin and an external https img, on create and update', async () => {
       const mediaId = await seedMediaFile(db.prisma);
-      const body = `<p><img src="${FAKE_STORAGE_ORIGIN}/a.png" alt="a" data-media-id="${mediaId}"><img src="https://evil.example/b.png" alt="b"></p>`;
+      const body = `<p><img src="${FAKE_STORAGE_ORIGIN}/a.png" alt="a" data-media-id="${mediaId}"><img src="https://evil.example/b.png" alt="b"><img src="https://evil.example/c.png" alt="c" data-media-id="${mediaId}"></p>`;
       const doc = await createArticle(editor, { values: { title: 'Img', body } });
       const [created] = await storedRow(doc.documentId);
       expect(created?.body).toContain(`${FAKE_STORAGE_ORIGIN}/a.png`);
-      expect(created?.body).not.toContain('evil.example');
+      expect(created?.body).toContain('https://evil.example/b.png');
+      expect(created?.body).not.toContain('evil.example/c.png');
       const res = await put('article', doc.documentId, editor, { version: 1, values: { body } });
       expect(res.status).toBe(200);
       const [updated] = await storedRow(doc.documentId);
-      expect(updated?.body).not.toContain('evil.example');
+      expect(updated?.body).toContain('https://evil.example/b.png');
+      expect(updated?.body).not.toContain('evil.example/c.png');
     });
 
     it('refuses anonymous (403), guest (403) and an unknown type (404)', async () => {

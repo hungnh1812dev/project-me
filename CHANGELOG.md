@@ -6,7 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Feature(cms-admin, form-commons): clearer side menu (ADM-4): section titles on a chip instead of dividers, an icon on every first-level link, a light blue open page instead of the blue gradient, and a mark on a closed group that holds the open page - branch: feature/sidemenu-redesign
+- Feature(cms-api, web, form-commons, cms-admin, ab-slider): richtext editor: the link dialog opens links in a new tab, an Insert media menu adds an upload, a library image or an external https image, and image galleries (2 images in two columns, 3 or more as a main image with a slider) are kept on save, shown in the editor and on the web through HTMLParser `parserOptions`, with the thumbnail strip 96 px high and the gallery code loaded only where a gallery is shown - branch: feature/richtext-editor
 - Feature(cms-admin): the Unpublish item of the collection list row menu takes the destructive tone, like Delete (content-editing CE-22; task RTE-22) - branch: feature/richtext-editor
+- BugFixed(form-commons): richtext toolbar no longer paints over the sticky document header - branch: fixed/richtext-toolbar-header-overlap
+- BugFixed(root): CI format check builds ab-slider before the Tailwind stylesheet is read - branch: fixed/ci-format-build-ab-slider
 
 ## 0.14.7 (2026-12-27)
 

@@ -262,6 +262,12 @@ describe('HTML sanitizer', () => {
       expect(sanitize(html)).toBe(html);
     });
 
+    it('counts a library image inside a plain div of a gallery as a direct child', () => {
+      expect(sanitize(`<div data-gallery=""><div>${imageOf(1)}</div>${imageOf(2)}</div>`)).toBe(
+        galleryOf(imageOf(1), imageOf(2)),
+      );
+    });
+
     it('drops other attributes of the gallery div', () => {
       expect(
         sanitize(`<div data-gallery="" class="c" style="x:y" onclick="z">${imageOf(1)}</div>`),

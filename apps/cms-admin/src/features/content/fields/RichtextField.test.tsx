@@ -9,6 +9,7 @@ const saveSpy = vi.hoisted(() => vi.fn<(images: unknown[]) => void>());
 
 const caller = vi.hoisted(() => ({
   isReady: true,
+  isReadOnly: false,
   can: (_subject: string, _action: string): boolean => true,
 }));
 
@@ -20,7 +21,11 @@ vi.mock('@abyss/form-commons/richtext-input', () => ({
     imageSources,
     gallerySource,
     renderGallery,
+    disabled,
+    placeholderImageSrc,
   }: {
+    disabled?: boolean;
+    placeholderImageSrc?: string;
     gallerySource?: (current: unknown[], save: (images: unknown[]) => void) => void;
     renderGallery?: (images: unknown[]) => React.ReactNode;
     imageSources?: {
@@ -28,7 +33,7 @@ vi.mock('@abyss/form-commons/richtext-input', () => ({
       library?: (insert: () => void) => void;
     };
   }) => (
-    <div>
+    <div data-disabled={String(disabled)} data-placeholder={placeholderImageSrc}>
       {imageSources?.upload ? (
         <button onClick={() => imageSources.upload?.(() => {})}>upload</button>
       ) : null}
@@ -88,7 +93,26 @@ const renderField = () =>
   );
 
 describe('RichtextField image and gallery sources', () => {
-  beforeEach(() => rights(['read', 'create']));
+  beforeEach(() => {
+    rights(['read', 'create']);
+    caller.isReadOnly = false;
+  });
+
+  it('is editable and sets no placeholder for a normal caller', async () => {
+    const { container } = renderField();
+    await screen.findByRole('button', { name: 'library' });
+    expect(container.querySelector('[data-disabled]')).toHaveAttribute('data-disabled', 'false');
+    expect(container.querySelector('[data-placeholder]')).toBeNull();
+  });
+
+  it('is read-only and keeps the API placeholder image for a reviewer', async () => {
+    caller.isReadOnly = true;
+    const { container } = renderField();
+    await screen.findByTestId('insert-dialog');
+    const host = container.querySelector('[data-disabled]');
+    expect(host).toHaveAttribute('data-disabled', 'true');
+    expect(host?.getAttribute('data-placeholder')).toMatch(/\/media-placeholders\/image\.svg$/);
+  });
 
   it('passes both sources with media read and create', async () => {
     renderField();
