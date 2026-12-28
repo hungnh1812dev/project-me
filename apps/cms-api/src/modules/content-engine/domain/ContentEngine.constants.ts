@@ -205,6 +205,12 @@ export const CONTENT_ERROR_CODES = {
 /** A non-repeatable component holds at most this many items. */
 export const SINGLE_COMPONENT_MAX_ITEMS = 1;
 
+/** Longest stored richtext URL: a link `href` or an external image `src` (RT-4, D38). */
+export const RICHTEXT_URL_MAX_LENGTH = 2048;
+
+/** Longest `alt` kept on an external richtext image; the media alt cap (media `ALT_MAX_LENGTH`) by value, as content-engine does not import media. */
+export const RICHTEXT_IMAGE_ALT_MAX_LENGTH = 500;
+
 /** URL schemes a stored richtext link may use; the admin editor offers the same list. */
 export const RICHTEXT_ALLOWED_URL_SCHEMES = ['http', 'https', 'mailto', 'tel'] as const;
 

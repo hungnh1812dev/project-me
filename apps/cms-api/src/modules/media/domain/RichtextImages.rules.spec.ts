@@ -19,6 +19,10 @@ describe('mediaIdsInRichtext', () => {
     ).toEqual([]);
   });
 
+  it('lists no media reference for an external image (RT-4)', () => {
+    expect(mediaIdsInRichtext('<img src="https://cdn.example/a.png" alt="a">')).toEqual([]);
+  });
+
   it('ignores images without an id and text that only looks like a tag', () => {
     expect(mediaIdsInRichtext('<img src="x"><p>&lt;img data-media-id="a"&gt;</p>')).toEqual([]);
   });
@@ -55,6 +59,11 @@ describe('rewriteRichtextImages', () => {
 
   it('removes the image when the id belongs to a non-image file', () => {
     expect(rewriteRichtextImages(`<img src="x" data-media-id="${OTHER}">`, FILES)).toBe('');
+  });
+
+  it('leaves an external image untouched: no id, so no rewrite and no removal (RT-4)', () => {
+    const html = '<p>a</p><img src="https://cdn.example/a.png" alt="a" />';
+    expect(rewriteRichtextImages(html, FILES)).toBe(html);
   });
 
   it('leaves html without media images untouched', () => {

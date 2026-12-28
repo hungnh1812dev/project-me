@@ -1,3 +1,4 @@
+import { RICHTEXT_IMAGE_ALT_MAX_LENGTH, RICHTEXT_URL_MAX_LENGTH } from '../ContentEngine.constants';
 import { sanitizeRichtext } from './RichtextSanitizer.rules';
 
 describe('sanitizeRichtext', () => {
@@ -164,11 +165,8 @@ describe('sanitizeRichtext', () => {
       ).toBe(`<img src="${src}" alt="A" data-media-id="${id}" />`);
     });
 
-    it.each([
-      ['missing', ''],
-      ['not a UUID', ' data-media-id="x"'],
-    ])('drops the img when data-media-id is %s', (_name, attr) => {
-      expect(sanitizeRichtext(`<img src="${src}"${attr}>`, { imageOrigins })).toBe('');
+    it('drops the img when data-media-id is not a UUID (a missing one is an external image, RT-4)', () => {
+      expect(sanitizeRichtext(`<img src="${src}" data-media-id="x">`, { imageOrigins })).toBe('');
     });
 
     it('keeps an http img from the local origin and drops a scheme or port mismatch', () => {
@@ -221,6 +219,61 @@ describe('sanitizeRichtext', () => {
       const html = `<img src="${src}" data-media-id="${id}">`;
       expect(sanitizeRichtext(html)).toBe('');
       expect(sanitizeRichtext(html, { imageOrigins: [] })).toBe('');
+    });
+  });
+
+  describe('external images (RT-4)', () => {
+    const id = '0197f3a0-7b1c-7c3e-8a52-0123456789ab';
+    const imageOrigins = ['https://res.cloudinary.com'];
+
+    it('keeps an https image with its alt and no other attribute', () => {
+      expect(
+        sanitizeRichtext('<img src="https://cdn.example/a.png" alt="A" onerror="x" width="9">'),
+      ).toBe('<img src="https://cdn.example/a.png" alt="A" />');
+    });
+
+    it('cuts the alt at the media alt cap', () => {
+      const out = sanitizeRichtext(
+        `<img src="https://cdn.example/a.png" alt="${'a'.repeat(RICHTEXT_IMAGE_ALT_MAX_LENGTH + 5)}">`,
+      );
+      expect(out).toBe(
+        `<img src="https://cdn.example/a.png" alt="${'a'.repeat(RICHTEXT_IMAGE_ALT_MAX_LENGTH)}" />`,
+      );
+    });
+
+    it.each([
+      ['http', 'http://cdn.example/a.png'],
+      ['data', 'data:image/png;base64,AAAA'],
+      ['javascript', 'javascript:alert(1)'],
+      ['protocol relative', '//host/a.png'],
+      ['credentials', 'https://user:pw@host/a.png'],
+      ['scheme without slashes', 'https:host/a.png'],
+      ['malformed', 'https://'],
+      ['over the cap', `https://cdn.example/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - 19)}`],
+    ])('drops an image with %s src', (_name, src) => {
+      expect(sanitizeRichtext(`<p>a<img src="${src}"></p>`)).toBe('<p>a</p>');
+    });
+
+    it('keeps an image exactly at the cap', () => {
+      const src = `https://cdn.example/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - 20)}`;
+      expect(src).toHaveLength(RICHTEXT_URL_MAX_LENGTH);
+      expect(sanitizeRichtext(`<img src="${src}">`)).toBe(`<img src="${src}" />`);
+    });
+
+    it('applies the library rule to an image with a data-media-id, so a forged external one is dropped', () => {
+      expect(
+        sanitizeRichtext(`<img src="https://cdn.example/a.png" data-media-id="${id}">`, {
+          imageOrigins,
+        }),
+      ).toBe('');
+    });
+
+    it('drops a link href over the cap and keeps one within it', () => {
+      const long = `https://x.dev/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH)}`;
+      expect(sanitizeRichtext(`<a href="${long}">a</a>`)).toBe('<a>a</a>');
+      expect(sanitizeRichtext('<a href="https://x.dev/p">a</a>')).toBe(
+        '<a href="https://x.dev/p">a</a>',
+      );
     });
   });
 

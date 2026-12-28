@@ -2,8 +2,10 @@ import sanitizeHtml from 'sanitize-html';
 
 import {
   RICHTEXT_ALLOWED_URL_SCHEMES,
+  RICHTEXT_IMAGE_ALT_MAX_LENGTH,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLORS,
+  RICHTEXT_URL_MAX_LENGTH,
 } from '../ContentEngine.constants';
 
 /**
@@ -73,6 +75,10 @@ function withoutStyle(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes
 
 /** RT-2: `target` survives only as `_blank`, always with `rel="noopener noreferrer"` (no window.opener leak); any other `target` goes with its `rel`. */
 function withNewTabRule(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
+  if (attribs.href !== undefined && attribs.href.length > RICHTEXT_URL_MAX_LENGTH) {
+    const { href: _href, ...withoutHref } = attribs;
+    return withNewTabRule(withoutHref);
+  }
   if (attribs.target === undefined) return attribs;
   const { target, rel: _rel, ...rest } = attribs;
   return target.trim().toLowerCase() === NEW_TAB_TARGET
@@ -110,6 +116,35 @@ function isAllowedImageSrc(src: string | undefined, origins: ReadonlySet<string>
   );
 }
 
+/** RT-4: an external image is an absolute `https:` URL with a host, no credentials, within the URL cap; the raw src must start with the parsed origin so a browser reads it the same way. */
+function isAllowedExternalImageSrc(src: string): boolean {
+  if (src.length > RICHTEXT_URL_MAX_LENGTH) return false;
+  let url: URL;
+  try {
+    url = new URL(src);
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === 'https:' &&
+    !!url.hostname &&
+    !url.username &&
+    !url.password &&
+    src.startsWith(`${url.origin}/`)
+  );
+}
+
+function externalImageAttributes(
+  src: string,
+  alt: string | undefined,
+): sanitizeHtml.Attributes | null {
+  if (!isAllowedExternalImageSrc(src)) return null;
+  const kept: sanitizeHtml.Attributes = { src };
+  if (alt !== undefined)
+    kept.alt = Array.from(alt).slice(0, RICHTEXT_IMAGE_ALT_MAX_LENGTH).join('');
+  return kept;
+}
+
 function toOriginSet(origins: readonly string[] = []): ReadonlySet<string> {
   const result = new Set<string>();
   for (const origin of origins) {
@@ -136,6 +171,9 @@ function buildOptions(context: RichtextSanitizeContext): sanitizeHtml.IOptions {
     img: (tagName, attribs) => {
       const src = attribs.src?.trim();
       const mediaId = attribs['data-media-id'];
+      if (mediaId === undefined) {
+        return { tagName, attribs: (src && externalImageAttributes(src, attribs.alt)) || {} };
+      }
       if (!src || !isAllowedImageSrc(src, origins) || !mediaId || !UUID.test(mediaId)) {
         return { tagName, attribs: {} };
       }
@@ -173,7 +211,7 @@ function buildOptions(context: RichtextSanitizeContext): sanitizeHtml.IOptions {
     disallowedTagsMode: 'discard',
     nonTextTags: DISCARD_CONTENT_TAGS,
     transformTags,
-    // An img that failed the origin or media-id rule has no src left: drop it.
+    // An img that failed the library or external image rule has no src left: drop it.
     exclusiveFilter: (frame) => frame.tag === 'img' && !frame.attribs.src,
   };
 }
