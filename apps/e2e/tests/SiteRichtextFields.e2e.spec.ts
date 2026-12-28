@@ -40,6 +40,17 @@ const FORMATTED =
   `<p>${PLAIN_TEXT} <strong>${STRONG_TEXT}</strong></p>` +
   '<script>window.e2ePwned=1</script><img src=x onerror="window.e2ePwned=1">';
 
+const NEW_TAB_TEXT = 'New tab link';
+const SAME_TAB_TEXT = 'Same tab link';
+const FOREIGN_TARGET_TEXT = 'Foreign target link';
+const NEW_TAB_PATH = '/status';
+const NEW_TAB_ATTR = '_blank';
+const NEW_TAB_REL = 'noopener noreferrer';
+const LINKS = (base: string) =>
+  `<p><a href="${base}${NEW_TAB_PATH}" target="_blank" rel="noopener noreferrer">${NEW_TAB_TEXT}</a> ` +
+  `<a href="${base}${NEW_TAB_PATH}">${SAME_TAB_TEXT}</a> ` +
+  `<a href="${base}${NEW_TAB_PATH}" target="_top">${FOREIGN_TARGET_TEXT}</a></p>`;
+
 test.describe(
   'formatted values of footer, not-found and consent',
   { tag: ['@web', '@cms-api', '@public-site'] },
@@ -68,7 +79,7 @@ test.describe(
     test.beforeAll(async ({ request }) => {
       token = await ownerApiToken(request);
       await publishValues(request, FOOTER_SLUG, {
-        description: FORMATTED,
+        description: FORMATTED + LINKS(e2eEnv.webUrl),
         copyright: 'e2e copyright',
         linksTitle: 'e2e links',
       });
@@ -99,6 +110,26 @@ test.describe(
       await page.goto(e2eEnv.webUrl);
       await expectFormattedAndSafe(page, 'footer');
       await expectNoViolation(readViolations, 'the footer');
+    });
+
+    test('a new-tab link renders with target _blank and noopener, opens a new page; other links stay in the tab', async ({
+      page,
+    }) => {
+      await page.goto(e2eEnv.webUrl);
+      const footer = page.locator('footer');
+      const newTab = footer.getByRole('link', { name: NEW_TAB_TEXT });
+      await expect(newTab).toHaveAttribute('target', NEW_TAB_ATTR);
+      await expect(newTab).toHaveAttribute('rel', NEW_TAB_REL);
+      for (const text of [SAME_TAB_TEXT, FOREIGN_TARGET_TEXT]) {
+        const stayLink = footer.getByRole('link', { name: text });
+        await expect(stayLink).not.toHaveAttribute('target', /.+/);
+        await expect(stayLink).not.toHaveAttribute('rel', /.+/);
+      }
+      const [opened] = await Promise.all([page.context().waitForEvent('page'), newTab.click()]);
+      await opened.waitForLoadState();
+      expect(new URL(opened.url()).pathname).toBe(NEW_TAB_PATH);
+      expect(new URL(page.url()).pathname).toBe('/');
+      await opened.close();
     });
 
     test('the not-found description shows the formatted text without tags or script', async ({
