@@ -628,3 +628,39 @@ describe('RichtextInput tools', () => {
     expect(html).toContain('<strong>kept</strong>');
   });
 });
+
+describe('link target and rel (RT-2)', () => {
+  const roundTrip = async (html: string) => {
+    const { Editor } = await import('@tiptap/react');
+    const editor = new Editor({ extensions: richtextExtensions, content: html });
+    const out = editor.getHTML();
+    editor.destroy();
+    return out;
+  };
+
+  it('keeps a stored link without target byte for byte', async () => {
+    const html = '<p><a href="https://example.com/a">x</a></p>';
+    expect(await roundTrip(html)).toBe(html);
+  });
+
+  it('writes target _blank with rel noopener noreferrer', async () => {
+    expect(
+      await roundTrip(
+        '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a></p>',
+      ),
+    ).toBe('<p><a target="_blank" rel="noopener noreferrer" href="https://example.com">x</a></p>');
+  });
+
+  it('adds the rel to a pasted _blank link with none or another rel', async () => {
+    expect(
+      await roundTrip('<p><a href="https://e.com" target="_blank" rel="nofollow">x</a></p>'),
+    ).toContain('rel="noopener noreferrer"');
+  });
+
+  it.each(['_top', '_self', 'frame', ''])('drops target %j and the rel with it', async (target) => {
+    const out = await roundTrip(
+      `<p><a href="https://e.com" target="${target}" rel="noopener noreferrer">x</a></p>`,
+    );
+    expect(out).toBe('<p><a href="https://e.com">x</a></p>');
+  });
+});

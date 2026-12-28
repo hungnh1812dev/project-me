@@ -1,10 +1,16 @@
 import Image from '@tiptap/extension-image';
+import Link from '@tiptap/extension-link';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle as BaseTextStyle, Color } from '@tiptap/extension-text-style';
 import type { Extensions } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 
-import { RICHTEXT_LINK_PROTOCOLS, RICHTEXT_TEXT_COLORS } from '@/constants/Richtext.constants';
+import {
+  RICHTEXT_LINK_NEW_TAB_REL,
+  RICHTEXT_LINK_NEW_TAB_TARGET,
+  RICHTEXT_LINK_PROTOCOLS,
+  RICHTEXT_TEXT_COLORS,
+} from '@/constants/Richtext.constants';
 
 /** What an empty Tiptap document serializes to. */
 const EMPTY_DOC_HTML = '<p></p>';
@@ -63,6 +69,34 @@ const PaletteTextColor = Color.extend({
   },
 });
 
+/**
+ * A link keeps `target` only as `_blank` (read from stored or pasted HTML, written with
+ * `rel="noopener noreferrer"`); any other `target` and any `rel` are dropped (RT-2).
+ */
+const NewTabLink = Link.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      target: {
+        default: null,
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute('target') === RICHTEXT_LINK_NEW_TAB_TARGET
+            ? RICHTEXT_LINK_NEW_TAB_TARGET
+            : null,
+        renderHTML: (attributes: { target?: string | null }) =>
+          attributes.target === RICHTEXT_LINK_NEW_TAB_TARGET
+            ? { target: RICHTEXT_LINK_NEW_TAB_TARGET, rel: RICHTEXT_LINK_NEW_TAB_REL }
+            : {},
+      },
+      rel: {
+        default: null,
+        parseHTML: () => null,
+        renderHTML: () => ({}),
+      },
+    };
+  },
+});
+
 /** An image is always a File Library reference, so it carries its media id. */
 const MediaImage = Image.extend({
   addAttributes() {
@@ -113,14 +147,7 @@ export function buildRichtextExtensions(tools?: readonly RichtextTool[]): Extens
   const has = (tool: RichtextTool) => !tools || tools.includes(tool);
   return [
     StarterKit.configure({
-      link: has('link')
-        ? {
-            openOnClick: false,
-            autolink: false,
-            protocols: RICHTEXT_LINK_PROTOCOLS,
-            HTMLAttributes: { class: null, target: null, rel: null },
-          }
-        : false,
+      link: false,
       codeBlock: has('codeBlock') ? { HTMLAttributes: { class: null } } : false,
       heading: has('blockType') ? {} : false,
       bold: has('bold') ? {} : false,
@@ -136,6 +163,16 @@ export function buildRichtextExtensions(tools?: readonly RichtextTool[]): Extens
       listKeymap: has('bulletList') || has('orderedList') ? {} : false,
       undoRedo: has('undo') || has('redo') ? {} : false,
     }),
+    ...(has('link')
+      ? [
+          NewTabLink.configure({
+            openOnClick: false,
+            autolink: false,
+            protocols: RICHTEXT_LINK_PROTOCOLS,
+            HTMLAttributes: { class: null, target: null, rel: null },
+          }),
+        ]
+      : []),
     TextAlign.configure({ types: ['paragraph', 'heading'] }),
     TextStyle,
     ...(has('color') ? [PaletteTextColor] : []),

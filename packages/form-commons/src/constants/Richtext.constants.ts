@@ -1,6 +1,13 @@
 /** Link schemes the editor accepts; same set as the server allowlist. */
 export const RICHTEXT_LINK_PROTOCOLS = ['http', 'https', 'mailto', 'tel'];
 
+/** Longest link address the editor and the server accept, in characters. */
+export const RICHTEXT_URL_MAX_LENGTH = 2048;
+
+/** A link opened in a new tab is stored with this `target` and `rel` (RT-2). */
+export const RICHTEXT_LINK_NEW_TAB_TARGET = '_blank';
+export const RICHTEXT_LINK_NEW_TAB_REL = 'noopener noreferrer';
+
 /** Text colour palette; same entries as the server's `richtextTextColors`. `default` has no hex and clears the colour. */
 export const RICHTEXT_TEXT_COLORS = [
   { name: 'default', hex: null },
