@@ -60,7 +60,7 @@ import { ImageGallery } from '@abyss/ab-slider/react';
 />;
 ```
 
-`images` is a list of `{ src, alt }`: none renders nothing, one a plain image, two a pair of equal columns, three or more the selected image over a thumbnail strip (an `AbSlider` in bounded mode) with previous and next buttons shown only while the strip overflows. `labels` overrides `gallery`, `showImage`, `previousImage` and `nextImage`. Look: `--ab-slider-gallery-gap`, `--ab-slider-gallery-thumb-height` (32px), `--ab-slider-gallery-ratio`, `--ab-slider-gallery-surface`, `--ab-slider-gallery-ring`.
+`images` is a list of `{ src, alt }`: none renders nothing, one a plain image, two a pair of equal columns, three or more the selected image over a thumbnail strip (an `AbSlider` in bounded mode) with previous and next buttons shown only while the strip overflows. `labels` overrides `gallery`, `showImage`, `previousImage` and `nextImage`. Look: `--ab-slider-gallery-gap`, `--ab-slider-gallery-thumb-height` (96px), `--ab-slider-gallery-ratio`, `--ab-slider-gallery-surface`, `--ab-slider-gallery-ring`.
 
 ## GSAP
 

@@ -4,7 +4,7 @@
  *
  * Public properties:
  *   --ab-slider-gallery-gap           Gap between images, thumbnails and the strip buttons (0.5rem).
- *   --ab-slider-gallery-thumb-height  Height of a thumbnail (32px).
+ *   --ab-slider-gallery-thumb-height  Height of a thumbnail (96px).
  *   --ab-slider-gallery-ratio         Aspect ratio of the main image and of the two columns (16 / 9).
  *   --ab-slider-gallery-surface       Surface behind the main image.
  *   --ab-slider-gallery-ring          Ring of the selected thumbnail.
@@ -61,10 +61,10 @@
 }
 
 .ab-slider-gallery__thumbs {
-  --ab-slider-height: var(--ab-slider-gallery-thumb-height, 32px);
+  --ab-slider-height: var(--ab-slider-gallery-thumb-height, 96px);
   /* One thumbnail shape for every image: 4 / 3 at the thumbnail height, plus the gap. */
   --ab-slider-slide-size: calc(
-    var(--ab-slider-gallery-thumb-height, 32px) * 4 / 3 + var(--ab-slider-gallery-gap, 0.5rem)
+    var(--ab-slider-gallery-thumb-height, 96px) * 4 / 3 + var(--ab-slider-gallery-gap, 0.5rem)
   );
 
   flex: 1 1 auto;
