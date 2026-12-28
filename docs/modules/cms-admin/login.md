@@ -14,7 +14,7 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md), [`sign-in`](../../flows/sign-
 
 ## Purpose
 
-Signs a user in with email and password, then runs the two-factor step (TOTP or email code) when the account needs it. Shows notices (signed out, session ended) and links to owner setup only while setup is open. While `GET /reviewer/status` says an entry can succeed, a secondary "Explore as a reviewer" button under the form opens `ReviewerEntryDialog`.
+Signs a user in with email and password, then runs the two-factor step (TOTP or email code) when the account needs it. Shows notices (signed out, session ended) and links to owner setup only while setup is open. While `GET /reviewer/status` says an entry can succeed, a secondary "Explore as a reviewer" button under the title and description, above the sign-in form and set apart by a divider, opens `ReviewerEntryDialog`.
 
 ## Techniques
 

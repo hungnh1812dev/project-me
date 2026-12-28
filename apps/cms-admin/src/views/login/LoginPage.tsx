@@ -192,6 +192,21 @@ export function LoginPage() {
           </div>
         </div>
       ) : null}
+      {isReviewerEntryOpen ? (
+        <div className="border-b border-border pb-6">
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={(event) => {
+              reviewerOpener.rememberOpener(event.currentTarget);
+              setIsReviewerDialogShown(true);
+            }}
+          >
+            {reviewerText.entry.open}
+          </Button>
+        </div>
+      ) : null}
       <FormProvider {...form}>
         <form noValidate onSubmit={(event) => void onSubmit(event)} className="grid gap-4">
           {notice !== undefined ? (
@@ -246,21 +261,6 @@ export function LoginPage() {
           <Link to={APP_ROUTES.RESET_PASSWORD}>{copy.forgotPassword}</Link>
         </Button>
       </p>
-      {isReviewerEntryOpen ? (
-        <div className="border-t border-border pt-6">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full"
-            onClick={(event) => {
-              reviewerOpener.rememberOpener(event.currentTarget);
-              setIsReviewerDialogShown(true);
-            }}
-          >
-            {reviewerText.entry.open}
-          </Button>
-        </div>
-      ) : null}
       {isReviewerDialogShown ? (
         <ReviewerEntryDialog
           onClose={() => setIsReviewerDialogShown(false)}

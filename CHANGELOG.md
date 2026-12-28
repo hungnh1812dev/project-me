@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - Feature(cms-admin): the Unpublish item of the collection list row menu takes the destructive tone, like Delete (content-editing CE-22; task RTE-22) - branch: feature/richtext-editor
 - BugFixed(form-commons): richtext toolbar no longer paints over the sticky document header - branch: fixed/richtext-toolbar-header-overlap
 - BugFixed(root): CI format check builds ab-slider before the Tailwind stylesheet is read - branch: fixed/ci-format-build-ab-slider
+- Feature(cms-admin, web, e2e): the reviewer entry sits above the sign-in form, so it stays on the first screen on short viewports (RV-1); a CV type B work experience without a company shows no company bar and no location - branch: feature/login-reviewer-entry
 
 ## 0.14.7 (2026-12-27)
 
