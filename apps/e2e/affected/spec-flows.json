@@ -88,6 +88,7 @@
   "ReviewerReadCache.e2e.spec.ts": ["reviewer"],
   "ReviewerShell.e2e.spec.ts": ["reviewer"],
   "RichtextImageAccess.e2e.spec.ts": ["content-editing", "media"],
+  "RichtextGallery.e2e.spec.ts": ["content-editing", "media", "public-site"],
   "RichtextImages.e2e.spec.ts": ["content-editing", "media"],
   "RichtextToolbar.e2e.spec.ts": ["content-editing"],
   "SchemaBuilder.e2e.spec.ts": ["schema-builder"],

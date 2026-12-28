@@ -97,6 +97,12 @@ describe('withPlaceholderImages', () => {
     expect(out.match(new RegExp(`src="${placeholder}"`, 'gi'))).toHaveLength(3);
   });
 
+  it('gives an external image (no data-media-id) the placeholder src too (RV-12, RT-4)', () => {
+    const out = withPlaceholderImages('<img src="https://cdn.example/a.png" alt="a" />');
+    expect(out).toContain(`src="${placeholder}"`);
+    expect(out).not.toContain('cdn.example');
+  });
+
   it('leaves html without images alone', () => {
     expect(withPlaceholderImages('<p>hi</p>')).toBe('<p>hi</p>');
   });

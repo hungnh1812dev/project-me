@@ -1,8 +1,11 @@
 import DOMPurify, { type Config } from 'isomorphic-dompurify';
 
 import {
+  RICHTEXT_GALLERY_MAX_IMAGES,
+  RICHTEXT_IMAGE_ALT_MAX_LENGTH,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLOR_HEXES,
+  RICHTEXT_URL_MAX_LENGTH,
 } from '@/config/security/Security.constants';
 
 /**
@@ -37,14 +40,17 @@ const ALLOWED_TAGS = [
   'a',
   'span',
   'img',
+  'div',
 ];
 // Allowed per element, by isTagKept, not for the whole document.
-const CONDITIONAL_TAGS = ['SPAN', 'IMG'];
+const CONDITIONAL_TAGS = ['SPAN', 'IMG', 'DIV'];
+const GALLERY_ATTRIBUTE = 'data-gallery';
 const ALIGNABLE_TAGS = ['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
 const ATTRIBUTES_BY_TAG: Record<string, readonly string[]> = {
   A: ['href', 'title', 'target', 'rel'],
   SPAN: ['style'],
   IMG: ['src', 'alt', 'data-media-id'],
+  DIV: [GALLERY_ATTRIBUTE],
   ...Object.fromEntries(ALIGNABLE_TAGS.map((tag) => [tag, ['style']])),
 };
 const ALLOWED_ATTRIBUTES = [...new Set(Object.values(ATTRIBUTES_BY_TAG).flat())];
@@ -61,6 +67,7 @@ const ALLOWED_URL_PATTERN = new RegExp(
 // mean "another host"; sanitize-html normalizes the same way.
 const LAST_IGNORED_CHAR_CODE = 0x20;
 const PROTOCOL_RELATIVE_URL = /^[/\\]{2}/;
+const NEW_TAB_TARGET = '_blank';
 const NEW_TAB_LINK_REL = 'noopener noreferrer';
 
 // Longest `style` value read; longer ones are dropped, which also bounds regex work.
@@ -106,9 +113,29 @@ function alignmentOf(style: string | null): string | undefined {
   return ALIGN_STYLE.exec(style)?.[1]?.toLowerCase();
 }
 
-/** The src must sit on one exact image origin (scheme and port included) with no credentials. */
+/** RT-4: an external image is an absolute `https:` URL with a host, no credentials, within the URL cap; the raw src must start with the parsed origin so a browser reads it the same way. Mirrors cms-api. */
+function isAllowedExternalImageSrc(src: string): boolean {
+  if (src.length > RICHTEXT_URL_MAX_LENGTH) return false;
+  try {
+    const url = new URL(src);
+    return (
+      url.protocol === 'https:' &&
+      !!url.hostname &&
+      !url.username &&
+      !url.password &&
+      src.startsWith(`${url.origin}/`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** An img with a `data-media-id` follows the library rule (one exact image origin, scheme and port included, no credentials); one without follows the external rule (RT-4). */
 function isAllowedImage(element: Element, imageOrigins: readonly string[]): boolean {
   const mediaId = element.getAttribute('data-media-id');
+  if (mediaId === null) {
+    return isAllowedExternalImageSrc((element.getAttribute('src') ?? '').trim());
+  }
   if (!mediaId || !UUID.test(mediaId)) return false;
   try {
     const src = (element.getAttribute('src') ?? '').trim();
@@ -125,13 +152,15 @@ function isAllowedImage(element: Element, imageOrigins: readonly string[]): bool
   }
 }
 
-/** A span without a palette colour and an img without a valid source are removed (a span keeps its text). */
+/** A span without a palette colour, a div without `data-gallery` and an img without a valid source are removed (a span or div keeps its content). */
 function isTagKept(element: Element, imageOrigins: readonly string[]): boolean {
   switch (element.nodeName) {
     case 'SPAN':
       return paletteColorOf(element.getAttribute('style')) !== undefined;
     case 'IMG':
       return isAllowedImage(element, imageOrigins);
+    case 'DIV':
+      return element.hasAttribute(GALLERY_ATTRIBUTE);
     default:
       return true;
   }
@@ -156,20 +185,62 @@ function normalizeStyle(node: Element): void {
 function normalizeImage(node: Element): void {
   const src = (node.getAttribute('src') ?? '').trim();
   const alt = node.getAttribute('alt');
-  const mediaId = (node.getAttribute('data-media-id') ?? '').toLowerCase();
+  const mediaId = node.getAttribute('data-media-id')?.toLowerCase();
   for (const { name } of Array.from(node.attributes)) node.removeAttribute(name);
   node.setAttribute('src', src);
-  if (alt !== null) node.setAttribute('alt', alt);
-  node.setAttribute('data-media-id', mediaId);
+  if (alt !== null) {
+    const keptAlt =
+      mediaId === undefined
+        ? Array.from(alt).slice(0, RICHTEXT_IMAGE_ALT_MAX_LENGTH).join('')
+        : alt;
+    node.setAttribute('alt', keptAlt);
+  }
+  if (mediaId !== undefined) node.setAttribute('data-media-id', mediaId);
+}
+
+/** RT-2: `target` survives only as `_blank`, always with `rel="noopener noreferrer"`; any other `target` goes with its `rel`. Mirrors cms-api. */
+function applyNewTabRule(node: Element): void {
+  const target = node.getAttribute('target');
+  if (target === null) return;
+  node.removeAttribute('rel');
+  if (target.trim().toLowerCase() === NEW_TAB_TARGET) {
+    node.setAttribute('target', NEW_TAB_TARGET);
+    node.setAttribute('rel', NEW_TAB_LINK_REL);
+  } else {
+    node.removeAttribute('target');
+  }
 }
 
 function applyLinkRules(node: Element): void {
   const href = withoutIgnoredChars(node.getAttribute('href') ?? undefined);
-  if (href !== undefined && PROTOCOL_RELATIVE_URL.test(href)) {
+  const rawHref = node.getAttribute('href');
+  if (
+    (href !== undefined && PROTOCOL_RELATIVE_URL.test(href)) ||
+    (rawHref !== null && rawHref.length > RICHTEXT_URL_MAX_LENGTH)
+  ) {
     node.removeAttribute('href');
   }
-  if (node.hasAttribute('target')) {
-    node.setAttribute('rel', NEW_TAB_LINK_REL);
+  applyNewTabRule(node);
+}
+
+function isLibraryImage(node: Element): boolean {
+  return node.nodeName === 'IMG' && node.hasAttribute('data-media-id');
+}
+
+/** RT-6: each outermost gallery is rebuilt from its direct library `img` children only (no text, other tag or nested gallery), keeps the first RICHTEXT_GALLERY_MAX_IMAGES and is dropped when empty. Mirrors cms-api. */
+function rebuildGalleries(root: DocumentFragment): void {
+  const galleries = Array.from(root.querySelectorAll(`div[${GALLERY_ATTRIBUTE}]`));
+  for (const gallery of galleries) {
+    if (!root.contains(gallery)) continue;
+    const images = Array.from(gallery.children)
+      .filter(isLibraryImage)
+      .slice(0, RICHTEXT_GALLERY_MAX_IMAGES);
+    if (images.length === 0) {
+      gallery.remove();
+      continue;
+    }
+    gallery.setAttribute(GALLERY_ATTRIBUTE, '');
+    gallery.replaceChildren(...images);
   }
 }
 
@@ -193,7 +264,12 @@ export function sanitizeHtml(content: string, imageOrigins: readonly string[]): 
   configurePurifier();
   activeImageOrigins = imageOrigins;
   try {
-    return DOMPurify.sanitize(content, CONFIG);
+    const fragment = DOMPurify.sanitize(content, { ...CONFIG, RETURN_DOM_FRAGMENT: true });
+    if (!fragment) return '';
+    rebuildGalleries(fragment);
+    const holder = fragment.ownerDocument.createElement('div');
+    holder.appendChild(fragment);
+    return holder.innerHTML;
   } finally {
     activeImageOrigins = [];
   }

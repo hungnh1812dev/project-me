@@ -6,6 +6,7 @@ import { readCspNonce } from '@/constants/Security.constants';
 
 import { buildRichtextExtensions, type RichtextTool } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
+import { useGalleryHost, type RenderGallery } from './RichtextGallery';
 
 export interface RichtextViewProps {
   /** Sanitised HTML. It is parsed into the editor schema, so anything outside the allowlist is dropped; never set as raw HTML. */
@@ -14,13 +15,19 @@ export interface RichtextViewProps {
   label: string;
   /** Narrows the schema like `RichtextInput`; unset keeps all tools. Read once. */
   tools?: readonly RichtextTool[] | undefined;
+  /** Shows a gallery block (RT-8); without it a gallery is a row of thumbnails. Read when the block renders. */
+  renderGallery?: RenderGallery | undefined;
   className?: string | undefined;
 }
 
 /** Read-only rich text: the editor in non-editable mode, with no toolbar and no form. */
-function RichtextView({ html, label, tools, className }: RichtextViewProps) {
+function RichtextView({ html, label, tools, renderGallery, className }: RichtextViewProps) {
+  const getGalleryHost = useGalleryHost({ renderGallery });
   const editor = useEditor({
-    extensions: React.useMemo(() => buildRichtextExtensions(tools), [tools]),
+    extensions: React.useMemo(
+      () => buildRichtextExtensions(tools, getGalleryHost),
+      [tools, getGalleryHost],
+    ),
     content: html,
     editable: false,
     immediatelyRender: false,

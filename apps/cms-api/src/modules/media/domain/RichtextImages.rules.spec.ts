@@ -19,8 +19,43 @@ describe('mediaIdsInRichtext', () => {
     ).toEqual([]);
   });
 
+  it('lists no media reference for an external image (RT-4)', () => {
+    expect(mediaIdsInRichtext('<img src="https://cdn.example/a.png" alt="a">')).toEqual([]);
+  });
+
   it('ignores images without an id and text that only looks like a tag', () => {
     expect(mediaIdsInRichtext('<img src="x"><p>&lt;img data-media-id="a"&gt;</p>')).toEqual([]);
+  });
+});
+
+describe('gallery images (RT-6)', () => {
+  const gallery = (...images: string[]) => `<div data-gallery="">${images.join('')}</div>`;
+
+  it('lists the media ids of the images inside a gallery', () => {
+    const html = gallery(
+      `<img src="x" data-media-id="${ID}" />`,
+      `<img src="y" data-media-id="${OTHER}" />`,
+    );
+    expect(mediaIdsInRichtext(html)).toEqual([ID, OTHER]);
+  });
+
+  it('rewrites each gallery image src to the current url and keeps the gallery markup', () => {
+    const html = gallery(`<img src="https://old/x.png" alt="a" data-media-id="${ID}" />`);
+    expect(rewriteRichtextImages(html, FILES)).toBe(
+      gallery(`<img src="https://cdn.test/new.png" alt="a" data-media-id="${ID}" />`),
+    );
+  });
+
+  it('removes a gallery image whose file is missing or not an image, keeping the others', () => {
+    const missing = '0190a000-0000-7000-8000-0000000000ff';
+    const html = gallery(
+      `<img src="x" data-media-id="${missing}" />`,
+      `<img src="x" data-media-id="${OTHER}" />`,
+      `<img src="x" data-media-id="${ID}" />`,
+    );
+    expect(rewriteRichtextImages(html, FILES)).toBe(
+      gallery(`<img src="https://cdn.test/new.png" data-media-id="${ID}" />`),
+    );
   });
 });
 
@@ -55,6 +90,11 @@ describe('rewriteRichtextImages', () => {
 
   it('removes the image when the id belongs to a non-image file', () => {
     expect(rewriteRichtextImages(`<img src="x" data-media-id="${OTHER}">`, FILES)).toBe('');
+  });
+
+  it('leaves an external image untouched: no id, so no rewrite and no removal (RT-4)', () => {
+    const html = '<p>a</p><img src="https://cdn.example/a.png" alt="a" />';
+    expect(rewriteRichtextImages(html, FILES)).toBe(html);
   });
 
   it('leaves html without media images untouched', () => {

@@ -216,6 +216,7 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
         name={name}
         label={label}
         labels={copy.richtext}
+        galleryLabels={copy.richtextGallery}
         loadingLabel={copy.richtextLoading}
       />
     ),

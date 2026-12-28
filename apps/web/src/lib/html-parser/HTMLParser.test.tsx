@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { Element } from 'html-react-parser';
 
 import {
   CLOUDINARY_IMAGE_ORIGIN,
   RICHTEXT_TEXT_COLOR_HEXES,
 } from '@/config/security/Security.constants';
 
-import { HTMLParser, HTMLParserProvider } from './HTMLParser';
+import { HTMLParser, HTMLParserProvider, type HTMLParserOptions } from './HTMLParser';
 
 vi.mock('@/config/env/Server.env', () => ({
   allowedImageOrigins: () => [CLOUDINARY_IMAGE_ORIGIN],
@@ -82,5 +83,100 @@ describe('HTMLParser', () => {
       new DOMParser().parseFromString(serverHtml, 'text/html').body.querySelectorAll('*').length,
     );
     consoleError.mockRestore();
+  });
+
+  describe('galleries', () => {
+    const origins = [CLOUDINARY_IMAGE_ORIGIN];
+    const image = (n: number) =>
+      `<img src="${CLOUDINARY_IMAGE_ORIGIN}/${n}.png" alt="Photo ${n}" data-media-id="${MEDIA_ID}">`;
+    const gallery = (count: number) =>
+      `<div data-gallery="">${Array.from({ length: count }, (_, n) => image(n + 1)).join('')}</div>`;
+    const renderWith = (content: string, parserOptions: HTMLParserOptions = {}) =>
+      render(
+        <HTMLParserProvider imageOrigins={origins}>
+          <HTMLParser content={content} parserOptions={parserOptions} />
+        </HTMLParserProvider>,
+      );
+
+    it('renders a gallery as the image gallery with its images', async () => {
+      const { container } = renderWith(gallery(2));
+      const group = await screen.findByRole('group', { name: 'Image gallery' });
+      expect(group?.querySelectorAll('img')).toHaveLength(2);
+      expect(container.querySelector('[data-gallery]')).toBeNull();
+    });
+
+    it('renders one image as a plain image', () => {
+      const { container } = renderWith(gallery(1));
+      expect(container.querySelectorAll('img')).toHaveLength(1);
+      expect(container.querySelector('[aria-label="Image gallery"]')).toBeNull();
+    });
+
+    it('renders nothing for a gallery whose images are all refused', () => {
+      const { container } = render(<HTMLParser content={gallery(2)} />);
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('[data-gallery]')).toBeNull();
+      expect(container.querySelector('[aria-label="Image gallery"]')).toBeNull();
+    });
+
+    it('keeps the gallery when a caller replaces img', async () => {
+      const replace: HTMLParserOptions['replace'] = (node) =>
+        node instanceof Element && node.name === 'img' ? <b data-replaced /> : undefined;
+      const { container } = renderWith(`${gallery(2)}${image(3)}`, { replace });
+      await screen.findByRole('group', { name: 'Image gallery' });
+      expect(container.querySelectorAll('[data-replaced]')).toHaveLength(1);
+    });
+
+    it('lets a caller replace the gallery div', () => {
+      const replace: HTMLParserOptions['replace'] = (node) =>
+        node instanceof Element && 'data-gallery' in node.attribs ? (
+          <i data-own-gallery />
+        ) : undefined;
+      const { container } = renderWith(gallery(2), { replace });
+      expect(container.querySelector('[data-own-gallery]')).not.toBeNull();
+      expect(container.querySelector('[aria-label="Image gallery"]')).toBeNull();
+    });
+
+    it('gives the same markup on the server render and in the browser', async () => {
+      renderWith(gallery(3));
+      await screen.findByRole('group', { name: 'Image gallery' });
+      cleanup();
+      const tree = (
+        <HTMLParserProvider imageOrigins={origins}>
+          <HTMLParser content={`<p>a</p>${gallery(3)}`} />
+        </HTMLParserProvider>
+      );
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(tree).replace(/<link rel="preload"[^>]*>/g, '');
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      act(() => {
+        hydrateRoot(container, tree);
+      });
+      expect(consoleError).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it('loads the gallery code only for a content that shows a gallery', async () => {
+      vi.resetModules();
+      const loaded = vi.fn<() => void>();
+      vi.doMock('@abyss/ab-slider/react', async (importOriginal) => {
+        loaded();
+        return importOriginal();
+      });
+      const fresh = await import('./HTMLParser');
+      const { rerender } = render(
+        <fresh.HTMLParserProvider imageOrigins={origins}>
+          <fresh.HTMLParser content={`<p>a</p>${image(1)}${gallery(1)}`} />
+        </fresh.HTMLParserProvider>,
+      );
+      expect(loaded).not.toHaveBeenCalled();
+      rerender(
+        <fresh.HTMLParserProvider imageOrigins={origins}>
+          <fresh.HTMLParser content={gallery(2)} />
+        </fresh.HTMLParserProvider>,
+      );
+      await screen.findByRole('group', { name: 'Image gallery' });
+      expect(loaded).toHaveBeenCalledTimes(1);
+      vi.doUnmock('@abyss/ab-slider/react');
+    });
   });
 });

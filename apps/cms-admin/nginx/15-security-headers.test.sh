@@ -15,7 +15,7 @@ failed=0
 status=0
 header=""
 log=""
-cloudinary="img-src 'self' data: blob: https://res.cloudinary.com"
+cloudinary="img-src 'self' data: blob: https: https://res.cloudinary.com"
 
 # run_script [VAR=value ...]: sets $status, $log and $header (rendered include).
 run_script() {

@@ -76,6 +76,7 @@ const FACADE_EXPORTS: Record<string, string[]> = {
     'useSession',
   ],
   media: [
+    'ImageGalleryDialog',
     'ImageInsertDialog',
     'MEDIA_KINDS',
     'MEDIA_SUBJECT',

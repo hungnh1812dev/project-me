@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Editor } from '@tiptap/react';
+import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { useFormContext } from 'react-hook-form';
 import { vi } from 'vitest';
 
@@ -8,56 +9,14 @@ import {
   normalizeRichtextHtml,
   richtextExtensions,
   RichtextInput,
-  type RichtextImage,
-  type RichtextLabels,
+  type RequestImage,
+  type RichtextImageSources,
   type RichtextTool,
 } from '.';
 import { TestForm } from '../../../../test/TestForm.fixture';
-
-const LABELS: RichtextLabels = {
-  toolbar: 'Formatting',
-  undo: 'Undo',
-  redo: 'Redo',
-  blockType: 'Text style',
-  paragraph: 'Paragraph',
-  heading1: 'Heading 1',
-  heading2: 'Heading 2',
-  heading3: 'Heading 3',
-  heading4: 'Heading 4',
-  heading5: 'Heading 5',
-  heading6: 'Heading 6',
-  bold: 'Bold',
-  italic: 'Italic',
-  underline: 'Underline',
-  strike: 'Strikethrough',
-  code: 'Code',
-  alignLeft: 'Align left',
-  alignCenter: 'Align center',
-  alignRight: 'Align right',
-  alignJustify: 'Justify',
-  bulletList: 'Bullet list',
-  orderedList: 'Numbered list',
-  blockquote: 'Quote',
-  codeBlock: 'Code block',
-  horizontalRule: 'Divider',
-  link: 'Link',
-  unlink: 'Remove link',
-  linkPrompt: 'Link address',
-  textColor: 'Text colour',
-  clearTextColor: 'Clear colour',
-  insertImage: 'Insert image',
-  colors: {
-    gray: 'Gray',
-    red: 'Red',
-    orange: 'Orange',
-    amber: 'Amber',
-    green: 'Green',
-    teal: 'Teal',
-    blue: 'Blue',
-    violet: 'Violet',
-    pink: 'Pink',
-  },
-};
+import { RichtextExternalImageDialog } from './dialogs/RichtextExternalImageDialog';
+import { LABELS } from './Richtext.fixture';
+import { buildRichtextExtensions } from './Richtext.setup';
 
 /** Tags cms-api sanitizeRichtext keeps (ALLOWED_TAGS). */
 const SERVER_TAGS = new Set([
@@ -116,6 +75,7 @@ describe('RichtextInput toolbar', () => {
     ['Align left', 'Align center', 'Align right', 'Justify'],
     ['Bullet list', 'Numbered list', 'Quote', 'Code block', 'Divider'],
     ['Link', 'Remove link'],
+    ['Insert media'],
   ];
 
   it('names every control and orders them in groups split by dividers', async () => {
@@ -219,7 +179,7 @@ describe('RichtextInput toolbar', () => {
     await user.keyboard('{ArrowRight}');
     expect(document.activeElement).not.toBe(first);
     await user.keyboard('{End}');
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove link' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Insert media' }));
     await user.keyboard('{Home}');
     expect(document.activeElement).toBe(first);
     await user.tab();
@@ -303,44 +263,99 @@ describe('RichtextInput text colour', () => {
   });
 });
 
-describe('RichtextInput image hook', () => {
-  it('hides the image button without onRequestImage', async () => {
-    await renderEditor();
-    expect(screen.queryByRole('button', { name: 'Insert image' })).not.toBeInTheDocument();
-  });
-
-  it('calls onRequestImage and inserts the image with its media id at the cursor', async () => {
-    const user = userEvent.setup();
+describe('RichtextInput "Insert media" menu (RT-3)', () => {
+  const renderWithSources = (imageSources?: RichtextImageSources) => {
     const onValid = vi.fn<(values: { body: string }) => void>();
-    const onRequestImage = vi.fn<(insert: (image: RichtextImage) => void) => void>();
     render(
       <TestForm<{ body: string }> options={{ defaultValues: { body: '' } }} onValid={onValid}>
-        <RichtextInput
-          name="body"
-          label="Summary"
-          labels={LABELS}
-          onRequestImage={onRequestImage}
-        />
+        <RichtextInput name="body" label="Summary" labels={LABELS} imageSources={imageSources} />
       </TestForm>,
     );
-    const editor = await screen.findByRole('textbox', { name: 'Summary' });
-    act(() => {
-      editorOf(editor).commands.focus();
-    });
-    await user.click(screen.getByRole('button', { name: 'Insert image' }));
-    expect(onRequestImage).toHaveBeenCalledTimes(1);
-    act(() => {
-      onRequestImage.mock.calls[0]?.[0]({
-        src: 'https://cdn.test/a.png',
-        alt: 'Logo',
-        mediaId: MEDIA_ID,
-      });
-    });
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(onValid).toHaveBeenCalled());
-    expect(onValid.mock.calls[0]?.[0].body).toBe(IMAGE_HTML);
+    return onValid;
+  };
+  const itemNames = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+
+  it('lists only the external item without sources', async () => {
+    const user = userEvent.setup();
+    renderWithSources();
+    await screen.findByRole('textbox', { name: 'Summary' });
+    await user.click(screen.getByRole('button', { name: 'Insert media' }));
+    expect(itemNames()).toEqual(['External image link']);
   });
 
+  it('lists the host sources in the fixed order, external last', async () => {
+    const user = userEvent.setup();
+    renderWithSources({ library: vi.fn<RequestImage>(), upload: vi.fn<RequestImage>() });
+    await screen.findByRole('textbox', { name: 'Summary' });
+    await user.click(screen.getByRole('button', { name: 'Insert media' }));
+    expect(itemNames()).toEqual(['Upload new image', 'Choose from library', 'External image link']);
+  });
+
+  it.each(['Upload new image', 'Choose from library'])(
+    'runs the %s source and inserts its image with the media id at the cursor',
+    async (itemName) => {
+      const user = userEvent.setup();
+      const source = vi.fn<RequestImage>();
+      const onValid = renderWithSources(
+        itemName === 'Upload new image' ? { upload: source } : { library: source },
+      );
+      const editor = await screen.findByRole('textbox', { name: 'Summary' });
+      act(() => {
+        editorOf(editor).commands.focus();
+      });
+      await user.click(screen.getByRole('button', { name: 'Insert media' }));
+      await user.click(await screen.findByRole('menuitem', { name: itemName }));
+      expect(source).toHaveBeenCalledTimes(1);
+      act(() => {
+        source.mock.calls[0]?.[0]({
+          src: 'https://cdn.test/a.png',
+          alt: 'Logo',
+          mediaId: MEDIA_ID,
+        });
+      });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onValid).toHaveBeenCalled());
+      expect(onValid.mock.calls[0]?.[0].body).toBe(IMAGE_HTML);
+    },
+  );
+
+  it('opens the external image dialog from its item', async () => {
+    const user = userEvent.setup();
+    renderWithSources();
+    await screen.findByRole('textbox', { name: 'Summary' });
+    await user.click(screen.getByRole('button', { name: 'Insert media' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'External image link' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'External image dialog' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens with Enter, moves with arrows and closes with Esc back on the button', async () => {
+    const user = userEvent.setup();
+    renderWithSources({ library: vi.fn<RequestImage>(), upload: vi.fn<RequestImage>() });
+    await screen.findByRole('textbox', { name: 'Summary' });
+    const button = screen.getByRole('button', { name: 'Insert media' });
+    button.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('menu');
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Choose from library' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(button).toHaveFocus();
+  });
+
+  it('opens with Space', async () => {
+    const user = userEvent.setup();
+    renderWithSources();
+    await screen.findByRole('textbox', { name: 'Summary' });
+    screen.getByRole('button', { name: 'Insert media' }).focus();
+    await user.keyboard(' ');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+  });
+});
+
+describe('RichtextInput stored images', () => {
   it('keeps data-media-id when a stored image is loaded and saved again', async () => {
     const { Editor } = await import('@tiptap/react');
     const editor = new Editor({ extensions: richtextExtensions, content: IMAGE_HTML });
@@ -626,5 +641,292 @@ describe('RichtextInput tools', () => {
     expect(html).toContain('Title');
     expect(html).toContain('site');
     expect(html).toContain('<strong>kept</strong>');
+  });
+});
+
+describe('link target and rel (RT-2)', () => {
+  const roundTrip = async (html: string) => {
+    const { Editor } = await import('@tiptap/react');
+    const editor = new Editor({ extensions: richtextExtensions, content: html });
+    const out = editor.getHTML();
+    editor.destroy();
+    return out;
+  };
+
+  it('keeps a stored link without target byte for byte', async () => {
+    const html = '<p><a href="https://example.com/a">x</a></p>';
+    expect(await roundTrip(html)).toBe(html);
+  });
+
+  it('writes target _blank with rel noopener noreferrer', async () => {
+    expect(
+      await roundTrip(
+        '<p><a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a></p>',
+      ),
+    ).toBe('<p><a target="_blank" rel="noopener noreferrer" href="https://example.com">x</a></p>');
+  });
+
+  it('adds the rel to a pasted _blank link with none or another rel', async () => {
+    expect(
+      await roundTrip('<p><a href="https://e.com" target="_blank" rel="nofollow">x</a></p>'),
+    ).toContain('rel="noopener noreferrer"');
+  });
+
+  it.each(['_top', '_self', 'frame', ''])('drops target %j and the rel with it', async (target) => {
+    const out = await roundTrip(
+      `<p><a href="https://e.com" target="${target}" rel="noopener noreferrer">x</a></p>`,
+    );
+    expect(out).toBe('<p><a href="https://e.com">x</a></p>');
+  });
+});
+
+describe('link dialog (RT-1)', () => {
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Link' }));
+    return screen.findByRole('dialog', { name: 'Link dialog' });
+  };
+  const select = (textbox: HTMLElement, from: number, to: number) =>
+    act(() => void editorOf(textbox).commands.setTextSelection({ from, to }));
+
+  it('opens a dialog, never window.prompt, and inserts the address as the link text', async () => {
+    const prompt = vi.spyOn(window, 'prompt');
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hi</p>');
+    const dialog = await openDialog(user);
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Address/ }),
+      'https://a.example/x',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(prompt).not.toHaveBeenCalled();
+    expect(editorOf(textbox).getHTML()).toContain(
+      '<a href="https://a.example/x">https://a.example/x</a>',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    prompt.mockRestore();
+  });
+
+  it('uses the Text field as the link text', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('');
+    const dialog = await openDialog(user);
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'mailto:a@b.example');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Text' }), 'Write us');
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toContain('<a href="mailto:a@b.example">Write us</a>');
+  });
+
+  it('links the selection and stores the new-tab option as target and rel', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello world</p>');
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    expect(within(dialog).queryByRole('textbox', { name: 'Text' })).toBeNull();
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'https://a.example');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Open in a new tab' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toBe(
+      '<p><a target="_blank" rel="noopener noreferrer" href="https://a.example">hello</a> world</p>',
+    );
+  });
+
+  it('puts https:// in front of a bare address and shows the full address as a hint', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>');
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'example.com/x');
+    expect(within(dialog).getByText('Will be saved as https://example.com/x')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toContain('href="https://example.com/x"');
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,x',
+    '//evil.example',
+    'a b',
+    `https://${'a'.repeat(2100)}`,
+  ])('keeps Apply disabled with an error for %#', async (address) => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>');
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    const input = within(dialog).getByRole('textbox', { name: /Address/ });
+    await user.click(input);
+    await user.paste(address);
+    expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeDisabled();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(editorOf(textbox).getHTML()).not.toContain('<a');
+  });
+
+  it('prefills the address and option at a link, hides Text, and replaces the whole link', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor(
+      '<p><a href="https://old.example" target="_blank" rel="noopener noreferrer">linked text</a></p>',
+    );
+    select(textbox, 3, 3);
+    const dialog = await openDialog(user);
+    const input = within(dialog).getByRole('textbox', { name: /Address/ });
+    expect(input).toHaveValue('https://old.example');
+    expect(within(dialog).getByRole('checkbox', { name: 'Open in a new tab' })).toBeChecked();
+    expect(within(dialog).queryByRole('textbox', { name: 'Text' })).toBeNull();
+    await user.clear(input);
+    await user.type(input, 'https://new.example');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Open in a new tab' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toBe(
+      '<p><a href="https://new.example">linked text</a></p>',
+    );
+  });
+
+  it('shows Remove link only in a link, and it removes the whole link', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>plain <a href="https://a.example">linked</a></p>');
+    select(textbox, 2, 2);
+    let dialog = await openDialog(user);
+    expect(within(dialog).queryByRole('button', { name: 'Remove link from text' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    select(textbox, 9, 9);
+    dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Remove link from text' }));
+    expect(editorOf(textbox).getHTML()).toBe('<p>plain linked</p>');
+  });
+
+  it('changes nothing on Cancel or Esc and returns focus to the editor', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>');
+    select(textbox, 1, 6);
+    let dialog = await openDialog(user);
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'https://a.example');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(editorOf(textbox).getHTML()).toBe('<p>hello</p>');
+    await waitFor(() => expect(textbox).toHaveFocus());
+    dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(editorOf(textbox).getHTML()).toBe('<p>hello</p>');
+  });
+
+  it('applies on Enter without submitting the surrounding form', async () => {
+    const onValid = vi.fn<(values: { body: string }) => void>();
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>', onValid);
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Address/ }),
+      'https://a.example{Enter}',
+    );
+    expect(editorOf(textbox).getHTML()).toContain('href="https://a.example"');
+    expect(onValid).not.toHaveBeenCalled();
+  });
+});
+
+describe('external image dialog (RT-4)', () => {
+  function Harness({ initial = '' }: { initial?: string }) {
+    const editor = useEditor({
+      extensions: buildRichtextExtensions(),
+      content: initial,
+      immediatelyRender: false,
+      editorProps: { attributes: { role: 'textbox' } },
+    });
+    const [open, setOpen] = React.useState(true);
+    return (
+      <>
+        <EditorContent editor={editor} />
+        {editor && (
+          <RichtextExternalImageDialog
+            editor={editor}
+            labels={LABELS.externalImageDialog}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        )}
+      </>
+    );
+  }
+
+  const openDialog = async (initial?: string) => {
+    render(<Harness {...(initial === undefined ? {} : { initial })} />);
+    return screen.findByRole('dialog', { name: 'External image dialog' });
+  };
+  const insertButton = (dialog: HTMLElement) =>
+    within(dialog).getByRole('button', { name: 'Insert external image' });
+  const htmlOf = () => editorOf(document.querySelector('.ProseMirror') as HTMLElement).getHTML();
+
+  it('disables Insert and shows the error for a refused address', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    expect(insertButton(dialog)).toBeDisabled();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'http://a.example/x.png',
+    );
+    expect(within(dialog).getByText('Use https only.')).toBeInTheDocument();
+    expect(insertButton(dialog)).toBeDisabled();
+    expect(within(dialog).queryByRole('img')).toBeNull();
+  });
+
+  it('stores <img src alt> with no data-media-id and closes the dialog', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'https://cdn.example/a.png',
+    );
+    await user.type(within(dialog).getByRole('textbox', { name: 'Alt text' }), 'A cat');
+    expect(within(dialog).getByRole('img', { name: 'A cat' })).toHaveAttribute(
+      'src',
+      'https://cdn.example/a.png',
+    );
+    await user.click(insertButton(dialog));
+    expect(htmlOf()).toContain('<img src="https://cdn.example/a.png" alt="A cat">');
+    expect(htmlOf()).not.toContain('data-media-id');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('stores the browser form of a typed address', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'HTTPS://CDN.Example:443?v=1',
+    );
+    await user.click(insertButton(dialog));
+    expect(htmlOf()).toContain('<img src="https://cdn.example/?v=1" alt="">');
+  });
+
+  it('stores a pasted or loaded external image in the browser form', async () => {
+    await openDialog('<p><img src="https://CDN.EXAMPLE/a.png"></p>');
+    await waitFor(() => expect(htmlOf()).toContain('<img src="https://cdn.example/a.png">'));
+  });
+
+  it('warns when the preview fails and keeps Insert enabled', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'https://cdn.example/missing.png',
+    );
+    fireEvent.error(dialog.querySelector('img') as HTMLImageElement);
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Preview failed.');
+    expect(insertButton(dialog)).toBeEnabled();
+  });
+
+  it('keeps a stored external image and drops one whose address is refused', async () => {
+    await openDialog(
+      '<p><img src="https://cdn.example/a.png" alt="ok"><img src="http://cdn.example/b.png"><img src="https://u:p@cdn.example/c.png"><img src="data:image/png;base64,AAAA"></p>',
+    );
+    await waitFor(() =>
+      expect(htmlOf()).toContain('<img src="https://cdn.example/a.png" alt="ok">'),
+    );
+    expect(htmlOf().match(/<img /g)).toHaveLength(1);
+  });
+
+  it('keeps a library image with its media id', async () => {
+    await openDialog('<p><img src="https://files.example/x.png" alt="" data-media-id="m1"></p>');
+    await waitFor(() => expect(htmlOf()).toContain('data-media-id="m1"'));
   });
 });

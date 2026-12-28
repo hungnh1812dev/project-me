@@ -64,6 +64,24 @@ describe('RowActionsMenu: items', () => {
     expect(screen.getByRole('separator')).toBeInTheDocument();
   });
 
+  it('gives Unpublish the destructive tone of Delete and leaves Publish and Edit plain', async () => {
+    const user = userEvent.setup();
+    await openList();
+    await user.click(menuButton(3));
+    expect(screen.getByRole('menuitem', { name: actions.unpublish })).toHaveAttribute(
+      'data-variant',
+      'destructive',
+    );
+    expect(screen.getByRole('menuitem', { name: actions.delete })).toHaveAttribute(
+      'data-variant',
+      'destructive',
+    );
+    expect(screen.getByRole('menuitem', { name: actions.publish })).toHaveAttribute(
+      'data-variant',
+      'default',
+    );
+  });
+
   it('enables Unpublish and disables Publish on a published document', async () => {
     const user = userEvent.setup();
     await openList();

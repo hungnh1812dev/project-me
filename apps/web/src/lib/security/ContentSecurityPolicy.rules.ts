@@ -6,7 +6,7 @@ import {
   NONCE_BYTES,
 } from '@/config/security/Security.constants';
 
-const { SELF, NONE, STRICT_DYNAMIC, UNSAFE_INLINE, UNSAFE_EVAL } = CSP_KEYWORDS;
+const { SELF, NONE, HTTPS_SCHEME, STRICT_DYNAMIC, UNSAFE_INLINE, UNSAFE_EVAL } = CSP_KEYWORDS;
 
 /** Extra sources per directive name. */
 export type CspSourcesByDirective = Readonly<Record<string, readonly string[]>>;
@@ -15,7 +15,7 @@ export interface CspOptions {
   nonce: string;
   /** React dev builds need `eval` and the HMR websocket. */
   isDev: boolean;
-  /** Origins `img-src` allows besides the page itself; defaults to Cloudinary. */
+  /** Origins `img-src` allows besides the page itself and `https:`; defaults to Cloudinary. */
   imageOrigins?: readonly string[];
   /** Sources added after a directive's own, without repeats; a directive the policy lacks is not added. */
   extraSources?: CspSourcesByDirective;
@@ -48,7 +48,7 @@ export function buildContentSecurityPolicy({
     ],
     ['style-src', [SELF, nonceSource]],
     ['style-src-attr', [UNSAFE_INLINE]],
-    ['img-src', [SELF, 'data:', 'blob:', ...imageOrigins]],
+    ['img-src', [SELF, 'data:', 'blob:', HTTPS_SCHEME, ...imageOrigins]],
     ['font-src', [SELF]],
     ['connect-src', [SELF, ...(isDev ? ['ws:'] : [])]],
     ['frame-src', [TURNSTILE_ORIGIN]],

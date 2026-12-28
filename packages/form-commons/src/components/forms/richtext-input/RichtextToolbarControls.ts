@@ -81,17 +81,6 @@ export function toggleButton(
   };
 }
 
-export function promptForLink(editor: Editor, labels: RichtextLabels): void {
-  const href = window.prompt(labels.linkPrompt);
-  if (href === null) return;
-  const linkChain = editor.chain().focus().extendMarkRange('link');
-  if (href.trim() === '') {
-    void linkChain.unsetLink().run();
-    return;
-  }
-  void linkChain.setLink({ href: href.trim() }).run();
-}
-
 export function buildBlockTypeMenu(editor: Editor, labels: RichtextLabels): RichtextToolbarMenu {
   const paragraph: RichtextToolbarMenuItem = {
     key: 'paragraph',
@@ -131,25 +120,35 @@ export function buildAlignmentButtons(
   }));
 }
 
-export function buildImageButton(
+export function buildImageMenu(
   editor: Editor,
   labels: RichtextLabels,
-  onRequestImage: NonNullable<RichtextToolbarOptions['onRequestImage']>,
-): RichtextToolbarButton {
+  { imageSources, onRequestExternalImage }: RichtextToolbarOptions,
+): RichtextToolbarMenu {
   const insert = ({ src, alt, mediaId }: RichtextImage) =>
     void editor
       .chain()
       .focus()
       .insertContent({ type: 'image', attrs: { src, alt, mediaId } })
       .run();
-  return {
-    kind: 'button',
-    key: 'image',
-    label: labels.insertImage,
-    icon: ImagePlus,
+  const item = (key: string, label: string, run: () => void): RichtextToolbarMenuItem => ({
+    key,
+    label,
     isActive: false,
-    isDisabled: false,
-    run: () => onRequestImage(insert),
+    run,
+  });
+  const items: RichtextToolbarMenuItem[] = [];
+  const { upload, library } = imageSources ?? {};
+  if (upload) items.push(item('upload', labels.insertMedia.upload, () => upload(insert)));
+  if (library) items.push(item('library', labels.insertMedia.library, () => library(insert)));
+  items.push(item('external', labels.insertMedia.external, () => onRequestExternalImage?.()));
+  return {
+    kind: 'menu',
+    key: 'image',
+    label: labels.insertMedia.label,
+    currentLabel: labels.insertMedia.label,
+    icon: ImagePlus,
+    items,
   };
 }
 

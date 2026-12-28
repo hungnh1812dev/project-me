@@ -275,15 +275,36 @@ test.describe.serial(
       await page.keyboard.press('Enter');
       await page.keyboard.type(LINK_TEXT);
       await selectBack(page, LINK_TEXT.length);
-      page.once('dialog', (dialog) => void dialog.accept(SAFE_LINK));
-      await applyFormat(page, editor, toolbarButton(toolbar, copy.richtext.link));
+      const linkDialog = page.getByRole('dialog', { name: copy.richtext.linkDialog.title });
+      await toolbarButton(toolbar, copy.richtext.link).click();
+      await linkDialog.getByLabel(copy.richtext.linkDialog.address).fill(SAFE_LINK);
+      await linkDialog
+        .getByRole('button', { name: copy.richtext.linkDialog.apply, exact: true })
+        .click();
+      await expect(linkDialog).toBeHidden();
+      await expect(editor).toBeFocused();
+      await page.waitForTimeout(FORMAT_SETTLE_MS);
       await expect(editor.locator('a')).toHaveAttribute('href', SAFE_LINK);
+      // The editor gets its selection back after the dialog closes; keys sent before that are lost.
+      await expect
+        .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+        .toBe(LINK_TEXT);
       await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(FORMAT_SETTLE_MS);
       await page.keyboard.press('Enter');
       await page.keyboard.type(BAD_LINK_TEXT);
       await selectBack(page, BAD_LINK_TEXT.length);
-      page.once('dialog', (dialog) => void dialog.accept(BAD_LINK));
-      await applyFormat(page, editor, toolbarButton(toolbar, copy.richtext.link));
+      // The dialog refuses the address: Apply stays disabled and Cancel leaves the text plain.
+      await toolbarButton(toolbar, copy.richtext.link).click();
+      await linkDialog.getByLabel(copy.richtext.linkDialog.address).fill(BAD_LINK);
+      await expect(
+        linkDialog.getByRole('button', { name: copy.richtext.linkDialog.apply, exact: true }),
+      ).toBeDisabled();
+      await linkDialog
+        .getByRole('button', { name: copy.richtext.linkDialog.cancel, exact: true })
+        .click();
+      await expect(linkDialog).toBeHidden();
+      await expect(editor).toBeFocused();
 
       // The editor hands its value to the form after the last keystroke; save only once the link is in place.
       await expect(editor.locator(`a[href="${SAFE_LINK}"]`)).toHaveCount(1);

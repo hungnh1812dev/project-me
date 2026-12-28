@@ -18,10 +18,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/constants/Richtext.constants.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/human-check/useTurnstile.ts"
     },
     {

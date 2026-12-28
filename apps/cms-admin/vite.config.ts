@@ -19,6 +19,8 @@ const TEST_TIMEOUT_MS = 20_000;
  */
 // CodeMirror and its helpers: kept out of the eager vendor chunk so the editor loads on demand.
 const CODE_EDITOR_PACKAGES = ['@codemirror/', '@lezer/', 'style-mod/', 'crelt/'];
+// gsap serves only the lazy image gallery; its own chunk keeps it out of the eager vendor chunk.
+const GALLERY_PACKAGES = ['gsap/'];
 const EDITOR_PACKAGES = [
   '@tiptap/',
   'prosemirror-',
@@ -87,6 +89,9 @@ export default defineConfig(({ mode }) => {
             }
             if (EDITOR_PACKAGES.some((pkg) => id.includes(`node_modules/${pkg}`))) {
               return 'vendor-ui-editor';
+            }
+            if (GALLERY_PACKAGES.some((pkg) => id.includes(`node_modules/${pkg}`))) {
+              return 'vendor-gallery';
             }
             if (CODE_EDITOR_PACKAGES.some((pkg) => id.includes(`node_modules/${pkg}`))) {
               return 'vendor-code-editor';

@@ -1,7 +1,6 @@
 import * as React from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { cn } from 'cn';
-import { Check, ChevronDown, Palette } from 'lucide-react';
 import { Toolbar } from 'radix-ui';
 import {
   useController,
@@ -12,36 +11,33 @@ import {
 
 import { Field } from '@/components/forms/field';
 import { useRequiredFormContext } from '@/components/forms/FieldWiring.setup';
-import { Button } from '@/components/ui/Button';
 import {
-  CONTROL_FOCUS_CLASSES,
   CONTROL_FOCUS_WITHIN_CLASSES,
   CONTROL_INVALID_CLASSES,
 } from '@/components/ui/Control.constants';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/DropdownMenu';
-import { IconButton } from '@/components/ui/IconButton';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/Tooltip';
 import { readCspNonce } from '@/constants/Security.constants';
 
+import { RichtextExternalImageDialog } from './dialogs/RichtextExternalImageDialog';
+import { RichtextLinkDialog } from './dialogs/RichtextLinkDialog';
 import { buildRichtextExtensions, type RichtextTool } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
-import type { RichtextToolbarColors } from './RichtextTextColor';
+import {
+  insertGallery,
+  useGalleryHost,
+  type GallerySource,
+  type RenderGallery,
+} from './RichtextGallery';
 import {
   buildRichtextToolbar,
+  type RequestImage,
   type RichtextImage,
+  type RichtextImageSources,
   type RichtextLabels,
-  type RichtextToolbarControl,
-  type RichtextToolbarOptions,
 } from './RichtextToolbar';
+import { ToolbarControl } from './RichtextToolbarControlView';
 import { useStoredHtml } from './useStoredHtml';
 
-export type { RichtextImage, RichtextLabels, RichtextTool };
+export type { RequestImage, RichtextImage, RichtextImageSources, RichtextLabels, RichtextTool };
 
 export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValues> {
   name: FieldPath<TFieldValues>;
@@ -56,134 +52,14 @@ export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValu
   fieldClassName?: string | undefined;
   /** Merged onto the editor frame (toolbar and content). */
   className?: string | undefined;
-  /** Shows the image button; call `insert` with a File Library image to add it at the cursor. */
-  onRequestImage?: RichtextToolbarOptions['onRequestImage'];
+  /** Items of the "Insert media" menu; each source calls `insert` with an image to add it at the cursor. */
+  imageSources?: RichtextImageSources | undefined;
+  /** Opens the host's gallery dialog (RT-5): gets the images now in the gallery (none for a new one) and `save` for the chosen ones. The "Image gallery" button and "Edit gallery" show only with it. */
+  gallerySource?: GallerySource | undefined;
+  /** Shows a gallery block, for example with the site's gallery component (RT-8); without it the block is a row of thumbnails. */
+  renderGallery?: RenderGallery | undefined;
   /** Narrows the toolbar to these tools and the editor to their content (pasted links, images, headings of other tools are dropped); unset keeps all. Read once, when the editor is created. */
   tools?: readonly RichtextTool[] | undefined;
-}
-
-function ColorControl({
-  control,
-  disabled,
-}: {
-  control: RichtextToolbarColors;
-  disabled: boolean;
-}) {
-  const [isOpen, setIsOpen] = React.useState(false);
-  const choose = (run: () => void) => {
-    run();
-    setIsOpen(false);
-  };
-  return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <Toolbar.Button asChild disabled={disabled}>
-          <IconButton type="button" variant="ghost" label={control.label} className="size-8">
-            <Palette
-              aria-hidden
-              style={control.currentHex ? { color: control.currentHex } : undefined}
-            />
-          </IconButton>
-        </Toolbar.Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto" aria-label={control.label}>
-        <div className="grid grid-cols-5 gap-1">
-          {control.swatches.map((swatch) => (
-            <button
-              key={swatch.key}
-              type="button"
-              aria-label={swatch.label}
-              aria-pressed={swatch.isActive}
-              title={swatch.label}
-              onClick={() => choose(swatch.run)}
-              style={{ backgroundColor: swatch.hex ?? undefined }}
-              className={cn(
-                'text-primary-foreground border-border rounded-control flex size-7 items-center justify-center border outline-none',
-                CONTROL_FOCUS_CLASSES,
-              )}
-            >
-              {swatch.isActive && <Check aria-hidden className="size-4" />}
-            </button>
-          ))}
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="mt-2 w-full"
-          onClick={() => choose(control.clear.run)}
-        >
-          {control.clear.label}
-        </Button>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function ToolbarControl({
-  control,
-  disabled,
-}: {
-  control: RichtextToolbarControl;
-  disabled: boolean;
-}) {
-  if (control.kind === 'colors') return <ColorControl control={control} disabled={disabled} />;
-  if (control.kind === 'button') {
-    const Icon = control.icon;
-    return (
-      <Toolbar.Button asChild disabled={disabled}>
-        <IconButton
-          type="button"
-          variant="ghost"
-          label={control.label}
-          aria-pressed={control.isActive}
-          aria-disabled={control.isDisabled || undefined}
-          className={cn(
-            'size-8 aria-disabled:cursor-default aria-disabled:opacity-50',
-            control.isActive && 'bg-accent',
-          )}
-          onClick={control.isDisabled ? undefined : control.run}
-        >
-          <Icon aria-hidden />
-        </IconButton>
-      </Toolbar.Button>
-    );
-  }
-  return (
-    <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Toolbar.Button asChild disabled={disabled}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`${control.label}: ${control.currentLabel}`}
-                disabled={disabled}
-              >
-                {control.currentLabel}
-                <ChevronDown aria-hidden />
-              </Button>
-            </Toolbar.Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>{control.label}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align="start">
-        {control.items.map((item) => (
-          <DropdownMenuItem
-            key={item.key}
-            aria-current={item.isActive || undefined}
-            className={cn(item.isActive && 'bg-accent')}
-            onSelect={item.run}
-          >
-            {item.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
 }
 
 /**
@@ -202,7 +78,9 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   id,
   fieldClassName,
   className,
-  onRequestImage,
+  imageSources,
+  gallerySource,
+  renderGallery,
   tools,
 }: RichtextInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
@@ -212,12 +90,18 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
     ...(rules ? { rules } : {}),
   });
   const isRequired = required ?? Boolean(rules?.required);
+  const [isLinkDialogOpen, setIsLinkDialogOpen] = React.useState(false);
+  const [isExternalImageDialogOpen, setIsExternalImageDialogOpen] = React.useState(false);
   const value = typeof field.value === 'string' ? field.value : '';
 
+  const getGalleryHost = useGalleryHost({ labels: labels.gallery, gallerySource, renderGallery });
   const { onChange, onBlur } = field;
   const { rememberLoaded, valueOf, showOutsideValue } = useStoredHtml(value);
   const editor = useEditor({
-    extensions: React.useMemo(() => buildRichtextExtensions(tools), [tools]),
+    extensions: React.useMemo(
+      () => buildRichtextExtensions(tools, getGalleryHost),
+      [tools, getGalleryHost],
+    ),
     content: value,
     editable: !disabled,
     immediatelyRender: false,
@@ -271,19 +155,41 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
               aria-label={labels.toolbar}
               className="border-input bg-card sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b p-1"
             >
-              {buildRichtextToolbar(editor, labels, { onRequestImage, tools }).map(
-                (group, index) => (
-                  <React.Fragment key={group.key}>
-                    {index > 0 && <Toolbar.Separator className="bg-border mx-1 h-5 w-px" />}
-                    {group.controls.map((item) => (
-                      <ToolbarControl key={item.key} control={item} disabled={disabled} />
-                    ))}
-                  </React.Fragment>
-                ),
-              )}
+              {buildRichtextToolbar(editor, labels, {
+                imageSources,
+                onRequestLink: () => setIsLinkDialogOpen(true),
+                onRequestExternalImage: () => setIsExternalImageDialogOpen(true),
+                onRequestGallery: gallerySource
+                  ? () => gallerySource([], (images) => insertGallery(editor, images))
+                  : undefined,
+                tools,
+              }).map((group, index) => (
+                <React.Fragment key={group.key}>
+                  {index > 0 && <Toolbar.Separator className="bg-border mx-1 h-5 w-px" />}
+                  {group.controls.map((item) => (
+                    <ToolbarControl key={item.key} control={item} disabled={disabled} />
+                  ))}
+                </React.Fragment>
+              ))}
             </Toolbar.Root>
           )}
           <EditorContent editor={editor} id={control.id} className={RICHTEXT_CONTENT_CLASS} />
+          {editor && (
+            <RichtextExternalImageDialog
+              editor={editor}
+              labels={labels.externalImageDialog}
+              open={isExternalImageDialogOpen}
+              onOpenChange={setIsExternalImageDialogOpen}
+            />
+          )}
+          {editor && (
+            <RichtextLinkDialog
+              editor={editor}
+              labels={labels.linkDialog}
+              open={isLinkDialogOpen}
+              onOpenChange={setIsLinkDialogOpen}
+            />
+          )}
         </div>
       )}
     </Field>

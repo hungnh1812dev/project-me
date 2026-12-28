@@ -46,6 +46,22 @@ const autoplay = useAutoplay(slider, { intervalS: 5, pauseOnHover: true });
 
 `useAutoplay(slider, { intervalS, playing, pauseOnHover, pauseOnFocus })` returns `isPlaying`, `play`, `pause`, `toggle`. It moves next every `intervalS` (default 5), restarts the full interval on any slide change, pauses while the tab is hidden or the slider is inactive, and stops at the last slide in bounded mode. Under reduced motion it stays off until `play()`. `AutoplayIndicator` is a `<button>` shown while the slider has keyboard focus; Space inside that slider toggles it. It takes its texts from `labels` (`play`, `pause`).
 
+### ImageGallery
+
+```tsx
+import { ImageGallery } from '@abyss/ab-slider/react';
+
+<ImageGallery
+  images={[
+    { src: '/a.png', alt: 'A' },
+    { src: '/b.png', alt: 'B' },
+  ]}
+  labels={{ gallery: 'Photos' }}
+/>;
+```
+
+`images` is a list of `{ src, alt }`: none renders nothing, one a plain image, two a pair of equal columns, three or more the selected image over a thumbnail strip (an `AbSlider` in bounded mode) with previous and next buttons shown only while the strip overflows. `labels` overrides `gallery`, `showImage`, `previousImage` and `nextImage`. Look: `--ab-slider-gallery-gap`, `--ab-slider-gallery-thumb-height` (96px), `--ab-slider-gallery-ratio`, `--ab-slider-gallery-surface`, `--ab-slider-gallery-ring`.
+
 ## GSAP
 
 `gsap` (public npm package, standard no-charge license) is a peer dependency; the first app that uses the slider adds it. The package uses the core, `Draggable`, `InertiaPlugin` and `CustomEase` only. No registry setting or token is needed. Importing an entry point touches no `window` or `document`; GSAP plugins register when the first slider is created in a browser.

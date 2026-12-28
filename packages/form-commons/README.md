@@ -152,8 +152,10 @@ All bind to the surrounding `FormProvider` like `TextInput`.
   link, image); a new control is one entry in `RichtextToolbar.ts`. Text
   colour is limited to `RICHTEXT_TEXT_COLORS` (mirror of the server's
   `richtextTextColors`) and saves `<span style="color: #rrggbb">`; a colour
-  outside the palette is dropped on load. The optional `onRequestImage(insert)`
-  prop shows an image button; the host picks a File Library image and calls
+  outside the palette is dropped on load. The optional `imageSources`
+  prop (`{ upload?, library? }`, each `(insert) => void`) feeds the "Insert media"
+  menu: "Upload new image", "Choose from library" (each only when given) and
+  "External image link" (always); a source calls
   `insert({ src, alt, mediaId })`, which adds `<img src alt data-media-id>`.
   The optional `tools` prop (`RichtextTool[]`: `undo`, `redo`, `blockType`, `bold`,
   `italic`, `underline`, `strike`, `code`, `color`, `alignment`, `bulletList`,
