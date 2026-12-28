@@ -254,6 +254,28 @@ describe('sanitizeRichtext', () => {
       expect(sanitizeRichtext(`<p>a<img src="${src}"></p>`)).toBe('<p>a</p>');
     });
 
+    it.each([
+      ['lower-case scheme and host', 'https://cdn.example/a.png'],
+      ['default port removed', 'https://cdn.example/a.png'],
+      ['upper-case host lowered', 'https://cdn.example/a.png'],
+      ['empty path as a slash', 'https://cdn.example/'],
+      ['empty path with a query', 'https://cdn.example/?x=1'],
+      ['punycode host', 'https://xn--bcher-kva.example/a.png'],
+    ])('keeps the stored form byte for byte: %s', (_name, src) => {
+      expect(sanitizeRichtext(`<img src="${src}">`)).toBe(`<img src="${src}" />`);
+    });
+
+    it.each([
+      ['upper-case scheme', 'HTTPS://cdn.example/a.png'],
+      ['upper-case host', 'https://CDN.EXAMPLE/a.png'],
+      ['default port', 'https://cdn.example:443/a.png'],
+      ['empty path', 'https://cdn.example'],
+      ['empty path with a query', 'https://cdn.example?x=1'],
+      ['unicode host', 'https://bücher.example/a.png'],
+    ])('drops the typed form the editor normalises: %s', (_name, src) => {
+      expect(sanitizeRichtext(`<p>a<img src="${src}"></p>`)).toBe('<p>a</p>');
+    });
+
     it('keeps an image exactly at the cap', () => {
       const src = `https://cdn.example/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - 20)}`;
       expect(src).toHaveLength(RICHTEXT_URL_MAX_LENGTH);
