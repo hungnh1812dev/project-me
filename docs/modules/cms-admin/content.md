@@ -18,7 +18,7 @@ Everything cms-admin needs to list and edit content documents: the content API c
 
 ## Techniques
 
-`FIELD_REGISTRY` maps each field type to an adapter (render, to-form, to-api), so a new type is one entry. `Document.form` converts between the API tree and form values. Components use `useFieldArray` with up/down reorder that keeps focus. Items of a repeatable component collapse (CE-6): the open keys live in `ItemOpenState.context` (the page owns the provider, above the keyed form), keyed by `componentUid` or by the row id while an item has no uid; after a write the page re-keys the open new items to the uids of the refetched draft. Richtext (Tiptap) loads lazily. Masked fields stay masked (`MASKED_VALUE`).
+`FIELD_REGISTRY` maps each field type to an adapter (render, to-form, to-api), so a new type is one entry. `Document.form` converts between the API tree and form values. Components use `useFieldArray` with up/down reorder that keeps focus. Items of a repeatable component collapse (CE-6): the open keys live in `ItemOpenState.context` (the page owns the provider, above the keyed form), keyed by `componentUid` or by the row id while an item has no uid; after a write the page re-keys the open new items to the uids of the refetched draft. Richtext (Tiptap) loads lazily; `RichtextField` passes the upload source only with media create and the library source only with media read (RT-3). Masked fields stay masked (`MASKED_VALUE`).
 
 ## Technologies
 
@@ -54,7 +54,7 @@ content/ (5 files)
   items/ (4 files)
 ```
 
-Tests: 15 files (not listed).
+Tests: 16 files (not listed).
 
 | File | Description |
 |---|---|

@@ -57,7 +57,7 @@ Tests: 9 files (not listed).
 | `api/MediaApi.context.tsx` | API provider and hook of the feature, and its `mediaFeature` entry (registers the API service) |
 | `field/MediaField.tsx` | `MediaField`: form field for a media reference (pick, upload, replace, clear; read-only with a note for a reviewer); `allowedKinds` limits the picker and the upload |
 | `field/MediaFieldValue.rules.ts` | `mediaToForm`, `mediaToApi`, `libraryFileToInput`: value conversions |
-| `picker/ImageInsertDialog.tsx` | `ImageInsertDialog`: pick or upload an image for the richtext editor |
+| `picker/ImageInsertDialog.tsx` | `ImageInsertDialog`: opens the one-image upload dialog or the image-only picker by `source` for the richtext editor |
 | `picker/MediaFilters.tsx` | `MediaFilters`: debounced search and MIME filter, no page size (it lives in the pagination) (`values` limits the options; one option per file format: the families, PDF, then each type an extension names, so one "M4A" option) |
 | `picker/MediaGrid.tsx` | `MediaGrid`: card grid with per-file actions (`isPreviewHidden` drops the original link for a reviewer) |
 | `picker/MediaPickerDialog.tsx` | `MediaPickerDialog`: choose a file from the library, with paging and rows per page (`useTablePaging`); `allowedKinds` limits the listing and the type filter; `selectedId` marks the file already attached (ring and check) |

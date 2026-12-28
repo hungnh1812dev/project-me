@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { MediaApi, MediaFile } from '../api/Media.api';
 import { MediaApiProvider } from '../api/MediaApi.context';
-import { ImageInsertDialog, type InsertedImage } from './ImageInsertDialog';
+import { ImageInsertDialog, type ImageInsertSource, type InsertedImage } from './ImageInsertDialog';
 
 // Radix marks the dialog `pointer-events: none` under React `act` once a component above it
 // calls `use`; a browser without `act` is unaffected, so the check is off here.
@@ -31,7 +31,7 @@ const photo = (overrides: Partial<MediaFile> = {}): MediaFile => ({
   ...overrides,
 });
 
-function setup(props: { canUpload?: boolean; canChoose?: boolean; uploaded?: MediaFile } = {}) {
+function setup(props: { source: ImageInsertSource | null; uploaded?: MediaFile }) {
   const list = vi.fn<MediaApi['list']>(() =>
     Promise.resolve({ data: [photo()], meta: { page: 1, pageSize: 20, total: 1 } }),
   );
@@ -43,13 +43,7 @@ function setup(props: { canUpload?: boolean; canChoose?: boolean; uploaded?: Med
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MediaApiProvider api={{ list, upload } as unknown as MediaApi}>
-        <ImageInsertDialog
-          open
-          onClose={onClose}
-          onInsert={onInsert}
-          canUpload={props.canUpload ?? true}
-          canChoose={props.canChoose ?? true}
-        />
+        <ImageInsertDialog source={props.source} onClose={onClose} onInsert={onInsert} />
       </MediaApiProvider>
     </QueryClientProvider>,
   );
@@ -57,9 +51,8 @@ function setup(props: { canUpload?: boolean; canChoose?: boolean; uploaded?: Med
 }
 
 describe('ImageInsertDialog', () => {
-  it('offers both paths and inserts a library image with url, alt and id', async () => {
-    const { onInsert, list, onClose } = setup();
-    await userEvent.click(screen.getByRole('button', { name: copy.imageInsert.library }));
+  it('opens the picker for the library source and inserts url, alt and id', async () => {
+    const { onInsert, list, onClose } = setup({ source: 'library' });
     await userEvent.click(
       await screen.findByRole('button', { name: copy.picker.select('photo.png') }),
     );
@@ -72,9 +65,8 @@ describe('ImageInsertDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('uploads an image and inserts it with an empty alt when it has none', async () => {
-    const { onInsert, upload } = setup();
-    await userEvent.click(screen.getByRole('button', { name: copy.imageInsert.upload }));
+  it('opens the upload dialog for the upload source and inserts with an empty alt when none', async () => {
+    const { onInsert, upload } = setup({ source: 'upload' });
     const dialog = await screen.findByRole('dialog');
     const input = within(dialog).getByTestId('upload-dialog-input');
     expect(input).toHaveAttribute('accept', expect.not.stringContaining('application/pdf'));
@@ -90,9 +82,8 @@ describe('ImageInsertDialog', () => {
     });
   });
 
-  it('rejects a non-image in the upload path', async () => {
-    const { onInsert, upload } = setup();
-    await userEvent.click(screen.getByRole('button', { name: copy.imageInsert.upload }));
+  it('rejects a non-image in the upload source', async () => {
+    const { onInsert, upload } = setup({ source: 'upload' });
     const dialog = await screen.findByRole('dialog');
     await userEvent
       .setup({ applyAccept: false })
@@ -105,16 +96,8 @@ describe('ImageInsertDialog', () => {
     expect(onInsert).not.toHaveBeenCalled();
   });
 
-  it('hides the upload path without create permission', () => {
-    setup({ canUpload: false });
-    expect(screen.queryByRole('button', { name: copy.imageInsert.upload })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: copy.imageInsert.library })).toBeInTheDocument();
-  });
-
-  it('hides the library path without read permission', () => {
-    setup({ canChoose: false });
-    expect(
-      screen.queryByRole('button', { name: copy.imageInsert.library }),
-    ).not.toBeInTheDocument();
+  it('renders nothing with no source', () => {
+    setup({ source: null });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

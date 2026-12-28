@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import type { RichtextImage, RichtextLabels } from '@abyss/form-commons/richtext-input';
 
 import { useCallerAccess } from '../../access';
@@ -18,12 +18,16 @@ interface RichtextFieldProps {
   loadingLabel: string;
 }
 
+type ImageInsertSource = NonNullable<ComponentProps<typeof ImageInsertDialog>['source']>;
 type InsertImage = (image: RichtextImage) => void;
 
 export function RichtextField({ name, label, labels, loadingLabel }: RichtextFieldProps) {
   const caller = useCallerAccess();
   // A function in state must be wrapped, or React would call it as an updater.
-  const [insertImage, setInsertImage] = useState<{ insert: InsertImage } | null>(null);
+  const [request, setRequest] = useState<{
+    source: ImageInsertSource;
+    insert: InsertImage;
+  } | null>(null);
 
   const canRead = caller.isReady && caller.can(MEDIA_SUBJECT, 'read');
   const canCreate = caller.isReady && caller.can(MEDIA_SUBJECT, 'create');
@@ -45,18 +49,17 @@ export function RichtextField({ name, label, labels, loadingLabel }: RichtextFie
           name={name}
           label={label}
           labels={labels}
-          imageSources={canRead ? { library: (insert) => setInsertImage({ insert }) } : undefined}
+          imageSources={{
+            upload: canCreate ? (insert) => setRequest({ source: 'upload', insert }) : undefined,
+            library: canRead ? (insert) => setRequest({ source: 'library', insert }) : undefined,
+          }}
         />
       </Suspense>
-      {canRead ? (
-        <ImageInsertDialog
-          open={insertImage !== null}
-          onClose={() => setInsertImage(null)}
-          onInsert={(image) => insertImage?.insert(image)}
-          canUpload={canCreate}
-          canChoose={canRead}
-        />
-      ) : null}
+      <ImageInsertDialog
+        source={request?.source ?? null}
+        onClose={() => setRequest(null)}
+        onInsert={(image) => request?.insert(image)}
+      />
     </>
   );
 }
