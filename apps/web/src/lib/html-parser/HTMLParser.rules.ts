@@ -61,6 +61,7 @@ const ALLOWED_URL_PATTERN = new RegExp(
 // mean "another host"; sanitize-html normalizes the same way.
 const LAST_IGNORED_CHAR_CODE = 0x20;
 const PROTOCOL_RELATIVE_URL = /^[/\\]{2}/;
+const NEW_TAB_TARGET = '_blank';
 const NEW_TAB_LINK_REL = 'noopener noreferrer';
 
 // Longest `style` value read; longer ones are dropped, which also bounds regex work.
@@ -163,14 +164,25 @@ function normalizeImage(node: Element): void {
   node.setAttribute('data-media-id', mediaId);
 }
 
+/** RT-2: `target` survives only as `_blank`, always with `rel="noopener noreferrer"`; any other `target` goes with its `rel`. Mirrors cms-api. */
+function applyNewTabRule(node: Element): void {
+  const target = node.getAttribute('target');
+  if (target === null) return;
+  node.removeAttribute('rel');
+  if (target.trim().toLowerCase() === NEW_TAB_TARGET) {
+    node.setAttribute('target', NEW_TAB_TARGET);
+    node.setAttribute('rel', NEW_TAB_LINK_REL);
+  } else {
+    node.removeAttribute('target');
+  }
+}
+
 function applyLinkRules(node: Element): void {
   const href = withoutIgnoredChars(node.getAttribute('href') ?? undefined);
   if (href !== undefined && PROTOCOL_RELATIVE_URL.test(href)) {
     node.removeAttribute('href');
   }
-  if (node.hasAttribute('target')) {
-    node.setAttribute('rel', NEW_TAB_LINK_REL);
-  }
+  applyNewTabRule(node);
 }
 
 function configurePurifier(): void {
