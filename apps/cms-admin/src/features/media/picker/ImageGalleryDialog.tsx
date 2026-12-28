@@ -9,11 +9,11 @@ import {
   DialogTitle,
   FormAlert,
 } from '@abyss/form-commons';
+import type { RichtextImage } from '@abyss/form-commons/richtext-input';
 import {
   RICHTEXT_GALLERY_MAX_IMAGES,
   RICHTEXT_GALLERY_MIN_IMAGES,
-  type RichtextImage,
-} from '@abyss/form-commons/richtext-input';
+} from '@abyss/form-commons/richtext-limits';
 import { useScreenText } from '@config/locales';
 import { useQueryClient } from '@tanstack/react-query';
 

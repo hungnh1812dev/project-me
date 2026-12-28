@@ -18,7 +18,7 @@ Everything cms-admin needs to list and edit content documents: the content API c
 
 ## Techniques
 
-`FIELD_REGISTRY` maps each field type to an adapter (render, to-form, to-api), so a new type is one entry. `Document.form` converts between the API tree and form values. Components use `useFieldArray` with up/down reorder that keeps focus. Items of a repeatable component collapse (CE-6): the open keys live in `ItemOpenState.context` (the page owns the provider, above the keyed form), keyed by `componentUid` or by the row id while an item has no uid; after a write the page re-keys the open new items to the uids of the refetched draft. Richtext (Tiptap) loads lazily; `RichtextField` passes the upload source only with media create and the library source only with media read (RT-3). Masked fields stay masked (`MASKED_VALUE`).
+`FIELD_REGISTRY` maps each field type to an adapter (render, to-form, to-api), so a new type is one entry. `Document.form` converts between the API tree and form values. Components use `useFieldArray` with up/down reorder that keeps focus. Items of a repeatable component collapse (CE-6): the open keys live in `ItemOpenState.context` (the page owns the provider, above the keyed form), keyed by `componentUid` or by the row id while an item has no uid; after a write the page re-keys the open new items to the uids of the refetched draft. Richtext (Tiptap) loads lazily; `RichtextField` passes the upload source only with media create and the library source only with media read (RT-3). The gallery button (`gallerySource`, opening `ImageGalleryDialog`) shows only with media read, and `renderGallery` shows `ImageGallery` from `@abyss/ab-slider/react`, loaded lazily with its styles imported in `styles/global.css` (RT-5, RT-8). Masked fields stay masked (`MASKED_VALUE`).
 
 ## Technologies
 
@@ -72,7 +72,7 @@ Tests: 16 files (not listed).
 | `fields/FieldTree.rules.ts` | `buildFieldTree`, `labelOf`, `withMaskedFields`: field tree of a content type; label is `displayName` or the generated name, with the field width; `withMaskedFields` adds a locked node (`MASKED_FIELD_TYPE`) for each masked path the type view lacks (CE-9) |
 | `fields/FieldValueInput.tsx` | `FieldValueInput`: the editor input of one field node, controlled in API value form (an empty input gives `undefined`), for reuse by other screens |
 | `fields/FieldValues.rules.ts` | Value converters per field type (text, number text, number, boolean, datetime, json) |
-| `fields/RichtextField.tsx` | `RichtextField`: lazily loaded Tiptap editor with media image picking |
+| `fields/RichtextField.tsx` | `RichtextField`: lazily loaded Tiptap editor with media image and gallery picking |
 | `items/ComponentList.tsx` | `ComponentList`: repeatable component items with add, remove, up/down reorder and a collapse toggle |
 | `items/ItemHeader.rules.ts` | Item header text from the title and subtitle keys, with fallback and masked rules (exports `oneLineTextOf`, `itemHeaderTextOf`) |
 | `items/ItemOpenState.context.tsx` | Page-level open state of collapsible items, tracking of new items, `openChain` (opens the items of a refused save) and the re-key after a write (exports `rekeyOpenItems`, `ItemOpenStateProvider`, `useItemOpenControls`, `useItemOpenState`) |

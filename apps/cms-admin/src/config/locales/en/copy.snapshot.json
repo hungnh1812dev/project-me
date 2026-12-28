@@ -1204,6 +1204,12 @@
         "pink": "Pink"
       }
     },
+    "richtextGallery": {
+      "gallery": "Image gallery",
+      "showImage": "Show image {n} of {count}",
+      "previousImage": "Previous image",
+      "nextImage": "Next image"
+    },
     "richtextLoading": "Loading the text editor…",
     "invalidInteger": "Enter a whole number, for example 12.",
     "invalidDecimal": "Enter a number, for example 12.5.",

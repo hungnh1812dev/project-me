@@ -54,6 +54,14 @@ export const HUMAN_CHECK_COPY = {
   },
 } as const;
 
+/** Texts of the gallery slider shown inside the rich text editor (the `ImageGallery` labels of ab-slider). */
+export const RICHTEXT_GALLERY_VIEW_COPY = {
+  gallery: 'Image gallery',
+  showImage: 'Show image {n} of {count}',
+  previousImage: 'Previous image',
+  nextImage: 'Next image',
+} as const;
+
 /** Labels of the form-commons rich text editor; shared by content fields and the reviewer entry note. */
 export const RICHTEXT_COPY = {
   toolbar: 'Text formatting',

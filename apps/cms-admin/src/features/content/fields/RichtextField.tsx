@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import type { RichtextImage, RichtextLabels } from '@abyss/form-commons/richtext-input';
 
 import { useCallerAccess } from '../../access';
-import { ImageInsertDialog, MEDIA_SUBJECT } from '../../media';
+import { ImageGalleryDialog, ImageInsertDialog, MEDIA_SUBJECT } from '../../media';
 
 // Tiptap is the heaviest dependency; load it only when a richtext field renders.
 const RichtextInput = lazy(() =>
@@ -11,22 +11,41 @@ const RichtextInput = lazy(() =>
   })),
 );
 
+// The slider and gsap load with the first gallery, not with the field.
+const ImageGallery = lazy(() =>
+  import('@abyss/ab-slider/react').then((module) => ({ default: module.ImageGallery })),
+);
+
+type GalleryViewLabels = NonNullable<ComponentProps<typeof ImageGallery>['labels']>;
+
 interface RichtextFieldProps {
   name: string;
   label: string;
   labels: RichtextLabels;
+  galleryLabels: GalleryViewLabels;
   loadingLabel: string;
 }
 
 type ImageInsertSource = NonNullable<ComponentProps<typeof ImageInsertDialog>['source']>;
 type InsertImage = (image: RichtextImage) => void;
+type SaveGallery = (images: readonly RichtextImage[]) => void;
 
-export function RichtextField({ name, label, labels, loadingLabel }: RichtextFieldProps) {
+export function RichtextField({
+  name,
+  label,
+  labels,
+  galleryLabels,
+  loadingLabel,
+}: RichtextFieldProps) {
   const caller = useCallerAccess();
   // A function in state must be wrapped, or React would call it as an updater.
   const [request, setRequest] = useState<{
     source: ImageInsertSource;
     insert: InsertImage;
+  } | null>(null);
+  const [galleryRequest, setGalleryRequest] = useState<{
+    current: readonly RichtextImage[];
+    save: SaveGallery;
   } | null>(null);
 
   const canRead = caller.isReady && caller.can(MEDIA_SUBJECT, 'read');
@@ -53,6 +72,14 @@ export function RichtextField({ name, label, labels, loadingLabel }: RichtextFie
             upload: canCreate ? (insert) => setRequest({ source: 'upload', insert }) : undefined,
             library: canRead ? (insert) => setRequest({ source: 'library', insert }) : undefined,
           }}
+          gallerySource={
+            canRead ? (current, save) => setGalleryRequest({ current, save }) : undefined
+          }
+          renderGallery={(images) => (
+            <Suspense fallback={null}>
+              <ImageGallery images={images} labels={galleryLabels} />
+            </Suspense>
+          )}
         />
       </Suspense>
       <ImageInsertDialog
@@ -60,6 +87,17 @@ export function RichtextField({ name, label, labels, loadingLabel }: RichtextFie
         onClose={() => setRequest(null)}
         onInsert={(image) => request?.insert(image)}
       />
+      {galleryRequest && (
+        <ImageGalleryDialog
+          initialImages={galleryRequest.current}
+          canUpload={canCreate}
+          onSave={(images) => {
+            galleryRequest.save(images);
+            setGalleryRequest(null);
+          }}
+          onClose={() => setGalleryRequest(null)}
+        />
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import {
   RICHTEXT_GALLERY_MAX_IMAGES,
   RICHTEXT_GALLERY_MIN_IMAGES,
-} from '@abyss/form-commons/richtext-input';
+} from '@abyss/form-commons/richtext-limits';
 import { EN_TEXT } from '@config/locales/en';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';

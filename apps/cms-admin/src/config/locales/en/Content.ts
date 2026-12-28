@@ -1,4 +1,4 @@
-import { RICHTEXT_COPY } from './Common';
+import { RICHTEXT_COPY, RICHTEXT_GALLERY_VIEW_COPY } from './Common';
 
 export const CONTENT_COPY = {
   titleLoading: 'Loading the content type',
@@ -216,6 +216,7 @@ export const CONTENT_COPY = {
   notEditableYet: 'Editing this field type is not available yet.',
   emptyValue: 'No value',
   richtext: RICHTEXT_COPY,
+  richtextGallery: RICHTEXT_GALLERY_VIEW_COPY,
   richtextLoading: 'Loading the text editor…',
   invalidInteger: 'Enter a whole number, for example 12.',
   invalidDecimal: 'Enter a number, for example 12.5.',
