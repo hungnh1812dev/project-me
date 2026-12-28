@@ -129,3 +129,23 @@ export async function uploadImage(
   expect(response.status()).toBe(HTTP.CREATED);
   return (await response.json()) as UploadedImage;
 }
+
+export async function removeImage(
+  request: APIRequestContext,
+  token: string,
+  imageId: string,
+): Promise<void> {
+  const response = await request.delete(apiUrl(API_PATHS.media(imageId)), {
+    headers: bearer(token),
+  });
+  expect(response.ok()).toBe(true);
+}
+
+/** The stored form of a gallery (RT-6): library images in order inside `div[data-gallery]`. */
+export function galleryHtml(images: readonly UploadedImage[]): string {
+  const items = images.map(
+    (image, index) =>
+      `<img src="${image.url}" data-media-id="${image.id}" alt="Gallery picture ${index + 1}">`,
+  );
+  return `<div data-gallery="">${items.join('')}</div>`;
+}
