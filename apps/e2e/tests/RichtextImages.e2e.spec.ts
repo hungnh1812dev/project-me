@@ -2,11 +2,22 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from '@
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentEditPath } from '../src/Apps.contract';
-import { CV_NOT_FOUND_HEADING, HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
+import {
+  CV_NOT_FOUND_HEADING,
+  EXTERNAL_IMAGE_URL,
+  HTTP,
+  PAGE_CV_A_SLUG,
+  RUN_ID,
+} from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { pngOf } from '../src/Png.fixture';
 import {
+  chooseInsertMedia,
   createCvPage,
+  INSERT_MEDIA_ITEMS,
+  insertMediaButton,
+  readDraft,
   removeCvPage,
   uploadImage,
   watchAccessToken,
@@ -20,11 +31,19 @@ declareSpecSetup({ limited: false });
 
 const richtext = ADMIN_COPY.content.richtext;
 const media = ADMIN_COPY.media;
-const insertCopy = media.imageInsert;
+const externalCopy = richtext.externalImageDialog;
 const uploadCopy = media.uploadDialog;
 
 const FIELD_LABEL = 'Summary';
 const FOREIGN_SRC = 'https://evil.example/pixel.png';
+const EXTERNAL_ALT = 'External sample picture';
+const FAILING_SRC = 'https://e2e-missing.invalid/none.png';
+const REFUSED_ADDRESSES = [
+  'http://example.com/a.png',
+  '//example.com/a.png',
+  'javascript:alert(1)',
+];
+const EXTERNAL_LOAD_MS = 30_000;
 const UPLOAD_SETTLE_MS = 20_000;
 const PNG_SEED_RANGE = 200;
 const SEED = (Number.parseInt(RUN_ID, 36) % PNG_SEED_RANGE) + 1;
@@ -76,10 +95,7 @@ test.describe.serial(
     const images = () => editor.locator('img[data-media-id]');
     const dialog = () => page.getByRole('dialog');
 
-    const openInsertDialog = async () => {
-      await toolbar.getByRole('button', { name: richtext.insertImage, exact: true }).click();
-      await expect(dialog().getByRole('heading', { name: insertCopy.title })).toBeVisible();
-    };
+    const externalImages = () => editor.locator(`img[src="${EXTERNAL_IMAGE_URL}"]`);
 
     const saveAndReload = async () => {
       const [response] = await Promise.all([
@@ -117,20 +133,26 @@ test.describe.serial(
       await page.context().close();
     });
 
-    test('the dialog offers upload and library, and cancel inserts nothing', async () => {
-      await openInsertDialog();
-      await expect(dialog().getByRole('button', { name: insertCopy.upload })).toBeVisible();
-      await expect(dialog().getByRole('button', { name: insertCopy.library })).toBeVisible();
-      await dialog().getByRole('button', { name: insertCopy.cancel }).click();
+    test('the Insert media menu offers upload, library and external, and cancel inserts nothing', async () => {
+      await insertMediaButton(toolbar).click();
+      const items = await page.getByRole('menuitem').allInnerTexts();
+      expect(items).toEqual([
+        INSERT_MEDIA_ITEMS.upload,
+        INSERT_MEDIA_ITEMS.library,
+        INSERT_MEDIA_ITEMS.external,
+      ]);
+      await page.getByRole('menuitem', { name: INSERT_MEDIA_ITEMS.external }).click();
+      await expect(dialog().getByRole('heading', { name: externalCopy.title })).toBeVisible();
+      await dialog().getByRole('button', { name: externalCopy.cancel }).click();
       await expect(dialog()).toBeHidden();
       await expect(images()).toHaveCount(0);
+      await expect(editor.locator('img[src^="http"]')).toHaveCount(0);
     });
 
     test('uploading in the dialog inserts the image at the cursor', async () => {
       await editor.click();
       await page.keyboard.type('Before ');
-      await openInsertDialog();
-      await dialog().getByRole('button', { name: insertCopy.upload }).click();
+      await chooseInsertMedia(page, toolbar, 'upload');
       await dialog()
         .getByTestId('upload-dialog-input')
         .setInputFiles({
@@ -158,8 +180,7 @@ test.describe.serial(
     test('picking from the library inserts a second image', async () => {
       await editor.click();
       await page.keyboard.press('ControlOrMeta+End');
-      await openInsertDialog();
-      await dialog().getByRole('button', { name: insertCopy.library }).click();
+      await chooseInsertMedia(page, toolbar, 'library');
       await dialog()
         .getByRole('button', { name: media.picker.select(picked.fileName) })
         .click();
@@ -168,13 +189,55 @@ test.describe.serial(
       await expect(images().nth(1)).toHaveAttribute('src', picked.url);
     });
 
-    test('saving and reloading shows both images', async () => {
+    test('the external image dialog refuses a bad address and warns about a failed preview', async () => {
+      await editor.click();
+      await page.keyboard.press('ControlOrMeta+End');
+      await chooseInsertMedia(page, toolbar, 'external');
+      const address = dialog().getByLabel(externalCopy.address);
+      const insert = dialog().getByRole('button', { name: externalCopy.insert, exact: true });
+      await expect(insert).toBeDisabled();
+      for (const refused of REFUSED_ADDRESSES) {
+        await address.fill(refused);
+        await expect(dialog()).toContainText(externalCopy.errorNotAccepted);
+        await expect(insert).toBeDisabled();
+      }
+      await address.fill(FAILING_SRC);
+      await expect(dialog().getByRole('alert')).toContainText(externalCopy.previewFailed);
+      await expect(insert).toBeEnabled();
+      await dialog().getByRole('button', { name: externalCopy.cancel }).click();
+      await expect(dialog()).toBeHidden();
+      await expect(editor.locator(`img[src="${FAILING_SRC}"]`)).toHaveCount(0);
+    });
+
+    test('an external https image is inserted at the cursor', async () => {
+      await editor.click();
+      await page.keyboard.press('ControlOrMeta+End');
+      await chooseInsertMedia(page, toolbar, 'external');
+      await dialog().getByLabel(externalCopy.address).fill(EXTERNAL_IMAGE_URL);
+      await dialog().getByLabel(externalCopy.alt).fill(EXTERNAL_ALT);
+      await dialog().getByRole('button', { name: externalCopy.insert, exact: true }).click();
+      await expect(dialog()).toBeHidden();
+      await expect(externalImages()).toHaveCount(1);
+      await expect(externalImages()).toHaveAttribute('alt', EXTERNAL_ALT);
+      await expect(externalImages()).not.toHaveAttribute('data-media-id', /.+/);
+    });
+
+    test('saving and reloading shows all three images and stores the external one without a media id', async () => {
       await saveAndReload();
       await expect(images()).toHaveCount(2);
       for (const index of [0, 1]) {
         await expect.poll(() => isLoaded(images().nth(index))).toBe(true);
       }
       await expect(editor).toContainText('Before');
+      await expect(externalImages()).toHaveCount(1);
+      await expect.poll(() => isLoaded(externalImages()), { timeout: EXTERNAL_LOAD_MS }).toBe(true);
+      const { summary } = await readDraft(api, token(), draft.documentId);
+      const stored = summary.match(
+        new RegExp(`<img[^>]*src="${escapeRegExp(EXTERNAL_IMAGE_URL)}"[^>]*>`),
+      );
+      expect(stored?.[0]).toBeDefined();
+      expect(stored?.[0]).not.toContain('data-media-id');
+      expect(stored?.[0]).toContain(EXTERNAL_ALT);
     });
 
     test('deleting a file used in the document answers the in-use message', async () => {
@@ -249,6 +312,7 @@ test.describe.serial(
               '<p>With pictures</p>',
               `<img src="${image.url}" data-media-id="${image.id}" alt="Media origin picture">`,
               `<img src="${FOREIGN_SRC}" data-media-id="${image.id}" alt="Foreign picture">`,
+              `<img src="${EXTERNAL_IMAGE_URL}" alt="${EXTERNAL_ALT}">`,
             ].join(''),
           },
         },
@@ -287,6 +351,7 @@ test.describe.serial(
       expect(signedOut.status()).toBe(HTTP.NOT_FOUND);
       expect(await signedOut.text()).not.toContain('evil.example');
 
+      const readViolations = await watchCsp(page);
       await page.goto(cvUrl);
       await expect(
         page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING }),
@@ -296,6 +361,14 @@ test.describe.serial(
       await expect(page.getByText('With pictures')).toBeVisible();
       await expect(page.locator('img[src*="evil.example"]')).toHaveCount(0);
       expect(await page.content()).not.toContain('evil.example');
+
+      // The external https image (RT-4) shows next to the library one, and no CSP report follows.
+      const external = page.locator(`img[src="${EXTERNAL_IMAGE_URL}"]`);
+      await expect(external).toHaveCount(1);
+      await expect(external).toHaveAttribute('alt', EXTERNAL_ALT);
+      await expect.poll(() => isLoaded(external), { timeout: EXTERNAL_LOAD_MS }).toBe(true);
+      await expect(page.locator(`img[src="${image.url}"]`)).toHaveCount(1);
+      await expectNoViolation(readViolations, 'the CV page with an external image');
     });
   },
 );

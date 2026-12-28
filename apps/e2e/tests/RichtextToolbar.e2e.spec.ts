@@ -251,14 +251,14 @@ test.describe.serial(
         richtext.horizontalRule,
         richtext.link,
         richtext.unlink,
-        richtext.insertImage,
+        richtext.insertMedia.label,
       ]);
       await expect(toolbar.getByRole('separator')).toHaveCount(SEPARATOR_COUNT);
       await expect(toolbar.locator('button svg')).toHaveCount((await toolbarNames(toolbar)).length);
     });
 
     test('hovering an icon shows its name as a tooltip', async () => {
-      for (const label of [richtext.bold, richtext.alignCenter, richtext.insertImage]) {
+      for (const label of [richtext.bold, richtext.alignCenter, richtext.insertMedia.label]) {
         await button(toolbar, label).hover();
         await expect(page.getByRole('tooltip')).toHaveText(label, { timeout: TOOLTIP_TIMEOUT_MS });
         await page.keyboard.press('Escape');

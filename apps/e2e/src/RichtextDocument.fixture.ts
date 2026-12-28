@@ -1,8 +1,39 @@
-import { expect, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
+import {
+  expect,
+  type APIRequestContext,
+  type APIResponse,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import { API_PATHS, apiUrl } from './Api.endpoints';
+import { ADMIN_COPY } from './Apps.contract';
 import { HTTP, PAGE_CV_A_SLUG } from './E2e.constants';
 import { bearer } from './Session.fixture';
+
+const insertMedia = ADMIN_COPY.content.richtext.insertMedia;
+
+/** The labels of the "Insert media" menu items, by the key of the item. */
+export const INSERT_MEDIA_ITEMS = {
+  upload: insertMedia.upload,
+  library: insertMedia.library,
+  external: insertMedia.external,
+} as const;
+
+export type InsertMediaItem = keyof typeof INSERT_MEDIA_ITEMS;
+
+export const insertMediaButton = (toolbar: Locator): Locator =>
+  toolbar.getByRole('button', { name: insertMedia.label, exact: true });
+
+/** Opens the "Insert media" menu of the toolbar and runs one of its items. */
+export async function chooseInsertMedia(
+  page: Page,
+  toolbar: Locator,
+  item: InsertMediaItem,
+): Promise<void> {
+  await insertMediaButton(toolbar).click();
+  await page.getByRole('menuitem', { name: INSERT_MEDIA_ITEMS[item], exact: true }).click();
+}
 
 export interface DraftRef {
   documentId: string;

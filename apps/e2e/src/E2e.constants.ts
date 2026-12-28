@@ -145,3 +145,11 @@ export const BFF_ERROR_CODES = {
 
 /** localStorage key of the web consent choice (`CONSENT_STORAGE_KEY` of apps/web). */
 export const CONSENT_STORAGE_KEY = 'abyss_consent';
+
+/**
+ * A stable public `https:` image for the external image round trip (RT-4). The browser loads it
+ * from the internet, so the specs that use it need outbound network; the dialog and the stored
+ * HTML do not depend on it loading.
+ */
+export const EXTERNAL_IMAGE_URL =
+  'https://upload.wikimedia.org/wikipedia/commons/4/47/PNG_transparency_demonstration_1.png';
