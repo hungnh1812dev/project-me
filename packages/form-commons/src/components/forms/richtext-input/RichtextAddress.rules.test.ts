@@ -62,10 +62,30 @@ describe('checkLinkAddress', () => {
 describe('checkExternalImageAddress', () => {
   it.each([
     'https://cdn.example/a.png',
-    'HTTPS://Cdn.example/a.png?x=1#y',
+    'https://cdn.example/a.png?x=1#y',
     'https://cdn.example:8443/a.png',
   ])('keeps %s as written', (input) => {
     expect(checkExternalImageAddress(input)).toEqual({ ok: true, address: input });
+  });
+
+  it.each([
+    ['HTTPS://cdn.example/a.png', 'https://cdn.example/a.png'],
+    ['https://CDN.EXAMPLE/a.png', 'https://cdn.example/a.png'],
+    ['https://cdn.example:443/a.png', 'https://cdn.example/a.png'],
+    ['https://cdn.example', 'https://cdn.example/'],
+    ['https://cdn.example?x=1', 'https://cdn.example/?x=1'],
+    ['https://bücher.example/a.png', 'https://xn--bcher-kva.example/a.png'],
+    ['HTTPS://Cdn.example/a.png?x=1#y', 'https://cdn.example/a.png?x=1#y'],
+  ])('stores %s as %s', (input, stored) => {
+    expect(checkExternalImageAddress(input)).toEqual({ ok: true, address: stored });
+    expect(stored.startsWith(`${new URL(stored).origin}/`)).toBe(true);
+  });
+
+  it('rejects an address made too long only by its ASCII host form', () => {
+    const prefix = 'https://bücher.example/';
+    const input = prefix + 'x'.repeat(RICHTEXT_URL_MAX_LENGTH - prefix.length);
+    expect(input).toHaveLength(RICHTEXT_URL_MAX_LENGTH);
+    expect(checkExternalImageAddress(input)).toEqual({ ok: false, error: 'too-long' });
   });
 
   it('trims the address and never adds a scheme', () => {

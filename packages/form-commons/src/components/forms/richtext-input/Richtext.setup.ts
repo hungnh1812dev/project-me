@@ -101,7 +101,7 @@ const NewTabLink = Link.extend({
 
 /**
  * A library image carries its media id; an external one has none and is kept, on paste or load,
- * only when its address passes `checkExternalImageAddress` (RT-4). Embedded `data:` images are dropped.
+ * only when its address passes `checkExternalImageAddress` (RT-4), stored in the form that rule returns. Embedded `data:` images are dropped.
  */
 const MediaImage = Image.extend({
   parseHTML() {
@@ -120,6 +120,15 @@ const MediaImage = Image.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
+      src: {
+        default: null,
+        parseHTML: (element: HTMLElement) => {
+          const src = element.getAttribute('src') ?? '';
+          if (element.hasAttribute('data-media-id')) return src;
+          const check = checkExternalImageAddress(src);
+          return check.ok ? check.address : src;
+        },
+      },
       mediaId: {
         default: null,
         parseHTML: (element: HTMLElement) => element.getAttribute('data-media-id'),

@@ -51,7 +51,10 @@ const REFUSED: ExternalImageAddressCheck = { ok: false, error: 'not-accepted' };
 
 /**
  * The address an external image may store (RT-4): an absolute `https://` URL with a host, no user
- * name or password, within the length cap; the address is kept as written, never completed.
+ * name or password, within the length cap, never completed. An accepted address comes back in the
+ * browser's own form (lower-case scheme and host, ASCII host, no `:443`, `/` for an empty path): the
+ * only form both sanitizers keep, so the editor never stores an image they would drop. The length cap
+ * applies to that form too.
  */
 export function checkExternalImageAddress(input: string): ExternalImageAddressCheck {
   const address = input.trim();
@@ -70,9 +73,12 @@ export function checkExternalImageAddress(input: string): ExternalImageAddressCh
   try {
     const url = new URL(address);
     const hasHost = url.hostname !== '';
-    return url.protocol === 'https:' && hasHost && url.username === '' && url.password === ''
-      ? { ok: true, address }
-      : REFUSED;
+    const isAccepted =
+      url.protocol === 'https:' && hasHost && url.username === '' && url.password === '';
+    if (!isAccepted) return REFUSED;
+    return url.href.length > RICHTEXT_URL_MAX_LENGTH
+      ? { ok: false, error: 'too-long' }
+      : { ok: true, address: url.href };
   } catch {
     return REFUSED;
   }

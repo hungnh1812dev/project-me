@@ -958,6 +958,22 @@ describe('external image dialog (RT-4)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('stores the browser form of a typed address', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog();
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Image address/ }),
+      'HTTPS://CDN.Example:443?v=1',
+    );
+    await user.click(insertButton(dialog));
+    expect(htmlOf()).toContain('<img src="https://cdn.example/?v=1" alt="">');
+  });
+
+  it('stores a pasted or loaded external image in the browser form', async () => {
+    await openDialog('<p><img src="https://CDN.EXAMPLE/a.png"></p>');
+    await waitFor(() => expect(htmlOf()).toContain('<img src="https://cdn.example/a.png">'));
+  });
+
   it('warns when the preview fails and keeps Insert enabled', async () => {
     const user = userEvent.setup();
     const dialog = await openDialog();
