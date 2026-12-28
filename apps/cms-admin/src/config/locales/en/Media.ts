@@ -148,6 +148,19 @@ export const MEDIA_COPY = {
     loading: 'Loading media files',
     empty: 'The library is empty. Close this and upload a new file.',
     select: (name: string) => `Select ${name}`,
+    position: (position: number) => `Position ${position}`,
     cancel: 'Cancel',
+    gallery: {
+      title: 'Image gallery',
+      description: 'Pick the images of the gallery in the order they should appear.',
+      limitsHint: (range: string) =>
+        `Choose ${range} images. To move an image, unselect it and select it again.`,
+      selectedCount: (count: number) => `${count} selected`,
+      tooMany: (max: number) => `A gallery holds at most ${max} images.`,
+      uploadMore: 'Upload new images',
+      insert: 'Insert gallery',
+      save: 'Save gallery',
+      cancel: 'Cancel',
+    },
   },
 } as const;

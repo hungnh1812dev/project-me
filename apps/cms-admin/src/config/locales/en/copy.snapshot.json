@@ -912,7 +912,19 @@
       "loading": "Loading media files",
       "empty": "The library is empty. Close this and upload a new file.",
       "select": "Select SAMPLE",
-      "cancel": "Cancel"
+      "position": "Position SAMPLE",
+      "cancel": "Cancel",
+      "gallery": {
+        "title": "Image gallery",
+        "description": "Pick the images of the gallery in the order they should appear.",
+        "limitsHint": "Choose SAMPLE images. To move an image, unselect it and select it again.",
+        "selectedCount": "SAMPLE selected",
+        "tooMany": "A gallery holds at most SAMPLE images.",
+        "uploadMore": "Upload new images",
+        "insert": "Insert gallery",
+        "save": "Save gallery",
+        "cancel": "Cancel"
+      }
     },
     "previewHiddenForReviewers": "Preview hidden for reviewers"
   },

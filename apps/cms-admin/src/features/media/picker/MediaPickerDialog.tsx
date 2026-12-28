@@ -28,20 +28,22 @@ import { MediaGrid } from './MediaGrid';
 
 const IMAGES_ONLY_MIME_TYPE = 'image/*';
 
-/** Pick one library file for a media field. */
-export function MediaPickerDialog({
-  open,
-  onClose,
-  onSelect,
-  selectedId,
+/** What the grid of a library picker does with a click; `pick` mode only. */
+export interface PickerGridProps {
+  onSelect: (file: MediaFile) => void;
+  selectedId?: string | undefined;
+  selectedIds?: readonly string[] | undefined;
+}
+
+/**
+ * The library part of a picker dialog: search, type filter, the pick grid and paging.
+ * One owner for the single picker and the gallery dialog.
+ */
+export function PickerLibrary({
   onlyImages = false,
   allowedKinds,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onSelect: (file: MediaFile) => void;
-  /** The file already attached; the grid marks it. */
-  selectedId?: string | undefined;
+  ...gridProps
+}: PickerGridProps & {
   onlyImages?: boolean;
   /** Kinds a limited field allows; absent: every file is listed and no `kind` is sent. */
   allowedKinds?: readonly MediaKind[] | undefined;
@@ -78,41 +80,71 @@ export function MediaPickerDialog({
   ) : undefined;
 
   return (
+    <>
+      <MediaFilters
+        value={filters}
+        hideMimeType={onlyImages || isSingleKind}
+        {...(allowedKinds === undefined ? {} : { values: mimeFilterValuesOf(allowedKinds) })}
+        onChange={(next) => {
+          setFilters(next);
+          setPage(1);
+        }}
+      />
+      <MediaGrid
+        mode="pick"
+        files={rows}
+        isLoading={media.isPending}
+        error={loadError}
+        emptyTitle={isFiltered ? mediaCopy.grid.noResults : copy.empty}
+        {...(isFiltered ? { emptyHint: mediaCopy.grid.noResultsHint } : {})}
+        {...gridProps}
+      />
+      {media.data === undefined || rows.length === 0 ? null : (
+        <Pagination
+          meta={media.data.meta}
+          count={rows.length}
+          onPage={setPage}
+          sizes={sizes}
+          onPageSize={setPageSize}
+          copy={mediaCopy.pagination}
+        />
+      )}
+    </>
+  );
+}
+
+/** Pick one library file for a media field. */
+export function MediaPickerDialog({
+  open,
+  onClose,
+  onSelect,
+  selectedId,
+  onlyImages = false,
+  allowedKinds,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSelect: (file: MediaFile) => void;
+  /** The file already attached; the grid marks it. */
+  selectedId?: string | undefined;
+  onlyImages?: boolean;
+  /** Kinds a limited field allows; absent: every file is listed and no `kind` is sent. */
+  allowedKinds?: readonly MediaKind[] | undefined;
+}) {
+  const copy = useScreenText('media').media.picker;
+  return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
-        <MediaFilters
-          value={filters}
-          hideMimeType={onlyImages || isSingleKind}
-          {...(allowedKinds === undefined ? {} : { values: mimeFilterValuesOf(allowedKinds) })}
-          onChange={(next) => {
-            setFilters(next);
-            setPage(1);
-          }}
-        />
-        <MediaGrid
-          mode="pick"
-          files={rows}
-          isLoading={media.isPending}
-          error={loadError}
+        <PickerLibrary
+          onlyImages={onlyImages}
+          allowedKinds={allowedKinds}
           onSelect={onSelect}
           selectedId={selectedId}
-          emptyTitle={isFiltered ? mediaCopy.grid.noResults : copy.empty}
-          {...(isFiltered ? { emptyHint: mediaCopy.grid.noResultsHint } : {})}
         />
-        {media.data === undefined || rows.length === 0 ? null : (
-          <Pagination
-            meta={media.data.meta}
-            count={rows.length}
-            onPage={setPage}
-            sizes={sizes}
-            onPageSize={setPageSize}
-            copy={mediaCopy.pagination}
-          />
-        )}
         <div className="flex justify-end">
           <Button type="button" onClick={onClose}>
             {copy.cancel}
