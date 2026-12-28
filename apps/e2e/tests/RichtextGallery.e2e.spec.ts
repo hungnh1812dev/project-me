@@ -5,6 +5,7 @@ import {
   type ConsoleMessage,
   type Locator,
   type Page,
+  type Response,
 } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
@@ -47,6 +48,9 @@ const PNG_SEED_RANGE = 200;
 const SEED = (Number.parseInt(RUN_ID, 36) % PNG_SEED_RANGE) + 1;
 const IMAGE_LOAD_MS = 20_000;
 const NARROW_VIEWPORT = { width: 375, height: 800 };
+/** The GreenSock library name appears in the gallery chunk only (the web has no other user of it). */
+const GALLERY_CODE_MARKER = 'gsap';
+const ADMIN_GALLERY_CHUNK = 'vendor-gallery';
 const NEXT_DEVTOOLS_CHUNK = 'next-devtools';
 const REACT_DEV_SCRIPT_WARNING = 'Encountered a script tag while rendering React component';
 const RESUME_NAME = `E2E gallery web ${RUN_ID}`;
@@ -300,6 +304,22 @@ test.describe.serial(
       await expect(dialog()).toBeHidden();
     });
 
+    test('the admin loads the gallery vendor chunk only with a richtext field', async () => {
+      const fresh = await page.context().newPage();
+      const requested: string[] = [];
+      fresh.on('request', (request) => requested.push(request.url()));
+      const requestedGalleryChunk = () =>
+        requested.some((url) => url.includes(ADMIN_GALLERY_CHUNK));
+      await fresh.goto(`${e2eEnv.adminUrl}/`, { waitUntil: 'networkidle' });
+      expect(requested.length).toBeGreaterThan(0);
+      expect(requestedGalleryChunk()).toBe(false);
+      await fresh.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId), {
+        waitUntil: 'networkidle',
+      });
+      await expect(fresh.getByRole('textbox', { name: FIELD_LABEL, exact: true })).toBeVisible();
+      await fresh.close();
+    });
+
     test('the console stayed free of unexpected errors', () => {
       const unexpected = consoleProblems.filter(
         (text) => !text.includes('Failed to load resource'),
@@ -403,6 +423,23 @@ test.describe.serial(
 
       await expectNoViolation(readViolations, 'the CV page with galleries');
       expect(problems.filter((text) => !text.includes('Failed to load resource'))).toEqual([]);
+    });
+
+    test('the gallery code loads only on a page that shows a gallery', async ({ page }) => {
+      const loadedGalleryCode = async (path: string): Promise<boolean> => {
+        const scripts: Response[] = [];
+        page.on('response', (response) => {
+          if (response.url().endsWith('.js')) scripts.push(response);
+        });
+        await page.goto(`${e2eEnv.webUrl}${path}`, { waitUntil: 'networkidle' });
+        const bodies = await Promise.all(scripts.map((script) => script.text().catch(() => '')));
+        page.removeAllListeners('response');
+        return bodies.some((body) => body.includes(GALLERY_CODE_MARKER));
+      };
+      expect(await loadedGalleryCode('/')).toBe(false);
+      expect(await loadedGalleryCode('/no-such-page')).toBe(false);
+      await signInOnWebAsOwner(page);
+      expect(await loadedGalleryCode(`/cv/${pageId}`)).toBe(true);
     });
   },
 );
