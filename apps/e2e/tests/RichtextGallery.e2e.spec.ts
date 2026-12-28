@@ -48,8 +48,8 @@ const PNG_SEED_RANGE = 200;
 const SEED = (Number.parseInt(RUN_ID, 36) % PNG_SEED_RANGE) + 1;
 const IMAGE_LOAD_MS = 20_000;
 const NARROW_VIEWPORT = { width: 375, height: 800 };
-/** The GreenSock library name appears in the gallery chunk only (the web has no other user of it). */
-const GALLERY_CODE_MARKER = 'gsap';
+/** GreenSock's own warning text is in the gallery chunk only; a bare `gsap` also matches chunk manifests and comments. */
+const GALLERY_CODE_MARKER = 'gsap.registerPlugin';
 const ADMIN_GALLERY_CHUNK = 'vendor-gallery';
 const NEXT_DEVTOOLS_CHUNK = 'next-devtools';
 const REACT_DEV_SCRIPT_WARNING = 'Encountered a script tag while rendering React component';
