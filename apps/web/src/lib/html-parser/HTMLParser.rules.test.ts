@@ -1,4 +1,8 @@
-import { CLOUDINARY_IMAGE_ORIGIN } from '@/config/security/Security.constants';
+import {
+  CLOUDINARY_IMAGE_ORIGIN,
+  RICHTEXT_IMAGE_ALT_MAX_LENGTH,
+  RICHTEXT_URL_MAX_LENGTH,
+} from '@/config/security/Security.constants';
 
 import { sanitizeHtml } from './HTMLParser.rules';
 
@@ -136,6 +140,54 @@ describe('HTML sanitizer', () => {
     });
   });
 
+  describe('external images (RT-4)', () => {
+    const id = '0197f3a0-7b1c-7c3e-8a52-0123456789ab';
+
+    it('keeps an https image with its alt and no other attribute', () => {
+      expect(sanitize('<img src="https://cdn.example/a.png" alt="A" onerror="x" width="9">')).toBe(
+        '<img src="https://cdn.example/a.png" alt="A">',
+      );
+    });
+
+    it('cuts the alt at the media alt cap', () => {
+      const out = sanitize(
+        `<img src="https://cdn.example/a.png" alt="${'a'.repeat(RICHTEXT_IMAGE_ALT_MAX_LENGTH + 5)}">`,
+      );
+      expect(out).toBe(
+        `<img src="https://cdn.example/a.png" alt="${'a'.repeat(RICHTEXT_IMAGE_ALT_MAX_LENGTH)}">`,
+      );
+    });
+
+    it.each([
+      ['http', 'http://cdn.example/a.png'],
+      ['data', 'data:image/png;base64,AAAA'],
+      ['javascript', 'javascript:alert(1)'],
+      ['protocol relative', '//host/a.png'],
+      ['credentials', 'https://user:pw@host/a.png'],
+      ['scheme without slashes', 'https:host/a.png'],
+      ['malformed', 'https://'],
+      ['over the cap', `https://cdn.example/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - 19)}`],
+    ])('drops an image with %s src', (_name, src) => {
+      expect(sanitize(`<p>a<img src="${src}"></p>`)).toBe('<p>a</p>');
+    });
+
+    it('keeps an image exactly at the cap', () => {
+      const src = `https://cdn.example/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - 20)}`;
+      expect(src).toHaveLength(RICHTEXT_URL_MAX_LENGTH);
+      expect(sanitize(`<img src="${src}">`)).toBe(`<img src="${src}">`);
+    });
+
+    it('applies the library rule to an image with a data-media-id, so a forged external one is dropped', () => {
+      expect(sanitize(`<img src="https://cdn.example/a.png" data-media-id="${id}">`)).toBe('');
+    });
+
+    it('drops a link href over the cap and keeps one within it', () => {
+      const long = `https://x.dev/${'a'.repeat(RICHTEXT_URL_MAX_LENGTH)}`;
+      expect(sanitize(`<a href="${long}">a</a>`)).toBe('<a>a</a>');
+      expect(sanitize('<a href="https://x.dev/p">a</a>')).toBe('<a href="https://x.dev/p">a</a>');
+    });
+  });
+
   describe('images', () => {
     const id = '0197f3a0-7b1c-7c3e-8a52-0123456789ab';
     const src = 'https://res.cloudinary.com/demo/image/upload/a.png';
@@ -151,11 +203,8 @@ describe('HTML sanitizer', () => {
       );
     });
 
-    it.each([
-      ['missing', ''],
-      ['not a UUID', ' data-media-id="x"'],
-    ])('drops the img when data-media-id is %s', (_case, attr) => {
-      expect(sanitize(`<p>a<img src="${src}"${attr}></p>`)).toBe('<p>a</p>');
+    it('drops the img when data-media-id is not a UUID (a missing one is an external image, RT-4)', () => {
+      expect(sanitize(`<p>a<img src="${src}" data-media-id="x"></p>`)).toBe('<p>a</p>');
     });
 
     it('drops other img attributes', () => {

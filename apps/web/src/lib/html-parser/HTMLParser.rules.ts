@@ -1,8 +1,10 @@
 import DOMPurify, { type Config } from 'isomorphic-dompurify';
 
 import {
+  RICHTEXT_IMAGE_ALT_MAX_LENGTH,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLOR_HEXES,
+  RICHTEXT_URL_MAX_LENGTH,
 } from '@/config/security/Security.constants';
 
 /**
@@ -107,9 +109,29 @@ function alignmentOf(style: string | null): string | undefined {
   return ALIGN_STYLE.exec(style)?.[1]?.toLowerCase();
 }
 
-/** The src must sit on one exact image origin (scheme and port included) with no credentials. */
+/** RT-4: an external image is an absolute `https:` URL with a host, no credentials, within the URL cap; the raw src must start with the parsed origin so a browser reads it the same way. Mirrors cms-api. */
+function isAllowedExternalImageSrc(src: string): boolean {
+  if (src.length > RICHTEXT_URL_MAX_LENGTH) return false;
+  try {
+    const url = new URL(src);
+    return (
+      url.protocol === 'https:' &&
+      !!url.hostname &&
+      !url.username &&
+      !url.password &&
+      src.startsWith(`${url.origin}/`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** An img with a `data-media-id` follows the library rule (one exact image origin, scheme and port included, no credentials); one without follows the external rule (RT-4). */
 function isAllowedImage(element: Element, imageOrigins: readonly string[]): boolean {
   const mediaId = element.getAttribute('data-media-id');
+  if (mediaId === null) {
+    return isAllowedExternalImageSrc((element.getAttribute('src') ?? '').trim());
+  }
   if (!mediaId || !UUID.test(mediaId)) return false;
   try {
     const src = (element.getAttribute('src') ?? '').trim();
@@ -157,11 +179,17 @@ function normalizeStyle(node: Element): void {
 function normalizeImage(node: Element): void {
   const src = (node.getAttribute('src') ?? '').trim();
   const alt = node.getAttribute('alt');
-  const mediaId = (node.getAttribute('data-media-id') ?? '').toLowerCase();
+  const mediaId = node.getAttribute('data-media-id')?.toLowerCase();
   for (const { name } of Array.from(node.attributes)) node.removeAttribute(name);
   node.setAttribute('src', src);
-  if (alt !== null) node.setAttribute('alt', alt);
-  node.setAttribute('data-media-id', mediaId);
+  if (alt !== null) {
+    const keptAlt =
+      mediaId === undefined
+        ? Array.from(alt).slice(0, RICHTEXT_IMAGE_ALT_MAX_LENGTH).join('')
+        : alt;
+    node.setAttribute('alt', keptAlt);
+  }
+  if (mediaId !== undefined) node.setAttribute('data-media-id', mediaId);
 }
 
 /** RT-2: `target` survives only as `_blank`, always with `rel="noopener noreferrer"`; any other `target` goes with its `rel`. Mirrors cms-api. */
@@ -179,7 +207,11 @@ function applyNewTabRule(node: Element): void {
 
 function applyLinkRules(node: Element): void {
   const href = withoutIgnoredChars(node.getAttribute('href') ?? undefined);
-  if (href !== undefined && PROTOCOL_RELATIVE_URL.test(href)) {
+  const rawHref = node.getAttribute('href');
+  if (
+    (href !== undefined && PROTOCOL_RELATIVE_URL.test(href)) ||
+    (rawHref !== null && rawHref.length > RICHTEXT_URL_MAX_LENGTH)
+  ) {
     node.removeAttribute('href');
   }
   applyNewTabRule(node);

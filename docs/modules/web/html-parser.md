@@ -32,6 +32,7 @@ The allowlist and hooks sit in `HTMLParser.rules.ts` (pure, client-safe). DOMPur
 
 - A new allowed tag, attribute or scheme: `HTMLParser.rules.ts` and the same change in cms-api's `RichtextSanitizer.rules.ts` (D13 mirror).
 - The new-tab link rule (RT-2): `applyNewTabRule` in `HTMLParser.rules.ts`; `target` stays only as `_blank` with `rel="noopener noreferrer"`, any other `target` goes with its `rel`; same cases as cms-api's `RichtextSanitizer.rules.spec.ts`.
+- The external image rule (RT-4): an `img` without `data-media-id` stays only with an absolute `https:` `src` (no credentials, within `RICHTEXT_URL_MAX_LENGTH`, alt cut at `RICHTEXT_IMAGE_ALT_MAX_LENGTH`); an `img` with `data-media-id` keeps the image-origin rule; a link `href` over the cap is dropped. `isAllowedImage` in `HTMLParser.rules.ts`; same cases as cms-api's `RichtextSanitizer.rules.spec.ts`.
 - A new prop (additive): `HTMLParser.tsx`.
 - Keep: only this module imports DOMPurify or `html-react-parser` (D34); the browser bundle never holds jsdom.
 
