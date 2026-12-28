@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Feature(cms-admin, form-commons): clearer side menu (ADM-4): section titles on a chip instead of dividers, an icon on every first-level link, a light blue open page instead of the blue gradient, and a mark on a closed group that holds the open page - branch: feature/sidemenu-redesign
 - Feature(cms-admin): the Unpublish item of the collection list row menu takes the destructive tone, like Delete (content-editing CE-22; task RTE-22) - branch: feature/richtext-editor
 
 ## 0.14.7 (2026-12-27)
