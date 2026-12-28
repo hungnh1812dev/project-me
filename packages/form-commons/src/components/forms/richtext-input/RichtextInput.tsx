@@ -146,7 +146,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
           data-slot="richtext"
           aria-invalid={control['aria-invalid']}
           className={cn(
-            'border-input bg-card rounded-control max-h-(--richtext-input-max-height) min-h-(--richtext-input-min-height) overflow-y-auto border',
+            'border-input bg-card rounded-control isolate max-h-(--richtext-input-max-height) min-h-(--richtext-input-min-height) overflow-y-auto border',
             CONTROL_FOCUS_WITHIN_CLASSES,
             CONTROL_INVALID_CLASSES,
             disabled && 'opacity-50',
