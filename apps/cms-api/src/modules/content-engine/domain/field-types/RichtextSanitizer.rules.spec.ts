@@ -354,6 +354,12 @@ describe('sanitizeRichtext', () => {
       );
     });
 
+    it('counts a library image inside a plain div of a gallery as a direct child', () => {
+      expect(
+        clean(`<div data-gallery=""><div>${imageOf(1)}</div>${imageOf(2)}</div><p>z</p>`),
+      ).toBe(`${galleryOf(imageOf(1), imageOf(2))}<p>z</p>`);
+    });
+
     it('keeps no image wrapped in another tag, and removes a nested gallery with its images', () => {
       const html = galleryOf(`<p>${imageOf(1)}</p>`, imageOf(2), galleryOf(imageOf(3)), imageOf(4));
       expect(clean(html)).toBe(galleryOf(imageOf(2), imageOf(4)));

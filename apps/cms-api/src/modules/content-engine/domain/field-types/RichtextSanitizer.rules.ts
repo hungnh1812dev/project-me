@@ -235,12 +235,14 @@ const GALLERY_OPEN = `<div ${GALLERY_ATTRIBUTE}="">`;
  * RT-6: the first pass keeps every `div[data-gallery]` wherever it stands; this pass rebuilds each
  * outermost gallery from its direct library `img` children only (no text, no other tag, no nested
  * gallery), keeps the first RICHTEXT_GALLERY_MAX_IMAGES and drops a gallery left empty.
- * A plain div (no `data-gallery`) outside a gallery is unwrapped here: its tags go, its content stays.
+ * A plain div (no `data-gallery`) is unwrapped here: its tags go; outside a gallery its content stays, inside one
+ * its library `img` children count as direct children of the gallery (as in the web HTMLParser).
  * It reads the first pass's output, where every attribute value is quoted and `<`, `>` are escaped.
  */
 function rebuildGalleries(html: string): string {
   const openTags: string[] = [];
   const plainDivDepths = new Set<number>();
+  let plainDivsInGallery = 0;
   let galleryDepth = -1;
   let images: string[] = [];
   let output = '';
@@ -252,8 +254,12 @@ function rebuildGalleries(html: string): string {
       const depth = openTags.length - 1;
       openTags.pop();
       if (plainDivDepths.delete(depth)) {
-        output += html.slice(copiedUpTo, match.index);
-        copiedUpTo = match.index + tag.length;
+        if (isInsideGallery) {
+          plainDivsInGallery -= 1;
+        } else {
+          output += html.slice(copiedUpTo, match.index);
+          copiedUpTo = match.index + tag.length;
+        }
       } else if (isInsideGallery && openTags.length === galleryDepth) {
         const kept = images.slice(0, RICHTEXT_GALLERY_MAX_IMAGES);
         output += kept.length > 0 ? `${GALLERY_OPEN}${kept.join('')}</div>` : '';
@@ -262,9 +268,13 @@ function rebuildGalleries(html: string): string {
       }
     } else if (!VOID_TAGS.has(name.toLowerCase())) {
       openTags.push(name);
-      if (!isInsideGallery && name === 'div' && !tag.includes(GALLERY_ATTRIBUTE)) {
-        output += html.slice(copiedUpTo, match.index);
-        copiedUpTo = match.index + tag.length;
+      if (name === 'div' && !tag.includes(GALLERY_ATTRIBUTE)) {
+        if (isInsideGallery) {
+          plainDivsInGallery += 1;
+        } else {
+          output += html.slice(copiedUpTo, match.index);
+          copiedUpTo = match.index + tag.length;
+        }
         plainDivDepths.add(openTags.length - 1);
       } else if (!isInsideGallery && name === 'div') {
         output += html.slice(copiedUpTo, match.index);
@@ -274,7 +284,7 @@ function rebuildGalleries(html: string): string {
     } else if (
       name === 'img' &&
       isInsideGallery &&
-      openTags.length === galleryDepth + 1 &&
+      openTags.length - plainDivsInGallery === galleryDepth + 1 &&
       LIBRARY_IMAGE.test(tag)
     ) {
       images.push(tag);
