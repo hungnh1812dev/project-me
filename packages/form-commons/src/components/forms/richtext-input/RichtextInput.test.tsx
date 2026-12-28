@@ -42,7 +42,18 @@ const LABELS: RichtextLabels = {
   horizontalRule: 'Divider',
   link: 'Link',
   unlink: 'Remove link',
-  linkPrompt: 'Link address',
+  linkDialog: {
+    title: 'Link dialog',
+    address: 'Address',
+    text: 'Text',
+    newTab: 'Open in a new tab',
+    apply: 'Apply',
+    remove: 'Remove link from text',
+    cancel: 'Cancel',
+    savedAs: 'Will be saved as {address}',
+    errorNotAccepted: 'Use https, http, mailto or tel.',
+    errorTooLong: 'Too long.',
+  },
   textColor: 'Text colour',
   clearTextColor: 'Clear colour',
   insertImage: 'Insert image',
@@ -662,5 +673,149 @@ describe('link target and rel (RT-2)', () => {
       `<p><a href="https://e.com" target="${target}" rel="noopener noreferrer">x</a></p>`,
     );
     expect(out).toBe('<p><a href="https://e.com">x</a></p>');
+  });
+});
+
+describe('link dialog (RT-1)', () => {
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Link' }));
+    return screen.findByRole('dialog', { name: 'Link dialog' });
+  };
+  const select = (textbox: HTMLElement, from: number, to: number) =>
+    act(() => void editorOf(textbox).commands.setTextSelection({ from, to }));
+
+  it('opens a dialog, never window.prompt, and inserts the address as the link text', async () => {
+    const prompt = vi.spyOn(window, 'prompt');
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hi</p>');
+    const dialog = await openDialog(user);
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Address/ }),
+      'https://a.example/x',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(prompt).not.toHaveBeenCalled();
+    expect(editorOf(textbox).getHTML()).toContain(
+      '<a href="https://a.example/x">https://a.example/x</a>',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    prompt.mockRestore();
+  });
+
+  it('uses the Text field as the link text', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('');
+    const dialog = await openDialog(user);
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'mailto:a@b.example');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Text' }), 'Write us');
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toContain('<a href="mailto:a@b.example">Write us</a>');
+  });
+
+  it('links the selection and stores the new-tab option as target and rel', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello world</p>');
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    expect(within(dialog).queryByRole('textbox', { name: 'Text' })).toBeNull();
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'https://a.example');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Open in a new tab' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toBe(
+      '<p><a target="_blank" rel="noopener noreferrer" href="https://a.example">hello</a> world</p>',
+    );
+  });
+
+  it('puts https:// in front of a bare address and shows the full address as a hint', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>');
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'example.com/x');
+    expect(within(dialog).getByText('Will be saved as https://example.com/x')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toContain('href="https://example.com/x"');
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,x',
+    '//evil.example',
+    'a b',
+    `https://${'a'.repeat(2100)}`,
+  ])('keeps Apply disabled with an error for %#', async (address) => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>');
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    const input = within(dialog).getByRole('textbox', { name: /Address/ });
+    await user.click(input);
+    await user.paste(address);
+    expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeDisabled();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(editorOf(textbox).getHTML()).not.toContain('<a');
+  });
+
+  it('prefills the address and option at a link, hides Text, and replaces the whole link', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor(
+      '<p><a href="https://old.example" target="_blank" rel="noopener noreferrer">linked text</a></p>',
+    );
+    select(textbox, 3, 3);
+    const dialog = await openDialog(user);
+    const input = within(dialog).getByRole('textbox', { name: /Address/ });
+    expect(input).toHaveValue('https://old.example');
+    expect(within(dialog).getByRole('checkbox', { name: 'Open in a new tab' })).toBeChecked();
+    expect(within(dialog).queryByRole('textbox', { name: 'Text' })).toBeNull();
+    await user.clear(input);
+    await user.type(input, 'https://new.example');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Open in a new tab' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(editorOf(textbox).getHTML()).toBe(
+      '<p><a href="https://new.example">linked text</a></p>',
+    );
+  });
+
+  it('shows Remove link only in a link, and it removes the whole link', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>plain <a href="https://a.example">linked</a></p>');
+    select(textbox, 2, 2);
+    let dialog = await openDialog(user);
+    expect(within(dialog).queryByRole('button', { name: 'Remove link from text' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    select(textbox, 9, 9);
+    dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Remove link from text' }));
+    expect(editorOf(textbox).getHTML()).toBe('<p>plain linked</p>');
+  });
+
+  it('changes nothing on Cancel or Esc and returns focus to the editor', async () => {
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>');
+    select(textbox, 1, 6);
+    let dialog = await openDialog(user);
+    await user.type(within(dialog).getByRole('textbox', { name: /Address/ }), 'https://a.example');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(editorOf(textbox).getHTML()).toBe('<p>hello</p>');
+    await waitFor(() => expect(textbox).toHaveFocus());
+    dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(editorOf(textbox).getHTML()).toBe('<p>hello</p>');
+  });
+
+  it('applies on Enter without submitting the surrounding form', async () => {
+    const onValid = vi.fn<(values: { body: string }) => void>();
+    const user = userEvent.setup();
+    const textbox = await renderEditor('<p>hello</p>', onValid);
+    select(textbox, 1, 6);
+    const dialog = await openDialog(user);
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Address/ }),
+      'https://a.example{Enter}',
+    );
+    expect(editorOf(textbox).getHTML()).toContain('href="https://a.example"');
+    expect(onValid).not.toHaveBeenCalled();
   });
 });

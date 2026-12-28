@@ -81,17 +81,6 @@ export function toggleButton(
   };
 }
 
-export function promptForLink(editor: Editor, labels: RichtextLabels): void {
-  const href = window.prompt(labels.linkPrompt);
-  if (href === null) return;
-  const linkChain = editor.chain().focus().extendMarkRange('link');
-  if (href.trim() === '') {
-    void linkChain.unsetLink().run();
-    return;
-  }
-  void linkChain.setLink({ href: href.trim() }).run();
-}
-
 export function buildBlockTypeMenu(editor: Editor, labels: RichtextLabels): RichtextToolbarMenu {
   const paragraph: RichtextToolbarMenuItem = {
     key: 'paragraph',

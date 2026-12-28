@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/react';
 import { Link, Link2Off, Minus, Redo2, Undo2, type LucideIcon } from 'lucide-react';
 
 import type { RichtextTool } from './Richtext.setup';
+import type { RichtextLinkDialogLabels } from './RichtextLinkDialog';
 import {
   buildColorControl,
   type RichtextColorLabels,
@@ -14,7 +15,6 @@ import {
   buildImageButton,
   MARKS,
   plainButton,
-  promptForLink,
   toggleButton,
 } from './RichtextToolbarControls';
 
@@ -44,8 +44,7 @@ export type RichtextLabels = {
   horizontalRule: string;
   link: string;
   unlink: string;
-  /** Shown by the link prompt. */
-  linkPrompt: string;
+  linkDialog: RichtextLinkDialogLabels;
   insertImage: string;
 } & RichtextColorLabels &
   Record<HeadingLabelKey, string>;
@@ -88,6 +87,8 @@ export interface RichtextImage {
 export interface RichtextToolbarOptions {
   /** Shows the image button; it hands the host an `insert` function. */
   onRequestImage?: ((insert: (image: RichtextImage) => void) => void) | undefined;
+  /** Called by the link button, which has no dialog of its own; the host opens it. */
+  onRequestLink?: (() => void) | undefined;
   /** Shows only these tools; unset shows all. */
   tools?: readonly RichtextTool[] | undefined;
 }
@@ -110,7 +111,7 @@ type ToolEntry = readonly [
 export function buildRichtextToolbar(
   editor: Editor,
   labels: RichtextLabels,
-  { onRequestImage, tools }: RichtextToolbarOptions = {},
+  { onRequestImage, onRequestLink, tools }: RichtextToolbarOptions = {},
 ): RichtextToolbarGroup[] {
   const entries: ToolEntry[] = [
     [
@@ -164,7 +165,7 @@ export function buildRichtextToolbar(
           icon: Link,
           isActive: editor.isActive('link'),
           isDisabled: false,
-          run: () => promptForLink(editor, labels),
+          run: () => onRequestLink?.(),
         },
         plainButton('unlink', labels.unlink, Link2Off, !editor.isActive('link'), () =>
           editor.chain().focus().extendMarkRange('link').unsetLink().run(),
