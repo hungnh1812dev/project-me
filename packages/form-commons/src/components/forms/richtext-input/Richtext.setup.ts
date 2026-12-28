@@ -1,4 +1,4 @@
-import Image from '@tiptap/extension-image';
+import Image, { type ImageOptions } from '@tiptap/extension-image';
 import Link from '@tiptap/extension-link';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle as BaseTextStyle, Color } from '@tiptap/extension-text-style';
@@ -104,8 +104,19 @@ const NewTabLink = Link.extend({
  * A library image carries its media id; an external one has none and is kept, on paste or load,
  * only when its address passes `checkExternalImageAddress` (RT-4), stored in the form that rule returns. Embedded `data:` images are dropped.
  */
-const MediaImage = Image.extend({
+const MediaImage = Image.extend<ImageOptions & { placeholderSrc: string | null }>({
+  addOptions() {
+    return {
+      inline: false,
+      allowBase64: false,
+      HTMLAttributes: {},
+      resize: false,
+      placeholderSrc: null,
+      ...this.parent?.(),
+    };
+  },
   parseHTML() {
+    const { placeholderSrc } = this.options;
     return [
       {
         tag: 'img[src]',
@@ -113,6 +124,7 @@ const MediaImage = Image.extend({
           const src = element.getAttribute('src') ?? '';
           if (/^data:/i.test(src.trim())) return false;
           if (element.hasAttribute('data-media-id')) return {};
+          if (placeholderSrc !== null && src === placeholderSrc) return {};
           return checkExternalImageAddress(src).ok ? {} : false;
         },
       },
@@ -125,7 +137,8 @@ const MediaImage = Image.extend({
         default: null,
         parseHTML: (element: HTMLElement) => {
           const src = element.getAttribute('src') ?? '';
-          if (element.hasAttribute('data-media-id')) return src;
+          if (element.hasAttribute('data-media-id') || src === this.options.placeholderSrc)
+            return src;
           const check = checkExternalImageAddress(src);
           return check.ok ? check.address : src;
         },
@@ -175,6 +188,7 @@ export type RichtextTool = (typeof RICHTEXT_TOOLS)[number];
 export function buildRichtextExtensions(
   tools?: readonly RichtextTool[],
   getGalleryHost: () => RichtextGalleryHost = () => ({}),
+  placeholderImageSrc: string | null = null,
 ): Extensions {
   const has = (tool: RichtextTool) => !tools || tools.includes(tool);
   return [
@@ -209,7 +223,9 @@ export function buildRichtextExtensions(
     TextAlign.configure({ types: ['paragraph', 'heading'] }),
     TextStyle,
     ...(has('color') ? [PaletteTextColor] : []),
-    ...(has('image') ? [MediaImage.configure({ inline: true })] : []),
+    ...(has('image')
+      ? [MediaImage.configure({ inline: true, placeholderSrc: placeholderImageSrc })]
+      : []),
     ...(has('gallery')
       ? [GalleryDocument, RichtextGallery.configure({ getHost: getGalleryHost })]
       : []),

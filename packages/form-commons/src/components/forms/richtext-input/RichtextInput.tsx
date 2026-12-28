@@ -48,6 +48,8 @@ export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValu
   required?: boolean;
   disabled?: boolean;
   id?: string | undefined;
+  /** The stand-in `src` a reviewer's API gives every image; an image with this exact `src` is kept without a media id (RT-4). */
+  placeholderImageSrc?: string | undefined;
   /** Merged onto the field (label, description, error, frame). */
   fieldClassName?: string | undefined;
   /** Merged onto the editor frame (toolbar and content). */
@@ -82,6 +84,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   gallerySource,
   renderGallery,
   tools,
+  placeholderImageSrc,
 }: RichtextInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
   const { field, fieldState } = useController({
@@ -99,8 +102,8 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   const { rememberLoaded, valueOf, showOutsideValue } = useStoredHtml(value);
   const editor = useEditor({
     extensions: React.useMemo(
-      () => buildRichtextExtensions(tools, getGalleryHost),
-      [tools, getGalleryHost],
+      () => buildRichtextExtensions(tools, getGalleryHost, placeholderImageSrc),
+      [tools, getGalleryHost, placeholderImageSrc],
     ),
     content: value,
     editable: !disabled,
