@@ -334,7 +334,8 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx"
   ],
   "RichtextImages.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -342,7 +343,8 @@
     "apps/web/src/lib/html-parser/HTMLParser.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx"
   ],
   "SchemaBuilder.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
