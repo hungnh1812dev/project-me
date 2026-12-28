@@ -206,7 +206,7 @@ The `abyss/file-names` ESLint rule (ADR 0008, run by `pnpm lint`) fails on a fil
   `src/utils/ContentSecurityPolicy.rules.ts`: `script-src 'self' 'nonce-<n>'
 'strict-dynamic'` + the Turnstile origin (`TURNSTILE_ORIGIN` of form-commons), `style-src 'self' 'nonce-<n>'` with
   `style-src-attr 'unsafe-inline'`, `connect-src 'self'` (plus
-  `ws:` in dev), `img-src` with Cloudinary,
+  `ws:` in dev), `img-src` with `https:` (external richtext images, D38) and Cloudinary,
   `frame-src` Turnstile, `frame-ancestors 'none'`. Dev adds `'unsafe-eval'` and
   `ws:`. Origins and header values are constants in `src/configs/security*.ts`.
 - Where `WEB_GTM_ID` is set and the path is outside `/cv`, the proxy adds the tag manager

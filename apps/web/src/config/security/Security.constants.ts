@@ -57,6 +57,7 @@ const NONE = "'none'";
 export const CSP_KEYWORDS = {
   SELF,
   NONE,
+  HTTPS_SCHEME: 'https:',
   STRICT_DYNAMIC: "'strict-dynamic'",
   UNSAFE_INLINE: "'unsafe-inline'",
   UNSAFE_EVAL: "'unsafe-eval'",

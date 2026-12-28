@@ -46,14 +46,24 @@ describe('buildContentSecurityPolicy', () => {
       imageOrigins: ['https://res.cloudinary.com', 'https://media.example.com'],
     });
     expect(directive(csp, 'img-src')).toBe(
-      "img-src 'self' data: blob: https://res.cloudinary.com https://media.example.com",
+      "img-src 'self' data: blob: https: https://res.cloudinary.com https://media.example.com",
     );
   });
 
   it('keeps Cloudinary only without image origins', () => {
     expect(directive(build(), 'img-src')).toBe(
-      "img-src 'self' data: blob: https://res.cloudinary.com",
+      "img-src 'self' data: blob: https: https://res.cloudinary.com",
     );
+  });
+
+  it('allows https images for external richtext images and changes no other directive to do so', () => {
+    const csp = build();
+    expect(directive(csp, 'img-src').split(' ')).toContain('https:');
+    expect(csp).not.toMatch(/(^|[ ;])http:/);
+    expect(directive(csp, 'script-src').split(' ')).not.toContain('https:');
+    expect(directive(csp, 'connect-src').split(' ')).not.toContain('https:');
+    expect(directive(csp, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com');
+    expect(directive(csp, 'form-action')).toBe("form-action 'self'");
   });
 
   it('allows eval and websockets in development only', () => {

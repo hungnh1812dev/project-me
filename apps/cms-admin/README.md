@@ -308,7 +308,7 @@ nginx sends the CSP, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy` (`
 container start by `nginx/15-security-headers.sh` from
 `nginx/security-headers.inc.template`). The CSP is
 `script-src 'self' https://challenges.cloudflare.com`, `frame-src https://challenges.cloudflare.com` (Turnstile, D25), `style-src 'self' 'nonce-<$request_id>'` + `style-src-attr 'unsafe-inline'`,
-`img-src 'self' data: blob:` + Cloudinary, `frame-ancestors 'none'`.
+`img-src 'self' data: blob: https:` + Cloudinary (`https:` shows external richtext images, D38), `frame-ancestors 'none'`.
 `connect-src` is `'self'` plus the API **origin** (a CSP host-source with a path
 matches that exact URL only): the origin of the `VITE_API_BASE_URL` the image
 was built with, or the runtime env `CSP_CONNECT_SRC` (space-separated origins)
