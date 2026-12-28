@@ -108,21 +108,25 @@ function ToolbarControl({
   }
   return (
     <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Toolbar.Button asChild disabled={disabled}>
-              {control.icon ? (
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  label={control.label}
-                  className="size-8"
-                  disabled={disabled}
-                >
-                  <control.icon aria-hidden />
-                </IconButton>
-              ) : (
+      {control.icon ? (
+        <DropdownMenuTrigger asChild>
+          <Toolbar.Button asChild disabled={disabled}>
+            <IconButton
+              type="button"
+              variant="ghost"
+              label={control.label}
+              className="size-8"
+              disabled={disabled}
+            >
+              <control.icon aria-hidden />
+            </IconButton>
+          </Toolbar.Button>
+        </DropdownMenuTrigger>
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Toolbar.Button asChild disabled={disabled}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -133,12 +137,12 @@ function ToolbarControl({
                   {control.currentLabel}
                   <ChevronDown aria-hidden />
                 </Button>
-              )}
-            </Toolbar.Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent>{control.label}</TooltipContent>
-      </Tooltip>
+              </Toolbar.Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>{control.label}</TooltipContent>
+        </Tooltip>
+      )}
       <DropdownMenuContent align="start">
         {control.items.map((item) => (
           <DropdownMenuItem
