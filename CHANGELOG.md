@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Feature(cms-admin): the Unpublish item of the collection list row menu takes the destructive tone, like Delete (content-editing CE-22; task RTE-22) - branch: feature/richtext-editor
+
 ## 0.14.7 (2026-12-27)
 
 | App / package | Version |

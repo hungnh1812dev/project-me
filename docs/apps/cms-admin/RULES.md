@@ -22,6 +22,7 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 ## CSP (D17)
 
 - The CSP comes from the nginx config: `script-src 'self'`, `connect-src` from env, `img-src` including Cloudinary. No `'unsafe-eval'`: the bundle never calls `eval` or `new Function`, so Zod runs `jitless` (D17, ADR 0015).
+- `img-src` also allows `https:`, so an external richtext image shows in the editor (D38, richtext RT-4; Q-RTE1).
 
 ## Look and tokens (D23, D37)
 

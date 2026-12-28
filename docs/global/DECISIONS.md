@@ -53,6 +53,7 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 | D35 | AbSlider package | [flows/ab-slider/SPEC.md](../flows/ab-slider/SPEC.md) |
 | D36 | Document routes by type kind | [flows/content-editing/SPEC.md](../flows/content-editing/SPEC.md) |
 | D37 | cms-admin BoardUI look | [apps/cms-admin/SPEC.md](../apps/cms-admin/SPEC.md) |
+| D38 | Richtext links, external images and galleries | [flows/richtext/SPEC.md](../flows/richtext/SPEC.md) |
 <!-- prettier-ignore-end -->
 <!-- decision-index:end -->
 
