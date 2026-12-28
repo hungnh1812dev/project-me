@@ -169,6 +169,44 @@ describe('SideMenu', () => {
     );
   });
 
+  it('marks a closed sub-group that holds the open page, and only that one', async () => {
+    await open();
+    const collections = await within(mainNav()).findByRole('button', { name: nav.collectionTypes });
+    const singles = within(mainNav()).getByRole('button', { name: nav.singleTypes });
+    await userEvent.click(within(mainNav()).getByRole('link', { name: 'Blog Post' }));
+    expect(collections).not.toHaveAttribute('aria-current');
+
+    await userEvent.click(collections);
+    await userEvent.click(singles);
+    expect(collections).toHaveAttribute('aria-current', 'true');
+    expect(singles).not.toHaveAttribute('aria-current');
+
+    await userEvent.click(collections);
+    expect(collections).not.toHaveAttribute('aria-current');
+  });
+
+  it('gives first-level links an icon, and headings and content links none', async () => {
+    await open();
+    const contentLink = await within(mainNav()).findByRole('link', { name: 'Blog Post' });
+    expect(contentLink.querySelector('svg')).toBeNull();
+    for (const label of [
+      nav.media,
+      nav.backups,
+      nav.schemaBuilder,
+      nav.accounts,
+      nav.roles,
+      nav.apiTokens,
+      nav.reviewer,
+      nav.auditLogs,
+    ]) {
+      const link = within(mainNav()).getByRole('link', { name: label });
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+    for (const heading of within(mainNav()).getAllByRole('heading', { level: 2 })) {
+      expect(heading.querySelector('svg')).toBeNull();
+    }
+  });
+
   it('keeps sub-groups open when storage throws', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');

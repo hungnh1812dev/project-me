@@ -83,6 +83,8 @@ test.describe.serial('cms-admin BoardUI theme', { tag: ['@cms-admin', '@cms-api'
       ['--destructive-foreground', '--destructive-hover'],
       ['--destructive-strong', '--destructive-soft'],
       ['--info-strong', '--info-soft'],
+      ['--nav-active-foreground', '--nav-active'],
+      ['--foreground', '--sidebar-heading'],
       ['--success-strong', '--success-soft'],
       ['--warning-strong', '--warning-soft'],
     ];
@@ -129,9 +131,16 @@ test.describe.serial('cms-admin BoardUI theme', { tag: ['@cms-admin', '@cms-api'
 
     const active = side.locator('a[aria-current="page"]');
     await expect(active).toHaveCount(1);
-    expect(await active.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
-      'linear-gradient',
-    );
+    expect(
+      await active.evaluate((el) => {
+        const { backgroundColor, backgroundImage, fontWeight } = getComputedStyle(el);
+        return { backgroundColor, backgroundImage, fontWeight };
+      }),
+    ).toEqual({
+      backgroundColor: 'rgb(204, 226, 255)',
+      backgroundImage: 'none',
+      fontWeight: '600',
+    });
 
     const header = page.getByRole('banner');
     const hairline = () => header.evaluate((el) => getComputedStyle(el).borderBottomColor);

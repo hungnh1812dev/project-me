@@ -4,6 +4,7 @@ import { COMMON_TEXT } from '@config/locales';
 import type { NavItem, NavItemsState } from '@config/NavSections.constants';
 import { apiFailureOf } from '@lib/ApiFailure.errors';
 import { useQuery } from '@tanstack/react-query';
+import { DatabaseBackup } from 'lucide-react';
 
 import { useCallerAccess } from '../access';
 import { useBackupsApi } from './BackupsApi.context';
@@ -18,6 +19,7 @@ export const BACKUPS_QUERY_KEYS = {
 /** The owner-only rule has no permission subject; this names the link for the shell's check. */
 const BACKUPS_NAV_ITEM: NavItem = {
   label: COMMON_TEXT.nav.backups,
+  icon: DatabaseBackup,
   path: APP_ROUTES.BACKUPS,
   section: 'utilities',
   subject: 'backups',

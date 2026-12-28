@@ -39,10 +39,12 @@
   /* ---- primitive: BoardUI scales (neutral, blue, red; D37) ---- */
   --abyss-neutral-100: #f7f7f7;
   --abyss-neutral-200: #ebebeb;
+  --abyss-neutral-250: #e0e0e0;
   --abyss-neutral-450: #8a8a8a;
   --abyss-neutral-600: oklch(0.439 0 0);
   --abyss-neutral-950: oklch(0.145 0 0);
   --abyss-blue-50: oklch(0.97 0.014 254.604);
+  --abyss-blue-150: #cce2ff;
   --abyss-blue-500: oklch(0.623 0.214 259.815);
   --abyss-blue-600: oklch(0.546 0.245 262.881);
   --abyss-blue-700: oklch(0.488 0.243 264.376);
@@ -107,6 +109,7 @@
   --field: var(--card);
   --sidebar: var(--card);
   --sidebar-hover: var(--muted);
+  --sidebar-heading: var(--muted);
 
   /* ---- semantic: lines and focus ---- */
   --border: var(--abyss-slate-200);
@@ -127,7 +130,6 @@
   /* Button fills laid over the solid colour; `none` shows the solid colour alone. */
   --gradient-primary: none;
   --gradient-destructive: none;
-  --gradient-nav-active: none;
   --secondary: var(--abyss-slate-0);
   --secondary-hover: var(--abyss-slate-100);
   --secondary-foreground: var(--abyss-slate-900);
@@ -213,6 +215,7 @@
   --field: var(--abyss-neutral-100);
   --sidebar: var(--abyss-neutral-100);
   --sidebar-hover: var(--abyss-neutral-200);
+  --sidebar-heading: var(--abyss-neutral-250);
 
   --border: var(--abyss-neutral-200);
   --card-border: var(--abyss-neutral-200);
@@ -227,7 +230,6 @@
   --primary-hover: var(--abyss-blue-700);
   --primary-pressed: var(--abyss-blue-800);
   --gradient-primary: linear-gradient(180deg, var(--abyss-blue-600), var(--abyss-blue-700));
-  --gradient-nav-active: var(--gradient-primary);
   --secondary: var(--abyss-slate-0);
   --secondary-hover: var(--abyss-neutral-100);
   --secondary-foreground: var(--abyss-neutral-950);
@@ -273,8 +275,8 @@
   --duration-base: 300ms;
   --duration-menu: var(--duration-fast);
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
-  --nav-active: var(--abyss-blue-600);
-  --nav-active-foreground: var(--abyss-slate-0);
+  --nav-active: var(--abyss-blue-150);
+  --nav-active-foreground: var(--abyss-blue-700);
   --nav-indicator: transparent;
   --avatar: var(--info-soft);
   --avatar-foreground: var(--info-strong);
