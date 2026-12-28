@@ -28,6 +28,37 @@ describe('mediaIdsInRichtext', () => {
   });
 });
 
+describe('gallery images (RT-6)', () => {
+  const gallery = (...images: string[]) => `<div data-gallery="">${images.join('')}</div>`;
+
+  it('lists the media ids of the images inside a gallery', () => {
+    const html = gallery(
+      `<img src="x" data-media-id="${ID}" />`,
+      `<img src="y" data-media-id="${OTHER}" />`,
+    );
+    expect(mediaIdsInRichtext(html)).toEqual([ID, OTHER]);
+  });
+
+  it('rewrites each gallery image src to the current url and keeps the gallery markup', () => {
+    const html = gallery(`<img src="https://old/x.png" alt="a" data-media-id="${ID}" />`);
+    expect(rewriteRichtextImages(html, FILES)).toBe(
+      gallery(`<img src="https://cdn.test/new.png" alt="a" data-media-id="${ID}" />`),
+    );
+  });
+
+  it('removes a gallery image whose file is missing or not an image, keeping the others', () => {
+    const missing = '0190a000-0000-7000-8000-0000000000ff';
+    const html = gallery(
+      `<img src="x" data-media-id="${missing}" />`,
+      `<img src="x" data-media-id="${OTHER}" />`,
+      `<img src="x" data-media-id="${ID}" />`,
+    );
+    expect(rewriteRichtextImages(html, FILES)).toBe(
+      gallery(`<img src="https://cdn.test/new.png" data-media-id="${ID}" />`),
+    );
+  });
+});
+
 describe('rewriteRichtextImages', () => {
   it('replaces the src with the current url, whatever the attribute order', () => {
     const a = rewriteRichtextImages(`<img src="https://old/x.png" data-media-id="${ID}">`, FILES);

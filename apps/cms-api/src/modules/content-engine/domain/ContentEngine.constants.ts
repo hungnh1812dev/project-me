@@ -211,6 +211,9 @@ export const RICHTEXT_URL_MAX_LENGTH = 2048;
 /** Longest `alt` kept on an external richtext image; the media alt cap (media `ALT_MAX_LENGTH`) by value, as content-engine does not import media. */
 export const RICHTEXT_IMAGE_ALT_MAX_LENGTH = 500;
 
+/** RT-6: most images a stored gallery keeps; the rest are dropped. */
+export const RICHTEXT_GALLERY_MAX_IMAGES = 20;
+
 /** URL schemes a stored richtext link may use; the admin editor offers the same list. */
 export const RICHTEXT_ALLOWED_URL_SCHEMES = ['http', 'https', 'mailto', 'tel'] as const;
 

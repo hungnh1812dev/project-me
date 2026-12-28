@@ -2,6 +2,7 @@ import sanitizeHtml from 'sanitize-html';
 
 import {
   RICHTEXT_ALLOWED_URL_SCHEMES,
+  RICHTEXT_GALLERY_MAX_IMAGES,
   RICHTEXT_IMAGE_ALT_MAX_LENGTH,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLORS,
@@ -39,6 +40,7 @@ const ALLOWED_TAGS = [
   'a',
   'span',
   'img',
+  'div',
 ];
 
 /** Tags whose inner text is dropped together with the tag. */
@@ -61,6 +63,7 @@ const ALIGN_STYLE = new RegExp(
 );
 const NEW_TAB_TARGET = '_blank';
 const NEW_TAB_REL = 'noopener noreferrer';
+const GALLERY_ATTRIBUTE = 'data-gallery';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface RichtextSanitizeContext {
@@ -168,6 +171,10 @@ function buildOptions(context: RichtextSanitizeContext): sanitizeHtml.IOptions {
         ? { tagName, attribs: { style: `color: ${hex}` } }
         : { tagName: UNWRAPPED_TAG, attribs: {} };
     },
+    div: (tagName, attribs) =>
+      attribs[GALLERY_ATTRIBUTE] === undefined
+        ? { tagName: UNWRAPPED_TAG, attribs: {} }
+        : { tagName, attribs: { [GALLERY_ATTRIBUTE]: '' } },
     img: (tagName, attribs) => {
       const src = attribs.src?.trim();
       const mediaId = attribs['data-media-id'];
@@ -201,6 +208,7 @@ function buildOptions(context: RichtextSanitizeContext): sanitizeHtml.IOptions {
       a: ['href', 'title', 'target', 'rel'],
       span: ['style'],
       img: ['src', 'alt', 'data-media-id'],
+      div: [GALLERY_ATTRIBUTE],
       ...Object.fromEntries(ALIGNABLE_TAGS.map((tag) => [tag, ['style']])),
     },
     allowedSchemes: [...RICHTEXT_ALLOWED_URL_SCHEMES],
@@ -216,6 +224,53 @@ function buildOptions(context: RichtextSanitizeContext): sanitizeHtml.IOptions {
   };
 }
 
+const ANY_TAG = /<(\/?)([a-z][a-z0-9]*)\b[^>]*>/gi;
+const VOID_TAGS: ReadonlySet<string> = new Set(['img', 'br', 'hr']);
+const LIBRARY_IMAGE = /\sdata-media-id="/;
+const GALLERY_OPEN = `<div ${GALLERY_ATTRIBUTE}="">`;
+
+/**
+ * RT-6: the first pass keeps every `div[data-gallery]` wherever it stands; this pass rebuilds each
+ * outermost gallery from its direct library `img` children only (no text, no other tag, no nested
+ * gallery), keeps the first RICHTEXT_GALLERY_MAX_IMAGES and drops a gallery left empty.
+ * It reads the first pass's output, where every attribute value is quoted and `<`, `>` are escaped.
+ */
+function rebuildGalleries(html: string): string {
+  const openTags: string[] = [];
+  let galleryDepth = -1;
+  let images: string[] = [];
+  let output = '';
+  let copiedUpTo = 0;
+  for (const match of html.matchAll(ANY_TAG)) {
+    const [tag, closing, name = ''] = match;
+    const isInsideGallery = galleryDepth >= 0;
+    if (closing) {
+      openTags.pop();
+      if (isInsideGallery && openTags.length === galleryDepth) {
+        const kept = images.slice(0, RICHTEXT_GALLERY_MAX_IMAGES);
+        output += kept.length > 0 ? `${GALLERY_OPEN}${kept.join('')}</div>` : '';
+        copiedUpTo = match.index + tag.length;
+        galleryDepth = -1;
+      }
+    } else if (!VOID_TAGS.has(name.toLowerCase())) {
+      openTags.push(name);
+      if (!isInsideGallery && name === 'div') {
+        output += html.slice(copiedUpTo, match.index);
+        galleryDepth = openTags.length - 1;
+        images = [];
+      }
+    } else if (
+      name === 'img' &&
+      isInsideGallery &&
+      openTags.length === galleryDepth + 1 &&
+      LIBRARY_IMAGE.test(tag)
+    ) {
+      images.push(tag);
+    }
+  }
+  return output + html.slice(copiedUpTo);
+}
+
 export function sanitizeRichtext(html: string, context: RichtextSanitizeContext = {}): string {
-  return sanitizeHtml(html, buildOptions(context));
+  return rebuildGalleries(sanitizeHtml(html, buildOptions(context)));
 }
