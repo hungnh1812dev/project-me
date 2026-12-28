@@ -1,4 +1,11 @@
-import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type ConsoleMessage,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import {
@@ -40,12 +47,19 @@ const PNG_SEED_RANGE = 200;
 const SEED = (Number.parseInt(RUN_ID, 36) % PNG_SEED_RANGE) + 1;
 const IMAGE_LOAD_MS = 20_000;
 const NARROW_VIEWPORT = { width: 375, height: 800 };
+const NEXT_DEVTOOLS_CHUNK = 'next-devtools';
+const REACT_DEV_SCRIPT_WARNING = 'Encountered a script tag while rendering React component';
 const RESUME_NAME = `E2E gallery web ${RUN_ID}`;
 
 const nameOf = (index: number) => `e2e-rt-gal-${RUN_ID}-${index}.png`;
 type GalleryTexts = typeof viewCopy;
 const showImage = (n: number, count: number, texts: GalleryTexts = viewCopy) =>
   texts.showImage.replace('{n}', String(n)).replace('{count}', String(count));
+
+/** Dev stack only: the Next devtools overlay injects style elements, and React's dev build warns about the layout's theme boot script. The production build shows neither. */
+const isDevStackNoise = (message: ConsoleMessage): boolean =>
+  message.location().url.includes(NEXT_DEVTOOLS_CHUNK) ||
+  message.text().includes(REACT_DEV_SCRIPT_WARNING);
 
 const isLoaded = (image: Locator) =>
   image.evaluate((element) => (element as HTMLImageElement).naturalWidth > 0);
@@ -69,16 +83,19 @@ async function uploadImages(
 const galleriesOn = (scope: Page | Locator, texts: GalleryTexts = viewCopy): Locator =>
   scope.getByRole('group', { name: texts.gallery }).and(scope.locator('fieldset'));
 
+/** `has` / `hasNot` locators are matched inside each gallery, so they start at the page, never at the field. */
+const pageOf = (scope: Page | Locator): Page => ('page' in scope ? scope.page() : scope);
+
 /** A gallery by its layout: two columns (no buttons) or the main image with a strip of `count` thumbnails. */
 const pairGallery = (scope: Page | Locator, texts: GalleryTexts = viewCopy): Locator =>
-  galleriesOn(scope, texts).filter({ hasNot: scope.getByRole('button') });
+  galleriesOn(scope, texts).filter({ hasNot: pageOf(scope).getByRole('button') });
 const stripGallery = (
   scope: Page | Locator,
   count: number,
   texts: GalleryTexts = viewCopy,
 ): Locator =>
   galleriesOn(scope, texts).filter({
-    has: scope.getByRole('button', { name: showImage(1, count, texts) }),
+    has: pageOf(scope).getByRole('button', { name: showImage(1, count, texts) }),
   });
 const mainImage = (gallery: Locator): Locator => gallery.locator('.ab-slider-gallery__main img');
 const thumbnailSources = (gallery: Locator): Promise<(string | null)[]> =>
@@ -228,7 +245,8 @@ test.describe.serial(
       await page.getByRole('button', { name: richtext.gallery.edit, exact: true }).click();
       await expect(dialog()).toContainText(dialogCopy.selectedCount(STRIP_SIZE));
       await expect(selectedPicks()).toHaveCount(STRIP_SIZE);
-      await expect(selectedPicks().first().locator('xpath=..')).toContainText(
+      await expect(choose(0).locator('[data-slot="media-position"]')).toHaveAttribute(
+        'aria-label',
         media.picker.position(1),
       );
       await choose(0).click();
@@ -330,7 +348,7 @@ test.describe.serial(
     }) => {
       const problems: string[] = [];
       page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(message.text());
+        if (message.type() === 'error' && !isDevStackNoise(message)) problems.push(message.text());
       });
       page.on('pageerror', (error) => problems.push(error.message));
       const readViolations = await watchCsp(page);

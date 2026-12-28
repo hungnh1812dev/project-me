@@ -252,6 +252,7 @@ test.describe.serial(
         richtext.link,
         richtext.unlink,
         richtext.insertMedia.label,
+        richtext.gallery.button,
       ]);
       await expect(toolbar.getByRole('separator')).toHaveCount(SEPARATOR_COUNT);
       await expect(toolbar.locator('button svg')).toHaveCount((await toolbarNames(toolbar)).length);
