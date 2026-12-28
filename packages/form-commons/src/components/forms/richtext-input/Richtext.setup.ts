@@ -13,6 +13,7 @@ import {
 } from '@/constants/Richtext.constants';
 
 import { checkExternalImageAddress } from './RichtextAddress.rules';
+import { GalleryDocument, RichtextGallery, type RichtextGalleryHost } from './RichtextGallery';
 
 /** What an empty Tiptap document serializes to. */
 const EMPTY_DOC_HTML = '<p></p>';
@@ -158,6 +159,7 @@ export const RICHTEXT_TOOLS = [
   'horizontalRule',
   'link',
   'image',
+  'gallery',
 ] as const;
 
 export type RichtextTool = (typeof RICHTEXT_TOOLS)[number];
@@ -165,15 +167,19 @@ export type RichtextTool = (typeof RICHTEXT_TOOLS)[number];
 /**
  * Extensions kept to what cms-api `sanitizeRichtext` allows: paragraphs,
  * line breaks, rules, bold/italic/underline/strike, code, quotes, headings,
- * lists, links, palette text colour, library images, and `text-align` on paragraphs and headings. Add a tag here only after adding it to the server list.
+ * lists, links, palette text colour, library images, galleries of them, and `text-align` on paragraphs and headings. Add a tag here only after adding it to the server list.
  *
  * With `tools`, only the extensions of those tools load, so pasted content of the other
  * tools (a link, an image, a heading) is dropped by the schema; unset loads them all.
  */
-export function buildRichtextExtensions(tools?: readonly RichtextTool[]): Extensions {
+export function buildRichtextExtensions(
+  tools?: readonly RichtextTool[],
+  getGalleryHost: () => RichtextGalleryHost = () => ({}),
+): Extensions {
   const has = (tool: RichtextTool) => !tools || tools.includes(tool);
   return [
     StarterKit.configure({
+      ...(has('gallery') ? { document: false as const } : {}),
       link: false,
       codeBlock: has('codeBlock') ? { HTMLAttributes: { class: null } } : false,
       heading: has('blockType') ? {} : false,
@@ -204,6 +210,9 @@ export function buildRichtextExtensions(tools?: readonly RichtextTool[]): Extens
     TextStyle,
     ...(has('color') ? [PaletteTextColor] : []),
     ...(has('image') ? [MediaImage.configure({ inline: true })] : []),
+    ...(has('gallery')
+      ? [GalleryDocument, RichtextGallery.configure({ getHost: getGalleryHost })]
+      : []),
   ];
 }
 

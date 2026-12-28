@@ -1,9 +1,10 @@
 import type { Editor } from '@tiptap/react';
-import { Link, Link2Off, Minus, Redo2, Undo2, type LucideIcon } from 'lucide-react';
+import { Images, Link, Link2Off, Minus, Redo2, Undo2, type LucideIcon } from 'lucide-react';
 
 import type { RichtextExternalImageDialogLabels } from './dialogs/RichtextExternalImageDialog';
 import type { RichtextLinkDialogLabels } from './dialogs/RichtextLinkDialog';
 import type { RichtextTool } from './Richtext.setup';
+import type { RichtextGalleryLabels } from './RichtextGallery';
 import {
   buildColorControl,
   type RichtextColorLabels,
@@ -56,6 +57,7 @@ export type RichtextLabels = {
   linkDialog: RichtextLinkDialogLabels;
   externalImageDialog: RichtextExternalImageDialogLabels;
   insertMedia: RichtextInsertMediaLabels;
+  gallery: RichtextGalleryLabels;
 } & RichtextColorLabels &
   Record<HeadingLabelKey, string>;
 
@@ -111,6 +113,8 @@ export interface RichtextToolbarOptions {
   onRequestLink?: (() => void) | undefined;
   /** Opens the external image dialog; the "Insert media" menu item calls it. */
   onRequestExternalImage?: (() => void) | undefined;
+  /** Opens the host's gallery dialog; the "Image gallery" button shows only with it. */
+  onRequestGallery?: (() => void) | undefined;
   /** Shows only these tools; unset shows all. */
   tools?: readonly RichtextTool[] | undefined;
 }
@@ -135,7 +139,7 @@ export function buildRichtextToolbar(
   labels: RichtextLabels,
   options: RichtextToolbarOptions = {},
 ): RichtextToolbarGroup[] {
-  const { onRequestLink, tools } = options;
+  const { onRequestLink, onRequestGallery, tools } = options;
   const entries: ToolEntry[] = [
     [
       'undo',
@@ -196,13 +200,23 @@ export function buildRichtextToolbar(
       ],
     ],
     ['image', 'image', () => [buildImageMenu(editor, labels, options)]],
+    [
+      'gallery',
+      'image',
+      () =>
+        onRequestGallery
+          ? [plainButton('gallery', labels.gallery.button, Images, false, onRequestGallery)]
+          : [],
+    ],
   ];
   const groups: RichtextToolbarGroup[] = [];
   for (const [tool, groupKey, build] of entries) {
     if (tools && !tools.includes(tool)) continue;
+    const controls = build();
+    if (controls.length === 0) continue;
     const group = groups.find((candidate) => candidate.key === groupKey);
-    if (group) group.controls.push(...build());
-    else groups.push({ key: groupKey, controls: build() });
+    if (group) group.controls.push(...controls);
+    else groups.push({ key: groupKey, controls });
   }
   return groups;
 }

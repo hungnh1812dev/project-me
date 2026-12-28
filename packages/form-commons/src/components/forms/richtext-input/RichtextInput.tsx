@@ -22,6 +22,12 @@ import { RichtextLinkDialog } from './dialogs/RichtextLinkDialog';
 import { buildRichtextExtensions, type RichtextTool } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
 import {
+  insertGallery,
+  useGalleryHost,
+  type GallerySource,
+  type RenderGallery,
+} from './RichtextGallery';
+import {
   buildRichtextToolbar,
   type RequestImage,
   type RichtextImage,
@@ -48,6 +54,10 @@ export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValu
   className?: string | undefined;
   /** Items of the "Insert media" menu; each source calls `insert` with an image to add it at the cursor. */
   imageSources?: RichtextImageSources | undefined;
+  /** Opens the host's gallery dialog (RT-5): gets the images now in the gallery (none for a new one) and `save` for the chosen ones. The "Image gallery" button and "Edit gallery" show only with it. */
+  gallerySource?: GallerySource | undefined;
+  /** Shows a gallery block, for example with the site's gallery component (RT-8); without it the block is a row of thumbnails. */
+  renderGallery?: RenderGallery | undefined;
   /** Narrows the toolbar to these tools and the editor to their content (pasted links, images, headings of other tools are dropped); unset keeps all. Read once, when the editor is created. */
   tools?: readonly RichtextTool[] | undefined;
 }
@@ -69,6 +79,8 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   fieldClassName,
   className,
   imageSources,
+  gallerySource,
+  renderGallery,
   tools,
 }: RichtextInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
@@ -82,10 +94,14 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   const [isExternalImageDialogOpen, setIsExternalImageDialogOpen] = React.useState(false);
   const value = typeof field.value === 'string' ? field.value : '';
 
+  const getGalleryHost = useGalleryHost({ labels: labels.gallery, gallerySource, renderGallery });
   const { onChange, onBlur } = field;
   const { rememberLoaded, valueOf, showOutsideValue } = useStoredHtml(value);
   const editor = useEditor({
-    extensions: React.useMemo(() => buildRichtextExtensions(tools), [tools]),
+    extensions: React.useMemo(
+      () => buildRichtextExtensions(tools, getGalleryHost),
+      [tools, getGalleryHost],
+    ),
     content: value,
     editable: !disabled,
     immediatelyRender: false,
@@ -143,6 +159,9 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
                 imageSources,
                 onRequestLink: () => setIsLinkDialogOpen(true),
                 onRequestExternalImage: () => setIsExternalImageDialogOpen(true),
+                onRequestGallery: gallerySource
+                  ? () => gallerySource([], (images) => insertGallery(editor, images))
+                  : undefined,
                 tools,
               }).map((group, index) => (
                 <React.Fragment key={group.key}>

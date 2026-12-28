@@ -9,3 +9,8 @@ export type {
   RichtextLabels,
 } from './RichtextToolbar';
 export type { RichtextTool } from './Richtext.setup';
+export type { GallerySource, RenderGallery, RichtextGalleryLabels } from './RichtextGallery';
+export {
+  RICHTEXT_GALLERY_MAX_IMAGES,
+  RICHTEXT_GALLERY_MIN_IMAGES,
+} from '@/constants/Richtext.constants';

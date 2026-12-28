@@ -115,6 +115,12 @@ export const RICHTEXT_COPY = {
     library: 'Choose from library',
     external: 'External image link',
   },
+  gallery: {
+    button: 'Image gallery',
+    block: 'Image gallery',
+    edit: 'Edit gallery',
+    remove: 'Remove gallery',
+  },
   colors: {
     gray: 'Gray',
     red: 'Red',

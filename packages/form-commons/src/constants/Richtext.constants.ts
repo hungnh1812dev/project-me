@@ -24,3 +24,7 @@ export const RICHTEXT_TEXT_COLORS = [
   { name: 'violet', hex: '#6d28d9' },
   { name: 'pink', hex: '#be185d' },
 ] as const;
+
+/** A gallery holds 2 to 20 library images (RT-5); one image stays a plain image, extra images are dropped. */
+export const RICHTEXT_GALLERY_MIN_IMAGES = 2;
+export const RICHTEXT_GALLERY_MAX_IMAGES = 20;
