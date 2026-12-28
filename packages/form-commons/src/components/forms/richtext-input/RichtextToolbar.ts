@@ -13,7 +13,7 @@ import {
   BLOCKS,
   buildAlignmentButtons,
   buildBlockTypeMenu,
-  buildImageButton,
+  buildImageMenu,
   MARKS,
   plainButton,
   toggleButton,
@@ -21,6 +21,14 @@ import {
 
 const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 type HeadingLabelKey = `heading${(typeof HEADING_LEVELS)[number]}`;
+
+/** Names the "Insert media" menu and its items. */
+export interface RichtextInsertMediaLabels {
+  label: string;
+  upload: string;
+  library: string;
+  external: string;
+}
 
 export type RichtextLabels = {
   toolbar: string;
@@ -47,7 +55,7 @@ export type RichtextLabels = {
   unlink: string;
   linkDialog: RichtextLinkDialogLabels;
   externalImageDialog: RichtextExternalImageDialogLabels;
-  insertImage: string;
+  insertMedia: RichtextInsertMediaLabels;
 } & RichtextColorLabels &
   Record<HeadingLabelKey, string>;
 
@@ -73,6 +81,8 @@ export interface RichtextToolbarMenu {
   key: string;
   label: string;
   currentLabel: string;
+  /** Set: the menu button shows this icon (named by `label`) instead of `currentLabel`. */
+  icon?: LucideIcon;
   items: RichtextToolbarMenuItem[];
 }
 
@@ -86,9 +96,17 @@ export interface RichtextImage {
   mediaId?: string;
 }
 
+/** A host source of images: it receives `insert` and calls it with the chosen image. */
+export type RequestImage = (insert: (image: RichtextImage) => void) => void;
+
+/** The "Insert media" menu shows an item for each source the host gives; "External image link" is always there. */
+export interface RichtextImageSources {
+  upload?: RequestImage | undefined;
+  library?: RequestImage | undefined;
+}
+
 export interface RichtextToolbarOptions {
-  /** Shows the image button; it hands the host an `insert` function. */
-  onRequestImage?: ((insert: (image: RichtextImage) => void) => void) | undefined;
+  imageSources?: RichtextImageSources | undefined;
   /** Called by the link button, which has no dialog of its own; the host opens it. */
   onRequestLink?: (() => void) | undefined;
   /** Opens the external image dialog; the "Insert media" menu item calls it. */
@@ -115,8 +133,9 @@ type ToolEntry = readonly [
 export function buildRichtextToolbar(
   editor: Editor,
   labels: RichtextLabels,
-  { onRequestImage, onRequestLink, tools }: RichtextToolbarOptions = {},
+  options: RichtextToolbarOptions = {},
 ): RichtextToolbarGroup[] {
+  const { onRequestLink, tools } = options;
   const entries: ToolEntry[] = [
     [
       'undo',
@@ -176,9 +195,7 @@ export function buildRichtextToolbar(
         ),
       ],
     ],
-    ...(onRequestImage
-      ? [['image', 'image', () => [buildImageButton(editor, labels, onRequestImage)]] as ToolEntry]
-      : []),
+    ['image', 'image', () => [buildImageMenu(editor, labels, options)]],
   ];
   const groups: RichtextToolbarGroup[] = [];
   for (const [tool, groupKey, build] of entries) {

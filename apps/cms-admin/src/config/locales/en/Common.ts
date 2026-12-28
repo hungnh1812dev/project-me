@@ -109,7 +109,12 @@ export const RICHTEXT_COPY = {
   },
   textColor: 'Text colour',
   clearTextColor: 'Clear colour',
-  insertImage: 'Insert image',
+  insertMedia: {
+    label: 'Insert media',
+    upload: 'Upload new image',
+    library: 'Choose from library',
+    external: 'External image link',
+  },
   colors: {
     gray: 'Gray',
     red: 'Red',

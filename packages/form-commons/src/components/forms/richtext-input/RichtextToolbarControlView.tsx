@@ -112,16 +112,28 @@ function ToolbarControl({
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Toolbar.Button asChild disabled={disabled}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={`${control.label}: ${control.currentLabel}`}
-                disabled={disabled}
-              >
-                {control.currentLabel}
-                <ChevronDown aria-hidden />
-              </Button>
+              {control.icon ? (
+                <IconButton
+                  type="button"
+                  variant="ghost"
+                  label={control.label}
+                  className="size-8"
+                  disabled={disabled}
+                >
+                  <control.icon aria-hidden />
+                </IconButton>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`${control.label}: ${control.currentLabel}`}
+                  disabled={disabled}
+                >
+                  {control.currentLabel}
+                  <ChevronDown aria-hidden />
+                </Button>
+              )}
             </Toolbar.Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>

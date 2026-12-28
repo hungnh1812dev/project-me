@@ -23,14 +23,15 @@ import { buildRichtextExtensions, type RichtextTool } from './Richtext.setup';
 import { RICHTEXT_CONTENT_CLASS } from './Richtext.styles';
 import {
   buildRichtextToolbar,
+  type RequestImage,
   type RichtextImage,
+  type RichtextImageSources,
   type RichtextLabels,
-  type RichtextToolbarOptions,
 } from './RichtextToolbar';
 import { ToolbarControl } from './RichtextToolbarControlView';
 import { useStoredHtml } from './useStoredHtml';
 
-export type { RichtextImage, RichtextLabels, RichtextTool };
+export type { RequestImage, RichtextImage, RichtextImageSources, RichtextLabels, RichtextTool };
 
 export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValues> {
   name: FieldPath<TFieldValues>;
@@ -45,8 +46,8 @@ export interface RichtextInputProps<TFieldValues extends FieldValues = FieldValu
   fieldClassName?: string | undefined;
   /** Merged onto the editor frame (toolbar and content). */
   className?: string | undefined;
-  /** Shows the image button; call `insert` with a File Library image to add it at the cursor. */
-  onRequestImage?: RichtextToolbarOptions['onRequestImage'];
+  /** Items of the "Insert media" menu; each source calls `insert` with an image to add it at the cursor. */
+  imageSources?: RichtextImageSources | undefined;
   /** Narrows the toolbar to these tools and the editor to their content (pasted links, images, headings of other tools are dropped); unset keeps all. Read once, when the editor is created. */
   tools?: readonly RichtextTool[] | undefined;
 }
@@ -67,7 +68,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
   id,
   fieldClassName,
   className,
-  onRequestImage,
+  imageSources,
   tools,
 }: RichtextInputProps<TFieldValues>) {
   const form = useRequiredFormContext<TFieldValues>();
@@ -139,7 +140,7 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
               className="border-input bg-card sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b p-1"
             >
               {buildRichtextToolbar(editor, labels, {
-                onRequestImage,
+                imageSources,
                 onRequestLink: () => setIsLinkDialogOpen(true),
                 onRequestExternalImage: () => setIsExternalImageDialogOpen(true),
                 tools,

@@ -9,7 +9,8 @@ import {
   normalizeRichtextHtml,
   richtextExtensions,
   RichtextInput,
-  type RichtextImage,
+  type RequestImage,
+  type RichtextImageSources,
   type RichtextLabels,
   type RichtextTool,
 } from '.';
@@ -69,7 +70,12 @@ const LABELS: RichtextLabels = {
   },
   textColor: 'Text colour',
   clearTextColor: 'Clear colour',
-  insertImage: 'Insert image',
+  insertMedia: {
+    label: 'Insert media',
+    upload: 'Upload new image',
+    library: 'Choose from library',
+    external: 'External image link',
+  },
   colors: {
     gray: 'Gray',
     red: 'Red',
@@ -140,6 +146,7 @@ describe('RichtextInput toolbar', () => {
     ['Align left', 'Align center', 'Align right', 'Justify'],
     ['Bullet list', 'Numbered list', 'Quote', 'Code block', 'Divider'],
     ['Link', 'Remove link'],
+    ['Insert media'],
   ];
 
   it('names every control and orders them in groups split by dividers', async () => {
@@ -243,7 +250,7 @@ describe('RichtextInput toolbar', () => {
     await user.keyboard('{ArrowRight}');
     expect(document.activeElement).not.toBe(first);
     await user.keyboard('{End}');
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove link' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Insert media' }));
     await user.keyboard('{Home}');
     expect(document.activeElement).toBe(first);
     await user.tab();
@@ -327,44 +334,99 @@ describe('RichtextInput text colour', () => {
   });
 });
 
-describe('RichtextInput image hook', () => {
-  it('hides the image button without onRequestImage', async () => {
-    await renderEditor();
-    expect(screen.queryByRole('button', { name: 'Insert image' })).not.toBeInTheDocument();
-  });
-
-  it('calls onRequestImage and inserts the image with its media id at the cursor', async () => {
-    const user = userEvent.setup();
+describe('RichtextInput "Insert media" menu (RT-3)', () => {
+  const renderWithSources = (imageSources?: RichtextImageSources) => {
     const onValid = vi.fn<(values: { body: string }) => void>();
-    const onRequestImage = vi.fn<(insert: (image: RichtextImage) => void) => void>();
     render(
       <TestForm<{ body: string }> options={{ defaultValues: { body: '' } }} onValid={onValid}>
-        <RichtextInput
-          name="body"
-          label="Summary"
-          labels={LABELS}
-          onRequestImage={onRequestImage}
-        />
+        <RichtextInput name="body" label="Summary" labels={LABELS} imageSources={imageSources} />
       </TestForm>,
     );
-    const editor = await screen.findByRole('textbox', { name: 'Summary' });
-    act(() => {
-      editorOf(editor).commands.focus();
-    });
-    await user.click(screen.getByRole('button', { name: 'Insert image' }));
-    expect(onRequestImage).toHaveBeenCalledTimes(1);
-    act(() => {
-      onRequestImage.mock.calls[0]?.[0]({
-        src: 'https://cdn.test/a.png',
-        alt: 'Logo',
-        mediaId: MEDIA_ID,
-      });
-    });
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(onValid).toHaveBeenCalled());
-    expect(onValid.mock.calls[0]?.[0].body).toBe(IMAGE_HTML);
+    return onValid;
+  };
+  const itemNames = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+
+  it('lists only the external item without sources', async () => {
+    const user = userEvent.setup();
+    renderWithSources();
+    await screen.findByRole('textbox', { name: 'Summary' });
+    await user.click(screen.getByRole('button', { name: 'Insert media' }));
+    expect(itemNames()).toEqual(['External image link']);
   });
 
+  it('lists the host sources in the fixed order, external last', async () => {
+    const user = userEvent.setup();
+    renderWithSources({ library: vi.fn<RequestImage>(), upload: vi.fn<RequestImage>() });
+    await screen.findByRole('textbox', { name: 'Summary' });
+    await user.click(screen.getByRole('button', { name: 'Insert media' }));
+    expect(itemNames()).toEqual(['Upload new image', 'Choose from library', 'External image link']);
+  });
+
+  it.each(['Upload new image', 'Choose from library'])(
+    'runs the %s source and inserts its image with the media id at the cursor',
+    async (itemName) => {
+      const user = userEvent.setup();
+      const source = vi.fn<RequestImage>();
+      const onValid = renderWithSources(
+        itemName === 'Upload new image' ? { upload: source } : { library: source },
+      );
+      const editor = await screen.findByRole('textbox', { name: 'Summary' });
+      act(() => {
+        editorOf(editor).commands.focus();
+      });
+      await user.click(screen.getByRole('button', { name: 'Insert media' }));
+      await user.click(await screen.findByRole('menuitem', { name: itemName }));
+      expect(source).toHaveBeenCalledTimes(1);
+      act(() => {
+        source.mock.calls[0]?.[0]({
+          src: 'https://cdn.test/a.png',
+          alt: 'Logo',
+          mediaId: MEDIA_ID,
+        });
+      });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(onValid).toHaveBeenCalled());
+      expect(onValid.mock.calls[0]?.[0].body).toBe(IMAGE_HTML);
+    },
+  );
+
+  it('opens the external image dialog from its item', async () => {
+    const user = userEvent.setup();
+    renderWithSources();
+    await screen.findByRole('textbox', { name: 'Summary' });
+    await user.click(screen.getByRole('button', { name: 'Insert media' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'External image link' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'External image dialog' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens with Enter, moves with arrows and closes with Esc back on the button', async () => {
+    const user = userEvent.setup();
+    renderWithSources({ library: vi.fn<RequestImage>(), upload: vi.fn<RequestImage>() });
+    await screen.findByRole('textbox', { name: 'Summary' });
+    const button = screen.getByRole('button', { name: 'Insert media' });
+    button.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('menu');
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Choose from library' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(button).toHaveFocus();
+  });
+
+  it('opens with Space', async () => {
+    const user = userEvent.setup();
+    renderWithSources();
+    await screen.findByRole('textbox', { name: 'Summary' });
+    screen.getByRole('button', { name: 'Insert media' }).focus();
+    await user.keyboard(' ');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+  });
+});
+
+describe('RichtextInput stored images', () => {
   it('keeps data-media-id when a stored image is loaded and saved again', async () => {
     const { Editor } = await import('@tiptap/react');
     const editor = new Editor({ extensions: richtextExtensions, content: IMAGE_HTML });

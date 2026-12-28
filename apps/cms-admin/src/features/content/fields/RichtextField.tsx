@@ -45,7 +45,7 @@ export function RichtextField({ name, label, labels, loadingLabel }: RichtextFie
           name={name}
           label={label}
           labels={labels}
-          onRequestImage={canRead ? (insert) => setInsertImage({ insert }) : undefined}
+          imageSources={canRead ? { library: (insert) => setInsertImage({ insert }) } : undefined}
         />
       </Suspense>
       {canRead ? (
