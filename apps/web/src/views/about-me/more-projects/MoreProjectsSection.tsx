@@ -22,8 +22,7 @@ const SLIDER_CLASS_NAMES = {
   root: 'rounded-surface [--ab-slider-height:26rem] [--ab-slider-slide-size:85%] md:[--ab-slider-slide-size:45%] lg:[--ab-slider-slide-size:31%]',
   slide: 'pr-5',
 };
-const COUNTER_CLASS =
-  'ab-slider-counter [&_.ab-slider-counter__button]:min-h-11! [&_.ab-slider-counter__button]:min-w-11!';
+const COUNTER_CLASS = 'ab-slider-counter [--ab-slider-control-button-size:2.75rem]';
 /** Slack so a width that divides exactly (two cards of 50%) is not lost to rounding. */
 const IN_VIEW_SLACK = 0.01;
 
