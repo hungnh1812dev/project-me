@@ -863,5 +863,37 @@
   "apps/web/src/features/about-me/index.ts": {
     "ignore": true,
     "note": "no e2e or page imports it yet (about-me ABM-2); the page task that imports it adds the entry"
+  },
+  "apps/web/src/app/about-me/page.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/features/about-me/ProjectCover.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/about-me/PageAboutMe.data.ts": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/about-me/PageAboutMe.graphql.ts": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/about-me/PageAboutMe.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/about-me/hero/HeroSection.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/about-me/selected-work/SelectedWorkSection.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/about-me/skills/SkillsSection.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
   }
 }

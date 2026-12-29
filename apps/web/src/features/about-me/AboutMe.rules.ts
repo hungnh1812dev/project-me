@@ -52,6 +52,23 @@ export interface AboutMeLabels {
   nextCard: string | null;
 }
 
+/** Anchors of the `/about-me` sections that others link to (AM-3, AM-9): a link exists only while its section does. */
+export const ABOUT_ME_SECTION_ANCHORS = { PROJECTS: 'projects', SKILLS: 'skills' } as const;
+
+/**
+ * The projects that show, in their place (AM-4): only those with a `name`, lowest `sortOrder` first,
+ * no `sortOrder` last. The sort is stable, so of two with the same `sortOrder` the one the API lists first
+ * (the older one) stays first.
+ */
+export function shownProjectsOf<T extends Pick<AboutMeProject, 'name' | 'sortOrder'>>(
+  projects: readonly T[] | null | undefined,
+): T[] {
+  const placeOf = ({ sortOrder }: T) => sortOrder ?? Number.MAX_SAFE_INTEGER;
+  return (projects ?? [])
+    .filter(({ name }) => hasText(name))
+    .sort((first, second) => placeOf(first) - placeOf(second));
+}
+
 /** The address to link to, or `null` when it is empty or not safe (D28 point 4, AM-5, AM-7). */
 export function safeLinkOf(value: string | null | undefined): string | null {
   if (!hasText(value)) return null;

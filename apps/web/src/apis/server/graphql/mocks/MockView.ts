@@ -2,7 +2,9 @@ import { FOOTER_MOCK } from './Footer.mock';
 import { MODULE_CONSENT_MOCK } from './ModuleConsent.mock';
 import { MODULE_STATUS_MOCK } from './ModuleStatus.mock';
 import { NOT_FOUND_PAGE_MOCK } from './NotFoundPage.mock';
+import { PAGE_ABOUT_ME_MOCK } from './PageAboutMe.mock';
 import { PAGE_CV_MOCK } from './PageCv.mock';
+import { PAGE_PROJECT_MOCK } from './PageProject.mock';
 import { SIGN_IN_MOCK } from './SignIn.mock';
 import { SITE_HEADER_MOCK } from './SiteHeader.mock';
 
@@ -17,6 +19,7 @@ export const MOCK_VIEW = {
   'module-consent': MODULE_CONSENT_MOCK,
   footer: FOOTER_MOCK,
   'module-status': MODULE_STATUS_MOCK,
+  'page-about-me': { ...PAGE_ABOUT_ME_MOCK, ...PAGE_PROJECT_MOCK },
   'cv-common-text': { cvCommonText: PAGE_CV_MOCK.cvCommonText },
 };
 

@@ -1,0 +1,207 @@
+import { notFound } from 'next/navigation';
+import { render, screen } from '@testing-library/react';
+
+import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
+import { FOOTER_MOCK } from '@/apis/server/graphql/mocks/Footer.mock';
+import { PAGE_ABOUT_ME_MOCK } from '@/apis/server/graphql/mocks/PageAboutMe.mock';
+import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock';
+import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
+import type { Footer } from '@/features/site-footer/Footer.graphql';
+import { loadFooter } from '@/features/site-footer/Footer.server';
+
+import PageAboutMe from './PageAboutMe';
+import { PAGE_ABOUT_ME_QUERY } from './PageAboutMe.graphql';
+
+vi.mock('@/apis/server/graphql/Graphql.server', () => ({
+  executeGraphql: vi.fn<typeof executeGraphql>(),
+}));
+vi.mock('@/features/site-footer/Footer.server', () => ({
+  loadFooter: vi.fn<typeof loadFooter>(),
+}));
+vi.mock('next/navigation', () => ({
+  notFound: vi.fn<() => never>(() => {
+    throw new Error('NEXT_NOT_FOUND');
+  }),
+}));
+
+const ABOUT = PAGE_ABOUT_ME_MOCK.pageAboutMe;
+const PROJECTS = PAGE_PROJECT_MOCK.pageProjectList.data;
+
+interface Answer {
+  pageAboutMe?: unknown;
+  projects?: readonly unknown[];
+}
+
+function answer({ pageAboutMe = ABOUT, projects = PROJECTS }: Answer = {}) {
+  vi.mocked(executeGraphql).mockResolvedValue({
+    pageAboutMe,
+    pageProjectList: { data: projects },
+  });
+}
+
+async function renderPage() {
+  return render(await PageAboutMe());
+}
+
+beforeEach(() => {
+  // `loadPageAboutMe` is cached per render in the app; each test gets a fresh module state through clear mocks.
+  vi.clearAllMocks();
+  vi.mocked(loadFooter).mockResolvedValue(FOOTER_MOCK.footerText as unknown as Footer);
+  answer();
+});
+
+describe('PageAboutMe', () => {
+  it('asks one query with its mock key', async () => {
+    await renderPage();
+    expect(executeGraphql).toHaveBeenCalledTimes(1);
+    expect(executeGraphql).toHaveBeenCalledWith(
+      PAGE_ABOUT_ME_QUERY,
+      expect.objectContaining({ mock: 'page-about-me' }),
+    );
+  });
+
+  it('shows the hero, selected work and skills in order', async () => {
+    await renderPage();
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+    expect(headings.slice(0, 2)).toEqual([ABOUT.hero.name, ABOUT.projectsTitle]);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(ABOUT.hero.name);
+    expect(screen.getByRole('heading', { name: ABOUT.skillsTitle })).toBeInTheDocument();
+  });
+
+  it('takes the contact links from the footer', async () => {
+    await renderPage();
+    const list = screen.getByRole('list', { name: FOOTER_MOCK.footerText.linksTitle });
+    expect(list.querySelectorAll('a')).toHaveLength(FOOTER_MOCK.footerText.links.length);
+    expect(screen.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer',
+    );
+  });
+
+  it('shows the first two projects, each one link to its page, with a name panel without a cover', async () => {
+    await renderPage();
+    const first = PROJECTS[0]!;
+    expect(screen.getByRole('link', { name: first.name })).toHaveAttribute(
+      'href',
+      `/about-me/projects/${first.documentId}`,
+    );
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByText(PROJECTS[2]!.name)).not.toBeInTheDocument();
+    // The mock covers have no address, so each article shows the name on a panel.
+    expect(screen.getAllByText(first.name)).toHaveLength(2);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('is the not-found page while page-about-me is not published', async () => {
+    answer({ pageAboutMe: null });
+    await expect(PageAboutMe()).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(notFound).toHaveBeenCalled();
+  });
+
+  it('lets a failed read reach the error page', async () => {
+    const failure = new WebApiError({
+      source: API_ERROR_SOURCES.CMS_API_GRAPHQL,
+      errorCode: API_ERROR_CODES.GRAPHQL.NETWORK,
+    });
+    vi.mocked(executeGraphql).mockRejectedValue(failure);
+    await expect(PageAboutMe()).rejects.toBe(failure);
+  });
+
+  describe('a section with no data (AM-9)', () => {
+    it('leaves out the hero, with its heading', async () => {
+      answer({ pageAboutMe: { ...ABOUT, hero: null } });
+      await renderPage();
+      expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Email' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: ABOUT.projectsTitle })).toBeInTheDocument();
+    });
+
+    it('leaves out Selected work, its heading, its anchor and the hero button', async () => {
+      answer({ projects: [] });
+      const { container } = await renderPage();
+      expect(screen.queryByRole('heading', { name: ABOUT.projectsTitle })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: ABOUT.hero.projectsButton }),
+      ).not.toBeInTheDocument();
+      expect(container.querySelector('#projects')).toBeNull();
+      expect(container.querySelector('a[href="#projects"]')).toBeNull();
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    });
+
+    it('leaves out Selected work when no project has a name', async () => {
+      answer({ projects: PROJECTS.map((project) => ({ ...project, name: ' ' })) });
+      await renderPage();
+      expect(screen.queryByRole('heading', { name: ABOUT.projectsTitle })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: ABOUT.hero.projectsButton }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('leaves out Skills, its heading and its anchor when no group has a skill', async () => {
+      answer({
+        pageAboutMe: {
+          ...ABOUT,
+          skillGroups: ABOUT.skillGroups.map((g) => ({ ...g, skills: [] })),
+        },
+      });
+      const { container } = await renderPage();
+      expect(screen.queryByRole('heading', { name: ABOUT.skillsTitle })).not.toBeInTheDocument();
+      expect(container.querySelector('#skills')).toBeNull();
+    });
+
+    it('leaves out the row of a group without skills only', async () => {
+      const [first, ...rest] = ABOUT.skillGroups;
+      answer({ pageAboutMe: { ...ABOUT, skillGroups: [{ ...first, skills: [] }, ...rest] } });
+      await renderPage();
+      expect(screen.queryByRole('heading', { name: first.name })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Intermediate' })).toBeInTheDocument();
+    });
+
+    it('leaves out the contact list when the footer has no shown link', async () => {
+      vi.mocked(loadFooter).mockResolvedValue(null);
+      await renderPage();
+      expect(
+        screen.queryByRole('list', { name: FOOTER_MOCK.footerText.linksTitle }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('gives the text the full width without a portrait', async () => {
+    const { container } = await renderPage();
+    expect(container.querySelector('section')?.className).not.toContain('grid-cols-[');
+  });
+
+  it('shows the portrait beside the text when it has an address', async () => {
+    const portrait = {
+      url: 'https://example.com/p.jpg',
+      alt: 'Portrait of Linh',
+      width: 800,
+      height: 1000,
+    };
+    answer({ pageAboutMe: { ...ABOUT, hero: { ...ABOUT.hero, portrait } } });
+    const { container } = await renderPage();
+    expect(screen.getByRole('img', { name: 'Portrait of Linh' })).toHaveAttribute('width', '800');
+    expect(container.querySelector('section')?.className).toContain('grid-cols-[');
+  });
+
+  it('renders the introduction through HTMLParser, never as HTML text', async () => {
+    answer({
+      pageAboutMe: {
+        ...ABOUT,
+        hero: { ...ABOUT.hero, introduction: '<p>Hi<script>alert(1)</script></p>' },
+      },
+    });
+    const { container } = await renderPage();
+    expect(container.querySelector('script')).toBeNull();
+    expect(screen.getByText('Hi')).toBeInTheDocument();
+  });
+
+  it('shows a skill group with the sizes falling to the fourth', async () => {
+    await renderPage();
+    const sizes = screen
+      .getAllByRole('list')
+      .filter((list) => list.className.includes('leading-snug'))
+      .map((list) => list.className.match(/text-\S+/)?.[0]);
+    expect(sizes).toEqual(['text-[1.375rem]', 'text-[1.1875rem]', 'text-[1.0625rem]', 'text-base']);
+  });
+});

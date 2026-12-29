@@ -1,6 +1,6 @@
 ---
 flow: about-me
-modules: apps/web/src/apis/server, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/cms-api/src/modules/graphql
+modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/cms-api/src/modules/graphql
 ---
 
 # About me: flow
@@ -47,6 +47,8 @@ The page views get their own module when they are built.
 | Module | Role in this flow | Doc |
 |---|---|---|
 | `apps/web/src/apis/server` | Runs the four page queries with their revalidate seconds and mock keys (AM-2) | [apis-server.md](../../modules/web/apis-server.md) |
+| `apps/web/src/features/about-me` | Shared types, has-data and safe-link rules, project cover | [about-me.md](../../modules/web/about-me.md) |
+| `apps/web/src/views/about-me` | The `/about-me` page and its sections | [views-about-me.md](../../modules/web/views-about-me.md) |
 | `apps/web/src/features/crawler-files` | Lists the three fixed pages in the sitemap (AM-11) | [crawler-files.md](../../modules/web/crawler-files.md) |
 | `packages/ab-slider/src/react` | Moves the project slider (AM-4) | [react.md](../../modules/ab-slider/react.md) |
 | `packages/ab-slider/src/controls` | Previous, next and position of the slider (AM-4) | [controls.md](../../modules/ab-slider/controls.md) |

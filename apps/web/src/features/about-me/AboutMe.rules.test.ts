@@ -4,7 +4,7 @@ import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProj
 import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 
-import { plainTextOf, safeLinkOf } from './AboutMe.rules';
+import { plainTextOf, safeLinkOf, shownProjectsOf } from './AboutMe.rules';
 
 describe('safeLinkOf', () => {
   it('keeps an http(s) address and a same-origin path, trimmed', () => {
@@ -114,5 +114,33 @@ describe('about-me mocks (WEB-5)', () => {
       PAGE_PROJECT_PERSONAL_MOCK,
     ]);
     expect(text).not.toMatch(/\d+\s?(?:%|users|visitors|developers|engineers)|team of/i);
+  });
+});
+
+describe('shownProjectsOf', () => {
+  const project = (name: string | null, sortOrder: number | null) => ({ name, sortOrder });
+
+  it('keeps only projects with a name, lowest sortOrder first, none last', () => {
+    const shown = shownProjectsOf([
+      project('C', null),
+      project('B', 2),
+      project(' ', 0),
+      project(null, 1),
+      project('A', 1),
+    ]);
+    expect(shown.map(({ name }) => name)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('keeps the listed order of two projects with the same sortOrder', () => {
+    const shown = shownProjectsOf([project('Older', 1), project('Newer', 1)]);
+    expect(shown.map(({ name }) => name)).toEqual(['Older', 'Newer']);
+  });
+
+  it('does not change its input and answers an empty list for none', () => {
+    const list = [project('B', 2), project('A', 1)];
+    shownProjectsOf(list);
+    expect(list[0]?.name).toBe('B');
+    expect(shownProjectsOf(null)).toEqual([]);
+    expect(shownProjectsOf(undefined)).toEqual([]);
   });
 });
