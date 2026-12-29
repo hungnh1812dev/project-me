@@ -6,6 +6,7 @@ import type { ShownFooterLink } from '@/features/site-footer/Footer.graphql';
 
 import {
   heroOf,
+  moreProjectsOf,
   PAGE_ABOUT_ME_QUERY,
   selectedWorkOf,
   skillsOf,
@@ -20,10 +21,18 @@ describeContentQueryContract({
   emptyMockPathPrefixes: ['pageAboutMe.hero.portrait.'],
   // The fields of the sections the later tasks build (ABM-6, ABM-8) and of the project page.
   ignoredMockPaths: [
-    'pageAboutMe.moreProjectsTitle',
-    'pageAboutMe.allProjectsButton',
-    'pageAboutMe.labels',
-    'pageProjectList.meta',
+    'pageAboutMe.labels.componentUid',
+    'pageAboutMe.labels.role',
+    'pageAboutMe.labels.technologies',
+    'pageAboutMe.labels.challenge',
+    'pageAboutMe.labels.approach',
+    'pageAboutMe.labels.outcome',
+    'pageAboutMe.labels.work',
+    'pageAboutMe.labels.openLiveSite',
+    'pageAboutMe.labels.allProjects',
+    'pageAboutMe.labels.nextProject',
+    'pageProjectList.meta.page',
+    'pageProjectList.meta.pageSize',
     'pageProjectList.data.liveLink',
     'pageProjectList.data.introduction',
     'pageProjectList.data.approach',
@@ -87,6 +96,38 @@ describe('selectedWorkOf', () => {
     const view = selectedWorkOf({ ...CONTENT, projectsTitle: ' ', readMore: null }, PROJECTS);
     expect(view?.title).toBeNull();
     expect(view?.readMore).toBeNull();
+  });
+});
+
+describe('moreProjectsOf', () => {
+  it('holds the projects after the first two, ten at most with the mock', () => {
+    const view = moreProjectsOf(CONTENT, PROJECTS.slice(0, 12), 13);
+    expect(view?.projects).toEqual(PROJECTS.slice(2, 12));
+    expect(view?.allProjects).toEqual({ label: 'All projects', total: 13 });
+    expect(view?.previousLabel).toBe('Previous projects');
+  });
+
+  it('is null with two projects or fewer', () => {
+    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 2), 2)).toBeNull();
+    expect(moreProjectsOf(CONTENT, [], 0)).toBeNull();
+  });
+
+  it('leaves out the link without its text and counts the shown projects without a total', () => {
+    expect(
+      moreProjectsOf({ ...CONTENT, allProjectsButton: ' ' }, PROJECTS, 13)?.allProjects,
+    ).toBeNull();
+    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 5), undefined)?.allProjects?.total).toBe(5);
+  });
+
+  it('drops blank titles and button names to null', () => {
+    const view = moreProjectsOf(
+      { ...CONTENT, moreProjectsTitle: '', labels: { previousCard: ' ', nextCard: null } },
+      PROJECTS,
+      13,
+    );
+    expect(view?.title).toBeNull();
+    expect(view?.previousLabel).toBeNull();
+    expect(view?.nextLabel).toBeNull();
   });
 });
 

@@ -86,10 +86,36 @@ describe('PageAboutMe', () => {
       `/about-me/projects/${first.documentId}`,
     );
     expect(screen.getAllByRole('article')).toHaveLength(2);
-    expect(screen.queryByText(PROJECTS[2]!.name)).not.toBeInTheDocument();
     // The mock covers have no address, so each article shows the name on a panel.
     expect(screen.getAllByText(first.name)).toHaveLength(2);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  describe('More projects (AM-4)', () => {
+    const MORE_TITLE = ABOUT.moreProjectsTitle;
+
+    it('holds projects 3 to 12 as links in the server HTML, with the list link counting all published ones', async () => {
+      answer({ projects: PROJECTS.slice(0, 12) });
+      vi.mocked(executeGraphql).mockResolvedValue({
+        pageAboutMe: ABOUT,
+        pageProjectList: { data: PROJECTS.slice(0, 12), meta: { total: 13 } },
+      });
+      await renderPage();
+      expect(screen.getByRole('heading', { name: MORE_TITLE })).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(10);
+      expect(screen.getByRole('link', { name: PROJECTS[2]!.name })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'All projects (13)' })).toHaveAttribute(
+        'href',
+        '/about-me/projects',
+      );
+    });
+
+    it('is left out with two projects or fewer', async () => {
+      answer({ projects: PROJECTS.slice(0, 2) });
+      await renderPage();
+      expect(screen.queryByRole('heading', { name: MORE_TITLE })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /All projects/ })).not.toBeInTheDocument();
+    });
   });
 
   it('is the not-found page while page-about-me is not published', async () => {

@@ -10,10 +10,12 @@ import { hasText } from '@/lib/text/TextTemplate.rules';
 
 import {
   heroOf,
+  moreProjectsOf,
   PAGE_ABOUT_ME_QUERY,
   selectedWorkOf,
   skillsOf,
   type HeroView,
+  type MoreProjectsView,
   type PageAboutMeData,
   type SelectedWorkView,
   type SkillsView,
@@ -23,6 +25,7 @@ import {
 export interface PageAboutMeSections {
   hero: HeroView | null;
   selectedWork: SelectedWorkView | null;
+  moreProjects: MoreProjectsView | null;
   skills: SkillsView | null;
 }
 
@@ -48,6 +51,7 @@ export const loadPageAboutMe = cache(async (): Promise<PageAboutMeSections | nul
       projects.length > 0,
     ),
     selectedWork: selectedWorkOf(pageAboutMe, projects),
+    moreProjects: moreProjectsOf(pageAboutMe, projects, data.pageProjectList?.meta?.total),
     skills: skillsOf(pageAboutMe),
   };
 });

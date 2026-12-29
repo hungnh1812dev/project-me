@@ -25,13 +25,19 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       projectsButton
     }
     projectsTitle
+    moreProjectsTitle
     readMore
+    allProjectsButton
     skillsTitle
     skillGroups {
       componentUid
       name
       description
       skills
+    }
+    labels {
+      previousCard
+      nextCard
     }
   }
   pageProjectList(pageSize: ${PAGE_ABOUT_ME_PROJECTS_MAX}, sort: [{ field: sortOrder, direction: ASC }]) {
@@ -46,6 +52,9 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       }
       techStack
       challenge
+    }
+    meta {
+      total
     }
   }
 }`;
@@ -71,15 +80,19 @@ export interface PageAboutMeContent {
     projectsButton: string | null;
   } | null;
   projectsTitle: string | null;
+  moreProjectsTitle: string | null;
   readMore: string | null;
+  allProjectsButton: string | null;
   skillsTitle: string | null;
   skillGroups: PageAboutMeSkillGroup[] | null;
+  labels: { previousCard: string | null; nextCard: string | null } | null;
 }
 
 /** What one read returns; `pageAboutMe` is `null` while the type is not published. */
 export interface PageAboutMeData {
   pageAboutMe: PageAboutMeContent | null;
-  pageProjectList: { data: PageAboutMeProject[] } | null;
+  /** `meta.total` counts every published project, not only the twelve read. */
+  pageProjectList: { data: PageAboutMeProject[]; meta?: { total: number } | null } | null;
 }
 
 export interface HeroView {
@@ -97,6 +110,15 @@ export interface SelectedWorkView {
   title: string | null;
   readMore: string | null;
   projects: PageAboutMeProject[];
+}
+
+export interface MoreProjectsView {
+  title: string | null;
+  projects: PageAboutMeProject[];
+  previousLabel: string | null;
+  nextLabel: string | null;
+  /** The link to the list with the number of published projects; `null` without its text. */
+  allProjects: { label: string; total: number } | null;
 }
 
 export interface SkillGroupView {
@@ -147,6 +169,26 @@ export function selectedWorkOf(
     title: hasText(content.projectsTitle) ? content.projectsTitle : null,
     readMore: hasText(content.readMore) ? content.readMore : null,
     projects: projects.slice(0, SELECTED_WORK_COUNT),
+  };
+}
+
+/** The projects after Selected work, or `null` with two or fewer shown (AM-4, AM-9). */
+export function moreProjectsOf(
+  content: PageAboutMeContent,
+  projects: readonly PageAboutMeProject[],
+  total: number | null | undefined,
+): MoreProjectsView | null {
+  const more = projects.slice(SELECTED_WORK_COUNT);
+  if (more.length === 0) return null;
+  const { labels } = content;
+  return {
+    title: hasText(content.moreProjectsTitle) ? content.moreProjectsTitle : null,
+    projects: more,
+    previousLabel: hasText(labels?.previousCard) ? labels.previousCard : null,
+    nextLabel: hasText(labels?.nextCard) ? labels.nextCard : null,
+    allProjects: hasText(content.allProjectsButton)
+      ? { label: content.allProjectsButton, total: total ?? projects.length }
+      : null,
   };
 }
 

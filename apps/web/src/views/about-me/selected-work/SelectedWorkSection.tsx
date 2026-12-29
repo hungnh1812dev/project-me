@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
@@ -61,7 +62,14 @@ function SelectedProject({
 }
 
 /** The first two projects as large rows: screenshot, name, summary, challenge, role and technologies (AM-4). */
-export function SelectedWorkSection({ selectedWork }: { selectedWork: SelectedWorkView }) {
+export function SelectedWorkSection({
+  selectedWork,
+  children,
+}: {
+  selectedWork: SelectedWorkView;
+  /** The More projects slider, which lives in the same `#projects` section. */
+  children?: ReactNode;
+}) {
   return (
     <section
       id={ABOUT_ME_SECTION_ANCHORS.PROJECTS}
@@ -83,6 +91,7 @@ export function SelectedWorkSection({ selectedWork }: { selectedWork: SelectedWo
           readMore={selectedWork.readMore}
         />
       ))}
+      {children}
     </section>
   );
 }
