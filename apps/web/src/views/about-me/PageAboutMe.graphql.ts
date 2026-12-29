@@ -1,8 +1,6 @@
-import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import {
   ABOUT_ME_SECTION_ANCHORS,
   MEDIA_QUERY_FIELDS,
-  safeLinkOf,
   type AboutMeMedia,
   type AboutMeProject,
 } from '@/features/about-me';
@@ -166,28 +164,6 @@ export interface MoreProjectsView {
   allProjects: { label: string; total: number } | null;
 }
 
-export interface PersonalProjectStepView {
-  componentUid: string;
-  title: string | null;
-  description: string | null;
-  image: AboutMeMedia | null;
-}
-
-export interface PersonalProjectHighlightView {
-  componentUid: string;
-  title: string | null;
-  description: string | null;
-}
-
-export interface PersonalProjectView {
-  title: string | null;
-  description: string | null;
-  pageLink: { label: string; href: string } | null;
-  repositoryLink: { label: string; href: string } | null;
-  steps: PersonalProjectStepView[];
-  highlights: PersonalProjectHighlightView[];
-}
-
 export interface SkillGroupView {
   name: string | null;
   description: string | null;
@@ -272,48 +248,4 @@ export function skillsOf(content: PageAboutMeContent): SkillsView | null {
     .filter((group) => group.skills.length > 0);
   if (groups.length === 0) return null;
   return { title: hasText(content.skillsTitle) ? content.skillsTitle : null, groups };
-}
-
-/**
- * The personal project band, or `null` when the type is not published or holds no title, text, step or
- * highlight (AM-5, AM-9). A link needs its label; the repository link also needs a safe address.
- */
-export function personalProjectOf(
-  content: PageProjectPersonalContent | null | undefined,
-): PersonalProjectView | null {
-  if (content === null || content === undefined) return null;
-  const steps = (content.steps ?? [])
-    .map((step) => ({
-      componentUid: step.componentUid,
-      title: hasText(step.title) ? step.title : null,
-      description: hasText(step.description) ? step.description : null,
-      image: step.image !== null && hasText(step.image.url) ? step.image : null,
-    }))
-    .filter((step) => step.title !== null || step.description !== null || step.image !== null);
-  const highlights = (content.highlights ?? [])
-    .map((highlight) => ({
-      componentUid: highlight.componentUid,
-      title: hasText(highlight.title) ? highlight.title : null,
-      description: hasText(highlight.description) ? highlight.description : null,
-    }))
-    .filter((highlight) => highlight.title !== null || highlight.description !== null);
-  const title = hasText(content.cardTitle) ? content.cardTitle : null;
-  const description = hasText(content.cardDescription) ? content.cardDescription : null;
-  if (title === null && description === null && steps.length === 0 && highlights.length === 0) {
-    return null;
-  }
-  const repositoryAddress = safeLinkOf(content.repositoryLink);
-  return {
-    title,
-    description,
-    pageLink: hasText(content.pageButton)
-      ? { label: content.pageButton, href: ABOUT_ME_PAGE_PATHS.PERSONAL }
-      : null,
-    repositoryLink:
-      repositoryAddress !== null && hasText(content.repositoryLabel)
-        ? { label: content.repositoryLabel, href: repositoryAddress }
-        : null,
-    steps,
-    highlights,
-  };
 }

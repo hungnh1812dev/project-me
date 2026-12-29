@@ -18,7 +18,7 @@ The `/about-me/projects` page of the public site (flow `about-me`). A visitor se
 
 ## Techniques
 
-`PageProjects.data.ts` runs one query (`page-projects` and the first 100 projects by `sortOrder`) through `loadPageProjects` (React `cache`, mock key `page-projects`); the pure `projectsViewOf` of `PageProjects.graphql.ts` returns `null` while the type is not published or no project shows, and the page then calls `notFound()` (AM-9). A failed read throws to the error page. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature; a blank title, lead or back label leaves that part out. The cover is the shared `ProjectCover`.
+`PageProjects.tsx` runs one query (`page-projects` and the first 100 projects by `sortOrder`) through `loadPageProjects` (React `cache`, mock key `page-projects`); the pure `projectsViewOf` of `PageProjects.graphql.ts` returns `null` while the type is not published or no project shows, and the page then calls `notFound()` (AM-9). A failed read throws to the error page. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature; a blank title, lead or back label leaves that part out. The cover is the shared `ProjectCover`.
 
 ## Technologies
 
@@ -38,14 +38,13 @@ A new part of a row: `ProjectRow` in `PageProjects.tsx` and the field in `PAGE_P
 <!-- prettier-ignore-start -->
 
 ```
-projects/ (3 files)
+projects/ (2 files)
 ```
 
 Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `PageProjects.data.ts` | Server load of the list: the query run once per render with its mock key (exports `loadPageProjects`) |
 | `PageProjects.graphql.ts` | The list query, its result types and `projectsViewOf`, the view or `null` (exports `PAGE_PROJECTS_PAGE_SIZE`, `PAGE_PROJECTS_QUERY`, `PageProjectsRow`, `PageProjectsData` +2) |
 | `PageProjects.tsx` | The list page: back link, title, lead and one link row per project; 404 when there is no view (exports `PageProjects`) |
 

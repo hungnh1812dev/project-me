@@ -18,7 +18,7 @@ const SKILL_SIZE_CLASSES = [
 const LAST_SKILL_SIZE_CLASS = 'text-base font-medium';
 
 /** One row per skill group: name and description at the left, the skills as text at the right (AM-6). */
-export function SkillsSection({ skills }: { skills: SkillsView }) {
+export function AboutSkillsSection({ skills }: { skills: SkillsView }) {
   return (
     <section
       id={ABOUT_ME_SECTION_ANCHORS.SKILLS}

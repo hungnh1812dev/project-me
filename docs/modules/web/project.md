@@ -38,7 +38,7 @@ A new part of the page: its field in `PAGE_PROJECT_QUERY`, a line in `projectVie
 <!-- prettier-ignore-start -->
 
 ```
-project/ (3 files)
+project/ (2 files)
   facts/ (1 file)
   story/ (1 file)
 ```
@@ -47,7 +47,6 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `PageProject.data.ts` | Server load of one project by id, once per render, with its mock key (exports `loadPageProject`) |
 | `PageProject.graphql.ts` | The page query, its result types, `projectViewOf` and `nextProjectOf` (exports `PAGE_PROJECT_ORDER_SIZE`, `PAGE_PROJECT_QUERY`, `PageProjectData`, `ProjectLabels` +3) |
 | `PageProject.tsx` | The page: 404 for a malformed or unknown id, back link, name, introduction, cover, story, facts and next project (exports `PageProject`) |
 | `facts/ProjectFacts.tsx` | The side column: work items, role, technologies and live link; `hasProjectFacts` says whether it shows (exports `hasProjectFacts`, `ProjectFacts`) |

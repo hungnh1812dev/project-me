@@ -2,12 +2,12 @@ import { render, screen, within } from '@testing-library/react';
 
 import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProjectPersonal.mock';
 
+import type { PageProjectPersonalContent } from '../PageAboutMe.graphql';
 import {
   personalProjectOf,
-  type PageProjectPersonalContent,
+  PersonalProjectSection,
   type PersonalProjectView,
-} from '../PageAboutMe.graphql';
-import { PersonalProjectSection } from './PersonalProjectSection';
+} from './PersonalProjectSection';
 
 const PERSONAL =
   PAGE_PROJECT_PERSONAL_MOCK.pageProjectPersonal as unknown as PageProjectPersonalContent;
@@ -71,5 +71,68 @@ describe('PersonalProjectSection', () => {
     );
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+});
+
+describe('personalProjectOf (AM-5)', () => {
+  const withPersonal = (
+    change: Partial<PageProjectPersonalContent>,
+  ): PageProjectPersonalContent => ({
+    ...PERSONAL,
+    ...change,
+  });
+
+  it('is null while the type is not published', () => {
+    expect(personalProjectOf(null)).toBeNull();
+    expect(personalProjectOf(undefined)).toBeNull();
+  });
+
+  it('takes the band from the type: title, text, links, steps and highlights', () => {
+    const view = personalProjectOf(PERSONAL);
+    expect(view?.title).toBe(PERSONAL.cardTitle);
+    expect(view?.pageLink).toEqual({ label: 'Read the story', href: '/about-me/personal' });
+    expect(view?.repositoryLink).toEqual({
+      label: 'View the repository',
+      href: 'https://example.com/harbor',
+    });
+    expect(view?.steps.map((step) => step.title)).toEqual(['Define', 'Write', 'Read']);
+    expect(view?.highlights).toHaveLength(3);
+  });
+
+  it('leaves the repository link out when its address is not safe or its label is empty', () => {
+    expect(
+      personalProjectOf(withPersonal({ repositoryLink: 'javascript:alert(1)' }))?.repositoryLink,
+    ).toBeNull();
+    expect(personalProjectOf(withPersonal({ repositoryLabel: ' ' }))?.repositoryLink).toBeNull();
+  });
+
+  it('leaves the page link out without its text', () => {
+    expect(personalProjectOf(withPersonal({ pageButton: null }))?.pageLink).toBeNull();
+  });
+
+  it('keeps a step with only a picture and drops one with nothing, and a picture with no address', () => {
+    const picture = { url: 'https://example.com/a.png', alt: 'A', width: 4, height: 3 };
+    const steps = [
+      { componentUid: 'a', title: null, description: null, image: picture },
+      { componentUid: 'b', title: ' ', description: null, image: null },
+      { componentUid: 'c', title: 'C', description: null, image: { ...picture, url: null } },
+    ];
+    const view = personalProjectOf(withPersonal({ steps }));
+    expect(view?.steps.map((step) => step.componentUid)).toEqual(['a', 'c']);
+    expect(view?.steps[1]?.image).toBeNull();
+  });
+
+  it('is null when nothing in it has text', () => {
+    expect(
+      personalProjectOf({
+        cardTitle: ' ',
+        cardDescription: null,
+        pageButton: 'Read',
+        repositoryLabel: null,
+        repositoryLink: null,
+        steps: [],
+        highlights: [{ componentUid: 'h', title: null, description: ' ' }],
+      }),
+    ).toBeNull();
   });
 });

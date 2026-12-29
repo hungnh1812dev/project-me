@@ -42,14 +42,15 @@ A new section for the playground (`packages/ab-slider/playground/`, `pnpm --filt
 <!-- prettier-ignore-start -->
 
 ```
-engine/ (10 files)
+engine/ (11 files)
 ```
 
 Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `Drag.ts` | One Draggable on `dragArea` (8 px threshold) through a proxy element: maps pointer travel to position in slides, resists past the ends in bounded modes, throws by the speed at release (InertiaPlugin, `throwResistance`, `maxThrowSlides`) and snaps with `Position.rules`; stops the click that ends a drag; calls the plugin hooks; `destroy` kills the Draggable and the throw (AS-12, AS-20) (exports `SliderDragEvent`, `DragMeasure`, `DragHooks`, `DragConfig` +2) |
+| `ClickSuppression.ts` | Watches the pointer on the drag area and stops the click that ends a drag (AS-12) (exports `suppressClickAfterDrag`) |
+| `Drag.ts` | One Draggable on `dragArea` (8 px threshold) through a proxy element: maps pointer travel to position in slides, resists past the ends in bounded modes, throws by the speed at release (InertiaPlugin, `throwResistance`, `maxThrowSlides`) and snaps with `Position.rules`; calls the plugin hooks; `destroy` kills the Draggable and the throw (AS-12, AS-20) (exports `SliderDragEvent`, `DragMeasure`, `DragHooks`, `DragConfig` +2) |
 | `KeyInput.ts` | Tracks whether focus inside the root came from the keyboard (a focus after a pointer press does not count, focus moving inside the root keeps it) and fires `keyboardFocusChange`; while it did and the slider is active maps the arrows of the direction, Home and End to previous, next, first and last; ignores modifier keys and text fields; `destroy` removes the listeners (AS-14, B5) (exports `KeyInputConfig`, `KeyInput`, `createKeyInput`) |
 | `Layout.ts` | The slider's DOM: finds track and slides (AS-5), writes roles, labels and classes (AS-41, AS-42), measures, places slides (placeholder transform), and restores every attribute, style and class on destroy (exports `SliderAlign`, `SliderDirection`, `LayoutConfig`, `Measurement` +3) |
 | `Motion.ts` | Registers GSAP `Draggable`, `InertiaPlugin` and `CustomEase` once in the browser (AS-3), owns the position in slides and the one move timeline (`jumpTo`, `moveTo`, `springTo`, `stop`, `kill`), its speed and move target, reports `moving` and `idle` frames, reads reduced motion (AS-15) (exports `MotionState`, `prefersReducedMotion`, `MoveOptions`, `Motion` +1) |

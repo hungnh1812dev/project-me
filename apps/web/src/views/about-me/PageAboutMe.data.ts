@@ -12,16 +12,18 @@ import {
   heroOf,
   moreProjectsOf,
   PAGE_ABOUT_ME_QUERY,
-  personalProjectOf,
   selectedWorkOf,
   skillsOf,
   type HeroView,
   type MoreProjectsView,
   type PageAboutMeData,
-  type PersonalProjectView,
   type SelectedWorkView,
   type SkillsView,
 } from './PageAboutMe.graphql';
+import {
+  personalProjectOf,
+  type PersonalProjectView,
+} from './personal-project/PersonalProjectSection';
 
 /** The sections of `/about-me`; a section with no data is `null` (AM-9). */
 export interface PageAboutMeSections {

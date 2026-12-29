@@ -38,10 +38,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/apis/server/graphql/mocks/MockView.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/config/env/AppEnv.rules.ts"
     },
     {

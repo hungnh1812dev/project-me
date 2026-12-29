@@ -18,7 +18,7 @@ The `/about-me` page of the public site (flow `about-me`). A visitor sees the he
 
 ## Techniques
 
-`PageAboutMe.data.ts` runs one query (`page-about-me`, `page-project-personal` and the first twelve projects by `sortOrder`) beside the footer text, and maps it to one view per section through the pure helpers `heroOf`, `selectedWorkOf`, `moreProjectsOf`, `personalProjectOf` and `skillsOf` of `PageAboutMe.graphql.ts`; a helper returns `null` for a section with no data, and `PageAboutMe.tsx` renders only the sections that are not `null`, so no heading, anchor or link of an empty section exists (AM-9). `page-about-me` not published is `notFound()`; a failed read throws to the error page (WEB-5 mock outside production). Richtext goes through `HTMLParser` only; text fields render as text. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature. The page sits in `data-wide-page` so the content is as wide as the header and footer.
+`PageAboutMe.data.ts` runs one query (`page-about-me`, `page-project-personal` and the first twelve projects by `sortOrder`) beside the footer text, and maps it to one view per section through the pure helpers `heroOf`, `selectedWorkOf`, `moreProjectsOf` and `skillsOf` of `PageAboutMe.graphql.ts` and `personalProjectOf` of `PersonalProjectSection.tsx`; a helper returns `null` for a section with no data, and `PageAboutMe.tsx` renders only the sections that are not `null`, so no heading, anchor or link of an empty section exists (AM-9). `page-about-me` not published is `notFound()`; a failed read throws to the error page (WEB-5 mock outside production). Richtext goes through `HTMLParser` only; text fields render as text. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature. The page sits in `data-wide-page` so the content is as wide as the header and footer.
 
 ## Technologies
 
@@ -57,7 +57,7 @@ Tests: 4 files (not listed).
 | `more-projects/MoreProjectsSection.tsx` | The More projects slider: cards as links in an ab-slider (bounded, spring settle), the position `1-3 / 10`, the previous and next buttons and the list link with the total (exports `positionTextOf`, `MoreProjectsSection`) |
 | `personal-project/PersonalProjectSection.tsx` | The full-width navy band: title, text, page and repository links, numbered steps with arrows (right from `lg`, down below), highlights grid (exports `PersonalProjectSection`) |
 | `selected-work/SelectedWorkSection.tsx` | The Projects section: heading and the two large project rows, each one link to its page (exports `SelectedWorkSection`) |
-| `skills/SkillsSection.tsx` | One row per skill group with the size falling from 22 px to 16 px (exports `SkillsSection`) |
+| `skills/AboutSkillsSection.tsx` | One row per skill group with the size falling from 22 px to 16 px (exports `AboutSkillsSection`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

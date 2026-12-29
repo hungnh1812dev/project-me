@@ -1,13 +1,29 @@
+import { cache } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { documentIdOf, ProjectCover } from '@/features/about-me';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import { hasProjectFacts, ProjectFacts } from './facts/ProjectFacts';
-import { loadPageProject } from './PageProject.data';
+import {
+  PAGE_PROJECT_QUERY,
+  projectViewOf,
+  type PageProjectData,
+  type ProjectView,
+} from './PageProject.graphql';
 import { ProjectStory } from './story/ProjectStory';
+
+/** One project's page, or `null` for the not-found page. A failed read throws to the error page (AM-9). One read per render. */
+const loadPageProject = cache(async (documentId: string): Promise<ProjectView | null> => {
+  const data = await executeGraphql<Partial<PageProjectData>>(PAGE_PROJECT_QUERY, {
+    mock: 'page-project',
+    variables: { documentId },
+  });
+  return projectViewOf(data);
+});
 
 const LINK_CLASS =
   'text-primary focus-visible:ring-ring rounded-item font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none';
