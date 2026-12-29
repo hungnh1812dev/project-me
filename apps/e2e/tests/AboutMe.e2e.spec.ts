@@ -478,10 +478,7 @@ test.describe('about me pages', { tag: ['@web', '@cms-api', '@public-site'] }, (
     }
   });
 
-  // Known defect CABM-B-qc#4: Back resets the slider to its first position. `test.fail` keeps the run green
-  // until it is fixed; then this test passes, Playwright reports it, and `test.fail` is removed.
   test('back keeps the slider position', async ({ page }) => {
-    test.fail();
     test.setTimeout(BACK_TEST_TIMEOUT_MS);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${e2eEnv.webUrl}${ABOUT_ME_PATH}`);
