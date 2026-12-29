@@ -269,6 +269,7 @@ test.describe('about me pages', { tag: ['@web', '@cms-api', '@public-site'] }, (
     await next.click();
     await expect(positionOf(page)).toHaveText('3-5 / 10', { timeout: SETTLE_WAIT_MS * 3 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.evaluate(() => window.sessionStorage.clear());
     await page.goto(`${e2eEnv.webUrl}${ABOUT_ME_PATH}`);
     await page.getByRole('button', { name: 'Next projects' }).click();
     await expect(positionOf(page)).toHaveText('2-4 / 10', { timeout: REDUCED_MOTION_JUMP_MS });

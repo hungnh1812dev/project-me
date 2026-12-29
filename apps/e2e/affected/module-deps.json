@@ -7,6 +7,7 @@
       "packages/form-commons/src/human-check"
     ],
     "usedBy": [
+      "apps/cms-admin/src/features/content",
       "apps/cms-admin/src/features/media",
       "apps/cms-admin/src/features/reviewer",
       "apps/cms-admin/src/features/security",
@@ -14,22 +15,25 @@
       "apps/cms-admin/src/views/api-tokens",
       "apps/cms-admin/src/views/audit-logs",
       "apps/cms-admin/src/views/backups",
+      "apps/cms-admin/src/views/change-password",
       "apps/cms-admin/src/views/collection-list",
       "apps/cms-admin/src/views/document-edit",
       "apps/cms-admin/src/views/login",
       "apps/cms-admin/src/views/media-library",
       "apps/cms-admin/src/views/owner-setup",
+      "apps/cms-admin/src/views/profile",
       "apps/cms-admin/src/views/reset-password",
       "apps/cms-admin/src/views/reviewer-sessions",
       "apps/cms-admin/src/views/role-permissions",
       "apps/cms-admin/src/views/roles",
       "apps/cms-admin/src/views/schema-builder",
       "apps/cms-admin/src/views/security-settings",
-      "apps/cms-admin/src/views/set-password"
+      "apps/cms-admin/src/views/set-password",
+      "apps/cms-admin/src/views/status"
     ]
   },
   "apps/cms-admin/src/features/access": {
-    "uses": ["apps/cms-admin/src/features/auth", "apps/cms-admin/src/features/content-types"],
+    "uses": ["apps/cms-admin/src/features/auth"],
     "usedBy": [
       "apps/cms-admin/src/components",
       "apps/cms-admin/src/features/audit-logs",
@@ -70,9 +74,11 @@
       "apps/cms-admin/src/views/owner-setup",
       "apps/cms-admin/src/views/profile",
       "apps/cms-admin/src/views/reset-password",
+      "apps/cms-admin/src/views/role-permissions",
       "apps/cms-admin/src/views/security-settings",
       "apps/cms-admin/src/views/set-password",
-      "apps/cms-admin/src/views/status"
+      "apps/cms-admin/src/views/status",
+      "apps/e2e/src"
     ]
   },
   "apps/cms-admin/src/features/backups": {
@@ -81,6 +87,7 @@
   },
   "apps/cms-admin/src/features/content": {
     "uses": [
+      "apps/cms-admin/src/components",
       "apps/cms-admin/src/features/access",
       "apps/cms-admin/src/features/content-types",
       "apps/cms-admin/src/features/media"
@@ -95,8 +102,9 @@
   "apps/cms-admin/src/features/content-types": {
     "uses": [],
     "usedBy": [
-      "apps/cms-admin/src/features/access",
       "apps/cms-admin/src/features/content",
+      "apps/cms-admin/src/views/api-tokens",
+      "apps/cms-admin/src/views/role-permissions",
       "apps/cms-admin/src/views/schema-builder"
     ]
   },
@@ -144,7 +152,8 @@
     "uses": [
       "apps/cms-admin/src/components",
       "apps/cms-admin/src/features/access",
-      "apps/cms-admin/src/features/auth"
+      "apps/cms-admin/src/features/auth",
+      "apps/cms-admin/src/features/content-types"
     ],
     "usedBy": []
   },
@@ -170,7 +179,11 @@
     "usedBy": []
   },
   "apps/cms-admin/src/views/change-password": {
-    "uses": ["apps/cms-admin/src/features/auth", "apps/cms-admin/src/features/security"],
+    "uses": [
+      "apps/cms-admin/src/components",
+      "apps/cms-admin/src/features/auth",
+      "apps/cms-admin/src/features/security"
+    ],
     "usedBy": []
   },
   "apps/cms-admin/src/views/collection-list": {
@@ -216,7 +229,11 @@
     "usedBy": []
   },
   "apps/cms-admin/src/views/profile": {
-    "uses": ["apps/cms-admin/src/features/auth", "apps/cms-admin/src/features/media"],
+    "uses": [
+      "apps/cms-admin/src/components",
+      "apps/cms-admin/src/features/auth",
+      "apps/cms-admin/src/features/media"
+    ],
     "usedBy": []
   },
   "apps/cms-admin/src/views/reset-password": {
@@ -236,7 +253,12 @@
     "usedBy": []
   },
   "apps/cms-admin/src/views/role-permissions": {
-    "uses": ["apps/cms-admin/src/components", "apps/cms-admin/src/features/access"],
+    "uses": [
+      "apps/cms-admin/src/components",
+      "apps/cms-admin/src/features/access",
+      "apps/cms-admin/src/features/auth",
+      "apps/cms-admin/src/features/content-types"
+    ],
     "usedBy": []
   },
   "apps/cms-admin/src/views/roles": {
@@ -271,6 +293,7 @@
   },
   "apps/cms-admin/src/views/status": {
     "uses": [
+      "apps/cms-admin/src/components",
       "apps/cms-admin/src/features/access",
       "apps/cms-admin/src/features/auth",
       "apps/cms-admin/src/features/status"
@@ -547,6 +570,7 @@
   },
   "apps/e2e/src": {
     "uses": [
+      "apps/cms-admin/src/features/auth",
       "apps/cms-admin/src/features/content",
       "apps/cms-admin/src/features/media",
       "apps/web/src/apis/server"
@@ -565,8 +589,19 @@
       "apps/web/src/features/site-footer",
       "apps/web/src/features/site-header",
       "apps/web/src/features/status",
+      "apps/web/src/views/about-me",
       "apps/web/src/views/cv",
-      "apps/web/src/views/cv-type-b"
+      "apps/web/src/views/cv-type-b",
+      "apps/web/src/views/project",
+      "apps/web/src/views/projects"
+    ]
+  },
+  "apps/web/src/features/about-me": {
+    "uses": [],
+    "usedBy": [
+      "apps/web/src/views/about-me",
+      "apps/web/src/views/project",
+      "apps/web/src/views/projects"
     ]
   },
   "apps/web/src/features/auth": {
@@ -604,7 +639,7 @@
   },
   "apps/web/src/features/site-footer": {
     "uses": ["apps/web/src/apis/server", "apps/web/src/lib/html-parser"],
-    "usedBy": []
+    "usedBy": ["apps/web/src/views/about-me"]
   },
   "apps/web/src/features/site-header": {
     "uses": ["apps/web/src/apis/server"],
@@ -625,9 +660,20 @@
       "apps/web/src/features/cv",
       "apps/web/src/features/not-found",
       "apps/web/src/features/site-footer",
+      "apps/web/src/views/about-me",
       "apps/web/src/views/cv",
-      "apps/web/src/views/cv-type-b"
+      "apps/web/src/views/cv-type-b",
+      "apps/web/src/views/project"
     ]
+  },
+  "apps/web/src/views/about-me": {
+    "uses": [
+      "apps/web/src/apis/server",
+      "apps/web/src/features/about-me",
+      "apps/web/src/features/site-footer",
+      "apps/web/src/lib/html-parser"
+    ],
+    "usedBy": []
   },
   "apps/web/src/views/cv": {
     "uses": [
@@ -649,9 +695,46 @@
     "uses": ["apps/web/src/features/status"],
     "usedBy": []
   },
+  "apps/web/src/views/project": {
+    "uses": [
+      "apps/web/src/apis/server",
+      "apps/web/src/features/about-me",
+      "apps/web/src/lib/html-parser"
+    ],
+    "usedBy": []
+  },
+  "apps/web/src/views/projects": {
+    "uses": ["apps/web/src/apis/server", "apps/web/src/features/about-me"],
+    "usedBy": []
+  },
   "apps/web/src/views/status": {
     "uses": ["apps/web/src/features/status"],
     "usedBy": []
+  },
+  "packages/ab-slider/src/controls": {
+    "uses": ["packages/ab-slider/src/engine", "packages/ab-slider/src/react"],
+    "usedBy": []
+  },
+  "packages/ab-slider/src/engine": {
+    "uses": [],
+    "usedBy": [
+      "packages/ab-slider/src/controls",
+      "packages/ab-slider/src/gallery",
+      "packages/ab-slider/src/plugins",
+      "packages/ab-slider/src/react"
+    ]
+  },
+  "packages/ab-slider/src/gallery": {
+    "uses": ["packages/ab-slider/src/engine", "packages/ab-slider/src/react"],
+    "usedBy": []
+  },
+  "packages/ab-slider/src/plugins": {
+    "uses": ["packages/ab-slider/src/engine"],
+    "usedBy": ["packages/ab-slider/src/react"]
+  },
+  "packages/ab-slider/src/react": {
+    "uses": ["packages/ab-slider/src/engine", "packages/ab-slider/src/plugins"],
+    "usedBy": ["packages/ab-slider/src/controls", "packages/ab-slider/src/gallery"]
   },
   "packages/base-config/src": {
     "uses": [],

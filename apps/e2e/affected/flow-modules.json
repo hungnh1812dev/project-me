@@ -1,4 +1,22 @@
 {
+  "ab-slider": [
+    "packages/ab-slider/src/engine",
+    "packages/ab-slider/src/plugins",
+    "packages/ab-slider/src/react",
+    "packages/ab-slider/src/controls"
+  ],
+  "about-me": [
+    "apps/web/src/apis/server",
+    "apps/web/src/features/about-me",
+    "apps/web/src/views/about-me",
+    "apps/web/src/views/projects",
+    "apps/web/src/views/project",
+    "apps/web/src/features/crawler-files",
+    "packages/ab-slider/src/react",
+    "packages/ab-slider/src/controls",
+    "apps/web/src/lib/html-parser",
+    "apps/cms-api/src/modules/graphql"
+  ],
   "access-admin": [
     "apps/cms-api/src/modules/access",
     "apps/cms-api/src/modules/identity",
@@ -114,6 +132,17 @@
     "apps/cms-admin/src/views/login",
     "packages/form-commons/src/components/forms",
     "packages/form-commons/src/human-check"
+  ],
+  "richtext": [
+    "packages/form-commons/src/components/forms",
+    "apps/cms-admin/src/features/content",
+    "apps/cms-admin/src/features/media",
+    "apps/cms-api/src/modules/content-engine",
+    "apps/cms-api/src/modules/media",
+    "apps/web/src/lib/html-parser",
+    "packages/ab-slider/src/engine",
+    "packages/ab-slider/src/react",
+    "packages/ab-slider/src/gallery"
   ],
   "schema-builder": [
     "apps/cms-api/src/modules/content-types",
