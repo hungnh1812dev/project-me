@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/project-personal
 app: web
-summary: The /about-me/personal page: head, section menu and the text, image, points and table blocks, each part left out when empty (AM-13 to AM-15, AM-9)
+summary: The /about-me/personal page: head, section menu and the eight block kinds (text, image, points, table, flow, sequence, layers, roles), each part left out when empty (AM-13 to AM-15, AM-9)
 ---
 
 # Project personal (web)
@@ -18,7 +18,7 @@ The personal project page (flow `about-me`). A visitor sees the way back, the ti
 
 ## Techniques
 
-`PageProjectPersonal.tsx` loads one query (React `cache`, mock key `page-project-personal`); `projectPersonalViewOf` returns `null` (404) for an unpublished or empty page. An anchor is valid when it is lower-case letters and digits with single hyphens and appears once; a section without a valid anchor shows in the page with no `id` and no menu entry (AM-14). Menu entries are grouped under `menuGroup`, a heading starting where it changes. `SectionMenu` is a `<details>` of plain `#anchor` links (works without script; opened by script at `lg`); the current section is the last whose top reached its own `scroll-margin-top`, the last one at the page end, marked with `aria-current="location"`. A block is drawn by its `kind` through the `BLOCK_VIEW_OF` registry; `points` and `table` check `data` with zod, and a block that fails or has an unknown kind is left out with a log of section and kind only (AM-15).
+`PageProjectPersonal.tsx` loads one query (React `cache`, mock key `page-project-personal`); `projectPersonalViewOf` returns `null` (404) for an unpublished or empty page. An anchor is valid when it is lower-case letters and digits with single hyphens and appears once; a section without a valid anchor shows in the page with no `id` and no menu entry (AM-14). Menu entries are grouped under `menuGroup`, a heading starting where it changes. `SectionMenu` is a `<details>` of plain `#anchor` links (works without script; opened by script at `lg`); the current section is the last whose top reached its own `scroll-margin-top`, the last one at the page end, marked with `aria-current="location"`. A block is drawn by its `kind` through the `BLOCK_VIEW_OF` registry in `SectionBlock.tsx`; the six `data` kinds each check `data` with their own zod schema (counts and lengths of the AM-15 table as named constants in their file) and a view, and a block that fails or has an unknown kind is left out with a log of section and kind only (AM-15).
 
 ## Technologies
 
@@ -30,7 +30,7 @@ Route `/about-me/personal` (`app/about-me/personal/page.tsx`); default export `P
 
 ## Where to change what
 
-A new block kind: a view type in `SectionBlockView`, a line in `BLOCK_VIEW_OF` and a case in `SectionBlock` (all in `blocks/SectionBlock.tsx`). A new page field: its line in `PAGE_PROJECT_PERSONAL_QUERY` and `projectPersonalViewOf`. A section's `scroll-mt` classes must match the header and bar height, because the menu reads them to tell the current section.
+A new block kind: its file in `blocks/` exporting a `*_DATA_SCHEMA` and a view taking `{ data }`, and one `blockWithData` line in `BLOCK_VIEW_OF` (`blocks/SectionBlock.tsx`). `roles` is the one client component (button state). A new page field: its line in `PAGE_PROJECT_PERSONAL_QUERY` and `projectPersonalViewOf`. A section's `scroll-mt` classes must match the header and bar height, because the menu reads them to tell the current section.
 
 ## Files
 
@@ -39,17 +39,21 @@ A new block kind: a view type in `SectionBlockView`, a line in `BLOCK_VIEW_OF` a
 
 ```
 project-personal/ (2 files)
-  blocks/ (1 file)
+  blocks/ (5 files)
   section-menu/ (1 file)
 ```
 
-Tests: 3 files (not listed).
+Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
 | `PageProjectPersonal.graphql.ts` | The page query, its content and view types, and `projectPersonalViewOf` (anchors, menu groups, blocks) (exports `PAGE_PROJECT_PERSONAL_QUERY`, `PageProjectPersonalSectionContent`, `PageProjectPersonalPageContent`, `PageProjectPersonalData` +5) |
 | `PageProjectPersonal.tsx` | The page: one read, head, menu and sections (exports `PageProjectPersonal`) |
-| `blocks/SectionBlock.tsx` | Block views by kind (zod-checked `points` and `table`), `blockViewOf` and the `SectionBlock` component (exports `SectionBlockContent`, `PointView`, `SectionBlockView`, `blockViewOf` +1) |
+| `blocks/FlowDiagram.tsx` | The `flow` block: schema and steps joined by arrows (exports `FLOW_DATA_SCHEMA`, `FlowDiagram`) |
+| `blocks/LayersDiagram.tsx` | The `layers` block: schema and rows of boxes with labelled arrows (exports `LAYERS_DATA_SCHEMA`, `LayersDiagram`) |
+| `blocks/RoleAnswers.tsx` | The `roles` block: schema (role names unique), sample document and a button per role (exports `ROLES_DATA_SCHEMA`, `RoleAnswers`) |
+| `blocks/SectionBlock.tsx` | The `BLOCK_VIEW_OF` registry, `text`, `image`, `points` and `table` (zod-checked, with limits), `blockViewOf` and `SectionBlock` (exports `SectionBlockContent`, `SectionBlockView`, `BlockViewOf`, `blockViewOf` +1) |
+| `blocks/SequenceDiagram.tsx` | The `sequence` block: schema (lane names unique, messages name lanes) and lanes with ordered messages (exports `SEQUENCE_DATA_SCHEMA`, `SequenceDiagram`) |
 | `section-menu/SectionMenu.tsx` | The section menu (bar and side list) and `currentAnchorOf` (exports `currentAnchorOf`, `SectionMenu`) |
 
 <!-- prettier-ignore-end -->

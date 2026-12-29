@@ -1,8 +1,14 @@
+import type { ComponentType, ReactNode } from 'react';
 import { z } from 'zod';
 
 import { MediaImage, plainTextOf, type AboutMeMedia } from '@/features/about-me';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 import { hasText } from '@/lib/text/TextTemplate.rules';
+
+import { FLOW_DATA_SCHEMA, FlowDiagram } from './FlowDiagram';
+import { LAYERS_DATA_SCHEMA, LayersDiagram } from './LayersDiagram';
+import { RoleAnswers, ROLES_DATA_SCHEMA } from './RoleAnswers';
+import { SEQUENCE_DATA_SCHEMA, SequenceDiagram } from './SequenceDiagram';
 
 /** A block as the content API returns it (AM-13). */
 export interface SectionBlockContent {
@@ -14,65 +20,87 @@ export interface SectionBlockContent {
   data: unknown;
 }
 
-export interface PointView {
-  title: string;
-  text: string;
+/** What a block shows: the kind it was drawn by and the element to render (AM-15). */
+export interface SectionBlockView {
+  id: string;
+  kind: string;
+  element: ReactNode;
 }
 
-/** What a block shows, by `kind` (AM-15); a block that fails its checks has no view and is left out. */
-export type SectionBlockView = { id: string } & (
-  | { kind: 'text'; body: string }
-  | { kind: 'image'; image: AboutMeMedia; caption: string | null }
-  | { kind: 'points'; points: PointView[] }
-  | { kind: 'table'; rows: [name: string, value: string][] }
-);
+export type BlockViewOf = (block: SectionBlockContent) => SectionBlockView | null;
 
-const POINTS_DATA_SCHEMA = z.object({
-  items: z
-    .array(z.object({ title: z.string().trim().min(1), text: z.string().trim().min(1) }))
-    .min(1),
-});
-const TABLE_DATA_SCHEMA = z.object({
-  rows: z.array(z.tuple([z.string().trim().min(1), z.string().trim().min(1)])).min(1),
-});
-
-type BlockViewOf = (block: SectionBlockContent) => SectionBlockView | null;
-
-function viewOfBlockWithData<T>(
+/**
+ * A kind that reads `data`: the block shows when `data` passes `schema`, drawn by `View`. Each kind's file
+ * exports its schema and its view; the line in `BLOCK_VIEW_OF` joins them (AM-15).
+ */
+function blockWithData<T>(
+  kind: string,
   schema: z.ZodType<T>,
-  build: (id: string, data: T) => SectionBlockView,
+  View: ComponentType<{ data: T }>,
 ): BlockViewOf {
   return (block) => {
     const result = schema.safeParse(block.data);
-    return result.success ? build(block.componentUid, result.data) : null;
+    return result.success
+      ? { id: block.componentUid, kind, element: <View data={result.data} /> }
+      : null;
   };
 }
 
-/** One entry per `kind`: a new kind is added here, in `SectionBlockView` and in `SectionBlock` (AM-15). */
+const MAX_POINT_ITEMS = 12;
+const MAX_POINT_TITLE_LENGTH = 80;
+const MAX_POINT_TEXT_LENGTH = 300;
+const MAX_TABLE_ROWS = 20;
+const MAX_TABLE_NAME_LENGTH = 40;
+const MAX_TABLE_VALUE_LENGTH = 200;
+
+const POINTS_DATA_SCHEMA = z.object({
+  items: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(MAX_POINT_TITLE_LENGTH),
+        text: z.string().trim().min(1).max(MAX_POINT_TEXT_LENGTH),
+      }),
+    )
+    .min(1)
+    .max(MAX_POINT_ITEMS),
+});
+const TABLE_DATA_SCHEMA = z.object({
+  rows: z
+    .array(
+      z.tuple([
+        z.string().trim().min(1).max(MAX_TABLE_NAME_LENGTH),
+        z.string().trim().min(1).max(MAX_TABLE_VALUE_LENGTH),
+      ]),
+    )
+    .min(1)
+    .max(MAX_TABLE_ROWS),
+});
+
+/** One entry per `kind`: a new kind is its file and one line here (AM-15). */
 const BLOCK_VIEW_OF: Readonly<Record<string, BlockViewOf>> = {
   text: (block) =>
     plainTextOf(block.body) === ''
       ? null
-      : { id: block.componentUid, kind: 'text', body: block.body ?? '' },
+      : { id: block.componentUid, kind: 'text', element: <TextBlock body={block.body ?? ''} /> },
   image: (block) =>
     block.image !== null && hasText(block.image.url)
       ? {
           id: block.componentUid,
           kind: 'image',
-          image: block.image,
-          caption: hasText(block.caption) ? block.caption : null,
+          element: (
+            <ImageBlock
+              image={block.image}
+              caption={hasText(block.caption) ? block.caption : null}
+            />
+          ),
         }
       : null,
-  points: viewOfBlockWithData(POINTS_DATA_SCHEMA, (id, data) => ({
-    id,
-    kind: 'points',
-    points: data.items,
-  })),
-  table: viewOfBlockWithData(TABLE_DATA_SCHEMA, (id, data) => ({
-    id,
-    kind: 'table',
-    rows: data.rows,
-  })),
+  points: blockWithData('points', POINTS_DATA_SCHEMA, PointsBlock),
+  table: blockWithData('table', TABLE_DATA_SCHEMA, TableBlock),
+  flow: blockWithData('flow', FLOW_DATA_SCHEMA, FlowDiagram),
+  sequence: blockWithData('sequence', SEQUENCE_DATA_SCHEMA, SequenceDiagram),
+  layers: blockWithData('layers', LAYERS_DATA_SCHEMA, LayersDiagram),
+  roles: blockWithData('roles', ROLES_DATA_SCHEMA, RoleAnswers),
 };
 
 /**
@@ -83,7 +111,11 @@ export function blockViewOf(
   block: SectionBlockContent,
   sectionTitle: string | null,
 ): SectionBlockView | null {
-  const view = hasText(block.kind) ? BLOCK_VIEW_OF[block.kind]?.(block) : undefined;
+  const view = hasText(block.kind)
+    ? Object.hasOwn(BLOCK_VIEW_OF, block.kind)
+      ? BLOCK_VIEW_OF[block.kind]?.(block)
+      : undefined
+    : undefined;
   if (view === undefined || view === null) {
     console.warn(
       `[about-me] block left out: section "${sectionTitle ?? ''}", kind "${block.kind ?? ''}"`,
@@ -93,10 +125,32 @@ export function blockViewOf(
   return view;
 }
 
-function PointsBlock({ points }: { points: PointView[] }) {
+function TextBlock({ body }: { body: string }) {
+  return (
+    <HTMLParser
+      content={body}
+      className="max-w-prose text-base leading-relaxed [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ul]:pl-6"
+    />
+  );
+}
+
+function ImageBlock({ image, caption }: { image: AboutMeMedia; caption: string | null }) {
+  return (
+    <figure className="flex flex-col gap-2">
+      <div className="border-border rounded-item overflow-hidden border">
+        <MediaImage media={image} className="block h-auto w-full" />
+      </div>
+      {caption !== null ? (
+        <figcaption className="text-muted-foreground text-sm">{caption}</figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+function PointsBlock({ data }: { data: z.infer<typeof POINTS_DATA_SCHEMA> }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
-      {points.map((point, index) => (
+      {data.items.map((point, index) => (
         <li
           key={`${index}-${point.title}`}
           className="border-border rounded-item bg-card border p-4"
@@ -109,10 +163,10 @@ function PointsBlock({ points }: { points: PointView[] }) {
   );
 }
 
-function TableBlock({ rows }: { rows: [name: string, value: string][] }) {
+function TableBlock({ data }: { data: z.infer<typeof TABLE_DATA_SCHEMA> }) {
   return (
     <dl className="border-border rounded-item divide-border divide-y border">
-      {rows.map(([name, value], index) => (
+      {data.rows.map(([name, value], index) => (
         <div
           key={`${index}-${name}`}
           className="grid gap-1 p-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4"
@@ -125,30 +179,7 @@ function TableBlock({ rows }: { rows: [name: string, value: string][] }) {
   );
 }
 
-/** One block of a section, drawn by its kind (AM-15). */
+/** One block of a section, as its kind drew it (AM-15). */
 export function SectionBlock({ block }: { block: SectionBlockView }) {
-  switch (block.kind) {
-    case 'text':
-      return (
-        <HTMLParser
-          content={block.body}
-          className="max-w-prose text-base leading-relaxed [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_p+p]:mt-3 [&_ul]:list-disc [&_ul]:pl-6"
-        />
-      );
-    case 'image':
-      return (
-        <figure className="flex flex-col gap-2">
-          <div className="border-border rounded-item overflow-hidden border">
-            <MediaImage media={block.image} className="block h-auto w-full" />
-          </div>
-          {block.caption !== null ? (
-            <figcaption className="text-muted-foreground text-sm">{block.caption}</figcaption>
-          ) : null}
-        </figure>
-      );
-    case 'points':
-      return <PointsBlock points={block.points} />;
-    case 'table':
-      return <TableBlock rows={block.rows} />;
-  }
+  return block.element;
 }

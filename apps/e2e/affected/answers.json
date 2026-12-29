@@ -963,5 +963,21 @@
   "apps/web/src/views/project-personal/section-menu/SectionMenu.tsx": {
     "ignore": true,
     "note": "no e2e spec opens /about-me/personal yet (about-me ABM-9); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project-personal/blocks/FlowDiagram.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me/personal yet (about-me ABM-10); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project-personal/blocks/SequenceDiagram.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me/personal yet (about-me ABM-10); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project-personal/blocks/LayersDiagram.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me/personal yet (about-me ABM-10); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project-personal/blocks/RoleAnswers.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me/personal yet (about-me ABM-10); the e2e task of the feature adds the entry"
   }
 }
