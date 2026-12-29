@@ -277,7 +277,7 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
     const res = await http()
       .post(`${API}/reviewer/sessions`)
       .set('X-Forwarded-For', nextIp())
-      .send({ note: '<p>rvc8</p>', turnstileToken: 'token' });
+      .send({ visitorRole: 'recruiter', note: '<p>rvc8</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
     return (res.body as { accessToken: string }).accessToken;
   }

@@ -27,6 +27,7 @@ const STACK_OWNER_LOGIN_EMAIL = 'rvoff-owner@example.test';
 const GRAPHQL = '/api/v1/graphql';
 const FEATURE_OFF_CODE = 'REVIEWER_FEATURE_OFF';
 const SESSION_BODY = {
+  visitorRole: 'recruiter',
   note: '<p>hello</p>',
   turnstileToken: 'token',
 };

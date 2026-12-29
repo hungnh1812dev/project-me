@@ -12,6 +12,7 @@ import { Pagination } from '@components/Pagination';
 import { useClampedPage } from '@components/useClampedPage';
 import { useTablePaging } from '@components/useTablePaging';
 import { useScreenText, type ScreenText } from '@config/locales';
+import { REVIEWER_VISITOR_ROLES } from '@config/Reviewer.constants';
 import { isForbidden } from '@features/access';
 import type { ReviewerSession } from '@features/reviewer/Reviewer.api';
 import {
@@ -124,6 +125,13 @@ const sessionColumnsOf = (copy: ReviewerCopy): readonly SheetColumn<ReviewerSess
     renderCell: (session) => <SessionNote session={session} copy={copy} />,
   },
   {
+    key: 'visitorRole',
+    header: copy.columns.visitorRole,
+    renderCell: (session) => (
+      <span className="[overflow-wrap:anywhere]">{visitorRoleLabelOf(session, copy)}</span>
+    ),
+  },
+  {
     key: 'browser',
     header: copy.columns.browser,
     renderCell: (session) => (
@@ -166,9 +174,15 @@ const sessionColumnsOf = (copy: ReviewerCopy): readonly SheetColumn<ReviewerSess
   },
 ];
 
+/** The chosen role's label; an old session shows the text its visitor typed. */
+function visitorRoleLabelOf({ visitorRole }: ReviewerSession, copy: ReviewerCopy): string {
+  if (visitorRole === null || visitorRole === '') return copy.noVisitorRole;
+  const role = REVIEWER_VISITOR_ROLES.find((known) => known === visitorRole);
+  return role === undefined ? visitorRole : copy.visitorRoles[role];
+}
+
 function SessionNote({ session, copy }: { session: ReviewerSession; copy: ReviewerCopy }) {
   const legacyLines = [
-    [copy.legacy.role, session.visitorRole],
     [copy.legacy.purposes, session.purposeTags.join(', ')],
     [copy.legacy.notes, session.notes],
   ].filter((line): line is [string, string] => line[1] !== null && line[1] !== '');

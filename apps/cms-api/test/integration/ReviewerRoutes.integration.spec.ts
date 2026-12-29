@@ -149,7 +149,7 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
     const res = await http()
       .post(`${API}/reviewer/sessions`)
       .set(from())
-      .send({ note: '<p>rvc7</p>', turnstileToken: 'token' });
+      .send({ visitorRole: 'recruiter', note: '<p>rvc7</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
     return (res.body as { accessToken: string }).accessToken;
   }

@@ -25,6 +25,8 @@ export const OTP_IN_MAIL = new RegExp(`^(\\d{${OTP_DIGITS}})$`, 'm');
 
 /** Reviewer notes limit; mirrors cms-api (checked by the constants contract spec). */
 export const NOTES_MAX_LENGTH = 500;
+/** The role every end-to-end reviewer visit gives; one of the published `reviewerVisitorRoles`. */
+export const E2E_VISITOR_ROLE = 'recruiter';
 
 /** Reviewer pass cookie: its name, its lifetime and the path it is sent on, below the API prefix (canonical "Reviewer session"). */
 export const REVIEWER_PASS_COOKIE = {

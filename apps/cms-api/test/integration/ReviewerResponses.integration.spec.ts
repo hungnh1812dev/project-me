@@ -173,7 +173,7 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
     const res = await http()
       .post(`${API}/reviewer/sessions`)
       .set(from())
-      .send({ note: '<p>rvc12</p>', turnstileToken: 'token' });
+      .send({ visitorRole: 'recruiter', note: '<p>rvc12</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
     return (res.body as { accessToken: string }).accessToken;
   }

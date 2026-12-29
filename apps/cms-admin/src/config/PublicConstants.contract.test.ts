@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { REVIEWER_NOTE_LIMITS } from '@config/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS, REVIEWER_VISITOR_ROLES } from '@config/Reviewer.constants';
 
 import {
   OTP_CODE_LENGTH,
@@ -30,6 +30,7 @@ interface PublicConstants {
   };
   permissionActions: string[];
   reviewerNoteLimits: { TEXT_MAX_LENGTH: number; HTML_MAX_LENGTH: number };
+  reviewerVisitorRoles: string[];
 }
 
 const SECONDS_PER_MINUTE = 60;
@@ -108,6 +109,10 @@ describe('admin constants against the cms-api public constants', () => {
 
   it('matches the reviewer note limits', () => {
     expect(REVIEWER_NOTE_LIMITS).toEqual(published.reviewerNoteLimits);
+  });
+
+  it('lists the visitor roles in the published order', () => {
+    expect([...REVIEWER_VISITOR_ROLES]).toEqual(published.reviewerVisitorRoles);
   });
 
   it('lists the permission actions in the published order', () => {

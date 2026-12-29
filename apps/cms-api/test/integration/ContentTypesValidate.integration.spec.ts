@@ -33,6 +33,7 @@ const TOKENS = '/api/v1/api-tokens';
 const LOGIN = '/api/v1/auth/login';
 const REVIEWER = '/api/v1/reviewer';
 const REVIEWER_SESSION_BODY = {
+  visitorRole: 'recruiter',
   note: '<p>plain text</p>',
   turnstileToken: 'token',
 };

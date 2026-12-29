@@ -250,7 +250,7 @@ describe('document reads by kind (CE-10..CE-12, CE-17; Postgres 17 via Testconta
     const res = await http()
       .post(`${API}/reviewer/sessions`)
       .set(anonymous())
-      .send({ note: '<p>kind</p>', turnstileToken: 'token' });
+      .send({ visitorRole: 'recruiter', note: '<p>kind</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
     return (res.body as { accessToken: string }).accessToken;
   }

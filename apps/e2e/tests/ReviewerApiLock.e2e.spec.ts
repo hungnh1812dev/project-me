@@ -4,6 +4,7 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { API_ERROR_CODES } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
+  E2E_VISITOR_ROLE,
   HTTP,
   PAGE_CV_A_SLUG,
   REVIEWER_ERROR_CODES,
@@ -67,7 +68,7 @@ async function readEntry(response: APIResponse): Promise<Entry> {
 async function enterFreshly(newContext: () => Promise<APIRequestContext>): Promise<Entry> {
   const client = await newContext();
   const response = await client.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-    data: withHumanCheck({ note: `<p>Api lock ${RUN_ID}</p>` }),
+    data: withHumanCheck({ visitorRole: E2E_VISITOR_ROLE, note: `<p>Api lock ${RUN_ID}</p>` }),
   });
   const entry = await readEntry(response);
   await client.dispose();

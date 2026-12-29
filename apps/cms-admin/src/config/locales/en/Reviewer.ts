@@ -1,19 +1,31 @@
-import { REVIEWER_NOTE_LIMITS } from '@config/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS, type ReviewerVisitorRole } from '@config/Reviewer.constants';
 
 import { HUMAN_CHECK_COPY, RICHTEXT_COPY } from './Common';
 
+const VISITOR_ROLE_LABELS: Readonly<Record<ReviewerVisitorRole, string>> = {
+  recruiter: 'Recruiter',
+  'talent-sourcer': 'Talent sourcer',
+  'hiring-manager': 'Hiring manager',
+  developer: 'Developer',
+  client: 'Client or partner',
+  visitor: 'Guest',
+};
+
 export const REVIEWER_COPY = {
+  visitorRoles: VISITOR_ROLE_LABELS,
   entry: {
     open: 'Explore as a reviewer',
     title: 'Explore as a reviewer',
-    description: 'Look around the console read-only. Tell us a little about your visit first.',
-    noteLabel: 'About your visit',
-    noteHint: 'Who you are and what you want to look at. Optional formatting only.',
+    description: 'Look around the console read-only. Tell us who you are first.',
+    visitorRoleLabel: 'Your role',
+    visitorRolePlaceholder: 'Choose your role',
+    noteLabel: 'About your visit (optional)',
+    noteHint: 'What you want to look at.',
     noteLoading: 'Loading the text editor...',
     richtext: RICHTEXT_COPY,
     humanCheck: HUMAN_CHECK_COPY,
     validation: {
-      noteRequired: 'Write a few words about your visit.',
+      visitorRoleRequired: 'Choose your role.',
       noteTooLong: `Keep the note to ${REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH} characters or fewer.`,
       noteMarkupTooLong: 'The note has too much formatting. Remove some of it.',
     },
@@ -37,7 +49,7 @@ export const REVIEWER_COPY = {
         `This address already has a reviewer session. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
       disabled: 'Reviewer access is switched off.',
       featureOff: 'Reviewer access is not offered on this server.',
-      invalidNote: 'Your note could not be accepted. Check it and try again.',
+      invalidNote: 'Your role or note could not be accepted. Check them and try again.',
       network: 'Could not reach the server. Check your connection, then try again.',
       unexpected: 'Something went wrong. Try again.',
     },
@@ -70,6 +82,7 @@ export const REVIEWER_COPY = {
   },
   tableLabel: 'Reviewer sessions',
   columns: {
+    visitorRole: 'Visitor role',
     note: 'Visitor note',
     browser: 'Browser',
     started: 'Started',
@@ -78,12 +91,12 @@ export const REVIEWER_COPY = {
   },
   seats: (inUse: number, max: number) => `${inUse} of ${max} seats in use`,
   seat: { held: 'Holds a seat', released: 'Seat free' },
+  noVisitorRole: 'Not given',
   noNote: 'No note',
   noBrowser: 'Unknown',
   stillOpen: 'Still open',
   until: (date: string) => `until ${date}`,
   legacy: {
-    role: 'Role',
     purposes: 'Purposes',
     notes: 'Notes',
   },

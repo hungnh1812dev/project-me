@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import {
+  E2E_VISITOR_ROLE,
   NOTES_MAX_LENGTH,
   OTP_DIGITS,
   OTP_IN_MAIL,
@@ -18,6 +19,7 @@ interface PublicConstants {
   totp: { periodSeconds: number };
   refreshCookieName: string;
   reviewerNoteLimits: { TEXT_MAX_LENGTH: number };
+  reviewerVisitorRoles: string[];
   errorCodes: {
     reviewer: { PASS_INVALID: string };
     access: { REVIEWER_READ_ONLY: string };
@@ -39,6 +41,10 @@ test.describe('e2e constants match the cms-api public constants', () => {
 
   test('reviewer notes limit', () => {
     expect(NOTES_MAX_LENGTH).toBe(published.reviewerNoteLimits.TEXT_MAX_LENGTH);
+  });
+
+  test('reviewer visitor role', () => {
+    expect(published.reviewerVisitorRoles).toContain(E2E_VISITOR_ROLE);
   });
 
   test('reviewer error codes', () => {

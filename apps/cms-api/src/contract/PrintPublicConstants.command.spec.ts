@@ -68,6 +68,14 @@ describe('public constants snapshot', () => {
     expect(constants.totp).toEqual({ digits: 6, periodSeconds: 30 });
     expect(constants.refreshCookieName).toBe('__Secure-abyss_rt');
     expect(constants.reviewerNoteLimits.TEXT_MAX_LENGTH).toBe(500);
+    expect(constants.reviewerVisitorRoles).toEqual([
+      'recruiter',
+      'talent-sourcer',
+      'hiring-manager',
+      'developer',
+      'client',
+      'visitor',
+    ]);
     expect(constants.humanCheckForms).toEqual({
       LOGIN: 'login',
       TWO_FACTOR: 'two-factor',

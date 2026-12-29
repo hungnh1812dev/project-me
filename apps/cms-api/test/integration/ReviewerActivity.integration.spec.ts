@@ -158,7 +158,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const res = await http()
       .post(`${API}/reviewer/sessions`)
       .set({ 'X-Forwarded-For': ip, 'User-Agent': AGENT })
-      .send({ note: '<p>sa4</p>', turnstileToken: 'token' });
+      .send({ visitorRole: 'recruiter', note: '<p>sa4</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
     const { accessToken } = res.body as { accessToken: string };
     const header = (res.headers['set-cookie'] as unknown as string[])[0] ?? '';
