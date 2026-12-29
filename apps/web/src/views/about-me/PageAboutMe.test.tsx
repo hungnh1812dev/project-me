@@ -5,6 +5,7 @@ import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { FOOTER_MOCK } from '@/apis/server/graphql/mocks/Footer.mock';
 import { PAGE_ABOUT_ME_MOCK } from '@/apis/server/graphql/mocks/PageAboutMe.mock';
 import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock';
+import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProjectPersonal.mock';
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
 import type { Footer } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
@@ -30,11 +31,17 @@ const PROJECTS = PAGE_PROJECT_MOCK.pageProjectList.data;
 interface Answer {
   pageAboutMe?: unknown;
   projects?: readonly unknown[];
+  pageProjectPersonal?: unknown;
 }
 
-function answer({ pageAboutMe = ABOUT, projects = PROJECTS }: Answer = {}) {
+function answer({
+  pageAboutMe = ABOUT,
+  projects = PROJECTS,
+  pageProjectPersonal = PAGE_PROJECT_PERSONAL_MOCK.pageProjectPersonal,
+}: Answer = {}) {
   vi.mocked(executeGraphql).mockResolvedValue({
     pageAboutMe,
+    pageProjectPersonal,
     pageProjectList: { data: projects },
   });
 }
@@ -115,6 +122,25 @@ describe('PageAboutMe', () => {
       await renderPage();
       expect(screen.queryByRole('heading', { name: MORE_TITLE })).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /All projects/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Personal project band (AM-5)', () => {
+    const PERSONAL = PAGE_PROJECT_PERSONAL_MOCK.pageProjectPersonal;
+
+    it('sits between Selected work and Skills', async () => {
+      await renderPage();
+      const headings = screen
+        .getAllByRole('heading', { level: 2 })
+        .map((heading) => heading.textContent);
+      expect(headings).toEqual([ABOUT.projectsTitle, PERSONAL.cardTitle, ABOUT.skillsTitle]);
+    });
+
+    it('is left out while the type is not published', async () => {
+      answer({ pageProjectPersonal: null });
+      await renderPage();
+      expect(screen.queryByRole('heading', { name: PERSONAL.cardTitle })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: PERSONAL.pageButton })).not.toBeInTheDocument();
     });
   });
 

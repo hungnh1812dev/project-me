@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation';
 import { HeroSection } from './hero/HeroSection';
 import { MoreProjectsSection } from './more-projects/MoreProjectsSection';
 import { loadPageAboutMe } from './PageAboutMe.data';
+import { PersonalProjectSection } from './personal-project/PersonalProjectSection';
 import { SelectedWorkSection } from './selected-work/SelectedWorkSection';
 import { SkillsSection } from './skills/SkillsSection';
 
-/** `/about-me` (AM-3, AM-4, AM-6): the hero, selected work with more projects, and skills; a section with no data is left out (AM-9). */
+/** `/about-me` (AM-3 to AM-6): the hero, selected work with more projects, the personal project band, and skills; a section with no data is left out (AM-9). */
 export default async function PageAboutMe() {
   const sections = await loadPageAboutMe();
   if (sections === null) notFound();
@@ -19,6 +20,9 @@ export default async function PageAboutMe() {
             <MoreProjectsSection moreProjects={sections.moreProjects} />
           ) : null}
         </SelectedWorkSection>
+      ) : null}
+      {sections.personalProject !== null ? (
+        <PersonalProjectSection personalProject={sections.personalProject} />
       ) : null}
       {sections.skills !== null ? <SkillsSection skills={sections.skills} /> : null}
     </div>

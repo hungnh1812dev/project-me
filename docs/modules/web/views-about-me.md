@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/about-me
 app: web
-summary: The /about-me page: one query, then the hero, selected work (with the More projects slider) and skills sections, each left out when it has no data (AM-3, AM-4, AM-6, AM-9)
+summary: The /about-me page: one query, then the hero, selected work (with the More projects slider), the personal project band and skills sections, each left out when it has no data (AM-3 to AM-6, AM-9)
 ---
 
 # About me (web)
@@ -14,11 +14,11 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md).
 
 ## Purpose
 
-The `/about-me` page of the public site (flow `about-me`). A visitor sees the hero (name, headline, introduction, portrait, a button to the projects and the footer's contact links), Selected work (the first two projects as large rows, then More projects: projects 3 to 12 as a slider of cards and a link to the list with the number of published projects) and Skills (one row per group). The route file `app/about-me/page.tsx` renders `PageAboutMe` and nothing else.
+The `/about-me` page of the public site (flow `about-me`). A visitor sees the hero (name, headline, introduction, portrait, a button to the projects and the footer's contact links), Selected work (the first two projects as large rows, then More projects: projects 3 to 12 as a slider of cards and a link to the list with the number of published projects) the personal project band (AM-5: title, text, links, steps, highlights on the site navy, full width) and Skills (one row per group). The route file `app/about-me/page.tsx` renders `PageAboutMe` and nothing else.
 
 ## Techniques
 
-`PageAboutMe.data.ts` runs one query (`page-about-me` and the first twelve projects by `sortOrder`) beside the footer text, and maps it to one view per section through the pure helpers `heroOf`, `selectedWorkOf`, `moreProjectsOf` and `skillsOf` of `PageAboutMe.graphql.ts`; a helper returns `null` for a section with no data, and `PageAboutMe.tsx` renders only the sections that are not `null`, so no heading, anchor or link of an empty section exists (AM-9). `page-about-me` not published is `notFound()`; a failed read throws to the error page (WEB-5 mock outside production). Richtext goes through `HTMLParser` only; text fields render as text. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature. The page sits in `data-wide-page` so the content is as wide as the header and footer.
+`PageAboutMe.data.ts` runs one query (`page-about-me`, `page-project-personal` and the first twelve projects by `sortOrder`) beside the footer text, and maps it to one view per section through the pure helpers `heroOf`, `selectedWorkOf`, `moreProjectsOf`, `personalProjectOf` and `skillsOf` of `PageAboutMe.graphql.ts`; a helper returns `null` for a section with no data, and `PageAboutMe.tsx` renders only the sections that are not `null`, so no heading, anchor or link of an empty section exists (AM-9). `page-about-me` not published is `notFound()`; a failed read throws to the error page (WEB-5 mock outside production). Richtext goes through `HTMLParser` only; text fields render as text. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature. The page sits in `data-wide-page` so the content is as wide as the header and footer.
 
 ## Technologies
 
@@ -41,11 +41,12 @@ A new section of the page: a subfolder with its component, a `…Of` helper and 
 about-me/ (3 files)
   hero/ (1 file)
   more-projects/ (1 file)
+  personal-project/ (1 file)
   selected-work/ (1 file)
   skills/ (1 file)
 ```
 
-Tests: 3 files (not listed).
+Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
@@ -54,6 +55,7 @@ Tests: 3 files (not listed).
 | `PageAboutMe.tsx` | The page view: loads the sections and renders those that have data, in order (exports `PageAboutMe`) |
 | `hero/HeroSection.tsx` | Name as the page's one `h1`, headline, introduction, projects button, contact links, portrait (exports `HeroSection`) |
 | `more-projects/MoreProjectsSection.tsx` | The More projects slider: cards as links in an ab-slider (bounded, spring settle), the position `1-3 / 10`, the previous and next buttons and the list link with the total (exports `positionTextOf`, `MoreProjectsSection`) |
+| `personal-project/PersonalProjectSection.tsx` | The full-width navy band: title, text, page and repository links, numbered steps with arrows (right from `lg`, down below), highlights grid (exports `PersonalProjectSection`) |
 | `selected-work/SelectedWorkSection.tsx` | The Projects section: heading and the two large project rows, each one link to its page (exports `SelectedWorkSection`) |
 | `skills/SkillsSection.tsx` | One row per skill group with the size falling from 22 px to 16 px (exports `SkillsSection`) |
 

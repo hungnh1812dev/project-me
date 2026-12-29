@@ -12,11 +12,13 @@ import {
   heroOf,
   moreProjectsOf,
   PAGE_ABOUT_ME_QUERY,
+  personalProjectOf,
   selectedWorkOf,
   skillsOf,
   type HeroView,
   type MoreProjectsView,
   type PageAboutMeData,
+  type PersonalProjectView,
   type SelectedWorkView,
   type SkillsView,
 } from './PageAboutMe.graphql';
@@ -26,6 +28,7 @@ export interface PageAboutMeSections {
   hero: HeroView | null;
   selectedWork: SelectedWorkView | null;
   moreProjects: MoreProjectsView | null;
+  personalProject: PersonalProjectView | null;
   skills: SkillsView | null;
 }
 
@@ -52,6 +55,7 @@ export const loadPageAboutMe = cache(async (): Promise<PageAboutMeSections | nul
     ),
     selectedWork: selectedWorkOf(pageAboutMe, projects),
     moreProjects: moreProjectsOf(pageAboutMe, projects, data.pageProjectList?.meta?.total),
+    personalProject: personalProjectOf(data.pageProjectPersonal),
     skills: skillsOf(pageAboutMe),
   };
 });

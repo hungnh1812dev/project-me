@@ -19,7 +19,8 @@ import { SITE_HOME_LINK_ID } from '../header/SiteBrand';
 
 const BANNER_GAP_PX = 24;
 
-const ROUND_BUTTON_CLASS = 'size-11 rounded-full shadow-raised';
+/** The 2 px card-colour ring keeps the button visible over the navy band of /about-me (AM-5). */
+const ROUND_BUTTON_CLASS = 'size-11 rounded-full shadow-raised ring-2 ring-card';
 const BACK_TO_TOP_CLASS = `${ROUND_BUTTON_CLASS} transition-opacity duration-(--duration-base) motion-reduce:transition-none`;
 const MENU_ITEM_CLASS = 'min-h-11';
 

@@ -27,6 +27,15 @@
   --spacing-cv-label: 10.5rem;
 }
 
+/* The personal project band on /about-me (AM-5): the site navy in both themes, so it does not follow the theme. */
+@theme {
+  --color-band: var(--abyss-site-navy-600);
+  --color-band-foreground: #ffffff;
+  --color-band-muted: #dbe5f0;
+  --color-band-edge: #93a7be;
+  --color-band-arrow: #a9bbd0;
+}
+
 /* CV-B sheet tokens (/cv/<id>/b): the slate-and-navy look of the CV-B layout; every colour in views/cv-b is one of these. */
 @theme {
   --color-cv-b-primary: #1e3a5f;
@@ -72,4 +81,9 @@
 @page {
   size: A4;
   margin: 0;
+}
+
+/* A full-width band (w-screen) is as wide as the window including a classic scrollbar; clip keeps that from adding a horizontal scroll (and, unlike hidden, keeps the sticky header working). */
+body {
+  overflow-x: clip;
 }

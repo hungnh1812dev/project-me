@@ -892,6 +892,10 @@
     "ignore": true,
     "note": "no e2e spec opens /about-me yet (about-me ABM-6); the e2e task of the feature adds the entry"
   },
+  "apps/web/src/views/about-me/personal-project/PersonalProjectSection.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens /about-me yet (about-me ABM-7); the e2e task of the feature adds the entry"
+  },
   "apps/web/src/views/about-me/selected-work/SelectedWorkSection.tsx": {
     "ignore": true,
     "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
