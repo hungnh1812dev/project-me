@@ -94,10 +94,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/lib/text/TextTemplate.rules.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/views/cv-type-b/PageCvB.data.ts"
     },
     {

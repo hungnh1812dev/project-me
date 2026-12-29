@@ -7,11 +7,10 @@ export {
   CvReadFallback,
   ExternalLink,
   hasProfilePhoto,
-  hasText,
   ProfilePhoto,
   teamSizeText,
-  techNamesOf,
 } from './CvSheet';
+export { hasText, namesOf as techNamesOf } from '@/lib/text/TextTemplate.rules';
 export type { ContactField } from './CvSheet';
 export { CvSessionReload } from './CvSessionReload';
 export { useOwnerCvRead } from './useOwnerCvRead';

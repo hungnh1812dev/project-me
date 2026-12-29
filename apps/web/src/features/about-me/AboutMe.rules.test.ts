@@ -4,29 +4,7 @@ import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProj
 import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 
-import { hasText, namesOf, plainTextOf, safeLinkOf } from './AboutMe.rules';
-
-describe('hasText', () => {
-  it('is false for null, undefined, empty and blank text and true for any other text', () => {
-    expect(hasText(null)).toBe(false);
-    expect(hasText(undefined)).toBe(false);
-    expect(hasText('')).toBe(false);
-    expect(hasText('  \n')).toBe(false);
-    expect(hasText(' a ')).toBe(true);
-  });
-});
-
-describe('namesOf', () => {
-  it('keeps the non-blank strings of a list in order', () => {
-    expect(namesOf(['A', '', ' ', 'B', 3, null])).toEqual(['A', 'B']);
-  });
-
-  it('gives an empty list for anything that is not a list', () => {
-    expect(namesOf(null)).toEqual([]);
-    expect(namesOf({ a: 'b' })).toEqual([]);
-    expect(namesOf('A')).toEqual([]);
-  });
-});
+import { plainTextOf, safeLinkOf } from './AboutMe.rules';
 
 describe('safeLinkOf', () => {
   it('keeps an http(s) address and a same-origin path, trimmed', () => {

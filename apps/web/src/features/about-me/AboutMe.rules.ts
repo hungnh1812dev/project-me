@@ -1,4 +1,5 @@
 import { isSafeLinkTarget } from '@/config/security/SafeLinkTarget.rules';
+import { hasText } from '@/lib/text/TextTemplate.rules';
 
 /** A File Library picture as the content API returns it. */
 export interface AboutMeMedia {
@@ -49,16 +50,6 @@ export interface AboutMeLabels {
   nextProject: string | null;
   previousCard: string | null;
   nextCard: string | null;
-}
-
-/** True when a text field holds something other than blanks (AM-9: an empty field leaves its part out). */
-export function hasText(value: string | null | undefined): value is string {
-  return typeof value === 'string' && value.trim() !== '';
-}
-
-/** The names of a JSON list field (`techStack`, a skill group's `skills`): its non-blank strings, in order. */
-export function namesOf(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter(hasText) : [];
 }
 
 /** The address to link to, or `null` when it is empty or not safe (D28 point 4, AM-5, AM-7). */

@@ -1,4 +1,4 @@
-export { hasText, namesOf, plainTextOf, safeLinkOf } from './AboutMe.rules';
+export { plainTextOf, safeLinkOf } from './AboutMe.rules';
 export type {
   AboutMeLabels,
   AboutMeMedia,

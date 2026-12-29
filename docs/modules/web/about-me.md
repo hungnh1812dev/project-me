@@ -14,7 +14,7 @@ Flows: none yet.
 
 ## Purpose
 
-The shared part of the four about-me pages (`/about-me`, its project list, one project, the personal project). It holds the project and label types of the `page-project` and `page-about-me` content, the rules that decide whether a part shows (`hasText`, `namesOf`, `safeLinkOf`) and the rule that turns richtext into plain text for page descriptions (`plainTextOf`). The page views (later tasks) import it through `index.ts`; the page queries and views live in their own view folders (web RULES "Page layout").
+The shared part of the four about-me pages (`/about-me`, its project list, one project, the personal project). It holds the project and label types of the `page-project` and `page-about-me` content, the rules that decide whether a part shows (`safeLinkOf`; `hasText` and `namesOf` live in `lib/text/TextTemplate.rules.ts`, shared with the cv feature) and the rule that turns richtext into plain text for page descriptions (`plainTextOf`). The page views (later tasks) import it through `index.ts`; the page queries and views live in their own view folders (web RULES "Page layout").
 
 ## Techniques
 
@@ -26,7 +26,7 @@ None beyond the web's own `config/security/SafeLinkTarget.rules`.
 
 ## Entry points
 
-`hasText`, `namesOf`, `plainTextOf`, `safeLinkOf` and the types `AboutMeProject`, `AboutMeLabels`, `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem` from `index.ts`; `ABOUT_ME_PAGE_PATHS` from `config/http/Api.endpoints.ts`.
+`plainTextOf`, `safeLinkOf` and the types `AboutMeProject`, `AboutMeLabels`, `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem` from `index.ts`; `ABOUT_ME_PAGE_PATHS` from `config/http/Api.endpoints.ts`.
 
 ## Where to change what
 
@@ -45,8 +45,8 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `AboutMe.rules.ts` | Project and label types, `hasText`, `namesOf`, `safeLinkOf`, `plainTextOf` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
-| `index.ts` | The feature's public exports (exports `hasText`, `namesOf`, `plainTextOf`, `safeLinkOf` +5) |
+| `AboutMe.rules.ts` | Project and label types, `safeLinkOf`, `plainTextOf` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
+| `index.ts` | The feature's public exports (exports `plainTextOf`, `safeLinkOf` +5) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
