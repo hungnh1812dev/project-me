@@ -6,7 +6,8 @@ export const FOOTER_MOCK = {
     copyright: '© {year} Sample Site. All rights reserved.',
     links: [
       { label: 'Email', url: 'mailto:hello@example.com' },
-      { label: 'Project page', url: 'https://example.com' },
+      { label: 'LinkedIn', url: 'https://www.linkedin.com/in/example' },
+      { label: 'GitHub', url: 'https://github.com/example' },
     ],
   },
 } as const;

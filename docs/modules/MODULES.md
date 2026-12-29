@@ -72,6 +72,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
+| about-me | `apps/web/src/features/about-me` | `docs/modules/web/about-me.md` | complete | - | The shared data types, the "has data" and safe-link rules and the plain-text rule of the about-me pages (AM-1, AM-2, AM-9) |
 | auth | `apps/web/src/features/auth` | `docs/modules/web/auth.md` | draft | [`sign-in`](../flows/sign-in/FLOW.md) | Web sign-in dialog with the two-factor step and its Turnstile human check (form-commons kit) |
 | consent | `apps/web/src/features/consent` | `docs/modules/web/consent.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The analytics consent banner of the web app: CMS text, stored choice, footer settings button and the tag manager rendered only after Accept. |
 | crawler-files | `apps/web/src/features/crawler-files` | `docs/modules/web/crawler-files.md` | complete | [`about-me`](../flows/about-me/FLOW.md), [`public-site`](../flows/public-site/FLOW.md) | Per-request robots.txt and sitemap.xml of the public site |

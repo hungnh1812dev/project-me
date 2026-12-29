@@ -69,5 +69,14 @@ export function isCvPagePath(pathname: string): boolean {
   return pathname === CV_PAGE_PATH || pathname.startsWith(`${CV_PAGE_PATH}/`);
 }
 
+/** The four about-me pages (AM-1); an address is built here only. */
+export const ABOUT_ME_PAGE_PATHS = {
+  ABOUT_ME: '/about-me',
+  PROJECTS: '/about-me/projects',
+  PERSONAL: '/about-me/personal',
+  /** One project by its `documentId`; the segment is encoded. */
+  project: (documentId: string) => `/about-me/projects/${encodeURIComponent(documentId)}` as const,
+} as const;
+
 /** Public pages the sitemap lists (PS-4); a new public page is one entry. */
 export const SITEMAP_PAGE_PATHS = ['/', '/status'] as const;

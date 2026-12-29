@@ -77,7 +77,7 @@ describe('SiteHeader', () => {
   it('lists the main sections in the mock header (PS-12)', () => {
     expect(SITE_HEADER_MOCK.header.navs.map((nav) => [nav.title, nav.link])).toEqual([
       ['Home', '/'],
-      ['Portfolio', '/portfolio'],
+      ['About me', '/about-me'],
       ['Blog', '/blog'],
       ['Knowledge', '/knowledge'],
       ['Status', '/status'],

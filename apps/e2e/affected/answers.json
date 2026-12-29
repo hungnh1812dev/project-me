@@ -839,5 +839,29 @@
   "pnpm-workspace.yaml": {
     "ignore": true,
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/PageAboutMe.mock.ts": {
+    "ignore": true,
+    "note": "no e2e or page imports it yet (about-me ABM-2); the page task that imports it adds the entry"
+  },
+  "apps/web/src/apis/server/graphql/mocks/PageProject.mock.ts": {
+    "ignore": true,
+    "note": "no e2e or page imports it yet (about-me ABM-2); the page task that imports it adds the entry"
+  },
+  "apps/web/src/apis/server/graphql/mocks/PageProjectPersonal.mock.ts": {
+    "ignore": true,
+    "note": "no e2e or page imports it yet (about-me ABM-2); the page task that imports it adds the entry"
+  },
+  "apps/web/src/apis/server/graphql/mocks/PageProjects.mock.ts": {
+    "ignore": true,
+    "note": "no e2e or page imports it yet (about-me ABM-2); the page task that imports it adds the entry"
+  },
+  "apps/web/src/features/about-me/AboutMe.rules.ts": {
+    "ignore": true,
+    "note": "no e2e or page imports it yet (about-me ABM-2); the page task that imports it adds the entry"
+  },
+  "apps/web/src/features/about-me/index.ts": {
+    "ignore": true,
+    "note": "no e2e or page imports it yet (about-me ABM-2); the page task that imports it adds the entry"
   }
 }

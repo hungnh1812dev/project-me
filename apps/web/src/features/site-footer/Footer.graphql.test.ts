@@ -43,7 +43,13 @@ describe('shownFooterLinks', () => {
   it('keeps the mock links and flags a mail and an external link', () => {
     expect(shownFooterLinks(FOOTER_MOCK.footerText as unknown as Footer)).toEqual([
       { label: 'Email', url: 'mailto:hello@example.com', isMail: true, isExternal: false },
-      { label: 'Project page', url: 'https://example.com', isMail: false, isExternal: true },
+      {
+        label: 'LinkedIn',
+        url: 'https://www.linkedin.com/in/example',
+        isMail: false,
+        isExternal: true,
+      },
+      { label: 'GitHub', url: 'https://github.com/example', isMail: false, isExternal: true },
     ]);
   });
 
