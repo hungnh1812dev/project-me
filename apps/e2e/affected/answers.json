@@ -903,5 +903,45 @@
   "apps/web/src/views/about-me/skills/SkillsSection.tsx": {
     "ignore": true,
     "note": "no e2e spec opens /about-me yet (about-me ABM-5); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/app/about-me/projects/page.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/app/about-me/projects/[documentId]/page.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/projects/PageProjects.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/projects/PageProjects.data.ts": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/projects/PageProjects.graphql.ts": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project/PageProject.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project/PageProject.data.ts": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project/PageProject.graphql.ts": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project/story/ProjectStory.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/views/project/facts/ProjectFacts.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
   }
 }

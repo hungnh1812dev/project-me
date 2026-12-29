@@ -54,7 +54,12 @@ export const loadPageAboutMe = cache(async (): Promise<PageAboutMeSections | nul
       projects.length > 0,
     ),
     selectedWork: selectedWorkOf(pageAboutMe, projects),
-    moreProjects: moreProjectsOf(pageAboutMe, projects, data.pageProjectList?.meta?.total),
+    moreProjects: moreProjectsOf(
+      pageAboutMe,
+      projects,
+      data.pageProjectList?.meta?.total,
+      data.pageProjects !== null && data.pageProjects !== undefined,
+    ),
     personalProject: personalProjectOf(data.pageProjectPersonal),
     skills: skillsOf(pageAboutMe),
   };

@@ -1,6 +1,7 @@
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import {
   ABOUT_ME_SECTION_ANCHORS,
+  MEDIA_QUERY_FIELDS,
   safeLinkOf,
   type AboutMeMedia,
   type AboutMeProject,
@@ -11,8 +12,6 @@ import { hasText, namesOf } from '@/lib/text/TextTemplate.rules';
 /** The projects the page reads: the two of Selected work and the ten of More projects (AM-4). */
 export const PAGE_ABOUT_ME_PROJECTS_MAX = 12;
 
-const MEDIA_FIELDS = 'url\n        alt\n        width\n        height';
-
 /** The `/about-me` content (AM-2): the page type and its first projects in their place, in one read. */
 export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
   pageAboutMe {
@@ -22,7 +21,7 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       headline
       introduction
       portrait {
-        ${MEDIA_FIELDS}
+        ${MEDIA_QUERY_FIELDS}
       }
       projectsButton
     }
@@ -42,6 +41,9 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       nextCard
     }
   }
+  pageProjects {
+    title
+  }
   pageProjectPersonal {
     cardTitle
     cardDescription
@@ -53,7 +55,7 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       title
       description
       image {
-        ${MEDIA_FIELDS}
+        ${MEDIA_QUERY_FIELDS}
       }
     }
     highlights {
@@ -70,7 +72,7 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       summary
       role
       cover {
-        ${MEDIA_FIELDS}
+        ${MEDIA_QUERY_FIELDS}
       }
       techStack
       challenge
@@ -132,6 +134,8 @@ export interface PageAboutMeData {
   pageAboutMe: PageAboutMeContent | null;
   /** `null` while `page-project-personal` is not published (AM-5). */
   pageProjectPersonal?: PageProjectPersonalContent | null;
+  /** `null` while `page-projects` is not published: the list page is then a 404, so no link goes to it (AM-9). */
+  pageProjects?: { title: string | null } | null;
   /** `meta.total` counts every published project, not only the twelve read. */
   pageProjectList: { data: PageAboutMeProject[]; meta?: { total: number } | null } | null;
 }
@@ -235,11 +239,12 @@ export function selectedWorkOf(
   };
 }
 
-/** The projects after Selected work, or `null` with two or fewer shown (AM-4, AM-9). */
+/** The projects after Selected work, or `null` with two or fewer shown; the list link needs a published list page (AM-4, AM-9). */
 export function moreProjectsOf(
   content: PageAboutMeContent,
   projects: readonly PageAboutMeProject[],
   total: number | null | undefined,
+  isListPublished: boolean,
 ): MoreProjectsView | null {
   const more = projects.slice(SELECTED_WORK_COUNT);
   if (more.length === 0) return null;
@@ -249,9 +254,10 @@ export function moreProjectsOf(
     projects: more,
     previousLabel: hasText(labels?.previousCard) ? labels.previousCard : null,
     nextLabel: hasText(labels?.nextCard) ? labels.nextCard : null,
-    allProjects: hasText(content.allProjectsButton)
-      ? { label: content.allProjectsButton, total: total ?? projects.length }
-      : null,
+    allProjects:
+      isListPublished && hasText(content.allProjectsButton)
+        ? { label: content.allProjectsButton, total: total ?? projects.length }
+        : null,
   };
 }
 

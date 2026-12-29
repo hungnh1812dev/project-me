@@ -9,6 +9,16 @@ export interface AboutMeMedia {
   height: number | null;
 }
 
+/** The selection of a File Library picture in a page query: the one place that names these fields. */
+export const MEDIA_QUERY_FIELDS = 'url\n        alt\n        width\n        height';
+
+/** A `documentId` is a UUID; any other segment of a project address is a 404 before a read (AM-7, AM-9). */
+const DOCUMENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function documentIdOf(value: unknown): string | null {
+  return typeof value === 'string' && DOCUMENT_ID_PATTERN.test(value) ? value : null;
+}
+
 export interface AboutMeProjectImage {
   image: AboutMeMedia | null;
   caption: string | null;

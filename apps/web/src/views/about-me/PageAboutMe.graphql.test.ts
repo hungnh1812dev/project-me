@@ -42,6 +42,8 @@ describeContentQueryContract({
     'pageProjectList.data.outcome',
     'pageProjectList.data.images',
     'pageProjectList.data.work',
+    'pageProjects.introduction',
+    'pageProjects.backLabel',
     'pageProjectPersonal.title',
     'pageProjectPersonal.introduction',
     'pageProjectPersonal.backLabel',
@@ -109,22 +111,28 @@ describe('selectedWorkOf', () => {
 
 describe('moreProjectsOf', () => {
   it('holds the projects after the first two, ten at most with the mock', () => {
-    const view = moreProjectsOf(CONTENT, PROJECTS.slice(0, 12), 13);
+    const view = moreProjectsOf(CONTENT, PROJECTS.slice(0, 12), 13, true);
     expect(view?.projects).toEqual(PROJECTS.slice(2, 12));
     expect(view?.allProjects).toEqual({ label: 'All projects', total: 13 });
     expect(view?.previousLabel).toBe('Previous projects');
   });
 
   it('is null with two projects or fewer', () => {
-    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 2), 2)).toBeNull();
-    expect(moreProjectsOf(CONTENT, [], 0)).toBeNull();
+    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 2), 2, true)).toBeNull();
+    expect(moreProjectsOf(CONTENT, [], 0, true)).toBeNull();
   });
 
   it('leaves out the link without its text and counts the shown projects without a total', () => {
     expect(
-      moreProjectsOf({ ...CONTENT, allProjectsButton: ' ' }, PROJECTS, 13)?.allProjects,
+      moreProjectsOf({ ...CONTENT, allProjectsButton: ' ' }, PROJECTS, 13, true)?.allProjects,
     ).toBeNull();
-    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 5), undefined)?.allProjects?.total).toBe(5);
+    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 5), undefined, true)?.allProjects?.total).toBe(
+      5,
+    );
+  });
+
+  it('leaves out the list link while page-projects is not published (AM-9)', () => {
+    expect(moreProjectsOf(CONTENT, PROJECTS, 13, false)?.allProjects).toBeNull();
   });
 
   it('drops blank titles and button names to null', () => {
@@ -132,6 +140,7 @@ describe('moreProjectsOf', () => {
       { ...CONTENT, moreProjectsTitle: '', labels: { previousCard: ' ', nextCard: null } },
       PROJECTS,
       13,
+      true,
     );
     expect(view?.title).toBeNull();
     expect(view?.previousLabel).toBeNull();

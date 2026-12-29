@@ -45,7 +45,7 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `AboutMe.rules.ts` | Project and label types, `safeLinkOf`, `plainTextOf` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
+| `AboutMe.rules.ts` | Project and label types, `safeLinkOf`, `plainTextOf`, `documentIdOf`, `MEDIA_QUERY_FIELDS` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
 | `ProjectCover.tsx` | The project cover with the name panel for a missing or failed picture, and the File Library picture with its size reserved (exports `MediaImage`, `ProjectCover`) |
 | `index.ts` | The feature's public exports (exports `plainTextOf`, `safeLinkOf` +5) |
 

@@ -1,0 +1,80 @@
+import { render, screen, within } from '@testing-library/react';
+
+import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
+import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock';
+import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
+
+import PageProjects from './PageProjects';
+import { PAGE_PROJECTS_QUERY } from './PageProjects.graphql';
+
+vi.mock('@/apis/server/graphql/Graphql.server', () => ({
+  executeGraphql: vi.fn<typeof executeGraphql>(),
+}));
+vi.mock('next/navigation', () => ({
+  notFound: vi.fn<() => never>(() => {
+    throw new Error('NEXT_NOT_FOUND');
+  }),
+}));
+
+const PROJECTS = PAGE_PROJECT_MOCK.pageProjectList.data;
+
+function answer(
+  pageProjects: unknown = PAGE_PROJECTS_MOCK.pageProjects,
+  data: readonly unknown[] = PROJECTS,
+) {
+  vi.mocked(executeGraphql).mockResolvedValue({ pageProjects, pageProjectList: { data } });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  answer();
+});
+
+describe('PageProjects (AM-20)', () => {
+  it('asks one query with its mock key', async () => {
+    render(await PageProjects());
+    expect(executeGraphql).toHaveBeenCalledTimes(1);
+    expect(executeGraphql).toHaveBeenCalledWith(
+      PAGE_PROJECTS_QUERY,
+      expect.objectContaining({ mock: 'page-projects' }),
+    );
+  });
+
+  it('shows the way back, the title as h1, the lead and one link row per project', async () => {
+    render(await PageProjects());
+    expect(screen.getByRole('link', { name: /Back to About me/ })).toHaveAttribute(
+      'href',
+      '/about-me',
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'All projects' })).toBeInTheDocument();
+    expect(screen.getByText(PAGE_PROJECTS_MOCK.pageProjects.introduction)).toBeInTheDocument();
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(PROJECTS.length);
+    const first = PROJECTS[0]!;
+    expect(within(rows[0]!).getByRole('link', { name: first.name })).toHaveAttribute(
+      'href',
+      `/about-me/projects/${first.documentId}`,
+    );
+    expect(within(rows[0]!).getByText(first.summary)).toBeInTheDocument();
+    expect(within(rows[0]!).getByText(/Developer/)).toBeInTheDocument();
+  });
+
+  it('holds no slider, filter or search', async () => {
+    render(await PageProjects());
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('is the not-found page while the type is not published or no project is', async () => {
+    answer(null);
+    await expect(PageProjects()).rejects.toThrow('NEXT_NOT_FOUND');
+    answer(PAGE_PROJECTS_MOCK.pageProjects, []);
+    await expect(PageProjects()).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('leaves out the back link without its text', async () => {
+    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, backLabel: ' ' });
+    render(await PageProjects());
+    expect(screen.queryByRole('link', { name: /Back/ })).not.toBeInTheDocument();
+  });
+});

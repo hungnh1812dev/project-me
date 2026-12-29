@@ -1,0 +1,70 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+
+import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
+import { documentIdOf, ProjectCover } from '@/features/about-me';
+import { HTMLParser } from '@/lib/html-parser/HTMLParser';
+
+import { hasProjectFacts, ProjectFacts } from './facts/ProjectFacts';
+import { loadPageProject } from './PageProject.data';
+import { ProjectStory } from './story/ProjectStory';
+
+const LINK_CLASS =
+  'text-primary focus-visible:ring-ring rounded-item font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none';
+
+/**
+ * `/about-me/projects/<documentId>` (AM-7): the way back, the name, the introduction, the cover, the story,
+ * the work and facts, and a link to the next project. A malformed id is a 404 before any read (AM-9).
+ */
+export default async function PageProject({ params }: { params: Promise<{ documentId: string }> }) {
+  const documentId = documentIdOf((await params).documentId);
+  if (documentId === null) notFound();
+  const project = await loadPageProject(documentId);
+  if (project === null) notFound();
+  const { labels, next } = project;
+  return (
+    <div data-wide-page className="flex flex-col gap-8 sm:gap-10">
+      <header className="flex flex-col items-start gap-3">
+        {project.hasListLink && labels.allProjects !== null ? (
+          <Link href={ABOUT_ME_PAGE_PATHS.PROJECTS} className={`${LINK_CLASS} text-sm`}>
+            <span aria-hidden="true">&larr; </span>
+            {labels.allProjects}
+          </Link>
+        ) : null}
+        <h1 className="font-display text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">
+          {project.name}
+        </h1>
+        <HTMLParser
+          content={project.introduction}
+          className="text-muted-foreground max-w-prose text-lg [&_a]:underline [&_p+p]:mt-3"
+        />
+      </header>
+      <ProjectCover
+        cover={project.cover}
+        name={project.name}
+        className="border-border rounded-surface aspect-[16/10] overflow-hidden border"
+      />
+      <div
+        className={`grid gap-10 lg:gap-14 ${hasProjectFacts(project) ? 'lg:grid-cols-[minmax(0,1fr)_16rem]' : ''}`}
+      >
+        <div className="flex flex-col gap-8">
+          <ProjectStory project={project} />
+        </div>
+        <ProjectFacts project={project} />
+      </div>
+      {next !== null ? (
+        <nav className="border-border flex flex-col items-start gap-1 border-t pt-6">
+          {labels.nextProject !== null ? (
+            <span className="text-muted-foreground text-sm font-semibold">
+              {labels.nextProject}
+            </span>
+          ) : null}
+          <Link href={ABOUT_ME_PAGE_PATHS.project(next.documentId)} className={LINK_CLASS}>
+            {next.name}
+            <span aria-hidden="true"> &rarr;</span>
+          </Link>
+        </nav>
+      ) : null}
+    </div>
+  );
+}

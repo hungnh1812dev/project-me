@@ -4,7 +4,7 @@ import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProj
 import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 
-import { plainTextOf, safeLinkOf, shownProjectsOf } from './AboutMe.rules';
+import { documentIdOf, plainTextOf, safeLinkOf, shownProjectsOf } from './AboutMe.rules';
 
 describe('safeLinkOf', () => {
   it('keeps an http(s) address and a same-origin path, trimmed', () => {
@@ -142,5 +142,26 @@ describe('shownProjectsOf', () => {
     expect(list[0]?.name).toBe('B');
     expect(shownProjectsOf(null)).toEqual([]);
     expect(shownProjectsOf(undefined)).toEqual([]);
+  });
+});
+
+describe('documentIdOf', () => {
+  it('returns a UUID as it is', () => {
+    const id = '0b4f8c1e-6d2a-4c3b-8e9f-1a2b3c4d5e6f';
+    expect(documentIdOf(id)).toBe(id);
+  });
+
+  it('is null for anything else', () => {
+    for (const value of [
+      '',
+      'abc',
+      '../x',
+      `${'a'.repeat(8)}-aaaa-aaaa-aaaa-${'a'.repeat(12)}/`,
+      5,
+      null,
+      undefined,
+    ]) {
+      expect(documentIdOf(value)).toBeNull();
+    }
   });
 });

@@ -6,6 +6,7 @@ import { FOOTER_MOCK } from '@/apis/server/graphql/mocks/Footer.mock';
 import { PAGE_ABOUT_ME_MOCK } from '@/apis/server/graphql/mocks/PageAboutMe.mock';
 import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock';
 import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProjectPersonal.mock';
+import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
 import type { Footer } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
@@ -105,6 +106,7 @@ describe('PageAboutMe', () => {
       answer({ projects: PROJECTS.slice(0, 12) });
       vi.mocked(executeGraphql).mockResolvedValue({
         pageAboutMe: ABOUT,
+        pageProjects: PAGE_PROJECTS_MOCK.pageProjects,
         pageProjectList: { data: PROJECTS.slice(0, 12), meta: { total: 13 } },
       });
       await renderPage();
@@ -115,6 +117,17 @@ describe('PageAboutMe', () => {
         'href',
         '/about-me/projects',
       );
+    });
+
+    it('leaves the list link out while page-projects is not published (AM-9)', async () => {
+      vi.mocked(executeGraphql).mockResolvedValue({
+        pageAboutMe: ABOUT,
+        pageProjects: null,
+        pageProjectList: { data: PROJECTS.slice(0, 12), meta: { total: 13 } },
+      });
+      await renderPage();
+      expect(screen.getByRole('heading', { name: MORE_TITLE })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /All projects/ })).not.toBeInTheDocument();
     });
 
     it('is left out with two projects or fewer', async () => {
