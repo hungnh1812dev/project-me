@@ -31,6 +31,7 @@ export const MOCK_VIEW = {
     ...PAGE_PROJECTS_MOCK,
     ...PAGE_PROJECT_MOCK,
   },
+  'page-project-personal': PAGE_PROJECT_PERSONAL_MOCK,
   'page-project': {
     pageAboutMe: { labels: PAGE_ABOUT_ME_MOCK.pageAboutMe.labels },
     pageProjects: PAGE_PROJECTS_MOCK.pageProjects,

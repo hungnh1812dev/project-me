@@ -1,6 +1,6 @@
 ---
 flow: about-me
-modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/cms-api/src/modules/graphql
+modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/views/project-personal, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/cms-api/src/modules/graphql
 ---
 
 # About me: flow
@@ -51,6 +51,7 @@ The page views get their own module when they are built.
 | `apps/web/src/views/about-me` | The `/about-me` page and its sections | [views-about-me.md](../../modules/web/views-about-me.md) |
 | `apps/web/src/views/projects` | The `/about-me/projects` list | [projects.md](../../modules/web/projects.md) |
 | `apps/web/src/views/project` | The `/about-me/projects/<documentId>` page | [project.md](../../modules/web/project.md) |
+| `apps/web/src/views/project-personal` | The `/about-me/personal` page with its section menu | [project-personal.md](../../modules/web/project-personal.md) |
 | `apps/web/src/features/crawler-files` | Lists the three fixed pages in the sitemap (AM-11) | [crawler-files.md](../../modules/web/crawler-files.md) |
 | `packages/ab-slider/src/react` | Moves the project slider (AM-4) | [react.md](../../modules/ab-slider/react.md) |
 | `packages/ab-slider/src/controls` | Previous, next and position of the slider (AM-4) | [controls.md](../../modules/ab-slider/controls.md) |
