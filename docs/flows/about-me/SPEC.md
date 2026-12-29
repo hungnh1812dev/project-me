@@ -57,7 +57,7 @@ New requirements of this flow have ids `AM-<n>`.
   | Field | Type | Holds |
   | --- | --- | --- |
   | `name` | text, required | the project's name |
-  | `order` | integer, required | its place in the slider and the list, lowest first; a collection has no order of its own |
+  | `sortOrder` | integer, required | its place in the slider and the list, lowest first; a collection has no order of its own |
   | `summary` | string | the line on the card |
   | `introduction` | richtext | the lead of the project page |
   | `role`, `liveLink` | text | role, address of the live site |
@@ -71,11 +71,11 @@ New requirements of this flow have ids `AM-<n>`.
 
   A paragraph is `richtext` and renders through `HTMLParser` (WEB-15); a line of one or two sentences is `string` and stays plain text. The `summary` is one of those lines because the whole card is a link, and a link cannot hold another. Where a richtext field also feeds a page description or structured data (AM-11, AM-19), only its text is used, without tags.
 
-  No type has a field for a figure, a team size or a company name (RULES "Must" 2). Work items and skill groups keep their stored order.
+  No type has a field for a figure, a team size or a company name (RULES "Must" 2). Work items and skill groups keep their stored order. No field is named after a Postgres reserved word (`identifier.reserved` of the content-schema module): a project's place is `sortOrder` and a section's menu heading `menuGroup` (AM-13) (user 2026-12-29).
 
   Queries: `PageAboutMe` reads `page-about-me`, the first twelve projects and the band fields of `page-project-personal` together; `PageProjects` reads `page-projects` and all projects (at most 100, the API's page size cap); `PageProject` reads one document by id, the labels, and the ids and names for "next project"; `PageProjectPersonal` reads its own type.
 - **AM-3 Hero.** The name as the page's one `h1`, the headline, the introduction, the portrait, one button that moves to the Projects section, and the footer's links (e-mail, LinkedIn, GitHub) as text links, so a recruiter finds them without scrolling. They come from `footer.links`, never from a second field. No career timeline, no CV button, no decoration. With no portrait the text takes the full width.
-- **AM-4 Projects.** The first section after the hero, in two parts by `order`:
+- **AM-4 Projects.** The first section after the hero, in two parts by `sortOrder`:
   - *Selected work*: the first two projects, each a large screenshot with name, summary, `challenge`, role and technologies beside it (below it on a phone). They carry the page, so the owner puts the best work first.
   - *More projects*: a slider with the next ten at most (user 2026-12-29), one card per project with cover, name and summary. With two projects or fewer this part is left out.
   - Under them a link leads to `/about-me/projects` and says how many projects there are; it is left out while `page-projects` is not published.
@@ -84,10 +84,10 @@ New requirements of this flow have ids `AM-<n>`.
   - Three cards fit from `lg`, two from `md`, one below, and the next one always shows at the edge.
   - A card moves softly: it starts without a jolt, slows into place without overshooting, and takes about 0.9 s. A release carries on at the speed of the hand and settles on a card, at most one further than where the drag began; pulling past an end gives a little and eases back. A press during a move continues from where the cards are. The values are set through the options of ab-slider; what they cannot give is added there as an option, with today's behaviour as the default.
   - All cards are in the server HTML. When every card fits, the buttons and the position are left out.
-  - A project shows only with a `name`. Of two with the same `order` the older one comes first.
+  - A project shows only with a `name`. Of two with the same `sortOrder` the older one comes first.
 - **AM-5 Personal project.** All its content comes from `page-project-personal`. A full-width band on the site navy, in both themes: title, description, a link to `/about-me/personal`, a second link when `repositoryLink` passes the web's safe-link check (D28 point 4), the steps, and the highlights in a grid. The steps are numbered pictures side by side with an arrow between each two, one below the other with the arrows pointing down below `lg`; the first content has three that follow one article: define its fields, write and publish it, read it on the site. It holds one project, Abyss (Q-AM6). The site's quick-links button has the band's colour, so it gets a 2 px ring in the card colour on every page and stays visible over the band.
 - **AM-6 Skills.** One row per skill group: name and description on the left, the skills on the right as text. The section is compact: the type size falls gently from 22 px in the first group to 16 px in the fourth and stays there, so no skill competes with a heading. The first content has four groups: Proficient, Intermediate, Infrastructure (Kubernetes, k3s, Docker, Traefik, GitHub Actions, GitLab CI/CD) and Others, the skills the owner knows but has not used, or has used little, in company projects (Node.js, NestJS, Redux, Zustand, MySQL, PostgreSQL, Prisma, Playwright). No bars, percentages or years.
-- **AM-7 Project page.** A link to `/about-me/projects`, the name as `h1`, the introduction, the cover, then `challenge`, `approach` and `outcome` under their labels, the images with their captions, the work items, the role, the technologies, the live link when it passes the safe-link check, and a link to the next project in stored order (by `order`; after the last comes the first; none with only one project).
+- **AM-7 Project page.** A link to `/about-me/projects`, the name as `h1`, the introduction, the cover, then `challenge`, `approach` and `outcome` under their labels, the images with their captions, the work items, the role, the technologies, the live link when it passes the safe-link check, and a link to the next project in stored order (by `sortOrder`; after the last comes the first; none with only one project).
   - The browser's Back button returns to the slider or the list at the place the visitor left.
   - A live link opens as PS-17 links do: same tab, `rel="noopener noreferrer"`.
 - **AM-8 Covers.** `cover`, `portrait` and `image` come from the File Library and show with their stored alt text. The cover is a screenshot of the product itself. A project with no cover, or one that fails to load, shows its name on a plain panel; no drawn pattern stands in for a product. Every image has its space reserved, so nothing moves when it loads.
@@ -111,10 +111,10 @@ New requirements of this flow have ids `AM-<n>`.
   | `highlights` | repeatable component | `title` (text), `description` (string) |
   | `title`, `introduction` | text, richtext | page heading and lead |
   | `repositoryLabel`, `repositoryLink`, `backLabel`, `menuLabel` | text | the repository link (band and page), the way back, the name of the section menu |
-  | `sections` | repeatable component | `anchor` (text, required), `group` (text, the menu heading), `menuTitle`, `title` (text), `blocks` |
+  | `sections` | repeatable component | `anchor` (text, required), `menuGroup` (text, the menu heading), `menuTitle`, `title` (text), `blocks` |
   | `sections.blocks` | repeatable component | `kind` (enumeration, AM-15), `body` (richtext), `image` (media, image), `caption` (string), `data` (json) |
 
-- **AM-14 Section menu.** The menu lists every section in stored order, under its `group` heading.
+- **AM-14 Section menu.** The menu lists every section in stored order, under its `menuGroup` heading.
   - From `lg` it stands at the left and stays in view while the page scrolls. Below `lg` it is a bar under the site header that names the current section and opens the list; choosing a section closes it.
   - The section being read is marked by `aria-current="location"` and a visible style, never colour alone; at the end of the page the last section is marked.
   - Each entry is a link to `#<anchor>`: it can be shared, works without script, and never lands under the header. An `anchor` is lower-case letters, digits and single hyphens; a section without a valid or unique one shows in the page but not in the menu.
@@ -163,7 +163,7 @@ New requirements of this flow have ids `AM-<n>`.
   - Share picture, 1200 by 630: drawn by the web from the name, headline and portrait for `/about-me`, from the title for the list and the personal project; a project page uses its cover, or the drawn one without a cover. It has alternative text (Q-AM14). `demo/share-card.png` is the reference.
   - Structured data (JSON-LD): `ProfilePage` with a `Person` (name, job title, the footer's LinkedIn and GitHub links, the first skill group) on `/about-me`, `BreadcrumbList` on the other three. Its values are escaped for HTML. No e-mail, phone, address, employer or birth date.
   - Where the site may not be indexed (PS-4), the tags for sharing stay and the page stays out of search.
-- **AM-20 Project list** (user 2026-12-29). `/about-me/projects`: a link back to `/about-me`, the title as `h1`, the lead, and every published project by `order`. One row per project: cover, name, summary, role and technologies; the whole row is one link. On a phone the cover stands at the left of the text. It is a list to scan, not a second set of cards, so it holds no slider, filter or search.
+- **AM-20 Project list** (user 2026-12-29). `/about-me/projects`: a link back to `/about-me`, the title as `h1`, the lead, and every published project by `sortOrder`. One row per project: cover, name, summary, role and technologies; the whole row is one link. On a phone the cover stands at the left of the text. It is a list to scan, not a second set of cards, so it holds no slider, filter or search.
 
 ## Acceptance
 
@@ -188,7 +188,7 @@ Each item is checked at its lowest tier by the phase checklists of the feature t
 17. The HTML of each page holds its title, description, canonical, Open Graph, Twitter and JSON-LD tags; the share picture answers 200 as a 1200 by 630 image; the JSON-LD passes a schema validator and holds nothing that AM-19 forbids.
 18. The slider starts and stops without a jump at 390 and 1280 px, by button, drag, swipe and trackpad; two quick presses move two cards; under reduced motion it jumps.
 19. Only the wrappers of web RULES "Motion", ab-slider and `lib/page` import an animation library, and every richtext field of the four types renders through `HTMLParser`.
-20. With 13 published projects the first two by `order` are the selected work, the slider holds the next ten and the list all 13; changing an `order` moves the project in both.
+20. With 13 published projects the first two by `sortOrder` are the selected work, the slider holds the next ten and the list all 13; changing a `sortOrder` moves the project in both.
 21. Emptying each section's data in turn removes that section with its heading, its spacing and every link to it, on all four pages; no page ever shows a heading over nothing.
 22. A new project published in cms-admin shows in the slider, in the list and at its own address with no code change.
 

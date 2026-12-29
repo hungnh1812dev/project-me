@@ -15,7 +15,7 @@ Part of the [project spec](../../../SPEC.md). Flow `about-me`: [SPEC.md](SPEC.md
 
 ## Steps
 
-1. The owner fills in `page-about-me`, `page-projects` and `page-project-personal`, adds one `page-project` document per project with its `order`, and publishes each (AM-2, AM-13). Then they add the "About me" menu entry and the LinkedIn and GitHub footer links (AM-12).
+1. The owner fills in `page-about-me`, `page-projects` and `page-project-personal`, adds one `page-project` document per project with its `sortOrder`, and publishes each (AM-2, AM-13). Then they add the "About me" menu entry and the LinkedIn and GitHub footer links (AM-12).
 2. A visitor opens `/about-me`. The web server runs the `PageAboutMe` query, cached for its revalidate seconds, and renders the sections that have data (AM-3 to AM-6, AM-9); with `page-about-me` not published it answers 404.
 3. The visitor moves the slider and opens a card (AM-4), or opens the list of all projects (AM-20) and picks one there.
 4. `/about-me/projects/<documentId>` reads that document; an unknown one answers 404 (AM-7, AM-9).
