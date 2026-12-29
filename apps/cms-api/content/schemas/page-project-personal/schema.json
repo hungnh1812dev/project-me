@@ -1,0 +1,150 @@
+{
+  "slug": "page-project-personal",
+  "displayName": "Page Personal Project",
+  "kind": "single",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "cardTitle",
+      "type": "text"
+    },
+    {
+      "name": "cardDescription",
+      "type": "richtext"
+    },
+    {
+      "name": "pageButton",
+      "type": "text"
+    },
+    {
+      "name": "steps",
+      "type": "component",
+      "component": "step",
+      "repeatable": true,
+      "titleField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "image",
+          "type": "media",
+          "allowedKinds": ["image"]
+        }
+      ]
+    },
+    {
+      "name": "highlights",
+      "type": "component",
+      "component": "highlight",
+      "repeatable": true,
+      "titleField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "title",
+      "type": "text"
+    },
+    {
+      "name": "introduction",
+      "type": "richtext"
+    },
+    {
+      "name": "repositoryLabel",
+      "type": "text"
+    },
+    {
+      "name": "repositoryLink",
+      "type": "text"
+    },
+    {
+      "name": "backLabel",
+      "type": "text"
+    },
+    {
+      "name": "menuLabel",
+      "type": "text"
+    },
+    {
+      "name": "sections",
+      "type": "component",
+      "component": "section",
+      "repeatable": true,
+      "titleField": "menuTitle",
+      "fields": [
+        {
+          "name": "anchor",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "menuGroup",
+          "type": "text"
+        },
+        {
+          "name": "menuTitle",
+          "type": "text"
+        },
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "blocks",
+          "type": "component",
+          "component": "block",
+          "repeatable": true,
+          "titleField": "kind",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "enumeration",
+              "options": [
+                "text",
+                "image",
+                "points",
+                "flow",
+                "sequence",
+                "layers",
+                "roles",
+                "table"
+              ],
+              "default": "text"
+            },
+            {
+              "name": "body",
+              "type": "richtext"
+            },
+            {
+              "name": "image",
+              "type": "media",
+              "allowedKinds": ["image"]
+            },
+            {
+              "name": "caption",
+              "type": "string"
+            },
+            {
+              "name": "data",
+              "type": "json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

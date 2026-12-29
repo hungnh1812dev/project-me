@@ -610,6 +610,140 @@
       },
       "indexes": ["module_consent_draft_upd_idx", "module_consent_pub_upd_idx"]
     },
+    "page-about-me": {
+      "hash": "68890d4990f6ee70ac10947849924b62677f8ad0c3ec6aa453fdf2ae9b1d849e",
+      "definition": {
+        "slug": "page-about-me",
+        "displayName": "Page About Me",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "hero",
+            "type": "component",
+            "component": "hero",
+            "repeatable": false,
+            "fields": [
+              {
+                "name": "name",
+                "type": "text"
+              },
+              {
+                "name": "headline",
+                "type": "text"
+              },
+              {
+                "name": "introduction",
+                "type": "richtext"
+              },
+              {
+                "name": "portrait",
+                "type": "media",
+                "allowedKinds": ["image"]
+              },
+              {
+                "name": "projectsButton",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "projectsTitle",
+            "type": "text"
+          },
+          {
+            "name": "moreProjectsTitle",
+            "type": "text"
+          },
+          {
+            "name": "readMore",
+            "type": "text"
+          },
+          {
+            "name": "allProjectsButton",
+            "type": "text"
+          },
+          {
+            "name": "skillsTitle",
+            "type": "text"
+          },
+          {
+            "name": "skillGroups",
+            "type": "component",
+            "component": "skillGroup",
+            "repeatable": true,
+            "titleField": "name",
+            "fields": [
+              {
+                "name": "name",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "string"
+              },
+              {
+                "name": "skills",
+                "type": "json"
+              }
+            ]
+          },
+          {
+            "name": "labels",
+            "type": "component",
+            "component": "labels",
+            "repeatable": false,
+            "fields": [
+              {
+                "name": "role",
+                "type": "text"
+              },
+              {
+                "name": "technologies",
+                "type": "text"
+              },
+              {
+                "name": "challenge",
+                "type": "text"
+              },
+              {
+                "name": "approach",
+                "type": "text"
+              },
+              {
+                "name": "outcome",
+                "type": "text"
+              },
+              {
+                "name": "work",
+                "type": "text"
+              },
+              {
+                "name": "openLiveSite",
+                "type": "text"
+              },
+              {
+                "name": "allProjects",
+                "type": "text"
+              },
+              {
+                "name": "nextProject",
+                "type": "text"
+              },
+              {
+                "name": "previousCard",
+                "type": "text"
+              },
+              {
+                "name": "nextCard",
+                "type": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["page_about_me_draft_upd_idx", "page_about_me_pub_upd_idx"]
+    },
     "page-cv-a": {
       "hash": "5668a521bb9638e19b8d3346e0b2d398f38722863adeb42bac7aad4528176ba4",
       "definition": {
@@ -1110,6 +1244,278 @@
         ]
       },
       "indexes": ["page_not_found_draft_upd_idx", "page_not_found_pub_upd_idx"]
+    },
+    "page-project": {
+      "hash": "10937dc28f09aa94ddcb93defe59f5a6fab2b3729e7198858fe100ed40c306c2",
+      "definition": {
+        "slug": "page-project",
+        "displayName": "Page Project",
+        "kind": "collection",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "name",
+            "required": true,
+            "type": "text"
+          },
+          {
+            "name": "sortOrder",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "summary",
+            "type": "string"
+          },
+          {
+            "name": "introduction",
+            "type": "richtext"
+          },
+          {
+            "name": "role",
+            "type": "text"
+          },
+          {
+            "name": "liveLink",
+            "type": "text"
+          },
+          {
+            "name": "cover",
+            "type": "media",
+            "allowedKinds": ["image"]
+          },
+          {
+            "name": "techStack",
+            "type": "json"
+          },
+          {
+            "name": "challenge",
+            "type": "richtext"
+          },
+          {
+            "name": "approach",
+            "type": "richtext"
+          },
+          {
+            "name": "outcome",
+            "type": "richtext"
+          },
+          {
+            "name": "images",
+            "type": "component",
+            "component": "image",
+            "repeatable": true,
+            "titleField": "caption",
+            "fields": [
+              {
+                "name": "image",
+                "type": "media",
+                "allowedKinds": ["image"]
+              },
+              {
+                "name": "caption",
+                "type": "string"
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "type": "component",
+            "component": "workItem",
+            "repeatable": true,
+            "titleField": "title",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "richtext"
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["page_project_draft_upd_idx", "page_project_pub_upd_idx"]
+    },
+    "page-project-personal": {
+      "hash": "c5ec2112b4d06bcaf33ef926b1f4b592b41ae9bce274b7e04ab525ffac7d6c14",
+      "definition": {
+        "slug": "page-project-personal",
+        "displayName": "Page Personal Project",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "cardTitle",
+            "type": "text"
+          },
+          {
+            "name": "cardDescription",
+            "type": "richtext"
+          },
+          {
+            "name": "pageButton",
+            "type": "text"
+          },
+          {
+            "name": "steps",
+            "type": "component",
+            "component": "step",
+            "repeatable": true,
+            "titleField": "title",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "string"
+              },
+              {
+                "name": "image",
+                "type": "media",
+                "allowedKinds": ["image"]
+              }
+            ]
+          },
+          {
+            "name": "highlights",
+            "type": "component",
+            "component": "highlight",
+            "repeatable": true,
+            "titleField": "title",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "string"
+              }
+            ]
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "introduction",
+            "type": "richtext"
+          },
+          {
+            "name": "repositoryLabel",
+            "type": "text"
+          },
+          {
+            "name": "repositoryLink",
+            "type": "text"
+          },
+          {
+            "name": "backLabel",
+            "type": "text"
+          },
+          {
+            "name": "menuLabel",
+            "type": "text"
+          },
+          {
+            "name": "sections",
+            "type": "component",
+            "component": "section",
+            "repeatable": true,
+            "titleField": "menuTitle",
+            "fields": [
+              {
+                "name": "anchor",
+                "required": true,
+                "type": "text"
+              },
+              {
+                "name": "menuGroup",
+                "type": "text"
+              },
+              {
+                "name": "menuTitle",
+                "type": "text"
+              },
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "blocks",
+                "type": "component",
+                "component": "block",
+                "repeatable": true,
+                "titleField": "kind",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": "enumeration",
+                    "options": [
+                      "text",
+                      "image",
+                      "points",
+                      "flow",
+                      "sequence",
+                      "layers",
+                      "roles",
+                      "table"
+                    ],
+                    "default": "text"
+                  },
+                  {
+                    "name": "body",
+                    "type": "richtext"
+                  },
+                  {
+                    "name": "image",
+                    "type": "media",
+                    "allowedKinds": ["image"]
+                  },
+                  {
+                    "name": "caption",
+                    "type": "string"
+                  },
+                  {
+                    "name": "data",
+                    "type": "json"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "indexes": ["page_project_personal_draft_upd_idx", "page_project_personal_pub_upd_idx"]
+    },
+    "page-projects": {
+      "hash": "11a1bebebff15ecb16e6b38f554f68c58874b96f326176f34ae203def50db527",
+      "definition": {
+        "slug": "page-projects",
+        "displayName": "Page Project List",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "introduction",
+            "type": "string"
+          },
+          {
+            "name": "backLabel",
+            "type": "text"
+          }
+        ]
+      },
+      "indexes": ["page_projects_draft_upd_idx", "page_projects_pub_upd_idx"]
     },
     "page-status": {
       "hash": "f41fe0de51b0a295b0cac6a34a6127bb107ea6f96ad666934bdc2281e2b3a05e",

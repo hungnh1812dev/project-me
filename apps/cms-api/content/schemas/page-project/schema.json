@@ -1,0 +1,90 @@
+{
+  "slug": "page-project",
+  "displayName": "Page Project",
+  "kind": "collection",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "sortOrder",
+      "type": "integer",
+      "required": true
+    },
+    {
+      "name": "summary",
+      "type": "string"
+    },
+    {
+      "name": "introduction",
+      "type": "richtext"
+    },
+    {
+      "name": "role",
+      "type": "text"
+    },
+    {
+      "name": "liveLink",
+      "type": "text"
+    },
+    {
+      "name": "cover",
+      "type": "media",
+      "allowedKinds": ["image"]
+    },
+    {
+      "name": "techStack",
+      "type": "json"
+    },
+    {
+      "name": "challenge",
+      "type": "richtext"
+    },
+    {
+      "name": "approach",
+      "type": "richtext"
+    },
+    {
+      "name": "outcome",
+      "type": "richtext"
+    },
+    {
+      "name": "images",
+      "type": "component",
+      "component": "image",
+      "repeatable": true,
+      "titleField": "caption",
+      "fields": [
+        {
+          "name": "image",
+          "type": "media",
+          "allowedKinds": ["image"]
+        },
+        {
+          "name": "caption",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "work",
+      "type": "component",
+      "component": "workItem",
+      "repeatable": true,
+      "titleField": "title",
+      "fields": [
+        {
+          "name": "title",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "richtext"
+        }
+      ]
+    }
+  ]
+}

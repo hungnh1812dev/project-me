@@ -449,6 +449,11 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   rows (a footer with links) at 0033, applies 0034 and checks them, then an
   insert into each new table.
 
+### `0040_content.sql` (`page-about-me`, `page-projects`, `page-project-personal`, `page-project`, AM-2, AM-13)
+
+- Additive: four new types with their component tables and indexes; no statement on an existing table.
+- `page-project.sortOrder` (integer, required) is the slider and list order; `sortOrder` and `sections.menuGroup` replace `order` and `group`, because `order` and `group` are reserved SQL words (user 2026-12-29). No field for a figure, a team size or a company name.
+
 ## Migrations
 
 Content tables are never created at runtime. Changes go through two
