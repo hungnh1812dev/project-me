@@ -1,4 +1,4 @@
-import { buttonVariants } from '@abyss/form-commons';
+import { Button } from '@abyss/form-commons';
 
 import { MediaImage } from '@/features/about-me';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
@@ -29,12 +29,9 @@ export function HeroSection({ hero }: { hero: HeroView }) {
         ) : null}
         <HTMLParser content={hero.introduction} className={INTRODUCTION_CLASS} />
         {projectsButton !== null ? (
-          <a
-            href={projectsButton.href}
-            className={buttonVariants({ variant: 'primary', size: 'lg' })}
-          >
-            {projectsButton.label}
-          </a>
+          <Button asChild variant="primary" size="lg" className="min-h-11">
+            <a href={projectsButton.href}>{projectsButton.label}</a>
+          </Button>
         ) : null}
         {contactLinks.length > 0 ? (
           <ul

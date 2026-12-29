@@ -125,7 +125,7 @@ export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjec
         {allProjects !== null ? (
           <Link
             href={ABOUT_ME_PAGE_PATHS.PROJECTS}
-            className="text-primary focus-visible:ring-ring rounded-item font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
+            className="text-primary focus-visible:ring-ring rounded-item inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
           >
             {allProjects.label} ({allProjects.total}) <span aria-hidden="true">→</span>
           </Link>
