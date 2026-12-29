@@ -9,6 +9,7 @@ CONTENT_PUBLISH_SEGMENT="publish"
 CONTENT_TOKEN_FIELD="accessToken"
 CONTENT_COLLECTION_KIND="collection"
 CONTENT_TOTAL_READER='let body = ""; process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => process.stdout.write(String(JSON.parse(body).meta?.total ?? 0)))'
+CONTENT_SINGLE_PRESENCE_READER='let body = ""; process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => process.stdout.write(JSON.parse(body).data == null ? "no" : "yes"))'
 CONTENT_FIELD_READER='let body = ""; process.stdin.on("data", (chunk) => (body += chunk)).on("end", () => process.stdout.write(String(JSON.parse(body)[process.argv[1]] ?? "")))'
 
 # content_send <path> <body file>: POST as the owner; the Bearer header goes through a mode 600 file, never the argument list.
@@ -25,7 +26,7 @@ content_document_path() {
 # content_type_has_documents <kind> <slug>: true when the type already holds a document, so a second seed run adds none.
 content_type_has_documents() {
   request GET "$ADMIN_ORIGIN$API_PREFIX$CONTENT_DOCUMENTS_PATH/$1/$2" -H @"$WORK_DIR/content-auth"
-  if [[ "$1" == "$CONTENT_SINGLE_KIND" ]]; then [[ "$STATUS" == 200 ]]; return; fi
+  if [[ "$1" == "$CONTENT_SINGLE_KIND" ]]; then [[ "$STATUS" == 200 && "$(node -e "$CONTENT_SINGLE_PRESENCE_READER" <"$BODY")" == yes ]]; return; fi
   [[ "$STATUS" == 200 && "$(node -e "$CONTENT_TOTAL_READER" <"$BODY")" != 0 ]]
 }
 
