@@ -130,6 +130,17 @@ New requirements of this flow have ids `AM-<n>`.
   - `table`: rows of a name and a value, for the tech stack.
 
   The last six read `data`, checked against one schema per kind. Data that does not pass leaves the block out and logs the section and kind. Diagrams are HTML text, not pictures: readable by a screen reader in reading order, selectable, in both themes, and never scrolling sideways at 320 px.
+
+  `data` of each kind (planner DESIGN 2026-12-29). `data` is one JSON object; keys not named here are ignored. Every text is plain (never HTML), trimmed and not empty; `?` marks an optional key; `n-m` a count, `≤n` a length in characters. Data outside a count or length does not pass.
+
+  | Kind | `data` | Counts and lengths |
+  | --- | --- | --- |
+  | `points` | `{ "items": [{ "title", "text" }] }` | items 1-12; title ≤80, text ≤300 |
+  | `table` | `{ "rows": [["<name>", "<value>"]] }`, each row a pair | rows 1-20; name ≤40, value ≤200 |
+  | `flow` | `{ "steps": [{ "title", "text"? }] }`, in order | steps 2-8; title ≤60, text ≤200 |
+  | `sequence` | `{ "lanes": ["<name>"], "messages": [{ "from", "to", "text" }] }`; `from` and `to` each name a lane; lane names unique | lanes 2-4, name ≤30; messages 1-16, text ≤120 |
+  | `layers` | `{ "rows": [{ "boxes": [{ "title", "text"?, "items"?: ["<name>"] }], "arrowsBelow"?: ["<label>"] }] }`, top to bottom; `arrowsBelow` labels the arrows to the next row, ignored on the last row | rows 1-6; boxes 1-4 per row, title ≤40, text ≤160, items 0-12 of ≤30; arrowsBelow 0-4 of ≤60 |
+  | `roles` | `{ "document": "<sample document>", "roles": [{ "name", "note", "answer" }] }`; `document` and `answer` keep their line breaks and show as preformatted text; the first role is chosen when the page opens; role names unique | document ≤1200; roles 2-6, name ≤30, note ≤200, answer ≤1200 |
 - **AM-16 What the Abyss page covers.** The first content has these sections; the demo holds a draft of each, written from the project's own docs:
   - *Overview*: what it is; architecture (`layers`).
   - *How it works*: content types and the schema builder (`flow`); editing, publishing and version conflicts (`flow`, `sequence`); field-level access (`roles`); sign-in and sessions (`sequence`); files and rich text (`flow`); from the console to the page (`flow`); reviewer mode.
