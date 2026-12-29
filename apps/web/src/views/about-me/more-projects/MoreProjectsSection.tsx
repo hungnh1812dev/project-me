@@ -25,6 +25,18 @@ const SLIDER_CLASS_NAMES = {
 const COUNTER_CLASS = 'ab-slider-counter [--ab-slider-control-button-size:2.75rem]';
 /** Slack so a width that divides exactly (two cards of 50%) is not lost to rounding. */
 const IN_VIEW_SLACK = 0.01;
+const SLIDER_INDEX_STORAGE_KEY = 'about-me.more-projects.slider-index';
+
+/** The first visible card the visitor left, kept for the session so Back from a project restores it (CABM-47). */
+function readKeptIndex(total: number): number {
+  if (typeof window === 'undefined') return 0;
+  const kept = Number(window.sessionStorage.getItem(SLIDER_INDEX_STORAGE_KEY));
+  return Number.isInteger(kept) && kept > 0 && kept < total ? kept : 0;
+}
+
+function keepIndex(index: number): void {
+  window.sessionStorage.setItem(SLIDER_INDEX_STORAGE_KEY, String(index));
+}
 
 /** The cards in view as `1-3 / 10`; one card reads `4 / 10` (AM-4). */
 export function positionTextOf(index: number, cardsInView: number, total: number): string {
@@ -82,6 +94,10 @@ function ProjectCard({ project, hasTitle }: { project: PageAboutMeProject; hasTi
 export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjectsView }) {
   const { title, projects, previousLabel, nextLabel, allProjects } = moreProjects;
   const [slider, setSlider] = useState<Slider>();
+  const [options] = useState<SliderOptions>(() => ({
+    ...SLIDER_OPTIONS,
+    initialIndex: readKeptIndex(moreProjects.projects.length),
+  }));
   const { isActive } = useSliderState(slider);
   const cardsInView = useCardsInView(slider);
   const labels = {
@@ -97,7 +113,8 @@ export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjec
       ) : null}
       <AbSlider
         {...(title !== null ? { label: title } : {})}
-        options={SLIDER_OPTIONS}
+        options={options}
+        onChange={({ index }) => keepIndex(index)}
         classNames={SLIDER_CLASS_NAMES}
         onReady={setSlider}
       >

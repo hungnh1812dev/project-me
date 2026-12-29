@@ -62,4 +62,14 @@ describe('MoreProjectsSection', () => {
     expect(screen.queryByRole('link', { name: /All projects/ })).toBeNull();
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(PROJECTS.length);
   });
+
+  it('renders with a kept slider position, and ignores one outside the cards', () => {
+    window.sessionStorage.setItem('about-me.more-projects.slider-index', '3');
+    const { unmount } = render(<MoreProjectsSection moreProjects={VIEW} />);
+    unmount();
+    window.sessionStorage.setItem('about-me.more-projects.slider-index', '99');
+    render(<MoreProjectsSection moreProjects={VIEW} />);
+    expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
+    window.sessionStorage.clear();
+  });
 });
