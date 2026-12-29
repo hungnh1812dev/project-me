@@ -11,21 +11,23 @@ const PAGE_END_SLACK_PX = 2;
 const DESKTOP_QUERY = '(min-width: 1024px)';
 
 /**
- * The anchor of the section being read: the last one whose top has reached its own `scroll-margin-top`
- * (the space under the header and bar), or the last of all at the end of the page (AM-14).
+ * The anchor of the section being read: the last one whose top is above a marking line that sweeps from
+ * the space under the header (page start) to the window bottom (page end), so a short section before the
+ * last is still marked on the way down; the last of all at the end of the page (AM-14).
  */
 export function currentAnchorOf(anchors: readonly string[]): string | null {
   if (anchors.length === 0) return null;
-  const isAtPageEnd =
-    window.innerHeight + window.scrollY >=
-    document.documentElement.scrollHeight - PAGE_END_SLACK_PX;
+  const maxScrollPx = document.documentElement.scrollHeight - window.innerHeight;
+  const isAtPageEnd = window.scrollY >= maxScrollPx - PAGE_END_SLACK_PX;
   if (isAtPageEnd) return anchors.at(-1) ?? null;
+  const progress = Math.min(Math.max(window.scrollY / maxScrollPx, 0), 1);
   let current = anchors[0] ?? null;
   for (const anchor of anchors) {
     const section = document.getElementById(anchor);
     if (section === null) continue;
     const offset = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-    if (section.getBoundingClientRect().top <= offset + 1) current = anchor;
+    const markingLine = offset + (window.innerHeight - offset) * progress;
+    if (section.getBoundingClientRect().top <= markingLine + 1) current = anchor;
   }
   return current;
 }

@@ -78,6 +78,7 @@
   "PageCvBAdmin.e2e.spec.ts": ["content-modeling", "public-site"],
   "PaginationAdapter.e2e.spec.ts": ["media", "admin-shell"],
   "PasswordReset.e2e.spec.ts": ["password"],
+  "PersonalProject.e2e.spec.ts": ["about-me"],
   "RememberModes.e2e.spec.ts": ["sign-in"],
   "ReviewerActivityLog.e2e.spec.ts": ["reviewer", "security-audit"],
   "ReviewerApiLock.e2e.spec.ts": ["reviewer"],

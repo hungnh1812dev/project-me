@@ -1,44 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { z } from 'zod';
 
-const MIN_ROLES = 2;
-const MAX_ROLES = 6;
-const MAX_ROLE_NAME_LENGTH = 30;
-const MAX_ROLE_NOTE_LENGTH = 200;
-const MAX_DOCUMENT_LENGTH = 1200;
-const MAX_ANSWER_LENGTH = 1200;
+import type { RolesData } from './SectionBlock';
+
 const DOCUMENT_HEADING = 'Sample document';
 const ROLES_LABEL = 'Role';
 const ANSWER_HEADING = 'What the API answers';
-
-/** Plain text that keeps its line breaks, so it is trimmed only. */
-const PREFORMATTED_TEXT = (maxLength: number) => z.string().trim().min(1).max(maxLength);
-
-export const ROLES_DATA_SCHEMA = z
-  .object({
-    document: PREFORMATTED_TEXT(MAX_DOCUMENT_LENGTH),
-    roles: z
-      .array(
-        z.object({
-          name: z.string().trim().min(1).max(MAX_ROLE_NAME_LENGTH),
-          note: z.string().trim().min(1).max(MAX_ROLE_NOTE_LENGTH),
-          answer: PREFORMATTED_TEXT(MAX_ANSWER_LENGTH),
-        }),
-      )
-      .min(MIN_ROLES)
-      .max(MAX_ROLES),
-  })
-  .refine((data) => new Set(data.roles.map((role) => role.name)).size === data.roles.length, {
-    message: 'role names must be unique',
-  });
 
 const PREFORMATTED_CLASS =
   'border-border bg-muted rounded-item overflow-x-auto border p-3 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap';
 
 /** One sample document and a button per role; the chosen role shows its answer (AM-15). */
-export function RoleAnswers({ data }: { data: z.infer<typeof ROLES_DATA_SCHEMA> }) {
+export function RoleAnswers({ data }: { data: RolesData }) {
   const [chosenIndex, setChosenIndex] = useState(0);
   const chosen = data.roles[chosenIndex] ?? data.roles[0];
   return (

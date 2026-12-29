@@ -78,6 +78,13 @@ describe('currentAnchorOf (AM-14)', () => {
     expect(currentAnchorOf(anchors)).toBe('built-with');
   });
 
+  it('marks a short section before the last one on the way down', () => {
+    const anchorsWithShort = ['overview', 'short-one', 'closing'];
+    mountSections({ overview: -1800, 'short-one': 640, closing: 790 });
+    setScroll(PAGE_HEIGHT_PX - WINDOW_HEIGHT_PX - 100);
+    expect(currentAnchorOf(anchorsWithShort)).toBe('short-one');
+  });
+
   it('is null without entries', () => {
     expect(currentAnchorOf([])).toBeNull();
   });

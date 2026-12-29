@@ -7,7 +7,7 @@ import { hasText } from '@/lib/text/TextTemplate.rules';
 
 import { FLOW_DATA_SCHEMA, FlowDiagram } from './FlowDiagram';
 import { LAYERS_DATA_SCHEMA, LayersDiagram } from './LayersDiagram';
-import { RoleAnswers, ROLES_DATA_SCHEMA } from './RoleAnswers';
+import { RoleAnswers } from './RoleAnswers';
 import { SEQUENCE_DATA_SCHEMA, SequenceDiagram } from './SequenceDiagram';
 
 /** A block as the content API returns it (AM-13). */
@@ -75,6 +75,38 @@ const TABLE_DATA_SCHEMA = z.object({
     .min(1)
     .max(MAX_TABLE_ROWS),
 });
+
+// The roles schema lives here, not in RoleAnswers: that file is a client module, and a server import of a
+// value from it is a client reference, not the schema.
+const MIN_ROLES = 2;
+const MAX_ROLES = 6;
+const MAX_ROLE_NAME_LENGTH = 30;
+const MAX_ROLE_NOTE_LENGTH = 200;
+const MAX_DOCUMENT_LENGTH = 1200;
+const MAX_ANSWER_LENGTH = 1200;
+
+/** Plain text that keeps its line breaks, so it is trimmed only. */
+const PREFORMATTED_TEXT = (maxLength: number) => z.string().trim().min(1).max(maxLength);
+
+const ROLES_DATA_SCHEMA = z
+  .object({
+    document: PREFORMATTED_TEXT(MAX_DOCUMENT_LENGTH),
+    roles: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(MAX_ROLE_NAME_LENGTH),
+          note: z.string().trim().min(1).max(MAX_ROLE_NOTE_LENGTH),
+          answer: PREFORMATTED_TEXT(MAX_ANSWER_LENGTH),
+        }),
+      )
+      .min(MIN_ROLES)
+      .max(MAX_ROLES),
+  })
+  .refine((data) => new Set(data.roles.map((role) => role.name)).size === data.roles.length, {
+    message: 'role names must be unique',
+  });
+
+export type RolesData = z.infer<typeof ROLES_DATA_SCHEMA>;
 
 /** One entry per `kind`: a new kind is its file and one line here (AM-15). */
 const BLOCK_VIEW_OF: Readonly<Record<string, BlockViewOf>> = {

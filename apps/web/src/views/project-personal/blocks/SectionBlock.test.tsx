@@ -165,3 +165,17 @@ describe('the diagram blocks (AM-15)', () => {
     expect(screen.queryByText(/editor sees/)).toBeNull();
   });
 });
+
+describe('client modules of the blocks (AM-15)', () => {
+  it('export only components, since a server import of any other value is a client reference', async () => {
+    const sources = import.meta.glob<string>('./*.tsx', { query: '?raw', import: 'default' });
+    const modules = import.meta.glob<Record<string, unknown>>('./*.tsx');
+    for (const [path, loadSource] of Object.entries(sources)) {
+      if (!(await loadSource()).startsWith("'use client'")) continue;
+      const exported = await modules[path]?.();
+      for (const [name, value] of Object.entries(exported ?? {})) {
+        expect(typeof value, `${path} exports ${name}`).toBe('function');
+      }
+    }
+  });
+});

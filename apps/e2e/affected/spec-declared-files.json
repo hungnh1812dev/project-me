@@ -291,6 +291,17 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx"
   ],
+  "PersonalProject.e2e.spec.ts": [
+    "apps/web/src/app/about-me/personal/page.tsx",
+    "apps/web/src/views/project-personal/PageProjectPersonal.tsx",
+    "apps/web/src/views/project-personal/PageProjectPersonal.graphql.ts",
+    "apps/web/src/views/project-personal/blocks/SectionBlock.tsx",
+    "apps/web/src/views/project-personal/section-menu/SectionMenu.tsx",
+    "apps/web/src/views/project-personal/blocks/FlowDiagram.tsx",
+    "apps/web/src/views/project-personal/blocks/SequenceDiagram.tsx",
+    "apps/web/src/views/project-personal/blocks/LayersDiagram.tsx",
+    "apps/web/src/views/project-personal/blocks/RoleAnswers.tsx"
+  ],
   "CollectionListRefusal.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
     "apps/cms-admin/src/views/collection-list/ListFilters.tsx",
