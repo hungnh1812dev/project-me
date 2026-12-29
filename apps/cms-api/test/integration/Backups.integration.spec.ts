@@ -290,7 +290,7 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
         const session = await http()
           .post('/api/v1/reviewer/sessions')
           .set({ 'X-Forwarded-For': nextIp() })
-          .send({ note: '<p>hello</p>', turnstileToken: 'token' });
+          .send({ visitorRole: 'recruiter', note: '<p>hello</p>', turnstileToken: 'token' });
         expect(session.status).toBe(HttpStatus.CREATED);
         const { accessToken } = session.body as { accessToken: string };
         const res = await list(accessToken);
@@ -368,6 +368,7 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
           .post('/api/v1/reviewer/sessions')
           .set({ 'X-Forwarded-For': nextIp() })
           .send({
+            visitorRole: 'recruiter',
             note: '<p>hello</p>',
             turnstileToken: 'token',
           });

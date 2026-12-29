@@ -18,7 +18,7 @@ Signs a user in with email and password, then runs the two-factor step (TOTP or 
 
 ## Techniques
 
-Auth state from `Auth.slice` and `Session.context`; mutations through `Auth.api`; login errors mapped by `Login.errors`, notices by `LoginNotice.rules`. The two-factor modal holds a short-lived temp token; a dead token ends the step. The entry dialog holds a rich text note (`RichtextInput`, four tools, loaded lazily) checked against `REVIEWER_NOTE_LIMITS` (mirror of the public `reviewerNoteLimits`), then calls `enter` and `startReviewerSession`; a refusal shows the text of `reviewerAccessMessageOf` and resets the check, and submit stays disabled without a token. Each form mounts `useTurnstile` and its slot (`HumanCheckField`) for its own form id (`login`, `two-factor`, `reviewer-enter`): an empty token on submit sends nothing and shows the "required" text, and `resetTurnstile` runs after every request that sent a token (D25).
+Auth state from `Auth.slice` and `Session.context`; mutations through `Auth.api`; login errors mapped by `Login.errors`, notices by `LoginNotice.rules`. The two-factor modal holds a short-lived temp token; a dead token ends the step. The entry dialog holds a required role select (`SelectInput` over `REVIEWER_VISITOR_ROLES`, mirror of the public `reviewerVisitorRoles`; labels in the `reviewer` copy) and an optional rich text note (`RichtextInput`, four tools, loaded lazily) checked against `REVIEWER_NOTE_LIMITS` (mirror of the public `reviewerNoteLimits`), then calls `enter` and `startReviewerSession`; a refusal shows the text of `reviewerAccessMessageOf` and resets the check, and submit stays disabled without a token. Each form mounts `useTurnstile` and its slot (`HumanCheckField`) for its own form id (`login`, `two-factor`, `reviewer-enter`): an empty token on submit sends nothing and shows the "required" text, and `resetTurnstile` runs after every request that sent a token (D25).
 
 ## Technologies
 
@@ -46,7 +46,7 @@ Tests: 3 files (not listed).
 | File | Description |
 |---|---|
 | `LoginPage.tsx` | `LoginPage`: email/password form, notices, setup link, starts the two-factor step; sends the human check token; the reviewer entry button |
-| `ReviewerEntryDialog.tsx` | `ReviewerEntryDialog`: "Explore as a reviewer" dialog with the rich text note, the `reviewer-enter` human check and the refusal text; starts the reviewer session |
+| `ReviewerEntryDialog.tsx` | `ReviewerEntryDialog`: "Explore as a reviewer" dialog with the visitor role, the optional rich text note, the `reviewer-enter` human check and the refusal text; starts the reviewer session |
 | `TwoFactorModal.tsx` | `TwoFactorModal`: TOTP or email-code step with resend, temp-token expiry handling; its own token for the email code and for verify |
 
 <!-- prettier-ignore-end -->

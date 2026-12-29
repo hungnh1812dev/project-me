@@ -26,6 +26,14 @@
     "TEXT_MAX_LENGTH": 500,
     "HTML_MAX_LENGTH": 2000
   },
+  "reviewerVisitorRoles": [
+    "recruiter",
+    "talent-sourcer",
+    "hiring-manager",
+    "developer",
+    "client",
+    "visitor"
+  ],
   "mediaUpload": {
     "allowedMimeTypes": [
       "image/jpeg",

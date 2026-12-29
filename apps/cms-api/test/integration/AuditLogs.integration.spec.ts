@@ -514,7 +514,7 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
       const session = await http()
         .post('/api/v1/reviewer/sessions')
         .set({ 'X-Forwarded-For': nextIp() })
-        .send({ note: '<p>hello</p>', turnstileToken: 'token' });
+        .send({ visitorRole: 'recruiter', note: '<p>hello</p>', turnstileToken: 'token' });
       expect(session.status).toBe(HttpStatus.CREATED);
       const { accessToken } = session.body as { accessToken: string };
       expect(await refusedFor(accessToken)).toEqual([HttpStatus.FORBIDDEN, HttpStatus.FORBIDDEN]);

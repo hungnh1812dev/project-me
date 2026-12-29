@@ -23,7 +23,7 @@ import type {
 import { deriveReviewerIpKey, ReviewerAccessService } from './ReviewerAccess.service';
 import type { ReviewerIdleService } from './ReviewerIdle.service';
 
-const SESSION_REQUEST = { note: '<p>hello</p>' };
+const SESSION_REQUEST = { visitorRole: 'recruiter', note: '<p>hello</p>' } as const;
 const UNCONFIGURED_TURNSTILE: TurnstileVerifier = {
   isConfigured: false,
   verify: () => Promise.resolve('unavailable'),
@@ -167,7 +167,11 @@ describe('ReviewerAccessService.createSession', () => {
     expect(view.passValue).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(addSession).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ accountId: 5, noteHtml: '<p>hello</p>' }),
+      expect.objectContaining({
+        accountId: 5,
+        visitorRole: 'recruiter',
+        noteHtml: '<p>hello</p>',
+      }),
     );
     const stored = addSession.mock.calls[0] as unknown as [unknown, Record<string, string>];
     expect(stored[1].ipHmac).toMatch(/^[0-9a-f]{64}$/);
@@ -544,7 +548,7 @@ describe('ReviewerAccessService.updateSettings', () => {
 describe('ReviewerAccessService.listSessions', () => {
   const at = (offsetMs: number) => new Date(NOW_MS + offsetMs);
   const record = (overrides: Record<string, unknown>) => ({
-    visitorRole: null,
+    visitorRole: 'recruiter',
     purposeTags: [],
     notes: null,
     noteHtml: '<p>hi</p>',
@@ -593,7 +597,7 @@ describe('ReviewerAccessService.listSessions', () => {
     expect(page.data[0]).toEqual({
       id: 'doc-1',
       note: '<p>hi</p>',
-      visitorRole: null,
+      visitorRole: 'recruiter',
       purposeTags: [],
       notes: null,
       userAgent: 'agent',

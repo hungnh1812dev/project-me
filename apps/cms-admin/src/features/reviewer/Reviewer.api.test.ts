@@ -41,9 +41,9 @@ describe('createReviewerApi', () => {
 
   it('enters with the note and token, no Bearer, and returns the grant', async () => {
     const { api, reviewerApi } = setup();
-    await expect(reviewerApi.enter({ note: '<p>hi</p>', turnstileToken: 'tt' })).resolves.toEqual(
-      GRANT,
-    );
+    await expect(
+      reviewerApi.enter({ visitorRole: 'recruiter', note: '<p>hi</p>', turnstileToken: 'tt' }),
+    ).resolves.toEqual(GRANT);
     const call = api.calls[0];
     expect(call?.headers.get('Authorization')).toBeUndefined();
     expect(call?.withCredentials).toBe(true);

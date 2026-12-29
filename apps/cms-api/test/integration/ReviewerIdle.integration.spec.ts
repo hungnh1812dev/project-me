@@ -135,7 +135,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
     const res = await http()
       .post(`${API}/reviewer/sessions`)
       .set({ ...from(), 'User-Agent': AGENT })
-      .send({ note: '<p>idle</p>', turnstileToken: 'token' });
+      .send({ visitorRole: 'recruiter', note: '<p>idle</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
     const { accessToken } = res.body as { accessToken: string };
     const session = await db.prisma.reviewerSession.findFirstOrThrow({
@@ -229,7 +229,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       const res = await http()
         .post(`${API}/reviewer/sessions`)
         .set({ ...from(), 'User-Agent': `${AGENT}-${seat}` })
-        .send({ note: '<p>seat</p>', turnstileToken: 'token' });
+        .send({ visitorRole: 'recruiter', note: '<p>seat</p>', turnstileToken: 'token' });
       expect(res.status).toBe(201);
     }
   });
@@ -373,7 +373,7 @@ describe('reviewer idle end (RV-16, D32; Postgres 17 via Testcontainers)', () =>
       const entered = await http()
         .post(`${API}/reviewer/sessions`)
         .set({ 'X-Forwarded-For': ip, 'User-Agent': AGENT })
-        .send({ note: '<p>pass</p>', turnstileToken: 'token' });
+        .send({ visitorRole: 'recruiter', note: '<p>pass</p>', turnstileToken: 'token' });
       expect(entered.status).toBe(201);
       const setCookie = entered.headers['set-cookie'] as unknown as string[];
       const cookie = (setCookie[0] ?? '').split(';')[0] ?? '';

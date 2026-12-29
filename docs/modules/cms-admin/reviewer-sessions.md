@@ -14,11 +14,11 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md).
 
 ## Purpose
 
-Lets an account with the reviewer settings permission switch the reviewer feature on or off and read the paged log of reviewer sessions: the visitor's note, browser, start, end, whether the session holds a seat, and the seats in use out of the maximum.
+Lets an account with the reviewer settings permission switch the reviewer feature on or off and read the paged log of reviewer sessions: the visitor's note, visitor role, browser, start, end, whether the session holds a seat, and the seats in use out of the maximum.
 
 ## Techniques
 
-Server state through the reviewer feature's API context and query keys (`Reviewer.queries`); switching off ends sessions, so the mutation invalidates the log. The note is sanitised HTML shown only through the form-commons `RichtextView` (read-only, lazy-loaded, never raw HTML); sessions from before the rich text note show their plain role, purposes and notes as text. Paging with `Pagination` + `useTablePaging` (rows per page) + `useClampedPage`; access from `useCallerAccess`.
+Server state through the reviewer feature's API context and query keys (`Reviewer.queries`); switching off ends sessions, so the mutation invalidates the log. The note is sanitised HTML shown only through the form-commons `RichtextView` (read-only, lazy-loaded, never raw HTML); sessions from before the rich text note show their plain purposes and notes as text. The role column shows the label of a `REVIEWER_VISITOR_ROLES` value, or the text an old session holds. Paging with `Pagination` + `useTablePaging` (rows per page) + `useClampedPage`; access from `useCallerAccess`.
 
 ## Technologies
 

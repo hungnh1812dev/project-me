@@ -88,6 +88,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     await prismaTxOf(unit).reviewerSession.create({
       data: {
         accountId: session.accountId,
+        visitorRole: session.visitorRole,
         noteHtml: session.noteHtml,
         ipHmac: session.ipHmac,
         uaHmac: session.uaHmac,

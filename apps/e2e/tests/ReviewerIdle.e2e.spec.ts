@@ -4,6 +4,7 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { API_ERROR_CODES } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
+  E2E_VISITOR_ROLE,
   HTTP,
   REVIEWER_IDLE_TIMEOUT_SECONDS,
   REVIEWER_PASS_COOKIE,
@@ -50,7 +51,7 @@ function sessionIdOf(accessToken: string): string {
 
 async function enter(request: APIRequestContext): Promise<{ status: number; entry?: Entry }> {
   const response = await request.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-    data: withHumanCheck({ note: `<p>Idle end ${RUN_ID}</p>` }),
+    data: withHumanCheck({ visitorRole: E2E_VISITOR_ROLE, note: `<p>Idle end ${RUN_ID}</p>` }),
   });
   if (response.status() !== HTTP.CREATED) return { status: response.status() };
   const body = (await response.json()) as { accessToken: string; idleTimeoutSeconds: unknown };

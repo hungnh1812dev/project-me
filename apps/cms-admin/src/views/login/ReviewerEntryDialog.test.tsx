@@ -2,7 +2,7 @@ import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { APP_ROUTES } from '@config/App.routes';
 import { API_ERROR_CODES } from '@config/Http.constants';
 import { EN_TEXT } from '@config/locales/en';
-import { REVIEWER_NOTE_LIMITS } from '@config/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS, REVIEWER_VISITOR_ROLES } from '@config/Reviewer.constants';
 import type { FakeReply } from '@test/FakeApi.fixture';
 import { humanCheckFake } from '@test/HumanCheck.fixture';
 import { createTestServices, renderApp, TEST_USER } from '@test/RenderApp.fixture';
@@ -46,7 +46,11 @@ async function openDialog(enterReply: () => FakeReply | Promise<FakeReply>) {
   return { api, opener, dialog };
 }
 
-const noteEditor = () => screen.findByRole('textbox', { name: new RegExp(copy.noteLabel) });
+const noteEditor = () => screen.findByRole('textbox', { name: copy.noteLabel });
+const roleSelect = () =>
+  screen.getByRole('combobox', { name: new RegExp(`^${copy.visitorRoleLabel}`) });
+const chooseRole = () => userEvent.selectOptions(roleSelect(), 'recruiter');
+
 /** jsdom cannot type into ProseMirror; Tiptap exposes the editor on its DOM node. */
 async function writeNote(content: string) {
   const element = (await noteEditor()) as HTMLElement & {
@@ -60,10 +64,17 @@ async function writeNote(content: string) {
 /** jsdom has no ClipboardEvent: inserting HTML runs it through the same editor schema a paste does. */
 const pasteHtml = writeNote;
 
-async function submittedNote(api: Awaited<ReturnType<typeof openDialog>>['api']) {
+async function submittedBody(api: Awaited<ReturnType<typeof openDialog>>['api']) {
   await waitFor(() => expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(1));
-  return (JSON.parse(String(api.callsTo(`POST ${SESSIONS}`)[0]?.data)) as { note: string }).note;
+  return JSON.parse(String(api.callsTo(`POST ${SESSIONS}`)[0]?.data)) as {
+    visitorRole: string;
+    note: string;
+    turnstileToken: string;
+  };
 }
+
+const submittedNote = async (api: Awaited<ReturnType<typeof openDialog>>['api']) =>
+  (await submittedBody(api)).note;
 
 const startButton = () => screen.getByRole('button', { name: copy.submit });
 
@@ -100,14 +111,40 @@ describe('ReviewerEntryDialog', () => {
     expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(0);
   });
 
-  it('asks for a note and sends nothing while it is empty', async () => {
-    const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
-    await userEvent.click(startButton());
-    expect(await screen.findByText(copy.validation.noteRequired)).toBeInTheDocument();
-    expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(0);
+  it('offers every visitor role and starts with none chosen', async () => {
+    await openDialog(() => ({ status: 201, data: GRANT }));
+    const options = within(roleSelect()).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      copy.visitorRolePlaceholder,
+      ...REVIEWER_VISITOR_ROLES.map((role) => EN_TEXT.reviewer.visitorRoles[role]),
+    ]);
+    expect(roleSelect()).toHaveValue('');
+    expect(roleSelect()).toBeRequired();
+    expect(await noteEditor()).not.toBeRequired();
   });
 
-  it('shows no error on an empty editor that was only blurred or reopened', async () => {
+  it('asks for a role and sends nothing while none is chosen', async () => {
+    const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
+    await writeNote('Reading the CV');
+    await userEvent.click(startButton());
+    expect(await screen.findByText(copy.validation.visitorRoleRequired)).toBeInTheDocument();
+    expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(0);
+
+    await chooseRole();
+    await waitFor(() =>
+      expect(screen.queryByText(copy.validation.visitorRoleRequired)).not.toBeInTheDocument(),
+    );
+  });
+
+  it('starts with a role and no note', async () => {
+    const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
+    await noteEditor();
+    await chooseRole();
+    await userEvent.click(startButton());
+    expect(await submittedBody(api)).toMatchObject({ visitorRole: 'recruiter', note: '' });
+  });
+
+  it('shows no error on empty fields that were only blurred or reopened', async () => {
     const { dialog } = await openDialog(() => ({ status: 201, data: GRANT }));
     const editor = await noteEditor();
     act(() => editor.focus());
@@ -117,12 +154,13 @@ describe('ReviewerEntryDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: copy.open }));
     await screen.findByRole('dialog', { name: copy.title });
     await noteEditor();
-    expect(screen.queryByText(copy.validation.noteRequired)).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.validation.visitorRoleRequired)).not.toBeInTheDocument();
   });
 
   it('refuses a note over the text limit before sending', async () => {
     const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
     await writeNote('x'.repeat(REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH + 1));
+    await chooseRole();
     await userEvent.click(startButton());
     expect(await screen.findByText(copy.validation.noteTooLong)).toBeInTheDocument();
     expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(0);
@@ -134,6 +172,7 @@ describe('ReviewerEntryDialog', () => {
       '<p>See <a href="https://example.test">my site</a><img src="x.png" alt="pic"><script>alert(1)</script></p>',
     );
     expect(within(dialog).getByText(/See my site/)).toBeInTheDocument();
+    await chooseRole();
     await userEvent.click(startButton());
     const note = await submittedNote(api);
     expect(note).toBe('<p>See my site</p>');
@@ -143,6 +182,7 @@ describe('ReviewerEntryDialog', () => {
   it('keeps pasted bold and list formatting', async () => {
     const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
     await pasteHtml('<p><strong>Hiring</strong></p><ul><li>media</li></ul>');
+    await chooseRole();
     await userEvent.click(startButton());
     expect(await submittedNote(api)).toMatch(
       /^<p><strong>Hiring<\/strong><\/p><ul><li><p>media<\/p><\/li><\/ul>/,
@@ -152,6 +192,7 @@ describe('ReviewerEntryDialog', () => {
   it('accepts a note of exactly the text limit', async () => {
     const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
     await writeNote('x'.repeat(REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH));
+    await chooseRole();
     await userEvent.click(startButton());
     expect(await submittedNote(api)).toBe(
       `<p>${'x'.repeat(REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH)}</p>`,
@@ -159,17 +200,15 @@ describe('ReviewerEntryDialog', () => {
     expect(screen.queryByText(copy.validation.noteTooLong)).not.toBeInTheDocument();
   });
 
-  it('sends the note and the token, then leaves the sign-in page', async () => {
+  it('sends the role, the note and the token, then leaves the sign-in page', async () => {
     const { api } = await openDialog(() => ({ status: 201, data: GRANT }));
-    await writeNote('Hiring manager');
+    await writeNote('Reading the CV');
+    await chooseRole();
     await userEvent.click(startButton());
 
-    await waitFor(() => expect(api.callsTo(`POST ${SESSIONS}`)).toHaveLength(1));
-    const body = JSON.parse(String(api.callsTo(`POST ${SESSIONS}`)[0]?.data)) as {
-      note: string;
-      turnstileToken: string;
-    };
-    expect(body.note).toBe('<p>Hiring manager</p>');
+    const body = await submittedBody(api);
+    expect(body.visitorRole).toBe('recruiter');
+    expect(body.note).toBe('<p>Reading the CV</p>');
     expect(body.turnstileToken).toMatch(/^reviewer-enter-token-/);
     await waitFor(() => {
       expect(
@@ -184,14 +223,15 @@ describe('ReviewerEntryDialog', () => {
       data: { errorCode: API_ERROR_CODES.REVIEWER_CAPACITY_REACHED },
       headers: { 'retry-after': '120' },
     }));
-    await writeNote('Hiring manager');
+    await writeNote('Reading the CV');
+    await chooseRole();
     await userEvent.click(startButton());
 
     expect(
       await within(dialog).findByText(EN_TEXT.reviewer.access.errors.capacityReachedIn(2)),
     ).toBeInTheDocument();
     expect(humanCheckFake.resetFormIds).toEqual(['reviewer-enter']);
-    expect(within(dialog).getByText('Hiring manager')).toBeInTheDocument();
+    expect(within(dialog).getByText('Reading the CV')).toBeInTheDocument();
   });
 
   it('hides the entry button without a new status request when access is closed', async () => {
@@ -199,7 +239,8 @@ describe('ReviewerEntryDialog', () => {
       status: 403,
       data: { errorCode: API_ERROR_CODES.REVIEWER_DISABLED },
     }));
-    await writeNote('Hiring manager');
+    await writeNote('Reading the CV');
+    await chooseRole();
     await userEvent.click(startButton());
 
     expect(await within(dialog).findByText(EN_TEXT.reviewer.access.errors.disabled)).toBeVisible();
@@ -216,7 +257,8 @@ describe('ReviewerEntryDialog', () => {
       status: 429,
       data: { errorCode: API_ERROR_CODES.REVIEWER_CAPACITY_REACHED },
     }));
-    await writeNote('Hiring manager');
+    await writeNote('Reading the CV');
+    await chooseRole();
     await userEvent.click(startButton());
 
     await within(dialog).findByText(EN_TEXT.reviewer.access.errors.capacityReached);

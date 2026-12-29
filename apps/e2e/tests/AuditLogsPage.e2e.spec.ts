@@ -9,7 +9,13 @@ import {
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, API_ENDPOINTS, API_ERROR_CODES, APP_ROUTES } from '../src/Apps.contract';
-import { HTTP, MS_PER_SECOND, RUN_ID, TWO_FACTOR_TEST_TIMEOUT_MS } from '../src/E2e.constants';
+import {
+  E2E_VISITOR_ROLE,
+  HTTP,
+  MS_PER_SECOND,
+  RUN_ID,
+  TWO_FACTOR_TEST_TIMEOUT_MS,
+} from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { toast } from '../src/Locators.fixture';
 import {
@@ -251,7 +257,10 @@ test.describe.serial(
       const reviewerClient = await playwright.request.newContext();
       try {
         const entry = await reviewerClient.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-          data: withHumanCheck({ note: `<p>Audit log page spec ${RUN_ID}</p>` }),
+          data: withHumanCheck({
+            visitorRole: E2E_VISITOR_ROLE,
+            note: `<p>Audit log page spec ${RUN_ID}</p>`,
+          }),
         });
         expect(entry.status()).toBe(HTTP.CREATED);
       } finally {
