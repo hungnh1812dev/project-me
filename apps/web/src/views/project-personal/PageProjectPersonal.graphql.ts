@@ -1,3 +1,4 @@
+import { SITE_HOME_LINK_ID } from '@/components/layouts/header/SiteBrand';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { MEDIA_QUERY_FIELDS, safeLinkOf } from '@/features/about-me';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -92,6 +93,9 @@ export interface ProjectPersonalView {
 /** Lower-case letters and digits, single hyphens between them (AM-14). */
 const ANCHOR_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Ids the site layout already uses; a section anchor equal to one would repeat the id. */
+const RESERVED_ANCHORS: ReadonlySet<string> = new Set([SITE_HOME_LINK_ID]);
+
 /** The anchors that appear once and are valid; every other section has none (AM-14). */
 function usableAnchorsOf(
   sections: readonly PageProjectPersonalSectionContent[],
@@ -102,7 +106,10 @@ function usableAnchorsOf(
   }
   return new Set(
     [...counts]
-      .filter(([anchor, count]) => count === 1 && ANCHOR_PATTERN.test(anchor))
+      .filter(
+        ([anchor, count]) =>
+          count === 1 && ANCHOR_PATTERN.test(anchor) && !RESERVED_ANCHORS.has(anchor),
+      )
       .map(([anchor]) => anchor),
   );
 }

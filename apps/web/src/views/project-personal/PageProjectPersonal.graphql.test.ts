@@ -90,7 +90,7 @@ describe('projectPersonalViewOf (AM-13 to AM-15)', () => {
     ]);
   });
 
-  it.each(['Bad Anchor', 'UPPER', 'two--hyphens', '-lead', 'trail-', '', null])(
+  it.each(['site-home-link', 'Bad Anchor', 'UPPER', 'two--hyphens', '-lead', 'trail-', '', null])(
     'shows a section with the anchor %j in the page and leaves it out of the menu',
     (anchor) => {
       const view = projectPersonalViewOf(page([section({ anchor })]));
