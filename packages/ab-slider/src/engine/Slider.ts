@@ -24,6 +24,7 @@ import {
   DEFAULT_SLIDE_DURATION_S,
   RESIZE_DEBOUNCE_MS,
   type Labels,
+  type SLIDER_SETTLES,
 } from './Slider.constants';
 import { createWheelInput, type WheelInput } from './WheelInput';
 
@@ -82,6 +83,8 @@ interface CommonOptions {
   throwResistance?: number;
   maxThrowSlides?: number;
   snapEase?: string;
+  /** `ease` (default) tweens with `snapEase`; `spring` settles from the present place and speed without overshoot. */
+  settle?: (typeof SLIDER_SETTLES)[number];
   plugins?: SliderPlugin[];
   labels?: Partial<Labels>;
 }
@@ -155,6 +158,7 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     direction: settings.direction,
     mode,
     throwResistance: settings.throwResistance,
+    settle: settings.settle,
     maxThrowSlides: settings.maxThrowSlides,
     motion,
     measure: () => ({
@@ -259,21 +263,14 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     off(name, listener) {
       listeners.get(name)?.delete(listener);
     },
-    slideTo(target, { durationS = DEFAULT_SLIDE_DURATION_S } = {}) {
-      if (isDestroyed || !isActive) return;
-      const next = isLoop ? wrapIndex(target, layout.slides.length) : clampIndex(target, lastIndex);
-      if (plugins.some((plugin) => plugin.slideTo?.(slider, next, durationS) === true)) return;
-      const targetPosition = targetPositionOf(next);
-      if (plugins.some((plugin) => plugin.snapTo?.(slider, targetPosition) === true)) return;
-      if (targetPosition === motion.position) return;
-      if (durationS <= 0 || prefersReducedMotion()) motion.jumpTo(targetPosition);
-      else motion.moveTo(targetPosition, { durationS, ease: settings.snapEase });
+    slideTo(target, slideOptions) {
+      goToIndex(target, slideOptions);
     },
     slideNext(slideOptions) {
-      slider.slideTo(index + 1, slideOptions);
+      goToIndex(indexBeingSettled() + 1, slideOptions, pendingPosition());
     },
     slidePrev(slideOptions) {
-      slider.slideTo(index - 1, slideOptions);
+      goToIndex(indexBeingSettled() - 1, slideOptions, pendingPosition());
     },
     setDraggable(next) {
       if (isDestroyed) return;
@@ -318,12 +315,39 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
     return !isLoop && index === lastIndex;
   }
 
-  /** Where the track rests for a selected index; with loop it is the shortest way round from here. */
-  function targetPositionOf(next: number): number {
+  /** Where a running spring move ends, so quick `slideNext` calls add up (the `ease` settle keeps the old rule). */
+  function pendingPosition(): number | undefined {
+    return settings.settle === 'spring' && motion.isMoving ? motion.targetPosition : undefined;
+  }
+
+  function indexBeingSettled(): number {
+    const pending = pendingPosition();
+    return pending === undefined ? index : Math.round(pending);
+  }
+
+  /** Where the track rests for a selected index; with loop it is the shortest way round from `fromPosition`. */
+  function targetPositionOf(next: number, fromPosition: number): number {
     if (isLoop) {
-      return motion.position + shortestLoopStep(motion.position, next, layout.slides.length);
+      return fromPosition + shortestLoopStep(fromPosition, next, layout.slides.length);
     }
     return positionOf(next);
+  }
+
+  function goToIndex(
+    target: number,
+    { durationS = DEFAULT_SLIDE_DURATION_S }: SlideToOptions = {},
+    fromPosition = motion.position,
+  ): void {
+    if (isDestroyed || !isActive) return;
+    const next = isLoop ? wrapIndex(target, layout.slides.length) : clampIndex(target, lastIndex);
+    if (plugins.some((plugin) => plugin.slideTo?.(slider, next, durationS) === true)) return;
+    const targetPosition = targetPositionOf(next, fromPosition);
+    if (plugins.some((plugin) => plugin.snapTo?.(slider, targetPosition) === true)) return;
+    if (targetPosition === motion.position) return;
+    if (durationS <= 0) motion.jumpTo(targetPosition);
+    else if (settings.settle === 'spring') motion.springTo(targetPosition);
+    else if (prefersReducedMotion()) motion.jumpTo(targetPosition);
+    else motion.moveTo(targetPosition, { durationS, ease: settings.snapEase });
   }
 
   /** Maps the position to the slides, the state and the edge classes, then fires `change` (FLOW step 4). */

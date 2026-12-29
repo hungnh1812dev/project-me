@@ -9,6 +9,7 @@ import {
   DRAG_RESISTANCE,
   DRAG_THRESHOLD_PX,
   EDGE_RESISTANCE,
+  SPRING,
   THROW_DURATION_S,
 } from './Slider.constants';
 
@@ -39,6 +40,8 @@ export interface DragConfig {
   direction: SliderDirection;
   mode: MoveMode;
   throwResistance: number;
+  /** `spring` settles a release with the engine's spring instead of the inertia throw. */
+  settle: 'ease' | 'spring';
   maxThrowSlides?: number | undefined;
   motion: Motion;
   measure: () => DragMeasure;
@@ -114,8 +117,17 @@ function suppressClickAfterDrag(
 }
 
 export function createDrag(config: DragConfig): Drag {
-  const { dragArea, direction, mode, throwResistance, maxThrowSlides, motion, measure, hooks } =
-    config;
+  const {
+    dragArea,
+    direction,
+    mode,
+    throwResistance,
+    settle,
+    maxThrowSlides,
+    motion,
+    measure,
+    hooks,
+  } = config;
   const isHorizontal = direction === 'horizontal';
   const axisProp = isHorizontal ? 'x' : 'y';
   const proxy = document.createElement('div');
@@ -237,14 +249,31 @@ export function createDrag(config: DragConfig): Drag {
     });
   }
 
+  /** Settles at the slide the release speed points to, at most `SPRING.maxThrowSlides` from where the drag began. */
+  function startSpring(event: SliderDragEvent): void {
+    const { count, slidesInView } = measure();
+    const targetPosition = snapTarget({
+      position: event.position + event.velocity * SPRING.throwProjectionS,
+      startPosition: originPosition,
+      count,
+      slidesInView,
+      mode,
+      maxThrowSlides: Math.min(maxThrowSlides ?? SPRING.maxThrowSlides, SPRING.maxThrowSlides),
+    });
+    if (hooks.snapTo(targetPosition)) return;
+    motion.springTo(targetPosition, event.velocity);
+  }
+
   function handleRelease(): void {
     if (!isDragStarted && !wasMoving) return;
     const velocityPxPerS = isDragStarted ? InertiaPlugin.getVelocity(proxy, axisProp) : 0;
     isDragStarted = false;
     const releasePx = resistPx(currentPx());
     gsap.set(proxy, { [axisProp]: releasePx });
-    if (hooks.release(eventAt(releasePx, velocityPxPerS))) return;
-    startThrow(velocityPxPerS);
+    const event = eventAt(releasePx, velocityPxPerS);
+    if (hooks.release(event)) return;
+    if (settle === 'spring') startSpring(event);
+    else startThrow(velocityPxPerS);
   }
 
   const draggable = Draggable.create(proxy, {

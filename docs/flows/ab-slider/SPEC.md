@@ -52,6 +52,7 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
   | `throwResistance` (`velocityRatio`, `deceleration`) | the reference feel | How far a release throws; one number for the InertiaPlugin resistance |
   | `maxThrowSlides` (`maxSlideThrow`) | none | Most slides one throw may travel |
   | `snapEase` | `"power2.out"` | Ease of the snap to a slide |
+  | `settle` | `"ease"` | How a move settles on a slide. `ease` tweens with `snapEase` and, after a release, throws by InertiaPlugin. `spring` moves like a critically damped spring: it starts from the present place and speed, never overshoots, is at rest within 1.2 s for one slide, and two quick `slideNext` calls end two slides on; a release settles at most one slide from where the drag began, and in bounded mode the ends give and ease back; reduced motion jumps (AS-15) |
   | `plugins` | `[]` | Plugin instances (AS-20) |
   | `labels` | English defaults | Accessible texts (AS-36) |
 
