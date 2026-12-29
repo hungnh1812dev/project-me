@@ -55,13 +55,13 @@ describe('projectPersonalViewOf (AM-13 to AM-15)', () => {
     const view = projectPersonalViewOf(
       PAGE_PROJECT_PERSONAL_MOCK.pageProjectPersonal as unknown as PageProjectPersonalPageContent,
     );
-    expect(view?.sections.map((item) => item.anchor)).toEqual(['overview', 'built-with']);
-    expect(view?.sections.map((item) => item.blocks.map((block) => block.kind))).toEqual([
-      ['text'],
-      ['table'],
-    ]);
-    expect(view?.back).toEqual({ label: 'Back to About me', href: '/about-me' });
-    expect(view?.repositoryLink?.href).toBe('https://example.com/harbor');
+    expect(view?.sections.map((item) => item.anchor)).toEqual(
+      PAGE_PROJECT_PERSONAL_MOCK.pageProjectPersonal.sections.map((item) => item.anchor),
+    );
+    expect(view?.sections[0]?.blocks.map((block) => block.kind)).toEqual(['text', 'points']);
+    expect(view?.sections.at(-1)?.blocks.map((block) => block.kind)).toEqual(['table']);
+    expect(view?.back).toEqual({ label: 'About me', href: '/about-me' });
+    expect(view?.repositoryLink?.href).toBe('https://example.com/abyss');
   });
 
   it('groups menu entries under a heading that starts where menuGroup changes', () => {

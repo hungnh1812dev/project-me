@@ -30,17 +30,21 @@ describe('PersonalProjectSection', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: PERSONAL.cardTitle! }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Read the story' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: PERSONAL.pageButton! })).toHaveAttribute(
       'href',
       '/about-me/personal',
     );
-    expect(screen.getByRole('link', { name: 'View the repository' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: PERSONAL.repositoryLabel! })).toHaveAttribute(
       'rel',
       'noopener noreferrer',
     );
     const steps = within(screen.getAllByRole('list')[0]!).getAllByRole('heading', { level: 3 });
-    expect(steps.map((step) => step.textContent)).toEqual(['1. Define', '2. Write', '3. Read']);
-    expect(screen.getByText('Typed content')).toBeInTheDocument();
+    expect(steps.map((step) => step.textContent)).toEqual([
+      '1. Define',
+      '2. Write and publish',
+      '3. Read',
+    ]);
+    expect(screen.getByText('Access by field')).toBeInTheDocument();
   });
 
   it('puts an arrow, hidden from assistive tech, between each two steps', () => {
@@ -90,13 +94,13 @@ describe('personalProjectOf (AM-5)', () => {
   it('takes the band from the type: title, text, links, steps and highlights', () => {
     const view = personalProjectOf(PERSONAL);
     expect(view?.title).toBe(PERSONAL.cardTitle);
-    expect(view?.pageLink).toEqual({ label: 'Read the story', href: '/about-me/personal' });
+    expect(view?.pageLink).toEqual({ label: PERSONAL.pageButton, href: '/about-me/personal' });
     expect(view?.repositoryLink).toEqual({
-      label: 'View the repository',
-      href: 'https://example.com/harbor',
+      label: PERSONAL.repositoryLabel,
+      href: 'https://example.com/abyss',
     });
-    expect(view?.steps.map((step) => step.title)).toEqual(['Define', 'Write', 'Read']);
-    expect(view?.highlights).toHaveLength(3);
+    expect(view?.steps.map((step) => step.title)).toEqual(['Define', 'Write and publish', 'Read']);
+    expect(view?.highlights).toHaveLength(4);
   });
 
   it('leaves the repository link out when its address is not safe or its label is empty', () => {
