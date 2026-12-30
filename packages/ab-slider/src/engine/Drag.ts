@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import { Draggable } from 'gsap/Draggable';
 import { InertiaPlugin } from 'gsap/InertiaPlugin';
 
+import { suppressClickAfterDrag } from './ClickSuppression';
 import type { SliderDirection } from './Layout';
 import type { Motion } from './Motion';
 import { endPositionFor, snapTarget, type MoveMode } from './Position.rules';
@@ -9,6 +10,7 @@ import {
   DRAG_RESISTANCE,
   DRAG_THRESHOLD_PX,
   EDGE_RESISTANCE,
+  SPRING,
   THROW_DURATION_S,
 } from './Slider.constants';
 
@@ -39,6 +41,8 @@ export interface DragConfig {
   direction: SliderDirection;
   mode: MoveMode;
   throwResistance: number;
+  /** `spring` settles a release with the engine's spring instead of the inertia throw. */
+  settle: 'ease' | 'spring';
   maxThrowSlides?: number | undefined;
   motion: Motion;
   measure: () => DragMeasure;
@@ -53,69 +57,18 @@ export interface Drag {
   destroy(): void;
 }
 
-/**
- * Stops the click that ends a drag (AS-12). It watches the pointer on its own, so the
- * answer does not depend on how Draggable orders its events.
- */
-function suppressClickAfterDrag(
-  dragArea: HTMLElement,
-  axis: 'clientX' | 'clientY',
-  isEnabled: () => boolean,
-): () => void {
-  let pressedAt: number | undefined;
-  let isDragged = false;
-
-  function handlePointerDown(event: PointerEvent): void {
-    isDragged = false;
-    pressedAt = isEnabled() && event.isPrimary !== false ? event[axis] : undefined;
-    if (pressedAt === undefined) return;
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerEnd);
-    window.addEventListener('pointercancel', handlePointerEnd);
-  }
-
-  function handlePointerMove(event: PointerEvent): void {
-    if (pressedAt !== undefined && Math.abs(event[axis] - pressedAt) >= DRAG_THRESHOLD_PX) {
-      isDragged = true;
-    }
-  }
-
-  function handlePointerEnd(): void {
-    pressedAt = undefined;
-    stopWatchingPointer();
-  }
-
-  function stopWatchingPointer(): void {
-    window.removeEventListener('pointermove', handlePointerMove);
-    window.removeEventListener('pointerup', handlePointerEnd);
-    window.removeEventListener('pointercancel', handlePointerEnd);
-  }
-
-  function handleClick(event: MouseEvent): void {
-    if (!isDragged) return;
-    isDragged = false;
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  function handleKeyDown(): void {
-    isDragged = false;
-  }
-
-  dragArea.addEventListener('pointerdown', handlePointerDown, true);
-  dragArea.addEventListener('click', handleClick, true);
-  dragArea.addEventListener('keydown', handleKeyDown, true);
-  return () => {
-    stopWatchingPointer();
-    dragArea.removeEventListener('pointerdown', handlePointerDown, true);
-    dragArea.removeEventListener('click', handleClick, true);
-    dragArea.removeEventListener('keydown', handleKeyDown, true);
-  };
-}
-
 export function createDrag(config: DragConfig): Drag {
-  const { dragArea, direction, mode, throwResistance, maxThrowSlides, motion, measure, hooks } =
-    config;
+  const {
+    dragArea,
+    direction,
+    mode,
+    throwResistance,
+    settle,
+    maxThrowSlides,
+    motion,
+    measure,
+    hooks,
+  } = config;
   const isHorizontal = direction === 'horizontal';
   const axisProp = isHorizontal ? 'x' : 'y';
   const proxy = document.createElement('div');
@@ -237,14 +190,31 @@ export function createDrag(config: DragConfig): Drag {
     });
   }
 
+  /** Settles at the slide the release speed points to, at most `SPRING.maxThrowSlides` from where the drag began. */
+  function startSpring(event: SliderDragEvent): void {
+    const { count, slidesInView } = measure();
+    const targetPosition = snapTarget({
+      position: event.position + event.velocity * SPRING.throwProjectionS,
+      startPosition: originPosition,
+      count,
+      slidesInView,
+      mode,
+      maxThrowSlides: Math.min(maxThrowSlides ?? SPRING.maxThrowSlides, SPRING.maxThrowSlides),
+    });
+    if (hooks.snapTo(targetPosition)) return;
+    motion.springTo(targetPosition, event.velocity);
+  }
+
   function handleRelease(): void {
     if (!isDragStarted && !wasMoving) return;
     const velocityPxPerS = isDragStarted ? InertiaPlugin.getVelocity(proxy, axisProp) : 0;
     isDragStarted = false;
     const releasePx = resistPx(currentPx());
     gsap.set(proxy, { [axisProp]: releasePx });
-    if (hooks.release(eventAt(releasePx, velocityPxPerS))) return;
-    startThrow(velocityPxPerS);
+    const event = eventAt(releasePx, velocityPxPerS);
+    if (hooks.release(event)) return;
+    if (settle === 'spring') startSpring(event);
+    else startThrow(velocityPxPerS);
   }
 
   const draggable = Draggable.create(proxy, {

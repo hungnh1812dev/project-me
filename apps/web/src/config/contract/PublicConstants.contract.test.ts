@@ -9,8 +9,10 @@ import {
 } from '../auth/Auth.constants';
 import {
   CLOUDINARY_IMAGE_ORIGIN,
+  PAGE_METADATA_LIMITS,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLOR_HEXES,
+  SITE_PATH_PATTERN,
 } from '../security/Security.constants';
 
 interface PublicConstants {
@@ -23,6 +25,8 @@ interface PublicConstants {
   permissionActions: string[];
   richtextTextColors: { name: string; hex: string | null }[];
   richtextTextAlignments: string[];
+  pageMetadataLimits: Record<string, number>;
+  sitePathPattern: string;
 }
 
 const published: PublicConstants = JSON.parse(
@@ -56,5 +60,10 @@ describe('web constants against the cms-api public constants', () => {
   it('serves richtext images from the one https delivery origin', () => {
     expect(new URL(CLOUDINARY_IMAGE_ORIGIN).origin).toBe(CLOUDINARY_IMAGE_ORIGIN);
     expect(CLOUDINARY_IMAGE_ORIGIN.startsWith('https://')).toBe(true);
+  });
+
+  it('pins the page metadata caps and the site path pattern', () => {
+    expect(PAGE_METADATA_LIMITS).toEqual(published.pageMetadataLimits);
+    expect(SITE_PATH_PATTERN.source).toBe(published.sitePathPattern);
   });
 });

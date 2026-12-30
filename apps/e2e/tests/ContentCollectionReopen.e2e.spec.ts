@@ -106,7 +106,7 @@ test.describe(
       // Work on another type: open its create form and save a document there.
       await menuLink(page, OTHER_NAME).click();
       await expect(page).toHaveURL(new RegExp(`${contentListPath(OTHER_SLUG)}$`));
-      await fieldByLabel(page, 'Title').fill('qc reopen other type');
+      await page.locator('input[name="title"]').fill('qc reopen other type');
       await contentSaveButton(page).click();
       await expect(page.getByText(copy.saved).first()).toBeVisible();
 

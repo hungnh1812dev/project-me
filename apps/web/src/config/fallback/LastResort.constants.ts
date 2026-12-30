@@ -28,6 +28,7 @@ export const SITE_CONTROL_TEXT = {
   darkTheme: 'Dark theme',
   quickLinks: 'Quick links',
   backToTop: 'Back to top',
+  skipToContent: 'Skip to content',
   gallery: 'Image gallery',
   showImage: 'Show image {n} of {count}',
   previousImage: 'Previous image',

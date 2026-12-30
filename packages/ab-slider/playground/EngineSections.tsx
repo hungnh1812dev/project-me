@@ -123,6 +123,14 @@ const SECTIONS: readonly EngineSection[] = [
     options: { loop: false, maxThrowSlides: 1 },
   },
   {
+    id: 'spring-settle',
+    title: 'Spring settle',
+    note: 'settle is spring: a move starts from the present place and speed and never overshoots; press Next twice quickly to end two slides on. A release settles at most one slide away; the ends give and ease back.',
+    slideCount: 8,
+    slideSize: '40%',
+    options: { loop: false, settle: 'spring' },
+  },
+  {
     id: 'inactive',
     title: 'Inactive',
     note: 'The slides do not fill the box, so the slider is inactive. Drag the box corner or widen the slides to turn it active.',

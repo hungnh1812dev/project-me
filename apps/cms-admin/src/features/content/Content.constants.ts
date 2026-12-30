@@ -49,8 +49,20 @@ export const FIELD_TYPE = {
   DATETIME: 'datetime',
   JSON: 'json',
   MEDIA: 'media',
+  METADATA: 'metadata',
   COMPONENT: 'component',
 } as const;
+
+/** Caps of the page metadata texts (CM-18); a copy of cms-api's public constants, kept equal by a contract test. */
+export const PAGE_METADATA_LIMITS = {
+  titleMaxLength: 70,
+  descriptionMaxLength: 160,
+  imageAltMaxLength: 160,
+  addressMaxLength: 2048,
+} as const;
+
+/** A path on this site (CM-18 "Addresses"); a copy of cms-api's `sitePathPattern`. */
+export const SITE_PATH_PATTERN = /^\/(?!\/)[^\\\s#]*$/;
 
 /** Grid columns per field level; `FIELD_COLUMN_SPAN` maps a field width onto them. */
 export const FIELD_COLUMN_SPAN: Readonly<Record<FieldWidth, string>> = {

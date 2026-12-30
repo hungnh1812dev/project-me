@@ -64,6 +64,19 @@ The schema format of the content type files (`apps/cms-api/content/schemas/<slug
 
 - **CM-17 No SQL, no migration file.** `content:generate` and the schema builder write a `content/migrations/<NNNN>_<label>.sql` file only when the plan has at least one SQL statement or a data step (CM-12). A change of definition metadata only (labels, widths, `options`, `default`, `text` to `string`, a kept drop of CM-16) updates `snapshot.json` alone, and `content:migrate`, which runs on every deploy, copies it into `content._content_types`. Where CM-1, CM-8 and other places say "comment-only migration", this holds instead. Migration files already written stay as they are.
 
+### Page metadata field type (user 2026-12-30, feature `about-me`)
+
+Source request (user 2026-12-30): "metadata nên có một field json cấu hình trên schema để dễ chỉnh sửa, page sẽ fetch phần đó về kết hợp mới metadata mặt định để làm metadata của page"; in English: metadata should have a JSON field configured on the schema so it is easy to edit; the page fetches it and combines it with the default metadata to make the page's metadata. Which types carry it and how the web uses it: public-site PS-20, about-me AM-21, web WEB-16.
+
+- **CM-18 `metadata` field type.** A new field type that holds the search and sharing values of one public page as one typed JSON object, stored in a `jsonb` column, checked by cms-api on every write (user 2026-12-30: typed and validated, not free JSON).
+  - **Shape.** Every key is optional: `title` (text), `description` (text), `image` (`{ url, alt }`, both text), `openGraph` (`{ title, description }`, both text, the values for sharing when they differ from the search ones, Q-PM5), `canonical` (text), `noindex` (boolean). Any other key, at any level, is refused. `null`, or an object with no key, means "no value".
+  - **Text values.** Plain text, trimmed before the check; a value that is empty after trimming is stored as absent, so "a key that has text" (WEB-16) is decided once, here. No control character (U+0000 to U+001F, U+007F) is allowed, the line break included. Caps: canonical-values "Page metadata".
+  - **Addresses.** `image.url` is an absolute `https:` URL with a host and no user name or password, or a path on the site. `canonical` is a path on the site only (Q-PM1). A path on the site starts with exactly one `/`, holds no `\`, no whitespace and no `#`, and is not `//...`. Every other form (`http:`, `javascript:`, `data:`, a relative path) is refused.
+  - **Refusal.** A value of the wrong shape answers HTTP 400 in the shared validation error shape (the field path, never the stored or sent value), as any other field value of the wrong form (D28); never 500.
+  - **Where it may stand.** Only at the top level of a content type, at most one per type (one page, one set of values; a collection gives one per document). In a component, a second one in a type, or with `required`, `sensitive` or `default` it is `schema.invalid` with the field's path. It takes no list filter or sort and cannot title a component item (CM-14).
+  - **Reads.** REST returns the stored object (keys left out when absent); GraphQL types it as the object `PageMetadata` with the nested `PageMetadataImage` and `PageMetadataOpenGraph`, every field nullable, readable by whoever reads the type (the web's `APP_API_TOKEN` included). The masked value is `null`.
+  - **Next field type of this kind.** One spec in the field-type registry and one GraphQL object type; the definition checks of "Where it may stand" are a property of the spec, not a rule for one name.
+
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 16, 31.
@@ -85,6 +98,13 @@ Group 2 owner-private runtime DDL ([out of scope](../../../SPEC.md)).
 ## Open questions
 
 The field default answers Q-TID3..Q-TID5 (CM-11) are in [schema-builder](../schema-builder/SPEC.md) "Answered questions".
+
+For the user (page metadata, CM-18; the requirements follow the recommended answer until the user answers):
+
+| ID | Question | Recommended answer and trade-off |
+| --- | --- | --- |
+| Q-PM1 | May `canonical` name another site? | No: a path on the site only, made absolute on `WEB_ORIGIN` by the web. A canonical on another host tells search engines to index that host instead, so a typo or a changed value takes the page out of search. Trade-off: content syndicated from another site cannot point its canonical there |
+| Q-PM5 | What the "open-graph" key holds | `openGraph.title` and `openGraph.description`: the share preview texts when they should differ from the search title and description; the share image is the `image` key and `og:type` stays `website`. Trade-off: no per-page `og:type` (`profile`, `article`); one more enumeration key would allow it when a page needs it |
 
 For the user (ADR 0019 "Open"; the generated migration, task CPS-3, waits for them):
 

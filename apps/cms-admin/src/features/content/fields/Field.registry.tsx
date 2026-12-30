@@ -24,9 +24,12 @@ import {
   jsonToForm,
   numberToApi,
   numberToForm,
+  pageMetadataToApi,
+  pageMetadataToForm,
   textToApi,
   textToForm,
 } from './FieldValues.rules';
+import { PageMetadataInput } from './PageMetadataInput';
 import { RichtextField } from './RichtextField';
 
 type ContentCopy = ScreenText<'content'>['content'];
@@ -220,6 +223,12 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
         loadingLabel={copy.richtextLoading}
       />
     ),
+  },
+  [FIELD_TYPE.METADATA]: {
+    editable: true,
+    toForm: pageMetadataToForm,
+    toApi: pageMetadataToApi,
+    render: (props) => <PageMetadataInput {...props} />,
   },
   [FIELD_TYPE.MEDIA]: {
     editable: true,

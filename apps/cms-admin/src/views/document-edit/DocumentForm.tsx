@@ -8,9 +8,11 @@ import { useItemOpenControls } from '@features/content';
 import type { DocumentRecord, DocumentTree } from '@features/content/api/Content.api';
 import { invalidateDocumentQueries } from '@features/content/api/Content.queries';
 import { useContentApi } from '@features/content/api/ContentApi.context';
+import { FIELD_TYPE } from '@features/content/Content.constants';
 import {
   invalidItemChainsOf,
   isSingleExistsFailure,
+  refusedRootFieldOf,
   toSaveError,
   type SaveError,
 } from '@features/content/Content.errors';
@@ -146,6 +148,13 @@ export function DocumentForm({
         return;
       }
       setError(saveError);
+      const refusedRoot = refusedRootFieldOf(failure);
+      if (
+        refusedRoot !== undefined &&
+        fields.some((node) => node.name === refusedRoot && node.type === FIELD_TYPE.METADATA)
+      ) {
+        form.setError(refusedRoot, { type: 'server', message: copy.pageMetadata.refusedByServer });
+      }
       if (saveError.refusedItems !== undefined) openChain(saveError.refusedItems, form.getValues());
       const details = conflictDetailsOf(failure);
       // Only worth a merge when there is a difference the role may see.

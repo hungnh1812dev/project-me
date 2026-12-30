@@ -4,6 +4,7 @@ import {
   Calendar,
   CalendarClock,
   Clock,
+  FileSearch,
   Hash,
   Image,
   LayoutList,
@@ -42,6 +43,7 @@ export const FIELD_TYPES = [
   { type: 'enumeration', icon: ListChecks, copyKey: 'enumeration', canTitleItem: true },
   { type: 'json', icon: Braces, copyKey: 'json', canTitleItem: false },
   { type: 'media', icon: Image, copyKey: 'media', canTitleItem: false },
+  { type: 'metadata', icon: FileSearch, copyKey: 'metadata', canTitleItem: false },
   { type: 'component', icon: LayoutList, copyKey: 'component', canTitleItem: false },
 ] as const satisfies readonly FieldTypeEntry[];
 
@@ -155,6 +157,7 @@ const PALETTE_ORDER: readonly (FieldTypeName | FieldGroupKey)[] = [
   'enumeration',
   'json',
   'media',
+  'metadata',
   'component',
 ];
 

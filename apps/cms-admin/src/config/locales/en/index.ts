@@ -5,6 +5,7 @@ import { APP_COPY, COMMON_COPY, NAV_COPY, PASSWORD_COPY, SESSION_COPY } from './
 import { CONTENT_COPY } from './Content';
 import { LOGIN_COPY } from './Login';
 import { MEDIA_COPY } from './Media';
+import { PAGE_METADATA_COPY } from './PageMetadata';
 import { REVIEWER_COPY } from './Reviewer';
 import { SCHEMA_BUILDER_COPY } from './SchemaBuilder';
 import { SCHEMA_DELETE_COPY } from './SchemaDelete';
@@ -26,7 +27,7 @@ export const EN_TEXT = {
   page: PAGE_COPY,
   status: STATUS_COPY,
   media: MEDIA_COPY,
-  content: CONTENT_COPY,
+  content: { ...CONTENT_COPY, pageMetadata: PAGE_METADATA_COPY },
   backups: BACKUPS_COPY,
   auditLogs: AUDIT_LOGS_COPY,
   schemaBuilder: SCHEMA_BUILDER_COPY,

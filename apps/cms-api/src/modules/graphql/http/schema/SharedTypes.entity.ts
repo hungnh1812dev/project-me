@@ -1,4 +1,5 @@
 import {
+  GraphQLBoolean,
   GraphQLEnumType,
   GraphQLID,
   GraphQLInt,
@@ -50,5 +51,28 @@ export const MediaType = new GraphQLObjectType({
     sha256: { type: GraphQLString },
     createdAt: { type: DateTimeScalar },
     updatedAt: { type: new GraphQLNonNull(DateTimeScalar) },
+  },
+});
+
+const PageMetadataImageType = new GraphQLObjectType({
+  name: SHARED_TYPE_NAMES.PAGE_METADATA_IMAGE,
+  fields: { url: { type: GraphQLString }, alt: { type: GraphQLString } },
+});
+
+const PageMetadataOpenGraphType = new GraphQLObjectType({
+  name: SHARED_TYPE_NAMES.PAGE_METADATA_OPEN_GRAPH,
+  fields: { title: { type: GraphQLString }, description: { type: GraphQLString } },
+});
+
+/** The value of a `metadata` field (CM-18); every field is nullable. */
+export const PageMetadataType = new GraphQLObjectType({
+  name: SHARED_TYPE_NAMES.PAGE_METADATA,
+  fields: {
+    title: { type: GraphQLString },
+    description: { type: GraphQLString },
+    image: { type: PageMetadataImageType },
+    openGraph: { type: PageMetadataOpenGraphType },
+    canonical: { type: GraphQLString },
+    noindex: { type: GraphQLBoolean },
   },
 });

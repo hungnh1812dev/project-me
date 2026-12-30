@@ -12,6 +12,7 @@ const NEXT_FILE_BASE_NAMES = [
   'layout',
   'loading',
   'not-found',
+  'opengraph-image',
   'page',
   'proxy',
   'robots',
@@ -78,6 +79,21 @@ const NO_RAW_TEXTAREA = {
   selector: "JSXOpeningElement[name.name='textarea']",
   message: 'Use Textarea from @abyss/form-commons.',
 };
+
+// Only components/motion imports the effect libraries (ADR 0038, web RULES "Motion"); a page passes content, never timings.
+const MOTION_LIBRARY_SOURCES = '/^(motion|motion\\/.*|framer-motion|gsap|gsap\\/.*)$/';
+const NO_MOTION_LIBRARY_IMPORT = [
+  {
+    selector: `ImportDeclaration[source.value=${MOTION_LIBRARY_SOURCES}]`,
+    message:
+      'Import motion and gsap only in components/motion; use Reveal, RevealGroup or DrawSteps.',
+  },
+  {
+    selector: `ImportExpression[source.value=${MOTION_LIBRARY_SOURCES}]`,
+    message:
+      'Import motion and gsap only in components/motion; use Reveal, RevealGroup or DrawSteps.',
+  },
+];
 
 export default [
   ...baseEslint({
@@ -191,6 +207,12 @@ export default [
   ),
   {
     files: ['src/**'],
+    rules: {
+      'no-restricted-syntax': ['error', NO_RAW_RADIO, NO_RAW_TEXTAREA, ...NO_MOTION_LIBRARY_IMPORT],
+    },
+  },
+  {
+    files: ['src/components/motion/**'],
     rules: {
       'no-restricted-syntax': ['error', NO_RAW_RADIO, NO_RAW_TEXTAREA],
     },

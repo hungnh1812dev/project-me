@@ -145,6 +145,46 @@ describe('validateDefinition', () => {
     expect(result.ok).toBe(true);
   });
 
+  describe('page-level metadata field (CM-18)', () => {
+    const metadata = (extra: Field = {}): Field => ({
+      name: 'metadata',
+      type: 'metadata',
+      ...extra,
+    });
+    const title: Field = { name: 'title', type: 'string' };
+    const issuePaths = (input: unknown) =>
+      errorsOf(input).map((error) => [error.rule, formatDefinitionPath(error.path)]);
+
+    it('accepts one at the top level', () => {
+      expect(isValid(definition([title, metadata()]))).toBe(true);
+    });
+
+    it('refuses one inside a component, with the field path', () => {
+      expect(issuePaths(definition([component('seo', [title, metadata()])]))).toEqual([
+        [DEFINITION_RULES.SCHEMA_INVALID, 'fields[0].fields[1]'],
+      ]);
+    });
+
+    it('refuses a second one in a type', () => {
+      const second = metadata({ name: 'otherMetadata' });
+      expect(issuePaths(definition([metadata(), title, second]))).toEqual([
+        [DEFINITION_RULES.SCHEMA_INVALID, 'fields[2]'],
+      ]);
+    });
+
+    it.each(['required', 'sensitive'])('refuses one marked %s', (key) => {
+      expect(issuePaths(definition([metadata({ [key]: true })]))).toEqual([
+        [DEFINITION_RULES.SCHEMA_INVALID, `fields[0].${key}`],
+      ]);
+    });
+
+    it('refuses a default', () => {
+      expect(issuePaths(definition([metadata({ default: { title: 'a' } })]))).toEqual([
+        [DEFINITION_RULES.SCHEMA_INVALID, 'fields[0].default'],
+      ]);
+    });
+  });
+
   describe('linkOnly (CM-13)', () => {
     it('accepts true and false on a collection', () => {
       const fields = [{ name: 'a', type: 'string' }];

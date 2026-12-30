@@ -10,6 +10,7 @@ import { runtimeImportTargets } from '../e2e-affected/source-imports.mjs';
 const SPEC_FILE = /\.e2e\.spec\.ts$/;
 const BASELINE_VERSIONS_MAX = 200;
 const JUDGE_HINT = 'judge it in spec-declared-files.json or answers.json';
+export const PLANNER_JUDGEMENT_MIN_SPECS = 35;
 const EVERY_SPEC = 'every spec (ask the user)';
 
 const readJson = (path, fallback) =>
@@ -76,7 +77,12 @@ export function checkMap({ root, paths, sourceFiles, hashOf, extraSpecs }) {
       for (const spec of named.length ? named : missing) related.add(spec);
     }
     return related.size
-      ? { kind: 'imports', specs: [...related].sort(), reason: `gained ${gained.join(', ')}` }
+      ? {
+          kind: 'imports',
+          specs: [...related].sort(),
+          gained: [...gained].sort(),
+          reason: `gained ${gained.join(', ')}`,
+        }
       : { kind: 'logic-only', reason: 'gained imports are listed under every spec that runs it' };
   };
 
@@ -139,11 +145,46 @@ export function checkMap({ root, paths, sourceFiles, hashOf, extraSpecs }) {
     console.log('no coverage run needed');
     return 0;
   }
-  if (factors.some(({ full }) => full)) {
+  const judgements = declared._judgements ?? {};
+  const isJudgeable = ({ kind }) => kind === 'imports' || kind === 'new';
+  const everySpecCount = specFiles.length;
+  const printedOf = ({ full, specs }) => (full ? everySpecCount : specs.length);
+  const printedSet = new Set([...factors.flatMap(({ specs = [] }) => specs), ...extraSpecs]);
+  const isLarge =
+    factors.some(({ full }) => full) || printedSet.size >= PLANNER_JUDGEMENT_MIN_SPECS;
+  const judgementOf = (factor) => {
+    const record = judgements[factor.file];
+    const sameGained =
+      JSON.stringify([...(record?.gained ?? [])].sort()) === JSON.stringify(factor.gained ?? []);
+    return record && Array.isArray(record.specs) && sameGained ? record : null;
+  };
+  let planned = factors;
+  if (isLarge) {
+    const judgeable = factors.filter(isJudgeable);
+    const unjudged = judgeable.filter((factor) => !judgementOf(factor));
+    if (unjudged.length) {
+      console.log('planner judgement needed (AE-27)');
+      for (const factor of unjudged) console.log(`  ${factor.file} (printed ${printedOf(factor)})`);
+      return 1;
+    }
+    planned = factors.map((factor) => {
+      if (!judgeable.includes(factor)) return factor;
+      const record = judgementOf(factor);
+      console.log(`judged: ${factor.file} ${record.specs.length} of ${printedOf(factor)}`);
+      return { ...factor, full: false, specs: record.specs };
+    });
+  }
+  if (planned.some(({ full }) => full)) {
     console.log(`coverage run: ${EVERY_SPEC}`);
     return 1;
   }
-  const runSet = [...new Set([...factors.flatMap(({ specs }) => specs), ...extraSpecs])].sort();
+  const runSet = [
+    ...new Set([...planned.flatMap(({ specs = [] }) => specs), ...extraSpecs]),
+  ].sort();
+  if (isLarge && !runSet.length) {
+    console.log('no coverage run needed');
+    return 0;
+  }
   console.log(`coverage run: ${runSet.join(' ')}`);
   console.log(`  node scripts/e2e-coverage/run-coverage.mjs ${runSet.join(' ')}`);
   console.log('  node scripts/e2e-coverage/spec-source.mjs');

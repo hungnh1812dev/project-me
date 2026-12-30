@@ -214,5 +214,12 @@
     "center",
     "right",
     "justify"
-  ]
+  ],
+  "pageMetadataLimits": {
+    "titleMaxLength": 70,
+    "descriptionMaxLength": 160,
+    "imageAltMaxLength": 160,
+    "addressMaxLength": 2048
+  },
+  "sitePathPattern": "^\\/(?!\\/)[^\\\\\\s#]*$"
 }

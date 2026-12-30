@@ -1,0 +1,26 @@
+{
+  "slug": "page-projects",
+  "displayName": "Page Project List",
+  "kind": "single",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "title",
+      "type": "text"
+    },
+    {
+      "name": "introduction",
+      "type": "string"
+    },
+    {
+      "name": "backLabel",
+      "type": "text"
+    },
+    {
+      "name": "metadata",
+      "type": "metadata",
+      "displayName": "Page metadata",
+      "width": "full"
+    }
+  ]
+}

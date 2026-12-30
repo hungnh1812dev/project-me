@@ -6,6 +6,7 @@ export {
   SLIDER_ALIGNS,
   SLIDER_CLASS,
   SLIDER_DIRECTIONS,
+  SLIDER_SETTLES,
 } from './Slider.constants';
 export { createSlider } from './Slider';
 export { shortestLoopStep, wrapIndex } from './Position.rules';

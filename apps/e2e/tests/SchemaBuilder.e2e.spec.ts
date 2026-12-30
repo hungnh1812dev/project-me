@@ -804,6 +804,7 @@ const PALETTE_ORDER = [
   copy.fieldTypes.enumeration,
   copy.fieldTypes.json,
   copy.fieldTypes.media,
+  copy.fieldTypes.metadata,
   copy.fieldTypes.component,
 ];
 const EVERY_KIND_FIELDS = [

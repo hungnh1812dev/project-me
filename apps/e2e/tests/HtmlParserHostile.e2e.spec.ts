@@ -14,7 +14,8 @@ declareSpecSetup({ limited: false });
  */
 const FOOTER_SLUG = 'footer';
 const SAFE_TEXT = 'html parser hostile safe words';
-const FOREIGN_IMAGE = 'https://hostile-origin.example/pixel.png';
+// A plain `http:` image: an absolute `https:` image is kept by the external image rule (RT-4).
+const FOREIGN_IMAGE = 'http://hostile-origin.example/pixel.png';
 const HOSTILE_VALUE =
   `<p>${SAFE_TEXT}</p>` +
   '<a href="javascript:window.e2ePwned=1">bad link</a>' +

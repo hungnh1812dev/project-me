@@ -5,18 +5,16 @@ import { connection } from 'next/server';
 
 import type { AppEnv } from '@/config/env/AppEnv.rules';
 import { getServerEnv } from '@/config/env/Server.env';
-import {
-  CRAWLER_FILE_PATHS,
-  CV_PAGE_PATH,
-  isCvPagePath,
-  SITEMAP_PAGE_PATHS,
-} from '@/config/http/Api.endpoints';
+import { CRAWLER_FILE_PATHS, CV_PAGE_PATH, isCvPagePath } from '@/config/http/Api.endpoints';
 
 const ROBOTS_USER_AGENT_ALL = '*';
 const ALLOW_ALL_PATH = '/';
 /** Keeps crawlers off the BFF; covers `BFF_BASE_PATH` (`/api/v1`). */
 const BFF_DISALLOWED_PREFIX = '/api/';
 const DISALLOW_ALL_PATH = '/';
+
+/** One view's addresses that answer 200 now (AM-11): its path when published and listed, `[]` when not; a failed read rejects. */
+export type LivePathsSource = () => Promise<readonly string[]>;
 
 interface CrawlerOrigin {
   webOrigin: string;
@@ -54,8 +52,21 @@ export async function readRobots(): Promise<MetadataRoute.Robots> {
   return buildRobots({ appEnv, webOrigin });
 }
 
-export async function readSitemap(): Promise<MetadataRoute.Sitemap> {
+/** A source that fails leaves only its own paths out; the sitemap still answers (AM-11). */
+async function livePathsOf(source: LivePathsSource): Promise<readonly string[]> {
+  try {
+    return await source();
+  } catch {
+    return [];
+  }
+}
+
+/** Each source's paths in the order given. */
+export async function readSitemap(
+  livePageSources: readonly LivePathsSource[] = [],
+): Promise<MetadataRoute.Sitemap> {
   await connection();
   const { webOrigin } = getServerEnv();
-  return buildSitemap({ webOrigin, pagePaths: SITEMAP_PAGE_PATHS });
+  const livePaths = await Promise.all(livePageSources.map(livePathsOf));
+  return buildSitemap({ webOrigin, pagePaths: livePaths.flat() });
 }

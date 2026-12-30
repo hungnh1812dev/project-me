@@ -11,6 +11,9 @@
     "template",
     "default",
     "robots",
+    "opengraph-image",
+    "size",
+    "contentType",
     "sitemap",
     "instrumentation",
     "proxy",
@@ -35,10 +38,6 @@
     {
       "rule": "oversized-file",
       "path": "src/apis/server/restful/CmsApi.client.ts"
-    },
-    {
-      "rule": "tiny-file",
-      "path": "src/apis/server/graphql/mocks/MockView.ts"
     },
     {
       "rule": "tiny-file",
@@ -82,19 +81,11 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/features/status/ModuleStatus.server.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/features/status/useLiveHealth.ts"
     },
     {
       "rule": "tiny-file",
       "path": "src/lib/html-parser/HTMLParser.server.ts"
-    },
-    {
-      "rule": "tiny-file",
-      "path": "src/lib/text/TextTemplate.rules.ts"
     },
     {
       "rule": "tiny-file",

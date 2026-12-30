@@ -1,4 +1,77 @@
 {
+  "apps/cms-api/content/migrations/0041_content.sql": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/migrations/snapshot.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/public-constants.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schema.graphql": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/header/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-about-me/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-project-personal/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-project/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-projects/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-status/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/src/modules/content-engine/domain/field-types/FieldType.entity.ts": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer to the about-me feature close)"
+  },
+  "apps/web/src/features/status/ModuleStatus.graphql.ts": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer to the about-me feature close)"
+  },
+  "scripts/e2e-coverage/map-check.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer to the about-me feature close)"
+  },
+  "apps/web/src/features/site-header/SiteHeader.graphql.ts": {
+    "specs": [
+      "CvEducations.e2e.spec.ts",
+      "CvOwnerOnly.e2e.spec.ts",
+      "CvPrint.e2e.spec.ts",
+      "CvPrivateLink.e2e.spec.ts",
+      "HtmlParserHostile.e2e.spec.ts",
+      "MobileNavDrawer.e2e.spec.ts",
+      "RememberModes.e2e.spec.ts",
+      "RichtextImages.e2e.spec.ts",
+      "SiteConsentLayout.e2e.spec.ts",
+      "SiteFooterFloating.e2e.spec.ts",
+      "SiteHeaderNav.e2e.spec.ts",
+      "SiteTheme.e2e.spec.ts",
+      "UptimeCheck.e2e.spec.ts",
+      "WebAccountMenu.e2e.spec.ts",
+      "WebHome.e2e.spec.ts",
+      "WebSession.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-30: map to the specs that use SiteHeader.server.ts"
+  },
   ".prettierrc.cjs": {
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
@@ -219,6 +292,14 @@
   "apps/web/src/InstrumentationNode.setup.ts": {
     "ignore": true,
     "note": "user 2026-12-17: server start check; an invalid env stops the process before any spec runs"
+  },
+  "apps/e2e/package.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: test runner dependency (axe), no spec impact"
+  },
+  "apps/web/src/apis/server/graphql/mocks/MockView.ts": {
+    "ignore": true,
+    "note": "user 2026-12-30: mock data file, no e2e impact"
   },
   "apps/web/src/app/[...unknownPath]/not-found.tsx": {
     "modules": ["apps/web/src/features/not-found"],
@@ -835,6 +916,17 @@
       "MediaChain.e2e.spec.ts"
     ],
     "note": "qc 2026-12-28 (user decision): barrel of the richtext editor exports; the coverage map lists no spec for it, these specs drive the editor toolbar and image flows"
+  },
+  "apps/cms-admin/src/config/locales/en/PageMetadata.ts": {
+    "specs": [
+      "ComponentItemCollapse.e2e.spec.ts",
+      "ContentCollectionReopen.e2e.spec.ts",
+      "ContentDefaults.e2e.spec.ts",
+      "ContentDisplayNames.e2e.spec.ts",
+      "ContentSingleType.e2e.spec.ts",
+      "AdminReadRequests.e2e.spec.ts"
+    ],
+    "note": "planner 2026-12-30: page metadata copy split out of en/Content.ts (ABM-21 lint fix); runs only through content.pageMetadata in PageMetadataInput, so it maps to the specs that declare PageMetadataInput.tsx"
   },
   "pnpm-workspace.yaml": {
     "ignore": true,

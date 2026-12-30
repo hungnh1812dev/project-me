@@ -22,6 +22,7 @@ describe('FieldPalette', () => {
       copy.fieldTypes.enumeration,
       copy.fieldTypes.json,
       copy.fieldTypes.media,
+      copy.fieldTypes.metadata,
       copy.fieldTypes.component,
     ]);
     await userEvent.click(screen.getByRole('button', { name: copy.fieldTypes.boolean }));

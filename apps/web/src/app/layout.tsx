@@ -11,7 +11,7 @@ import { SiteHeader } from '@/components/layouts/header/SiteHeader';
 import { Providers } from '@/components/layouts/shell/AppProviders';
 import { CspNonce } from '@/components/layouts/shell/CspNonce';
 import { allowedImageOrigins, getServerEnv } from '@/config/env/Server.env';
-import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { SITE_CONTROL_TEXT } from '@/config/fallback/LastResort.constants';
 import { APP_ICON_PATHS } from '@/config/http/Api.endpoints';
 import {
   CV_PAGE_HEADER,
@@ -20,19 +20,19 @@ import {
   PREFETCH_PURPOSE_VALUE,
   TAG_MANAGER_ID_HEADER,
 } from '@/config/security/Security.constants';
+import { PAGE_MAIN_ID, SkipToContent } from '@/features/about-me/AboutMePageShell';
 import { ConsentGate, ConsentSettingsButton } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
+import { siteMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
-import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { DEFAULT_THEME_ATTRIBUTE, THEME_BOOT_SCRIPT } from '@/features/site-theme/SiteTheme.rules';
 import { HTMLParserProvider } from '@/lib/html-parser/HTMLParser';
 import { SITE_FONT_VARIABLES } from '@/lib/page/SiteFonts';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const siteHeader = await loadSiteHeader();
   return {
-    title: siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName,
+    ...(await siteMetadataOf()),
     icons: {
       icon: [
         { url: APP_ICON_PATHS.FAVICON, sizes: '16x16 32x32 48x48' },
@@ -69,6 +69,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>{nonce !== null ? <script nonce={nonce}>{THEME_BOOT_SCRIPT}</script> : null}</head>
       <body>
         <CspNonce nonce={nonce} />
+        <SkipToContent text={SITE_CONTROL_TEXT.skipToContent} />
         <HTMLParserProvider imageOrigins={allowedImageOrigins()}>
           {isTagPossible && consentText !== null ? (
             <ConsentGate tagManagerId={tagManagerId} nonce={nonce} text={consentText} />
@@ -76,7 +77,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <Providers>
             <div className="flex min-h-dvh flex-col">
               <SiteHeader />
-              <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
+              <main
+                id={PAGE_MAIN_ID}
+                tabIndex={-1}
+                className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0"
+              >
                 {children}
               </main>
               <SiteFooter
