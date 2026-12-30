@@ -920,5 +920,13 @@
   "pnpm-workspace.yaml": {
     "ignore": true,
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
+  },
+  "scripts/lib/demo-seed.sh": {
+    "ignore": true,
+    "note": "user 2026-12-30: seed script for the demo and smoke stacks (data load, no spec reads this file); the content it loads is covered by SeedContent.mjs"
+  },
+  "scripts/smoke/content.sh": {
+    "ignore": true,
+    "note": "user 2026-12-30: seed script for the demo and smoke stacks (data load, no spec reads this file); the content it loads is covered by SeedContent.mjs"
   }
 }
