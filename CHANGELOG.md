@@ -6,7 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
-- Feature(cms-api, cms-admin, web): the owner edits each public page's search and sharing tags (title, description, share image, Open Graph texts, canonical path, hide from search) in a new checked `metadata` field of its content type; the web merges the stored values field by field over the page's defaults, keeps the non-production noindex above them and leaves hidden pages out of the sitemap (CM-18, CE-24, SB-25, WEB-16, PS-20, AM-21) - branch: feature/about-me
+- Feature(cms-api, cms-admin, web): owners set each public page's search and sharing tags (docs/flows/about-me) - branch: feature/about-me
 - Feature(cms-api, cms-admin): the reviewer entry dialog asks for the visitor's role (required, six choices) and the note about the visit is now optional; the owner's session log shows the role in its own column (RV-2, RV-14) - branch: feature/reviewer-visitor-role
 
 ## 0.14.8 (2026-12-28)
