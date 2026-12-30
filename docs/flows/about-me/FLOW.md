@@ -1,6 +1,6 @@
 ---
 flow: about-me
-modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/views/project-personal, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/web/src/components/motion, apps/cms-api/src/modules/graphql
+modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/views/project-personal, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/web/src/components/motion, apps/cms-api/src/modules/graphql, apps/cms-api/src/modules/content-engine, apps/cms-admin/src/features/content
 ---
 
 # About me: flow
@@ -15,7 +15,7 @@ Part of the [project spec](../../../SPEC.md). Flow `about-me`: [SPEC.md](SPEC.md
 
 ## Steps
 
-1. The owner fills in `page-about-me`, `page-projects` and `page-project-personal`, adds one `page-project` document per project with its `sortOrder`, and publishes each (AM-2, AM-13). Then they add the "About me" menu entry and the LinkedIn and GitHub footer links (AM-12).
+1. The owner fills in `page-about-me`, `page-projects` and `page-project-personal`, adds one `page-project` document per project with its `sortOrder`, and publishes each (AM-2, AM-13). Then they add the "About me" menu entry and the LinkedIn and GitHub footer links (AM-12). Where a page should tell search engines or share previews something else than its content, they fill that type's page metadata group (AM-21, CE-24).
 2. A visitor opens `/about-me`. The web server runs the `PageAboutMe` query, cached for its revalidate seconds, and renders the sections that have data (AM-3 to AM-6, AM-9); with `page-about-me` not published it answers 404.
 3. The visitor moves the slider and opens a card (AM-4), or opens the list of all projects (AM-20) and picks one there.
 4. `/about-me/projects/<documentId>` reads that document; an unknown one answers 404 (AM-7, AM-9).
@@ -58,6 +58,8 @@ The page views get their own module when they are built.
 | `apps/web/src/lib/html-parser` | Renders every richtext field (WEB-15) | [html-parser.md](../../modules/web/html-parser.md) |
 | `apps/web/src/components/motion` | The scroll effects of the pages: text and cards rising, steps and diagrams building in order (AM-17) | [motion.md](../../modules/web/motion.md) |
 | `apps/cms-api/src/modules/graphql` | Serves the four types to the web (AM-2) | [graphql.md](../../modules/graphql.md) |
+| `apps/cms-api/src/modules/content-engine` | Checks and stores the `metadata` field of each page (AM-21, CM-18) | [content-engine.md](../../modules/cms-api/content-engine.md) |
+| `apps/cms-admin/src/features/content` | The page metadata inputs of the document form (CE-24) | [content.md](../../modules/cms-admin/content.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

@@ -121,6 +121,15 @@ Applies to the version-conflict merge dialog of the document edit page (module `
   - *Screen readers.* A marked word is wrapped so a screen reader can tell it apart (a `mark` element with a short hidden prefix per side from the locale file, e.g. "changed:"), and each side with marks ends its accessible text naming the count of changed words; values stay rendered as text, never HTML (D13 unchanged).
   - Planner decisions: (1) Word level, not letter level, as asked; a word that changes in one letter is marked whole. (2) Both sides marked (saved: what the editor's version lacks; editor's: what it adds), so the editor sees what each choice keeps. (3) One comparison rule in the merge part of `document-edit`, our own code with no diff library (Q-CWH1), used by the dialog only; it needs no new API field. (4) Item summaries of added or removed items are not compared: their other side is empty, so every word would be marked.
 
+### Page metadata in the form (user 2026-12-30, feature `about-me`, content-modeling CM-18)
+
+The field type and its value rules are CM-18 in [content-modeling](../content-modeling/SPEC.md); what the web does with the values is web WEB-16.
+
+- **CE-24 Page metadata inputs.** A `metadata` field shows in the document form as one group under its label (CE-1), full width, closed until opened while it holds no value, with fixed inputs, never a JSON editor (user 2026-12-30):
+  - **Inputs.** "Title" and "Share title" (single line), "Description" and "Share description" (multi-line), "Share image address" and "Share image alt text" (single line), "Canonical path" (single line), "Hide from search engines" (a switch). Each text input counts its characters against its cap (canonical-values "Page metadata") and says under it which default the page uses when it is left empty (the page's own title, description and share picture). The switch says that it acts on the production site only and that a page that is hidden is also left out of the sitemap (public-site PS-4).
+  - **Values.** An empty input sends no key; the switch off sends no key. An address that breaks CM-18 "Addresses", a text over its cap or holding a line break is shown as the input's error on blur and on submit, with the same rules the API checks, and the form does not send it; a refusal from the API still shows on the input it names. The caps and address rules come from the shared constants of cms-api, never a copy typed into cms-admin.
+  - **Elsewhere.** In the version-conflict merge the field is one value (one entry, as a `json` field; no word marks, CE-23); a reader without `update` sees the inputs read-only.
+
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 4, 5, 12, 14.
@@ -155,6 +164,11 @@ CE-23 (feature `conflict-word-highlight`):
 17. Two editors save the same document from the same version; the second gets the merge dialog. A text field changed from "The quick brown fox" (saved) to "The quick red fox jumps" (editor's) marks "brown" on the saved side and "red" and "jumps" on the editor's side, and nothing else; a Vietnamese value ("Kỹ sư phần mềm" vs "Kỹ sư dữ liệu") marks "phần mềm" and "dữ liệu" only; a change only in spaces or in richtext formatting marks nothing.
 18. An added item, a removed item, a moved order, a masked field and a value over the word limit show no marks; choosing either side and resolving sends the same tree as before the change.
 19. Marks are visible on both the chosen and the other card at 1280 px and 375 px, are told apart without color, and a screen reader reads the per-side prefix of each marked word and the count of changed words.
+
+CE-24 (feature `about-me`):
+
+20. On a type with a `metadata` field, filling each input, saving and reopening shows the same values; clearing an input and saving removes that key from the API answer; switching "Hide from search engines" on and off stores `noindex: true` and then no key.
+21. A title over its cap, a line break in a description, `http:` or `javascript:` in the image address and `//host/x` or a full URL as the canonical path each show the input's error and send nothing; the same values sent straight to the API answer 400 naming the field path. The group works by keyboard alone and every input has its label and error announced.
 
 ## Decisions
 

@@ -46,6 +46,15 @@ Applies to: `about-me` (user 2026-12-29), and every later animation on web.
 4. A wrapper is a client component, the content inside it stays a Server Component: it is passed as `children`, never imported by the wrapper.
 5. A long text is animated as one block: the wrapper goes around `HTMLParser`, never inside its output.
 
+## Page metadata (WEB-16)
+
+Applies to: `public-site`, `about-me` (user 2026-12-30).
+
+1. A page's title, description, canonical, Open Graph, Twitter and robots tags come only from the one page metadata owner (WEB-16); a view hands it its defaults and its stored `metadata`, and sets none of these tags itself. The CV pages are the exception: their robots tags stay in the `/cv` layout (PS-5) and are never merged.
+2. A stored value is untrusted text: it is read through the owner's check, capped, and shown only through the Next.js metadata API (escaped), never placed in HTML or a script by hand (D34).
+3. No stored value can lift the stack-wide `noindex, nofollow` (PS-4) or a CV page's robots rules, set an address on another host than `WEB_ORIGIN` for the canonical or `og:url`, or name a share image anywhere but the site itself or an allowed image origin (D17).
+4. The root layout sets only title and description; a canonical, robots or Open Graph tag is set per page.
+
 ## Not-found pages
 
 Next.js renders every `not-found.tsx` with every route under its segment, not only when a page is missing, so a query in one runs on each of those renders (planner 2026-11-15, finding WPQ-A-qc#1). The root `app/not-found.tsx` loads no data: it shows the last-resort not-found text (WEB-3) and serves only `notFound()` calls of routes that have no not-found page of their own. `app/cv/not-found.tsx` serves every `notFound()` under `/cv`, so the CV 404 renders inside `app/cv/layout.tsx`; it loads no data either and shows the same last-resort text (ADR 0028). Unknown URLs reach the catch-all route `app/[...unknownPath]/`, whose page only calls `notFound()` and whose `not-found.tsx` runs the `NotFoundPage` query (public-site PS-1); a query in a `not-found.tsx` is allowed only in a segment whose every render is a not-found render. Both not-found files render the one `NotFoundMessage` component of `features/not-found`.

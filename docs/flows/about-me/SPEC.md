@@ -31,7 +31,7 @@ New requirements of this flow have ids `AM-<n>`.
   | `/about-me/projects/<documentId>` | `PageProject` | one project (AM-7); the last part is the `documentId` of its document |
   | `/about-me/personal` | `PageProjectPersonal` | the personal project (AM-13 to AM-16) |
 
-- **AM-2 Content types** (user 2026-12-29). Four new types, draft and publish on, added by one content migration; no other type changes. The web reads them with `APP_API_TOKEN`, with the default revalidate seconds (WEB-4) and one mock key per type (WEB-5).
+- **AM-2 Content types** (user 2026-12-29). Four new types, draft and publish on, added by one content migration; no other type changes. Each also holds a `metadata` field, added later by its own migration (AM-21). The web reads them with `APP_API_TOKEN`, with the default revalidate seconds (WEB-4) and one mock key per type (WEB-5).
 
   | Type | Kind | Display name | Holds |
   | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ New requirements of this flow have ids `AM-<n>`.
   - Motion is AM-17.
   - Content is as wide as the header and footer (`max-w-5xl`), so their edges line up.
 - **AM-11 Finding the page.** Titles and descriptions come from: the hero's `name`, `headline` and `introduction` for `/about-me`; `title` and `introduction` of its type for the list and the personal project; `name` and `summary` for a project. All may be indexed where the site may (PS-4). What they tell search engines and social sites is AM-19.
-  - **In the sitemap only while published** (user 2026-12-30, Q-AM21). The sitemap lists an About me page only while that page answers 200, decided by the same check the page itself makes for its not-found answer (AM-9), never by a second rule: `/about-me`, `/about-me/projects` and `/about-me/personal`, and `/about-me/projects/<documentId>` for each published project, in `sortOrder`, whether or not the list page is published (Q-AM3). A page that answers 404 is never listed. How a failed read is answered and where the list stands: PS-4.
+  - **In the sitemap only while published** (user 2026-12-30, Q-AM21). The sitemap lists an About me page only while that page answers 200, decided by the same check the page itself makes for its not-found answer (AM-9), never by a second rule: `/about-me`, `/about-me/projects` and `/about-me/personal`, and `/about-me/projects/<documentId>` for each published project, in `sortOrder`, whether or not the list page is published (Q-AM3). A page that answers 404 is never listed, nor one whose `metadata` asks to stay out of search (PS-20). How a failed read is answered and where the list stands: PS-4.
 - **AM-12 Header and footer content.** The header and footer are the site's own components, unchanged. The header menu gets the entry "About me" before "Status", the only entry of the live site today (2026-12-29); in the mock it replaces "Portfolio". The footer keeps its description and copyright, its e-mail link stays, and LinkedIn and GitHub are added after it. Both are content the owner changes in cms-admin (`header.navs`, `footer.links`), not code. The footer list also feeds the quick-links button (PS-18), so all three show there too. The entry is marked as current on the pages below `/about-me` too (PS-12). The web keeps no `/portfolio` page and no redirect: none was ever built.
 - **AM-13 Content type `page-project-personal`** (single, AM-2). Its first group of fields fills the band on `/about-me`, the second the page.
 
@@ -171,7 +171,7 @@ New requirements of this flow have ids `AM-<n>`.
   - The slider is a named group with named buttons and tells its position; each card is one link named by its project. Controls are at least 44 px.
   - Every image has alternative text or is marked decorative; a diagram is read as text in order (AM-15). A hidden, not yet risen text is still read by a screen reader, and focusing something in it shows it.
   - Works at 200 % zoom and 320 px width.
-- **AM-19 Search and sharing.** Each page sends its own title, description, canonical address, Open Graph and Twitter card (`summary_large_image`) tags, from the same content (AM-11), with absolute addresses on `WEB_ORIGIN`.
+- **AM-19 Search and sharing.** Each page sends its own title, description, canonical address, Open Graph and Twitter card (`summary_large_image`) tags, from the same content (AM-11), with absolute addresses on `WEB_ORIGIN`. These are the page's code defaults; the owner's stored values win over them field by field (AM-21).
   - Share picture, 1200 by 630: drawn by the web from the name, headline and portrait for `/about-me`, from the title for the list and the personal project; a project page uses its cover, or the drawn one without a cover. It has alternative text (Q-AM14). `demo/share-card.png` is the reference.
     - Each page's drawn picture answers at `<page>/opengraph-image` (a project with an unknown id: 404) and is drawn from the live content on request, never at build time. `og:image` and `twitter:image` name that address, or the cover's own address on a project with a cover.
     - Its text is set in the site's two faces (display and body, web "Site theme"), Vietnamese included. The font files ship with the web app; drawing the picture downloads nothing but the portrait, and that only from an allowed image origin (D17).
@@ -180,6 +180,12 @@ New requirements of this flow have ids `AM-<n>`.
     - The block is a data `<script type="application/ld+json">` whose JSON is its React child (D34: no `dangerouslySetInnerHTML`). It runs no code, so it needs no CSP nonce.
   - Where the site may not be indexed (PS-4), the tags for sharing stay and the page stays out of search.
 - **AM-20 Project list** (user 2026-12-29). `/about-me/projects`: a link back to `/about-me`, the title as `h1`, the lead, and every published project by `sortOrder`. One row per project: cover, name, summary, role and technologies; the whole row is one link. On a phone the cover stands at the left of the text. It is a list to scan, not a second set of cards, so it holds no slider, filter or search.
+
+- **AM-21 Editable metadata** (user 2026-12-30; request verbatim under content-modeling CM-18). `page-about-me`, `page-projects`, `page-project-personal` and `page-project` each get one `metadata` field (CM-18), by one additive content migration that also adds it to `header` and `page-status` (PS-20); for `page-project` each project has its own. Each page merges its type's value over its AM-19 tags (web WEB-16), and the owner edits it in cms-admin (CE-24).
+  - **Code defaults** are the AM-11 and AM-19 values as built: the title and description from the content, the canonical the page's own address, the drawn share picture or, on a project page, its cover.
+  - **A stored image** replaces the drawn picture or the cover in `og:image` and `twitter:image`; the drawn picture keeps answering at `<page>/opengraph-image` for a page that links it no longer. The stored title does not change what the drawn picture shows: it is drawn from the content (AM-19).
+  - **Not from `metadata`:** the visible page, the `h1`, the JSON-LD of AM-19 and the breadcrumb names. "Must never" 2 holds for the stored values too: no phone, street address or e-mail in them.
+  - The smoke seed and the four mocks store no `metadata`, so the pages keep their tags until the owner writes a value.
 
 ## Acceptance
 
@@ -207,6 +213,9 @@ Each item is checked at its lowest tier by the phase checklists of the feature t
 20. With 13 published projects the first two by `sortOrder` are the selected work, the slider holds the next ten and the list all 13; changing a `sortOrder` moves the project in both.
 21. Emptying each section's data in turn removes that section with its heading, its spacing and every link to it, on all four pages; no page ever shows a heading over nothing.
 22. A new project published in cms-admin shows in the slider, in the list and at its own address with no code change.
+23. On each of the four pages, with no `metadata` stored the tags are those of criterion 17; filling `title`, `description`, `openGraph`, `image` and `canonical` in its type (one project for the project page) puts each value in its tag with absolute addresses on `WEB_ORIGIN`, and clearing one brings its default back with no deploy.
+24. A stored value that breaks a CM-18 rule never reaches the head: sent to the API it answers 400; an image address off the allowed image origins, or a value made invalid after it was stored, leaves that tag at its default and the page answers 200.
+25. Off the production stack every page stays `noindex, nofollow` whatever `noindex` says; on the production build `noindex: true` makes the page `noindex, follow`; on every stack it leaves the page out of the sitemap (PS-20); stored text in every tag is escaped (`</title>`, `"><script>` and quotes stay text).
 
 Global success criterion that still holds ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 30 (WEB-12, no cms-admin link on web).
 
