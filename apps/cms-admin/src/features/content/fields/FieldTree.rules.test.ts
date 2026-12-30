@@ -14,7 +14,7 @@ describe('labelOf', () => {
   });
 });
 
-describe('buildFieldTree (page-cv-a)', () => {
+describe('buildFieldTree (frozen CV page definition)', () => {
   const tree = buildFieldTree(CV_PAGE_TYPE.fields);
 
   it('keeps root fields in definition order', () => {

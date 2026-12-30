@@ -12,7 +12,7 @@ interface Definition {
   fields?: Definition[];
 }
 
-/** The frozen copy of the page-cv-a definition kept in the cms-api test fixtures, so the tests do not depend on the repository's content types. */
+/** The frozen copy of the retired CV page definition kept in the cms-api test fixtures, so the tests do not depend on the repository's content types. */
 const definition = JSON.parse(
   readFileSync(
     resolve(
