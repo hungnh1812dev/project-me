@@ -16,6 +16,10 @@ import { declareSpecSetup } from '../src/SpecSetup.fixture';
 declareSpecSetup({ limited: false });
 skipWithoutContentTypes(PROFILE_SLUG);
 
+// No live content type has a sensitive component child (only cv-profile carries sensitive fields,
+// on the type itself), so the component-split case is not covered at e2e; the integration spec
+// SensitiveFields.integration.spec.ts keeps the component-level closed-to-non-owner check.
+
 const SENSITIVE_FIELDS = ['address', 'phone', 'email', 'github'];
 const MASK = '***';
 const PUBLIC_ROLE_SLUG = 'public';
