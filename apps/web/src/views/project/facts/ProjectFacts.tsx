@@ -22,7 +22,8 @@ export function hasProjectFacts({ work, role, technologies, liveLink }: ProjectV
 /** The work items, the role, the technologies and the live link; empty parts leave their line out, all empty leaves the column out (AM-7, AM-9). */
 export function ProjectFacts({ project }: { project: ProjectView }) {
   const { labels, work, role, technologies, liveLink } = project;
-  const hasFacts = role !== null || technologies.length > 0 || liveLink !== null;
+  const hasDetails = role !== null || technologies.length > 0;
+  const hasFacts = hasDetails || liveLink !== null;
   if (!hasProjectFacts(project)) return null;
   return (
     <aside className="flex flex-col gap-8">
@@ -45,10 +46,14 @@ export function ProjectFacts({ project }: { project: ProjectView }) {
         </section>
       ) : null}
       {hasFacts ? (
-        <dl className="flex flex-col gap-4">
-          {role !== null ? <Fact label={labels.role}>{role}</Fact> : null}
-          {technologies.length > 0 ? (
-            <Fact label={labels.technologies}>{technologies.join(TECHNOLOGY_SEPARATOR)}</Fact>
+        <div className="flex flex-col gap-4">
+          {hasDetails ? (
+            <dl className="flex flex-col gap-4">
+              {role !== null ? <Fact label={labels.role}>{role}</Fact> : null}
+              {technologies.length > 0 ? (
+                <Fact label={labels.technologies}>{technologies.join(TECHNOLOGY_SEPARATOR)}</Fact>
+              ) : null}
+            </dl>
           ) : null}
           {liveLink !== null && labels.openLiveSite !== null ? (
             <div>
@@ -62,7 +67,7 @@ export function ProjectFacts({ project }: { project: ProjectView }) {
               </a>
             </div>
           ) : null}
-        </dl>
+        </div>
       ) : null}
     </aside>
   );

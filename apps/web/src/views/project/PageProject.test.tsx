@@ -80,6 +80,7 @@ describe('PageProject (AM-7)', () => {
     const live = screen.getByRole('link', { name: /Open the live site/ });
     expect(live).toHaveAttribute('href', 'https://example.com');
     expect(live).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(live.closest('dl')).toBeNull();
     expect(screen.getByRole('link', { name: new RegExp(SECOND.name) })).toHaveAttribute(
       'href',
       `/about-me/projects/${SECOND.documentId}`,
