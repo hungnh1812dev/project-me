@@ -12,10 +12,13 @@ interface Definition {
   fields?: Definition[];
 }
 
-/** The real page-cv-a definition of cms-api, so tests follow the schema. */
+/** The frozen copy of the retired CV page definition kept in the cms-api test fixtures, so the tests do not depend on the repository's content types. */
 const definition = JSON.parse(
   readFileSync(
-    resolve(import.meta.dirname, '../../cms-api/content/schemas/page-cv-a/schema.json'),
+    resolve(
+      import.meta.dirname,
+      '../../cms-api/test/fixtures/content/schemas/page-cv-a/schema.json',
+    ),
     'utf8',
   ),
 ) as {

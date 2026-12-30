@@ -7,7 +7,7 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
-import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import {
   bearer,
@@ -20,20 +20,20 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.schemaBuilder;
 const leave = ADMIN_COPY.common.leaveDialog;
 const nav = ADMIN_COPY.access.nav;
 
 const SCHEMA_DIR = new URL('../../cms-api/content/schemas/', import.meta.url);
-const PAGE_CV_A_FILE = 'page-cv-a.json';
+const PAGE_CV_B_FILE = 'page-cv-b.json';
 const VALIDATE_URL = '**/content-types/validate';
 const VALIDATE_PATH_PART = 'content-types/validate';
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 800 };
 const BLOCKED_STATUS = 429;
-const EDITED_SLUG = 'page-cv-a-edited';
+const EDITED_SLUG = 'page-cv-b-edited';
 const FREE_SLUG_PREFIX = 'e2e-final-';
 
 const SCHEMA_FILE_NAME = 'schema.json';
@@ -104,7 +104,7 @@ test.describe(
       }
     });
 
-    test('import refusals keep the current work; page-cv-a loads; restart asks first', async ({
+    test('import refusals keep the current work; page-cv-b loads; restart asks first', async ({
       page,
     }) => {
       await signInAsOwner(page);
@@ -118,9 +118,9 @@ test.describe(
       await dialog.getByRole('button', { name: copy.import.cancel }).click();
       await expect(page.getByRole('button', { name: copy.start.newType })).toBeVisible();
 
-      dialog = await importText(page, readSchema(PAGE_CV_A_FILE));
+      dialog = await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(dialog).toBeHidden();
-      await expect(slugInput(page)).toHaveValue(PAGE_CV_A_SLUG);
+      await expect(slugInput(page)).toHaveValue(PAGE_CV_B_SLUG);
       await expect(validCheck(page)).toBeVisible();
 
       // Unchanged work: restart needs no question.
@@ -143,7 +143,7 @@ test.describe(
     }) => {
       await signInAsOwner(page);
       await openBuilder(page);
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(validCheck(page)).toBeVisible();
 
       const bodies: unknown[] = [];
@@ -158,7 +158,7 @@ test.describe(
       expect(bodies).toHaveLength(1);
       expect(Object.keys(bodies[0] as object).sort()).toEqual(['definition', 'mode']);
 
-      await slugInput(page).fill(PAGE_CV_A_SLUG);
+      await slugInput(page).fill(PAGE_CV_B_SLUG);
       await expect(validCheck(page)).toBeVisible();
     });
 
@@ -167,7 +167,7 @@ test.describe(
     }) => {
       await signInAsOwner(page);
       await openBuilder(page);
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(validCheck(page)).toBeVisible();
 
       await page.route(VALIDATE_URL, (route) =>
@@ -192,7 +192,7 @@ test.describe(
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await signInAsOwner(page);
       await openBuilder(page);
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(validCheck(page)).toBeVisible();
 
       const copyButton = page.getByRole('button', { name: copy.export.copy });
@@ -237,7 +237,7 @@ test.describe(
     }) => {
       await signInAsOwner(page);
       await openBuilder(page);
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(validCheck(page)).toBeVisible();
       const menu = page.getByRole('navigation', { name: nav.label });
 
@@ -245,7 +245,7 @@ test.describe(
       await menu.getByRole('link', { name: nav.accounts }).click();
       await expect(page).toHaveURL(/\/accounts$/);
       await openBuilder(page);
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
 
       await slugInput(page).fill(EDITED_SLUG);
       await menu.getByRole('link', { name: nav.accounts }).click();
@@ -263,7 +263,7 @@ test.describe(
       // Export clears the guard.
       await signInAsOwner(page);
       await openBuilder(page);
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await slugInput(page).fill(EDITED_SLUG);
       const download = page.getByRole('button', { name: copy.export.download });
       await expect(download).toBeEnabled();
@@ -277,7 +277,7 @@ test.describe(
       // Reload with changes raises the browser prompt.
       await signInAsOwner(page);
       await openBuilder(page);
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await slugInput(page).fill(EDITED_SLUG);
       const prompt = page.waitForEvent('dialog');
       await page.close({ runBeforeUnload: true });
@@ -305,7 +305,7 @@ test.describe(
         page.on('pageerror', (error) => errors.push(error.message));
         await signInAsOwner(page);
         await openBuilder(page);
-        await importText(page, readSchema(PAGE_CV_A_FILE));
+        await importText(page, readSchema(PAGE_CV_B_FILE));
         await expect(validCheck(page)).toBeVisible();
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -679,7 +679,7 @@ test.describe(
       const menu = page.getByRole('navigation', { name: nav.label });
       for (const [kind, edit] of edits) {
         await openBuilder(page);
-        await importText(page, readSchema(PAGE_CV_A_FILE));
+        await importText(page, readSchema(PAGE_CV_B_FILE));
         await expect(validCheck(page), kind).toBeVisible();
         await edit(page);
         if ((await propertiesDialog(page).count()) > 0) await closeProperties(page);
@@ -1236,7 +1236,7 @@ test.describe(
       const handle = (type: string) =>
         page.getByRole('button', { name: copy.dnd.paletteHandle(type), exact: true });
 
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(validCheck(page)).toBeVisible();
 
       // Pointer: a palette item into the skills component, onto its first row.
@@ -1244,7 +1244,7 @@ test.describe(
       await dragWithPointer(
         page,
         handle(STRING_TYPE),
-        skillsList.getByRole('button', { name: copy.row.select('level'), exact: true }),
+        skillsList.getByRole('button', { name: copy.row.select('name'), exact: true }).first(),
         0.3,
       );
       await expect(nameInput(page)).toHaveValue('field1');
@@ -1288,12 +1288,18 @@ test.describe(
       const download = page.getByRole('button', { name: copy.export.download });
       await expect(download).toBeEnabled();
       const [saved] = await Promise.all([page.waitForEvent('download'), download.click()]);
+      type ExportedField = { name: string; fields?: ExportedField[] };
       const exported = JSON.parse(readFileSync(await saved.path(), 'utf8')) as {
-        fields: { name: string; fields?: { name: string }[] }[];
+        fields: ExportedField[];
       };
       const children = (name: string) =>
         exported.fields.find((field) => field.name === name)?.fields?.map((field) => field.name);
-      expect(children('skills')).toContain('badge');
+      // page-cv-b skills holds name and items; the drop lands in the nested items component.
+      const skillItems = exported.fields
+        .find((field) => field.name === 'skills')
+        ?.fields?.find((field) => field.name === 'items')
+        ?.fields?.map((field) => field.name);
+      expect(skillItems).toContain('badge');
       expect(children('educations')).toContain('extra');
       for (const body of bodies) expect(Object.keys(body).sort()).toEqual(['definition', 'mode']);
 
@@ -1309,7 +1315,7 @@ test.describe(
     test('a file over the field cap is refused and the work stays; deep nesting shows errors, never a blank page', async ({
       page,
     }) => {
-      await importText(page, readSchema(PAGE_CV_A_FILE));
+      await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(validCheck(page)).toBeVisible();
       const failures: string[] = [];
       const pageErrors: string[] = [];
@@ -1325,7 +1331,7 @@ test.describe(
       let dialog = await importText(page, definitionText(flat));
       await expect(dialog.getByText(copy.import.refusal.tooManyFields(IMPORT_CAP))).toBeVisible();
       await dialog.getByRole('button', { name: copy.import.cancel }).click();
-      await expect(slugInput(page)).toHaveValue(PAGE_CV_A_SLUG);
+      await expect(slugInput(page)).toHaveValue(PAGE_CV_B_SLUG);
 
       // Past depth 3: loads, the check names the problem on a row.
       dialog = await importText(page, definitionText([nestedComponents(IMPORT_DEPTH_CAP - 1)]));

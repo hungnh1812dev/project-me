@@ -3,12 +3,12 @@ import { expect, test } from '@playwright/test';
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, CONTENT_LIST_PAGE_SIZE, contentListPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
 const EXTRA_ROWS = 2;
@@ -29,13 +29,13 @@ test.describe(
         const url = new URL(request.url());
         if (
           request.method() === 'GET' &&
-          url.pathname.endsWith(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG))
+          url.pathname.endsWith(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG))
         ) {
           listRequests.push(url);
         }
       });
       await signInAsOwner(page);
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
 
       const dialog = page.getByRole('dialog', {
         name: copy.bulk.importDialog.title,
@@ -61,7 +61,7 @@ test.describe(
 
       // Load error, then retry.
       let failNext = true;
-      await page.route(`**/documents/collection/${PAGE_CV_A_SLUG}?*`, (route) => {
+      await page.route(`**/documents/collection/${PAGE_CV_B_SLUG}?*`, (route) => {
         if (failNext) {
           return route.fulfill({ status: 500, body: '{}' });
         }

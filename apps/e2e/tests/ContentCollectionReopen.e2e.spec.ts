@@ -3,21 +3,21 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { editUrlPattern, PAGE_CV_A_NAME, PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import { editUrlPattern, PAGE_CV_B_NAME, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-status');
+skipWithoutContentTypes(PAGE_CV_B_SLUG, 'page-status');
 
 const copy = ADMIN_COPY.content;
 const MENU_LABEL = ADMIN_COPY.access.nav.label;
 const OTHER_NAME = contentTypeName('page-status');
 const OTHER_SLUG = 'page-status';
 
-// Text field "Name" and richtext field "Summary" of page-cv-a.
+// Text field "Name" and richtext field "Summary" of page-cv-b.
 const NAME_V1 = 'qc reopen name v1';
 const SUMMARY_V1 = 'qc reopen summary v1';
 const NAME_V2 = 'qc reopen name v2';
@@ -42,7 +42,7 @@ async function expectValues(page: Page, name: string, summary: string): Promise<
 }
 
 async function removeQcDocuments(request: APIRequestContext, token: string): Promise<void> {
-  const response = await request.get(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+  const response = await request.get(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
     headers: bearer(token),
     params: { status: 'draft', pageSize: 100 },
   });
@@ -51,7 +51,7 @@ async function removeQcDocuments(request: APIRequestContext, token: string): Pro
   ).data;
   for (const row of rows) {
     if (row.values?.name?.startsWith('qc reopen')) {
-      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, row.documentId)), {
+      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, row.documentId)), {
         headers: bearer(token),
       });
     }
@@ -80,19 +80,19 @@ test.describe(
       page,
     }) => {
       await signInAsOwner(page);
-      await menuLink(page, PAGE_CV_A_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentListPath(PAGE_CV_A_SLUG)}$`));
+      await menuLink(page, PAGE_CV_B_NAME).click();
+      await expect(page).toHaveURL(new RegExp(`${contentListPath(PAGE_CV_B_SLUG)}$`));
 
       await page.getByRole('link', { name: copy.collection.newDocument }).first().click();
       await fieldByLabel(page, 'Name').fill(NAME_V1);
       await replaceSummary(page, SUMMARY_V1);
       await contentSaveButton(page).click();
-      await expect(page).toHaveURL(editUrlPattern(PAGE_CV_A_SLUG));
+      await expect(page).toHaveURL(editUrlPattern(PAGE_CV_B_SLUG));
       const documentUrl = page.url();
       await expectValues(page, NAME_V1, SUMMARY_V1);
 
       // The new row shows on the list (first paint is not observable here; STR-1 covers it in a unit test).
-      await menuLink(page, PAGE_CV_A_NAME).click();
+      await menuLink(page, PAGE_CV_B_NAME).click();
       const row = page.getByRole('link', { name: NAME_V1 }).first();
       await expect(row).toBeVisible({ timeout: 1_000 });
       await row.click();
@@ -110,13 +110,13 @@ test.describe(
       await contentSaveButton(page).click();
       await expect(page.getByText(copy.saved).first()).toBeVisible();
 
-      await menuLink(page, PAGE_CV_A_NAME).click();
+      await menuLink(page, PAGE_CV_B_NAME).click();
       await page.getByRole('link', { name: NAME_V2 }).first().click();
       await expect(page).toHaveURL(documentUrl);
       await expectValues(page, NAME_V2, SUMMARY_V2);
 
-      await menuLink(page, PAGE_CV_A_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentListPath(PAGE_CV_A_SLUG)}$`));
+      await menuLink(page, PAGE_CV_B_NAME).click();
+      await expect(page).toHaveURL(new RegExp(`${contentListPath(PAGE_CV_B_SLUG)}$`));
       await page.goBack();
       await expect(page).toHaveURL(documentUrl);
       await expectValues(page, NAME_V2, SUMMARY_V2);

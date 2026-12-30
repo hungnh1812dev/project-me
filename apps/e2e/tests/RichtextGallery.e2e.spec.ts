@@ -16,7 +16,7 @@ import {
   SITE_CONTROL_TEXT,
 } from '../src/Apps.contract';
 import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { pngOf } from '../src/Png.fixture';
 import {
@@ -54,6 +54,7 @@ const ADMIN_GALLERY_CHUNK = 'vendor-gallery';
 const NEXT_DEVTOOLS_CHUNK = 'next-devtools';
 const REACT_DEV_SCRIPT_WARNING = 'Encountered a script tag while rendering React component';
 const RESUME_NAME = `E2E gallery web ${RUN_ID}`;
+const RESUME_POSITION = 'Gallery tester';
 
 const nameOf = (index: number) => `e2e-rt-gal-${RUN_ID}-${index}.png`;
 type GalleryTexts = typeof viewCopy;
@@ -183,7 +184,7 @@ test.describe.serial(
       api = await playwright.request.newContext();
       draft = await createCvPage(api, token(), `Richtext gallery ${RUN_ID}`);
       files = await uploadImages(api, token(), STRIP_SIZE, SEED);
-      await page.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId));
+      await page.goto(contentEditPath(PAGE_CV_B_SLUG, draft.documentId));
       editor = page.getByRole('textbox', { name: FIELD_LABEL, exact: true });
       toolbar = page.getByRole('toolbar', { name: richtext.toolbar }).first();
       await expect(editor).toBeVisible();
@@ -313,7 +314,7 @@ test.describe.serial(
       await fresh.goto(`${e2eEnv.adminUrl}/`, { waitUntil: 'networkidle' });
       expect(requested.length).toBeGreaterThan(0);
       expect(requestedGalleryChunk()).toBe(false);
-      await fresh.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId), {
+      await fresh.goto(contentEditPath(PAGE_CV_B_SLUG, draft.documentId), {
         waitUntil: 'networkidle',
       });
       await expect(fresh.getByRole('textbox', { name: FIELD_LABEL, exact: true })).toBeVisible();
@@ -341,13 +342,12 @@ test.describe.serial(
       api = await playwright.request.newContext();
       expect(ownerToken).not.toBe('');
       files = await uploadImages(api, ownerToken, RICHTEXT_GALLERY_MAX_IMAGES, SEED + STRIP_SIZE);
-      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
         headers: bearer(ownerToken),
         data: {
           values: {
             name: RESUME_NAME,
-            position: 'Gallery tester',
-            isMain: true,
+            position: RESUME_POSITION,
             summary: [
               '<p>With galleries</p>',
               galleryHtml(files.slice(0, PAIR_SIZE)),
@@ -361,7 +361,7 @@ test.describe.serial(
       const draft = (await created.json()) as DraftRef;
       pageId = draft.documentId;
       const published = await api.post(
-        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)}/publish`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, pageId)}/publish`),
         { headers: bearer(ownerToken), data: { expectedVersion: draft.version } },
       );
       expect(published.ok()).toBe(true);
@@ -369,7 +369,7 @@ test.describe.serial(
 
     test.afterAll(async () => {
       const removed = await api.delete(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, pageId)),
         { headers: bearer(ownerToken) },
       );
       expect(removed.status()).toBe(HTTP.NO_CONTENT);
@@ -386,9 +386,9 @@ test.describe.serial(
       });
       page.on('pageerror', (error) => problems.push(error.message));
       const readViolations = await watchCsp(page);
-      await page.goto(`${e2eEnv.webUrl}/cv/${pageId}`);
+      await page.goto(`${e2eEnv.webUrl}/cv/b/${pageId}`);
       await signInOnWebAsOwner(page);
-      await expect(page.getByRole('heading', { level: 1, name: RESUME_NAME })).toBeVisible();
+      await expect(page).toHaveTitle(`${RESUME_NAME} - ${RESUME_POSITION}`);
       await expect(page.getByText('With galleries')).toBeVisible();
       await expect(galleriesOn(page, SITE_CONTROL_TEXT)).toHaveCount(3);
 
@@ -439,7 +439,7 @@ test.describe.serial(
       expect(await loadedGalleryCode('/')).toBe(false);
       expect(await loadedGalleryCode('/no-such-page')).toBe(false);
       await signInOnWebAsOwner(page);
-      expect(await loadedGalleryCode(`/cv/${pageId}`)).toBe(true);
+      expect(await loadedGalleryCode(`/cv/b/${pageId}`)).toBe(true);
     });
   },
 );

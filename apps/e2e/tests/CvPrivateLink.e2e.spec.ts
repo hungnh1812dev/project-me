@@ -1,17 +1,26 @@
-import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl, BFF_PATHS } from '../src/Api.endpoints';
+import { CV_B_LIVE_LINK, cvBPayload } from '../src/CvPrint.fixture';
 import {
   BFF_ERROR_CODES,
   CV_NO_INDEX_HEADER,
   CV_NOT_FOUND_HEADING,
   HTTP,
   MALFORMED_DOCUMENT_ID,
-  PAGE_CV_A_SLUG,
+  PAGE_CV_B_SLUG,
   UNKNOWN_DOCUMENT_ID,
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import { openWebAsOwner, withHumanCheck } from '../src/Session.fixture';
+import { publishCollectionDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
+import {
+  bearer,
+  openWebAsOwner,
+  signInOnWebAsReader,
+  withHumanCheck,
+} from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
@@ -19,10 +28,12 @@ declareSpecSetup({ limited: false });
 const REDIRECT_PERMANENT = 308;
 
 /**
- * apps/web `/cv/<documentId>` private link (cv-private-link CPL-A) as the signed-in owner (PS-10):
- * the page states, the id variants and the BFF `GET /api/v1/cv/<documentId>` answers. The spec
- * publishes one CV, keeps a second one as a draft, and removes both afterwards. What a signed-out
- * visitor, a reader or another account gets is in `CvOwnerOnly`.
+ * apps/web `/cv/b/<documentId>` private link (cv-private-link CPL-A) as the signed-in owner (PS-10):
+ * the id variants and the BFF `GET /api/v1/cv/b/<documentId>` answers; and the removed CV-A link
+ * `/cv/<documentId>` (PS-19), which answers the same 404 as an unknown CV-B id to every visitor. The
+ * spec publishes one CV-B, keeps a second one as a draft, and removes both afterwards. What a
+ * signed-out visitor or a reader gets on `/cv/b/<documentId>` is in `CvB`; another account in
+ * `CvOwnerOnly`.
  */
 test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
@@ -30,136 +41,167 @@ test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, 
   const CV_NAME = `E2E Link CV ${Date.now()}`;
   const DRAFT_NAME = `E2E Link Draft ${Date.now()}`;
   const CV_POSITION = 'E2E Link Position';
+  const SECRET_COMPANY = `E2E Link Co ${Date.now()}`;
+  const REMOVED_CV_ID = randomUUID();
 
   let ownerToken = '';
   let publishedId = '';
   let draftId = '';
+  let restorePublished: RestoreDocument | undefined;
 
   const webUrl = (path: string): string => `${e2eEnv.webUrl}${path}`;
-  const ownerHeaders = () => ({ authorization: `Bearer ${ownerToken}` });
+  const cvBPath = (id: string): string => `/cv/b/${id}`;
+  const bffPath = (id: string): string => `${BFF_PATHS.CV}/b/${id}`;
+  const notFoundHeading = (page: Page) =>
+    page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING });
 
-  const createCv = async (
-    request: APIRequestContext,
-    name: string,
-  ): Promise<{ documentId: string; version: number }> => {
-    const created: APIResponse = await request.post(
-      apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)),
-      {
-        headers: ownerHeaders(),
-        data: { values: { name, position: CV_POSITION, isMain: false, summary: '<p>Link CV</p>' } },
-      },
-    );
-    return (await created.json()) as { documentId: string; version: number };
-  };
-
-  test.beforeAll(async ({ request }) => {
+  test.beforeAll(async ({ request }: { request: APIRequestContext }) => {
     const login = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
       data: withHumanCheck({ email: e2eEnv.ownerEmail, password: e2eEnv.ownerPassword }),
     });
     ownerToken = ((await login.json()) as { accessToken: string }).accessToken;
-    const published = await createCv(request, CV_NAME);
-    publishedId = published.documentId;
-    await request.post(
-      apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, publishedId)}/publish`),
-      {
-        headers: ownerHeaders(),
-        data: { expectedVersion: published.version },
-      },
+    const published = await publishCollectionDocument(
+      request,
+      ownerToken,
+      PAGE_CV_B_SLUG,
+      cvBPayload(CV_NAME, CV_POSITION, SECRET_COMPANY),
     );
-    draftId = (await createCv(request, DRAFT_NAME)).documentId;
+    publishedId = published.documentId;
+    restorePublished = published.restore;
+    const draft = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
+      headers: bearer(ownerToken),
+      data: cvBPayload(DRAFT_NAME, CV_POSITION, SECRET_COMPANY),
+    });
+    expect(draft.status()).toBe(HTTP.CREATED);
+    draftId = ((await draft.json()) as { documentId: string }).documentId;
   });
 
-  test.beforeEach(async ({ page }) => {
-    await openWebAsOwner(page);
+  test.afterAll(async ({ request }: { request: APIRequestContext }) => {
+    await restorePublished?.(request);
+    const removed = await request.delete(
+      apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draftId)),
+      { headers: bearer(ownerToken) },
+    );
+    expect(removed.status()).toBe(HTTP.NO_CONTENT);
   });
 
-  test.afterAll(async ({ request }) => {
-    for (const documentId of [publishedId, draftId]) {
-      const removed = await request.delete(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
-        {
-          headers: ownerHeaders(),
-        },
-      );
-      expect(removed.status()).toBe(HTTP.NO_CONTENT);
-    }
+  test.describe('as the owner', () => {
+    test.beforeEach(async ({ page }) => {
+      await openWebAsOwner(page);
+    });
+
+    test('the CV renders with its title and safe outbound links', async ({ page }) => {
+      await page.goto(webUrl(cvBPath(publishedId)));
+      await expect(page).toHaveTitle(`${CV_NAME} - ${CV_POSITION}`);
+      await expect(page.getByRole('link', { name: CV_B_LIVE_LINK })).toBeVisible();
+      const rels = await page
+        .locator('main a[href^="http"]')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('rel') ?? ''));
+      for (const rel of rels) {
+        expect(rel).toContain('noopener');
+        expect(rel).toContain('noreferrer');
+      }
+    });
+
+    test('an unknown id and a draft give the not-found message with the no-index header', async ({
+      page,
+    }) => {
+      const api = page.context().request;
+      for (const id of [UNKNOWN_DOCUMENT_ID, draftId]) {
+        const response = await api.get(webUrl(cvBPath(id)));
+        expect(response.status(), id).toBe(HTTP.OK);
+        expect(response.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
+        await page.goto(webUrl(cvBPath(id)));
+        await expect(notFoundHeading(page)).toBeVisible();
+        await expect(page.getByText(DRAFT_NAME)).toHaveCount(0);
+      }
+    });
+
+    test('the id variants follow the plain id and carry the no-index header', async ({ page }) => {
+      const api = page.context().request;
+      const upper = await api.get(webUrl(cvBPath(publishedId.toUpperCase())));
+      expect(upper.status()).toBe(HTTP.OK);
+      expect(upper.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
+
+      const slash = await api.get(webUrl(`${cvBPath(publishedId)}/`), { maxRedirects: 0 });
+      expect(slash.status()).toBe(REDIRECT_PERMANENT);
+      expect(slash.headers()['location']).toBe(cvBPath(publishedId));
+
+      const extra = await api.get(webUrl(`${cvBPath(publishedId)}/x`));
+      expect(extra.status()).toBe(HTTP.NOT_FOUND);
+      expect(extra.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
+    });
+
+    test('the owner page HTML holds no other CV id', async ({ page }) => {
+      const html = await (await page.context().request.get(webUrl(cvBPath(publishedId)))).text();
+      expect(html).not.toContain(draftId);
+    });
+
+    test('the BFF answers the owner 200 for the CV and one 404 body for every bad id', async ({
+      page,
+    }) => {
+      const api = page.context().request;
+      const bodies: string[] = [];
+      for (const id of [MALFORMED_DOCUMENT_ID, UNKNOWN_DOCUMENT_ID, draftId]) {
+        const response = await api.get(webUrl(bffPath(id)));
+        expect(response.status(), id).toBe(HTTP.NOT_FOUND);
+        const text = await response.text();
+        expect(text).toContain(BFF_ERROR_CODES.NOT_FOUND);
+        expect(text).not.toContain(id);
+        bodies.push(text);
+      }
+      expect(new Set(bodies).size).toBe(1);
+      expect((await api.get(webUrl(bffPath(publishedId)))).status()).toBe(HTTP.OK);
+      expect((await api.get(webUrl(`${BFF_PATHS.CV}/b`))).status()).toBe(HTTP.NOT_FOUND);
+    });
   });
 
-  test('the CV renders with its title and safe outbound links', async ({ page }) => {
-    await page.goto(webUrl(`/cv/${publishedId}`));
-    await expect(page.getByRole('heading', { level: 1, name: CV_NAME })).toBeVisible();
-    await expect(page).toHaveTitle(`${CV_NAME} - ${CV_POSITION}`);
-    const rels = await page
-      .locator('main a[href^="http"]')
-      .evaluateAll((links) => links.map((link) => link.getAttribute('rel') ?? ''));
-    for (const rel of rels) {
-      expect(rel).toContain('noopener');
-      expect(rel).toContain('noreferrer');
-    }
-  });
+  test.describe('the removed CV-A link /cv/<documentId>', () => {
+    // The owner reads an unknown CV-B id as the in-page not-found message (200); the removed link is
+    // a 404 page for everyone, so the owner's status is not compared.
+    const expectSameNotFoundAsUnknownCvB = async (
+      page: Page,
+      options: { isStatusCompared: boolean },
+    ): Promise<void> => {
+      const api = page.context().request;
+      const removed = await api.get(webUrl(`/cv/${REMOVED_CV_ID}`));
+      const unknown = await api.get(webUrl(cvBPath(randomUUID())));
+      expect(removed.status()).toBe(HTTP.NOT_FOUND);
+      if (options.isStatusCompared) {
+        expect(removed.status()).toBe(unknown.status());
+        expect(removed.headers()['cache-control']).toBe(unknown.headers()['cache-control']);
+      }
+      expect(removed.headers()['x-robots-tag']).toBe(unknown.headers()['x-robots-tag']);
+      expect(removed.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
+      await page.goto(webUrl(`/cv/${REMOVED_CV_ID}`));
+      await expect(notFoundHeading(page)).toBeVisible();
+    };
 
-  test('/cv and a malformed id give the 404 page; an unknown id and a draft give the not-found message', async ({
-    page,
-  }) => {
-    const api = page.context().request;
-    for (const path of ['/cv', `/cv/${MALFORMED_DOCUMENT_ID}`]) {
-      const response = await api.get(webUrl(path));
-      expect({ status: response.status(), robots: response.headers()['x-robots-tag'] }).toEqual({
-        status: HTTP.NOT_FOUND,
-        robots: CV_NO_INDEX_HEADER,
-      });
-      await page.goto(webUrl(path));
-      await expect(
-        page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING }),
-      ).toBeVisible();
-    }
-    for (const id of [UNKNOWN_DOCUMENT_ID, draftId]) {
-      const response = await api.get(webUrl(`/cv/${id}`));
-      expect(response.status(), id).toBe(HTTP.OK);
+    test('signed out, it is the same 404 page as an unknown CV-B id', async ({ page }) => {
+      await expectSameNotFoundAsUnknownCvB(page, { isStatusCompared: true });
+    });
+
+    test('as a reader, it is the same 404 page as an unknown CV-B id', async ({ page }) => {
+      await page.goto(webUrl(`/cv/${REMOVED_CV_ID}`));
+      await signInOnWebAsReader(page);
+      await expectSameNotFoundAsUnknownCvB(page, { isStatusCompared: true });
+    });
+
+    test('as the owner, it is the same 404 page as an unknown CV-B id', async ({ page }) => {
+      await openWebAsOwner(page);
+      await expectSameNotFoundAsUnknownCvB(page, { isStatusCompared: false });
+    });
+
+    test('the BFF has no CV-A route: 404 with the no-index header and no CV field', async ({
+      request,
+    }) => {
+      const response = await request.get(webUrl(`${BFF_PATHS.CV}/${REMOVED_CV_ID}`));
+      expect(response.status()).toBe(HTTP.NOT_FOUND);
       expect(response.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
-      await page.goto(webUrl(`/cv/${id}`));
-      await expect(
-        page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING }),
-      ).toBeVisible();
-      await expect(page.getByRole('heading', { level: 1, name: DRAFT_NAME })).toHaveCount(0);
-    }
-  });
-
-  test('the id variants follow the plain id and carry the no-index header', async ({ page }) => {
-    const api = page.context().request;
-    const upper = await api.get(webUrl(`/cv/${publishedId.toUpperCase()}`));
-    expect(upper.status()).toBe(HTTP.OK);
-    expect(upper.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
-
-    const slash = await api.get(webUrl(`/cv/${publishedId}/`), { maxRedirects: 0 });
-    expect(slash.status()).toBe(REDIRECT_PERMANENT);
-    expect(slash.headers()['location']).toBe(`/cv/${publishedId}`);
-
-    const extra = await api.get(webUrl(`/cv/${publishedId}/x`));
-    expect(extra.status()).toBe(HTTP.NOT_FOUND);
-    expect(extra.headers()['x-robots-tag']).toBe(CV_NO_INDEX_HEADER);
-  });
-
-  test('the owner page HTML holds no other CV id', async ({ page }) => {
-    const html = await (await page.context().request.get(webUrl(`/cv/${publishedId}`))).text();
-    expect(html).not.toContain(draftId);
-  });
-
-  test('the BFF answers the owner 200 for the CV and one 404 body for every bad id', async ({
-    page,
-  }) => {
-    const api = page.context().request;
-    const bodies: string[] = [];
-    for (const id of [MALFORMED_DOCUMENT_ID, UNKNOWN_DOCUMENT_ID, draftId]) {
-      const response = await api.get(webUrl(`${BFF_PATHS.CV}/${id}`));
-      expect(response.status(), id).toBe(HTTP.NOT_FOUND);
       const text = await response.text();
-      expect(text).toContain(BFF_ERROR_CODES.NOT_FOUND);
-      expect(text).not.toContain(id);
-      bodies.push(text);
-    }
-    expect(new Set(bodies).size).toBe(1);
-    expect((await api.get(webUrl(`${BFF_PATHS.CV}/${publishedId}`))).status()).toBe(HTTP.OK);
-    expect((await api.get(webUrl(BFF_PATHS.CV))).status()).toBe(HTTP.NOT_FOUND);
+      for (const field of ['"name"', '"position"', '"summary"', CV_NAME]) {
+        expect(text).not.toContain(field);
+      }
+    });
   });
 });

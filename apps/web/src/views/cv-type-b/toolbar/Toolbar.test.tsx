@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
+import { CV_COMMON_TEXT_MOCK } from '@/apis/server/graphql/mocks/CvCommonText.mock';
 import type { CvProfile } from '@/features/cv';
 
 import { Toolbar, TOOLBAR_SWITCHES, type ViewOptions } from './Toolbar';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText.text;
+const TEXT = CV_COMMON_TEXT_MOCK.cvCommonText.text;
 const START: ViewOptions = {
   isPhotoShown: true,
   headerStyle: 'light',

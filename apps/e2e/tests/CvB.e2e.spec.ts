@@ -194,55 +194,57 @@ test.describe('cv b', { tag: ['@web', '@cms-api', '@public-site'] }, () => {
       expect(await sheetLook()).toEqual(light);
     });
 
-    test('the sections follow the PS-9 order, with the title and the skill line format', async ({
-      page,
-    }) => {
-      await expect(page).toHaveTitle(`${CV_NAME} - ${CV_POSITION}`);
-      await expect(page.getByText(CV_POSITION).first()).toBeVisible();
-      // The section titles are upper-cased by the page styles, so compare in lower case.
-      const body = (await page.locator('main').innerText()).toLowerCase();
-      const markers = [
-        PROFILE_NAME,
-        PROFILE_EMAIL,
-        SECTION.summary,
-        SECTION.skills,
-        SECTION.work,
-        SECRET_COMPANY,
-        SECTION.featured,
-        'Featured Harbor Site',
-        SECTION.educations,
-        'Example Tech University',
-        SECTION.languages,
-        'English',
-      ];
-      // Each marker is looked for after the one before: the toolbar switch also says "featured project".
-      let from = 0;
-      for (const marker of markers) {
-        const position = body.indexOf(marker.toLowerCase(), from);
-        expect(position, `${marker} comes next in ${markers.join(' | ')}`).toBeGreaterThan(-1);
-        from = position;
-      }
-
-      for (const { group, pills } of CV_B_SKILL_GROUPS) {
-        await expect(
-          page.getByRole('heading', { level: 3, name: `${group}:`, exact: true }),
-        ).toBeVisible();
-        for (const pill of pills) {
-          await expect(page.getByRole('listitem').filter({ hasText: pill }).first()).toHaveText(
-            pill,
-          );
+    test(
+      'the sections follow the PS-9 order, with the title and the skill line format',
+      { tag: '@smoke' },
+      async ({ page }) => {
+        await expect(page).toHaveTitle(`${CV_NAME} - ${CV_POSITION}`);
+        await expect(page.getByText(CV_POSITION).first()).toBeVisible();
+        // The section titles are upper-cased by the page styles, so compare in lower case.
+        const body = (await page.locator('main').innerText()).toLowerCase();
+        const markers = [
+          PROFILE_NAME,
+          PROFILE_EMAIL,
+          SECTION.summary,
+          SECTION.skills,
+          SECTION.work,
+          SECRET_COMPANY,
+          SECTION.featured,
+          'Featured Harbor Site',
+          SECTION.educations,
+          'Example Tech University',
+          SECTION.languages,
+          'English',
+        ];
+        // Each marker is looked for after the one before: the toolbar switch also says "featured project".
+        let from = 0;
+        for (const marker of markers) {
+          const position = body.indexOf(marker.toLowerCase(), from);
+          expect(position, `${marker} comes next in ${markers.join(' | ')}`).toBeGreaterThan(-1);
+          from = position;
         }
-      }
-      for (const label of CV_B_TOOLBAR_LABELS) {
-        await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
-      }
-      await expect(page.getByText(PROFILE_PHONE)).toBeVisible();
-      await expect(page.getByText('***', { exact: false })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: CV_B_LIVE_LINK })).toHaveText(CV_B_LIVE_LINK);
-      await expect(page.getByRole('link', { name: CV_B_ROLE_LIVE_LINK })).toHaveText(
-        CV_B_ROLE_LIVE_LINK,
-      );
-    });
+
+        for (const { group, pills } of CV_B_SKILL_GROUPS) {
+          await expect(
+            page.getByRole('heading', { level: 3, name: `${group}:`, exact: true }),
+          ).toBeVisible();
+          for (const pill of pills) {
+            await expect(page.getByRole('listitem').filter({ hasText: pill }).first()).toHaveText(
+              pill,
+            );
+          }
+        }
+        for (const label of CV_B_TOOLBAR_LABELS) {
+          await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+        }
+        await expect(page.getByText(PROFILE_PHONE)).toBeVisible();
+        await expect(page.getByText('***', { exact: false })).toHaveCount(0);
+        await expect(page.getByRole('link', { name: CV_B_LIVE_LINK })).toHaveText(CV_B_LIVE_LINK);
+        await expect(page.getByRole('link', { name: CV_B_ROLE_LIVE_LINK })).toHaveText(
+          CV_B_ROLE_LIVE_LINK,
+        );
+      },
+    );
 
     test('starts with the dark header on and the black and white switch off', async ({ page }) => {
       await expect(page.getByRole('button', { name: 'Dark header', exact: true })).toHaveAttribute(

@@ -3,24 +3,25 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
   contentSaveButton,
   fieldByLabel,
   listItem,
   openItem,
   withItemTitleKeys,
+  withoutItemTitleKeys,
 } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG, 'header');
+skipWithoutContentTypes(PAGE_CV_B_SLUG, 'header');
 
 const copy = ADMIN_COPY.content;
 const list = copy.list;
-const EDIT_URL = /\/content\/page-cv-a\/([0-9a-f-]{36})$/;
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
+const EDIT_URL = /\/content\/page-cv-b\/([0-9a-f-]{36})$/;
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
 const COMPANY = `Company ${RUN_ID}`;
 const HIDDEN_COMPANY = `Typed while closed ${RUN_ID}`;
 const OUT_OF_RANGE_TEAM_SIZE = '99999999999999';
@@ -56,8 +57,10 @@ test.describe.serial(
 
     test.beforeAll(async ({ browser }) => {
       page = await (await browser.newContext()).newPage();
+      // page-cv-b sets item title keys; these cases start from the fallback header.
+      await withoutItemTitleKeys(page, PAGE_CV_B_SLUG);
       await signInAsOwner(page);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await expect(fieldByLabel(page, 'Position')).toBeVisible();
     });
 
@@ -65,7 +68,7 @@ test.describe.serial(
       if (documentId !== '') {
         const token = await ownerApiToken(page.request);
         await page.request.delete(
-          apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+          apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)),
           {
             headers: bearer(token),
           },
@@ -87,7 +90,7 @@ test.describe.serial(
     const readStored = async (): Promise<StoredDocument> => {
       const token = await ownerApiToken(page.request);
       const read = await page.request.get(
-        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)}?status=draft`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)}?status=draft`),
         { headers: bearer(token) },
       );
       expect(read.status()).toBe(HTTP.OK);
@@ -95,7 +98,7 @@ test.describe.serial(
     };
 
     test('an added item opens expanded with the fallback header and a wired toggle', async () => {
-      await fieldByLabel(page, 'Name').fill(`E2E collapse ${RUN_ID}`);
+      await fieldByLabel(page, 'Name').first().fill(`E2E collapse ${RUN_ID}`);
       await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
       const toggle = toggleOf(page, 'Experiences', 0);
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -167,7 +170,10 @@ test.describe.serial(
       const experience = listItem(page, 'Experiences', 1);
       await experience.getByRole('button', { name: list.addSlot('Roles') }).click();
       const role = listItem(experience, 'Roles', 0);
-      await fieldByLabel(role, 'Team Size').fill(OUT_OF_RANGE_TEAM_SIZE);
+      await role.getByRole('button', { name: list.addSlot('Projects') }).click();
+      const project = listItem(role, 'Projects', 0);
+      await fieldByLabel(project, 'Team Size').fill(OUT_OF_RANGE_TEAM_SIZE);
+      await toggleOf(role, 'Projects', 0).click();
       await toggleOf(experience, 'Roles', 0).click();
       await toggleOf(page, 'Experiences', 1).click();
       await expect(bodyOf(page, 'Experiences', 1)).toBeHidden();
@@ -176,12 +182,13 @@ test.describe.serial(
       expect(response.status()).toBe(HTTP.BAD_REQUEST);
       const body = (await response.json()) as { details?: { path?: string } };
       expect(body.details?.path).toBe(
-        'components.experiences[1].components.roles[0].values.teamSize',
+        'components.experiences[1].components.roles[0].components.projects[0].values.teamSize',
       );
       expect(JSON.stringify(body)).not.toContain(OUT_OF_RANGE_TEAM_SIZE);
 
       await expect(toggleOf(page, 'Experiences', 1)).toHaveAttribute('aria-expanded', 'true');
       await expect(toggleOf(experience, 'Roles', 0)).toHaveAttribute('aria-expanded', 'true');
+      await expect(toggleOf(role, 'Projects', 0)).toHaveAttribute('aria-expanded', 'true');
       await expect(toggleOf(page, 'Experiences', 0)).toHaveAttribute('aria-expanded', 'false');
     });
   },
@@ -211,9 +218,9 @@ test.describe(
     test('the header and the toggle name follow typing; an empty title falls back', async ({
       page,
     }) => {
-      await withItemTitleKeys(page, PAGE_CV_A_SLUG, 'experiences', { titleField: 'company' });
+      await withItemTitleKeys(page, PAGE_CV_B_SLUG, 'experiences', { titleField: 'company' });
       await signInAsOwner(page);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
       const item = itemWithBody(page, 'Experiences', 0);
       await fieldByLabel(item, 'Company').fill(COMPANY);
@@ -230,18 +237,21 @@ test.describe(
     test('a refused value in closed items sends no save, opens both items and focuses the input', async ({
       page,
     }) => {
-      await withItemTitleKeys(page, PAGE_CV_A_SLUG, 'experiences', { titleField: 'company' });
+      await withItemTitleKeys(page, PAGE_CV_B_SLUG, 'experiences', { titleField: 'company' });
       await signInAsOwner(page);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
       const experience = itemWithBody(page, 'Experiences', 0);
       await fieldByLabel(experience, 'Company').fill(COMPANY);
       await experience.getByRole('button', { name: list.addSlot('Roles') }).click();
       const role = listItem(experience, 'Roles', 0);
-      await fieldByLabel(role, 'Team Size').fill(LETTERS);
+      await role.getByRole('button', { name: list.addSlot('Projects') }).click();
+      const project = listItem(role, 'Projects', 0);
+      await fieldByLabel(project, 'Team Size').fill(LETTERS);
+      await toggleOf(role, 'Projects', 0).click();
+      await expect(toggleOf(role, 'Projects', 0)).not.toContainText(LETTERS);
+      await expect(toggleOf(role, 'Projects', 0)).not.toContainText('NaN');
       await toggleOf(experience, 'Roles', 0).click();
-      await expect(toggleOf(experience, 'Roles', 0)).not.toContainText(LETTERS);
-      await expect(toggleOf(experience, 'Roles', 0)).not.toContainText('NaN');
       const experienceToggle = page.getByRole('button', {
         name: list.itemHeader(1, COMPANY),
         exact: true,
@@ -257,10 +267,10 @@ test.describe(
       await contentSaveButton(page).click();
       await expect(experienceToggle).toHaveAttribute('aria-expanded', 'true');
       await expect(toggleOf(experience, 'Roles', 0)).toHaveAttribute('aria-expanded', 'true');
-      const teamSize = fieldByLabel(role, 'Team Size');
+      const teamSize = fieldByLabel(project, 'Team Size');
       await expect(teamSize).toBeFocused();
       await expect(teamSize).toHaveAttribute('aria-invalid', 'true');
-      await expect(role).toContainText(copy.invalidInteger);
+      await expect(project).toContainText(copy.invalidInteger);
       expect(saveRequests).toBe(0);
     });
   },
@@ -288,9 +298,9 @@ test.describe(
         page,
       }) => {
         await page.setViewportSize(viewport);
-        await withItemTitleKeys(page, PAGE_CV_A_SLUG, 'experiences', { titleField: 'company' });
+        await withItemTitleKeys(page, PAGE_CV_B_SLUG, 'experiences', { titleField: 'company' });
         await signInAsOwner(page);
-        await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+        await page.goto(contentNewPath(PAGE_CV_B_SLUG));
         await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
         const item = itemWithBody(page, 'Experiences', 0);
         await fieldByLabel(item, 'Company').fill(LONG_TITLE);

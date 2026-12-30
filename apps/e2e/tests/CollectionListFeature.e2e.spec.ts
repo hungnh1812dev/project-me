@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page, type Request } from '@playwright
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
   bearer,
   endReview,
@@ -16,7 +16,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 /** Collection list feature, end to end: pager, query and table UI together, for owner and reviewer (collection-list-table CLF-1..CLF-8). */
 
@@ -44,7 +44,7 @@ const OTHER_TABLES = ['/audit-logs', '/accounts', '/api-tokens'] as const;
 const docName = (position: number): string => `${PREFIX} ${String(position).padStart(2, '0')}`;
 const listPathOf = (slug: string): RegExp =>
   new RegExp(`${API_PATHS.collectionDocuments(slug)}(\\?|$)`);
-const LIST_PATH = listPathOf(PAGE_CV_A_SLUG);
+const LIST_PATH = listPathOf(PAGE_CV_B_SLUG);
 
 const table = (page: Page): Locator => page.getByRole('table');
 const pager = (page: Page): Locator =>
@@ -105,7 +105,7 @@ test.describe.serial(
     test.beforeAll(async ({ browser, request }) => {
       token = await ownerApiToken(request);
       for (let position = 1; position <= DOC_COUNT; position += 1) {
-        const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+        const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
           headers: bearer(token),
           data: { values: { [NAME_FIELD]: docName(position) } },
         });
@@ -135,7 +135,7 @@ test.describe.serial(
     test.afterAll(async ({ request }) => {
       await page.context().close();
       for (const id of documentIds) {
-        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, id)), {
+        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, id)), {
           headers: bearer(token),
         });
       }
@@ -149,7 +149,7 @@ test.describe.serial(
     });
 
     test('CLF-1/2: size, page, an OR group and a Status sort go to one list request and the answer matches', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(table(page).getByRole('columnheader', { name: list.columns.id })).toBeVisible();
       const named = (await table(page).getByRole('columnheader').allInnerTexts())
         .map((text) => text.trim())
@@ -288,7 +288,7 @@ test.describe.serial(
 
     test('CLF-8: the layout fits at 500 px with filters open', async () => {
       await page.setViewportSize({ width: NARROW_WIDTH, height: NARROW_HEIGHT });
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await addFilter(page, 1, {
         column: NAME_FIELD,
         method: filterCopy.methods.contains ?? '',
@@ -346,7 +346,7 @@ test.describe.serial(
     }) => {
       skipWithoutContentTypes(VOCAB_SLUG);
       test.setTimeout(REVIEWER_TEST_TIMEOUT_MS);
-      // page-cv-a is owner-only, so the reviewer reads a listable collection: published English Vocabulary.
+      // page-cv-b is owner-only, so the reviewer reads a listable collection: published English Vocabulary.
       const total = REVIEWER_DOC_COUNT;
       for (let position = 1; position <= total; position += 1) {
         const created = await request.post(apiUrl(API_PATHS.collectionDocuments(VOCAB_SLUG)), {

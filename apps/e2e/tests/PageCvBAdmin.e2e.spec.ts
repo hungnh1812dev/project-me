@@ -3,14 +3,13 @@ import { expect, test } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { contentEditPath, contentListPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes('page-cv-b');
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
-const PAGE_CV_B_SLUG = 'page-cv-b';
 const ITEM_LISTS = ['Skills', 'Experiences', 'Educations', 'Languages'];
 const TITLED_HEADER = /^\d+: \S/;
 

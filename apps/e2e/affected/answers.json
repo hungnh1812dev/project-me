@@ -3,6 +3,10 @@
     "ignore": true,
     "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
   },
+  "apps/cms-api/content/migrations/0042_page_cv_a_delete.sql": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore, like 0041 (migration file)"
+  },
   "apps/cms-api/content/migrations/snapshot.json": {
     "ignore": true,
     "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
@@ -53,9 +57,7 @@
   },
   "apps/web/src/features/site-header/SiteHeader.graphql.ts": {
     "specs": [
-      "CvEducations.e2e.spec.ts",
       "CvOwnerOnly.e2e.spec.ts",
-      "CvPrint.e2e.spec.ts",
       "CvPrivateLink.e2e.spec.ts",
       "HtmlParserHostile.e2e.spec.ts",
       "MobileNavDrawer.e2e.spec.ts",
@@ -325,15 +327,6 @@
     "specs": ["WebSession.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
   },
-  "apps/web/src/app/api/v1/cv/[documentId]/route.ts": {
-    "specs": [
-      "CvPage.e2e.spec.ts",
-      "CvPrint.e2e.spec.ts",
-      "CvPrivateLink.e2e.spec.ts",
-      "CvOwnerOnly.e2e.spec.ts"
-    ],
-    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
-  },
   "apps/web/src/app/api/v1/cv/b/[documentId]/route.ts": {
     "specs": ["CvB.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
@@ -347,12 +340,12 @@
       "WebSession.e2e.spec.ts",
       "WebAccountMenu.e2e.spec.ts",
       "AvatarAcrossApps.e2e.spec.ts",
-      "CvPage.e2e.spec.ts"
+      "CvB.e2e.spec.ts"
     ],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
   },
   "apps/web/src/app/cv/[documentId]/page.tsx": {
-    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "modules": ["apps/web/src/features/cv"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
   "apps/web/src/app/cv/b/[documentId]/page.tsx": {
@@ -372,7 +365,7 @@
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
   "apps/web/src/app/cv/page.tsx": {
-    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "modules": ["apps/web/src/features/cv"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
   "apps/web/src/app/error.tsx": {
@@ -580,7 +573,7 @@
     "ignore": true,
     "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
   },
-  "apps/web/src/apis/server/graphql/mocks/PageCv.mock.ts": {
+  "apps/web/src/apis/server/graphql/mocks/CvCommonText.mock.ts": {
     "ignore": true,
     "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
   },
@@ -765,15 +758,15 @@
     "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
   },
   "apps/web/src/lib/html-parser/HTMLParser.rules.ts": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
   "apps/web/src/lib/html-parser/HTMLParser.server.ts": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
   "apps/web/src/lib/html-parser/HTMLParser.tsx": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
   "apps/web/src/features/cv/index.ts": {
@@ -785,7 +778,7 @@
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): lockfile change in this feature only drops dependencies the removed sanitizer and Richtext code used; the code files that change behaviour are mapped on their own"
   },
   "apps/web/package.json": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): this feature swaps the richtext dependencies (html-react-parser added, sanitizer packages removed); only the richtext specs show it"
   },
   "apps/cms-admin/src/config/locales/en/index.ts": {
@@ -905,7 +898,7 @@
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
   },
   "apps/web/src/config/security/Security.constants.ts": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "qc 2026-12-28 (user decision): richtext URL and alt limits and the CSP keywords the web proxy and html-parser use; the coverage map lists no spec for it, these two specs render saved richtext and load the CV page under the web CSP"
   },
   "packages/form-commons/src/components/forms/richtext-input/index.ts": {
@@ -931,5 +924,13 @@
   "pnpm-workspace.yaml": {
     "ignore": true,
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
+  },
+  "scripts/lib/demo-seed.sh": {
+    "ignore": true,
+    "note": "user 2026-12-30: seed script for the demo and smoke stacks (data load, no spec reads this file); the content it loads is covered by SeedContent.mjs"
+  },
+  "scripts/smoke/content.sh": {
+    "ignore": true,
+    "note": "user 2026-12-30: seed script for the demo and smoke stacks (data load, no spec reads this file); the content it loads is covered by SeedContent.mjs"
   }
 }

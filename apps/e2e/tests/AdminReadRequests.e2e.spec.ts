@@ -4,7 +4,7 @@ import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
 import { rememberContentFolder } from '../src/ContentFolder.fixture';
 import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import {
@@ -26,13 +26,14 @@ const schemaBuilder = ADMIN_COPY.schemaBuilder;
 const login = ADMIN_COPY.login;
 
 const SINGLE_SLUG = 'common-text';
-/** A collection type the editor role can edit (page-cv-a is owner-only). */
+/** A collection type the editor role can edit (page-cv-b is owner-only). */
 const COLLECTION_SLUG = 'en-vocab';
 const VOCAB_VALUES = { partOfSpeech: 'noun', phonetic: '/x/', meaningVi: 'x' };
 const STATUS_SLUG = 'page-status';
 const NOT_FOUND_SLUG = 'page-not-found';
 const NO_LOOP_WAIT_MS = 2_000;
-const PAGES = [PAGE_CV_A_SLUG, PAGE_CV_B_SLUG, SINGLE_SLUG] as const;
+const PRESENCE_SUFFIX = '/presence';
+const PAGES = [PAGE_CV_B_SLUG, SINGLE_SLUG] as const;
 const EDITOR_ROLE_SLUG = 'editor';
 const CONTENT_WILDCARD = '*';
 const UPDATE_ACTION = 'update';
@@ -343,8 +344,14 @@ test.describe(
       const editor = await editorPage(browser);
       const writes: string[] = [];
       editor.on('request', (sent) => {
-        if (sent.method() !== 'GET' && sent.url().includes(API_PATHS.DOCUMENTS))
-          writes.push(`${sent.method()} ${new URL(sent.url()).pathname}`);
+        const path = new URL(sent.url()).pathname;
+        // The presence heartbeat is a POST the page sends on its own; it is not a save.
+        if (
+          sent.method() !== 'GET' &&
+          path.includes(API_PATHS.DOCUMENTS) &&
+          !path.endsWith(PRESENCE_SUFFIX)
+        )
+          writes.push(`${sent.method()} ${path}`);
       });
       await editor.goto(`/content/${NOT_FOUND_SLUG}`);
       const title = fieldByLabel(editor, 'Title');

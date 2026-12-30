@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
 const bulk = copy.bulk;
@@ -32,7 +32,7 @@ test.describe.serial(
     });
 
     test('list sheet: select-all is indeterminate, then checked; sort headers toggle aria-sort', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await page.getByRole('button', { name: bulk.import, exact: true }).click();
       const dialog = page.getByRole('dialog', { name: importCopy.title });
       await dialog
@@ -71,7 +71,7 @@ test.describe.serial(
     });
 
     test('richtext toolbar: Bold shows pressed while the caret is in bold text', async () => {
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       const toolbar = page.getByRole('toolbar', { name: copy.richtext.toolbar }).first();
       const bold = toolbar.getByRole('button', { name: copy.richtext.bold });
       const editor = page.locator('[contenteditable="true"]').first();

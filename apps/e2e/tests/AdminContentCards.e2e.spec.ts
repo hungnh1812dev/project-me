@@ -2,14 +2,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { ADMIN_COPY, contentListPath, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton } from '../src/Locators.fixture';
 import { signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG, PROFILE_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG, PROFILE_SLUG);
 
 /** The opt-in dev-stack seed (`pnpm dev:stack:seed`) holds one image whose stored name starts with `seed-image`; on a stack without it the picker test uploads its own. */
 const SEED_PICK_NAME = /^Select seed-image.*\.png$/;
@@ -130,7 +130,7 @@ test.describe.serial(
       expect(queueCard.nested).toBe(false);
       await page.keyboard.press('Escape');
 
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await page.getByRole('button', { name: ADMIN_COPY.content.list.addSlot('Skills') }).click();
       const item = page.locator('main [data-slot="card"]').filter({ has: page.locator('input') });
       expect(await item.count()).toBeGreaterThan(0);
@@ -141,11 +141,11 @@ test.describe.serial(
 
     test('diff viewer block is a card in the merge modal', async () => {
       const b = await page.context().newPage();
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       const position = (p: Page) => p.getByLabel('Position', { exact: true });
       await position(page).fill(`Base ${RUN_ID}`);
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(/\/content\/page-cv-a\/[0-9a-f-]{36}$/);
+      await expect(page).toHaveURL(/\/content\/page-cv-b\/[0-9a-f-]{36}$/);
       const url = page.url();
       await b.goto(url);
       await expect(position(b)).toBeVisible();
@@ -168,7 +168,7 @@ test.describe.serial(
 
     test('cleanup: the conflict document is deleted so the collection stays empty', async () => {
       const emptyState = page.getByText('No documents yet');
-      await page.goto(`/content/${PAGE_CV_A_SLUG}`);
+      await page.goto(`/content/${PAGE_CV_B_SLUG}`);
       // The list is paged: delete one page at a time until the empty state shows.
       for (let round = 0; round < MAX_CLEANUP_ROUNDS; round += 1) {
         const selectAll = page.getByRole('checkbox', { name: /^Select all documents/ });
@@ -182,7 +182,7 @@ test.describe.serial(
           .getByRole('button', { name: bulk.deleteDialog.confirm(count) })
           .click();
         await expect(page.getByRole('dialog')).toBeHidden();
-        await page.goto(`/content/${PAGE_CV_A_SLUG}`);
+        await page.goto(`/content/${PAGE_CV_B_SLUG}`);
       }
       await expect(emptyState).toBeVisible();
     });

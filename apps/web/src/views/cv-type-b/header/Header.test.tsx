@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
+import { CV_COMMON_TEXT_MOCK } from '@/apis/server/graphql/mocks/CvCommonText.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import type { CvProfile } from '@/features/cv';
 
@@ -8,7 +8,7 @@ import type { PageCvB } from '../PageCvB.graphql';
 import { HeaderStyle } from '../toolbar/Toolbar';
 import { Header } from './Header';
 
-const TEXT = PAGE_CV_MOCK.cvCommonText.text;
+const TEXT = CV_COMMON_TEXT_MOCK.cvCommonText.text;
 
 const cvOf = (overrides: Partial<PageCvB> = {}): PageCvB => ({
   ...PAGE_CV_B_MOCK.pageCvB,

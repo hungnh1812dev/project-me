@@ -13,16 +13,16 @@ import {
   PRESENCE_TTL_MS,
 } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { ownerApiToken, signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
-const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;
+const EDIT_URL = /\/content\/page-cv-b\/[0-9a-f-]{36}$/;
 const BEAT_WAIT_MS = PRESENCE_HEARTBEAT_MS + 10_000;
 /** Server TTL (150 s) plus one beat (60 s) plus slack. */
 const EXPIRY_WAIT_MS = PRESENCE_TTL_MS + PRESENCE_HEARTBEAT_MS + 10_000;
@@ -39,8 +39,8 @@ const EDITOR_ROLE = {
   rank: EDITOR_ROLE_RANK,
 };
 const EDITOR_ROLE_ROWS = [
-  { subject: PAGE_CV_A_SLUG, action: 'read' },
-  { subject: PAGE_CV_A_SLUG, action: 'update' },
+  { subject: PAGE_CV_B_SLUG, action: 'read' },
+  { subject: PAGE_CV_B_SLUG, action: 'update' },
 ];
 const ALSO_ON = /is also on this document\.$/;
 
@@ -65,7 +65,7 @@ async function open(page: Page, url: string) {
 }
 
 test.describe.serial(
-  'presence banner (page-cv-a, two accounts)',
+  'presence banner (page-cv-b, two accounts)',
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   () => {
     test.setTimeout(TEST_TIMEOUT_MS);
@@ -92,7 +92,7 @@ test.describe.serial(
     });
 
     test('setup: a draft and a second account that can edit it', async ({ browser, request }) => {
-      await owner.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await owner.goto(contentNewPath(PAGE_CV_B_SLUG));
       await position(owner).fill(`Presence ${RUN_ID}`);
       await owner.keyboard.press('Enter');
       await expect(owner).toHaveURL(EDIT_URL);
@@ -136,7 +136,7 @@ test.describe.serial(
 
     test('leaving the page stops the beats; the other banner expires', async () => {
       const recorder = recordBeats(editor);
-      await editor.goto(`/content/${PAGE_CV_A_SLUG}`);
+      await editor.goto(`/content/${PAGE_CV_B_SLUG}`);
       await editor.waitForLoadState('networkidle');
       const before = recorder.beats.length;
       await editor.waitForTimeout(BEAT_WAIT_MS);
@@ -147,7 +147,7 @@ test.describe.serial(
 
     test('a new document sends no presence request', async () => {
       const recorder = recordBeats(owner);
-      await owner.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await owner.goto(contentNewPath(PAGE_CV_B_SLUG));
       await expect(position(owner)).toBeVisible();
       await owner.waitForTimeout(copyWait());
       expect(recorder.beats).toHaveLength(0);

@@ -2,14 +2,14 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { bearer, ownerApiToken } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
 const GRAPHQL_PATH = API_PATHS.GRAPHQL;
 const INVALID_REQUEST_CODE = 'ACCESS_INVALID_REQUEST';
 const SECRET = 'SECRET-LIST-VALUE';
@@ -30,7 +30,7 @@ const REST_CASES: [string, string][] = [
   ['page 10001', 'page=10001'],
   ['pageSize 0', 'pageSize=0'],
   ['pageSize over the maximum', 'pageSize=101'],
-  ['four sort keys', 'sort=position,summary,isMain,createdAt'],
+  ['four sort keys', 'sort=position,summary,name,createdAt'],
   ['a repeated sort key', 'sort=position,position'],
   ['eleven filters', repeat(OVER_MAX_FILTERS, (i) => `filter[position][$ne${i}]=x`).join('&')],
   [
@@ -92,8 +92,8 @@ test.describe('API: list query limits (R2-06)', { tag: ['@cms-api', '@content-ed
     expect(await response.text()).not.toContain(`noSuchField${SECRET.length}`);
   });
 
-  const GRAPHQL_LIST = `query List($page: Int, $pageSize: Int, $sort: [PageCvASort!], $filter: PageCvAFilter) {
-    pageCvAList(page: $page, pageSize: $pageSize, sort: $sort, filter: $filter, status: DRAFT) {
+  const GRAPHQL_LIST = `query List($page: Int, $pageSize: Int, $sort: [PageCvBSort!], $filter: PageCvBFilter) {
+    pageCvBList(page: $page, pageSize: $pageSize, sort: $sort, filter: $filter, status: DRAFT) {
       meta { page pageSize total } } }`;
 
   const GRAPHQL_CASES: [string, Record<string, unknown>][] = [
@@ -104,7 +104,7 @@ test.describe('API: list query limits (R2-06)', { tag: ['@cms-api', '@content-ed
     [
       'four sort keys',
       {
-        sort: ['position', 'summary', 'isMain', 'createdAt'].map((field) => ({
+        sort: ['position', 'summary', 'name', 'createdAt'].map((field) => ({
           field,
         })),
       },

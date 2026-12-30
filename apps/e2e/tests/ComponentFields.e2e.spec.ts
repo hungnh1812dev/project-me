@@ -3,25 +3,25 @@ import { expect, test, type Page } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel, listItem } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
 const list = copy.list;
-const EDIT_URL = /\/content\/page-cv-a\/([0-9a-f-]{36})$/;
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
+const EDIT_URL = /\/content\/page-cv-b\/([0-9a-f-]{36})$/;
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
 const POSITION = `E2E components ${RUN_ID}`;
 const NAMES = [`Alpha ${RUN_ID}`, `Beta ${RUN_ID}`, `Gamma ${RUN_ID}`] as const;
 const ROLE_NAME = `Role ${RUN_ID}`;
 
 interface StoredItem {
   componentUid?: string;
-  values: { skill?: string };
+  values: { name?: string };
   components: { roles?: unknown[] };
 }
 interface StoredDocument {
@@ -31,8 +31,11 @@ interface StoredDocument {
 const addSlot = (scope: Page | ReturnType<typeof listItem>, label: string) =>
   scope.getByRole('button', { name: list.addSlot(label), exact: true });
 
-const skillName = (page: Page, index: number) =>
-  fieldByLabel(listItem(page, 'Skills', index), 'Skill');
+// A skill's header shows its name once filled, so the row is found by position, not by header.
+const skillRow = (page: Page, index: number) =>
+  page.getByRole('region', { name: 'Skills', exact: true }).locator('ol > li').nth(index);
+
+const skillName = (page: Page, index: number) => fieldByLabel(skillRow(page, index), 'Name');
 
 const names = async (page: Page, count: number) => {
   const found: string[] = [];
@@ -53,7 +56,7 @@ test.describe.serial(
     test.beforeAll(async ({ browser }) => {
       page = await (await browser.newContext()).newPage();
       await signInAsOwner(page);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await expect(fieldByLabel(page, 'Position')).toBeVisible();
     });
 
@@ -64,7 +67,7 @@ test.describe.serial(
     const readStored = async (): Promise<StoredDocument> => {
       const token = await ownerApiToken(page.request);
       const read = await page.request.get(
-        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)}?status=draft`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)}?status=draft`),
         { headers: bearer(token) },
       );
       expect(read.status()).toBe(HTTP.OK);
@@ -84,16 +87,16 @@ test.describe.serial(
     test('the empty slot adds an item on click, Enter and Space', async () => {
       const slot = addSlot(page, 'Skills');
       await expect(slot).toBeVisible();
-      await expect(listItem(page, 'Skills', 0)).toHaveCount(0);
+      await expect(skillRow(page, 0)).toHaveCount(0);
 
       await slot.click();
-      await expect(listItem(page, 'Skills', 0)).toBeVisible();
+      await expect(skillRow(page, 0)).toBeVisible();
       await slot.focus();
       await page.keyboard.press('Enter');
-      await expect(listItem(page, 'Skills', 1)).toBeVisible();
+      await expect(skillRow(page, 1)).toBeVisible();
       await slot.focus();
       await page.keyboard.press('Space');
-      await expect(listItem(page, 'Skills', 2)).toBeVisible();
+      await expect(skillRow(page, 2)).toBeVisible();
 
       for (const [index, name] of NAMES.entries()) {
         await skillName(page, index).fill(name);
@@ -120,7 +123,7 @@ test.describe.serial(
       await page.getByRole('button', { name: list.remove('Skills', 1) }).focus();
       await page.keyboard.press('Tab');
       await expect(
-        page.getByRole('button', { name: list.itemTitle('Skills', 1), exact: true }),
+        page.getByRole('button', { name: list.itemHeader(2, NAMES[2]), exact: true }),
       ).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('button', { name: list.moveUp('Skills', 1) })).toBeFocused();
@@ -134,23 +137,24 @@ test.describe.serial(
       await addSlot(experience, 'Roles').click();
       await expect(listItem(experience, 'Roles', 0)).toBeVisible();
       await expect(experience.getByRole('button', { name: list.remove('Roles', 0) })).toBeVisible();
-      await fieldByLabel(listItem(experience, 'Roles', 0), 'Position').fill(ROLE_NAME);
+      await fieldByLabel(listItem(experience, 'Roles', 0), 'Job Title').fill(ROLE_NAME);
     });
 
     test('two 1/2 fields share one row at desktop width', async () => {
-      const position = fieldByLabel(page, 'Position').first();
-      const isMain = page.getByRole('switch', { name: 'Main Page' });
-      const [positionBox, isMainBox] = await Promise.all([
-        position.boundingBox(),
-        isMain.boundingBox(),
+      const experience = listItem(page, 'Experiences', 0);
+      const jobTitle = fieldByLabel(experience, 'Job Title');
+      const period = fieldByLabel(experience, 'Period');
+      const [jobTitleBox, periodBox] = await Promise.all([
+        jobTitle.boundingBox(),
+        period.boundingBox(),
       ]);
-      expect(positionBox).not.toBeNull();
-      expect(isMainBox).not.toBeNull();
-      const positionMiddle = (positionBox?.y ?? 0) + (positionBox?.height ?? 0) / 2;
-      const isMainMiddle = (isMainBox?.y ?? 0) + (isMainBox?.height ?? 0) / 2;
-      expect(Math.abs(positionMiddle - isMainMiddle)).toBeLessThan(positionBox?.height ?? 0);
-      expect(isMainBox?.x ?? 0).toBeGreaterThan(
-        (positionBox?.x ?? 0) + (positionBox?.width ?? 0) - 1,
+      expect(jobTitleBox).not.toBeNull();
+      expect(periodBox).not.toBeNull();
+      const jobTitleMiddle = (jobTitleBox?.y ?? 0) + (jobTitleBox?.height ?? 0) / 2;
+      const periodMiddle = (periodBox?.y ?? 0) + (periodBox?.height ?? 0) / 2;
+      expect(Math.abs(jobTitleMiddle - periodMiddle)).toBeLessThan(jobTitleBox?.height ?? 0);
+      expect(periodBox?.x ?? 0).toBeGreaterThan(
+        (jobTitleBox?.x ?? 0) + (jobTitleBox?.width ?? 0) - 1,
       );
     });
 
@@ -160,9 +164,9 @@ test.describe.serial(
       documentId = EDIT_URL.exec(page.url())?.[1] ?? '';
       const stored = await readStored();
       const skills = stored.components.skills ?? [];
-      expect(skills.map((item) => item.values.skill)).toEqual([NAMES[1], NAMES[2], NAMES[0]]);
+      expect(skills.map((item) => item.values.name)).toEqual([NAMES[1], NAMES[2], NAMES[0]]);
       uidsBeforeEdit = Object.fromEntries(
-        skills.map((item) => [item.values.skill ?? '', item.componentUid]),
+        skills.map((item) => [item.values.name ?? '', item.componentUid]),
       );
       expect(Object.values(uidsBeforeEdit).every(Boolean)).toBe(true);
       expect(stored.components.experiences?.[0]?.components.roles).toHaveLength(1);
@@ -179,7 +183,7 @@ test.describe.serial(
       await save();
 
       const skills = (await readStored()).components.skills ?? [];
-      expect(skills.map((item) => item.values.skill)).toEqual([NAMES[0], NAMES[1], added]);
+      expect(skills.map((item) => item.values.name)).toEqual([NAMES[0], NAMES[1], added]);
       expect(skills[0]?.componentUid).toBe(uidsBeforeEdit[NAMES[0]]);
       expect(skills[1]?.componentUid).toBe(uidsBeforeEdit[NAMES[1]]);
       expect(skills.map((item) => item.componentUid)).not.toContain(uidsBeforeEdit[NAMES[2]]);

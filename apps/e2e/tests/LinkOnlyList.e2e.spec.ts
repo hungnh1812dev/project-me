@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type APIResponse } from '@playwri
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { contentListPath } from '../src/Apps.contract';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { bearer, ownerApiToken, signInAsOwner, withHumanCheck } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
@@ -12,15 +12,15 @@ declareSpecSetup({ limited: false });
 const LIST_REFUSED_CODE = 'DOCUMENT_LIST_NOT_ALLOWED';
 const FORBIDDEN_CODE = 'FORBIDDEN';
 const LIST_QUERIES = ['', '?page=1', '?pageSize=5', '?sort=name', '?filter[position]=x'];
-const CV_LIST_QUERY = '{ pageCvAList { meta { total } } }';
-const CV_ALIAS_QUERY = '{ cvs: pageCvAList { meta { total } } }';
-const CV_FRAGMENT_QUERY = 'fragment F on Query { pageCvAList { meta { total } } } { ...F }';
-const TYPO_QUERY = '{ pageCvAListt { meta { total } } }';
+const CV_LIST_QUERY = '{ pageCvBList { meta { total } } }';
+const CV_ALIAS_QUERY = '{ cvs: pageCvBList { meta { total } } }';
+const CV_FRAGMENT_QUERY = 'fragment F on Query { pageCvBList { meta { total } } } { ...F }';
+const TYPO_QUERY = '{ pageCvBListt { meta { total } } }';
 const UNKNOWN_DOCUMENT_ID = 'e2e-unknown-document';
 const CV_NAME = `E2E LinkOnly CV ${RUN_ID}`;
 
-const READ_ROW = { subject: PAGE_CV_A_SLUG, action: 'read' };
-const UPDATE_ROW = { subject: PAGE_CV_A_SLUG, action: 'update' };
+const READ_ROW = { subject: PAGE_CV_B_SLUG, action: 'read' };
+const UPDATE_ROW = { subject: PAGE_CV_B_SLUG, action: 'update' };
 
 interface GraphqlBody {
   data?: Record<string, unknown> | null;
@@ -28,7 +28,7 @@ interface GraphqlBody {
 }
 
 /**
- * Link-only list (CM-13, PS-10): `page-cv-a` is owner-only, so an actor with no read on it (anonymous,
+ * Link-only list (CM-13, PS-10): `page-cv-b` is owner-only, so an actor with no read on it (anonymous,
  * the seeded reader) is refused with the generic `FORBIDDEN` before the link-only rule; an actor with
  * a named `read` and no write action gets `DOCUMENT_LIST_NOT_ALLOWED` and still reads by id.
  */
@@ -77,7 +77,7 @@ test.describe(
       token: string | null,
       query: string,
     ): Promise<APIResponse> =>
-      request.get(`${apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG))}${query}`, {
+      request.get(`${apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG))}${query}`, {
         headers: token === null ? {} : bearer(token),
       });
 
@@ -90,21 +90,21 @@ test.describe(
       readerToken = ((await login.json()) as { accessToken: string }).accessToken;
       readOnlyToken = await createToken(request, 'e2e-link-read', [READ_ROW]);
       writeToken = await createToken(request, 'e2e-link-write', [READ_ROW, UPDATE_ROW]);
-      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
         headers: bearer(ownerToken),
-        data: { values: { name: CV_NAME, position: 'E2E', isMain: false, summary: '<p>x</p>' } },
+        data: { values: { name: CV_NAME, position: 'E2E', summary: '<p>x</p>' } },
       });
       expect(created.status()).toBe(HTTP.CREATED);
       documentId = ((await created.json()) as { documentId: string }).documentId;
       const published = await request.post(
-        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)}/publish`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)}/publish`),
         { headers: bearer(ownerToken), data: { expectedVersion: 1 } },
       );
       expect(published.status()).toBe(HTTP.OK);
     });
 
     test.afterAll(async ({ request }) => {
-      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)), {
+      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)), {
         headers: bearer(ownerToken),
       });
       for (const id of tokenIds) {
@@ -163,7 +163,7 @@ test.describe(
       for (const token of [null, readerToken]) {
         for (const id of [documentId, UNKNOWN_DOCUMENT_ID]) {
           const response = await request.get(
-            apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, id)),
+            apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, id)),
             {
               headers: token === null ? {} : bearer(token),
             },
@@ -182,7 +182,7 @@ test.describe(
 
     test('read by id is served to a read-only token', async ({ request }) => {
       const response = await request.get(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)),
         {
           headers: bearer(readOnlyToken),
         },
@@ -191,7 +191,7 @@ test.describe(
       expect(await response.text()).toContain(CV_NAME);
     });
 
-    test('GraphQL gives actors with no read no pageCvA field, like a typo', async ({ request }) => {
+    test('GraphQL gives actors with no read no pageCvB field, like a typo', async ({ request }) => {
       for (const token of [null, readerToken]) {
         const typo = await graphql(request, token, TYPO_QUERY);
         expect(typo.body.errors?.length).toBeGreaterThan(0);
@@ -199,7 +199,7 @@ test.describe(
           CV_LIST_QUERY,
           CV_ALIAS_QUERY,
           CV_FRAGMENT_QUERY,
-          `{ pageCvA(documentId: "${documentId}") { documentId } }`,
+          `{ pageCvB(documentId: "${documentId}") { documentId } }`,
         ];
         for (const query of queries) {
           const hidden = await graphql(request, token, query);
@@ -214,7 +214,7 @@ test.describe(
       }
     });
 
-    test('GraphQL hides pageCvAList from a read-only token and keeps pageCvA(documentId:)', async ({
+    test('GraphQL hides pageCvBList from a read-only token and keeps pageCvB(documentId:)', async ({
       request,
     }) => {
       const typo = await graphql(request, readOnlyToken, TYPO_QUERY);
@@ -224,23 +224,23 @@ test.describe(
         expect(hidden.status).toBe(typo.status);
         expect(hidden.body.data ?? null).toBeNull();
         expect(
-          hidden.body.errors?.map((error) => error.message.replace(/pageCvAList/, '<f>')),
-        ).toEqual(typo.body.errors?.map((error) => error.message.replace(/pageCvAListt/, '<f>')));
+          hidden.body.errors?.map((error) => error.message.replace(/pageCvBList/, '<f>')),
+        ).toEqual(typo.body.errors?.map((error) => error.message.replace(/pageCvBListt/, '<f>')));
       }
       const byId = await graphql(
         request,
         readOnlyToken,
-        `{ pageCvA(documentId: "${documentId}") { documentId } }`,
+        `{ pageCvB(documentId: "${documentId}") { documentId } }`,
       );
       expect(byId.body.errors).toBeUndefined();
-      expect(byId.body.data?.['pageCvA']).not.toBeNull();
+      expect(byId.body.data?.['pageCvB']).not.toBeNull();
     });
 
     test('GraphQL lists for the owner and for a token with a write scope', async ({ request }) => {
       for (const token of [ownerToken, writeToken]) {
         const listed = await graphql(request, token, CV_LIST_QUERY);
         expect(listed.body.errors).toBeUndefined();
-        expect(listed.body.data?.['pageCvAList']).toBeTruthy();
+        expect(listed.body.data?.['pageCvBList']).toBeTruthy();
       }
     });
 
@@ -248,9 +248,9 @@ test.describe(
       // The admin list shows drafts (status=draft); the document made in beforeAll is published,
       // so this test makes its own draft and removes it when done.
       const draftName = `E2E LinkOnly draft ${RUN_ID}`;
-      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
         headers: bearer(ownerToken),
-        data: { values: { name: draftName, position: 'E2E', isMain: false, summary: '<p>x</p>' } },
+        data: { values: { name: draftName, position: 'E2E', summary: '<p>x</p>' } },
       });
       expect(created.status()).toBe(HTTP.CREATED);
       const draftId = ((await created.json()) as { documentId: string }).documentId;
@@ -258,11 +258,11 @@ test.describe(
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         await signInAsOwner(page);
-        await page.goto(contentListPath(PAGE_CV_A_SLUG));
+        await page.goto(contentListPath(PAGE_CV_B_SLUG));
         await expect(page.getByText(draftName)).toBeVisible();
         expect(errors).toEqual([]);
       } finally {
-        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draftId)), {
+        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draftId)), {
           headers: bearer(ownerToken),
         });
       }

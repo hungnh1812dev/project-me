@@ -2,14 +2,14 @@ import { expect, test, type APIRequestContext, type APIResponse } from '@playwri
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { bearer, ownerApiToken } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
 const PUBLIC_SLUG = 'en-vocab';
 const INVALID_REQUEST_CODE = 'ACCESS_INVALID_REQUEST';
 const NOT_READABLE_CODE = 'FIELD_NOT_READABLE';
@@ -87,7 +87,7 @@ test.describe(
       const response = await send(
         request,
         'post',
-        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, documentId),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, documentId),
         { expectedVersion },
       );
       expect(response.status()).toBe(HTTP.OK);
@@ -101,7 +101,7 @@ test.describe(
       const response = await send(
         request,
         'get',
-        `${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)}?status=${status}`,
+        `${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)}?status=${status}`,
       );
       expect(response.status()).toBe(HTTP.OK);
       return (await response.json()) as Row;
@@ -135,7 +135,6 @@ test.describe(
       const one = await create(request, {
         name: docs.one.name,
         position: POSITION_ALPHA,
-        isMain: true,
       });
       docs.one.documentId = one.documentId;
       await publish(request, one.documentId, one.version);
@@ -143,14 +142,12 @@ test.describe(
       const two = await create(request, {
         name: docs.two.name,
         position: POSITION_BRAVO,
-        isMain: false,
       });
       docs.two.documentId = two.documentId;
 
       const three = await create(request, {
         name: docs.three.name,
         position: POSITION_BRAVO,
-        isMain: true,
       });
       docs.three.documentId = three.documentId;
       await publish(request, three.documentId, three.version);
@@ -158,10 +155,10 @@ test.describe(
       const saved = await send(
         request,
         'put',
-        API_PATHS.collectionDocument(PAGE_CV_A_SLUG, three.documentId),
+        API_PATHS.collectionDocument(PAGE_CV_B_SLUG, three.documentId),
         {
           version: draftThree.version,
-          values: { name: docs.three.name, position: POSITION_BRAVO, isMain: false },
+          values: { name: docs.three.name, position: POSITION_BRAVO },
         },
       );
       expect(saved.status()).toBe(HTTP.OK);
@@ -175,7 +172,7 @@ test.describe(
     test.afterAll(async ({ playwright }) => {
       const request = await playwright.request.newContext();
       for (const documentId of created) {
-        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)), {
+        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)), {
           headers,
         });
       }
@@ -214,7 +211,7 @@ test.describe(
       const saved = await send(
         request,
         'put',
-        API_PATHS.collectionDocument(PAGE_CV_A_SLUG, walk.documentId),
+        API_PATHS.collectionDocument(PAGE_CV_B_SLUG, walk.documentId),
         { version: draft.version, values: { name: `${PREFIX} walk`, position: POSITION_BRAVO } },
       );
       expect(saved.status()).toBe(HTTP.OK);
@@ -222,7 +219,7 @@ test.describe(
       const discarded = await send(
         request,
         'post',
-        API_PATHS.collectionDocumentDiscard(PAGE_CV_A_SLUG, walk.documentId),
+        API_PATHS.collectionDocumentDiscard(PAGE_CV_B_SLUG, walk.documentId),
         { expectedVersion: savedDraft.version },
       );
       expect(discarded.status()).toBe(HTTP.OK);
@@ -232,7 +229,7 @@ test.describe(
       const unpublished = await send(
         request,
         'post',
-        `${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, walk.documentId)}/unpublish`,
+        `${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, walk.documentId)}/unpublish`,
       );
       expect(unpublished.status()).toBe(HTTP.NO_CONTENT);
       expect((await read(request, walk.documentId, 'draft')).id).toBe(id);

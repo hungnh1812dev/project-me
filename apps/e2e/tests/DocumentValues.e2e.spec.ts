@@ -2,14 +2,14 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { bearer, ownerApiToken } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
 const POSITION = `E2E values ${RUN_ID}`;
 const SAFE_TEXT = `Summary ${RUN_ID}`;
 const DIRTY_RICHTEXT = `<p>${SAFE_TEXT}</p><img src=x onerror="alert(1)"><script>alert(2)</script>`;
@@ -61,7 +61,7 @@ test.describe.serial(
     });
 
     test('an unparsable filter value never causes a server error', async ({ request }) => {
-      for (const filter of ['filters[position][$gt]=%00', 'filters[isMain]=maybe']) {
+      for (const filter of ['filters[position][$gt]=%00', 'filters[createdAt]=maybe']) {
         const response = await request.get(apiUrl(`${DOCUMENTS_PATH}?${filter}`), {
           headers,
         });

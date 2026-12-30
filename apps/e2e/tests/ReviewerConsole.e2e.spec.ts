@@ -6,7 +6,7 @@ import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
   E2E_VISITOR_ROLE,
   MEDIA_STORAGE_HOST_PATTERN,
-  PAGE_CV_A_SLUG,
+  PAGE_CV_B_SLUG,
   RUN_ID,
 } from '../src/E2e.constants';
 import {
@@ -21,7 +21,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const reviewerCopy = ADMIN_COPY.reviewer;
 const NOTE = `Reviewer console visit ${RUN_ID}`;
@@ -39,7 +39,7 @@ const SHORT_VIEWPORTS = [
 const UNKNOWN_ROLE_ID = '00000000-0000-4000-8000-000000000000';
 const SCREENS = [
   {
-    route: contentListPath(PAGE_CV_A_SLUG),
+    route: contentListPath(PAGE_CV_B_SLUG),
     shows: ADMIN_COPY.content.collection.descriptionReadOnly,
   },
   { route: APP_ROUTES.MEDIA, shows: ADMIN_COPY.media.previewHiddenForReviewers },

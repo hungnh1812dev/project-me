@@ -31,8 +31,6 @@ export const BFF_BASE_PATH = '/api/v1';
 export const BFF_ENDPOINTS = {
   HEALTH: '/health',
   SESSION: '/session',
-  /** One CV by its `documentId`; the segment is encoded. */
-  CV: (documentId: string) => `/cv/${encodeURIComponent(documentId)}` as const,
   /** One CV-B by its `documentId`; the segment is encoded. */
   CV_B: (documentId: string) => `/cv/b/${encodeURIComponent(documentId)}` as const,
   LOGIN: '/auth/login',
