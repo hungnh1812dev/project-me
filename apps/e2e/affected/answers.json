@@ -220,6 +220,10 @@
     "ignore": true,
     "note": "user 2026-12-17: server start check; an invalid env stops the process before any spec runs"
   },
+  "apps/e2e/package.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: test runner dependency (axe), no spec impact"
+  },
   "apps/web/src/apis/server/graphql/mocks/MockView.ts": {
     "ignore": true,
     "note": "user 2026-12-30: mock data file, no e2e impact"

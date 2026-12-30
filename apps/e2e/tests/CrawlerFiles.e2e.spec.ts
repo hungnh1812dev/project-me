@@ -12,7 +12,13 @@ const FAVICON_PATH = '/favicon.ico';
 const APP_ICON_PNG_PATHS = ['/icon.png', '/apple-touch-icon.png'];
 const CRAWLER_CACHE_CONTROL = 'public, max-age=3600';
 const NONCE_CSP_MARKER = "'nonce-";
-const SITEMAP_PAGE_PATHS = ['/', '/status'];
+const SITEMAP_PAGE_PATHS = [
+  '/',
+  '/status',
+  '/about-me',
+  '/about-me/projects',
+  '/about-me/personal',
+];
 const ICON_CONTENT_TYPE = /^image\/(x-icon|vnd\.microsoft\.icon)/;
 const SITEMAP_LOC = /<loc>([^<]+)<\/loc>/g;
 
