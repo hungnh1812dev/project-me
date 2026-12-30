@@ -858,6 +858,13 @@
     "apps/web/src/views/project/story/ProjectStory.tsx",
     "apps/web/src/features/page-metadata/PageMetadata.server.ts"
   ],
+  "PageMetadata.e2e.spec.ts": [
+    "apps/cms-api/src/modules/content-engine/domain/field-types/PageMetadata.rules.ts",
+    "apps/web/src/features/page-metadata/PageMetadata.graphql.ts",
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-admin/src/config/locales/en/PageMetadata.ts"
+  ],
   "_judgements": {
     "apps/cms-admin/src/features/content/fields/Field.registry.tsx": {
       "gained": ["apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"],

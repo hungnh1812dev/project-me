@@ -75,6 +75,7 @@
   "MediaUploadWalk.e2e.spec.ts": ["media"],
   "MobileNavDrawer.e2e.spec.ts": ["public-site"],
   "OwnerSetup.e2e.spec.ts": ["owner-setup"],
+  "PageMetadata.e2e.spec.ts": ["about-me", "public-site"],
   "PageCvBAdmin.e2e.spec.ts": ["content-modeling", "public-site"],
   "PaginationAdapter.e2e.spec.ts": ["media", "admin-shell"],
   "PasswordReset.e2e.spec.ts": ["password"],
