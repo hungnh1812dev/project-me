@@ -14,6 +14,7 @@ import type { Footer } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 
 import PageAboutMe, { generateMetadata, shareImageOfPageAboutMe } from './PageAboutMe';
+import { livePathsOfAboutMe } from './PageAboutMe.data';
 import { PAGE_ABOUT_ME_QUERY } from './PageAboutMe.graphql';
 
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
@@ -331,5 +332,21 @@ describe('PageAboutMe metadata and structured data (AM-19)', () => {
       },
     });
     expect(text).not.toMatch(/mailto|hello@example\.com/);
+  });
+});
+
+describe('livePathsOfAboutMe (AM-11)', () => {
+  it('lists /about-me while the page is published', async () => {
+    expect(await livePathsOfAboutMe()).toEqual(['/about-me']);
+  });
+
+  it('lists nothing while the page is not published', async () => {
+    answer({ pageAboutMe: null });
+    expect(await livePathsOfAboutMe()).toEqual([]);
+  });
+
+  it('rejects when the read fails', async () => {
+    vi.mocked(executeGraphql).mockRejectedValue(new Error('read failed'));
+    await expect(livePathsOfAboutMe()).rejects.toThrow('read failed');
   });
 });

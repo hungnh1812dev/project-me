@@ -28,6 +28,11 @@ const loadPageProjects = cache(async (): Promise<ProjectsView | null> => {
   return projectsViewOf(data);
 });
 
+/** `/about-me/projects` while the list page answers 200, else nothing (AM-11). */
+export async function livePathsOfProjects(): Promise<string[]> {
+  return (await loadPageProjects()) === null ? [] : [ABOUT_ME_PAGE_PATHS.PROJECTS];
+}
+
 const TECHNOLOGY_SEPARATOR = ', ';
 
 function ProjectRow({ project }: { project: PageProjectsRow }) {

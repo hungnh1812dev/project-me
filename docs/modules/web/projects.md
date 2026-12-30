@@ -26,7 +26,7 @@ The `/about-me/projects` page of the public site (flow `about-me`). A visitor se
 
 ## Entry points
 
-Route `/about-me/projects` (`app/about-me/projects/page.tsx`); default export `PageProjects`; mock key `page-projects`.
+Route `/about-me/projects` (`app/about-me/projects/page.tsx`); default export `PageProjects`; mock key `page-projects`. `livePathsOfProjects` is its sitemap source: the list path while `loadPageProjects` returns a page, else nothing (AM-11).
 
 ## Where to change what
 

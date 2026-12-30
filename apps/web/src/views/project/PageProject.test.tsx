@@ -7,8 +7,12 @@ import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.moc
 import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
 
-import PageProject, { generateMetadata, shareImageOfPageProject } from './PageProject';
-import { PAGE_PROJECT_QUERY } from './PageProject.graphql';
+import PageProject, {
+  generateMetadata,
+  livePathsOfProjectPages,
+  shareImageOfPageProject,
+} from './PageProject';
+import { PAGE_PROJECT_QUERY, PROJECT_PAGES_QUERY } from './PageProject.graphql';
 
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
@@ -186,5 +190,38 @@ describe('PageProject metadata (AM-19)', () => {
       { name: PAGE_PROJECTS_MOCK.pageProjects.title, path: '/about-me/projects' },
       { name: FIRST.name, path: `/about-me/projects/${FIRST.documentId}` },
     ]);
+  });
+});
+
+describe('livePathsOfProjectPages (AM-11)', () => {
+  it('lists one address per shown project in sortOrder, with its own query and mock key', async () => {
+    answer({ pageProjects: null });
+    const paths = await livePathsOfProjectPages();
+    expect(paths).toEqual(LIST.map(({ documentId }) => `/about-me/projects/${documentId}`));
+    expect(executeGraphql).toHaveBeenCalledWith(
+      PROJECT_PAGES_QUERY,
+      expect.objectContaining({ mock: 'page-project' }),
+    );
+  });
+
+  it('leaves out a nameless project and orders by sortOrder', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({
+      pageProjectList: {
+        data: [
+          { documentId: 'b', name: 'B', sortOrder: 2 },
+          { documentId: 'x', name: '  ', sortOrder: 0 },
+          { documentId: 'a', name: 'A', sortOrder: 1 },
+        ],
+      },
+    });
+    expect(await livePathsOfProjectPages()).toEqual([
+      '/about-me/projects/a',
+      '/about-me/projects/b',
+    ]);
+  });
+
+  it('lists nothing with no project', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({ pageProjectList: null });
+    expect(await livePathsOfProjectPages()).toEqual([]);
   });
 });

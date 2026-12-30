@@ -26,7 +26,7 @@ The page of one project (flow `about-me`). A visitor sees the link to the list, 
 
 ## Entry points
 
-Route `/about-me/projects/<documentId>` (`app/about-me/projects/[documentId]/page.tsx`); default export `PageProject`; mock key `page-project`.
+Route `/about-me/projects/<documentId>` (`app/about-me/projects/[documentId]/page.tsx`); default export `PageProject`; mock key `page-project`. `livePathsOfProjectPages` is the sitemap source of every project page: one address per project `shownProjectsOf` keeps, in `sortOrder`, from `PROJECT_PAGES_QUERY` (it does not read `page-projects`, so a project stays listed while the list page is unpublished; AM-11).
 
 ## Where to change what
 

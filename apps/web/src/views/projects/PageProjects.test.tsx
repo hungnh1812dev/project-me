@@ -6,7 +6,11 @@ import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.moc
 import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
 
-import PageProjects, { generateMetadata, shareImageOfPageProjects } from './PageProjects';
+import PageProjects, {
+  generateMetadata,
+  livePathsOfProjects,
+  shareImageOfPageProjects,
+} from './PageProjects';
 import { PAGE_PROJECTS_QUERY } from './PageProjects.graphql';
 
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
@@ -123,5 +127,21 @@ describe('PageProjects metadata (AM-19)', () => {
     expect(breadcrumbOf).toHaveBeenCalledWith([
       { name: PAGE_PROJECTS_MOCK.pageProjects.title, path: '/about-me/projects' },
     ]);
+  });
+});
+
+describe('livePathsOfProjects (AM-11)', () => {
+  it('lists the list page while it answers 200', async () => {
+    expect(await livePathsOfProjects()).toEqual(['/about-me/projects']);
+  });
+
+  it('lists nothing while the page is not published', async () => {
+    answer(null);
+    expect(await livePathsOfProjects()).toEqual([]);
+  });
+
+  it('lists nothing while no project shows', async () => {
+    answer(PAGE_PROJECTS_MOCK.pageProjects, []);
+    expect(await livePathsOfProjects()).toEqual([]);
   });
 });

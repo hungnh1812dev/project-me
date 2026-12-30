@@ -26,7 +26,7 @@ The `/about-me` page of the public site (flow `about-me`). A visitor sees the he
 
 ## Entry points
 
-Route `/about-me` (`app/about-me/page.tsx`); default export `PageAboutMe`; mock key `page-about-me`.
+Route `/about-me` (`app/about-me/page.tsx`); default export `PageAboutMe`; mock key `page-about-me`. `livePathsOfAboutMe` (`PageAboutMe.data.ts`) is its sitemap source: `/about-me` while `loadPageAboutMe` returns a page, else nothing (AM-11).
 
 ## Where to change what
 

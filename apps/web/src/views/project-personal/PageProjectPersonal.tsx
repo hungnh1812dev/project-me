@@ -28,6 +28,11 @@ const loadPageProjectPersonal = cache(async (): Promise<ProjectPersonalView | nu
   return projectPersonalViewOf(data.pageProjectPersonal);
 });
 
+/** `/about-me/personal` while the page answers 200, else nothing (AM-11). */
+export async function livePathsOfProjectPersonal(): Promise<string[]> {
+  return (await loadPageProjectPersonal()) === null ? [] : [ABOUT_ME_PAGE_PATHS.PERSONAL];
+}
+
 /** Title and description are the page type's `title` and `introduction` (AM-11, AM-19). */
 export async function generateMetadata(): Promise<Metadata> {
   const view = await loadPageProjectPersonal();

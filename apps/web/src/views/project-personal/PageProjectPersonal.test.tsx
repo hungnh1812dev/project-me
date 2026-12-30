@@ -8,6 +8,7 @@ import { shareImageOf } from '@/features/about-me/ShareImage.server';
 import { blockViewOf } from './blocks/SectionBlock';
 import PageProjectPersonal, {
   generateMetadata,
+  livePathsOfProjectPersonal,
   shareImageOfPageProjectPersonal,
 } from './PageProjectPersonal';
 import { PAGE_PROJECT_PERSONAL_QUERY } from './PageProjectPersonal.graphql';
@@ -181,5 +182,17 @@ describe('PageProjectPersonal metadata (AM-19)', () => {
     expect(breadcrumbOf).toHaveBeenCalledWith([
       { name: CONTENT.title, path: '/about-me/personal' },
     ]);
+  });
+});
+
+describe('livePathsOfProjectPersonal (AM-11)', () => {
+  it('lists /about-me/personal while the page answers 200', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue(PAGE_PROJECT_PERSONAL_MOCK);
+    expect(await livePathsOfProjectPersonal()).toEqual(['/about-me/personal']);
+  });
+
+  it('lists nothing while the page is not published', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({ pageProjectPersonal: null });
+    expect(await livePathsOfProjectPersonal()).toEqual([]);
   });
 });
