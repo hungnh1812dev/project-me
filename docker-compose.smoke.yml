@@ -17,7 +17,7 @@ services:
       - --entrypoints.web.transport.respondingTimeouts.readTimeout=5m
       - --ping=true
     ports:
-      - '${SMOKE_HTTP_PORT:?set by scripts/smoke.sh}:80'
+      - '127.0.0.1:${SMOKE_HTTP_PORT:?set by scripts/smoke.sh}:80'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     # Global RULES "Health routes" rule 4: /health/live and /health/ready are for probes inside the network only.
