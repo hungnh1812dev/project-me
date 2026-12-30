@@ -81,10 +81,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/features/status/ModuleStatus.server.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/features/status/useLiveHealth.ts"
     },
     {
