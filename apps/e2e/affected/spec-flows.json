@@ -1,5 +1,6 @@
 {
   "_comment": "Hand-written. Each e2e spec lists the flows it tests. admin-shell and web-shell are not business flows: they hold the shared UI of cms-admin and web (code outside MODULES.md). Every apps/e2e/tests/*.e2e.spec.ts must appear here (checked by select.mjs).",
+  "AboutMe.e2e.spec.ts": ["about-me"],
   "AccessAdmin.e2e.spec.ts": ["access-admin"],
   "AccessAdminLimited.e2e.spec.ts": ["access-admin"],
   "AccountAvatar.e2e.spec.ts": ["account-profile"],
@@ -74,9 +75,11 @@
   "MediaUploadWalk.e2e.spec.ts": ["media"],
   "MobileNavDrawer.e2e.spec.ts": ["public-site"],
   "OwnerSetup.e2e.spec.ts": ["owner-setup"],
+  "PageMetadata.e2e.spec.ts": ["about-me", "public-site"],
   "PageCvBAdmin.e2e.spec.ts": ["content-modeling", "public-site"],
   "PaginationAdapter.e2e.spec.ts": ["media", "admin-shell"],
   "PasswordReset.e2e.spec.ts": ["password"],
+  "PersonalProject.e2e.spec.ts": ["about-me"],
   "RememberModes.e2e.spec.ts": ["sign-in"],
   "ReviewerActivityLog.e2e.spec.ts": ["reviewer", "security-audit"],
   "ReviewerApiLock.e2e.spec.ts": ["reviewer"],

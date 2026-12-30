@@ -46,7 +46,7 @@ function session(overrides: Partial<ReviewerSession> = {}): ReviewerSession {
   return {
     id: 'rev_1',
     note: '<p>Reading the <strong>CV</strong> for a role in Hanoi</p>',
-    visitorRole: null,
+    visitorRole: 'talent-sourcer',
     purposeTags: [],
     notes: null,
     userAgent: 'Mozilla/5.0 (Macintosh)',
@@ -95,6 +95,7 @@ describe('ReviewerSessionsPage', () => {
           session({
             id: 'rev_2',
             note: null,
+            visitorRole: null,
             endedAt: '2026-10-22T09:00:00.000Z',
             holdsSeat: false,
           }),
@@ -111,6 +112,8 @@ describe('ReviewerSessionsPage', () => {
     expect(screen.getByText(copy.seat.released)).toBeInTheDocument();
     expect(screen.getByText(copy.stillOpen)).toBeInTheDocument();
     expect(screen.getByText(copy.noNote)).toBeInTheDocument();
+    expect(screen.getByText(copy.visitorRoles['talent-sourcer'])).toBeInTheDocument();
+    expect(screen.getByText(copy.noVisitorRole)).toBeInTheDocument();
   });
 
   it('asks for the chosen rows per page and goes back to page 1', async () => {
@@ -177,13 +180,13 @@ describe('ReviewerSessionsPage', () => {
         listOf([
           session({
             note: null,
-            visitorRole: 'Recruiter',
+            visitorRole: 'Head of <b>People</b>',
             purposeTags: ['Hiring', 'Networking'],
             notes: hostile,
           }),
         ]),
     });
-    expect(await screen.findByText('Recruiter')).toBeInTheDocument();
+    expect(await screen.findByText('Head of <b>People</b>')).toBeInTheDocument();
     expect(screen.getByText('Hiring, Networking')).toBeInTheDocument();
     expect(screen.getByText(hostile)).toBeInTheDocument();
     expect(screen.getByText(hostile).querySelector('img')).toBeNull();

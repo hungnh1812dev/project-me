@@ -164,6 +164,7 @@ export const SCHEMA_BUILDER_COPY = {
     enumeration: 'Enum',
     json: 'JSON',
     media: 'Media',
+    metadata: 'Page metadata',
     component: 'Component',
   },
   openSchema: {

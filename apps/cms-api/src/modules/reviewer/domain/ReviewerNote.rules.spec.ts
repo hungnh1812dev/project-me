@@ -1,6 +1,6 @@
 import { REVIEWER_NOTE_ISSUES, sanitizeReviewerNote } from './ReviewerNote.rules';
 
-function htmlOf(input: string): string | undefined {
+function htmlOf(input: string): string | null | undefined {
   const note = sanitizeReviewerNote(input);
   return note.isValid ? note.html : undefined;
 }
@@ -43,12 +43,19 @@ describe('sanitizeReviewerNote', () => {
   });
 
   it.each([
-    ['no text', '<p></p>', REVIEWER_NOTE_ISSUES.EMPTY],
-    ['only spaces', '<p>&nbsp; </p><br>', REVIEWER_NOTE_ISSUES.EMPTY],
-    ['only a script', '<script>alert(1)</script>', REVIEWER_NOTE_ISSUES.EMPTY],
-    ['text over 500', `<p>${'a'.repeat(501)}</p>`, REVIEWER_NOTE_ISSUES.TEXT_TOO_LONG],
-  ])('refuses %s', (_name, input, issue) => {
-    expect(sanitizeReviewerNote(input)).toEqual({ isValid: false, issue });
+    ['nothing', ''],
+    ['no text', '<p></p>'],
+    ['only spaces', '<p>&nbsp; </p><br>'],
+    ['only a script', '<script>alert(1)</script>'],
+  ])('reads %s as no note', (_name, input) => {
+    expect(sanitizeReviewerNote(input)).toEqual({ isValid: true, html: null });
+  });
+
+  it('refuses text over 500 characters', () => {
+    expect(sanitizeReviewerNote(`<p>${'a'.repeat(501)}</p>`)).toEqual({
+      isValid: false,
+      issue: REVIEWER_NOTE_ISSUES.TEXT_TOO_LONG,
+    });
   });
 
   it('accepts exactly 500 characters of text', () => {

@@ -1,3 +1,8 @@
+import {
+  PAGE_METADATA_FIELDS,
+  type PageMetadataRead,
+} from '@/features/page-metadata/PageMetadata.graphql';
+
 /** Text of the module status and its card; each state has its own key. */
 export interface ModuleStatusText {
   title: string;
@@ -12,6 +17,8 @@ export interface ModuleStatusText {
   stateError: string;
   errorHint: string;
   checkAgain: string;
+  /** The status page's stored page metadata, read again by the metadata owner (WEB-16). */
+  metadata?: PageMetadataRead | null;
 }
 
 export interface ModuleStatus {
@@ -33,5 +40,8 @@ statusText: pageStatus {
     stateError
     errorHint
     checkAgain
+    metadata {
+      ${PAGE_METADATA_FIELDS}
+    }
   }
 }`;

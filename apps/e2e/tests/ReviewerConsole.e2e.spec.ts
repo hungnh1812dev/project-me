@@ -3,8 +3,14 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, APP_ROUTES, contentListPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { MEDIA_STORAGE_HOST_PATTERN, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
+  E2E_VISITOR_ROLE,
+  MEDIA_STORAGE_HOST_PATTERN,
+  PAGE_CV_A_SLUG,
+  RUN_ID,
+} from '../src/E2e.constants';
+import {
+  clickAfterHumanCheck,
   endReview,
   reviewerMenuTrigger,
   setReviewerAccess,
@@ -117,6 +123,17 @@ test.describe('reviewer console', { tag: ['@cms-admin', '@cms-api', '@reviewer']
     await page.setViewportSize(DESKTOP_VIEWPORT);
   });
 
+  test('the entry asks for a role before it starts a visit', async () => {
+    const { entry } = reviewerCopy;
+    await page.goto('/login');
+    await page.getByRole('button', { name: entry.open }).click();
+    const dialog = page.getByRole('dialog', { name: entry.title });
+    await clickAfterHumanCheck(dialog.getByRole('button', { name: entry.submit }));
+    await expect(dialog.getByText(entry.validation.visitorRoleRequired)).toBeVisible();
+    await dialog.getByRole('button', { name: entry.cancel }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('a visit with a note opens a read-only console that sends no write, presence, draft or storage request', async () => {
     await startReviewerSession(page, NOTE);
     page.on('request', (request) => {
@@ -153,13 +170,14 @@ test.describe('reviewer console', { tag: ['@cms-admin', '@cms-api', '@reviewer']
     await endReview(page);
   });
 
-  test('the owner log shows the ended visit with its note, and switching access off frees the seat', async ({
+  test('the owner log shows the ended visit with its role and note, and switching access off frees the seat', async ({
     request,
   }) => {
     await signInAsOwner(page);
     await page.goto(APP_ROUTES.REVIEWER_SESSIONS);
     const row = page.getByRole('row').filter({ hasText: NOTE });
     await expect(row).toBeVisible();
+    await expect(row).toContainText(reviewerCopy.visitorRoles[E2E_VISITOR_ROLE]);
     await expect(row).not.toContainText(reviewerCopy.stillOpen);
 
     await setReviewerAccess(request, false);

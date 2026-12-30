@@ -205,11 +205,11 @@ test.describe(
       await expect(page).toHaveURL(new RegExp(`${contentListPath('page-status')}$`));
       await menuLink(page, REAL_SINGLE_NAME).click();
       await expect(page).toHaveURL(new RegExp(`${contentListPath(REAL_SINGLE_SLUG)}$`));
-      await fieldByLabel(page, 'Title').fill('typed in the first form');
+      await page.locator('input[name="title"]').fill('typed in the first form');
       await menuLink(page, SECOND_SINGLE_NAME).click();
       await expect(page).toHaveURL(new RegExp(`${contentListPath('page-status')}$`));
-      await expect(fieldByLabel(page, 'Title')).toHaveValue('');
-      await expect(fieldByLabel(page, 'Title')).not.toHaveValue('typed in the first form');
+      await expect(page.locator('input[name="title"]')).toHaveValue('');
+      await expect(page.locator('input[name="title"]')).not.toHaveValue('typed in the first form');
     });
   },
 );

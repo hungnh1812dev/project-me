@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, REVIEWER_ERROR_CODES, RUN_ID } from '../src/E2e.constants';
+import { E2E_VISITOR_ROLE, HTTP, REVIEWER_ERROR_CODES, RUN_ID } from '../src/E2e.constants';
 import {
   bearer,
   ownerApiToken,
@@ -79,7 +79,10 @@ test.describe(
       await setReviewerRoleRows(api, READ_ROWS);
       ownerToken = await ownerApiToken(api);
       const entry = await api.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-        data: withHumanCheck({ note: `<p>Activity log ${RUN_ID}</p>` }),
+        data: withHumanCheck({
+          visitorRole: E2E_VISITOR_ROLE,
+          note: `<p>Activity log ${RUN_ID}</p>`,
+        }),
       });
       expect(entry.status()).toBe(HTTP.CREATED);
       reviewerToken = ((await entry.json()) as { accessToken: string }).accessToken;

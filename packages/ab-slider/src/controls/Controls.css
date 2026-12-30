@@ -6,6 +6,7 @@
  *   --ab-slider-control-color        Idle colour of dots and arrows.
  *   --ab-slider-control-active-color Colour of the current dot and of the hovered arrow.
  *   --ab-slider-control-size         Size of a dot.
+ *   --ab-slider-control-button-size Minimum width and height of an arrow button.
  *   --ab-slider-control-gap          Gap between dots and counter parts.
  *   --ab-slider-control-duration     Duration of colour and size changes.
  *   --ab-slider-control-text-color   Colour of the counter text and indicator.
@@ -50,8 +51,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2rem;
-  min-height: 2rem;
+  min-width: var(--ab-slider-control-button-size, 2rem);
+  min-height: var(--ab-slider-control-button-size, 2rem);
   padding: 0 0.5rem;
   border: 1px solid var(--ab-slider-control-color, var(--border));
   border-radius: var(--ab-slider-radius, var(--radius-surface, 0));

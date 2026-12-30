@@ -5,7 +5,7 @@ export const SITE_HEADER_MOCK = {
     appIcon: null,
     navs: [
       { title: 'Home', link: '/', subNavs: [] },
-      { title: 'Portfolio', link: '/portfolio', subNavs: [] },
+      { title: 'About me', link: '/about-me', subNavs: [] },
       { title: 'Blog', link: '/blog', subNavs: [] },
       { title: 'Knowledge', link: '/knowledge', subNavs: [] },
       { title: 'Status', link: '/status', subNavs: [] },

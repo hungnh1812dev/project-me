@@ -2,9 +2,11 @@ import { ERROR_CODES } from '../common/constants/Error.constants';
 import { ACCESS_ERROR_CODES, PERMISSION_ACTIONS, SYSTEM_SUBJECT_ACTIONS } from '../modules/access';
 import { BACKUPS_ERROR_CODES } from '../modules/backups';
 import {
+  PAGE_METADATA_LIMITS,
   RICHTEXT_ALLOWED_URL_SCHEMES,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLORS,
+  SITE_PATH_PATTERN,
 } from '../modules/content-engine';
 import {
   HUMAN_CHECK_ERROR_CODES,
@@ -23,7 +25,11 @@ import {
   TOTP,
 } from '../modules/identity';
 import { ALLOWED_MEDIA_TYPES, MEDIA_MAX_BYTES } from '../modules/media';
-import { REVIEWER_ERROR_CODES, REVIEWER_NOTE_LIMITS } from '../modules/reviewer';
+import {
+  REVIEWER_ERROR_CODES,
+  REVIEWER_NOTE_LIMITS,
+  REVIEWER_VISITOR_ROLES,
+} from '../modules/reviewer';
 
 /**
  * The cms-api constants that the admin, the web, the kit and the e2e suite
@@ -45,6 +51,7 @@ export function buildPublicConstants() {
     humanCheckForms: { ...HUMAN_CHECK_FORMS },
     humanCheckTokenField: TURNSTILE_TOKEN_FIELD,
     reviewerNoteLimits: { ...REVIEWER_NOTE_LIMITS },
+    reviewerVisitorRoles: [...REVIEWER_VISITOR_ROLES],
     mediaUpload: {
       allowedMimeTypes: Object.keys(ALLOWED_MEDIA_TYPES),
       maxBytesByKind: { ...MEDIA_MAX_BYTES },
@@ -65,6 +72,8 @@ export function buildPublicConstants() {
     richtextUrlSchemes: [...RICHTEXT_ALLOWED_URL_SCHEMES],
     richtextTextColors: RICHTEXT_TEXT_COLORS.map((color) => ({ ...color })),
     richtextTextAlignments: [...RICHTEXT_TEXT_ALIGNMENTS],
+    pageMetadataLimits: { ...PAGE_METADATA_LIMITS },
+    sitePathPattern: SITE_PATH_PATTERN.source,
   };
 }
 

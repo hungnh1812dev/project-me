@@ -377,6 +377,38 @@ describe('buildGraphqlSchema', () => {
     expect(String(objectType(schema, 'AllTypes').getFields().cover?.type)).toBe('Media');
   });
 
+  it('types a metadata field as PageMetadata with every field nullable', () => {
+    const withMetadata = buildGraphqlSchema([
+      {
+        slug: 'seo-page',
+        displayName: 'Page',
+        kind: 'single',
+        draftAndPublish: false,
+        fields: [{ name: 'metadata', type: 'metadata' }],
+      },
+    ]);
+    expect(String(objectType(withMetadata, 'SeoPage').getFields().metadata?.type)).toBe(
+      'PageMetadata',
+    );
+    const shape = (name: string) =>
+      Object.fromEntries(
+        Object.entries(objectType(withMetadata, name).getFields()).map(([key, field]) => [
+          key,
+          String(field.type),
+        ]),
+      );
+    expect(shape('PageMetadata')).toEqual({
+      title: 'String',
+      description: 'String',
+      image: 'PageMetadataImage',
+      openGraph: 'PageMetadataOpenGraph',
+      canonical: 'String',
+      noindex: 'Boolean',
+    });
+    expect(shape('PageMetadataImage')).toEqual({ url: 'String', alt: 'String' });
+    expect(shape('PageMetadataOpenGraph')).toEqual({ title: 'String', description: 'String' });
+  });
+
   describe('name clashes', () => {
     const type = (slug: string): ContentTypeDefinition => ({
       slug,

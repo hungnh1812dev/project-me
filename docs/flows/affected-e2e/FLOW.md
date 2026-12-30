@@ -50,6 +50,7 @@ At each phase checkpoint, by qc (AE-26). The full coverage run of every spec is 
 3. `no coverage run needed`: done; the map stays as it is until the next build.
 4. An `unjudged` file: the row fails back to the builder of the change, who names its specs in `spec-declared-files.json` or `answers.json` (`AGENTS-SETUP.md` "Test map procedure"); then step 1 again.
 5. `coverage run: <run set>`: the related specs plus the feature's specs (AE-26 point 2). Over the limit of AE-26 point 3, the manager asks the user first.
+   5a. `planner judgement needed`: the run set holds 35 specs or more (AE-27). The manager sends the factor files to the planner, who answers the four questions of AE-27 point 2 and returns the kept specs and `<kept> of <printed>`; the judgement is recorded (AE-27 point 3) and step 1 runs again.
 6. qc runs `node scripts/e2e-coverage/run-coverage.mjs <run set>` on the dev stack with `E2E_COVERAGE=1`, then `node scripts/e2e-coverage/spec-source.mjs`; the check then prints `no coverage run needed`, and the rebuilt map is committed with the phase.
 
 ```mermaid
@@ -59,6 +60,8 @@ flowchart TD
   KIND -->|new file with no entry| JUDGE[builder names its specs: declared or answers]
   JUDGE --> CHK
   KIND -->|new, imports, spec| SET[run set: related specs + feature specs]
+  SET -->|35 or more specs| PLAN[planner judges: flow, import, logic only, map AE-27]
+  PLAN --> CHK
   SET -->|over the limit| ASK[manager asks the user]
   SET --> RUN[run-coverage.mjs run set, dev stack E2E_COVERAGE=1]
   ASK --> RUN

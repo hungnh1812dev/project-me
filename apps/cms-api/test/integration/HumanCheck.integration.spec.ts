@@ -126,7 +126,7 @@ const GUARDED_ROUTES: readonly GuardedRoute[] = [
     name: 'reviewer entry',
     path: `${API}/reviewer/sessions`,
     form: HUMAN_CHECK_FORMS.REVIEWER_ENTER,
-    body: () => ({ note: '<p>A visit to read the content</p>' }),
+    body: () => ({ visitorRole: 'recruiter', note: '<p>A visit to read the content</p>' }),
   },
 ];
 

@@ -3,7 +3,12 @@ import { expect, test, type APIRequestContext, type APIResponse } from '@playwri
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { API_ERROR_CODES } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, REVIEWER_IDLE_TIMEOUT_SECONDS, RUN_ID } from '../src/E2e.constants';
+import {
+  E2E_VISITOR_ROLE,
+  HTTP,
+  REVIEWER_IDLE_TIMEOUT_SECONDS,
+  RUN_ID,
+} from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import {
   bearer,
@@ -42,7 +47,7 @@ function sessionIdOf(accessToken: string): string {
 
 async function enter(request: APIRequestContext): Promise<Entry> {
   const response = await request.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-    data: withHumanCheck({ note: `<p>Idle rules ${RUN_ID}</p>` }),
+    data: withHumanCheck({ visitorRole: E2E_VISITOR_ROLE, note: `<p>Idle rules ${RUN_ID}</p>` }),
   });
   expect(response.status()).toBe(HTTP.CREATED);
   const body = (await response.json()) as { accessToken: string };

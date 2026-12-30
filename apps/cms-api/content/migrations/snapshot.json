@@ -259,7 +259,7 @@
       "indexes": ["footer_draft_upd_idx", "footer_pub_upd_idx"]
     },
     "header": {
-      "hash": "d01745d16c1b4608d54dacc0c7f9e41774471e06460446739ae7ea6b6ceefec4",
+      "hash": "6494cd622253099ddb92035dea8bfa4ca557845d9691611b06ab5ee504c76653",
       "definition": {
         "slug": "header",
         "displayName": "Header",
@@ -345,6 +345,12 @@
                 "width": "1/2"
               }
             ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },
@@ -609,6 +615,146 @@
         ]
       },
       "indexes": ["module_consent_draft_upd_idx", "module_consent_pub_upd_idx"]
+    },
+    "page-about-me": {
+      "hash": "269fcd50b33bafe555cc2924dad2151b7ac4488d8a149e6c66b7be90d4f557f3",
+      "definition": {
+        "slug": "page-about-me",
+        "displayName": "Page About Me",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "hero",
+            "type": "component",
+            "component": "hero",
+            "repeatable": false,
+            "fields": [
+              {
+                "name": "name",
+                "type": "text"
+              },
+              {
+                "name": "headline",
+                "type": "text"
+              },
+              {
+                "name": "introduction",
+                "type": "richtext"
+              },
+              {
+                "name": "portrait",
+                "type": "media",
+                "allowedKinds": ["image"]
+              },
+              {
+                "name": "projectsButton",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "projectsTitle",
+            "type": "text"
+          },
+          {
+            "name": "moreProjectsTitle",
+            "type": "text"
+          },
+          {
+            "name": "readMore",
+            "type": "text"
+          },
+          {
+            "name": "allProjectsButton",
+            "type": "text"
+          },
+          {
+            "name": "skillsTitle",
+            "type": "text"
+          },
+          {
+            "name": "skillGroups",
+            "type": "component",
+            "component": "skillGroup",
+            "repeatable": true,
+            "titleField": "name",
+            "fields": [
+              {
+                "name": "name",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "string"
+              },
+              {
+                "name": "skills",
+                "type": "json"
+              }
+            ]
+          },
+          {
+            "name": "labels",
+            "type": "component",
+            "component": "labels",
+            "repeatable": false,
+            "fields": [
+              {
+                "name": "role",
+                "type": "text"
+              },
+              {
+                "name": "technologies",
+                "type": "text"
+              },
+              {
+                "name": "challenge",
+                "type": "text"
+              },
+              {
+                "name": "approach",
+                "type": "text"
+              },
+              {
+                "name": "outcome",
+                "type": "text"
+              },
+              {
+                "name": "work",
+                "type": "text"
+              },
+              {
+                "name": "openLiveSite",
+                "type": "text"
+              },
+              {
+                "name": "allProjects",
+                "type": "text"
+              },
+              {
+                "name": "nextProject",
+                "type": "text"
+              },
+              {
+                "name": "previousCard",
+                "type": "text"
+              },
+              {
+                "name": "nextCard",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
+          }
+        ]
+      },
+      "indexes": ["page_about_me_draft_upd_idx", "page_about_me_pub_upd_idx"]
     },
     "page-cv-a": {
       "hash": "5668a521bb9638e19b8d3346e0b2d398f38722863adeb42bac7aad4528176ba4",
@@ -1111,8 +1257,298 @@
       },
       "indexes": ["page_not_found_draft_upd_idx", "page_not_found_pub_upd_idx"]
     },
+    "page-project": {
+      "hash": "eda932e99e3faceb18b087172b5040c5c718e7c6cd628d98e1b6b95eb9c43700",
+      "definition": {
+        "slug": "page-project",
+        "displayName": "Page Project",
+        "kind": "collection",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "name",
+            "required": true,
+            "type": "text"
+          },
+          {
+            "name": "sortOrder",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "name": "summary",
+            "type": "string"
+          },
+          {
+            "name": "introduction",
+            "type": "richtext"
+          },
+          {
+            "name": "role",
+            "type": "text"
+          },
+          {
+            "name": "liveLink",
+            "type": "text"
+          },
+          {
+            "name": "cover",
+            "type": "media",
+            "allowedKinds": ["image"]
+          },
+          {
+            "name": "techStack",
+            "type": "json"
+          },
+          {
+            "name": "challenge",
+            "type": "richtext"
+          },
+          {
+            "name": "approach",
+            "type": "richtext"
+          },
+          {
+            "name": "outcome",
+            "type": "richtext"
+          },
+          {
+            "name": "images",
+            "type": "component",
+            "component": "image",
+            "repeatable": true,
+            "titleField": "caption",
+            "fields": [
+              {
+                "name": "image",
+                "type": "media",
+                "allowedKinds": ["image"]
+              },
+              {
+                "name": "caption",
+                "type": "string"
+              }
+            ]
+          },
+          {
+            "name": "work",
+            "type": "component",
+            "component": "workItem",
+            "repeatable": true,
+            "titleField": "title",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "richtext"
+              }
+            ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
+          }
+        ]
+      },
+      "indexes": ["page_project_draft_upd_idx", "page_project_pub_upd_idx"]
+    },
+    "page-project-personal": {
+      "hash": "a1b1bf9352d3b150c193acd9ff00ec0711bad13ecd1f28b6187475a053bfb316",
+      "definition": {
+        "slug": "page-project-personal",
+        "displayName": "Page Personal Project",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "cardTitle",
+            "type": "text"
+          },
+          {
+            "name": "cardDescription",
+            "type": "richtext"
+          },
+          {
+            "name": "pageButton",
+            "type": "text"
+          },
+          {
+            "name": "steps",
+            "type": "component",
+            "component": "step",
+            "repeatable": true,
+            "titleField": "title",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "string"
+              },
+              {
+                "name": "image",
+                "type": "media",
+                "allowedKinds": ["image"]
+              }
+            ]
+          },
+          {
+            "name": "highlights",
+            "type": "component",
+            "component": "highlight",
+            "repeatable": true,
+            "titleField": "title",
+            "fields": [
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "description",
+                "type": "string"
+              }
+            ]
+          },
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "introduction",
+            "type": "richtext"
+          },
+          {
+            "name": "repositoryLabel",
+            "type": "text"
+          },
+          {
+            "name": "repositoryLink",
+            "type": "text"
+          },
+          {
+            "name": "backLabel",
+            "type": "text"
+          },
+          {
+            "name": "menuLabel",
+            "type": "text"
+          },
+          {
+            "name": "sections",
+            "type": "component",
+            "component": "section",
+            "repeatable": true,
+            "titleField": "menuTitle",
+            "fields": [
+              {
+                "name": "anchor",
+                "required": true,
+                "type": "text"
+              },
+              {
+                "name": "menuGroup",
+                "type": "text"
+              },
+              {
+                "name": "menuTitle",
+                "type": "text"
+              },
+              {
+                "name": "title",
+                "type": "text"
+              },
+              {
+                "name": "blocks",
+                "type": "component",
+                "component": "block",
+                "repeatable": true,
+                "titleField": "kind",
+                "fields": [
+                  {
+                    "name": "kind",
+                    "type": "enumeration",
+                    "options": [
+                      "text",
+                      "image",
+                      "points",
+                      "flow",
+                      "sequence",
+                      "layers",
+                      "roles",
+                      "table"
+                    ],
+                    "default": "text"
+                  },
+                  {
+                    "name": "body",
+                    "type": "richtext"
+                  },
+                  {
+                    "name": "image",
+                    "type": "media",
+                    "allowedKinds": ["image"]
+                  },
+                  {
+                    "name": "caption",
+                    "type": "string"
+                  },
+                  {
+                    "name": "data",
+                    "type": "json"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
+          }
+        ]
+      },
+      "indexes": ["page_project_personal_draft_upd_idx", "page_project_personal_pub_upd_idx"]
+    },
+    "page-projects": {
+      "hash": "13d863ce397cde9b9ca378f047d1ba816230b287ec3943d0cc0d194aac9ad6b0",
+      "definition": {
+        "slug": "page-projects",
+        "displayName": "Page Project List",
+        "kind": "single",
+        "draftAndPublish": true,
+        "fields": [
+          {
+            "name": "title",
+            "type": "text"
+          },
+          {
+            "name": "introduction",
+            "type": "string"
+          },
+          {
+            "name": "backLabel",
+            "type": "text"
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
+          }
+        ]
+      },
+      "indexes": ["page_projects_draft_upd_idx", "page_projects_pub_upd_idx"]
+    },
     "page-status": {
-      "hash": "f41fe0de51b0a295b0cac6a34a6127bb107ea6f96ad666934bdc2281e2b3a05e",
+      "hash": "da5233f86448e55acb4d0e3dbe526b9318356f30a703adc7a56b741ffee1a6f7",
       "definition": {
         "slug": "page-status",
         "displayName": "Page Status",
@@ -1178,6 +1614,12 @@
             "name": "checkAgain",
             "type": "text",
             "width": "1/2"
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },

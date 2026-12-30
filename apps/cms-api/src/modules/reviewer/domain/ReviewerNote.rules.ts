@@ -27,13 +27,12 @@ const ESCAPED_TEXT: ReadonlyArray<readonly [string, string]> = [
 ];
 
 export const REVIEWER_NOTE_ISSUES = {
-  EMPTY: 'must have some text',
   TEXT_TOO_LONG: `must be at most ${REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH} characters of text`,
   HTML_TOO_LONG: `must be at most ${REVIEWER_NOTE_LIMITS.HTML_MAX_LENGTH} characters of markup`,
 } as const;
 
 export type SanitizedReviewerNote =
-  | { readonly isValid: true; readonly html: string }
+  | { readonly isValid: true; readonly html: string | null }
   | { readonly isValid: false; readonly issue: string };
 
 function visibleTextOf(html: string): string {
@@ -41,11 +40,11 @@ function visibleTextOf(html: string): string {
   return ESCAPED_TEXT.reduce((text, [from, to]) => text.replaceAll(from, to), escaped).trim();
 }
 
-/** The sanitised note (allowlist only, no attribute) or the reason it is refused. */
+/** The sanitised note (allowlist only, no attribute), null when it has no text, or the reason it is refused. */
 export function sanitizeReviewerNote(html: string): SanitizedReviewerNote {
   const clean = sanitizeHtml(html, NOTE_SANITIZE_OPTIONS).trim();
   const textLength = visibleTextOf(clean).length;
-  if (textLength === 0) return { isValid: false, issue: REVIEWER_NOTE_ISSUES.EMPTY };
+  if (textLength === 0) return { isValid: true, html: null };
   if (textLength > REVIEWER_NOTE_LIMITS.TEXT_MAX_LENGTH) {
     return { isValid: false, issue: REVIEWER_NOTE_ISSUES.TEXT_TOO_LONG };
   }

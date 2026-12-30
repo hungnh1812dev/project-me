@@ -72,6 +72,7 @@ const verifier = {
 } satisfies TurnstileVerifier;
 
 const SESSION_BODY = {
+  visitorRole: 'recruiter',
   note: '<p>hello <strong>there</strong></p>',
   turnstileToken: 'token',
 };
@@ -320,7 +321,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(stored.passHash).toMatch(/^[0-9a-f]{64}$/);
     expect(stored.passHash).not.toContain(setCookie.split(';')[0]?.split('=')[1] ?? 'x');
     expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBe(REVIEWER_PASS_TTL_MS);
-    expect(stored.visitorRole).toBeNull();
+    expect(stored.visitorRole).toBe(SESSION_BODY.visitorRole);
     expect(stored.notes).toBeNull();
     const account = await db.prisma.account.findUniqueOrThrow({
       where: { id: stored.accountId },
@@ -463,13 +464,13 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(res.status).toBe(401);
   });
 
-  it('validates input: empty or long note, old fields, unknown keys, missing token', async () => {
+  it('validates input: long note, missing or unknown visitor role, old fields, unknown keys, missing token', async () => {
     for (const patch of [
-      { note: '<p> </p>' },
       { note: `<p>${'a'.repeat(501)}</p>` },
       { note: 'a'.repeat(2_001) },
       { extra: true },
       { turnstileToken: '' },
+      { visitorRole: undefined },
       { visitorRole: 'Recruiter' },
       { purposeTags: ['hiring'] },
       { notes: 'hi' },
@@ -477,6 +478,18 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       const res = await startSession({ ...SESSION_BODY, ...patch });
       expect(res.status).toBe(400);
     }
+  });
+
+  it('starts a session without a note and stores none', async () => {
+    await freeSeats();
+    for (const note of [undefined, '', '<p> </p>']) {
+      const res = await startSession({ ...SESSION_BODY, note });
+      expect(res.status).toBe(201);
+      const stored = await db.prisma.reviewerSession.findFirstOrThrow({ orderBy: { id: 'desc' } });
+      expect(stored.noteHtml).toBeNull();
+      expect(stored.visitorRole).toBe(SESSION_BODY.visitorRole);
+    }
+    await freeSeats();
   });
 
   it('stores the note sanitised: no script, handler, link or style survives', async () => {
@@ -540,7 +553,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(page.meta.maxSeats).toBe(REVIEWER_MAX_SEATS);
     expect(page.meta.seatsInUse).toBeGreaterThan(0);
     expect(page.data[0]).toMatchObject({
-      visitorRole: null,
+      visitorRole: SESSION_BODY.visitorRole,
       note: SESSION_BODY.note,
       endedAt: null,
       holdsSeat: true,

@@ -446,3 +446,81 @@ describe('movement', () => {
     expect(gsap.globalTimeline.getChildren(true, true, true).length).toBeLessThanOrEqual(before);
   });
 });
+
+describe('spring settle', () => {
+  function trackPositions(slider: ReturnType<typeof createSlider>): number[] {
+    const positions: number[] = [];
+    // Offset 0 of the first slide is minus its distance from the selected position.
+    slider.on('move', () => positions.push(-(slider.state.offsets[0] ?? 0)));
+    return positions;
+  }
+
+  it('keeps ease as the default settle', () => {
+    const slider = createSlider(buildRoot(5));
+    slider.slideNext();
+    slider.slideNext();
+    expect(slider.state.index).toBe(0);
+  });
+
+  it('moves one slide without overshoot and is at rest within 1.2 s', async () => {
+    const slider = createSlider(buildRoot(10), { settle: 'spring', loop: false });
+    const positions = trackPositions(slider);
+    const motions: string[] = [];
+    slider.on('move', ({ motion }) => motions.push(motion));
+    slider.slideNext();
+    await waitMs(1200 + FRAME_MS);
+    expect(slider.state.index).toBe(1);
+    expect(motions.at(-1)).toBe('idle');
+    expect(Math.max(...positions)).toBeLessThanOrEqual(1);
+    expect(slider.state.offsets[1]).toBe(0);
+  });
+
+  it('ends two slides on after two quick slideNext calls', async () => {
+    const slider = createSlider(buildRoot(10), { settle: 'spring', loop: false });
+    slider.slideNext();
+    await waitMs(100);
+    slider.slideNext();
+    await waitMs(1300);
+    expect(slider.state.index).toBe(2);
+  });
+
+  it('starts a new move from the present place and never moves back first', async () => {
+    const slider = createSlider(buildRoot(10), { settle: 'spring', loop: false });
+    const positions = trackPositions(slider);
+    slider.slideNext();
+    await waitMs(150);
+    const placeBefore = positions.at(-1) ?? 0;
+    expect(placeBefore).toBeGreaterThan(0);
+    slider.slideNext();
+    await waitMs(32);
+    expect(positions.at(-1) ?? 0).toBeGreaterThanOrEqual(placeBefore);
+  });
+
+  it('clamps at the end of a bounded slider', async () => {
+    const slider = createSlider(buildRoot(5), { settle: 'spring', loop: false });
+    slider.slideTo(3, { durationS: 0 });
+    slider.slideNext();
+    await waitMs(100);
+    slider.slideNext();
+    await waitMs(1300);
+    expect(slider.state).toMatchObject({ index: 4, isAtEnd: true });
+  });
+
+  it('jumps under prefers-reduced-motion (AS-15)', () => {
+    stubReducedMotion(true);
+    const slider = createSlider(buildRoot(5), { settle: 'spring' });
+    const motions: string[] = [];
+    slider.on('move', ({ motion }) => motions.push(motion));
+    slider.slideNext();
+    expect(slider.state.index).toBe(1);
+    expect(motions).toEqual(['idle']);
+  });
+
+  it('keeps a loop on the short way round', async () => {
+    const slider = createSlider(buildRoot(10), { settle: 'spring' });
+    slider.slidePrev();
+    await waitMs(1300);
+    expect(slider.state.index).toBe(9);
+    expect(slider.state.offsets[0]).toBe(1);
+  });
+});

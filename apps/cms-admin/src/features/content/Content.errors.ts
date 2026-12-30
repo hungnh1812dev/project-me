@@ -81,6 +81,21 @@ export function invalidItemChainsOf(errors: FieldErrors): RefusedItem[][] {
   return [...chains.values()];
 }
 
+const REFUSED_ROOT_FIELD_PATTERN = /^values\.([^.[\]]+)$/;
+
+/** The top-level field a `DOCUMENT_INVALID` answer names (`values.metadata`); none for a path inside an item or no path. */
+export function refusedRootFieldOf(error: unknown): string | undefined {
+  const failure = apiFailureOf(error);
+  if (failure.kind !== 'http' || failure.errorCode !== API_ERROR_CODES.DOCUMENT_INVALID) {
+    return undefined;
+  }
+  const details = (error as { response?: { data?: { details?: { path?: unknown } } } }).response
+    ?.data?.details;
+  return typeof details?.path === 'string'
+    ? REFUSED_ROOT_FIELD_PATTERN.exec(details.path)?.[1]
+    : undefined;
+}
+
 export function serverMessage(error: unknown): string | undefined {
   if (!isAxiosError(error)) return undefined;
   const message = (error.response?.data as { message?: unknown } | null)?.message;

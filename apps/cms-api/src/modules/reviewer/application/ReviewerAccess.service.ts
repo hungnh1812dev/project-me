@@ -32,6 +32,7 @@ import {
   REVIEWER_MAX_SEATS,
   REVIEWER_PASS_BYTES,
   REVIEWER_PASS_TTL_MS,
+  type ReviewerVisitorRole,
 } from '../domain/Reviewer.constants';
 import {
   admitReviewerEntry,
@@ -63,8 +64,9 @@ import { ReviewerIdleService } from './ReviewerIdle.service';
 
 /** What a visitor sends to start a session (the http layer validates it). */
 export interface CreateReviewerSessionInput {
-  /** Sanitised by the request schema. */
-  readonly note: string;
+  readonly visitorRole: ReviewerVisitorRole;
+  /** Sanitised by the request schema; null when the visitor wrote none. */
+  readonly note: string | null;
 }
 
 export interface ReviewerSettingsInput {
@@ -335,6 +337,7 @@ export class ReviewerAccessService {
       );
       await this.reviewers.addSession(unit, {
         accountId: account.id,
+        visitorRole: input.visitorRole,
         noteHtml: input.note,
         ipHmac,
         uaHmac,

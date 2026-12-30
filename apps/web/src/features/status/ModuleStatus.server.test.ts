@@ -3,7 +3,7 @@ import { MODULE_STATUS_MOCK } from '@/apis/server/graphql/mocks/ModuleStatus.moc
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
 
 import { MODULE_STATUS_QUERY } from './ModuleStatus.graphql';
-import { loadModuleStatusText } from './ModuleStatus.server';
+import { loadModuleStatusMetadata, loadModuleStatusText } from './ModuleStatus.server';
 
 vi.mock('../../apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
@@ -42,5 +42,23 @@ describe('loadModuleStatusText', () => {
   it('does not hide an unexpected error', async () => {
     vi.mocked(executeGraphql).mockRejectedValue(new TypeError('bug'));
     await expect(loadModuleStatusText()).rejects.toThrow(TypeError);
+  });
+
+  it('returns the stored metadata from the same read', async () => {
+    const metadata = { title: 'Status of the site' };
+    vi.mocked(executeGraphql).mockResolvedValue({
+      statusText: { ...MODULE_STATUS_MOCK.statusText, metadata },
+    });
+    await expect(loadModuleStatusMetadata()).resolves.toEqual(metadata);
+  });
+
+  it('has no metadata when the read failed', async () => {
+    vi.mocked(executeGraphql).mockRejectedValue(
+      new WebApiError({
+        source: API_ERROR_SOURCES.CMS_API_GRAPHQL,
+        errorCode: API_ERROR_CODES.GRAPHQL.NO_DATA,
+      }),
+    );
+    await expect(loadModuleStatusMetadata()).resolves.toBeUndefined();
   });
 });

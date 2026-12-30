@@ -195,6 +195,7 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
       .send({ enabled: true });
     expect(enabled.status).toBe(200);
     const res = await http().post(`${API}/reviewer/sessions`).set(from()).send({
+      visitorRole: 'recruiter',
       note: '<p>hello</p>',
       turnstileToken: 'token',
     });

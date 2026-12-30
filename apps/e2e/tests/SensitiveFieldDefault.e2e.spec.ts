@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
+import { E2E_VISITOR_ROLE, HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import {
   bearer,
@@ -182,7 +182,10 @@ test.describe(
       await setReviewerAccess(api, true);
       await setReviewerRoleRows(api, [readRow(PROFILE_SLUG, null)]);
       const entry = await api.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-        data: withHumanCheck({ note: `<p>Sensitive default ${RUN_ID}</p>` }),
+        data: withHumanCheck({
+          visitorRole: E2E_VISITOR_ROLE,
+          note: `<p>Sensitive default ${RUN_ID}</p>`,
+        }),
       });
       expect(entry.status()).toBe(HTTP.CREATED);
       reviewerToken = ((await entry.json()) as { accessToken: string }).accessToken;

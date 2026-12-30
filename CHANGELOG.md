@@ -6,6 +6,18 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.14.9 (2026-12-30)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.14.9  |
+| cms-api       | 0.13.7  |
+| cms-admin     | 0.13.1  |
+| web           | 0.14.0  |
+
+- Feature(cms-api, cms-admin, web): owners set each public page's search and sharing tags (docs/flows/about-me) - branch: feature/about-me
+- Feature(cms-api, cms-admin): the reviewer entry dialog asks for the visitor's role (required, six choices) and the note about the visit is now optional; the owner's session log shows the role in its own column (RV-2, RV-14) - branch: feature/reviewer-visitor-role
+
 ## 0.14.8 (2026-12-28)
 
 | App / package | Version |

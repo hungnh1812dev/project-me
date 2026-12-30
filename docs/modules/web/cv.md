@@ -26,7 +26,7 @@ React, `@abyss/form-commons` (`Button`).
 
 ## Entry points
 
-`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `ExternalLink` and `CV_A_RICHTEXT_CLASS` (the CV-A class `HTMLParser` takes), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `hasText`, `teamSizeText`, `techNamesOf`; `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
+`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `ExternalLink` and `CV_A_RICHTEXT_CLASS` (the CV-A class `HTMLParser` takes), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `teamSizeText`, and `hasText` and `techNamesOf` re-exported from `lib/text/TextTemplate.rules.ts` (`hasText`, `namesOf`); `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
 
 ## Where to change what
 

@@ -11,6 +11,7 @@ import {
   type NotFoundText,
 } from '@/features/not-found';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
+import { hasText } from '@/lib/text/TextTemplate.rules';
 
 import type { CvCommonText, CvProfile } from './Cv.graphql';
 import type { OwnerCvRead } from './useOwnerCvRead';
@@ -40,18 +41,9 @@ export function contactLinkTargetOf(field: ContactField, value: string): string 
   return LINK_TARGET_OF[field](value);
 }
 
-export function hasText(value: string | null | undefined): value is string {
-  return typeof value === 'string' && value.trim() !== '';
-}
-
 /** "Team of 6", or null when the label or the size is missing: a bare number says nothing. */
 export function teamSizeText(label: string | null | undefined, size: number | null): string | null {
   return hasText(label) && size !== null ? `${label} ${size}` : null;
-}
-
-/** The technology names of a `techStack` JSON value: its non-blank strings, in order. */
-export function techNamesOf(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter(hasText) : [];
 }
 
 /** A link that opens in a new tab; a target that is not safe renders as text. `className` replaces the CV-A look. */

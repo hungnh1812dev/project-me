@@ -9,6 +9,7 @@ import {
 } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
+  E2E_VISITOR_ROLE,
   HTTP,
   PAGE_CV_A_SLUG,
   REVIEWER_ERROR_CODES,
@@ -212,7 +213,7 @@ test.describe(
       await setReviewerAccess(request, true);
       try {
         const entry = await request.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-          data: withHumanCheck({ note: REVIEWER_NOTE }),
+          data: withHumanCheck({ visitorRole: E2E_VISITOR_ROLE, note: REVIEWER_NOTE }),
         });
         expect(entry.status()).toBe(HTTP.CREATED);
         const reviewerToken = ((await entry.json()) as { accessToken: string }).accessToken;

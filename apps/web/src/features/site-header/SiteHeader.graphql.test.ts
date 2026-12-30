@@ -7,7 +7,7 @@ describeContentQueryContract({
   query: SITE_HEADER_QUERY,
   mockKey: 'site-header',
   mockView: MOCK_VIEW,
-  emptyMockPathPrefixes: ['header.navs.subNavs.', 'header.appIcon.'],
+  emptyMockPathPrefixes: ['header.navs.subNavs.', 'header.appIcon.', 'header.metadata'],
 });
 
 describe('SiteHeader selection', () => {
@@ -20,5 +20,9 @@ describe('SiteHeader selection', () => {
 
   it('selects the app icon urls and nothing else of it', () => {
     expect(SITE_HEADER_QUERY).toMatch(/appIcon\s*\{\s*url\s*thumbnailUrl\s*\}/);
+  });
+
+  it('selects the page metadata of the site', () => {
+    expect(SITE_HEADER_QUERY).toContain('metadata {');
   });
 });

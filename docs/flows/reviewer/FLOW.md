@@ -16,7 +16,7 @@ Part of the [project spec](../../../SPEC.md). Flow `reviewer`: [SPEC.md](SPEC.md
 ## Steps
 
 1. The cms-admin sign-in page calls `GET /reviewer/status`; the "Explore as a reviewer" button shows only while it answers `enabled` and `isOpen` (RV-1).
-2. The visitor writes the note and passes the human check; cms-admin sends `POST /reviewer/sessions` `{ note, turnstileToken }` (RV-2).
+2. The visitor chooses a role, may write a note, and passes the human check; cms-admin sends `POST /reviewer/sessions` `{ visitorRole, note, turnstileToken }` (RV-2).
 3. cms-api checks the switch first (404 while off), then the attempt rate limit, then the human check, then the strict body; it sanitises the note, works out the reviewer key (RV-4) and, under the advisory lock, the seats (RV-5); it creates an ephemeral `reviewer` account and a `reviewer_sessions` row, sets the pass cookie and answers `{ accessToken, expiresAt, readableSubjects, idleTimeoutSeconds }` (RV-3, RV-10, RV-16).
 4. cms-admin keeps the token in memory as a reviewer session and shows only the screens of `readableSubjects` (RV-13). Before the token expires, and after a reload, it calls `POST /reviewer/pass/token` with the cookie; a refused pass ends the reviewer session (RV-3); `401 REVIEWER_SESSION_IDLE` ends it with the idle message, and so does the console's own pass check once `idleTimeoutSeconds` passed since its last request (RV-16).
 5. Each reviewer request first has its token checked, which also asks the reviewer module whether the session is still open: a session past its idle moment ends idle and the request answers `401 REVIEWER_SESSION_IDLE`, an ended one `401`; otherwise the request moves `last_active_at` (RV-16). It then passes the read-only gate (RV-7) and the request normalisation (RV-8), then the permission and field checks (RV-6, RV-9); the owning module answers its reviewer view with placeholder media (RV-10..RV-12). Once answered, allowed or refused, the request leaves one reviewer activity row (security-audit SA-4).
@@ -35,10 +35,10 @@ sequenceDiagram
   participant M as documents / media / graphql / backups / identity
   L->>C: GET /reviewer/status
   C-->>L: { enabled, isOpen }
-  V->>L: note, human check
-  L->>C: POST /reviewer/sessions { note, turnstileToken }
+  V->>L: role, optional note, human check
+  L->>C: POST /reviewer/sessions { visitorRole, note, turnstileToken }
   C->>H: verify form reviewer-enter (fail closed)
-  C->>S: create(note, ip, userAgent, pass?)
+  C->>S: create(visitorRole, note, ip, userAgent, pass?)
   S->>S: sanitise note, reviewer key, seats under the advisory lock
   S->>DB: ephemeral reviewer account + reviewer_sessions row (pass hash)
   S-->>L: Set-Cookie pass (Path=/api/v1/reviewer) + { accessToken, expiresAt, readableSubjects }

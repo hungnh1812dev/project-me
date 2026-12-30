@@ -69,7 +69,18 @@ export type ReviewerIdleEndedBy =
 /** The device id inside the pass: 128 random bits per entry without a live pass (RV-4). */
 export const REVIEWER_DEVICE_ID_BYTES = 16;
 
-/** Limits of the entry note (RV-1): visible text after sanitising, and the stored HTML. */
+/** Who the visitor says they are (RV-2); stored in `reviewer_sessions.visitor_role`. The labels are cms-admin's. */
+export const REVIEWER_VISITOR_ROLES = [
+  'recruiter',
+  'talent-sourcer',
+  'hiring-manager',
+  'developer',
+  'client',
+  'visitor',
+] as const;
+export type ReviewerVisitorRole = (typeof REVIEWER_VISITOR_ROLES)[number];
+
+/** Limits of the optional entry note (RV-2): visible text after sanitising, and the stored HTML. */
 export const REVIEWER_NOTE_LIMITS = {
   TEXT_MAX_LENGTH: 500,
   HTML_MAX_LENGTH: 2_000,

@@ -2,7 +2,12 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 
 import { API_PATHS, apiUrl } from './Api.endpoints';
 import { ADMIN_COPY, API_ENDPOINTS, WEB_COPY } from './Apps.contract';
-import { E2E_HUMAN_CHECK_TOKEN, HTTP, HUMAN_CHECK_TOKEN_FIELD } from './E2e.constants';
+import {
+  E2E_HUMAN_CHECK_TOKEN,
+  E2E_VISITOR_ROLE,
+  HTTP,
+  HUMAN_CHECK_TOKEN_FIELD,
+} from './E2e.constants';
 import { e2eEnv } from './E2e.env';
 
 /** Opens the login page and submits the form; does not wait for the result. */
@@ -153,13 +158,16 @@ export async function setReviewerRoleRows(
   expect(replaced.status()).toBe(HTTP.OK);
 }
 
-/** Opens the reviewer entry dialog on the sign-in page and submits the note. */
+/** Opens the reviewer entry dialog on the sign-in page and submits the role and the note (empty: none). */
 export async function startReviewerSession(page: Page, note: string): Promise<void> {
   const entry = ADMIN_COPY.reviewer.entry;
   await page.goto('/login');
   await page.getByRole('button', { name: entry.open }).click();
   const dialog = page.getByRole('dialog', { name: entry.title });
-  await dialog.getByRole('textbox', { name: entry.noteLabel }).fill(note);
+  await dialog
+    .getByRole('combobox', { name: entry.visitorRoleLabel })
+    .selectOption(E2E_VISITOR_ROLE);
+  if (note !== '') await dialog.getByRole('textbox', { name: entry.noteLabel }).fill(note);
   await clickAfterHumanCheck(dialog.getByRole('button', { name: entry.submit }));
   await expect(reviewerMenuTrigger(page)).toBeVisible();
 }

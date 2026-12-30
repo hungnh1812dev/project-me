@@ -73,10 +73,11 @@ export interface ReviewerPassSession {
 export interface ReviewerSessionView {
   /** The ephemeral reviewer account's `document_id`. */
   readonly id: string;
-  /** Sanitised rich text: render through the read-only rich text, never as raw HTML. Null on old rows. */
+  /** Sanitised rich text: render through the read-only rich text, never as raw HTML. Null when the visitor wrote none and on old rows. */
   readonly note: string | null;
-  /** Rows of the old entry form only. */
+  /** One of `REVIEWER_VISITOR_ROLES`; free text of the old entry form or null on old rows. */
   readonly visitorRole: string | null;
+  /** Rows of the old entry form only. */
   readonly purposeTags: readonly string[];
   /** Plain text of old rows: render as text, never as HTML. */
   readonly notes: string | null;

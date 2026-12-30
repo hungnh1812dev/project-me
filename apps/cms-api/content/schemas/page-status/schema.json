@@ -63,6 +63,12 @@
       "name": "checkAgain",
       "type": "text",
       "width": "1/2"
+    },
+    {
+      "name": "metadata",
+      "type": "metadata",
+      "displayName": "Page metadata",
+      "width": "full"
     }
   ]
 }

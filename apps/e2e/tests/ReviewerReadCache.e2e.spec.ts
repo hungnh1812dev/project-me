@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
-import { RUN_ID } from '../src/E2e.constants';
+import { E2E_VISITOR_ROLE, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import {
   clickAfterHumanCheck,
@@ -109,7 +109,9 @@ test.describe('reviewer read cache', { tag: ['@cms-admin', '@reviewer'] }, () =>
     await setReviewerAccess(request, false);
     await page.getByRole('button', { name: entry.open }).click();
     const dialog = page.getByRole('dialog', { name: entry.title });
-    await dialog.getByRole('textbox', { name: entry.noteLabel }).fill(NOTE);
+    await dialog
+      .getByRole('combobox', { name: entry.visitorRoleLabel })
+      .selectOption(E2E_VISITOR_ROLE);
     await clickAfterHumanCheck(dialog.getByRole('button', { name: entry.submit }));
 
     await expect(page.getByRole('button', { name: entry.open })).toHaveCount(0);

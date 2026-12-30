@@ -25,7 +25,7 @@ Every page of the web app is built this way (WEB-11, user 2026-11-15). `<Name>` 
 2. `views/<page>/Page<Name>.tsx` is a Server Component and loads the page's data. A simple load (one content query, used by this page only, no mapping beyond picking fields) is declared and run in this file. Any other load lives in `Page<Name>.data.ts` (`server-only`): several queries, one load shared by `generateMetadata` and the page through React `cache` (WEB-6), a second caller such as a BFF route, or mapping and state rules.
 3. `Page<Name>.graphql.ts` holds the page query strings (operation name and selections), result types and pure helpers; client-safe, it imports nothing from `apis/server/**`. The `executeGraphql` call that runs a query, with its mock key and `resolveData`, sits in `Page<Name>.tsx` or `Page<Name>.data.ts`.
 4. `Page<Name>.client.tsx` holds only what must run in the browser (state, effects, handlers, TanStack Query, the signed-in refetch); it takes its data and text as props from `Page<Name>.tsx` (WEB-3) and calls only the BFF through `apis/client`.
-5. A page is split into small components, one file each, in its view folder; a component a second page or feature needs moves to `features/` (feature-bound) or `components/` (generic) (`code-standards` §4.6).
+5. A page is split into small components, one file each, in its view folder; a page with several sections has one subfolder per section, holding that section's components, constants and tests, and `Page<Name>.tsx` only loads the data and puts the sections in order; a component a second page or feature needs moves to `features/` (feature-bound) or `components/` (generic) (`code-standards` §4.6).
 6. Data read by one page only lives in that page's view folder, never in `features/`: the `page-cv-b` data and its signed-in read live in `views/cv-type-b` (public-site PS-9, PS-10). What the CV page shares with the `/cv` layout and route files (the `CvCommonText` query and the labels, the `cvProfile` selection and avatar, the owner-only session check, the `/cv` robots metadata, the print button, the safe external link; also the owner's BFF read in the browser with its busy, not-found and no-CV-live states, and the reload when the session changes, ADR 0028) lives in `features/cv`. A part shown on several pages keeps its query in its feature: the header (`features/site-header`), the sign-in dialog and account menu (`features/auth`), the not-found message (`features/not-found`) and the module status (`features/status`, public-site PS-1). The one HTML renderer `HTMLParser` with its empty-text check, used by the CV pages, the footer, the not-found message and the consent banner, lives in `libs/` and is the only module that imports the sanitizer or the HTML parser (WEB-15, D34, public-site RULES "Must" 11).
 
 ## Site theme (WEB-14)
@@ -34,7 +34,26 @@ Every page of the web app is built this way (WEB-11, user 2026-11-15). `<Name>` 
 2. The theme is set on `<html>` only, by the one theme owner `features/site-theme` (ADR 0030 decision 3); no component reads `localStorage` or `prefers-color-scheme` for the theme on its own.
 3. Every new or changed screen is checked in both themes (contrast 4.5:1, visible focus ring) and in print (always light).
 4. A font is served from the web origin and loaded once for all pages; no font from a third-party origin (D17).
-5. Scrolling the page from code (today the back-to-top button, public-site PS-18) is a smooth animated scroll through the one scroll owner `lib/page/PageScroll.ts` (Lenis, loaded on demand; ADR 0030 decision 5); no component calls `window.scrollTo` or `scrollIntoView` for it on its own.
+5. Scrolling the page from code (today the back-to-top button, public-site PS-18) is a smooth animated scroll through the one scroll owner `lib/page/PageScroll.ts` (Lenis, loaded on demand; ADR 0030 decision 5); no component calls `window.scrollTo` or `scrollIntoView` for it on its own. The one exception to native wheel scrolling is the About me pages: there the same file runs Lenis for the whole page while one of them is open (about-me AM-17).
+
+## Motion
+
+Applies to: `about-me` (user 2026-12-29), and every later animation on web.
+
+1. An animation used in more than one place is one wrapper in `components/motion/`, named by what the reader sees (`Reveal`, not `FadeUpDiv`). It takes the content as `children` and, where the wrapper is the element itself, the tag as `as` (`<Reveal as="h2">`), so it adds no extra element and keeps the heading and list structure.
+2. The wrapper alone holds the library call, the durations and curves (named constants beside it), the run-once rule, reduced motion, and the rule that the server HTML shows the content. A page passes content, never timings.
+3. A component imports no animation library itself. The exception is an effect used once: it stays in the folder of its section and moves to `components/motion/` with its second use.
+4. A wrapper is a client component, the content inside it stays a Server Component: it is passed as `children`, never imported by the wrapper.
+5. A long text is animated as one block: the wrapper goes around `HTMLParser`, never inside its output.
+
+## Page metadata (WEB-16)
+
+Applies to: `public-site`, `about-me` (user 2026-12-30).
+
+1. A page's title, description, canonical, Open Graph, Twitter and robots tags come only from the one page metadata owner (WEB-16); a view hands it its defaults and its stored `metadata`, and sets none of these tags itself. The CV pages are the exception: their robots tags stay in the `/cv` layout (PS-5) and are never merged.
+2. A stored value is untrusted text: it is read through the owner's check, capped, and shown only through the Next.js metadata API (escaped), never placed in HTML or a script by hand (D34).
+3. No stored value can lift the stack-wide `noindex, nofollow` (PS-4) or a CV page's robots rules, set an address on another host than `WEB_ORIGIN` for the canonical or `og:url`, or name a share image anywhere but the site itself or an allowed image origin (D17).
+4. The root layout sets only title and description; a canonical, robots or Open Graph tag is set per page.
 
 ## Not-found pages
 

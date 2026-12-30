@@ -6,10 +6,8 @@ import {
   CvPrintButton,
   ExternalLink,
   hasProfilePhoto,
-  hasText,
   ProfilePhoto,
   teamSizeText,
-  techNamesOf,
 } from './CvSheet';
 
 describe('ExternalLink', () => {
@@ -50,22 +48,10 @@ describe('hasProfilePhoto', () => {
 });
 
 describe('text helpers', () => {
-  it('hasText is false for non-strings and blank strings', () => {
-    expect(hasText('a')).toBe(true);
-    expect(hasText('  ')).toBe(false);
-    expect(hasText(null)).toBe(false);
-  });
-
   it('teamSizeText needs both the label and the size', () => {
     expect(teamSizeText('Team of', 6)).toBe('Team of 6');
     expect(teamSizeText(null, 6)).toBeNull();
     expect(teamSizeText('Team of', null)).toBeNull();
-  });
-
-  it('techNamesOf keeps the non-blank strings of an array', () => {
-    expect(techNamesOf(['React', ' ', 3, 'Vite'])).toEqual(['React', 'Vite']);
-    expect(techNamesOf('React')).toEqual([]);
-    expect(techNamesOf(null)).toEqual([]);
   });
 });
 

@@ -123,12 +123,12 @@ describe('number, datetime and enumeration fields', () => {
     const setDefault = (id: string, value: unknown) =>
       ({ type: 'setFieldKey', fieldId: id, key: 'default', value }) as const;
 
-    it('sets the key on a type that takes it and refuses media and component', () => {
+    it('sets the key on a type that takes it and refuses media, page metadata and component', () => {
       const { tree, id } = withField('integer');
       const set = run(tree, setDefault(id, 5));
       expect(fieldOf(set)).toMatchObject({ default: 5, heldKeys: ['default'] });
       expect(run(set, setDefault(id, undefined)).fields[0]).not.toHaveProperty('default');
-      for (const type of ['media', 'component']) {
+      for (const type of ['media', 'metadata', 'component']) {
         const other = withField(type);
         expect(run(other.tree, setDefault(other.id, 'x'))).toBe(other.tree);
       }

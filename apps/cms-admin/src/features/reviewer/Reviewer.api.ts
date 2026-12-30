@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from '@config/Api.endpoints';
+import type { ReviewerVisitorRole } from '@config/Reviewer.constants';
 import type { PageMeta } from '@lib/Api.client';
 import type { AxiosInstance } from 'axios';
 
@@ -7,15 +8,16 @@ const { REVIEWER } = API_ENDPOINTS;
 /**
  * One row of `GET /reviewer/sessions`. The visitor's IP is never returned.
  * A session from before the rich text note has an empty `note` and keeps
- * its plain `notes`, `visitorRole` and `purposeTags` instead.
+ * its plain `notes` and `purposeTags` instead.
  */
 export interface ReviewerSession {
   /** The ephemeral reviewer account's document id. */
   id: string;
-  /** Sanitised HTML typed by the visitor: show it only through `RichtextView`. */
+  /** Sanitised HTML typed by the visitor, null when they wrote none: show it only through `RichtextView`. */
   note: string | null;
-  /** Legacy plain text from a visitor: render as text only. */
+  /** A `ReviewerVisitorRole`; an old session has free text from its visitor (render as text only) or null. */
   visitorRole: string | null;
+  /** Legacy plain text from a visitor: render as text only. */
   purposeTags: string[];
   notes: string | null;
   userAgent: string | null;
@@ -45,7 +47,8 @@ export interface ReviewerStatus {
 }
 
 export interface ReviewerEntryInput {
-  /** The visitor's note: HTML typed in the entry form. */
+  visitorRole: ReviewerVisitorRole;
+  /** The visitor's note: HTML typed in the entry form, empty when they wrote none. */
   note: string;
   turnstileToken: string;
 }

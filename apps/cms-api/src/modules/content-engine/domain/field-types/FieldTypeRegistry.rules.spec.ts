@@ -15,7 +15,7 @@ describe('field type registry', () => {
   });
 
   it('keeps media and json out of list filters and sorts', () => {
-    expect(typesWhere((spec) => !spec.listQueryable).sort()).toEqual(['json', 'media']);
+    expect(typesWhere((spec) => !spec.listQueryable).sort()).toEqual(['json', 'media', 'metadata']);
   });
 
   it('keeps media usable in conditions even though it is not list-queryable', () => {
@@ -23,8 +23,8 @@ describe('field type registry', () => {
     expect(FIELD_TYPE_SPECS.json.conditionKind).toBeNull();
   });
 
-  it('accepts a default on every type but media', () => {
-    expect(typesWhere((spec) => !spec.acceptsDefault)).toEqual(['media']);
+  it('accepts a default on every type but media and metadata', () => {
+    expect(typesWhere((spec) => !spec.acceptsDefault)).toEqual(['media', 'metadata']);
   });
 
   it('lets only types with a one-line text form title a component item', () => {
@@ -75,12 +75,21 @@ describe('field type registry', () => {
       datetime: 'timestamptz',
       json: 'jsonb',
       media: 'integer',
+      metadata: 'jsonb',
     });
   });
 
-  it('encodes json as text and no other type', () => {
+  it('encodes json and metadata as text and no other type', () => {
     expect(FIELD_TYPE_SPECS.json.encodeForColumn([1, 2])).toBe('[1,2]');
-    expect(typesWhere((spec) => 'encodeForColumn' in spec)).toEqual(['json']);
+    expect(FIELD_TYPE_SPECS.metadata.encodeForColumn({ title: 'a' })).toBe('{"title":"a"}');
+    expect(typesWhere((spec) => 'encodeForColumn' in spec)).toEqual(['json', 'metadata']);
+  });
+
+  it('marks exactly metadata as page-level and masks it with null', () => {
+    expect(typesWhere((spec) => 'isPageLevel' in spec && spec.isPageLevel)).toEqual(['metadata']);
+    expect(FIELD_TYPE_SPECS.metadata.maskedValue).toBe('null');
+    expect(FIELD_TYPE_SPECS.metadata.coerceValue({ title: ' a ' })).toEqual({ title: 'a' });
+    expect(FIELD_TYPE_SPECS.metadata.coerceValue({ other: 1 })).toBeUndefined();
   });
 
   describe('new value rules', () => {

@@ -4,6 +4,7 @@ import { useScreenText } from '@config/locales';
 
 import { AllowedKindsCheckboxes } from '../canvas/AllowedKindsCheckboxes';
 import { ItemTitleSelects } from '../canvas/ItemTitleSelects';
+import { TYPES_WITHOUT_DEFAULT } from '../canvas/SchemaTree.model';
 import {
   typeChangeRefusal,
   type FieldKeyValue,
@@ -30,9 +31,6 @@ const VARIANT_SELECT_LABELS = {
 } as const satisfies Record<FieldGroupKey, string>;
 
 const WIDTH_VALUES = ['1/3', '1/2', 'full'] as const;
-
-/** Types with no default (CM-11); the Default value control is left out. */
-const TYPES_WITHOUT_DEFAULT: readonly string[] = ['media', 'component'];
 
 interface FieldPropertiesDialogProps {
   tree: SchemaTree;

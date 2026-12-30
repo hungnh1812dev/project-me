@@ -1,0 +1,136 @@
+{
+  "slug": "page-about-me",
+  "displayName": "Page About Me",
+  "kind": "single",
+  "draftAndPublish": true,
+  "fields": [
+    {
+      "name": "hero",
+      "type": "component",
+      "component": "hero",
+      "repeatable": false,
+      "fields": [
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "headline",
+          "type": "text"
+        },
+        {
+          "name": "introduction",
+          "type": "richtext"
+        },
+        {
+          "name": "portrait",
+          "type": "media",
+          "allowedKinds": ["image"]
+        },
+        {
+          "name": "projectsButton",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "projectsTitle",
+      "type": "text"
+    },
+    {
+      "name": "moreProjectsTitle",
+      "type": "text"
+    },
+    {
+      "name": "readMore",
+      "type": "text"
+    },
+    {
+      "name": "allProjectsButton",
+      "type": "text"
+    },
+    {
+      "name": "skillsTitle",
+      "type": "text"
+    },
+    {
+      "name": "skillGroups",
+      "type": "component",
+      "component": "skillGroup",
+      "repeatable": true,
+      "titleField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "skills",
+          "type": "json"
+        }
+      ]
+    },
+    {
+      "name": "labels",
+      "type": "component",
+      "component": "labels",
+      "repeatable": false,
+      "fields": [
+        {
+          "name": "role",
+          "type": "text"
+        },
+        {
+          "name": "technologies",
+          "type": "text"
+        },
+        {
+          "name": "challenge",
+          "type": "text"
+        },
+        {
+          "name": "approach",
+          "type": "text"
+        },
+        {
+          "name": "outcome",
+          "type": "text"
+        },
+        {
+          "name": "work",
+          "type": "text"
+        },
+        {
+          "name": "openLiveSite",
+          "type": "text"
+        },
+        {
+          "name": "allProjects",
+          "type": "text"
+        },
+        {
+          "name": "nextProject",
+          "type": "text"
+        },
+        {
+          "name": "previousCard",
+          "type": "text"
+        },
+        {
+          "name": "nextCard",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "name": "metadata",
+      "type": "metadata",
+      "displayName": "Page metadata",
+      "width": "full"
+    }
+  ]
+}

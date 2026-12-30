@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { turnstileTokenSchema } from '../../human-check';
-import { REVIEWER_NOTE_LIMITS } from '../domain/Reviewer.constants';
+import { REVIEWER_NOTE_LIMITS, REVIEWER_VISITOR_ROLES } from '../domain/Reviewer.constants';
 import { sanitizeReviewerNote } from '../domain/ReviewerNote.rules';
 
 /* eslint-disable no-control-regex -- NUL is exactly what is refused */
@@ -9,7 +9,7 @@ const UNSTORABLE_CHARACTERS =
   /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 /* eslint-enable no-control-regex */
 
-/** The entry note: capped before sanitising, then stored only as sanitised HTML. */
+/** The optional entry note: capped before sanitising, then stored only as sanitised HTML; no text is null. */
 const reviewerNoteSchema = z
   .string()
   .max(REVIEWER_NOTE_LIMITS.HTML_MAX_LENGTH)
@@ -22,10 +22,13 @@ const reviewerNoteSchema = z
     if (note.isValid) return note.html;
     ctx.addIssue({ code: 'custom', message: note.issue });
     return z.NEVER;
-  });
+  })
+  .optional()
+  .transform((note) => note ?? null);
 
 /** `POST /reviewer/sessions`. Strict: unknown keys are rejected. */
 export const createReviewerSessionSchema = z.strictObject({
+  visitorRole: z.enum(REVIEWER_VISITOR_ROLES),
   note: reviewerNoteSchema,
   turnstileToken: turnstileTokenSchema,
 });

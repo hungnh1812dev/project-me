@@ -52,6 +52,15 @@ export function restoreSnapshotScript(): void {
   execFileSync('bash', [SNAPSHOT_SCRIPT, 'restore'], { stdio: 'inherit' });
 }
 
+const SEED_CONTENT_SCRIPT = fileURLToPath(
+  new URL('../../../scripts/smoke/SeedContent.mjs', import.meta.url),
+);
+
+/** Writes the sample content the smoke stack seeds (one JSON file per document) into `directory`. */
+export function writeSeedContentFiles(directory: string): void {
+  execFileSync('node', [SEED_CONTENT_SCRIPT, directory]);
+}
+
 const SAFE_EMAIL = /^[A-Za-z0-9._@+-]+$/;
 
 /** Refresh tokens of the account that are neither revoked nor expired. */

@@ -189,7 +189,7 @@ describe('collection writes and bulk by kind (CE-16; Postgres 17 via Testcontain
     const res = await http()
       .post(`${API}/reviewer/sessions`)
       .set(anonymous())
-      .send({ note: '<p>single</p>', turnstileToken: 'token' });
+      .send({ visitorRole: 'recruiter', note: '<p>single</p>', turnstileToken: 'token' });
     expect(res.status).toBe(201);
     return (res.body as { accessToken: string }).accessToken;
   }

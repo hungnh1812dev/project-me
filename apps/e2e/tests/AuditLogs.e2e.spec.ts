@@ -3,7 +3,13 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createRoleWithRows, deleteRole } from '../src/Accounts.fixture';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY } from '../src/Apps.contract';
-import { HTTP, MS_PER_SECOND, REVIEWER_ERROR_CODES, RUN_ID } from '../src/E2e.constants';
+import {
+  E2E_VISITOR_ROLE,
+  HTTP,
+  MS_PER_SECOND,
+  REVIEWER_ERROR_CODES,
+  RUN_ID,
+} from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import {
   bearer,
@@ -254,7 +260,10 @@ test.describe.serial('owner: audit log API', { tag: ['@cms-api', '@security-audi
     await setReviewerAccess(request, true);
     const reviewerClient = await playwright.request.newContext();
     const entry = await reviewerClient.post(apiUrl(API_PATHS.REVIEWER.SESSIONS), {
-      data: withHumanCheck({ note: `<p>Audit log spec ${RUN_ID}</p>` }),
+      data: withHumanCheck({
+        visitorRole: E2E_VISITOR_ROLE,
+        note: `<p>Audit log spec ${RUN_ID}</p>`,
+      }),
     });
     expect(entry.status()).toBe(HTTP.CREATED);
     const reviewerToken = ((await entry.json()) as { accessToken: string }).accessToken;

@@ -62,7 +62,19 @@ export const SCALAR_FIELD_TYPES = [
   'enumeration',
   'json',
   'media',
+  'metadata',
 ] as const;
+
+/** Caps of the page metadata values, in Unicode code points after trimming (canonical-values "Page metadata"). */
+export const PAGE_METADATA_LIMITS = {
+  titleMaxLength: 70,
+  descriptionMaxLength: 160,
+  imageAltMaxLength: 160,
+  addressMaxLength: 2048,
+} as const;
+
+/** A path on the site: one leading `/`, not `//`, no `\`, whitespace or `#` (CM-18). */
+export const SITE_PATH_PATTERN = /^\/(?!\/)[^\\\s#]*$/;
 
 /** Entries an `enumeration` field may list in `options`. */
 export const MAX_ENUM_OPTIONS = 50;

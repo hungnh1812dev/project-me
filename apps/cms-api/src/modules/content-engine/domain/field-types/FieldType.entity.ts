@@ -14,7 +14,8 @@ export type GraphqlOutputName =
   | 'DateTime'
   | 'Time'
   | 'Json'
-  | 'Media';
+  | 'Media'
+  | 'PageMetadata';
 
 /**
  * Everything the content modules decide per scalar field type. Adding a type
@@ -54,6 +55,11 @@ export interface FieldTypeSpec {
   readonly acceptsDefault: boolean;
   /** The type has a one-line text form, so a repeatable component may name a field of it as the item title or subtitle (CM-14). */
   readonly canTitleItem: boolean;
+  /**
+   * A page-level type stands only at the top level of a content type, once
+   * per type, without `required`, `sensitive` or `default` (CM-18). Absent = false.
+   */
+  readonly isPageLevel?: boolean;
   readonly graphqlOutput: GraphqlOutputName;
   /**
    * Checks an API body value and returns the value to store (datetimes

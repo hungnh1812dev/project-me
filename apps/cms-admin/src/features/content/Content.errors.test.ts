@@ -2,7 +2,12 @@ import { EN_TEXT } from '@config/locales/en';
 import { AxiosError, type AxiosResponse } from 'axios';
 import type { FieldErrors } from 'react-hook-form';
 
-import { invalidItemChainsOf, refusedItemPathOf, toSaveError } from './Content.errors';
+import {
+  invalidItemChainsOf,
+  refusedItemPathOf,
+  refusedRootFieldOf,
+  toSaveError,
+} from './Content.errors';
 
 function refused(data: Record<string, unknown>, status = 400): AxiosError {
   const response = { status, data, headers: {}, statusText: '', config: {} } as AxiosResponse;
@@ -126,5 +131,24 @@ describe('invalidItemChainsOf', () => {
     expect(invalidItemChainsOf(errorsOf({ profile: [{ age: leaf }] }))).toEqual([
       [{ componentName: 'profile', index: 0 }],
     ]);
+  });
+});
+
+describe('refusedRootFieldOf', () => {
+  it('names the top-level field of a refused value', () => {
+    expect(refusedRootFieldOf(invalid('values.metadata'))).toBe('metadata');
+  });
+
+  it('gives none for an item path, an unreadable path or another answer', () => {
+    expect(refusedRootFieldOf(invalid('components.items[0].values.title'))).toBeUndefined();
+    expect(refusedRootFieldOf(invalid('values.metadata.title'))).toBeUndefined();
+    expect(refusedRootFieldOf(invalid(7))).toBeUndefined();
+    expect(refusedRootFieldOf(invalid())).toBeUndefined();
+    expect(
+      refusedRootFieldOf(
+        refused({ errorCode: 'DOCUMENT_VERSION_CONFLICT', details: { path: 'values.metadata' } }),
+      ),
+    ).toBeUndefined();
+    expect(refusedRootFieldOf(new Error('boom'))).toBeUndefined();
   });
 });

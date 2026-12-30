@@ -14,7 +14,7 @@ Flows: none yet.
 
 ## Purpose
 
-Collects the constants the frontends must agree with (error codes, limits, enums of the access, backups, content-engine, identity, media and reviewer modules) into one generated file, and checks it is current.
+Collects the constants the frontends must agree with (error codes, limits, enums, the page metadata caps and the site path pattern of the access, backups, content-engine, identity, media and reviewer modules) into one generated file, and checks it is current.
 
 ## Techniques
 

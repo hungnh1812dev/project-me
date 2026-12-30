@@ -590,7 +590,7 @@
         "ipLimitedIn": "This address already has a reviewer session. Try again in SAMPLE minutes.",
         "disabled": "Reviewer access is switched off.",
         "featureOff": "Reviewer access is not offered on this server.",
-        "invalidNote": "Your note could not be accepted. Check it and try again.",
+        "invalidNote": "Your role or note could not be accepted. Check them and try again.",
         "network": "Could not reach the server. Check your connection, then try again.",
         "unexpected": "Something went wrong. Try again."
       }
@@ -626,7 +626,8 @@
       "browser": "Browser",
       "started": "Started",
       "ended": "Ended",
-      "seat": "Seat"
+      "seat": "Seat",
+      "visitorRole": "Visitor role"
     },
     "noBrowser": "Unknown",
     "until": "until SAMPLE",
@@ -638,9 +639,9 @@
     "entry": {
       "open": "Explore as a reviewer",
       "title": "Explore as a reviewer",
-      "description": "Look around the console read-only. Tell us a little about your visit first.",
-      "noteLabel": "About your visit",
-      "noteHint": "Who you are and what you want to look at. Optional formatting only.",
+      "description": "Look around the console read-only. Tell us who you are first.",
+      "noteLabel": "About your visit (optional)",
+      "noteHint": "What you want to look at.",
       "noteLoading": "Loading the text editor...",
       "richtext": {
         "toolbar": "Text formatting",
@@ -729,12 +730,14 @@
         }
       },
       "validation": {
-        "noteRequired": "Write a few words about your visit.",
         "noteTooLong": "Keep the note to 500 characters or fewer.",
-        "noteMarkupTooLong": "The note has too much formatting. Remove some of it."
+        "noteMarkupTooLong": "The note has too much formatting. Remove some of it.",
+        "visitorRoleRequired": "Choose your role."
       },
       "cancel": "Cancel",
-      "submit": "Start reviewing"
+      "submit": "Start reviewing",
+      "visitorRoleLabel": "Your role",
+      "visitorRolePlaceholder": "Choose your role"
     },
     "seats": "SAMPLE of undefined seats in use",
     "seat": {
@@ -744,11 +747,19 @@
     "noNote": "No note",
     "stillOpen": "Still open",
     "legacy": {
-      "role": "Role",
       "purposes": "Purposes",
       "notes": "Notes"
     },
-    "noteLabel": "Note from the visitor"
+    "noteLabel": "Note from the visitor",
+    "visitorRoles": {
+      "recruiter": "Recruiter",
+      "talent-sourcer": "Talent sourcer",
+      "hiring-manager": "Hiring manager",
+      "developer": "Developer",
+      "client": "Client or partner",
+      "visitor": "Guest"
+    },
+    "noVisitorRole": "Not given"
   },
   "page": {
     "title": "System status",
@@ -1218,6 +1229,32 @@
       "notAllowed": "SAMPLE (not allowed)"
     },
     "invalidJson": "Enter valid JSON, for example [\"React\", \"Node\"].",
+    "pageMetadata": {
+      "charactersUnit": "characters",
+      "refusedByServer": "The server refused these values. Check each text, address and length.",
+      "title": "Title",
+      "titleHint": "Left empty, the page keeps its own title.",
+      "description": "Description",
+      "descriptionHint": "Left empty, the page keeps its own description.",
+      "shareTitle": "Share title",
+      "shareTitleHint": "Left empty, a shared link uses the title above.",
+      "shareDescription": "Share description",
+      "shareDescriptionHint": "Left empty, a shared link uses the description above.",
+      "imageUrl": "Share image address",
+      "imageUrlHint": "A full https address or a path on this site. Left empty, the page keeps its own share picture.",
+      "imageAlt": "Share image alt text",
+      "imageAltHint": "Describes the share image for people who cannot see it.",
+      "canonical": "Canonical path",
+      "canonicalHint": "A path on this site, for example /about-me. Left empty, the page keeps its own address.",
+      "hideFromSearch": "Hide from search engines",
+      "hideFromSearchHint": "Acts on the production site only. A hidden page is also left out of the sitemap.",
+      "problems": {
+        "tooLong": "Use at most SAMPLE characters.",
+        "lineBreak": "Use one line, with no line break.",
+        "notImageAddress": "Enter a full https address or a path that starts with /.",
+        "notSitePath": "Enter a path on this site that starts with a single /, for example /about-me."
+      }
+    },
     "protectedGroup": "SAMPLE is protected for your role and is left unchanged.",
     "list": {
       "itemTitle": "SAMPLE NaN",
@@ -1494,6 +1531,7 @@
       "enumeration": "Enum",
       "json": "JSON",
       "media": "Media",
+      "metadata": "Page metadata",
       "component": "Component"
     },
     "openSchema": {

@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { easeOutCubic, SCROLL_TO_TOP_DURATION_S } from './PageScroll';
 
-type ScrollToOptions = { duration: number; easing: unknown; onComplete: () => void };
+type PageScrollModule = typeof import('./PageScroll');
+
+type ScrollToOptions = { duration: number; easing: unknown; onComplete?: () => void };
 
 const lenis = {
   construct: vi.fn<(options: unknown) => void>(),
-  scrollTo: vi.fn<(target: number, options: ScrollToOptions) => void>(),
+  scrollTo: vi.fn<(target: number | HTMLElement, options: ScrollToOptions) => void>(),
   destroy: vi.fn<() => void>(),
   loaded: vi.fn<() => void>(),
 };
@@ -60,7 +62,7 @@ describe('scrollPageToTop', () => {
   it('scrolls with one lenis instance, the duration and the easing, then destroys it', async () => {
     setReducedMotion(false);
     mockLenisModule();
-    lenis.scrollTo.mockImplementation((_target, options) => options.onComplete());
+    lenis.scrollTo.mockImplementation((_target, options) => options.onComplete?.());
 
     await (
       await loadScrollPageToTop()
@@ -84,7 +86,7 @@ describe('scrollPageToTop', () => {
     mockLenisModule();
     let complete = () => {};
     lenis.scrollTo.mockImplementation((_target, options) => {
-      complete = options.onComplete;
+      complete = options.onComplete ?? complete;
     });
     const onResolved = vi.fn<() => void>();
 
@@ -112,6 +114,113 @@ describe('scrollPageToTop', () => {
 
     expect(scrollToWindow).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
     expect(lenis.construct).not.toHaveBeenCalled();
+  });
+});
+
+describe('the page scroll of the About me pages', () => {
+  const instances: { options: { prevent: (node: HTMLElement) => boolean } }[] = [];
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.resetAllMocks();
+    instances.length = 0;
+    document.body.replaceChildren();
+    window.scrollTo = scrollToWindow;
+    vi.doMock('lenis', () => ({
+      default: class {
+        constructor(options: { prevent: (node: HTMLElement) => boolean }) {
+          lenis.construct(options);
+          instances.push({ options });
+        }
+        scrollTo = lenis.scrollTo;
+        destroy = lenis.destroy;
+      },
+    }));
+  });
+
+  async function loadPageScroll(): Promise<PageScrollModule> {
+    return import('./PageScroll');
+  }
+
+  it('starts one instance however often it is started, and stops it on leaving', async () => {
+    setReducedMotion(false);
+    const pageScroll = await loadPageScroll();
+
+    await Promise.all([pageScroll.startPageScroll(), pageScroll.startPageScroll()]);
+    await pageScroll.startPageScroll();
+    expect(lenis.construct).toHaveBeenCalledTimes(1);
+    expect(lenis.construct).toHaveBeenCalledWith(expect.objectContaining({ autoRaf: true }));
+
+    pageScroll.stopPageScroll();
+    expect(lenis.destroy).toHaveBeenCalledTimes(1);
+
+    await pageScroll.startPageScroll();
+    expect(lenis.construct).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts nothing when it is stopped before the chunk arrives', async () => {
+    setReducedMotion(false);
+    const pageScroll = await loadPageScroll();
+
+    const starting = pageScroll.startPageScroll();
+    pageScroll.stopPageScroll();
+    await starting;
+
+    expect(lenis.construct).not.toHaveBeenCalled();
+  });
+
+  it('never loads lenis under reduced motion and jumps to a section at once', async () => {
+    setReducedMotion(true);
+    const pageScroll = await loadPageScroll();
+    const section = document.createElement('section');
+    section.id = 'overview';
+    const scrollIntoView = vi.fn<typeof section.scrollIntoView>();
+    section.scrollIntoView = scrollIntoView;
+    document.body.append(section);
+
+    await pageScroll.startPageScroll();
+    pageScroll.jumpToSection('overview');
+
+    expect(lenis.construct).not.toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant' });
+    expect(document.activeElement).toBe(section);
+    expect(window.location.hash).toBe('#overview');
+  });
+
+  it('uses the running instance for a section link and for back to top', async () => {
+    setReducedMotion(false);
+    lenis.scrollTo.mockImplementation((_target, options) => options.onComplete?.());
+    const pageScroll = await loadPageScroll();
+    const section = document.createElement('section');
+    section.id = 'how-it-works';
+    document.body.append(section);
+
+    await pageScroll.startPageScroll();
+    pageScroll.jumpToSection('how-it-works');
+    await pageScroll.scrollPageToTop();
+
+    expect(lenis.scrollTo).toHaveBeenCalledWith(section, expect.any(Object));
+    expect(lenis.scrollTo).toHaveBeenCalledWith(0, expect.any(Object));
+    expect(lenis.construct).toHaveBeenCalledTimes(1);
+    expect(lenis.destroy).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(section);
+  });
+
+  it('leaves dialogs and marked lists to their own scroll', async () => {
+    setReducedMotion(false);
+    const pageScroll = await loadPageScroll();
+    await pageScroll.startPageScroll();
+    const { prevent } = instances[0]!.options;
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    const list = document.createElement('nav');
+    list.dataset['lenisPrevent'] = '';
+    const plain = document.createElement('p');
+    document.body.append(dialog, list, plain);
+
+    expect(prevent(dialog)).toBe(true);
+    expect(prevent(list)).toBe(true);
+    expect(prevent(plain)).toBe(false);
   });
 });
 

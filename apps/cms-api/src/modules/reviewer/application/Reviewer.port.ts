@@ -1,4 +1,5 @@
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
+import type { ReviewerVisitorRole } from '../domain/Reviewer.constants';
 import type { ReviewerPassSession, ReviewerSeatSession } from '../domain/ReviewerAdmission.rules';
 
 /** DI token of the settings and session store. */
@@ -12,7 +13,8 @@ export const REVIEWER_IP_KEY = Symbol('REVIEWER_IP_KEY');
 
 export interface NewReviewerSession {
   readonly accountId: number;
-  readonly noteHtml: string;
+  readonly visitorRole: ReviewerVisitorRole;
+  readonly noteHtml: string | null;
   readonly ipHmac: string;
   readonly uaHmac: string;
   readonly reviewerKey: string;
