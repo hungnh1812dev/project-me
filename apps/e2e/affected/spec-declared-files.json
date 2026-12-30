@@ -834,5 +834,17 @@
     "packages/ab-slider/src/react/index.ts",
     "packages/ab-slider/src/react/AbSlider.tsx",
     "packages/ab-slider/src/react/useSliderState.ts"
+  ],
+  "CrawlerFiles.e2e.spec.ts": [
+    "apps/e2e/src/PublishedDocument.fixture.ts",
+    "apps/e2e/src/Session.fixture.ts",
+    "apps/web/src/features/about-me/ProjectCover.tsx",
+    "apps/web/src/features/about-me/index.ts",
+    "apps/web/src/views/about-me/PageAboutMe.graphql.ts",
+    "apps/web/src/views/about-me/personal-project/PersonalProjectSection.tsx",
+    "apps/web/src/views/project/PageProject.graphql.ts",
+    "apps/web/src/views/project/PageProject.tsx",
+    "apps/web/src/views/project/facts/ProjectFacts.tsx",
+    "apps/web/src/views/project/story/ProjectStory.tsx"
   ]
 }

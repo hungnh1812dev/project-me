@@ -1,7 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
+import { expect, test, type APIRequestContext } from '@playwright/test';
+
+import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
+import {
+  emptySingleType,
+  publishCollectionDocument,
+  publishSingleDocument,
+  type RestoreDocument,
+} from '../src/PublishedDocument.fixture';
+import { bearer, ownerApiToken } from '../src/Session.fixture';
+import { writeSeedContentFiles } from '../src/SmokeDatabase.client';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
@@ -13,13 +26,35 @@ const APP_ICON_PNG_PATHS = ['/icon.png', '/apple-touch-icon.png'];
 const CRAWLER_CACHE_CONTROL = 'public, max-age=3600';
 const NONCE_CSP_MARKER = "'nonce-";
 const ALWAYS_PUBLIC_PATHS = ['/', '/status'];
-// The About me pages answer 404 until their content is published; AboutMe.e2e.spec.ts checks their 200.
-const ABOUT_ME_PATHS = ['/about-me', '/about-me/projects', '/about-me/personal'];
-const SITEMAP_PAGE_PATHS = [...ALWAYS_PUBLIC_PATHS, ...ABOUT_ME_PATHS];
+// The sitemap lists an About me page only while it answers 200 (AM-11); the order is the source order.
+const ABOUT_ME_PATH = '/about-me';
+const PROJECTS_PATH = '/about-me/projects';
+const PERSONAL_PATH = '/about-me/personal';
+const ABOUT_ME_PATHS = [ABOUT_ME_PATH, PROJECTS_PATH, PERSONAL_PATH];
+const ABOUT_ME_SLUG = 'page-about-me';
+const PROJECTS_SLUG = 'page-projects';
+const PERSONAL_SLUG = 'page-project-personal';
+const PROJECT_SLUG = 'page-project';
+const SINGLE_SLUGS = [ABOUT_ME_SLUG, PROJECTS_SLUG, PERSONAL_SLUG];
+const SITEMAP_PROJECT_NAME = 'Sitemap E2E Project';
+const SITEMAP_PROJECT_SORT_ORDER = 998;
 const ICON_CONTENT_TYPE = /^image\/(x-icon|vnd\.microsoft\.icon)/;
 const SITEMAP_LOC = /<loc>([^<]+)<\/loc>/g;
 
 const webOrigin = new URL(e2eEnv.webUrl).origin;
+
+const locsOf = (sitemapXml: string): string[] =>
+  [...sitemapXml.matchAll(SITEMAP_LOC)].map((match) => match[1] ?? '');
+
+async function sitemapPaths(request: APIRequestContext): Promise<string[]> {
+  const response = await request.get(`${webOrigin}${SITEMAP_PATH}`);
+  expect(response.status()).toBe(HTTP.OK);
+  return locsOf(await response.text()).map((url) => new URL(url).pathname);
+}
+
+async function statusOf(request: APIRequestContext, pagePath: string): Promise<number> {
+  return (await request.get(`${webOrigin}${pagePath}`)).status();
+}
 
 /**
  * public-site PS-4 (criterion 28): the crawler files of the web app and the admin host's robots.txt.
@@ -48,7 +83,7 @@ test.describe('crawler files', { tag: ['@public-site', '@web', '@cms-admin'] }, 
     }
   });
 
-  test('sitemap.xml lists the fixed pages as absolute URLs; / and /status answer 200 and the About me pages 200 or 404', async ({
+  test('sitemap.xml lists / and /status first as absolute URLs and every listed URL answers 200', async ({
     request,
   }) => {
     const response = await request.get(`${webOrigin}${SITEMAP_PATH}`);
@@ -59,15 +94,14 @@ test.describe('crawler files', { tag: ['@public-site', '@web', '@cms-admin'] }, 
     expect(response.headers()['content-security-policy'] ?? '').not.toContain(NONCE_CSP_MARKER);
     const body = await response.text();
     expect(body).not.toContain('lastmod');
-    const urls = [...body.matchAll(SITEMAP_LOC)].map((match) => match[1] ?? '');
-    expect(urls).toEqual(SITEMAP_PAGE_PATHS.map((pagePath) => `${webOrigin}${pagePath}`));
+    const urls = locsOf(body);
+    expect(urls.slice(0, ALWAYS_PUBLIC_PATHS.length)).toEqual(
+      ALWAYS_PUBLIC_PATHS.map((pagePath) => `${webOrigin}${pagePath}`),
+    );
+    expect(new Set(urls).size).toBe(urls.length);
     for (const url of urls) {
-      const status = (await request.get(url)).status();
-      if (ABOUT_ME_PATHS.includes(new URL(url).pathname)) {
-        expect([HTTP.OK, HTTP.NOT_FOUND]).toContain(status);
-      } else {
-        expect(status).toBe(HTTP.OK);
-      }
+      expect(url.startsWith(`${webOrigin}/`), url).toBe(true);
+      expect((await request.get(url)).status(), url).toBe(HTTP.OK);
     }
   });
 
@@ -118,5 +152,134 @@ test.describe('crawler files', { tag: ['@public-site', '@web', '@cms-admin'] }, 
       .map((line) => line.trim())
       .filter((line) => line !== '');
     expect(lines).toEqual(['User-agent: *', 'Disallow: /']);
+  });
+});
+
+/**
+ * about-me AM-11 (criterion 28): the sitemap and the pages never disagree. Each case changes the
+ * content of one page, reads the sitemap and the page, and puts the content back. Content the stack
+ * already publishes is never touched except by the case that empties it, which restores it.
+ */
+test.describe('sitemap follows publication', { tag: ['@public-site', '@web', '@cms-api'] }, () => {
+  test.describe.configure({ mode: 'serial', retries: 0 });
+
+  const restores: RestoreDocument[] = [];
+  let ownerToken = '';
+  let projectId = '';
+  let projectPath = '';
+  let workDir = '';
+
+  const isPublishedSingle = async (request: APIRequestContext, slug: string): Promise<boolean> => {
+    const response = await request.get(
+      `${apiUrl(API_PATHS.singleDocument(slug))}?status=published`,
+      { headers: bearer(ownerToken) },
+    );
+    expect(response.status()).toBe(HTTP.OK);
+    return ((await response.json()) as { data: unknown }).data !== null;
+  };
+
+  const unpublishProject = async (request: APIRequestContext): Promise<void> => {
+    const response = await request.post(
+      apiUrl(API_PATHS.collectionDocumentUnpublish(PROJECT_SLUG, projectId)),
+      { headers: bearer(ownerToken) },
+    );
+    expect(response.status(), await response.text()).toBeLessThan(HTTP.BAD_REQUEST);
+  };
+
+  test.beforeAll(async ({ request }) => {
+    workDir = mkdtempSync(path.join(tmpdir(), 'sitemap-e2e-'));
+    writeSeedContentFiles(workDir);
+    ownerToken = await ownerApiToken(request);
+    for (const slug of SINGLE_SLUGS) {
+      if (await isPublishedSingle(request, slug)) continue;
+      const seed = JSON.parse(
+        readFileSync(path.join(workDir, 'single', `${slug}.json`), 'utf8'),
+      ) as object;
+      restores.push(await publishSingleDocument(request, ownerToken, slug, seed));
+    }
+    const project = await publishCollectionDocument(request, ownerToken, PROJECT_SLUG, {
+      values: { name: SITEMAP_PROJECT_NAME, sortOrder: SITEMAP_PROJECT_SORT_ORDER },
+      components: {},
+    });
+    restores.push(project.restore);
+    projectId = project.documentId;
+    projectPath = `${PROJECTS_PATH}/${projectId}`;
+  });
+
+  test.afterAll(async ({ request }) => {
+    for (const restore of restores.reverse()) await restore(request);
+    if (workDir) rmSync(workDir, { recursive: true, force: true });
+  });
+
+  test('published About me pages and a published project are listed after / and /status, and answer 200', async ({
+    request,
+  }) => {
+    const paths = await sitemapPaths(request);
+
+    expect(paths.slice(0, ALWAYS_PUBLIC_PATHS.length)).toEqual(ALWAYS_PUBLIC_PATHS);
+    expect(paths).toEqual(expect.arrayContaining([...ABOUT_ME_PATHS, projectPath]));
+    expect(paths.indexOf(ABOUT_ME_PATH)).toBeLessThan(paths.indexOf(PROJECTS_PATH));
+    expect(paths.indexOf(PROJECTS_PATH)).toBeLessThan(paths.indexOf(PERSONAL_PATH));
+    expect(paths.indexOf(PERSONAL_PATH)).toBeLessThan(paths.indexOf(projectPath));
+    for (const listed of [...ABOUT_ME_PATHS, projectPath]) {
+      expect(await statusOf(request, listed), listed).toBe(HTTP.OK);
+    }
+  });
+
+  for (const { slug, pagePath } of [
+    { slug: ABOUT_ME_SLUG, pagePath: ABOUT_ME_PATH },
+    { slug: PROJECTS_SLUG, pagePath: PROJECTS_PATH },
+    { slug: PERSONAL_SLUG, pagePath: PERSONAL_PATH },
+  ]) {
+    test(`${pagePath} leaves the sitemap while ${slug} is not published and comes back when it is`, async ({
+      request,
+    }) => {
+      const restore = await emptySingleType(request, ownerToken, slug);
+      try {
+        const paths = await sitemapPaths(request);
+        expect(await statusOf(request, pagePath)).toBe(HTTP.NOT_FOUND);
+        expect(paths).not.toContain(pagePath);
+        expect(paths.slice(0, ALWAYS_PUBLIC_PATHS.length)).toEqual(ALWAYS_PUBLIC_PATHS);
+        // Every other published page stays listed.
+        expect(paths).toEqual(
+          expect.arrayContaining([...ABOUT_ME_PATHS.filter((other) => other !== pagePath)]),
+        );
+        expect(paths).toContain(projectPath);
+      } finally {
+        await restore(request);
+      }
+      expect(await sitemapPaths(request)).toContain(pagePath);
+      expect(await statusOf(request, pagePath)).toBe(HTTP.OK);
+    });
+  }
+
+  test('a published project stays listed while the list page is not published', async ({
+    request,
+  }) => {
+    const restore = await emptySingleType(request, ownerToken, PROJECTS_SLUG);
+    try {
+      const paths = await sitemapPaths(request);
+      expect(paths).not.toContain(PROJECTS_PATH);
+      expect(paths).toContain(projectPath);
+      expect(await statusOf(request, projectPath)).toBe(HTTP.OK);
+    } finally {
+      await restore(request);
+    }
+  });
+
+  test('a project page leaves the sitemap when it is unpublished, and the page answers 404', async ({
+    request,
+  }) => {
+    await unpublishProject(request);
+
+    expect(await statusOf(request, projectPath)).toBe(HTTP.NOT_FOUND);
+    const paths = await sitemapPaths(request);
+    expect(paths).not.toContain(projectPath);
+    // The list page may itself answer 404 when no project is left, so each page is listed exactly when it answers 200.
+    for (const pagePath of ABOUT_ME_PATHS) {
+      expect(paths.includes(pagePath), pagePath).toBe(
+        (await statusOf(request, pagePath)) === HTTP.OK,
+      );
+    }
   });
 });
