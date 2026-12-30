@@ -848,6 +848,17 @@
     "ignore": true,
     "note": "ABM-19 (builder placeholder): value rules of the metadata field type, imported by FieldTypeRegistry.rules.ts; no spec writes a metadata value before ABM-20/25; qc's coverage run at CABM-F records it"
   },
+  "apps/cms-admin/src/config/locales/en/PageMetadata.ts": {
+    "specs": [
+      "ComponentItemCollapse.e2e.spec.ts",
+      "ContentCollectionReopen.e2e.spec.ts",
+      "ContentDefaults.e2e.spec.ts",
+      "ContentDisplayNames.e2e.spec.ts",
+      "ContentSingleType.e2e.spec.ts",
+      "AdminReadRequests.e2e.spec.ts"
+    ],
+    "note": "planner 2026-12-30: page metadata copy split out of en/Content.ts (ABM-21 lint fix); runs only through content.pageMetadata in PageMetadataInput, so it maps to the specs that declare PageMetadataInput.tsx"
+  },
   "pnpm-workspace.yaml": {
     "ignore": true,
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"

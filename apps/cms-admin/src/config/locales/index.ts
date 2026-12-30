@@ -9,7 +9,12 @@ const EN_LOADERS = {
   auditLogs: () =>
     import('./en/AuditLogs').then(({ AUDIT_LOGS_COPY }) => ({ auditLogs: AUDIT_LOGS_COPY })),
   backups: () => import('./en/Backups').then(({ BACKUPS_COPY }) => ({ backups: BACKUPS_COPY })),
-  content: () => import('./en/Content').then(({ CONTENT_COPY }) => ({ content: CONTENT_COPY })),
+  content: () =>
+    Promise.all([import('./en/Content'), import('./en/PageMetadata')]).then(
+      ([{ CONTENT_COPY }, { PAGE_METADATA_COPY }]) => ({
+        content: { ...CONTENT_COPY, pageMetadata: PAGE_METADATA_COPY },
+      }),
+    ),
   login: () => import('./en/Login').then(({ LOGIN_COPY }) => ({ login: LOGIN_COPY })),
   media: () => import('./en/Media').then(({ MEDIA_COPY }) => ({ media: MEDIA_COPY })),
   reviewer: () =>
