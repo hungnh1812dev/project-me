@@ -93,11 +93,75 @@ Open risks: braces 3.0.3 high DoS advisory (build-only, via tailwind CLI/shadcn;
 | 92 | schema-manage | done 2026-12-27 (Type Feature; size medium; branch feature/schema-manage, stacked on feature/admin-boardui-redesign; SPEC SB-23, SB-24, CM-17; `tasks/plan.md` "Feature schema-manage"; built in the main session) | features/schema-manage/ | apps/cms-api, apps/cms-admin, apps/e2e, scripts, docs | df1c25f7 | features/schema-manage/SUMMARY.md |
 | 93 | richtext-editor | done | features/richtext-editor/ | apps/cms-api, apps/web, apps/cms-admin, packages/form-commons, packages/ab-slider, scripts/smoke, apps/e2e (qc), docs | - | features/richtext-editor/SUMMARY.md |
 | 94 | remove-cv-type-a | todo (Break; after richtext-editor is merged to develop; branch break/remove-cv-type-a from develop; plan draft applied; Size large; Breaks after RCA-5, RCA-8; 2 phases CRCA, CRCB; 11 tasks RCA-1..RCA-11) | features/remove-cv-type-a/ | apps/web, scripts, apps/cms-api, apps/cms-admin, apps/e2e, docs | - | - |
-| 95 | login-reviewer-entry | done 2026-12-28 (Base: 8c72cd6d; Branch feature/login-reviewer-entry; Feature; size small; 1 phase CLRE; tasks LRE-1 cms-admin (ui-builder), LRE-2 e2e (qc, depends on LRE-1); independent of remove-cv-type-a, may be built before it; draft design-login-reviewer-entry applied 2026-12-28) | features/login-reviewer-entry/ | apps/cms-admin, apps/e2e | - | - |
+| 95 | login-reviewer-entry | done 2026-12-28 (Base: 8c72cd6d; Branch feature/login-reviewer-entry; Feature; size small; 1 phase CLRE; tasks LRE-1 cms-admin (ui-builder), LRE-2 e2e (qc, depends on LRE-1); independent of remove-cv-type-a, may be built before it; draft design-login-reviewer-entry applied 2026-12-28) | features/login-reviewer-entry/ | apps/cms-admin, apps/e2e | - | features/login-reviewer-entry/SUMMARY.md |
+| 96 | about-me | done 2026-12-30 (Base: a0132f02; Branch feature/about-me, not pushed; Type Feature; size large; SPEC docs/flows/about-me AM-1..AM-20; `tasks/plan.md` "Feature about-me"; Breaks after ABM-3, ABM-8, ABM-11; 6 phases CABM-A..CABM-F; tasks ABM-1..ABM-25; head 5bbd7fc7 plus fixes 0504b896 and 08a9f240) | features/about-me/ | apps/cms-api (content schemas, migrations 0040 and 0041), scripts/smoke, packages/ab-slider, apps/web, apps/cms-admin, apps/e2e, docs | a0132f02 | features/about-me/SUMMARY.md |
 
 Bases 1, 2, 3 and 5 are the parent of the oldest commit of the feature's tasks (from `tasks/done.md`); feature histories interleave, so a `base..HEAD` diff also holds other features' commits. Folders 2-5 were pre-created during the migration to keep their open state; the manager keeps their content when it opens them.
 
 ## Follow-ups
+- about-me (moved from the feature's handoff at close, as written):
+  - ABM-22: the `PageMetadata.server.ts` entry for PersonalProject and CrawlerFiles is not declared (the old path was not either); qc's coverage run records it -> qc at CABM-F
+  - ABM-22: root `pnpm lint` fails on cms-admin `config/locales/en/Content.ts` (313 lines, limit 300, from ABM-21) -> ui-builder fix before the CABM-F gate
+  - ABM-14 built: new unmapped web files (PageMetadata.server.ts, StructuredData.tsx, ShareImage.server.tsx, four opengraph-image.tsx) need test-map entries; ABM-15 adds metadata/share-image/sitemap e2e cases -> ABM-15
+  - Row CABM-91/101 check ABM-14; page-project `listTitle` in ProjectView is new -> qc
+  - ABM-13 built (awaiting checks/commit); next: ABM-14, ABM-15; root `pnpm lint` fails in @abyss/e2e PersonalProject.e2e.spec.ts:23 (restricted import, qc scope) -> qc/ABM-15
+  - Replace the 2 ABM-13 `ignore` entries (about-me/layout.tsx, AboutMePageShell.tsx) in apps/e2e/affected/answers.json -> e2e task ABM-15
+  - ABM-12 built (awaiting checks/commit); next: ABM-13 (PageScroll wiring, skip link, focus), then ABM-14, ABM-15; ABM-15 adds the motion e2e cases and the AboutMe spec map entries -> ABM-15
+  - ABM-11 built (awaiting checks/commit); repositoryLink is a placeholder, the three console screenshots are not in the mock (owner uploads) -> owner, listed in docs/modules/web/project-personal.md
+  - ABM-9 built (awaiting checks/commit); the personal page has no metadata yet (AM-11, AM-19) -> unscheduled
+  - Replace the 5 ABM-9 `ignore` entries in apps/e2e/affected/answers.json with real spec entries -> e2e task ABM-15
+  - Replace the ABM-7 `ignore` entry for PersonalProjectSection.tsx in apps/e2e/affected/answers.json -> e2e task ABM-15
+  - Replace the ABM-6 `ignore` entry for MoreProjectsSection.tsx in apps/e2e/affected/answers.json -> e2e task ABM-15
+  - Register the four mocks as mock keys in MOCK_VIEW and replace the 6 ABM-2 `ignore` entries in apps/e2e/affected/answers.json -> ABM-4+ page tasks
+  - Replace the 8 ABM-5 `ignore` entries in apps/e2e/affected/answers.json with real spec entries -> e2e task ABM-15
+  - Replace the 10 ABM-8 `ignore` entries in apps/e2e/affected/answers.json with real spec entries -> e2e task ABM-15
+  - Page titles and descriptions of the list and project pages (AM-11, AM-19) are not built yet -> unscheduled, check the metadata task
+  - Security note SEC-CABM-B-1 (low, row CABM-59): confirm on tier 3 (qc-issues-handoff.md "## security-qc")
+  - cms-api answers 500 INTERNAL_ERROR (no stack text) when a project text value holds a NUL character; it should answer 400 -> outside about-me, record here at close (security CABM-D tier 2 note, user 2026-12-30)
+  - 2026-12-30: phase CABM-E rows CABM-120, 122, 123, 127, 133 may write hostile or test content into the dev CMS through its API as the stack owner, then restore (user answer "Yes, write and restore"); CABM-124 may stop and restart the dev cms-api (user answer "Yes, stop and restart").
+  - 2026-12-30 (mid-phase CABM-E, user request): page metadata becomes editable: a typed JSON metadata field per page on each content type (about-me, projects, personal, per project), validated in cms-api; keys title, description, image, noindex, open-graph, canonical; merged field by field over the code defaults; length caps and absolute-URL rules kept; the non-production noindex rule stays above the stored values.
+  - 2026-12-30: the additive migration adds six `metadata jsonb` columns (header, page-status, page-about-me, page-projects, page-project-personal, page-project) on the dev database on this machine (user answer "Yes, add the columns"); ABM-20 may run it. Page-metadata drafts (spec-page-metadata, plan-page-metadata) applied on the user's approval: phase 6 "Editable page metadata" (checkpoint CABM-F).
+  - 2026-12-30: CABM-135 (security, tier 2) could not be run dynamically (the dev web answers failed reads with mock content). User answer: check it at tier 3 (full stack, no mocks, cms-api stopped for that read). Its row stays as drafted; security-qc runs it at tier 3 with this note.
+  - 2026-12-30: CABM-159 (phase 6, direct dev database write of one bad metadata value, then restore): user answer "Yes, write and restore".
+  - 2026-12-30: ABM-21 coverage (commit gate): user answer "About me and cms-admin specs only" - the e2e specs outside those two areas are recorded as unaffected by the shared field-type registry change in ABM-19/20/21 (import-only factor, no behaviour change there).
+  - 2026-12-30 (REPO RULE, now in docs/flows/affected-e2e/SPEC.md AE-27): when the coverage run selects 35 specs or more, the planner sets the exact count from the four questions (flow touched; new import and whether it changes existing behaviour; logic-only; map change), and never selects all specs because an import changed. Judgement records live under `_judgements` in apps/e2e/affected/spec-declared-files.json and answers.json (already committed).
+  - 2026-12-30 AE-27 judgements for ABM-21 and ABM-22 (planner answers): the records are already in apps/e2e/affected/spec-declared-files.json under `_judgements` (6 of 118 for ABM-21; 6 of 83 for the locale index for ABM-22), and in apps/e2e/affected/answers.json for the locale file. Not copied here again.
+  - 2026-12-30 (AE-27 point 3): name PageMetadata.server.ts under PersonalProject.e2e.spec.ts and CrawlerFiles.e2e.spec.ts in spec-declared-files.json; the coverage map check passes at HEAD, so this is recorded as done.
+- about-me user decisions (moved from the feature's handoff at close, as written):
+  - 2026-12-29: /fixtures/content (apps/cms-api/test/fixtures/content) is frozen. New schemas and migrations only in apps/cms-api/content (docs/global/RULES.md "Tests and the content types of the repository").
+  - 2026-12-29: the user agrees to run the new additive-only migration (tables only) on the dev database on this machine; applied by the dev stack start.
+  - 2026-12-29: the untracked file "Cho phép trả lời tiếng Việt, file CV Ngu" in apps/cms-api/content/migrations is not a migration: never committed, moved, edited or deleted without asking the user.
+  - 2026-12-29: reserved SQL names are renamed: page-project field `order` becomes `sortOrder`; page-project-personal `sections.group` becomes `menuGroup`.
+  - 2026-12-29: CABM-A passed; the user ran the full e2e suite by hand (CABM-22 pass); user accepted the checkpoint.
+  - 2026-12-29: CABM-15 anonymous reads of published content are intended (reword the row later, planner, not blocking).
+  - 2026-12-29: phase CABM-B checks may write to the dev database (unpublish or edit content in rows CABM-40, 41, 44, 48, 51) and must restore it afterwards (user answer "Allow with restore"). The dev database is rebuilt on each stack start.
+  - 2026-12-29: CABM-43 (covers, alt text, hero portrait) needs uploaded media; the user will upload it to the dev library ("Upload media now") and tell the manager when it is done. Re-run CABM-43 then.
+  - 2026-12-29: CABM-B-qc#1..#4 fixed and re-checked; findings file deleted with the user's yes.
+  - 2026-12-30: CABM-80 (tier 2, security) may write hostile test strings into the dev CMS through its API as the stack owner, then restore the original content (user answer "Yes, write and restore"). Dev database rebuilt on each stack start.
+  - 2026-12-30: CABM-101 (phase CABM-D, hostile text in page metadata and structured data) may write hostile test strings into the dev CMS through its API as the stack owner, then restore (user answer "Yes, write and restore"). Same rule as CABM-80.
+  - 2026-12-30: phase CABM-D checklist (tasks/plan.md "CABM-D", CABM-87..108) applied on the user's approval.
+  - 2026-12-30: the hostile-text write approval given for "CABM-101" belongs to CABM-104 (metadata and structured data); CABM-101 is the speed row. User answer "Yes, write and restore" for CABM-104 (same rule as CABM-80).
+  - 2026-12-30: share metadata design (docs/flows/about-me/SPEC.md, tasks/plan.md "Share metadata") applied on the user's approval.
+  - 2026-12-30: the sitemap lists an About me page only while it answers 200, and each published project page too; a failed publication read leaves that page out and the sitemap still answers 200 (user answers; design draft design-about-me-sitemap applied; phase CABM-E, tasks ABM-17 and ABM-18).
+  - Design reference: demo/about-me.html (committed). Text and images there are samples only.
+- about-me notes (moved from the feature's handoff at close, as written):
+  - tasks/ and ADR 0038 are gitignored: agents must run on this machine.
+  - The user's own prep (portrait, two project screenshots, notes on the hardest part of each project) is needed before the real page is published, not for Phase 1.
+  - The user's fixed/footer-cookie-settings-align branch (999bf430) is independent of this feature.
+  - ABM-4 was dispatched first to core-builder by mistake (board row); ab-slider is ui-builder scope (project.md). Board corrected.
+  - The band link "Read the story" points to /about-me/personal, a 404 until a later phase (qc note; outside CABM-B rows). Raise with the planner at phase C.
+- about-me open risks and limits (from SUMMARY.md, recorded 2026-12-30):
+  - `noindex: true` on a production-like stack was checked by code and unit tests only (stack is staging/dev). User decision 2026-12-30: skip the live check.
+  - Admin sign-in as the owner not walked in the browser for CABM-175; relies on the AboutMe and PageMetadata specs.
+  - 4 files unmeasured by the affected selector (FieldType.entity.ts, SiteHeader.graphql.ts, ModuleStatus.graphql.ts, map-check.mjs): need answers in apps/e2e/affected/answers.json.
+  - A project id that does not exist answers 404 with og:image on the dev origin (localhost:5174), not WEB_ORIGIN.
+  - A 401 on the cms-admin page during session restore after a reload (outside the rows).
+  - Dev home page logs about 30 CSP "inline style blocked" errors (probably Next dev noise; not checked).
+  - A read-then-PUT of page-project-personal that sends back read values (metadata null) answered 400 once; the seed document worked.
+  - cms-api answers 500 INTERNAL_ERROR (not 400) when a project text value holds a NUL character (outside about-me).
+  - CABM-59 (404 bodies on a failed read) accepted on static evidence; a live failed-read run was not induced. User decision 2026-12-30: accept static evidence.
+  - Commit e3c4bdeb (CABM-C roles fix, unpushed) also carries unrelated lines in apps/e2e/affected/answers.json. User decision 2026-12-30: keep it as it is (no rewrite).
+  - The untracked file "Cho phép trả lời tiếng Việt, file CV Ngu..." in apps/cms-api/content/migrations is the user's: kept, never committed or deleted.
 - richtext-editor (from the feature's handoff, 2026-12-28): apps/e2e/tests/RichtextToolbar.e2e.spec.ts still reads `richtext.linkPrompt` and listens for a browser prompt; it breaks until updated -> RTE-5 follow-up, user decides.
 - richtext-editor: e2e specs RichtextImages, RichtextImageAccess, MediaChain and RichtextToolbar click the old "Insert image" button, now the "Insert media" menu -> qc follow-up, unscheduled.
 - table-page-size draft `plan-table-page-size` still open and out of date (not built; not a feature here) -> user decides: rebase and apply, or drop. (from conflict-word-highlight, 2026-12-24)
