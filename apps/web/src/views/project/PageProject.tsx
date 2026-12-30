@@ -1,11 +1,16 @@
 import { cache } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { documentIdOf, ProjectCover } from '@/features/about-me';
+import { breadcrumbOf, pageMetadataOf } from '@/features/about-me/PageMetadata.server';
+import { shareImageOf } from '@/features/about-me/ShareImage.server';
+import { StructuredData } from '@/features/about-me/StructuredData';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
+import { hasText } from '@/lib/text/TextTemplate.rules';
 
 import { hasProjectFacts, ProjectFacts } from './facts/ProjectFacts';
 import {
@@ -25,6 +30,38 @@ const loadPageProject = cache(async (documentId: string): Promise<ProjectView | 
   return projectViewOf(data);
 });
 
+type ProjectParams = { params: Promise<{ documentId: string }> };
+
+/** Title is the project's name, description its summary, the share picture its cover (AM-11, AM-19). */
+export async function generateMetadata({ params }: ProjectParams): Promise<Metadata> {
+  const documentId = documentIdOf((await params).documentId);
+  const project = documentId === null ? null : await loadPageProject(documentId);
+  if (project === null) return {};
+  const cover = project.cover;
+  const hasCover = cover !== null && hasText(cover.url);
+  return pageMetadataOf({
+    path: ABOUT_ME_PAGE_PATHS.project(project.documentId),
+    title: project.name,
+    description: project.summary ?? project.introduction,
+    imageUrl: hasCover ? cover.url : null,
+    imageAlt: hasCover && hasText(cover.alt) ? cover.alt : project.name,
+  });
+}
+
+/** The drawn share picture for a project with no cover: its name and role (AM-19); 404 for an unknown project. */
+export async function shareImageOfPageProject({ params }: ProjectParams): Promise<Response> {
+  const documentId = documentIdOf((await params).documentId);
+  const project = documentId === null ? null : await loadPageProject(documentId);
+  if (project === null) return new Response(null, { status: 404 });
+  return shareImageOf({
+    title: project.name,
+    subtitle: project.role,
+    footnote: project.technologies.join(TECHNOLOGY_SEPARATOR),
+  });
+}
+
+const TECHNOLOGY_SEPARATOR = ', ';
+
 const LINK_CLASS =
   'text-primary focus-visible:ring-ring rounded-item font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none';
 
@@ -39,48 +76,56 @@ export default async function PageProject({ params }: { params: Promise<{ docume
   if (project === null) notFound();
   const { labels, next } = project;
   return (
-    <div data-wide-page className="flex flex-col gap-8 sm:gap-10">
-      <header className="flex flex-col items-start gap-3">
-        {project.hasListLink && labels.allProjects !== null ? (
-          <Link href={ABOUT_ME_PAGE_PATHS.PROJECTS} className={`${LINK_CLASS} text-sm`}>
-            <span aria-hidden="true">&larr; </span>
-            {labels.allProjects}
-          </Link>
-        ) : null}
-        <h1 className="font-display text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">
-          {project.name}
-        </h1>
-        <HTMLParser
-          content={project.introduction}
-          className="text-muted-foreground max-w-prose text-lg [&_a]:underline [&_p+p]:mt-3"
-        />
-      </header>
-      <ProjectCover
-        cover={project.cover}
-        name={project.name}
-        className="border-border rounded-surface aspect-[16/10] overflow-hidden border"
+    <>
+      <StructuredData
+        data={await breadcrumbOf([
+          { name: project.listTitle, path: ABOUT_ME_PAGE_PATHS.PROJECTS },
+          { name: project.name, path: ABOUT_ME_PAGE_PATHS.project(project.documentId) },
+        ])}
       />
-      <div
-        className={`grid gap-10 lg:gap-14 ${hasProjectFacts(project) ? 'lg:grid-cols-[minmax(0,1fr)_16rem]' : ''}`}
-      >
-        <div className="flex flex-col gap-8">
-          <ProjectStory project={project} />
-        </div>
-        <ProjectFacts project={project} />
-      </div>
-      {next !== null ? (
-        <nav className="border-border flex flex-col items-start gap-1 border-t pt-6">
-          {labels.nextProject !== null ? (
-            <span className="text-muted-foreground text-sm font-semibold">
-              {labels.nextProject}
-            </span>
+      <div data-wide-page className="flex flex-col gap-8 sm:gap-10">
+        <header className="flex flex-col items-start gap-3">
+          {project.hasListLink && labels.allProjects !== null ? (
+            <Link href={ABOUT_ME_PAGE_PATHS.PROJECTS} className={`${LINK_CLASS} text-sm`}>
+              <span aria-hidden="true">&larr; </span>
+              {labels.allProjects}
+            </Link>
           ) : null}
-          <Link href={ABOUT_ME_PAGE_PATHS.project(next.documentId)} className={LINK_CLASS}>
-            {next.name}
-            <span aria-hidden="true"> &rarr;</span>
-          </Link>
-        </nav>
-      ) : null}
-    </div>
+          <h1 className="font-display text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">
+            {project.name}
+          </h1>
+          <HTMLParser
+            content={project.introduction}
+            className="text-muted-foreground max-w-prose text-lg [&_a]:underline [&_p+p]:mt-3"
+          />
+        </header>
+        <ProjectCover
+          cover={project.cover}
+          name={project.name}
+          className="border-border rounded-surface aspect-[16/10] overflow-hidden border"
+        />
+        <div
+          className={`grid gap-10 lg:gap-14 ${hasProjectFacts(project) ? 'lg:grid-cols-[minmax(0,1fr)_16rem]' : ''}`}
+        >
+          <div className="flex flex-col gap-8">
+            <ProjectStory project={project} />
+          </div>
+          <ProjectFacts project={project} />
+        </div>
+        {next !== null ? (
+          <nav className="border-border flex flex-col items-start gap-1 border-t pt-6">
+            {labels.nextProject !== null ? (
+              <span className="text-muted-foreground text-sm font-semibold">
+                {labels.nextProject}
+              </span>
+            ) : null}
+            <Link href={ABOUT_ME_PAGE_PATHS.project(next.documentId)} className={LINK_CLASS}>
+              {next.name}
+              <span aria-hidden="true"> &rarr;</span>
+            </Link>
+          </nav>
+        ) : null}
+      </div>
+    </>
   );
 }

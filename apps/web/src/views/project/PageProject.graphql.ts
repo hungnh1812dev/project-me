@@ -93,6 +93,8 @@ export interface ProjectView {
   labels: ProjectLabels;
   /** The link back to the list, left out while the list page is not published. */
   hasListLink: boolean;
+  /** The list page's title, for the breadcrumb; `null` while the list is not published or has none. */
+  listTitle: string | null;
   next: { documentId: string; name: string } | null;
 }
 
@@ -173,6 +175,7 @@ export function projectViewOf(data: Partial<PageProjectData>): ProjectView | nul
     ),
     labels: labelsOf(data.pageAboutMe?.labels ?? null),
     hasListLink: data.pageProjects !== null && data.pageProjects !== undefined,
+    listTitle: hasText(data.pageProjects?.title) ? data.pageProjects.title : null,
     next: nextProjectOf(project.documentId, data.pageProjectList ?? null),
   };
 }

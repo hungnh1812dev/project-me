@@ -32,6 +32,10 @@ None beyond the web's own `config/security/SafeLinkTarget.rules`.
 
 `AboutMePageShell.tsx` holds the client parts of AM-17/AM-18: `SkipToContent` (first Tab stop on the four pages, rendered by `app/layout.tsx` before the header; target `PAGE_MAIN_ID`, the root `main`) and `AboutMePageScroll` (starts and stops the page scroll, moves the focus to `main` on a client navigation, never on the first load).
 
+## Metadata, structured data and share picture
+
+Each of the four views exports `generateMetadata` (re-exported by its route) and a `shareImageOf<View>` that its route's `opengraph-image.tsx` calls; the picture is read from the same loader as the page, so a page and its tags never disagree. A project with a cover shares the cover (`imageUrl`); every other page shares the drawn picture. The JSON-LD goes in as a script child, never through `dangerouslySetInnerHTML` (D34); `jsonLdTextOf` escapes `<`, `>`, `&` and line separators. The fonts are static WOFF files in `src/assets/fonts/share-image/` (Archivo 800 and Space Grotesk 500, latin, latin-ext and vietnamese; licence in `OFL.txt`), read from the file system with `readFile(fileURLToPath(new URL('<literal path>', import.meta.url)))` (the literal `new URL` keeps the standalone build including them; no network fetch), because the picture engine reads neither WOFF2 nor the page's variable fonts.
+
 ## Where to change what
 
 A new page rule: `AboutMe.rules.ts` with its test. A new page address: `ABOUT_ME_PAGE_PATHS`. Keep: no field for a company figure, team size or company name (flow RULES "Must" 2).
@@ -42,16 +46,19 @@ A new page rule: `AboutMe.rules.ts` with its test. A new page address: `ABOUT_ME
 <!-- prettier-ignore-start -->
 
 ```
-about-me/ (4 files)
+about-me/ (7 files)
 ```
 
-Tests: 3 files (not listed).
+Tests: 6 files (not listed).
 
 | File | Description |
 |---|---|
 | `AboutMe.rules.ts` | Project and label types, `isAboutMePath`, `safeLinkOf`, `plainTextOf`, `documentIdOf`, `MEDIA_QUERY_FIELDS` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
 | `AboutMePageShell.tsx` | The skip link and the page scroll and focus starter of the four pages (exports `PAGE_MAIN_ID`, `SkipToContent`, `AboutMePageScroll`) |
+| `PageMetadata.server.ts` | The title, description, canonical, Open Graph and Twitter tags of a page with absolute addresses on `WEB_ORIGIN` (robots off the production stack), and the breadcrumb data (exports `SHARE_IMAGE_FILE`, `SHARE_IMAGE_SIZE`, `PageMetadataInput`, `titleOf` +4) |
 | `ProjectCover.tsx` | The project cover with the name panel for a missing or failed picture, and the File Library picture with its size reserved (exports `MediaImage`, `ProjectCover`) |
+| `ShareImage.server.tsx` | The 1200 by 630 share picture drawn with the site's faces; the portrait is drawn only from an allowed image origin as PNG or JPEG (exports `SHARE_IMAGE_CONTENT_TYPE`, `ShareImageInput`, `shareImageOf`) |
+| `StructuredData.tsx` | The HTML-safe JSON-LD block and the `ProfilePage`/`Person` and `BreadcrumbList` data, with no e-mail, phone, address, employer or birth date (exports `jsonLdTextOf`, `StructuredData`, `PersonInput`, `profilePageJsonLd` +1) |
 | `index.ts` | The feature's public exports (exports `plainTextOf`, `safeLinkOf` +5) |
 
 <!-- prettier-ignore-end -->

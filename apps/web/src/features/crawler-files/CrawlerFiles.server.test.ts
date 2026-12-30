@@ -61,6 +61,12 @@ describe('readRobots and readSitemap', () => {
     const sitemap = await readSitemap();
     expect(connectionMock).toHaveBeenCalledTimes(2);
     expect(robots.sitemap).toBe(`${WEB_ORIGIN}/sitemap.xml`);
-    expect(sitemap.map((entry) => entry.url)).toEqual([`${WEB_ORIGIN}/`, `${WEB_ORIGIN}/status`]);
+    expect(sitemap.map((entry) => entry.url)).toEqual([
+      `${WEB_ORIGIN}/`,
+      `${WEB_ORIGIN}/status`,
+      `${WEB_ORIGIN}/about-me`,
+      `${WEB_ORIGIN}/about-me/projects`,
+      `${WEB_ORIGIN}/about-me/personal`,
+    ]);
   });
 });

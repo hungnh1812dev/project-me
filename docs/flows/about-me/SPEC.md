@@ -172,7 +172,11 @@ New requirements of this flow have ids `AM-<n>`.
   - Works at 200 % zoom and 320 px width.
 - **AM-19 Search and sharing.** Each page sends its own title, description, canonical address, Open Graph and Twitter card (`summary_large_image`) tags, from the same content (AM-11), with absolute addresses on `WEB_ORIGIN`.
   - Share picture, 1200 by 630: drawn by the web from the name, headline and portrait for `/about-me`, from the title for the list and the personal project; a project page uses its cover, or the drawn one without a cover. It has alternative text (Q-AM14). `demo/share-card.png` is the reference.
+    - Each page's drawn picture answers at `<page>/opengraph-image` (a project with an unknown id: 404) and is drawn from the live content on request, never at build time. `og:image` and `twitter:image` name that address, or the cover's own address on a project with a cover.
+    - Its text is set in the site's two faces (display and body, web "Site theme"), Vietnamese included. The font files ship with the web app; drawing the picture downloads nothing but the portrait, and that only from an allowed image origin (D17).
   - Structured data (JSON-LD): `ProfilePage` with a `Person` (name, job title, the footer's LinkedIn and GitHub links, the first skill group) on `/about-me`, `BreadcrumbList` on the other three. Its values are escaped for HTML. No e-mail, phone, address, employer or birth date.
+    - A project's breadcrumb names the list by the list page's `title`; while the list is not published, the breadcrumb leaves that step out.
+    - The block is a data `<script type="application/ld+json">` whose JSON is its React child (D34: no `dangerouslySetInnerHTML`). It runs no code, so it needs no CSP nonce.
   - Where the site may not be indexed (PS-4), the tags for sharing stay and the page stays out of search.
 - **AM-20 Project list** (user 2026-12-29). `/about-me/projects`: a link back to `/about-me`, the title as `h1`, the lead, and every published project by `sortOrder`. One row per project: cover, name, summary, role and technologies; the whole row is one link. On a phone the cover stands at the left of the text. It is a list to scan, not a second set of cards, so it holds no slider, filter or search.
 

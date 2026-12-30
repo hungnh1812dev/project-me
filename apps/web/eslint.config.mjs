@@ -12,6 +12,7 @@ const NEXT_FILE_BASE_NAMES = [
   'layout',
   'loading',
   'not-found',
+  'opengraph-image',
   'page',
   'proxy',
   'robots',

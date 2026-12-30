@@ -3,12 +3,26 @@ import { render, screen } from '@testing-library/react';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock';
+import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
+import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
+import { shareImageOf } from '@/features/about-me/ShareImage.server';
 
-import PageProject from './PageProject';
+import PageProject, { generateMetadata, shareImageOfPageProject } from './PageProject';
 import { PAGE_PROJECT_QUERY } from './PageProject.graphql';
 
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
+}));
+vi.mock('@/features/about-me/PageMetadata.server', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  pageMetadataOf: vi.fn<typeof pageMetadataOf>(() => Promise.resolve({})),
+  pageUrlOf: vi.fn<typeof pageUrlOf>((path) => `https://domain.example${path}`),
+  breadcrumbOf: vi.fn<typeof breadcrumbOf>(() =>
+    Promise.resolve({ '@type': 'BreadcrumbList', trail: 'mocked' }),
+  ),
+}));
+vi.mock('@/features/about-me/ShareImage.server', () => ({
+  shareImageOf: vi.fn<typeof shareImageOf>(() => Promise.resolve(new Response('image'))),
 }));
 vi.mock('next/navigation', () => ({
   notFound: vi.fn<() => never>(() => {
@@ -115,5 +129,61 @@ describe('PageProject (AM-7)', () => {
   it('answers 404 for an unknown or unpublished id', async () => {
     answer({ pageProject: null });
     await expect(PageProject(paramsOf(FIRST.documentId))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+});
+
+describe('PageProject metadata (AM-19)', () => {
+  it('takes the title from the name, the description from the summary and draws the picture without a cover', async () => {
+    await generateMetadata(paramsOf(FIRST.documentId));
+    expect(pageMetadataOf).toHaveBeenCalledWith({
+      path: `/about-me/projects/${FIRST.documentId}`,
+      title: FIRST.name,
+      description: FIRST.summary,
+      imageUrl: null,
+      imageAlt: FIRST.name,
+    });
+  });
+
+  it('uses the cover as the share picture, with its alternative text', async () => {
+    const cover = {
+      url: 'https://res.cloudinary.com/x/cover.png',
+      alt: 'The console',
+      width: 1,
+      height: 1,
+    };
+    answer({
+      pageProject: { ...PAGE_PROJECT_MOCK.pageProjectList.data[0], cover },
+    });
+    await generateMetadata(paramsOf(FIRST.documentId));
+    expect(pageMetadataOf).toHaveBeenCalledWith(
+      expect.objectContaining({ imageUrl: cover.url, imageAlt: 'The console' }),
+    );
+  });
+
+  it('sends no tags for a malformed or unknown id', async () => {
+    expect(await generateMetadata(paramsOf('not-an-id'))).toEqual({});
+    answer({ pageProject: null });
+    expect(await generateMetadata(paramsOf(FIRST.documentId))).toEqual({});
+    expect(pageMetadataOf).not.toHaveBeenCalled();
+    expect((await shareImageOfPageProject(paramsOf('not-an-id'))).status).toBe(404);
+    expect((await shareImageOfPageProject(paramsOf(FIRST.documentId))).status).toBe(404);
+  });
+
+  it('draws the share picture from the name, role and technologies', async () => {
+    await shareImageOfPageProject(paramsOf(FIRST.documentId));
+    expect(shareImageOf).toHaveBeenCalledWith(
+      expect.objectContaining({ title: FIRST.name, subtitle: FIRST.role }),
+    );
+  });
+
+  it('renders a breadcrumb block of the list and the project', async () => {
+    const { container } = await renderPage();
+    expect(container.querySelector('script[type="application/ld+json"]')?.textContent).toContain(
+      'BreadcrumbList',
+    );
+    expect(breadcrumbOf).toHaveBeenCalledWith([
+      { name: PAGE_PROJECTS_MOCK.pageProjects.title, path: '/about-me/projects' },
+      { name: FIRST.name, path: `/about-me/projects/${FIRST.documentId}` },
+    ]);
   });
 });

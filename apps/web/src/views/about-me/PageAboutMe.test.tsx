@@ -8,10 +8,12 @@ import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock'
 import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProjectPersonal.mock';
 import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
+import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
+import { shareImageOf } from '@/features/about-me/ShareImage.server';
 import type { Footer } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 
-import PageAboutMe from './PageAboutMe';
+import PageAboutMe, { generateMetadata, shareImageOfPageAboutMe } from './PageAboutMe';
 import { PAGE_ABOUT_ME_QUERY } from './PageAboutMe.graphql';
 
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
@@ -19,6 +21,17 @@ vi.mock('@/apis/server/graphql/Graphql.server', () => ({
 }));
 vi.mock('@/features/site-footer/Footer.server', () => ({
   loadFooter: vi.fn<typeof loadFooter>(),
+}));
+vi.mock('@/features/about-me/PageMetadata.server', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  pageMetadataOf: vi.fn<typeof pageMetadataOf>(() => Promise.resolve({})),
+  pageUrlOf: vi.fn<typeof pageUrlOf>((path) => `https://domain.example${path}`),
+  breadcrumbOf: vi.fn<typeof breadcrumbOf>(() =>
+    Promise.resolve({ '@type': 'BreadcrumbList', trail: 'mocked' }),
+  ),
+}));
+vi.mock('@/features/about-me/ShareImage.server', () => ({
+  shareImageOf: vi.fn<typeof shareImageOf>(() => Promise.resolve(new Response('image'))),
 }));
 vi.mock('next/navigation', () => ({
   notFound: vi.fn<() => never>(() => {
@@ -257,7 +270,7 @@ describe('PageAboutMe', () => {
       },
     });
     const { container } = await renderPage();
-    expect(container.querySelector('script')).toBeNull();
+    expect(container.querySelector('script:not([type="application/ld+json"])')).toBeNull();
     expect(screen.getByText('Hi')).toBeInTheDocument();
   });
 
@@ -268,5 +281,55 @@ describe('PageAboutMe', () => {
       .filter((list) => list.className.includes('leading-snug'))
       .map((list) => list.className.match(/text-\S+/)?.[0]);
     expect(sizes).toEqual(['text-[1.375rem]', 'text-[1.1875rem]', 'text-[1.0625rem]', 'text-base']);
+  });
+});
+
+describe('PageAboutMe metadata and structured data (AM-19)', () => {
+  it('takes the title from the hero name and headline and the description from its introduction', async () => {
+    await generateMetadata();
+    expect(pageMetadataOf).toHaveBeenCalledWith({
+      path: '/about-me',
+      title: `${ABOUT.hero.name} - ${ABOUT.hero.headline}`,
+      description: ABOUT.hero.introduction,
+      imageAlt: `${ABOUT.hero.name} - ${ABOUT.hero.headline}`,
+    });
+  });
+
+  it('sends no tags of its own while the page is not published or has no hero', async () => {
+    answer({ pageAboutMe: null });
+    expect(await generateMetadata()).toEqual({});
+    expect(pageMetadataOf).not.toHaveBeenCalled();
+  });
+
+  it('draws the share picture from the name, headline, first skills and portrait', async () => {
+    await shareImageOfPageAboutMe();
+    expect(shareImageOf).toHaveBeenCalledWith({
+      title: ABOUT.hero.name,
+      subtitle: ABOUT.hero.headline,
+      footnote: ABOUT.skillGroups[0].skills.join(', '),
+      portraitUrl: null,
+    });
+  });
+
+  it('answers 404 for the share picture while there is no hero', async () => {
+    answer({ pageAboutMe: null });
+    expect((await shareImageOfPageAboutMe()).status).toBe(404);
+  });
+
+  it('renders one ProfilePage with the profile links and no e-mail', async () => {
+    const { container } = await renderPage();
+    const blocks = container.querySelectorAll('script[type="application/ld+json"]');
+    expect(blocks).toHaveLength(1);
+    const text = blocks[0]!.textContent;
+    expect(JSON.parse(text)).toMatchObject({
+      '@type': 'ProfilePage',
+      url: 'https://domain.example/about-me',
+      mainEntity: {
+        '@type': 'Person',
+        name: ABOUT.hero.name,
+        sameAs: ['https://www.linkedin.com/in/example', 'https://github.com/example'],
+      },
+    });
+    expect(text).not.toMatch(/mailto|hello@example\.com/);
   });
 });

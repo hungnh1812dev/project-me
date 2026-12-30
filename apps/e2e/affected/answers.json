@@ -955,5 +955,33 @@
   "apps/web/src/features/about-me/AboutMePageShell.tsx": {
     "ignore": true,
     "note": "no e2e spec opens the About me pages' scroll and focus yet (about-me ABM-13); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/features/about-me/PageMetadata.server.ts": {
+    "ignore": true,
+    "note": "no e2e spec reads the About me metadata, structured data or share picture yet (about-me ABM-14); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/features/about-me/StructuredData.tsx": {
+    "ignore": true,
+    "note": "no e2e spec reads the About me metadata, structured data or share picture yet (about-me ABM-14); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/features/about-me/ShareImage.server.tsx": {
+    "ignore": true,
+    "note": "no e2e spec reads the About me metadata, structured data or share picture yet (about-me ABM-14); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/app/about-me/opengraph-image.tsx": {
+    "ignore": true,
+    "note": "no e2e spec reads the About me metadata, structured data or share picture yet (about-me ABM-14); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/app/about-me/personal/opengraph-image.tsx": {
+    "ignore": true,
+    "note": "no e2e spec reads the About me metadata, structured data or share picture yet (about-me ABM-14); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/app/about-me/projects/opengraph-image.tsx": {
+    "ignore": true,
+    "note": "no e2e spec reads the About me metadata, structured data or share picture yet (about-me ABM-14); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/app/about-me/projects/[documentId]/opengraph-image.tsx": {
+    "ignore": true,
+    "note": "no e2e spec reads the About me metadata, structured data or share picture yet (about-me ABM-14); the e2e task ABM-15 adds the entry"
   }
 }

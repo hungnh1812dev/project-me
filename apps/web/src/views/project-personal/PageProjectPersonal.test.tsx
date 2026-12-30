@@ -2,13 +2,29 @@ import { render, screen, within } from '@testing-library/react';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProjectPersonal.mock';
+import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
+import { shareImageOf } from '@/features/about-me/ShareImage.server';
 
 import { blockViewOf } from './blocks/SectionBlock';
-import PageProjectPersonal from './PageProjectPersonal';
+import PageProjectPersonal, {
+  generateMetadata,
+  shareImageOfPageProjectPersonal,
+} from './PageProjectPersonal';
 import { PAGE_PROJECT_PERSONAL_QUERY } from './PageProjectPersonal.graphql';
 
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
+}));
+vi.mock('@/features/about-me/PageMetadata.server', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  pageMetadataOf: vi.fn<typeof pageMetadataOf>(() => Promise.resolve({})),
+  pageUrlOf: vi.fn<typeof pageUrlOf>((path) => `https://domain.example${path}`),
+  breadcrumbOf: vi.fn<typeof breadcrumbOf>(() =>
+    Promise.resolve({ '@type': 'BreadcrumbList', trail: 'mocked' }),
+  ),
+}));
+vi.mock('@/features/about-me/ShareImage.server', () => ({
+  shareImageOf: vi.fn<typeof shareImageOf>(() => Promise.resolve(new Response('image'))),
 }));
 vi.mock('next/navigation', () => ({
   notFound: vi.fn<() => never>(() => {
@@ -132,5 +148,38 @@ describe('PageProjectPersonal (AM-13 to AM-15)', () => {
   it('is the not-found page while the type is not published', async () => {
     vi.mocked(executeGraphql).mockResolvedValue({ pageProjectPersonal: null });
     await expect(PageProjectPersonal()).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+});
+
+describe('PageProjectPersonal metadata (AM-19)', () => {
+  it('takes the title and description from the page type', async () => {
+    await generateMetadata();
+    expect(pageMetadataOf).toHaveBeenCalledWith({
+      path: '/about-me/personal',
+      title: CONTENT.title,
+      description: CONTENT.introduction,
+      imageAlt: CONTENT.title,
+    });
+  });
+
+  it('sends no tags of its own and answers 404 for the picture while the page is unpublished', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({ pageProjectPersonal: null });
+    expect(await generateMetadata()).toEqual({});
+    expect((await shareImageOfPageProjectPersonal()).status).toBe(404);
+  });
+
+  it('draws the share picture from the title', async () => {
+    await shareImageOfPageProjectPersonal();
+    expect(shareImageOf).toHaveBeenCalledWith({ title: CONTENT.title });
+  });
+
+  it('renders a breadcrumb block', async () => {
+    const { container } = render(await PageProjectPersonal());
+    expect(container.querySelector('script[type="application/ld+json"]')?.textContent).toContain(
+      'BreadcrumbList',
+    );
+    expect(breadcrumbOf).toHaveBeenCalledWith([
+      { name: CONTENT.title, path: '/about-me/personal' },
+    ]);
   });
 });
