@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '../../../generated/prisma/client';
 import { PrismaTransactionRunner } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { AuditEntry } from '../domain/AuditActor.rules';
+import { SYSTEM_AUDIT_ROW_CONTEXT } from '../domain/AuditOrigin.rules';
 import {
   AUDIT_ACTIONS,
   AUDIT_AUTH_METHODS,
@@ -33,7 +34,7 @@ async function writeInUnit(entry: AuditEntry) {
     { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
   );
   const repository = new PrismaAuditLogRepository(client.writer as unknown as PrismaClient);
-  await runner.run((unit) => repository.write(unit, entry));
+  await runner.run((unit) => repository.write(unit, entry, SYSTEM_AUDIT_ROW_CONTEXT));
   return { client: client.rows, transaction: transaction.rows };
 }
 
@@ -59,7 +60,7 @@ describe('PrismaAuditLogRepository (D15)', () => {
         metadata: {},
         ip: null,
         requestId: null,
-        origin: null,
+        origin: 'system',
         userAgent: null,
         ipHash: null,
         authMethod: null,
@@ -75,7 +76,7 @@ describe('PrismaAuditLogRepository (D15)', () => {
         metadata: {},
         ip: null,
         requestId: null,
-        origin: null,
+        origin: 'system',
         userAgent: null,
         ipHash: null,
         authMethod: null,
@@ -134,11 +135,20 @@ describe('PrismaAuditLogRepository (D15)', () => {
   it('writeStandalone uses the client', async () => {
     const client = capturingClient();
     const repository = new PrismaAuditLogRepository(client.writer as unknown as PrismaClient);
-    await repository.writeStandalone({
-      actor: { type: 'system' },
-      action: AUDIT_ACTIONS.ACCOUNT_SEEDED,
-    });
+    await repository.writeStandalone(
+      { actor: { type: 'system' }, action: AUDIT_ACTIONS.ACCOUNT_SEEDED },
+      SYSTEM_AUDIT_ROW_CONTEXT,
+    );
     expect(client.rows).toHaveLength(1);
+  });
+
+  it('never stores the raw ip of an entry (SA-10)', async () => {
+    const { transaction } = await writeInUnit({
+      actor: { type: 'account', accountId: 7 },
+      action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+      ip: '203.0.113.9',
+    });
+    expect(transaction[0]).toMatchObject({ ip: null });
   });
 });
 

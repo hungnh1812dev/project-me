@@ -121,6 +121,9 @@ export const AUDIT_FAILURE_REASONS = {
 
 export type AuditFailureReason = (typeof AUDIT_FAILURE_REASONS)[keyof typeof AUDIT_FAILURE_REASONS];
 
+/** Request header the web BFF sets with `WEB_BFF_PROOF_SECRET` on its cms-api calls (SA-15). */
+export const WEB_BFF_PROOF_HEADER = 'x-web-bff-proof';
+
 /** `audit_logs.user_agent` is cut to this many characters (SA-10). */
 export const AUDIT_USER_AGENT_MAX_LENGTH = 512;
 

@@ -34,112 +34,172 @@
     "apps/web/src/app/about-me/opengraph-image.tsx",
     "apps/web/src/app/about-me/personal/opengraph-image.tsx",
     "apps/web/src/app/about-me/projects/opengraph-image.tsx",
-    "apps/web/src/app/about-me/projects/[documentId]/opengraph-image.tsx"
+    "apps/web/src/app/about-me/projects/[documentId]/opengraph-image.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AccessAdminLimited.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AccountAvatar.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminAuth.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminCsp.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminHomeStatus.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminListSheets.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminRememberMe.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminScreenText.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminSessionRetry.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminShell.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminShellMedia.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminShellProduction.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminTabs.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ApiTokens.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AuditLogs.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AvatarAcrossApps.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "Backups.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "BackupsCard.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "BackupsProduction.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ComponentItemCollapse.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -147,7 +207,10 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
-    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentCollectionReopen.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -156,7 +219,10 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
-    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentConflict.e2e.spec.ts": [
     "apps/cms-admin/src/views/document-edit/merge/ChangedWords.rules.ts",
@@ -164,28 +230,40 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentDefaults.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentDisplayNames.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentListPaging.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentSingleType.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -198,13 +276,29 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
-    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "CvOwnerOnly.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "CvPrivateLink.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "DialogFooters.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "DocumentEditHeader.e2e.spec.ts": [
     "apps/cms-admin/src/views/document-edit/DocumentPanelHeader.tsx",
@@ -216,7 +310,10 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "DocumentLifecycle.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
@@ -230,23 +327,50 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "EdgeRouting.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "FeatureProviders.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "FeatureRegistry.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "HealthRoutes.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "HtmlParserHostile.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
-    "apps/web/src/lib/html-parser/HTMLParser.tsx"
+    "apps/web/src/lib/html-parser/HTMLParser.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "HumanCheckGuard.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "LinkOnlyList.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -254,7 +378,10 @@
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "DocumentListQuery.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/adapters/DocumentFilterSql.adapter.ts",
@@ -266,43 +393,79 @@
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
     "apps/cms-api/src/modules/documents/http/DocumentsHttp.constants.ts",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ListQueryLimits.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-api/src/modules/documents/domain/ListQuery.rules.ts",
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "MediaFieldKinds.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaLibraryState.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "MediaPdfUpload.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "MobileNavDrawer.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "OwnerSetup.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "PageCvBAdmin.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "PaginationAdapter.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/components/useTablePaging.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "PasswordReset.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "PersonalProject.e2e.spec.ts": [
     "apps/web/src/app/about-me/personal/page.tsx",
@@ -318,7 +481,10 @@
     "apps/web/src/components/motion/Reveal.tsx",
     "apps/web/src/components/motion/DrawSteps.tsx",
     "apps/web/src/components/motion/RevealOnView.tsx",
-    "apps/web/src/features/page-metadata/PageMetadata.server.ts"
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "CollectionListRefusal.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
@@ -329,7 +495,15 @@
     "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "RememberModes.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerListCap.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
@@ -339,14 +513,20 @@
     "apps/cms-admin/src/features/content/Content.constants.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerApiLock.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerConsole.e2e.spec.ts": [
     "apps/cms-admin/src/config/Reviewer.constants.ts",
@@ -357,7 +537,10 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerReadCache.e2e.spec.ts": [
     "apps/cms-admin/src/app/AppServices.setup.ts",
@@ -372,14 +555,20 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerShell.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "apps/cms-admin/src/features/auth/reviewer-session/ReviewerReadCache.rules.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "RichtextImageAccess.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -387,7 +576,10 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
-    "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx"
+    "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "RichtextImages.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -396,7 +588,10 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
-    "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx"
+    "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "RichtextGallery.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -434,7 +629,15 @@
     "packages/form-commons/src/constants/Richtext.constants.ts",
     "apps/web/src/config/fallback/LastResort.constants.ts",
     "apps/web/src/config/security/Security.constants.ts",
-    "apps/e2e/src/RichtextDocument.fixture.ts"
+    "apps/e2e/src/RichtextDocument.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "RichtextReviewer.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SchemaBuilder.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -454,7 +657,10 @@
     "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SchemaBuilderValidateApi.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -469,7 +675,10 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SchemaDestructiveSave.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -488,7 +697,10 @@
     "apps/cms-admin/src/views/schema-builder/panels/StartCard.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
-    "apps/e2e/src/ContentFolder.fixture.ts"
+    "apps/e2e/src/ContentFolder.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SchemaOpenReopen.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -508,13 +720,39 @@
     "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
     "apps/e2e/src/ContentFolder.fixture.ts",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "SharedPageHooks.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SideMenu.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "SiteConsentLayout.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "SiteFooterFloating.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "SiteHeaderNav.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SiteRichtextFields.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -542,29 +780,54 @@
     "packages/ab-slider/src/engine/index.ts",
     "packages/ab-slider/src/react/index.ts",
     "packages/ab-slider/src/react/AbSlider.tsx",
-    "packages/ab-slider/src/react/useSliderState.ts"
+    "packages/ab-slider/src/react/useSliderState.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "SiteTheme.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "StatusCard.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "TwoFactor.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "UptimeCheck.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "UserMenu.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentForm.e2e.spec.ts": [
     "apps/cms-admin/src/views/ContentRoutes.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "DocumentRoutesByKind.e2e.spec.ts": [
     "apps/cms-api/src/modules/documents/application/SingleDocument.service.ts",
@@ -575,7 +838,10 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "CollectionListFeature.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
@@ -593,7 +859,10 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "CollectionListTable.e2e.spec.ts": [
     "apps/cms-admin/src/features/content/DocumentLifecycle.rules.ts",
@@ -611,23 +880,35 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaLibrary.e2e.spec.ts": [
     "apps/cms-admin/src/views/media-library/useMediaLibraryQuery.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AccessAdmin.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminTheme.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminReadRequests.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
@@ -640,60 +921,90 @@
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
     "apps/e2e/src/ContentFolder.fixture.ts",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminToastWalk.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AuditLogsPage.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "CollectionListDisplay.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentBulk.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ContentPresence.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "KitInternals.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaLibraryEdges.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SensitiveFieldDefaultEditor.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "TablePagination.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminCardScreens.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
@@ -704,19 +1015,28 @@
     "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AdminContentCards.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ComponentFields.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ComponentItemTitleFlow.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
@@ -727,34 +1047,55 @@
     "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaAttach.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaAudioUpload.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaChain.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaUpload.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaUploadProgress.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaUploadWalk.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "RichtextToolbar.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
@@ -765,12 +1106,35 @@
     "packages/form-commons/src/components/forms/richtext-input/RichtextGallery.tsx",
     "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextLinkDialog.tsx",
     "packages/form-commons/src/components/forms/richtext-input/RichtextToolbarControlView.tsx",
-    "packages/form-commons/src/constants/Richtext.constants.ts"
+    "packages/form-commons/src/constants/Richtext.constants.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
-  "DocumentValues.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
-  "ReviewerActivityLog.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
-  "ReviewerIdle.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
-  "ReviewerIdleRules.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
+  "DocumentValues.e2e.spec.ts": [
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "ReviewerActivityLog.e2e.spec.ts": [
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "ReviewerIdle.e2e.spec.ts": [
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "ReviewerIdleRules.e2e.spec.ts": [
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
   "SchemaCreateDelete.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/SchemaDelete.ts",
     "apps/cms-admin/src/views/schema-builder/dialogs/RestartDialog.tsx",
@@ -788,9 +1152,17 @@
     "apps/cms-admin/src/views/schema-builder/panels/StartActions.tsx",
     "apps/cms-admin/src/views/schema-builder/rules/SchemaErrorPath.rules.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
-    "apps/cms-admin/src/components/Chip.tsx"
+    "apps/cms-admin/src/components/Chip.tsx",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
-  "SensitiveFieldDefault.e2e.spec.ts": ["apps/e2e/src/ContentTypes.fixture.ts"],
+  "SensitiveFieldDefault.e2e.spec.ts": [
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
   "CvB.e2e.spec.ts": [
     "packages/ab-slider/src/React.entry.ts",
     "packages/ab-slider/src/controls/index.ts",
@@ -814,7 +1186,10 @@
     "packages/ab-slider/src/engine/index.ts",
     "packages/ab-slider/src/react/index.ts",
     "packages/ab-slider/src/react/AbSlider.tsx",
-    "packages/ab-slider/src/react/useSliderState.ts"
+    "packages/ab-slider/src/react/useSliderState.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "CrawlerFiles.e2e.spec.ts": [
     "apps/e2e/src/PublishedDocument.fixture.ts",
@@ -828,14 +1203,35 @@
     "apps/web/src/views/project/PageProject.tsx",
     "apps/web/src/views/project/facts/ProjectFacts.tsx",
     "apps/web/src/views/project/story/ProjectStory.tsx",
-    "apps/web/src/features/page-metadata/PageMetadata.server.ts"
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "PageMetadata.e2e.spec.ts": [
     "apps/cms-api/src/modules/content-engine/domain/field-types/PageMetadata.rules.ts",
     "apps/web/src/features/page-metadata/PageMetadata.graphql.ts",
     "apps/web/src/features/page-metadata/PageMetadata.server.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
-    "apps/cms-admin/src/config/locales/en/PageMetadata.ts"
+    "apps/cms-admin/src/config/locales/en/PageMetadata.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "WebAccountMenu.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "WebHome.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+  ],
+  "WebSession.e2e.spec.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "_judgements": {
     "apps/cms-admin/src/features/content/fields/Field.registry.tsx": {

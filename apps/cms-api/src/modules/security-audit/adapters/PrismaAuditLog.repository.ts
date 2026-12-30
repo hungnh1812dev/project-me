@@ -83,11 +83,11 @@ function tokenIdOf(metadata: unknown): number | null {
 export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaClient) {}
 
-  write(unit: UnitOfWork, entry: AuditEntry, context?: AuditRowContext): Promise<void> {
+  write(unit: UnitOfWork, entry: AuditEntry, context: AuditRowContext): Promise<void> {
     return this.insert(prismaTxOf(unit), entry, context);
   }
 
-  writeStandalone(entry: AuditEntry, context?: AuditRowContext): Promise<void> {
+  writeStandalone(entry: AuditEntry, context: AuditRowContext): Promise<void> {
     return this.insert(this.prisma, entry, context);
   }
 
@@ -173,7 +173,7 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
   private async insert(
     writer: AuditWriter,
     entry: AuditEntry,
-    context?: AuditRowContext,
+    context: AuditRowContext,
   ): Promise<void> {
     await writer.auditLog.create({
       data: {
@@ -183,11 +183,11 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
         subject: entry.subject ?? null,
         targetId: entry.targetId ?? null,
         metadata: metadataOf(entry),
-        ip: entry.ip ?? null,
-        requestId: context?.requestId ?? null,
-        origin: context?.origin ?? null,
-        userAgent: context?.userAgent ?? null,
-        ipHash: context?.ipHash ?? null,
+        ip: null,
+        requestId: context.requestId,
+        origin: context.origin,
+        userAgent: context.userAgent,
+        ipHash: context.ipHash,
         authMethod: entry.authMethod ?? null,
         failureReason: entry.failureReason ?? null,
         changes:

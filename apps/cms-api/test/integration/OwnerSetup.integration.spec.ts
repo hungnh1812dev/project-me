@@ -188,7 +188,7 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
       expect(rows[0]).toMatchObject({
         actorId: null,
         metadata: { reason: 'bad_token' },
-        ip,
+        ip: null,
       });
       const text = JSON.stringify(rows.map((row) => [row.metadata, row.ip]));
       expect(text).not.toContain('wrong-token');
@@ -260,7 +260,7 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
         subject: 'accounts',
         targetId: owners[0]?.documentId,
         metadata: { channel: 'setup_page' },
-        ip,
+        ip: null,
       });
       expect((await status()).body).toEqual({ open: false });
     });

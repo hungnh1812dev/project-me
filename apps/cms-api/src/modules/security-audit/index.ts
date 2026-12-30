@@ -1,8 +1,13 @@
 export * from './domain/SecurityAudit.constants';
 export * from './domain/AuditActor.rules';
+export { SYSTEM_AUDIT_ROW_CONTEXT } from './domain/AuditOrigin.rules';
 export * from './domain/AuditLogQuery.rules';
 export * from './SecurityAudit.module';
-export { SecurityAuditService } from './application/SecurityAudit.service';
+export {
+  AUDIT_REQUEST_CONTEXT,
+  SecurityAuditService,
+  type AuditRequestContext,
+} from './application/SecurityAudit.service';
 // Built by hand by the CLIs, which run without Nest.
 export { PrismaAuditLogRepository } from './adapters/PrismaAuditLog.repository';
 export { AuditLogsService } from './application/AuditLogs.service';

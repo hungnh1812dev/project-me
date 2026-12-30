@@ -38,6 +38,17 @@ export interface AuditRowContext {
   readonly ipHash: string | null;
 }
 
+/** What the request context middleware keeps for one request; the origin is decided at write time (SA-8, SA-9). */
+export interface AuditRequestSnapshot {
+  readonly requestId: string | null;
+  readonly userAgent: string | null;
+  readonly ipHash: string | null;
+  /** The web BFF proof header matched `WEB_BFF_PROOF_SECRET` (SA-15). */
+  readonly hasWebBffProof: boolean;
+  /** The `Origin` header equals `ADMIN_ORIGIN`; a browser sets it, a script can copy it. */
+  readonly isAdminOriginHeader: boolean;
+}
+
 export interface AuditEntry {
   readonly actor: AuditActor;
   readonly action: AuditAction;

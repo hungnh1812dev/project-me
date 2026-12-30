@@ -18,6 +18,7 @@ import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../src/modules/hu
 import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { AUTH_ERROR_CODES } from '../../src/modules/identity/domain/Identity.constants';
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
+import { AuditRequestContextStore } from '../../src/modules/security-audit/adapters/AuditRequestContext.store';
 import { PrismaAuditLogRepository } from '../../src/modules/security-audit/adapters/PrismaAuditLog.repository';
 import { AuditLogsService } from '../../src/modules/security-audit/application/AuditLogs.service';
 import { SecurityAuditService } from '../../src/modules/security-audit/application/SecurityAudit.service';
@@ -67,9 +68,11 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
       warn: jest.fn(),
       error: jest.fn(),
     });
-    const audit = new SecurityAuditService(repository, {
-      secrets: { otpPepper: undefined },
-    } as unknown as IAppConfig);
+    const audit = new SecurityAuditService(
+      repository,
+      { secrets: { otpPepper: undefined } } as unknown as IAppConfig,
+      new AuditRequestContextStore(),
+    );
     service = new AuditLogsService(repository, runner, audit, RETENTION_CONFIG);
 
     const owner = await db.prisma.account.create({
@@ -262,6 +265,10 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
         actorType: 'system',
         actorId: null,
         metadata: { retentionDays: 30, deletedCount: 1 },
+        origin: 'system',
+        requestId: null,
+        userAgent: null,
+        ipHash: null,
       });
     });
 
@@ -298,7 +305,7 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
     const range = { from: day(2), to: day(4) };
     await expect(service.countInRange(range)).resolves.toBe(3);
     const result = await service.purgeRange({ type: 'account', accountId: ownerId }, range, {
-      ip: '10.0.0.1',
+      ip: null,
     });
     expect(result).toEqual({ deletedCount: 3 });
     const rows = await db.prisma.auditLog.findMany({ orderBy: { createdAt: 'asc' } });
@@ -306,7 +313,7 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
     expect(rows.filter((row) => row.createdAt < day(2) || row.createdAt > day(4))).toHaveLength(3);
     expect(rows[2]).toMatchObject({
       actorId: ownerId,
-      ip: '10.0.0.1',
+      ip: null,
       metadata: { from: day(2).toISOString(), to: day(4).toISOString(), deletedCount: 3 },
     });
   });
@@ -430,6 +437,34 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
     await app?.close();
     await db?.close();
     await postgres?.stop();
+  });
+
+  describe('request context (SA-8, SA-9, SA-10)', () => {
+    it('stamps an admin-origin sign-in with the answer request id, origin, ip hash and a null ip', async () => {
+      const email = 'al3-context@example.test';
+      await db.prisma.account.create({
+        data: {
+          email,
+          displayName: 'Context User',
+          passwordHash: await hashPassword(PASSWORD),
+          status: 'active',
+          role: { connect: { slug: 'editor' } },
+        },
+      });
+      const res = await http()
+        .post(`${AUTH}/login`)
+        .set({ 'X-Forwarded-For': nextIp(), Origin: TEST_ADMIN_ORIGIN, 'User-Agent': 'Agent/1.0' })
+        .send({ email, password: PASSWORD });
+      expect(res.status).toBe(HttpStatus.OK);
+      const rows = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED);
+      expect(rows.at(-1)).toMatchObject({
+        requestId: res.headers['x-request-id'] as string,
+        origin: 'admin',
+        userAgent: 'Agent/1.0',
+        ip: null,
+      });
+      expect(rows.at(-1)?.ipHash).toMatch(/^[0-9a-f]{64}$/);
+    });
   });
 
   describe('GET /audit-logs', () => {

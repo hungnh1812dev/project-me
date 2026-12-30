@@ -431,7 +431,7 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
         subject: 'accounts',
         metadata: { role: 'editor' },
       });
-      expect(invited?.ip).toMatch(/^10\.2\./);
+      expect(invited?.ip).toBeNull();
       const [otp] = await auditRows(AUDIT_ACTIONS.AUTH_OTP_ISSUED, body.id);
       expect(otp).toMatchObject({
         actorId: admin.id,
