@@ -325,15 +325,6 @@
     "specs": ["WebSession.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
   },
-  "apps/web/src/app/api/v1/cv/[documentId]/route.ts": {
-    "specs": [
-      "CvPage.e2e.spec.ts",
-      "CvPrint.e2e.spec.ts",
-      "CvPrivateLink.e2e.spec.ts",
-      "CvOwnerOnly.e2e.spec.ts"
-    ],
-    "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
-  },
   "apps/web/src/app/api/v1/cv/b/[documentId]/route.ts": {
     "specs": ["CvB.e2e.spec.ts"],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
@@ -352,7 +343,7 @@
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
   },
   "apps/web/src/app/cv/[documentId]/page.tsx": {
-    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "modules": ["apps/web/src/features/cv"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
   "apps/web/src/app/cv/b/[documentId]/page.tsx": {
@@ -372,7 +363,7 @@
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
   "apps/web/src/app/cv/page.tsx": {
-    "modules": ["apps/web/src/views/cv", "apps/web/src/features/cv"],
+    "modules": ["apps/web/src/features/cv"],
     "note": "user 2026-12-17: route file that only wires the views and features it renders; its flows and specs come from those modules"
   },
   "apps/web/src/app/error.tsx": {
@@ -581,10 +572,6 @@
     "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
   },
   "apps/web/src/apis/server/graphql/mocks/CvCommonText.mock.ts": {
-    "ignore": true,
-    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
-  },
-  "apps/web/src/apis/server/graphql/mocks/PageCv.mock.ts": {
     "ignore": true,
     "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
   },

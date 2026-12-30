@@ -12,14 +12,18 @@ import {
 
 describe('ExternalLink', () => {
   it('opens a safe target in a new tab without an opener', () => {
-    render(<ExternalLink href="https://example.com">site</ExternalLink>);
+    render(
+      <ExternalLink href="https://example.com" className="cv-b-link">
+        site
+      </ExternalLink>,
+    );
     expect(screen.getByRole('link', { name: 'site' })).toHaveAttribute(
       'rel',
       'noopener noreferrer',
     );
   });
 
-  it('takes the class it is given in place of the CV-A one', () => {
+  it('puts the class it is given on the link', () => {
     render(
       <ExternalLink href="https://example.com" className="cv-b-link">
         site
@@ -27,11 +31,14 @@ describe('ExternalLink', () => {
     );
     const link = screen.getByRole('link', { name: 'site' });
     expect(link).toHaveClass('cv-b-link');
-    expect(link).not.toHaveClass('text-cv-ink');
   });
 
   it('renders an unsafe target as text', () => {
-    render(<ExternalLink href="javascript:alert(1)">site</ExternalLink>);
+    render(
+      <ExternalLink href="javascript:alert(1)" className="cv-b-link">
+        site
+      </ExternalLink>,
+    );
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('site')).toBeInTheDocument();
   });

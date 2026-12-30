@@ -1,3 +1,6 @@
-import PageCv from '@/views/cv/PageCv';
+import { notFound } from 'next/navigation';
 
-export default PageCv;
+/** `/cv/<anything>` but `/cv/b/<documentId>` is the not-found page: one answer for every miss (public-site PS-5). */
+export default function CvUnknownPage(): never {
+  notFound();
+}

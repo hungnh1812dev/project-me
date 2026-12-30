@@ -55,7 +55,7 @@ Zod 4 (body schemas), Next Route Handlers (Web `Request` / `Response`), `node:ne
 server/ (0 files)
   bff/ (4 files)
   graphql/ (3 files)
-    mocks/ (14 files)
+    mocks/ (13 files)
   restful/ (2 files)
 ```
 
@@ -77,7 +77,6 @@ Tests: 10 files (not listed).
 | `graphql/mocks/ModuleStatus.mock.ts` | Mock data of the module status text (`statusText`) (exports `MODULE_STATUS_MOCK`) |
 | `graphql/mocks/NotFoundPage.mock.ts` | Mock data of the not-found page text (`notFoundText`) (exports `NOT_FOUND_PAGE_MOCK`) |
 | `graphql/mocks/PageAboutMe.mock.ts` | Mock data of the `page-about-me` type: hero, skill groups and labels (AM-2) (exports `PAGE_ABOUT_ME_MOCK`) |
-| `graphql/mocks/PageCv.mock.ts` | Mock data of the `PageCv` operation: a sample main CV, the profile and the page text (exports `PAGE_CV_MOCK`) |
 | `graphql/mocks/PageCvB.mock.ts` | Fictional CV-B and profile for the `PageCvBVisitor` contract test; not in `MOCK_VIEW` |
 | `graphql/mocks/PageProject.mock.ts` | Mock data of the `page-project` collection: 13 sample projects, the last with no work, link or cover (AM-2) (exports `PAGE_PROJECT_MOCK`) |
 | `graphql/mocks/PageProjectPersonal.mock.ts` | Mock data of the `page-project-personal` type: the band and the page sections (AM-13) (exports `PAGE_PROJECT_PERSONAL_MOCK`) |

@@ -2,9 +2,8 @@ import { notFound } from 'next/navigation';
 import { render, screen } from '@testing-library/react';
 
 import { CV_ROBOTS_METADATA } from '@/features/cv/Cv.server';
-import PageCvView from '@/views/cv/PageCv';
 
-import CvRoute from './[documentId]/page';
+import CvUnknownRoute from './[documentId]/page';
 import CvLayout, { metadata as layoutMetadata } from './layout';
 import CvIndexPage from './page';
 
@@ -12,12 +11,6 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn<() => never>(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
-}));
-
-vi.mock('@/views/cv/PageCv', () => ({
-  default: function PageCv() {
-    return null;
-  },
 }));
 
 vi.mock('@/features/cv', () => ({ CvSessionReload: () => null }));
@@ -30,8 +23,9 @@ vi.mock('@/features/cv/Cv.server', () => ({
 }));
 
 describe('/cv/[documentId] route', () => {
-  it('renders only the page view', () => {
-    expect(CvRoute).toBe(PageCvView);
+  it('is the not-found page, so no CV is served on it', () => {
+    expect(() => CvUnknownRoute()).toThrow('NEXT_NOT_FOUND');
+    expect(notFound).toHaveBeenCalled();
   });
 
   it('has no generateMetadata, so the title stays the app default (PS-10)', async () => {
