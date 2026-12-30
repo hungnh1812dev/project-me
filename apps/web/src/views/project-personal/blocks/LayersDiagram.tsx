@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 import { z } from 'zod';
 
+import { DrawSteps } from '@/components/motion/DrawSteps';
+
 const MAX_LAYER_ROWS = 6;
 const MAX_BOXES_PER_ROW = 4;
 const MAX_BOX_TITLE_LENGTH = 40;
@@ -35,7 +37,7 @@ export const LAYERS_DATA_SCHEMA = z.object({
 export function LayersDiagram({ data }: { data: z.infer<typeof LAYERS_DATA_SCHEMA> }) {
   const lastIndex = data.rows.length - 1;
   return (
-    <div className="flex flex-col gap-2">
+    <DrawSteps className="flex flex-col gap-2">
       {data.rows.map((row, rowIndex) => (
         <Fragment key={rowIndex}>
           <ul className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
@@ -83,6 +85,6 @@ export function LayersDiagram({ data }: { data: z.infer<typeof LAYERS_DATA_SCHEM
           ) : null}
         </Fragment>
       ))}
-    </div>
+    </DrawSteps>
   );
 }

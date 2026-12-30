@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import { Reveal } from '@/components/motion/Reveal';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { ABOUT_ME_SECTION_ANCHORS, ProjectCover } from '@/features/about-me';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
@@ -22,7 +23,10 @@ function SelectedProject({
 }) {
   const technologies = namesOf(project.techStack).join(TECHNOLOGY_SEPARATOR);
   return (
-    <article className="group relative grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-10">
+    <Reveal
+      as="article"
+      className="group relative grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-10"
+    >
       <ProjectCover
         cover={project.cover}
         name={project.name}
@@ -57,7 +61,7 @@ function SelectedProject({
           </span>
         ) : null}
       </div>
-    </article>
+    </Reveal>
   );
 }
 
@@ -77,12 +81,13 @@ export function SelectedWorkSection({
       className="flex scroll-mt-20 flex-col gap-10 sm:gap-14"
     >
       {selectedWork.title !== null ? (
-        <h2
+        <Reveal
+          as="h2"
           id={TITLE_ID}
           className="font-display text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl"
         >
           {selectedWork.title}
-        </h2>
+        </Reveal>
       ) : null}
       {selectedWork.projects.map((project) => (
         <SelectedProject

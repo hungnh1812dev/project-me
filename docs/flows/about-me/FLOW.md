@@ -1,6 +1,6 @@
 ---
 flow: about-me
-modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/views/project-personal, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/cms-api/src/modules/graphql
+modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/views/project-personal, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/web/src/components/motion, apps/cms-api/src/modules/graphql
 ---
 
 # About me: flow
@@ -56,6 +56,7 @@ The page views get their own module when they are built.
 | `packages/ab-slider/src/react` | Moves the project slider (AM-4) | [react.md](../../modules/ab-slider/react.md) |
 | `packages/ab-slider/src/controls` | Previous, next and position of the slider (AM-4) | [controls.md](../../modules/ab-slider/controls.md) |
 | `apps/web/src/lib/html-parser` | Renders every richtext field (WEB-15) | [html-parser.md](../../modules/web/html-parser.md) |
+| `apps/web/src/components/motion` | The scroll effects of the pages: text and cards rising, steps and diagrams building in order (AM-17) | [motion.md](../../modules/web/motion.md) |
 | `apps/cms-api/src/modules/graphql` | Serves the four types to the web (AM-2) | [graphql.md](../../modules/graphql.md) |
 
 <!-- prettier-ignore-end -->

@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { z } from 'zod';
 
+import { DrawSteps } from '@/components/motion/DrawSteps';
+
 const MIN_LANES = 2;
 const MAX_LANES = 4;
 const MAX_LANE_NAME_LENGTH = 30;
@@ -63,7 +65,7 @@ export function SequenceDiagram({ data }: { data: SequenceData }) {
           </li>
         ))}
       </ul>
-      <ol className={`grid gap-2 ${columns}`}>
+      <DrawSteps as="ol" className={`grid gap-2 ${columns}`}>
         {data.messages.map((message, index) => (
           <li
             key={`${index}-${message.text}`}
@@ -77,7 +79,7 @@ export function SequenceDiagram({ data }: { data: SequenceData }) {
             <p className="text-sm leading-relaxed break-words">{message.text}</p>
           </li>
         ))}
-      </ol>
+      </DrawSteps>
     </div>
   );
 }

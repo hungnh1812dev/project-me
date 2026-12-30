@@ -300,7 +300,10 @@
     "apps/web/src/views/project-personal/blocks/FlowDiagram.tsx",
     "apps/web/src/views/project-personal/blocks/SequenceDiagram.tsx",
     "apps/web/src/views/project-personal/blocks/LayersDiagram.tsx",
-    "apps/web/src/views/project-personal/blocks/RoleAnswers.tsx"
+    "apps/web/src/views/project-personal/blocks/RoleAnswers.tsx",
+    "apps/web/src/components/motion/Reveal.tsx",
+    "apps/web/src/components/motion/DrawSteps.tsx",
+    "apps/web/src/components/motion/RevealOnView.tsx"
   ],
   "CollectionListRefusal.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",

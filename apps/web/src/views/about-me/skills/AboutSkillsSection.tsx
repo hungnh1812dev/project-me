@@ -1,3 +1,4 @@
+import { RevealGroup } from '@/components/motion/Reveal';
 import { ABOUT_ME_SECTION_ANCHORS } from '@/features/about-me';
 
 import type { SkillsView } from '../PageAboutMe.graphql';
@@ -33,7 +34,7 @@ export function AboutSkillsSection({ skills }: { skills: SkillsView }) {
           {skills.title}
         </h2>
       ) : null}
-      <div>
+      <RevealGroup>
         {skills.groups.map((group, index) => (
           <div
             key={`${group.name}|${index}`}
@@ -54,7 +55,7 @@ export function AboutSkillsSection({ skills }: { skills: SkillsView }) {
             </ul>
           </div>
         ))}
-      </div>
+      </RevealGroup>
     </section>
   );
 }

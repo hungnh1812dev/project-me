@@ -1,3 +1,4 @@
+import { Reveal } from '@/components/motion/Reveal';
 import { MediaImage } from '@/features/about-me';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
@@ -17,20 +18,20 @@ export function ProjectStory({ project }: { project: ProjectView }) {
   return (
     <>
       {steps.map(({ key, label, body }) => (
-        <section key={key} className="flex flex-col gap-3">
+        <Reveal as="section" key={key} className="flex flex-col gap-3">
           {label !== null ? <h2 className={HEADING_CLASS}>{label}</h2> : null}
           <HTMLParser content={body} className={BODY_CLASS} />
-        </section>
+        </Reveal>
       ))}
       {project.images.map(({ key, image, caption }) => (
-        <figure key={key} className="flex flex-col gap-2">
+        <Reveal as="figure" key={key} className="flex flex-col gap-2">
           <div className="border-border rounded-surface overflow-hidden border">
             <MediaImage media={image} className="block h-auto w-full" />
           </div>
           {caption !== null ? (
             <figcaption className="text-muted-foreground text-sm">{caption}</figcaption>
           ) : null}
-        </figure>
+        </Reveal>
       ))}
     </>
   );

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
+import { Reveal } from '@/components/motion/Reveal';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import { SectionBlock } from './blocks/SectionBlock';
@@ -67,7 +68,8 @@ export default async function PageProjectPersonal() {
         <SectionMenu label={view.menuLabel} groups={view.menu} />
         <div className="flex min-w-0 flex-col gap-12">
           {view.sections.map((section) => (
-            <section
+            <Reveal
+              as="section"
               key={section.id}
               id={section.anchor ?? undefined}
               aria-labelledby={section.title !== null ? `${section.id}-title` : undefined}
@@ -87,7 +89,7 @@ export default async function PageProjectPersonal() {
                   <SectionBlock key={block.id} block={block} />
                 ))}
               </div>
-            </section>
+            </Reveal>
           ))}
         </div>
       </div>

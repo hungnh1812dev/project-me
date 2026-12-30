@@ -93,6 +93,7 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | status | `apps/web/src/views/status` | `docs/modules/web/views-status.md` | complete | [`public-site`](../flows/public-site/FLOW.md) | The /status page, which renders the module status |
 | server | `apps/web/src/apis/server` | `docs/modules/web/apis-server.md` | complete | [`about-me`](../flows/about-me/FLOW.md), [`public-site`](../flows/public-site/FLOW.md) | Server-only calls of the web app: the BFF request pipeline, its error list, rate limiter and visitor IP, the cms-api REST client, and the server GraphQL client |
 | html-parser | `apps/web/src/lib/html-parser` | `docs/modules/web/html-parser.md` | complete | [`about-me`](../flows/about-me/FLOW.md), [`richtext`](../flows/richtext/FLOW.md) | The one place the web turns HTML into React elements: DOMPurify with the D13 render allowlist, then html-react-parser, plus the empty-text check for loaders. |
+| motion | `apps/web/src/components/motion` | `docs/modules/web/motion.md` | complete | [`about-me`](../flows/about-me/FLOW.md) | The shared scroll effects of the About me pages: Reveal, RevealGroup (motion) and DrawSteps (GSAP), the only code that imports those libraries. |
 
 ## form-commons
 

@@ -1,5 +1,7 @@
 import { Fragment } from 'react';
 
+import { DrawSteps } from '@/components/motion/DrawSteps';
+import { RevealGroup } from '@/components/motion/Reveal';
 import { SiteIcon } from '@/components/SiteIcon';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { MediaImage, safeLinkOf, type AboutMeMedia } from '@/features/about-me';
@@ -153,7 +155,7 @@ export function PersonalProjectSection({
           </div>
         ) : null}
         {steps.length > 0 ? (
-          <ol className="flex flex-col items-stretch gap-4 lg:flex-row">
+          <DrawSteps as="ol" className="flex flex-col items-stretch gap-4 lg:flex-row">
             {steps.map((step, index) => (
               <Fragment key={step.componentUid}>
                 {index > 0 ? (
@@ -167,10 +169,10 @@ export function PersonalProjectSection({
                 <Step step={step} number={index + FIRST_STEP_NUMBER} />
               </Fragment>
             ))}
-          </ol>
+          </DrawSteps>
         ) : null}
         {highlights.length > 0 ? (
-          <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          <RevealGroup as="ul" className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {highlights.map((highlight) => (
               <li
                 key={highlight.componentUid}
@@ -186,7 +188,7 @@ export function PersonalProjectSection({
                 ) : null}
               </li>
             ))}
-          </ul>
+          </RevealGroup>
         ) : null}
       </div>
     </section>

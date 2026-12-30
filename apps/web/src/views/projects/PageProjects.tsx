@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
+import { RevealGroup } from '@/components/motion/Reveal';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { ProjectCover } from '@/features/about-me';
 import { hasText, namesOf } from '@/lib/text/TextTemplate.rules';
@@ -81,11 +82,11 @@ export default async function PageProjects() {
           <p className="text-muted-foreground max-w-prose text-lg">{view.introduction}</p>
         ) : null}
       </header>
-      <ul className="border-border border-t">
+      <RevealGroup as="ul" className="border-border border-t">
         {view.projects.map((project) => (
           <ProjectRow key={project.documentId} project={project} />
         ))}
-      </ul>
+      </RevealGroup>
     </div>
   );
 }
