@@ -1288,8 +1288,9 @@ test.describe(
       const download = page.getByRole('button', { name: copy.export.download });
       await expect(download).toBeEnabled();
       const [saved] = await Promise.all([page.waitForEvent('download'), download.click()]);
+      type ExportedField = { name: string; fields?: ExportedField[] };
       const exported = JSON.parse(readFileSync(await saved.path(), 'utf8')) as {
-        fields: { name: string; fields?: { name: string }[] }[];
+        fields: ExportedField[];
       };
       const children = (name: string) =>
         exported.fields.find((field) => field.name === name)?.fields?.map((field) => field.name);
