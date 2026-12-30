@@ -1,4 +1,44 @@
 {
+  "apps/cms-api/content/migrations/0041_content.sql": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/migrations/snapshot.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/public-constants.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schema.graphql": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/header/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-about-me/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-project-personal/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-project/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-projects/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
+  "apps/cms-api/content/schemas/page-status/schema.json": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
+  },
   "apps/cms-api/src/modules/content-engine/domain/field-types/FieldType.entity.ts": {
     "ignore": true,
     "note": "user 2026-12-30: map as ignore (answer to the about-me feature close)"
