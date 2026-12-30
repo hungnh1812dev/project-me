@@ -28,6 +28,10 @@ None beyond the web's own `config/security/SafeLinkTarget.rules`.
 
 `plainTextOf`, `safeLinkOf`, `shownProjectsOf`, `ABOUT_ME_SECTION_ANCHORS`, the components `ProjectCover` and `MediaImage` and the types `AboutMeProject`, `AboutMeLabels`, `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem` from `index.ts`; `ABOUT_ME_PAGE_PATHS` from `config/http/Api.endpoints.ts`.
 
+## Page shell
+
+`AboutMePageShell.tsx` holds the client parts of AM-17/AM-18: `SkipToContent` (first Tab stop on the four pages, rendered by `app/layout.tsx` before the header; target `PAGE_MAIN_ID`, the root `main`) and `AboutMePageScroll` (starts and stops the page scroll, moves the focus to `main` on a client navigation, never on the first load).
+
 ## Where to change what
 
 A new page rule: `AboutMe.rules.ts` with its test. A new page address: `ABOUT_ME_PAGE_PATHS`. Keep: no field for a company figure, team size or company name (flow RULES "Must" 2).
@@ -38,14 +42,15 @@ A new page rule: `AboutMe.rules.ts` with its test. A new page address: `ABOUT_ME
 <!-- prettier-ignore-start -->
 
 ```
-about-me/ (3 files)
+about-me/ (4 files)
 ```
 
-Tests: 2 files (not listed).
+Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `AboutMe.rules.ts` | Project and label types, `safeLinkOf`, `plainTextOf`, `documentIdOf`, `MEDIA_QUERY_FIELDS` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
+| `AboutMe.rules.ts` | Project and label types, `isAboutMePath`, `safeLinkOf`, `plainTextOf`, `documentIdOf`, `MEDIA_QUERY_FIELDS` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
+| `AboutMePageShell.tsx` | The skip link and the page scroll and focus starter of the four pages (exports `PAGE_MAIN_ID`, `SkipToContent`, `AboutMePageScroll`) |
 | `ProjectCover.tsx` | The project cover with the name panel for a missing or failed picture, and the File Library picture with its size reserved (exports `MediaImage`, `ProjectCover`) |
 | `index.ts` | The feature's public exports (exports `plainTextOf`, `safeLinkOf` +5) |
 

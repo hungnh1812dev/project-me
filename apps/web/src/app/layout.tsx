@@ -11,7 +11,7 @@ import { SiteHeader } from '@/components/layouts/header/SiteHeader';
 import { Providers } from '@/components/layouts/shell/AppProviders';
 import { CspNonce } from '@/components/layouts/shell/CspNonce';
 import { allowedImageOrigins, getServerEnv } from '@/config/env/Server.env';
-import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { LAST_RESORT_TEXT, SITE_CONTROL_TEXT } from '@/config/fallback/LastResort.constants';
 import { APP_ICON_PATHS } from '@/config/http/Api.endpoints';
 import {
   CV_PAGE_HEADER,
@@ -20,6 +20,7 @@ import {
   PREFETCH_PURPOSE_VALUE,
   TAG_MANAGER_ID_HEADER,
 } from '@/config/security/Security.constants';
+import { PAGE_MAIN_ID, SkipToContent } from '@/features/about-me/AboutMePageShell';
 import { ConsentGate, ConsentSettingsButton } from '@/features/consent/ConsentGate';
 import { loadModuleConsent } from '@/features/consent/ModuleConsent.server';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
@@ -74,9 +75,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <ConsentGate tagManagerId={tagManagerId} nonce={nonce} text={consentText} />
           ) : null}
           <Providers>
+            <SkipToContent text={SITE_CONTROL_TEXT.skipToContent} />
             <div className="flex min-h-dvh flex-col">
               <SiteHeader />
-              <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0">
+              <main
+                id={PAGE_MAIN_ID}
+                tabIndex={-1}
+                className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 not-print:has-data-wide-page:max-w-5xl sm:px-6 sm:py-12 print:max-w-none print:p-0"
+              >
                 {children}
               </main>
               <SiteFooter

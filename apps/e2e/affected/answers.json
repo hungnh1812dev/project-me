@@ -947,5 +947,13 @@
   "apps/web/src/views/project/facts/ProjectFacts.tsx": {
     "ignore": true,
     "note": "no e2e spec opens the project list or project page yet (about-me ABM-8); the e2e task of the feature adds the entry"
+  },
+  "apps/web/src/app/about-me/layout.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the About me pages' scroll and focus yet (about-me ABM-13); the e2e task ABM-15 adds the entry"
+  },
+  "apps/web/src/features/about-me/AboutMePageShell.tsx": {
+    "ignore": true,
+    "note": "no e2e spec opens the About me pages' scroll and focus yet (about-me ABM-13); the e2e task ABM-15 adds the entry"
   }
 }

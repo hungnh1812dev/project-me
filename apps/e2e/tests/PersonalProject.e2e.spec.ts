@@ -5,6 +5,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
+import { HTTP } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken } from '../src/Session.fixture';
@@ -20,7 +21,6 @@ const ABOUT_ME_PATH = '/about-me';
 const MENU_LABEL = 'On this page';
 /** Set to 1 to leave the seeded page on the stack for a manual walk; the next spec file's snapshot restore removes it. */
 const KEEP_CONTENT_ENV = 'PERSONAL_PROJECT_KEEP_CONTENT';
-const HTTP_OK = 200;
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 800 };
 const LANDING_TOLERANCE_PX = 2;
@@ -213,7 +213,7 @@ test.describe('personal project page', { tag: ['@web', '@cms-api', '@public-site
       `${apiUrl(API_PATHS.singleDocument(ABOUT_ME_SLUG))}?status=published`,
       { headers: bearer(token) },
     );
-    expect(published.status()).toBe(HTTP_OK);
+    expect(published.status()).toBe(HTTP.OK);
     if (((await published.json()) as { data: unknown }).data !== null) return;
     const workDir = mkdtempSync(path.join(tmpdir(), 'personal-project-e2e-'));
     writeSeedContentFiles(workDir);

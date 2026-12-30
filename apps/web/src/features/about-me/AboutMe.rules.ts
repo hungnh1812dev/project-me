@@ -1,3 +1,4 @@
+import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { isSafeLinkTarget } from '@/config/security/SafeLinkTarget.rules';
 import { hasText } from '@/lib/text/TextTemplate.rules';
 
@@ -122,4 +123,12 @@ export function plainTextOf(html: string | null | undefined): string {
     .replace(ENTITY, decodeEntity)
     .replace(WHITESPACE, ' ')
     .trim();
+}
+
+/** Whether a pathname is one of the four About me pages (AM-1). */
+export function isAboutMePath(pathname: string): boolean {
+  return (
+    pathname === ABOUT_ME_PAGE_PATHS.ABOUT_ME ||
+    pathname.startsWith(`${ABOUT_ME_PAGE_PATHS.ABOUT_ME}/`)
+  );
 }

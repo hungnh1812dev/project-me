@@ -1,8 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { jumpToSection } from '@/lib/page/PageScroll';
+
 import type { MenuGroupView } from '../PageProjectPersonal.graphql';
 import { currentAnchorOf, SectionMenu } from './SectionMenu';
+
+vi.mock('@/lib/page/PageScroll', () => ({ jumpToSection: vi.fn<(anchor: string) => void>() }));
 
 const GROUPS: MenuGroupView[] = [
   {
@@ -140,6 +144,14 @@ describe('SectionMenu (AM-14)', () => {
     expect(details).toHaveAttribute('open');
     await user.click(screen.getByRole('link', { name: 'How it works' }));
     expect(details).not.toHaveAttribute('open');
+  });
+
+  it('sends a section link through the page scroll owner instead of the native jump', async () => {
+    const user = userEvent.setup();
+    mountSections({ overview: 10, 'how-it-works': 500, 'built-with': 900 });
+    render(<SectionMenu label="On this page" groups={GROUPS} />);
+    await user.click(screen.getByRole('link', { name: 'How it works' }));
+    expect(jumpToSection).toHaveBeenCalledWith('how-it-works');
   });
 
   it('is empty without entries', () => {

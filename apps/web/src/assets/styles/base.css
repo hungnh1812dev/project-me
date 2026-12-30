@@ -17,4 +17,9 @@
   h3 {
     @apply font-display;
   }
+
+  /* An element that only receives the focus by code (main, a section) shows no ring (AM-18). */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
 }

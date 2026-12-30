@@ -34,6 +34,7 @@ vi.mock('next/font/local', () => ({
   },
 }));
 vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('../features/site-header/SiteHeader.server', () => ({
   loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
 }));

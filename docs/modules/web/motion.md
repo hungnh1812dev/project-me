@@ -22,7 +22,7 @@ The server HTML always shows the content: a wrapper hides a target only after it
 
 ## Technologies
 
-`motion` (light effects), `gsap` (heavy effects); `lenis` is owned by `lib/page/PageScroll.ts`.
+`motion` (light effects), `gsap` (heavy effects); `lenis` is owned by `lib/page/PageScroll.ts`: `startPageScroll` / `stopPageScroll` run one instance while an About me page is open (started by `AboutMePageScroll` in `app/about-me/layout.tsx`, none under reduced motion; dialogs and `data-lenis-prevent` lists keep their own scroll), `jumpToSection` (menu links) and `scrollPageToTop` use the running instance.
 
 ## Entry points
 

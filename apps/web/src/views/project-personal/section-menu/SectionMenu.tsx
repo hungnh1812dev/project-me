@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { SiteIcon } from '@/components/SiteIcon';
+import { jumpToSection } from '@/lib/page/PageScroll';
 
 import type { MenuGroupView } from '../PageProjectPersonal.graphql';
 
@@ -106,6 +108,7 @@ export function SectionMenu({ label, groups }: { label: string | null; groups: M
       </summary>
       <nav
         aria-label={navLabel}
+        data-lenis-prevent=""
         className="max-h-[60dvh] overflow-y-auto pb-3 lg:max-h-none lg:pb-0"
       >
         <div className="flex flex-col gap-4">
@@ -124,8 +127,11 @@ export function SectionMenu({ label, groups }: { label: string | null; groups: M
                       <a
                         href={`#${entry.anchor}`}
                         {...(isCurrent ? { 'aria-current': 'location' as const } : {})}
-                        onClick={() => {
-                          if (!isDesktopRef.current) setIsOpen(false);
+                        onClick={(event) => {
+                          event.preventDefault();
+                          // The open list is part of the layout: close it first so the jump measures the final page.
+                          if (!isDesktopRef.current) flushSync(() => setIsOpen(false));
+                          jumpToSection(entry.anchor);
                         }}
                         className={`${LINK_BASE_CLASS} ${isCurrent ? LINK_CURRENT_CLASS : LINK_IDLE_CLASS}`}
                       >
