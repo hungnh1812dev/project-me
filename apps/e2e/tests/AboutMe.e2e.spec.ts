@@ -347,11 +347,14 @@ test.describe('about me pages', { tag: ['@web', '@cms-api', '@public-site'] }, (
       const band = page.locator('section[aria-labelledby="personal-project-title"]');
       const steps = band.locator('ol > li:not([aria-hidden])');
       await expect(steps).toHaveCount(3);
-      const first = await steps.nth(0).boundingBox();
-      const second = await steps.nth(1).boundingBox();
-      if (!first || !second) throw new Error('step has no box');
-      if (direction === 'row') expect(Math.abs(first.y - second.y)).toBeLessThan(4);
-      else expect(second.y).toBeGreaterThan(first.y + first.height - 1);
+      // The steps draw in with a staggered rise: measure once they have settled.
+      await expect(async () => {
+        const first = await steps.nth(0).boundingBox();
+        const second = await steps.nth(1).boundingBox();
+        if (!first || !second) throw new Error('step has no box');
+        if (direction === 'row') expect(Math.abs(first.y - second.y)).toBeLessThan(4);
+        else expect(second.y).toBeGreaterThan(first.y + first.height - 1);
+      }).toPass();
       const arrow = await band
         .locator('ol > li[aria-hidden] svg')
         .first()

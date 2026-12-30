@@ -12,13 +12,10 @@ const FAVICON_PATH = '/favicon.ico';
 const APP_ICON_PNG_PATHS = ['/icon.png', '/apple-touch-icon.png'];
 const CRAWLER_CACHE_CONTROL = 'public, max-age=3600';
 const NONCE_CSP_MARKER = "'nonce-";
-const SITEMAP_PAGE_PATHS = [
-  '/',
-  '/status',
-  '/about-me',
-  '/about-me/projects',
-  '/about-me/personal',
-];
+const ALWAYS_PUBLIC_PATHS = ['/', '/status'];
+// The About me pages answer 404 until their content is published; AboutMe.e2e.spec.ts checks their 200.
+const ABOUT_ME_PATHS = ['/about-me', '/about-me/projects', '/about-me/personal'];
+const SITEMAP_PAGE_PATHS = [...ALWAYS_PUBLIC_PATHS, ...ABOUT_ME_PATHS];
 const ICON_CONTENT_TYPE = /^image\/(x-icon|vnd\.microsoft\.icon)/;
 const SITEMAP_LOC = /<loc>([^<]+)<\/loc>/g;
 
@@ -51,7 +48,7 @@ test.describe('crawler files', { tag: ['@public-site', '@web', '@cms-admin'] }, 
     }
   });
 
-  test('sitemap.xml lists only / and /status as absolute URLs that answer 200', async ({
+  test('sitemap.xml lists the fixed pages as absolute URLs; / and /status answer 200 and the About me pages 200 or 404', async ({
     request,
   }) => {
     const response = await request.get(`${webOrigin}${SITEMAP_PATH}`);
@@ -65,7 +62,12 @@ test.describe('crawler files', { tag: ['@public-site', '@web', '@cms-admin'] }, 
     const urls = [...body.matchAll(SITEMAP_LOC)].map((match) => match[1] ?? '');
     expect(urls).toEqual(SITEMAP_PAGE_PATHS.map((pagePath) => `${webOrigin}${pagePath}`));
     for (const url of urls) {
-      expect((await request.get(url)).status()).toBe(HTTP.OK);
+      const status = (await request.get(url)).status();
+      if (ABOUT_ME_PATHS.includes(new URL(url).pathname)) {
+        expect([HTTP.OK, HTTP.NOT_FOUND]).toContain(status);
+      } else {
+        expect(status).toBe(HTTP.OK);
+      }
     }
   });
 
