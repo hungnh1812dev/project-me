@@ -673,16 +673,21 @@ test.describe('about me pages', { tag: ['@web', '@cms-api', '@public-site'] }, (
     }
   });
 
-  test('the sitemap lists the three fixed pages and no project page', async ({ request }) => {
+  test('the sitemap lists an About me page only while it answers 200, and a published project page too', async ({
+    request,
+  }) => {
     const response = await request.get(`${e2eEnv.webUrl}${SITEMAP_PATH}`);
     expect(response.status()).toBe(HTTP.OK);
     const locations = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => new URL(match[1] ?? '').pathname,
     );
-    expect(locations).toEqual(
-      expect.arrayContaining([ABOUT_ME_PATH, PROJECTS_PATH, PERSONAL_PATH]),
-    );
-    expect(locations.filter((pathname) => pathname.startsWith(`${PROJECTS_PATH}/`))).toEqual([]);
+    for (const pagePath of pagePaths()) {
+      const answered = (await request.get(`${e2eEnv.webUrl}${pagePath}`)).status();
+      expect(locations.includes(pagePath), pagePath).toBe(answered === HTTP.OK);
+    }
+    for (const pathname of locations.filter((location) => location.startsWith(ABOUT_ME_PATH))) {
+      expect((await request.get(`${e2eEnv.webUrl}${pathname}`)).status(), pathname).toBe(HTTP.OK);
+    }
   });
 
   test('the server HTML holds the texts with no hiding style, and script off shows every text', async ({
