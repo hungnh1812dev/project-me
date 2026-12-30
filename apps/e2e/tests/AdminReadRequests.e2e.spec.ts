@@ -32,6 +32,7 @@ const VOCAB_VALUES = { partOfSpeech: 'noun', phonetic: '/x/', meaningVi: 'x' };
 const STATUS_SLUG = 'page-status';
 const NOT_FOUND_SLUG = 'page-not-found';
 const NO_LOOP_WAIT_MS = 2_000;
+const PRESENCE_SUFFIX = '/presence';
 const PAGES = [PAGE_CV_B_SLUG, SINGLE_SLUG] as const;
 const EDITOR_ROLE_SLUG = 'editor';
 const CONTENT_WILDCARD = '*';
@@ -343,8 +344,14 @@ test.describe(
       const editor = await editorPage(browser);
       const writes: string[] = [];
       editor.on('request', (sent) => {
-        if (sent.method() !== 'GET' && sent.url().includes(API_PATHS.DOCUMENTS))
-          writes.push(`${sent.method()} ${new URL(sent.url()).pathname}`);
+        const path = new URL(sent.url()).pathname;
+        // The presence heartbeat is a POST the page sends on its own; it is not a save.
+        if (
+          sent.method() !== 'GET' &&
+          path.includes(API_PATHS.DOCUMENTS) &&
+          !path.endsWith(PRESENCE_SUFFIX)
+        )
+          writes.push(`${sent.method()} ${path}`);
       });
       await editor.goto(`/content/${NOT_FOUND_SLUG}`);
       const title = fieldByLabel(editor, 'Title');
