@@ -9,6 +9,7 @@ import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { ProjectCover } from '@/features/about-me';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
 import { breadcrumbOf, StructuredData } from '@/features/about-me/StructuredData';
+import { isListedInSitemap } from '@/features/page-metadata/PageMetadata.graphql';
 import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { hasText, namesOf } from '@/lib/text/TextTemplate.rules';
 
@@ -28,9 +29,10 @@ const loadPageProjects = cache(async (): Promise<ProjectsView | null> => {
   return projectsViewOf(data);
 });
 
-/** `/about-me/projects` while the list page answers 200, else nothing (AM-11). */
+/** `/about-me/projects` while the list page answers 200 and is not marked noindex, else nothing (AM-11, PS-20). */
 export async function livePathsOfProjects(): Promise<string[]> {
-  return (await loadPageProjects()) === null ? [] : [ABOUT_ME_PAGE_PATHS.PROJECTS];
+  const view = await loadPageProjects();
+  return view !== null && isListedInSitemap(view.metadata) ? [ABOUT_ME_PAGE_PATHS.PROJECTS] : [];
 }
 
 const TECHNOLOGY_SEPARATOR = ', ';

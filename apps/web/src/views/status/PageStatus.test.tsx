@@ -10,7 +10,7 @@ import {
   loadModuleStatusText,
 } from '@/features/status/ModuleStatus.server';
 
-import PageStatus, { generateMetadata } from './PageStatus';
+import PageStatus, { generateMetadata, livePathsOfStatus } from './PageStatus';
 
 vi.mock('@/features/status/Health.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/status/Health.api')>()),
@@ -59,6 +59,22 @@ describe('PageStatus', () => {
         stored: metadata,
         hasOwnShareImage: false,
       });
+    });
+  });
+
+  describe('livePathsOfStatus', () => {
+    it('lists /status with no stored metadata or noindex off', async () => {
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue(undefined);
+      expect(await livePathsOfStatus()).toEqual(['/status']);
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({ noindex: false });
+      expect(await livePathsOfStatus()).toEqual(['/status']);
+    });
+
+    it('leaves /status out while page-status.metadata is noindex, and lists it again after', async () => {
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({ noindex: true });
+      expect(await livePathsOfStatus()).toEqual([]);
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue(null);
+      expect(await livePathsOfStatus()).toEqual(['/status']);
     });
   });
 });

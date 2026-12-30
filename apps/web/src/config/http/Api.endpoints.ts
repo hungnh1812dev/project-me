@@ -77,6 +77,3 @@ export const ABOUT_ME_PAGE_PATHS = {
   /** One project by its `documentId`; the segment is encoded. */
   project: (documentId: string) => `/about-me/projects/${encodeURIComponent(documentId)}` as const,
 } as const;
-
-/** Public pages the sitemap always lists (PS-4); a page that can be unpublished is listed by its own view's `livePathsOf<View>` instead (AM-11). */
-export const SITEMAP_PAGE_PATHS = ['/', '/status'] as const;

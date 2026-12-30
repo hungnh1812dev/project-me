@@ -14,7 +14,7 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md), [`public-site`](../../flows/p
 
 ## Purpose
 
-The one place that builds the title, description, canonical address, Open Graph and Twitter tags and robots of a public page (WEB-16, AM-19, AM-21). A page view hands it its code defaults and the `metadata` value its own query read; the root layout asks it for the site title and description (`siteMetadataOf`). Used by the four About me views today; the home and status pages and the sitemap follow (ABM-23, ABM-24).
+The one place that builds the title, description, canonical address, Open Graph and Twitter tags and robots of a public page (WEB-16, AM-19, AM-21). A page view hands it its code defaults and the `metadata` value its own query read; the root layout asks it for the site title and description (`siteMetadataOf`). Used by the four About me views, the home and status pages and the sitemap (`isListedInSitemap` leaves out a page marked noindex, PS-20).
 
 ## Techniques
 

@@ -70,19 +70,26 @@ export const PAGE_PROJECT_QUERY = `query PageProject($documentId: ID!) {
   }
 }`;
 
-/** The address of every project page (AM-11): the same list and order as the page's own, no labels or list-page read. */
+/** The address of every project page and whether it is marked noindex (AM-11, PS-20): the same list and order as the page's own, no labels or list-page read. */
 export const PROJECT_PAGES_QUERY = `query ProjectPages {
   pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
     data {
       documentId
       name
       sortOrder
+      metadata {
+        noindex
+      }
     }
   }
 }`;
 
 export interface ProjectPagesData {
-  pageProjectList: { data: Pick<AboutMeProject, 'documentId' | 'name' | 'sortOrder'>[] } | null;
+  pageProjectList: {
+    data: (Pick<AboutMeProject, 'documentId' | 'name' | 'sortOrder'> & {
+      metadata?: Pick<PageMetadataRead, 'noindex'> | null;
+    })[];
+  } | null;
 }
 
 type ProjectPageLabelKey = Exclude<keyof AboutMeLabels, 'previousCard' | 'nextCard'>;

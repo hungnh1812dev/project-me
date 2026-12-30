@@ -121,5 +121,6 @@ describe('isListedInSitemap', () => {
     expect(isListedInSitemap({})).toBe(true);
     expect(isListedInSitemap({ noindex: false })).toBe(true);
     expect(isListedInSitemap({ noindex: true })).toBe(false);
+    expect(isListedInSitemap({ noindex: null })).toBe(true);
   });
 });

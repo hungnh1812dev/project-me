@@ -5,7 +5,10 @@ import { cache } from 'react';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { shownProjectsOf } from '@/features/about-me';
-import type { PageMetadataRead } from '@/features/page-metadata/PageMetadata.graphql';
+import {
+  isListedInSitemap,
+  type PageMetadataRead,
+} from '@/features/page-metadata/PageMetadata.graphql';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -38,9 +41,12 @@ export interface PageAboutMeSections {
   metadata: PageMetadataRead | null;
 }
 
-/** `/about-me` while the page is published, else nothing (AM-11). */
+/** `/about-me` while the page is published and not marked noindex, else nothing (AM-11, PS-20). */
 export async function livePathsOfAboutMe(): Promise<string[]> {
-  return (await loadPageAboutMe()) === null ? [] : [ABOUT_ME_PAGE_PATHS.ABOUT_ME];
+  const sections = await loadPageAboutMe();
+  return sections !== null && isListedInSitemap(sections.metadata)
+    ? [ABOUT_ME_PAGE_PATHS.ABOUT_ME]
+    : [];
 }
 
 /**

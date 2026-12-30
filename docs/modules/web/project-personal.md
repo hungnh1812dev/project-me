@@ -26,7 +26,7 @@ The personal project page (flow `about-me`). A visitor sees the way back, the ti
 
 ## Entry points
 
-Route `/about-me/personal` (`app/about-me/personal/page.tsx`); default export `PageProjectPersonal`; mock key `page-project-personal`. `livePathsOfProjectPersonal` is its sitemap source: the path while the page answers 200, else nothing (AM-11). The query selects the page type's `metadata` (AM-21); `generateMetadata` passes it as `stored` to `pageMetadataOf` ([page-metadata](page-metadata.md)).
+Route `/about-me/personal` (`app/about-me/personal/page.tsx`); default export `PageProjectPersonal`; mock key `page-project-personal`. `livePathsOfProjectPersonal` is its sitemap source: the path while the page answers 200 and is not marked noindex, else nothing (AM-11, PS-20). The query selects the page type's `metadata` (AM-21); `generateMetadata` passes it as `stored` to `pageMetadataOf` ([page-metadata](page-metadata.md)).
 
 ## Where to change what
 

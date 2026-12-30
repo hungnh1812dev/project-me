@@ -26,7 +26,7 @@ The `/about-me/projects` page of the public site (flow `about-me`). A visitor se
 
 ## Entry points
 
-Route `/about-me/projects` (`app/about-me/projects/page.tsx`); default export `PageProjects`; mock key `page-projects`. `livePathsOfProjects` is its sitemap source: the list path while `loadPageProjects` returns a page, else nothing (AM-11). The query selects `page-projects`' `metadata` (AM-21); `generateMetadata` passes it as `stored` to `pageMetadataOf` ([page-metadata](page-metadata.md)).
+Route `/about-me/projects` (`app/about-me/projects/page.tsx`); default export `PageProjects`; mock key `page-projects`. `livePathsOfProjects` is its sitemap source: the list path while `loadPageProjects` returns a page not marked noindex, else nothing (AM-11, PS-20). The query selects `page-projects`' `metadata` (AM-21); `generateMetadata` passes it as `stored` to `pageMetadataOf` ([page-metadata](page-metadata.md)).
 
 ## Where to change what
 

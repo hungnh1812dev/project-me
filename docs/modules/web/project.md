@@ -26,7 +26,7 @@ The page of one project (flow `about-me`). A visitor sees the link to the list, 
 
 ## Entry points
 
-Route `/about-me/projects/<documentId>` (`app/about-me/projects/[documentId]/page.tsx`); default export `PageProject`; mock key `page-project`. `livePathsOfProjectPages` is the sitemap source of every project page: one address per project `shownProjectsOf` keeps, in `sortOrder`, from `PROJECT_PAGES_QUERY` (it does not read `page-projects`, so a project stays listed while the list page is unpublished; AM-11). The page query selects this project's own `metadata` (AM-21); `generateMetadata` passes it as `stored` to `pageMetadataOf` ([page-metadata](page-metadata.md)); a stored image replaces the cover in `og:image`.
+Route `/about-me/projects/<documentId>` (`app/about-me/projects/[documentId]/page.tsx`); default export `PageProject`; mock key `page-project`. `livePathsOfProjectPages` is the sitemap source of every project page: one address per project `shownProjectsOf` keeps, in `sortOrder`, from `PROJECT_PAGES_QUERY` (it does not read `page-projects`, so a project stays listed while the list page is unpublished; AM-11); the query also selects each project's `metadata { noindex }` and a project marked noindex is left out (PS-20). The page query selects this project's own `metadata` (AM-21); `generateMetadata` passes it as `stored` to `pageMetadataOf` ([page-metadata](page-metadata.md)); a stored image replaces the cover in `og:image`.
 
 ## Where to change what
 

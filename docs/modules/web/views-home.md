@@ -26,7 +26,7 @@ React.
 
 ## Entry points
 
-`PageHome` and `generateMetadata` (both from `app/page.tsx`).
+`PageHome` and `generateMetadata` (both from `app/page.tsx`); `livePathsOfHome` is its sitemap source: `/` unless `header.metadata` is marked noindex (a failed header read leaves it listed; PS-4, PS-20).
 
 ## Where to change what
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `PageHome.tsx` | The `/` page: loads the module status text and renders `ModuleStatus` and sets its page metadata (exports default `PageHome` and `generateMetadata`) |
+| `PageHome.tsx` | The `/` page: loads the module status text and renders `ModuleStatus` and sets its page metadata (exports default `PageHome`, `generateMetadata` and `livePathsOfHome`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

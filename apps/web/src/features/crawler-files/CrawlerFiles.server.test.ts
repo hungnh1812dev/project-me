@@ -61,18 +61,16 @@ describe('readRobots and readSitemap', () => {
     const sitemap = await readSitemap();
     expect(connectionMock).toHaveBeenCalledTimes(2);
     expect(robots.sitemap).toBe(`${WEB_ORIGIN}/sitemap.xml`);
-    expect(sitemap.map((entry) => entry.url)).toEqual([`${WEB_ORIGIN}/`, `${WEB_ORIGIN}/status`]);
+    expect(sitemap).toEqual([]);
   });
 
-  it('lists the always-listed paths, then each source in the order given', async () => {
+  it('lists each source in the order given', async () => {
     const sitemap = await readSitemap([
       () => Promise.resolve(['/about-me']),
       () => Promise.resolve([]),
       () => Promise.resolve(['/about-me/projects/a', '/about-me/projects/b']),
     ]);
     expect(sitemap.map((entry) => entry.url)).toEqual([
-      `${WEB_ORIGIN}/`,
-      `${WEB_ORIGIN}/status`,
       `${WEB_ORIGIN}/about-me`,
       `${WEB_ORIGIN}/about-me/projects/a`,
       `${WEB_ORIGIN}/about-me/projects/b`,
@@ -84,19 +82,11 @@ describe('readRobots and readSitemap', () => {
       () => Promise.reject(new Error('read failed')),
       () => Promise.resolve(['/about-me/personal']),
     ]);
-    expect(sitemap.map((entry) => entry.url)).toEqual([
-      `${WEB_ORIGIN}/`,
-      `${WEB_ORIGIN}/status`,
-      `${WEB_ORIGIN}/about-me/personal`,
-    ]);
+    expect(sitemap.map((entry) => entry.url)).toEqual([`${WEB_ORIGIN}/about-me/personal`]);
   });
 
   it('still drops a /cv path a source returns', async () => {
     const sitemap = await readSitemap([() => Promise.resolve(['/cv', '/about-me'])]);
-    expect(sitemap.map((entry) => entry.url)).toEqual([
-      `${WEB_ORIGIN}/`,
-      `${WEB_ORIGIN}/status`,
-      `${WEB_ORIGIN}/about-me`,
-    ]);
+    expect(sitemap.map((entry) => entry.url)).toEqual([`${WEB_ORIGIN}/about-me`]);
   });
 });

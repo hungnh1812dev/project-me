@@ -18,7 +18,7 @@ Builds `/robots.txt` and `/sitemap.xml` for the public site ([public-site flow](
 
 ## Techniques
 
-Next.js metadata routes, built per request: `connection()` is awaited first, so the files are never prerendered and read the runtime `getServerEnv()` (`appEnv`, `webOrigin`). The metadata route sends `max-age=0`, so `next.config.ts` `headers()` has one entry per `CRAWLER_FILE_PATHS` value that sets `CRAWLER_FILES_CACHE_CONTROL` (`public, max-age=3600`) and wins over it. `proxy.ts` skips the two exact paths in its matcher, so they carry no nonce CSP (D17, PS-4). `readSitemap(livePageSources)` lists `SITEMAP_PAGE_PATHS` (`/`, `/status`), then the paths of each source in the order `app/sitemap.ts` gives them; a source is a view's `livePathsOf<View>` (its path while the page answers 200). A source that rejects leaves only its paths out and the sitemap still answers (AM-11). `readRobots` makes no cms-api call; no `index.ts`.
+Next.js metadata routes, built per request: `connection()` is awaited first, so the files are never prerendered and read the runtime `getServerEnv()` (`appEnv`, `webOrigin`). The metadata route sends `max-age=0`, so `next.config.ts` `headers()` has one entry per `CRAWLER_FILE_PATHS` value that sets `CRAWLER_FILES_CACHE_CONTROL` (`public, max-age=3600`) and wins over it. `proxy.ts` skips the two exact paths in its matcher, so they carry no nonce CSP (D17, PS-4). `readSitemap(livePageSources)` lists the paths of each source in the order `app/sitemap.ts` gives them (the home and status pages first, then the About me pages); a source is a view's `livePathsOf<View>` (its path while the page answers 200 and is not marked noindex, `isListedInSitemap` of [page-metadata](page-metadata.md); PS-20). A source that rejects leaves only its paths out and the sitemap still answers (AM-11). `readRobots` makes no cms-api call; no `index.ts`.
 
 ## Technologies
 
@@ -30,7 +30,7 @@ Next.js (`MetadataRoute`, `connection`), `server-only`.
 
 ## Where to change what
 
-- A new public page that is always there: add its path to `SITEMAP_PAGE_PATHS` (`config/http/Api.endpoints.ts`); public pages only. A page that can be unpublished: a `livePathsOf<View>()` beside its loader and one entry in the list `app/sitemap.ts` passes.
+- A new public page: a `livePathsOf<View>()` beside its loader (its path unless `isListedInSitemap(stored metadata)` is false, and nothing while unpublished) and one entry in the list `app/sitemap.ts` passes; public pages only.
 - A new rule (another disallowed prefix): the named constants in `CrawlerFiles.server.ts`.
 - A new crawler file: one `CRAWLER_FILE_PATHS` entry, its route file in `app/`, and the proxy matcher entry; the `headers()` entry follows from the map.
 - `CRAWLER_FILE_PATHS` and `CRAWLER_FILES_CACHE_CONTROL` live in files `next.config.ts` loads, so they keep no `@/` import.

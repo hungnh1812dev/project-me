@@ -9,7 +9,7 @@ import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { fetchLiveHealth } from '@/features/status/Health.api';
 import { loadModuleStatusText } from '@/features/status/ModuleStatus.server';
 
-import PageHome, { generateMetadata } from './PageHome';
+import PageHome, { generateMetadata, livePathsOfHome } from './PageHome';
 
 vi.mock('@/features/status/Health.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/status/Health.api')>()),
@@ -70,6 +70,33 @@ describe('PageHome', () => {
       expect(pageMetadataOf).toHaveBeenCalledWith(
         expect.objectContaining({ path: '/', stored: undefined }),
       );
+    });
+  });
+
+  describe('livePathsOfHome', () => {
+    function answerWith(metadata: { noindex?: boolean } | null) {
+      vi.mocked(loadSiteHeader).mockResolvedValue({
+        header: { ...SITE_HEADER_MOCK.header, navs: [], metadata },
+      });
+    }
+
+    it('lists / with no stored metadata or noindex off', async () => {
+      answerWith(null);
+      expect(await livePathsOfHome()).toEqual(['/']);
+      answerWith({ noindex: false });
+      expect(await livePathsOfHome()).toEqual(['/']);
+    });
+
+    it('leaves / out while header.metadata is noindex, and lists it again after', async () => {
+      answerWith({ noindex: true });
+      expect(await livePathsOfHome()).toEqual([]);
+      answerWith({});
+      expect(await livePathsOfHome()).toEqual(['/']);
+    });
+
+    it('keeps / listed when the header did not load', async () => {
+      vi.mocked(loadSiteHeader).mockResolvedValue(null);
+      expect(await livePathsOfHome()).toEqual(['/']);
     });
   });
 });

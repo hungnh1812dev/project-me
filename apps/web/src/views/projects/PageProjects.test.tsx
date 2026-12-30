@@ -153,6 +153,13 @@ describe('livePathsOfProjects (AM-11)', () => {
     expect(await livePathsOfProjects()).toEqual([]);
   });
 
+  it('lists nothing while the page is marked noindex, and lists it again after', async () => {
+    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, metadata: { noindex: true } });
+    expect(await livePathsOfProjects()).toEqual([]);
+    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, metadata: { noindex: false } });
+    expect(await livePathsOfProjects()).toEqual(['/about-me/projects']);
+  });
+
   it('lists nothing while no project shows', async () => {
     answer(PAGE_PROJECTS_MOCK.pageProjects, []);
     expect(await livePathsOfProjects()).toEqual([]);

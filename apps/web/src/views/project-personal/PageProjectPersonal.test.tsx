@@ -210,4 +210,16 @@ describe('livePathsOfProjectPersonal (AM-11)', () => {
     vi.mocked(executeGraphql).mockResolvedValue({ pageProjectPersonal: null });
     expect(await livePathsOfProjectPersonal()).toEqual([]);
   });
+
+  it('lists nothing while the page is marked noindex, and lists it again after', async () => {
+    const page = PAGE_PROJECT_PERSONAL_MOCK.pageProjectPersonal;
+    vi.mocked(executeGraphql).mockResolvedValue({
+      pageProjectPersonal: { ...page, metadata: { noindex: true } },
+    });
+    expect(await livePathsOfProjectPersonal()).toEqual([]);
+    vi.mocked(executeGraphql).mockResolvedValue({
+      pageProjectPersonal: { ...page, metadata: { noindex: false } },
+    });
+    expect(await livePathsOfProjectPersonal()).toEqual(['/about-me/personal']);
+  });
 });

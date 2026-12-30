@@ -8,6 +8,7 @@ import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { documentIdOf, ProjectCover, shownProjectsOf } from '@/features/about-me';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
 import { breadcrumbOf, StructuredData } from '@/features/about-me/StructuredData';
+import { isListedInSitemap } from '@/features/page-metadata/PageMetadata.graphql';
 import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -32,14 +33,14 @@ const loadPageProject = cache(async (documentId: string): Promise<ProjectView | 
   return projectViewOf(data);
 });
 
-/** One address per shown project, in `sortOrder` (AM-11); independent of `page-projects`. A failed read rejects. */
+/** One address per shown project not marked noindex, in `sortOrder` (AM-11, PS-20); independent of `page-projects`. A failed read rejects. */
 export async function livePathsOfProjectPages(): Promise<string[]> {
   const data = await executeGraphql<Partial<ProjectPagesData>>(PROJECT_PAGES_QUERY, {
     mock: 'page-project',
   });
-  return shownProjectsOf(data.pageProjectList?.data).map(({ documentId }) =>
-    ABOUT_ME_PAGE_PATHS.project(documentId),
-  );
+  return shownProjectsOf(data.pageProjectList?.data)
+    .filter(({ metadata }) => isListedInSitemap(metadata))
+    .map(({ documentId }) => ABOUT_ME_PAGE_PATHS.project(documentId));
 }
 
 type ProjectParams = { params: Promise<{ documentId: string }> };

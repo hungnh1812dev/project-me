@@ -358,6 +358,13 @@ describe('livePathsOfAboutMe (AM-11)', () => {
     expect(await livePathsOfAboutMe()).toEqual([]);
   });
 
+  it('lists nothing while the page is marked noindex, and lists it again after', async () => {
+    answer({ pageAboutMe: { ...ABOUT, metadata: { noindex: true } } });
+    expect(await livePathsOfAboutMe()).toEqual([]);
+    answer({ pageAboutMe: { ...ABOUT, metadata: { noindex: false } } });
+    expect(await livePathsOfAboutMe()).toEqual(['/about-me']);
+  });
+
   it('rejects when the read fails', async () => {
     vi.mocked(executeGraphql).mockRejectedValue(new Error('read failed'));
     await expect(livePathsOfAboutMe()).rejects.toThrow('read failed');

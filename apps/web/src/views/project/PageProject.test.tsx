@@ -235,6 +235,25 @@ describe('livePathsOfProjectPages (AM-11)', () => {
     ]);
   });
 
+  it('selects the noindex of each project and leaves out the ones marked so', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({
+      pageProjectList: {
+        data: [
+          { documentId: 'a', name: 'A', sortOrder: 1, metadata: { noindex: true } },
+          { documentId: 'b', name: 'B', sortOrder: 2, metadata: { noindex: false } },
+          { documentId: 'c', name: 'C', sortOrder: 3, metadata: null },
+          { documentId: 'd', name: 'D', sortOrder: 4 },
+        ],
+      },
+    });
+    expect(PROJECT_PAGES_QUERY).toMatch(/metadata\s*\{\s*noindex\s*\}/);
+    expect(await livePathsOfProjectPages()).toEqual([
+      '/about-me/projects/b',
+      '/about-me/projects/c',
+      '/about-me/projects/d',
+    ]);
+  });
+
   it('lists nothing with no project', async () => {
     vi.mocked(executeGraphql).mockResolvedValue({ pageProjectList: null });
     expect(await livePathsOfProjectPages()).toEqual([]);

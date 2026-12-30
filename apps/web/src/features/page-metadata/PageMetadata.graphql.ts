@@ -125,7 +125,7 @@ export function storedPageMetadataOf(
   return stored;
 }
 
-/** Whether a page is listed in the sitemap: unless its stored `noindex` is `true` (ABM-24). */
-export function isListedInSitemap(stored: StoredPageMetadata | null | undefined): boolean {
-  return stored?.noindex !== true;
+/** Whether a page is listed in the sitemap: unless its `noindex` is the boolean `true` (ABM-24, PS-20); takes the stored or the read value. */
+export function isListedInSitemap(metadata: PageMetadataRead | null | undefined): boolean {
+  return metadata?.noindex !== true;
 }
