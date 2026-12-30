@@ -13,7 +13,8 @@ push to develop / staging / main, or an app tag <app>@<x.y.z> (one app, no chang
   -> cms-api       Checks -> Build   (when cms-api is affected); Integration tests too on a tag
   -> cms-admin     Checks -> Build   (when cms-admin is affected; app-checks.yml)
   -> web           Checks -> Build   (when web is affected; app-checks.yml)
-  -> publish-<app> (a tag run waits for repo) image -> (tag run only) manifest -> deploy bump
+  -> publish-gate  one job, runs publish-gate.sh: which apps publish (waits for repo and every app flow)
+  -> publish-<app> (needs only publish-gate) image -> (tag run only) manifest -> deploy bump
 ```
 
 How deep a run goes depends on the event (one table in `.github/scripts/pipeline-target.sh`):
@@ -43,6 +44,7 @@ Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`
 | `cms-admin` Checks          | `turbo run typecheck lint`, `pnpm --filter @abyss/cms-admin test`                                                                                                                                                              |
 | `web` Checks                | `turbo run typecheck lint`, `pnpm --filter @abyss/web test`                                                                                                                                                                    |
 | `<app>` Build               | `pnpm turbo run build --filter=@abyss/<app>` (no Docker image here)                                                                                                                                                            |
+| `publish-gate`              | `.github/scripts/publish-gate.sh` (the publish rule, tested by `bash .github/scripts/publish-gate.test.sh`): `should_publish_<app>` per app, plus the `changes` values the publish jobs read (section 4)                       |
 | `publish-<app>`             | `_publish.yml`: per-platform image (build, non-root guard, admin bundle check; push by digest on a tag run only), manifest, deploy bump (section 4)                                                                            |
 
 **Change detection.** `turbo.json` `build.inputs` excludes docs and tests, so a docs or test only change runs checks and build but gets no new image (`<app>_image=false`). A change to `.github/workflows/cms-api.yml` re-runs cms-api, `app-checks.yml` re-runs cms-admin and web; `ci.yml`, `_publish.yml` and `.github/scripts/**` re-run all apps. A new branch or a force push treats every app as affected.
@@ -71,7 +73,7 @@ Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`
 
 ## 4. Publish and the deploy repo contract
 
-`publish-cms-api`, `publish-cms-admin` and `publish-web` in `ci.yml` call `.github/workflows/_publish.yml`. Each runs on a push to `main` (image built and guarded, nothing pushed) or on its app tag (full run), when the app is in the image set (`<app>_image`; on a tag, only the tag's app) and its app flow (`Checks` and `Build`) succeeded. A tag run also waits for the `repo` job (audit, format, pins); a `main` push does not. e2e is not a gate. Only a tag run pushes, tags and bumps.
+`publish-cms-api`, `publish-cms-admin` and `publish-web` in `ci.yml` call `.github/workflows/_publish.yml`. Each runs on a push to `main` (image built and guarded, nothing pushed) or on its app tag (full run), when `publish-gate` says so: the app is in the image set (`<app>_image`; on a tag, only the tag's app) and its app flow (`Checks` and `Build`) succeeded. A tag run also needs the `repo` job (audit, format, pins) green; a `main` push does not. The gate waits for every affected app flow, so on a `main` push with several apps a fast app's publish starts after the slowest flow finished (nothing is pushed there; ADR 0039). e2e is not a gate. Only a tag run pushes, tags and bumps.
 
 Per platform: build and load, the non-root guard (`.github/scripts/image-user.sh`: numeric non-zero `USER`), for cms-api the backup tools guard (`.github/scripts/backup-tools.sh`: `pg_dump`, `pg_restore`, `psql` of the Dockerfile's `POSTGRES_MAJOR`, `age`, `rclone`, `pipefail`, and the root-owned script), for cms-admin `.github/scripts/bundle-check.sh` (the bundle contains `VITE_API_BASE_URL`), then (tag run) push by digest; the manifest job merges the digests and applies the one tag `<app version>`. If `<image>:<app version>` already exists, the job skips tagging when its `org.opencontainers.image.revision` label equals this commit (a re-run) and fails otherwise: a release tag is never overwritten. Before any app job, `release-apps.sh` fails the run when the tag's version is not the `version` of `apps/<app>/package.json` at the tagged commit, or the commit is not on `origin/main`.
 
@@ -156,13 +158,13 @@ These are baked into public bundles, so they are variables, never secrets. A mis
 ## 6. Adding an app
 
 1. Add the package name to `packages` in `.github/scripts/affected.sh` (and to `app_checks_packages` when it uses `app-checks.yml`).
-2. In `ci.yml`: the `changes` outputs (`<app>_affected`, `<app>_image`, `<app>_matrix`), the `<APP>_IMAGE` env line and `matrix_for` echo line, the app job (`app-checks.yml` with `app: <app>`) and a `publish-<app>` job.
+2. In `ci.yml`: the `changes` outputs (`<app>_affected`, `<app>_image`, `<app>_matrix`), the `<APP>_IMAGE` env line and `matrix_for` echo line, the app job (`app-checks.yml` with `app: <app>`), the app's name in `APPS` of `publish-gate.sh`, its `needs` entry and its `should_publish_<app>`, `<app>_matrix` and `<app>_version` outputs on `publish-gate`, and a `publish-<app>` job reading them.
 3. Add the app's tag pattern `<app>@[0-9]+.[0-9]+.[0-9]+` to `on.push.tags` in `ci.yml`, its name to `apps` in `release-apps.sh` and the `production` Environment tag pattern `<app>@*` (section 5 step 2).
 4. Add the Dockerfile with `ARG NODE_IMAGE` and `ARG TURBO_VERSION`; `pins-check.sh` picks it up.
 
 ## 7. What stays in this pipeline
 
-Never removed by a CI change: SHA-pinned actions; the tag guards of `release-apps.sh` (tag version equals the app's `package.json` version, commit on `origin/main`) and the never-overwrite check of `_publish.yml`; the `repo` job (pins check, `format:check`, and the audit on a tag run, which gates publish); unit tests in every app flow; cms-api integration tests on every cms-api tag and the three `--check` generators; publish gated on the app flow, not on e2e; `persist-credentials: false` with the header-only token on the deploy push; `packages: write` only on the image and manifest jobs; the `pull_request` trigger commented out.
+Never removed by a CI change: SHA-pinned actions; the tag guards of `release-apps.sh` (tag version equals the app's `package.json` version, commit on `origin/main`) and the never-overwrite check of `_publish.yml`; the `repo` job (pins check, `format:check`, and the audit on a tag run, which gates publish through `publish-gate`); unit tests in every app flow; cms-api integration tests on every cms-api tag and the three `--check` generators; publish gated on the app flow, not on e2e; `persist-credentials: false` with the header-only token on the deploy push; `packages: write` only on the image and manifest jobs; the `pull_request` trigger commented out.
 
 ## 8. Carried over from the earlier deployment
 
