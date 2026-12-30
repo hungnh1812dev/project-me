@@ -1,5 +1,6 @@
 import { type SCALAR_FIELD_TYPES } from '../ContentEngine.constants';
 import { type FieldTypeSpec } from './FieldType.entity';
+import { coercePageMetadata } from './PageMetadata.rules';
 import { sanitizeRichtext } from './RichtextSanitizer.rules';
 import {
   FLOAT4_MAX,
@@ -191,6 +192,20 @@ export const FIELD_TYPE_SPECS = {
     graphqlOutput: 'Media',
     // The file's public `document_id`; the internal id never crosses the API.
     coerceValue: (value) => (typeof value === 'string' ? parseUuid(value) : undefined),
+  },
+  metadata: {
+    columnType: 'jsonb',
+    conditionKind: null,
+    listQueryable: false,
+    maskedValue: 'null',
+    referencesMedia: false,
+    acceptsDefault: false,
+    canTitleItem: false,
+    isPageLevel: true,
+    graphqlOutput: 'PageMetadata',
+    coerceValue: (value) => coercePageMetadata(value),
+    // Sent as text, like `json`, so the driver does not read it as a PG array.
+    encodeForColumn: (value) => JSON.stringify(value),
   },
 } as const satisfies Record<ScalarFieldType, FieldTypeSpec>;
 

@@ -175,11 +175,24 @@ const scalarFieldSchema = z
         message: `"allowedKinds" is allowed only on ${MEDIA_FIELD_TYPE} fields.`,
       });
     }
+    if (fieldTypeOf(field.type)?.isPageLevel === true) {
+      for (const key of PAGE_LEVEL_FORBIDDEN_KEYS) {
+        if (field[key] === true) {
+          context.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `A ${field.type} field cannot be "${key}".`,
+          });
+        }
+      }
+    }
     const defaultIssue = defaultIssueOf(field);
     if (defaultIssue !== undefined) {
       context.addIssue({ code: 'custom', path: ['default'], message: defaultIssue });
     }
   });
+
+const PAGE_LEVEL_FORBIDDEN_KEYS = ['required', 'sensitive'] as const;
 
 const ITEM_TITLE_KEYS = ['titleField', 'subtitleField'] as const;
 type ItemTitleKey = (typeof ITEM_TITLE_KEYS)[number];
@@ -231,6 +244,15 @@ const componentFieldSchema = z
         message: `A ${COMPONENT_FIELD_TYPE} field cannot have a "default".`,
       });
     }
+    field.fields.forEach((child, index) => {
+      if (!isComponentField(child) && fieldTypeOf(child.type)?.isPageLevel === true) {
+        context.addIssue({
+          code: 'custom',
+          path: ['fields', index],
+          message: `A ${child.type} field stands only at the top level of a content type.`,
+        });
+      }
+    });
     for (const key of ITEM_TITLE_KEYS) {
       const message = itemTitleIssueOf(field, key);
       if (message !== undefined) context.addIssue({ code: 'custom', path: [key], message });
@@ -259,6 +281,16 @@ export const contentTypeDefinitionSchema: z.ZodType<ContentTypeDefinition> = z
         code: 'custom',
         path: ['linkOnly'],
         message: 'A single type cannot set "linkOnly".',
+      });
+    }
+    const pageLevelIndexes = definition.fields.flatMap((field, index) =>
+      !isComponentField(field) && fieldTypeOf(field.type)?.isPageLevel === true ? [index] : [],
+    );
+    for (const index of pageLevelIndexes.slice(1)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['fields', index],
+        message: 'A content type can have only one page-level field.',
       });
     }
   });

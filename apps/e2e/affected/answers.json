@@ -844,6 +844,10 @@
     ],
     "note": "qc 2026-12-28 (user decision): barrel of the richtext editor exports; the coverage map lists no spec for it, these specs drive the editor toolbar and image flows"
   },
+  "apps/cms-api/src/modules/content-engine/domain/field-types/PageMetadata.rules.ts": {
+    "ignore": true,
+    "note": "ABM-19 (builder placeholder): value rules of the metadata field type, imported by FieldTypeRegistry.rules.ts; no spec writes a metadata value before ABM-20/25; qc's coverage run at CABM-F records it"
+  },
   "pnpm-workspace.yaml": {
     "ignore": true,
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"

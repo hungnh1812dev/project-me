@@ -20,6 +20,9 @@ export const SHARED_TYPE_NAMES = {
   SORT_DIRECTION: 'SortDirection',
   PAGE_META: 'PageMeta',
   MEDIA: 'Media',
+  PAGE_METADATA: 'PageMetadata',
+  PAGE_METADATA_IMAGE: 'PageMetadataImage',
+  PAGE_METADATA_OPEN_GRAPH: 'PageMetadataOpenGraph',
 } as const;
 
 /** One filter input per REST operator set (value kind). */
