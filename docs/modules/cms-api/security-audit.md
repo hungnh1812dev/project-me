@@ -55,12 +55,12 @@ Tests: 6 files (not listed).
 |---|---|
 | `SecurityAudit.module.ts` | `SecurityAuditModule`: Nest wiring |
 | `index.ts` | Public exports: `SecurityAuditService`, `AuditLogsService`, `PrismaAuditLogRepository` (built by hand by the CLIs) |
-| `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows (joins the caller's transaction) and the `AuditLogStore` reads and range delete, `deleteExpiredBatch` (retention batch) |
+| `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows (joins the caller's transaction; writes the request context it receives, `authMethod`, `failureReason` and `changes`) and the `AuditLogStore` reads and range delete, `deleteExpiredBatch` (retention batch) |
 | `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`), range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
 | `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` port: records one audit entry |
-| `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry`, `auditActorOf`, `selfActor`: who did it and the entry shape |
+| `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry` (with `authMethod`, `failureReason`, `changes`), `AuditRowContext`, `auditActorOf`, `selfActor`: who did it and the entry shape |
 | `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`, `REVIEWER_ACTIVITY_ACTIONS` (session start, requests and `reviewer.idle_end`), `REVIEWER_SESSION_METADATA_ACTIONS` (rows found by `metadata.reviewerSessionId`): list filter and purge range rules |
-| `domain/SecurityAudit.constants.ts` | `AUDIT_ACTIONS`, the reason enums (login failure, setup rejection, reauth failure, ...), `REAUTH_PURPOSES`, `AUDIT_LOG_PAGE`, retention batch size and interval |
+| `domain/SecurityAudit.constants.ts` | `AUDIT_ACTIONS`, `AUDIT_ORIGINS`, `AUDIT_AUTH_METHODS`, `AUDIT_FAILURE_REASONS` (the reason enums take their values from it), `AUDIT_IP_HMAC`, `AUDIT_REDACTED`, the reason enums (login failure, setup rejection, reauth failure, ...), `REAUTH_PURPOSES`, `AUDIT_LOG_PAGE`, retention batch size and interval |
 | `jobs/AuditLogRetention.job.ts` | `AuditLogRetentionJob`: hourly sweep calling `AuditLogsService.purgeExpired`, logs errors without row content |
 
 <!-- prettier-ignore-end -->

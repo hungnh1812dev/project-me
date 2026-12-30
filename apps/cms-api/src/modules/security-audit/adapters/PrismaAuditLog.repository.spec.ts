@@ -1,7 +1,11 @@
-import type { PrismaClient } from '../../../generated/prisma/client';
+import { Prisma, type PrismaClient } from '../../../generated/prisma/client';
 import { PrismaTransactionRunner } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { AuditEntry } from '../domain/AuditActor.rules';
-import { AUDIT_ACTIONS } from '../domain/SecurityAudit.constants';
+import {
+  AUDIT_ACTIONS,
+  AUDIT_AUTH_METHODS,
+  AUDIT_FAILURE_REASONS,
+} from '../domain/SecurityAudit.constants';
 import { PrismaAuditLogRepository } from './PrismaAuditLog.repository';
 
 /** A Prisma stand-in whose `auditLog.create` and transactions record their rows. */
@@ -54,6 +58,13 @@ describe('PrismaAuditLogRepository (D15)', () => {
         targetId: 'doc-1',
         metadata: {},
         ip: null,
+        requestId: null,
+        origin: null,
+        userAgent: null,
+        ipHash: null,
+        authMethod: null,
+        failureReason: null,
+        changes: Prisma.DbNull,
       },
       {
         actorId: null,
@@ -63,8 +74,39 @@ describe('PrismaAuditLogRepository (D15)', () => {
         targetId: null,
         metadata: {},
         ip: null,
+        requestId: null,
+        origin: null,
+        userAgent: null,
+        ipHash: null,
+        authMethod: null,
+        failureReason: null,
+        changes: Prisma.DbNull,
       },
     ]);
+  });
+
+  it('writes the request context, sign-in method, failure reason and changes', async () => {
+    const client = capturingClient();
+    const repository = new PrismaAuditLogRepository(client.writer as unknown as PrismaClient);
+    await repository.writeStandalone(
+      {
+        actor: { type: 'account', accountId: 7 },
+        action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+        authMethod: AUDIT_AUTH_METHODS.PASSWORD,
+        failureReason: AUDIT_FAILURE_REASONS.BAD_PASSWORD,
+        changes: [{ field: 'roleSlug', before: 'editor', after: 'admin' }],
+      },
+      { requestId: 'req-1', origin: 'admin', userAgent: 'Mozilla/5.0', ipHash: 'a'.repeat(64) },
+    );
+    expect(client.rows[0]).toMatchObject({
+      requestId: 'req-1',
+      origin: 'admin',
+      userAgent: 'Mozilla/5.0',
+      ipHash: 'a'.repeat(64),
+      authMethod: 'password',
+      failureReason: 'bad_password',
+      changes: [{ field: 'roleSlug', before: 'editor', after: 'admin' }],
+    });
   });
 
   it('records the token id of an API token actor in metadata', async () => {

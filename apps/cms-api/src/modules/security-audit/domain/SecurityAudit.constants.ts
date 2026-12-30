@@ -83,8 +83,30 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
  */
 export const ANONYMOUS_ACTOR_ACTIONS: readonly AuditAction[] = [AUDIT_ACTIONS.OWNER_SETUP_REJECTED];
 
-/** `auth.login_failed` metadata `reason`: a fixed set, nothing else. */
-export const LOGIN_FAILURE_REASONS = {
+/** `audit_logs.origin` (SA-9): where the request came from. */
+export const AUDIT_ORIGINS = {
+  ADMIN: 'admin',
+  WEB: 'web',
+  API: 'api',
+  /** A job or CLI: no request. */
+  SYSTEM: 'system',
+} as const;
+
+export type AuditOrigin = (typeof AUDIT_ORIGINS)[keyof typeof AUDIT_ORIGINS];
+
+/** `audit_logs.auth_method` (SA-11). */
+export const AUDIT_AUTH_METHODS = {
+  /** No second factor, and every failed first step. */
+  PASSWORD: 'password',
+  PASSWORD_TOTP: 'password_totp',
+  PASSWORD_EMAIL_OTP: 'password_email_otp',
+  REVIEWER_PASS: 'reviewer_pass',
+} as const;
+
+export type AuditAuthMethod = (typeof AUDIT_AUTH_METHODS)[keyof typeof AUDIT_AUTH_METHODS];
+
+/** `audit_logs.failure_reason` (SA-11); the metadata `reason` sets below take their values from it. */
+export const AUDIT_FAILURE_REASONS = {
   /** No account with this email: actor_id null, email only as a keyed HMAC. */
   UNKNOWN_ACCOUNT: 'unknown_account',
   /** Invited account that has not set a password yet. */
@@ -92,6 +114,25 @@ export const LOGIN_FAILURE_REASONS = {
   BAD_PASSWORD: 'bad_password',
   /** Right password, but the account is disabled, invited or deleted. */
   NOT_ACTIVE: 'not_active',
+  BAD_CODE: 'bad_code',
+  BAD_TOKEN: 'bad_token',
+  CLOSED: 'closed',
+} as const;
+
+export type AuditFailureReason = (typeof AUDIT_FAILURE_REASONS)[keyof typeof AUDIT_FAILURE_REASONS];
+
+/** `audit_logs.user_agent` is cut to this many characters (SA-10). */
+export const AUDIT_USER_AGENT_MAX_LENGTH = 512;
+
+/** `changes[].before` / `after` for a value that is not stored (SA-13). */
+export const AUDIT_REDACTED = 'redacted';
+
+/** `auth.login_failed` metadata `reason`: a fixed set, nothing else. */
+export const LOGIN_FAILURE_REASONS = {
+  UNKNOWN_ACCOUNT: AUDIT_FAILURE_REASONS.UNKNOWN_ACCOUNT,
+  NO_PASSWORD: AUDIT_FAILURE_REASONS.NO_PASSWORD,
+  BAD_PASSWORD: AUDIT_FAILURE_REASONS.BAD_PASSWORD,
+  NOT_ACTIVE: AUDIT_FAILURE_REASONS.NOT_ACTIVE,
 } as const;
 
 export type LoginFailureReason = (typeof LOGIN_FAILURE_REASONS)[keyof typeof LOGIN_FAILURE_REASONS];
@@ -109,8 +150,8 @@ export const ACCOUNT_SEEDED_CHANNEL = 'cli_seed';
 
 /** `owner.setup_rejected` metadata `reason`: a fixed set, nothing else. */
 export const SETUP_REJECTION_REASONS = {
-  BAD_TOKEN: 'bad_token',
-  CLOSED: 'closed',
+  BAD_TOKEN: AUDIT_FAILURE_REASONS.BAD_TOKEN,
+  CLOSED: AUDIT_FAILURE_REASONS.CLOSED,
 } as const;
 
 export type SetupRejectionReason =
@@ -118,8 +159,8 @@ export type SetupRejectionReason =
 
 /** `reason` of a failed re-authentication (password change, 2FA on/off). */
 export const REAUTH_FAILURE_REASONS = {
-  BAD_PASSWORD: 'bad_password',
-  BAD_CODE: 'bad_code',
+  BAD_PASSWORD: AUDIT_FAILURE_REASONS.BAD_PASSWORD,
+  BAD_CODE: AUDIT_FAILURE_REASONS.BAD_CODE,
 } as const;
 
 /** `purpose` of `auth.reauth_failed`: the sensitive action a re-authentication guards. */
@@ -154,6 +195,17 @@ export const TWO_FACTOR_OPERATIONS = {
 export const AUDIT_EMAIL_HMAC = {
   HKDF_DIGEST: 'sha256',
   HKDF_INFO: 'abyss/audit-email/v1',
+  KEY_BYTES: 32,
+  HMAC_ALGORITHM: 'sha256',
+} as const;
+
+/**
+ * Keyed HMAC of the client IP for `audit_logs.ip_hash` (SA-10). Same HKDF
+ * derivation from OTP_PEPPER as the email key, under its own `info`.
+ */
+export const AUDIT_IP_HMAC = {
+  HKDF_DIGEST: 'sha256',
+  HKDF_INFO: 'abyss/audit-ip/v1',
   KEY_BYTES: 32,
   HMAC_ALGORITHM: 'sha256',
 } as const;

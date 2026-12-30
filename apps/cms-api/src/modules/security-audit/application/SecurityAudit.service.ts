@@ -5,7 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type IAppConfig } from '../../../config/AppConfig.setup';
 import { APP_CONFIG } from '../../../config/Config.constants';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
-import type { AuditEntry } from '../domain/AuditActor.rules';
+import type { AuditEntry, AuditRowContext } from '../domain/AuditActor.rules';
 import { AUDIT_EMAIL_HMAC } from '../domain/SecurityAudit.constants';
 
 export const AUDIT_LOG_WRITER = Symbol('AUDIT_LOG_WRITER');
@@ -13,9 +13,9 @@ export const AUDIT_LOG_WRITER = Symbol('AUDIT_LOG_WRITER');
 /** The only way an audit row is stored. Neither method opens a transaction. */
 export interface AuditLogWriter {
   /** Inserts the row in the caller's transaction, so it commits with the change it records (D15). */
-  write(unit: UnitOfWork, entry: AuditEntry): Promise<void>;
+  write(unit: UnitOfWork, entry: AuditEntry, context?: AuditRowContext): Promise<void>;
   /** Inserts the row on its own, for events with no write of their own. */
-  writeStandalone(entry: AuditEntry): Promise<void>;
+  writeStandalone(entry: AuditEntry, context?: AuditRowContext): Promise<void>;
 }
 
 /**

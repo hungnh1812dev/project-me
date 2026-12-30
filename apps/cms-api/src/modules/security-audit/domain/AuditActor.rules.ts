@@ -1,5 +1,10 @@
 import type { ActorContext, ActorKind } from '../../access';
-import type { AuditAction } from './SecurityAudit.constants';
+import type {
+  AuditAction,
+  AuditAuthMethod,
+  AuditFailureReason,
+  AuditOrigin,
+} from './SecurityAudit.constants';
 
 /** Who did it. `accountId` null: a sign-in attempt for an unknown email. */
 export type AuditActor =
@@ -17,6 +22,22 @@ export type AuditMetadataValue = string | number | boolean | null | readonly str
 
 export type AuditMetadata = Readonly<Record<string, AuditMetadataValue>>;
 
+/** One changed field of a security-relevant write; a value not stored is `redacted` (SA-13). */
+export interface AuditChange {
+  readonly field: string;
+  readonly before: AuditMetadataValue;
+  readonly after: AuditMetadataValue;
+}
+
+/** The request the row belongs to, taken from the request context and never from a caller (SA-8). */
+export interface AuditRowContext {
+  readonly requestId: string | null;
+  readonly origin: AuditOrigin | null;
+  readonly userAgent: string | null;
+  /** Keyed hash of the client IP, never the IP (SA-10). */
+  readonly ipHash: string | null;
+}
+
 export interface AuditEntry {
   readonly actor: AuditActor;
   readonly action: AuditAction;
@@ -26,6 +47,9 @@ export interface AuditEntry {
   readonly targetId?: string | null | undefined;
   readonly metadata?: AuditMetadata | undefined;
   readonly ip?: string | null | undefined;
+  readonly authMethod?: AuditAuthMethod | undefined;
+  readonly failureReason?: AuditFailureReason | undefined;
+  readonly changes?: readonly AuditChange[] | undefined;
 }
 
 type AuditActorOf<A extends ActorContext> = (actor: A) => AuditActor;

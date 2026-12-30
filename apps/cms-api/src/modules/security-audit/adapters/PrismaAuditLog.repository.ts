@@ -1,13 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { type AuditActorType, type Prisma } from '../../../generated/prisma/client';
+import { Prisma, type AuditActorType } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../infrastructure/database/Prisma.service';
 import { PrismaClient } from '../../../infrastructure/database/PrismaClient.adapter';
 import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import type { AuditLogRecord, AuditLogStore } from '../application/AuditLogs.service';
 import type { AuditLogWriter } from '../application/SecurityAudit.service';
-import type { AuditActor, AuditEntry, AuditMetadataValue } from '../domain/AuditActor.rules';
+import type {
+  AuditActor,
+  AuditEntry,
+  AuditMetadataValue,
+  AuditRowContext,
+} from '../domain/AuditActor.rules';
 import {
   REVIEWER_ACTIVITY_ACTIONS,
   REVIEWER_SESSION_METADATA_ACTIONS,
@@ -78,12 +83,12 @@ function tokenIdOf(metadata: unknown): number | null {
 export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaClient) {}
 
-  write(unit: UnitOfWork, entry: AuditEntry): Promise<void> {
-    return this.insert(prismaTxOf(unit), entry);
+  write(unit: UnitOfWork, entry: AuditEntry, context?: AuditRowContext): Promise<void> {
+    return this.insert(prismaTxOf(unit), entry, context);
   }
 
-  writeStandalone(entry: AuditEntry): Promise<void> {
-    return this.insert(this.prisma, entry);
+  writeStandalone(entry: AuditEntry, context?: AuditRowContext): Promise<void> {
+    return this.insert(this.prisma, entry, context);
   }
 
   async findPage(
@@ -165,7 +170,11 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
       )`;
   }
 
-  private async insert(writer: AuditWriter, entry: AuditEntry): Promise<void> {
+  private async insert(
+    writer: AuditWriter,
+    entry: AuditEntry,
+    context?: AuditRowContext,
+  ): Promise<void> {
     await writer.auditLog.create({
       data: {
         actorId: actorIdOf(entry.actor),
@@ -175,6 +184,16 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
         targetId: entry.targetId ?? null,
         metadata: metadataOf(entry),
         ip: entry.ip ?? null,
+        requestId: context?.requestId ?? null,
+        origin: context?.origin ?? null,
+        userAgent: context?.userAgent ?? null,
+        ipHash: context?.ipHash ?? null,
+        authMethod: entry.authMethod ?? null,
+        failureReason: entry.failureReason ?? null,
+        changes:
+          entry.changes === undefined
+            ? Prisma.DbNull
+            : entry.changes.map((change) => ({ ...change })),
       },
     });
   }
