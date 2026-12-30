@@ -2,6 +2,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
@@ -25,6 +26,19 @@ const PERSONAL_SLUG = 'page-project-personal';
 const SINGLE_SLUGS = [ABOUT_ME_SLUG, PROJECTS_SLUG, PERSONAL_SLUG];
 const ABOUT_ME_PATH = '/about-me';
 const PROJECTS_PATH = '/about-me/projects';
+const PERSONAL_PATH = '/about-me/personal';
+const SITEMAP_PATH = '/sitemap.xml';
+const SHARE_IMAGE_FILE = 'opengraph-image';
+const SHARE_IMAGE_SIZE = { width: 1200, height: 630 };
+const PNG_WIDTH_OFFSET = 16;
+const PNG_HEIGHT_OFFSET = 20;
+const ACCESSIBILITY_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+const PHONE_WIDTH = 390;
+const DESKTOP_WIDTH = 1280;
+const ANIMATION_LIBRARY_REQUEST = /gsap|lenis/i;
+/** The slider of `/about-me` loads gsap for its own movement and jumps at once under reduced motion; the page effects do not. */
+const SLIDER_PAGE_PATH = ABOUT_ME_PATH;
+const MOTION_SETTLE_TIMEOUT_MS = 5000;
 const MALFORMED_PROJECT_ID = 'not-an-id';
 /** Set to 1 to leave the seeded content on the stack for a manual walk; remove it by running without it on an emptied stack. */
 const KEEP_CONTENT_ENV = 'ABOUT_ME_KEEP_CONTENT';
@@ -434,6 +448,7 @@ test.describe('about me pages', { tag: ['@web', '@cms-api', '@public-site'] }, (
             inHeader:
               active.closest('header, nextjs-portal') !== null ||
               active.tagName === 'NEXTJS-PORTAL',
+            isSkipLink: active.getAttribute('href') === '#page-main',
             top: box.top,
             bottom: box.bottom,
             headerBottom: header?.bottom ?? 0,
@@ -447,7 +462,8 @@ test.describe('about me pages', { tag: ['@web', '@cms-api', '@public-site'] }, (
         if (!state) continue;
         seen.push(state.label);
         if (state.inHeader) continue;
-        const underHeader = !state.inHeader && state.top < state.headerBottom && state.bottom > 0;
+        /** The skip link is fixed over the header on purpose while it has the focus (AM-18). */
+        const underHeader = !state.isSkipLink && state.top < state.headerBottom && state.bottom > 0;
         expect(underHeader, `${state.label} is under the header`).toBe(false);
         expect(state.ring, `${state.label} ${state.tag} shows no focus ring`).toBe(true);
       }
@@ -535,4 +551,258 @@ test.describe('about me pages', { tag: ['@web', '@cms-api', '@public-site'] }, (
     await page.goto(`${e2eEnv.webUrl}${PROJECTS_PATH}/${hrefIds[0] ?? ''}`);
     await expect(page.locator('main nav')).toHaveCount(0);
   });
+
+  /** The four pages of the feature, the project page by its first id. */
+  const pagePaths = (): string[] => [
+    ABOUT_ME_PATH,
+    PROJECTS_PATH,
+    `${PROJECTS_PATH}/${firstProjectId}`,
+    PERSONAL_PATH,
+  ];
+
+  /** Elements of `main` that the reveal effect still holds at no opacity. */
+  const hiddenTextCount = (page: Page): Promise<number> =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>('main *')].filter(
+          (element) => element.style.opacity === '0',
+        ).length,
+    );
+
+  /**
+   * The Next dev tools button exists only on the dev stack and takes a Tab stop of its own; the consent notice
+   * is left as it is, because the skip link is the first Tab stop even while the notice shows (AM-18).
+   */
+  const clearBeforeFirstTab = async (page: Page): Promise<void> => {
+    await page.evaluate(() => {
+      for (const portal of document.querySelectorAll('nextjs-portal')) portal.remove();
+    });
+  };
+
+  for (const width of [PHONE_WIDTH, DESKTOP_WIDTH]) {
+    test(`Skip to content is the first Tab stop and moves the focus to main at ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      for (const pagePath of pagePaths()) {
+        await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+        await clearBeforeFirstTab(page);
+        await page.keyboard.press('Tab');
+        const skip = page.getByRole('link', { name: 'Skip to content' });
+        await expect(skip, pagePath).toBeFocused();
+        await expect(skip, pagePath).toBeInViewport();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('main'), pagePath).toBeFocused();
+        await expect(page.locator('main'), pagePath).toHaveCount(1);
+      }
+    });
+  }
+
+  test('opening a page from a link moves the focus to main', async ({ page }) => {
+    await page.goto(`${e2eEnv.webUrl}${ABOUT_ME_PATH}`);
+    await page
+      .getByRole('region', { name: 'Projects', exact: true })
+      .locator('h3 a')
+      .first()
+      .click();
+    await expect(page).toHaveURL(new RegExp(`${PROJECTS_PATH}/[0-9a-f-]{36}`));
+    await expect(page.locator('main')).toBeFocused();
+  });
+
+  test('every page holds its own head tags, and the share picture is a 1200 by 630 image', async ({
+    page,
+    request,
+  }) => {
+    for (const pagePath of pagePaths()) {
+      await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+      const metaContent = (selector: string): Promise<string | null> =>
+        page.locator(`head ${selector}`).first().getAttribute('content');
+      expect((await page.title()).trim(), pagePath).not.toBe('');
+      expect(await metaContent('meta[name="description"]'), pagePath).toBeTruthy();
+      const canonical = await page.locator('head link[rel="canonical"]').getAttribute('href');
+      expect(new URL(canonical ?? '').pathname, pagePath).toBe(pagePath);
+      expect(await metaContent('meta[property="og:title"]'), pagePath).toBeTruthy();
+      expect(await metaContent('meta[property="og:description"]'), pagePath).toBeTruthy();
+      expect(await metaContent('meta[name="twitter:card"]'), pagePath).toBe('summary_large_image');
+      const shareImage = await metaContent('meta[property="og:image"]');
+      expect(new URL(shareImage ?? '').protocol, pagePath).toMatch(/^https?:$/);
+      expect(await metaContent('meta[name="twitter:image"]'), pagePath).toBeTruthy();
+      const response = await request.get(`${e2eEnv.webUrl}${new URL(shareImage ?? '').pathname}`);
+      expect(response.status(), `${pagePath} share picture`).toBe(HTTP.OK);
+      expect(response.headers()['content-type'], pagePath).toContain('image/png');
+      const png = await response.body();
+      expect(png.readUInt32BE(PNG_WIDTH_OFFSET), pagePath).toBe(SHARE_IMAGE_SIZE.width);
+      expect(png.readUInt32BE(PNG_HEIGHT_OFFSET), pagePath).toBe(SHARE_IMAGE_SIZE.height);
+    }
+  });
+
+  test('the share picture of an unknown project id answers 404', async ({ request }) => {
+    const response = await request.get(
+      `${e2eEnv.webUrl}${PROJECTS_PATH}/${UNKNOWN_PROJECT_ID}/${SHARE_IMAGE_FILE}`,
+    );
+    expect(response.status()).toBe(HTTP.NOT_FOUND);
+  });
+
+  test('the structured data names a ProfilePage and breadcrumbs and holds nothing private', async ({
+    page,
+  }) => {
+    const privatePattern = /@[a-z0-9-]+\.[a-z]{2,}|mailto:|tel:|\+?\d[\d\s().-]{8,}\d/i;
+    for (const pagePath of pagePaths()) {
+      await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      expect(blocks.length, pagePath).toBeGreaterThan(0);
+      const types = blocks.map((block) => (JSON.parse(block) as { '@type': string })['@type']);
+      expect(types, pagePath).toContain(
+        pagePath === ABOUT_ME_PATH ? 'ProfilePage' : 'BreadcrumbList',
+      );
+      for (const block of blocks) {
+        /** Addresses carry ids with long digit runs, so only the texts around them are matched. */
+        const textsOnly = block.replace(/https?:\/\/[^"]+/g, '');
+        expect(textsOnly, pagePath).not.toMatch(privatePattern);
+        expect(block.toLowerCase(), pagePath).not.toMatch(
+          /telephone|"email"|address"|worksfor|birth/,
+        );
+      }
+      if (pagePath === ABOUT_ME_PATH) {
+        const profile = JSON.parse(blocks[0] ?? '{}') as { mainEntity?: { '@type'?: string } };
+        expect(profile.mainEntity?.['@type']).toBe('Person');
+      }
+    }
+  });
+
+  test('the sitemap lists the three fixed pages and no project page', async ({ request }) => {
+    const response = await request.get(`${e2eEnv.webUrl}${SITEMAP_PATH}`);
+    expect(response.status()).toBe(HTTP.OK);
+    const locations = [...(await response.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (match) => new URL(match[1] ?? '').pathname,
+    );
+    expect(locations).toEqual(
+      expect.arrayContaining([ABOUT_ME_PATH, PROJECTS_PATH, PERSONAL_PATH]),
+    );
+    expect(locations.filter((pathname) => pathname.startsWith(`${PROJECTS_PATH}/`))).toEqual([]);
+  });
+
+  test('the server HTML holds the texts with no hiding style, and script off shows every text', async ({
+    browser,
+    request,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    try {
+      for (const pagePath of pagePaths()) {
+        const html = await (await request.get(`${e2eEnv.webUrl}${pagePath}`)).text();
+        expect(html, pagePath).not.toMatch(/style="[^"]*opacity:\s*0[;"]/);
+        await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+        expect(await hiddenTextCount(page), pagePath).toBe(0);
+        await expect(page.locator('main h1')).toBeVisible();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('under reduced motion no text is hidden and no page effect loads gsap or lenis', async ({
+    page,
+  }) => {
+    const requested: string[] = [];
+    let opened = '';
+    page.on('request', (outgoing) => {
+      const isSliderChunk = opened === SLIDER_PAGE_PATH && /gsap/i.test(outgoing.url());
+      if (ANIMATION_LIBRARY_REQUEST.test(outgoing.url()) && !isSliderChunk)
+        requested.push(`${opened} ${outgoing.url()}`);
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const pagePath of pagePaths()) {
+      opened = pagePath;
+      await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+      await page.keyboard.press('End');
+      expect(await hiddenTextCount(page), pagePath).toBe(0);
+      await expect(page.locator('html.lenis'), pagePath).toHaveCount(0);
+    }
+    expect(requested).toEqual([]);
+  });
+
+  test('no text stays hidden after a fast scroll to the end, and none after a return by Back', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: PHONE_WIDTH, height: 800 });
+    for (const pagePath of pagePaths()) {
+      await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+      await page.keyboard.press('End');
+      await expect
+        .poll(() => hiddenTextCount(page), { timeout: MOTION_SETTLE_TIMEOUT_MS, message: pagePath })
+        .toBe(0);
+    }
+    await page.goto(`${e2eEnv.webUrl}${ABOUT_ME_PATH}`);
+    await page.keyboard.press('End');
+    await page.goto(`${e2eEnv.webUrl}${PROJECTS_PATH}`);
+    await page.goBack();
+    await expect(page.locator('main h1')).toBeVisible();
+    await page.keyboard.press('End');
+    await expect
+      .poll(() => hiddenTextCount(page).catch(() => -1), { timeout: MOTION_SETTLE_TIMEOUT_MS })
+      .toBe(0);
+  });
+
+  test('the smooth scroll runs on the About me pages and is gone after leaving, also by Back', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: DESKTOP_WIDTH, height: 800 });
+    await page.goto(`${e2eEnv.webUrl}${ABOUT_ME_PATH}`);
+    await expect(page.locator('html.lenis')).toHaveCount(1);
+    await page.goto(`${e2eEnv.webUrl}/`);
+    await expect(page.locator('html.lenis')).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator('html.lenis')).toHaveCount(1);
+  });
+
+  test('a menu entry jumps to its section and the section is visible with the focus on it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: DESKTOP_WIDTH, height: 800 });
+    await page.goto(`${e2eEnv.webUrl}${PERSONAL_PATH}`);
+    const entries = page.getByRole('navigation', { name: 'On this page' }).getByRole('link');
+    const count = await entries.count();
+    test.skip(count < 2, 'the personal page has fewer than two menu entries');
+    const target = entries.nth(count - 1);
+    const anchor = (await target.getAttribute('href'))?.replace(/^.*#/, '') ?? '';
+    await target.click();
+    const section = page.locator(`[id="${anchor}"]`);
+    await expect(section).toBeInViewport({ timeout: MOTION_SETTLE_TIMEOUT_MS });
+    await expect(section).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`#${anchor}$`));
+    await expect.poll(() => hiddenTextCount(page), { timeout: MOTION_SETTLE_TIMEOUT_MS }).toBe(0);
+  });
+
+  test('no request of the four pages asks for CV data', async ({ page }) => {
+    const urls: string[] = [];
+    page.on('request', (outgoing) => {
+      urls.push(`${outgoing.url()} ${outgoing.postData() ?? ''}`);
+    });
+    for (const pagePath of pagePaths()) await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+    expect(urls.filter((entry) => /\/cv\b|\bcv[-_]|page-cv/i.test(entry))).toEqual([]);
+  });
+
+  /** Last in the serial run: a violation here stops no case after it. */
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the four pages pass the automated accessibility check in the ${colorScheme} theme`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: DESKTOP_WIDTH, height: 800 });
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      const violations: string[] = [];
+      for (const pagePath of pagePaths()) {
+        await page.goto(`${e2eEnv.webUrl}${pagePath}`);
+        await expect(page.locator('main h1')).toHaveCount(1);
+        const result = await new AxeBuilder({ page }).withTags(ACCESSIBILITY_TAGS).analyze();
+        violations.push(
+          ...result.violations.map(
+            ({ id, nodes }) =>
+              `${pagePath} ${id}: ${nodes.map((node) => node.target.join(' ')).join(' | ')}`,
+          ),
+        );
+      }
+      expect(violations).toEqual([]);
+    });
+  }
 });
