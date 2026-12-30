@@ -590,17 +590,27 @@
       "apps/web/src/features/site-header",
       "apps/web/src/features/status",
       "apps/web/src/views/about-me",
-      "apps/web/src/views/cv",
       "apps/web/src/views/cv-type-b",
       "apps/web/src/views/project",
+      "apps/web/src/views/project-personal",
       "apps/web/src/views/projects"
     ]
   },
-  "apps/web/src/features/about-me": {
+  "apps/web/src/components/motion": {
     "uses": [],
     "usedBy": [
       "apps/web/src/views/about-me",
       "apps/web/src/views/project",
+      "apps/web/src/views/project-personal",
+      "apps/web/src/views/projects"
+    ]
+  },
+  "apps/web/src/features/about-me": {
+    "uses": ["apps/web/src/features/page-metadata", "apps/web/src/features/site-header"],
+    "usedBy": [
+      "apps/web/src/views/about-me",
+      "apps/web/src/views/project",
+      "apps/web/src/views/project-personal",
       "apps/web/src/views/projects"
     ]
   },
@@ -627,11 +637,25 @@
       "apps/web/src/features/session",
       "apps/web/src/lib/html-parser"
     ],
-    "usedBy": ["apps/web/src/views/cv", "apps/web/src/views/cv-type-b"]
+    "usedBy": ["apps/web/src/views/cv-type-b"]
   },
   "apps/web/src/features/not-found": {
     "uses": ["apps/web/src/apis/server", "apps/web/src/lib/html-parser"],
     "usedBy": ["apps/web/src/features/cv"]
+  },
+  "apps/web/src/features/page-metadata": {
+    "uses": ["apps/web/src/features/site-header"],
+    "usedBy": [
+      "apps/web/src/features/about-me",
+      "apps/web/src/features/site-header",
+      "apps/web/src/features/status",
+      "apps/web/src/views/about-me",
+      "apps/web/src/views/home",
+      "apps/web/src/views/project",
+      "apps/web/src/views/project-personal",
+      "apps/web/src/views/projects",
+      "apps/web/src/views/status"
+    ]
   },
   "apps/web/src/features/session": {
     "uses": ["apps/web/src/apis/server", "packages/form-commons/src/human-check"],
@@ -642,15 +666,19 @@
     "usedBy": ["apps/web/src/views/about-me"]
   },
   "apps/web/src/features/site-header": {
-    "uses": ["apps/web/src/apis/server"],
-    "usedBy": []
+    "uses": ["apps/web/src/apis/server", "apps/web/src/features/page-metadata"],
+    "usedBy": [
+      "apps/web/src/features/about-me",
+      "apps/web/src/features/page-metadata",
+      "apps/web/src/views/home"
+    ]
   },
   "apps/web/src/features/site-theme": {
     "uses": [],
     "usedBy": []
   },
   "apps/web/src/features/status": {
-    "uses": ["apps/web/src/apis/server"],
+    "uses": ["apps/web/src/apis/server", "apps/web/src/features/page-metadata"],
     "usedBy": ["apps/web/src/views/home", "apps/web/src/views/status"]
   },
   "apps/web/src/lib/html-parser": {
@@ -661,24 +689,18 @@
       "apps/web/src/features/not-found",
       "apps/web/src/features/site-footer",
       "apps/web/src/views/about-me",
-      "apps/web/src/views/cv",
       "apps/web/src/views/cv-type-b",
-      "apps/web/src/views/project"
+      "apps/web/src/views/project",
+      "apps/web/src/views/project-personal"
     ]
   },
   "apps/web/src/views/about-me": {
     "uses": [
       "apps/web/src/apis/server",
+      "apps/web/src/components/motion",
       "apps/web/src/features/about-me",
+      "apps/web/src/features/page-metadata",
       "apps/web/src/features/site-footer",
-      "apps/web/src/lib/html-parser"
-    ],
-    "usedBy": []
-  },
-  "apps/web/src/views/cv": {
-    "uses": [
-      "apps/web/src/apis/server",
-      "apps/web/src/features/cv",
       "apps/web/src/lib/html-parser"
     ],
     "usedBy": []
@@ -692,23 +714,44 @@
     "usedBy": []
   },
   "apps/web/src/views/home": {
-    "uses": ["apps/web/src/features/status"],
+    "uses": [
+      "apps/web/src/features/page-metadata",
+      "apps/web/src/features/site-header",
+      "apps/web/src/features/status"
+    ],
     "usedBy": []
   },
   "apps/web/src/views/project": {
     "uses": [
       "apps/web/src/apis/server",
+      "apps/web/src/components/motion",
       "apps/web/src/features/about-me",
+      "apps/web/src/features/page-metadata",
+      "apps/web/src/lib/html-parser"
+    ],
+    "usedBy": []
+  },
+  "apps/web/src/views/project-personal": {
+    "uses": [
+      "apps/web/src/apis/server",
+      "apps/web/src/components/motion",
+      "apps/web/src/features/about-me",
+      "apps/web/src/features/page-metadata",
       "apps/web/src/lib/html-parser"
     ],
     "usedBy": []
   },
   "apps/web/src/views/projects": {
-    "uses": ["apps/web/src/apis/server", "apps/web/src/features/about-me"],
+    "uses": [
+      "apps/web/src/apis/server",
+      "apps/web/src/components/motion",
+      "apps/web/src/features/about-me",
+      "apps/web/src/features/page-metadata"
+    ],
     "usedBy": []
   },
   "apps/web/src/views/status": {
-    "uses": ["apps/web/src/features/status"],
+    "uses": ["apps/web/src/features/page-metadata", "apps/web/src/features/status"],
     "usedBy": []
   },
   "packages/ab-slider/src/controls": {

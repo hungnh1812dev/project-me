@@ -8,14 +8,19 @@
   "about-me": [
     "apps/web/src/apis/server",
     "apps/web/src/features/about-me",
+    "apps/web/src/features/page-metadata",
     "apps/web/src/views/about-me",
     "apps/web/src/views/projects",
     "apps/web/src/views/project",
+    "apps/web/src/views/project-personal",
     "apps/web/src/features/crawler-files",
     "packages/ab-slider/src/react",
     "packages/ab-slider/src/controls",
     "apps/web/src/lib/html-parser",
-    "apps/cms-api/src/modules/graphql"
+    "apps/web/src/components/motion",
+    "apps/cms-api/src/modules/graphql",
+    "apps/cms-api/src/modules/content-engine",
+    "apps/cms-admin/src/features/content"
   ],
   "access-admin": [
     "apps/cms-api/src/modules/access",
@@ -102,7 +107,6 @@
     "apps/cms-api/src/modules/documents",
     "apps/cms-api/src/modules/access",
     "apps/cms-api/src/modules/health",
-    "apps/web/src/views/cv",
     "apps/web/src/views/cv-type-b",
     "apps/web/src/features/cv",
     "apps/web/src/features/status",
@@ -113,6 +117,7 @@
     "apps/web/src/features/consent",
     "apps/web/src/features/site-theme",
     "apps/web/src/features/site-footer",
+    "apps/web/src/features/page-metadata",
     "apps/cms-api/src/modules/content-engine"
   ],
   "reviewer": [

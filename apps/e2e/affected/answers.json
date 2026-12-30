@@ -53,9 +53,7 @@
   },
   "apps/web/src/features/site-header/SiteHeader.graphql.ts": {
     "specs": [
-      "CvEducations.e2e.spec.ts",
       "CvOwnerOnly.e2e.spec.ts",
-      "CvPrint.e2e.spec.ts",
       "CvPrivateLink.e2e.spec.ts",
       "HtmlParserHostile.e2e.spec.ts",
       "MobileNavDrawer.e2e.spec.ts",
@@ -338,7 +336,7 @@
       "WebSession.e2e.spec.ts",
       "WebAccountMenu.e2e.spec.ts",
       "AvatarAcrossApps.e2e.spec.ts",
-      "CvPage.e2e.spec.ts"
+      "CvB.e2e.spec.ts"
     ],
     "note": "user 2026-12-17: web BFF route; the listed specs call it over HTTP"
   },
@@ -756,15 +754,15 @@
     "note": "user: selector data file, read by the selector and the coverage map, not run by any test"
   },
   "apps/web/src/lib/html-parser/HTMLParser.rules.ts": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
   "apps/web/src/lib/html-parser/HTMLParser.server.ts": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
   "apps/web/src/lib/html-parser/HTMLParser.tsx": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): html-parser renders the richtext fields of these specs; same list as spec-declared-files.json until the next coverage run"
   },
   "apps/web/src/features/cv/index.ts": {
@@ -776,7 +774,7 @@
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): lockfile change in this feature only drops dependencies the removed sanitizer and Richtext code used; the code files that change behaviour are mapped on their own"
   },
   "apps/web/package.json": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "RichtextImages.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "CHP-qc#1 fix (core-builder, 2026-12-18): this feature swaps the richtext dependencies (html-react-parser added, sanitizer packages removed); only the richtext specs show it"
   },
   "apps/cms-admin/src/config/locales/en/index.ts": {
@@ -896,7 +894,7 @@
     "note": "user 2026-12-22: tooling (dependency pins and workspace config), no e2e impact"
   },
   "apps/web/src/config/security/Security.constants.ts": {
-    "specs": ["SiteRichtextFields.e2e.spec.ts", "CvPage.e2e.spec.ts"],
+    "specs": ["SiteRichtextFields.e2e.spec.ts", "CvB.e2e.spec.ts"],
     "note": "qc 2026-12-28 (user decision): richtext URL and alt limits and the CSP keywords the web proxy and html-parser use; the coverage map lists no spec for it, these two specs render saved richtext and load the CV page under the web CSP"
   },
   "packages/form-commons/src/components/forms/richtext-input/index.ts": {
