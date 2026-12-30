@@ -1293,7 +1293,12 @@ test.describe(
       };
       const children = (name: string) =>
         exported.fields.find((field) => field.name === name)?.fields?.map((field) => field.name);
-      expect(children('skills')).toContain('badge');
+      // page-cv-b skills holds name and items; the drop lands in the nested items component.
+      const skillItems = exported.fields
+        .find((field) => field.name === 'skills')
+        ?.fields?.find((field) => field.name === 'items')
+        ?.fields?.map((field) => field.name);
+      expect(skillItems).toContain('badge');
       expect(children('educations')).toContain('extra');
       for (const body of bodies) expect(Object.keys(body).sort()).toEqual(['definition', 'mode']);
 
