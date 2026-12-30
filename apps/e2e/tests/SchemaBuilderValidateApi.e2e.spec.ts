@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { inviteAccount } from '../src/Accounts.fixture';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { contentTypeSlugs } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { bearer, ownerApiToken, signInAsOwner, withHumanCheck } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
@@ -63,7 +63,7 @@ test.describe(
       }
 
       const clash = await post(
-        { definition: { ...validDefinition, slug: PAGE_CV_A_SLUG }, mode: 'create' },
+        { definition: { ...validDefinition, slug: PAGE_CV_B_SLUG }, mode: 'create' },
         owner,
       );
       expect(clash.status()).toBe(HTTP.OK);

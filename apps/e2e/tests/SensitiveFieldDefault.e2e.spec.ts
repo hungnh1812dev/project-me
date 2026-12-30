@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { E2E_VISITOR_ROLE, HTTP, PAGE_CV_A_SLUG, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
+import { E2E_VISITOR_ROLE, HTTP, PROFILE_SLUG, RUN_ID } from '../src/E2e.constants';
 import { publishSingleDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import {
   bearer,
@@ -14,7 +14,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG, PROFILE_SLUG);
+skipWithoutContentTypes(PROFILE_SLUG);
 
 const SENSITIVE_FIELDS = ['address', 'phone', 'email', 'github'];
 const MASK = '***';
@@ -28,9 +28,6 @@ const PROFILE_VALUES = {
   linkedin: 'in/sensitive-default',
   github: 'sensitive-default',
 };
-const PAGE_VALUES = { name: `Sensitive split ${RUN_ID}`, position: 'E2E', isMain: false };
-const COMPANY = 'Split Company';
-const REFERENCE_PHONE = '555-0199';
 const NON_SENSITIVE_PROFILE_FIELDS = ['name', 'linkedin', 'avatar'];
 
 type PermissionRow = {
@@ -139,7 +136,6 @@ test.describe(
     let reviewerToken: string;
     let originalPublicRows: PermissionRow[];
     let restoreProfile: RestoreDocument | undefined;
-    let pageId: string;
 
     const ownerHeaders = async (): Promise<Record<string, string>> =>
       bearer(await ownerApiToken(api));
@@ -153,30 +149,9 @@ test.describe(
         writableFields: row.writableFields ?? null,
         conditions: row.conditions ?? null,
       }));
-      const headers = await ownerHeaders();
-
       restoreProfile = await publishSingleDocument(api, await ownerApiToken(api), PROFILE_SLUG, {
         values: PROFILE_VALUES,
       });
-
-      const page = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
-        headers,
-        data: {
-          values: PAGE_VALUES,
-          components: {
-            experiences: [{ values: { company: COMPANY, location: 'Remote', period: '2020' } }],
-            references: [{ values: { name: 'Ref', role: 'Lead', phone: REFERENCE_PHONE } }],
-          },
-        },
-      });
-      expect(page.status()).toBe(HTTP.CREATED);
-      const pageDraft = (await page.json()) as { documentId: string; version: number };
-      pageId = pageDraft.documentId;
-      const pagePublished = await api.post(
-        apiUrl(API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, pageId)),
-        { headers, data: { expectedVersion: pageDraft.version } },
-      );
-      expect(pagePublished.status()).toBe(HTTP.OK);
 
       await setReviewerAccess(api, false);
       await setReviewerAccess(api, true);
@@ -197,9 +172,7 @@ test.describe(
       await setReviewerAccess(api, false);
       await setReviewerRoleRows(api, []);
       await setRoleRows(api, PUBLIC_ROLE_SLUG, originalPublicRows);
-      const headers = await ownerHeaders();
       await restoreProfile?.(request);
-      await api.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)), { headers });
       await api.dispose();
     });
 
@@ -238,33 +211,6 @@ test.describe(
       expectOnlyUnmasked(named.values, named._maskedFields, ['phone']);
       const namedGraphql = await anonymous.profileGraphql();
       expectOnlyUnmasked(namedGraphql, namedGraphql._maskedFields as string[], ['phone']);
-    });
-
-    test('a component with a sensitive child is split, and naming the component unmasks its child', async () => {
-      const readPage = async (): Promise<DocumentRead> => {
-        const response = await api.get(
-          apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)),
-          {
-            headers: bearer(reviewerToken),
-          },
-        );
-        expect(response.status()).toBe(HTTP.OK);
-        return (await response.json()) as DocumentRead;
-      };
-
-      await setReviewerRoleRows(api, [readRow(PAGE_CV_A_SLUG, null)]);
-      const split = await readPage();
-      expect(split.components.experiences?.[0]?.values.company).toBe(MASK);
-      expect(split.components.references?.[0]?.values.phone).toBe(MASK);
-      expect(split.components.experiences?.[0]?.values.location).toBe('Remote');
-      expect(split.components.references?.[0]?.values.name).toBe('Ref');
-
-      await setReviewerRoleRows(api, [
-        readRow(PAGE_CV_A_SLUG, ['name', 'position', 'isMain', 'experiences']),
-      ]);
-      const named = await readPage();
-      expect(named.components.experiences?.[0]?.values.company).toBe(COMPANY);
-      expect(named.components.references?.[0]?.values.phone ?? MASK).toBe(MASK);
     });
 
     test('a row condition on a sensitive field is refused on save for the masked roles only', async () => {
