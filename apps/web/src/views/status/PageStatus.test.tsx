@@ -3,17 +3,25 @@ import { render, screen } from '@testing-library/react';
 
 import { MODULE_STATUS_MOCK } from '@/apis/server/graphql/mocks/ModuleStatus.mock';
 import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { fetchLiveHealth } from '@/features/status/Health.api';
-import { loadModuleStatusText } from '@/features/status/ModuleStatus.server';
+import {
+  loadModuleStatusMetadata,
+  loadModuleStatusText,
+} from '@/features/status/ModuleStatus.server';
 
-import PageStatus from './PageStatus';
+import PageStatus, { generateMetadata } from './PageStatus';
 
 vi.mock('@/features/status/Health.api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/status/Health.api')>()),
   fetchLiveHealth: vi.fn<typeof fetchLiveHealth>().mockResolvedValue({ status: 'ok' }),
 }));
+vi.mock('@/features/page-metadata/PageMetadata.server', () => ({
+  pageMetadataOf: vi.fn<typeof pageMetadataOf>(),
+}));
 vi.mock('@/features/status/ModuleStatus.server', () => ({
   loadModuleStatusText: vi.fn<typeof loadModuleStatusText>(),
+  loadModuleStatusMetadata: vi.fn<typeof loadModuleStatusMetadata>(),
 }));
 
 const TEXT = MODULE_STATUS_MOCK.statusText;
@@ -37,5 +45,20 @@ describe('PageStatus', () => {
     await renderPage();
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     expect(await screen.findByText(LAST_RESORT_TEXT.statusOperational)).toBeInTheDocument();
+  });
+
+  describe('generateMetadata', () => {
+    it('takes page-status.metadata as the stored value, with no share picture of its own', async () => {
+      const metadata = { title: 'Status title' };
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue(metadata);
+      await generateMetadata();
+      expect(pageMetadataOf).toHaveBeenCalledWith({
+        path: '/status',
+        title: null,
+        description: null,
+        stored: metadata,
+        hasOwnShareImage: false,
+      });
+    });
   });
 });

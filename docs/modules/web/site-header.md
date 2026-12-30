@@ -18,7 +18,7 @@ Owns the `SiteHeader` query (`SITE_HEADER_QUERY`, the one root field `header`, w
 
 ## Techniques
 
-`SiteHeader.graphql.ts` is client-safe; `SiteHeader.server.ts` is `server-only` and calls `executeGraphql` with the mock key `site-header`. The account menu text (`signedInAs`, `signOutFailed`) comes from the sign-in query, not from here. `loadSiteHeader` keeps one result per request (ADR 0023): React `cache` outside, and inside it a module-level `WeakMap` keyed on the request's `await headers()` object holds the promise, so a 404 (which renders the layout twice) reads the header once and the mock or failure is reused; a new request has a new headers object, so nothing is shared across requests. It returns `null` when the read failed or the root field answered null (`executeGraphql` logged it; no second line). Same split as `features/status`.
+The query also selects `metadata { ...PAGE_METADATA_FIELDS }` (PS-20): the site metadata (WEB-16 layer 3) and the home page's own values, read by `siteMetadataOf()` for the root layout and by `PageHome` for `/`; the mock has none. `SiteHeader.graphql.ts` is client-safe; `SiteHeader.server.ts` is `server-only` and calls `executeGraphql` with the mock key `site-header`. The account menu text (`signedInAs`, `signOutFailed`) comes from the sign-in query, not from here. `loadSiteHeader` keeps one result per request (ADR 0023): React `cache` outside, and inside it a module-level `WeakMap` keyed on the request's `await headers()` object holds the promise, so a 404 (which renders the layout twice) reads the header once and the mock or failure is reused; a new request has a new headers object, so nothing is shared across requests. It returns `null` when the read failed or the root field answered null (`executeGraphql` logged it; no second line). Same split as `features/status`.
 
 A sub list is state-driven in `SiteNav` `NavItem` (`aria-expanded`, `aria-controls` on the entry): it opens on hover, on focus entering the entry and on a click or tap, and closes on Escape (focus returns to the entry), on focus or the pointer leaving, and on a pointer-down outside. An entry with sub entries and no safe link is `NavLabel`, a `button`. On a touch pointer the first tap on a linked entry opens its list without following the link; the second follows it; a mouse or keyboard click follows at once.
 
@@ -55,7 +55,7 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `SiteHeader.graphql.ts` | Client-safe `SiteHeader` query: header content types (with the `appIcon` selection) and the query string (exports `HeaderNavLink`, `HeaderNav`, `HeaderContent` +3) |
+| `SiteHeader.graphql.ts` | Client-safe `SiteHeader` query: header content types (with the `appIcon` and `metadata` selections) and the query string (exports `HeaderNavLink`, `HeaderNav`, `HeaderContent` +3) |
 | `SiteHeader.server.ts` | `server-only` `loadSiteHeader`, one result per request (React `cache` + `WeakMap` on the request headers): `executeGraphql` with the mock key `site-header`, `null` when the read failed; `chooseHeaderIconSrc` picks the bar icon (exports `loadSiteHeader`, `chooseHeaderIconSrc`) |
 
 <!-- prettier-ignore-end -->

@@ -26,7 +26,7 @@ React.
 
 ## Entry points
 
-`PageStatus` (rendered by `app/status/page.tsx`).
+`PageStatus` and `generateMetadata` (both from `app/status/page.tsx`). `generateMetadata` calls `pageMetadataOf` with `page-status.metadata` as the stored value (`loadModuleStatusMetadata`), the PS-20 status defaults (root title, canonical `/status`) and `hasOwnShareImage: false`.
 
 ## Where to change what
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `PageStatus.tsx` | The `/status` page: loads the module status text and renders `ModuleStatus` (exports `PageStatus`) |
+| `PageStatus.tsx` | The `/status` page: loads the module status text and renders `ModuleStatus` and sets its page metadata (exports `PageStatus` and `generateMetadata`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

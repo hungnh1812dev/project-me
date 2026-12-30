@@ -14,7 +14,7 @@ Flows: none yet.
 
 ## Purpose
 
-The homepage (`/`): it loads the module status text and renders `ModuleStatus` ([`features/status`](status.md)). It loads no CV data; the CV lives on `/cv`.
+The homepage (`/`): it loads the module status text and renders `ModuleStatus` ([`features/status`](status.md)). It loads no CV data; the CV lives on `/cv`. Its `generateMetadata` (re-exported by `app/page.tsx`) calls `pageMetadataOf` with `header.metadata` as the stored value, the PS-20 home defaults (app name as title, canonical `/`) and `hasOwnShareImage: false` ([`features/page-metadata`](page-metadata.md)).
 
 ## Techniques
 
@@ -26,7 +26,7 @@ React.
 
 ## Entry points
 
-`PageHome` (rendered by `app/page.tsx`).
+`PageHome` and `generateMetadata` (both from `app/page.tsx`).
 
 ## Where to change what
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `PageHome.tsx` | The `/` page: loads the module status text and renders `ModuleStatus` (exports default `PageHome`) |
+| `PageHome.tsx` | The `/` page: loads the module status text and renders `ModuleStatus` and sets its page metadata (exports default `PageHome` and `generateMetadata`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

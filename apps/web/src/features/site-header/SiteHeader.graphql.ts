@@ -1,3 +1,8 @@
+import {
+  PAGE_METADATA_FIELDS,
+  type PageMetadataRead,
+} from '@/features/page-metadata/PageMetadata.graphql';
+
 export interface HeaderNavLink {
   title: string | null;
   link: string | null;
@@ -17,8 +22,8 @@ export interface HeaderContent {
   appIcon: HeaderIcon | null;
   navs: HeaderNav[] | null;
   author: { btnLoginText: string | null; btnLogoutText: string | null } | null;
-  /** The site's page metadata (WEB-16 layer 3), checked by the page metadata owner; the query selects it with ABM-23. */
-  metadata?: unknown;
+  /** The site's page metadata (WEB-16 layer 3, and the home page's own values), checked by the page metadata owner. */
+  metadata?: PageMetadataRead | null;
 }
 
 export interface SiteHeader {
@@ -44,6 +49,9 @@ header {
     author {
       btnLoginText
       btnLogoutText
+    }
+    metadata {
+      ${PAGE_METADATA_FIELDS}
     }
   }
 }`;

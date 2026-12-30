@@ -78,7 +78,7 @@ vi.mock('../features/consent/ConsentGate', () => ({
   ),
 }));
 vi.mock('../config/env/Server.env', () => ({
-  getServerEnv: () => ({ tagManagerId: serverEnv.id }),
+  getServerEnv: () => ({ tagManagerId: serverEnv.id, webOrigin: 'https://domain.example' }),
   allowedImageOrigins: () => [],
 }));
 vi.mock('../components/layouts/shell/CspNonce', () => ({ CspNonce: () => null }));
@@ -317,6 +317,22 @@ describe('RootLayout', () => {
       header: { ...SITE_HEADER_MOCK.header, navs: [] },
     });
     expect(await generateMetadata()).toMatchObject({ title: SITE_HEADER_MOCK.header.appName });
+  });
+
+  it('sets the site title and description from header.metadata and no page tag', async () => {
+    vi.mocked(loadSiteHeader).mockResolvedValue({
+      header: {
+        ...SITE_HEADER_MOCK.header,
+        navs: [],
+        metadata: { title: 'Site title', description: 'Site description', canonical: '/x' },
+      },
+    });
+    const metadata = await generateMetadata();
+    expect(metadata).toMatchObject({ title: 'Site title', description: 'Site description' });
+    expect(metadata).not.toHaveProperty('alternates');
+    expect(metadata).not.toHaveProperty('openGraph');
+    expect(metadata).not.toHaveProperty('twitter');
+    expect(metadata).not.toHaveProperty('robots');
   });
 
   it('titles the page with the last-resort brand when the header did not load', async () => {
