@@ -145,7 +145,8 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
   ],
   "ContentCollectionReopen.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -153,7 +154,8 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
   ],
   "ContentConflict.e2e.spec.ts": [
     "apps/cms-admin/src/views/document-edit/merge/ChangedWords.rules.ts",
@@ -167,13 +169,15 @@
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
   ],
   "ContentDisplayNames.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
   ],
   "ContentListPaging.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
@@ -192,7 +196,8 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
-    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts"
+    "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
   ],
   "CvPage.e2e.spec.ts": [
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
@@ -659,7 +664,8 @@
     "apps/cms-admin/src/views/schema-builder/panels/WrittenFiles.tsx",
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
     "apps/e2e/src/ContentFolder.fixture.ts",
-    "apps/e2e/src/ContentTypes.fixture.ts"
+    "apps/e2e/src/ContentTypes.fixture.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
   ],
   "AdminToastWalk.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
@@ -846,5 +852,56 @@
     "apps/web/src/views/project/PageProject.tsx",
     "apps/web/src/views/project/facts/ProjectFacts.tsx",
     "apps/web/src/views/project/story/ProjectStory.tsx"
-  ]
+  ],
+  "_judgements": {
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx": {
+      "gained": ["apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"],
+      "flow": "yes: content editing; only specs that open a document form and render a field stay",
+      "import": "new registry entry, reached only when a field of type metadata is rendered; the 6 kept specs render it through the shared document form",
+      "logicOnly": false,
+      "map": "yes: the 6 kept specs now run PageMetadataInput.tsx, listed under each in spec-declared-files.json",
+      "specs": [
+        "ContentDefaults.e2e.spec.ts",
+        "ContentCollectionReopen.e2e.spec.ts",
+        "ContentSingleType.e2e.spec.ts",
+        "ComponentItemCollapse.e2e.spec.ts",
+        "ContentDisplayNames.e2e.spec.ts",
+        "AdminReadRequests.e2e.spec.ts"
+      ],
+      "printed": 82,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/cms-api/src/modules/content-engine/domain/field-types/FieldTypeRegistry.rules.ts": {
+      "gained": [
+        "apps/cms-api/src/modules/content-engine/domain/field-types/PageMetadata.rules.ts"
+      ],
+      "flow": "no: no current spec sends a metadata value",
+      "import": "new registry entry, reached only by a metadata value; existing callers do not run it",
+      "logicOnly": false,
+      "map": "no: no current spec runs PageMetadata.rules.ts; ABM-25 adds that spec",
+      "specs": [],
+      "printed": 118,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx": {
+      "gained": [],
+      "flow": "yes: same flow as Field.registry.tsx",
+      "import": "new file, imported only by Field.registry.tsx",
+      "logicOnly": false,
+      "map": "yes: same six specs as Field.registry.tsx",
+      "specs": [
+        "ContentDefaults.e2e.spec.ts",
+        "ContentCollectionReopen.e2e.spec.ts",
+        "ContentSingleType.e2e.spec.ts",
+        "ComponentItemCollapse.e2e.spec.ts",
+        "ContentDisplayNames.e2e.spec.ts",
+        "AdminReadRequests.e2e.spec.ts"
+      ],
+      "printed": 6,
+      "date": "2026-12-30",
+      "by": "planner"
+    }
+  }
 }

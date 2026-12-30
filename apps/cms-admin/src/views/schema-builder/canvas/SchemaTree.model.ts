@@ -30,7 +30,7 @@ export const ENUMERATION_FIELD_TYPE = 'enumeration' satisfies FieldTypeName;
 export const MEDIA_FIELD_TYPE = 'media' satisfies FieldTypeName;
 
 /** Types with no inputable fixed value (CM-11). */
-export const TYPES_WITHOUT_DEFAULT: readonly string[] = ['media', COMPONENT_FIELD_TYPE];
+export const TYPES_WITHOUT_DEFAULT: readonly string[] = ['media', 'metadata', COMPONENT_FIELD_TYPE];
 
 /** A default survives a type change only inside this pair: both hold the same kind of text. */
 export const TEXT_TYPES: readonly string[] = ['text', 'string'];

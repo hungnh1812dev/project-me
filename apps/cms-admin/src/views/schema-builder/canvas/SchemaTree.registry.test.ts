@@ -8,7 +8,7 @@ import {
 } from '../rules/FieldTypes.registry';
 
 describe('field type registry', () => {
-  it('lists the sixteen field types', () => {
+  it('lists the seventeen field types', () => {
     expect(FIELD_TYPES.map((entry) => entry.type)).toEqual([
       'text',
       'string',
@@ -25,6 +25,7 @@ describe('field type registry', () => {
       'enumeration',
       'json',
       'media',
+      'metadata',
       'component',
     ]);
   });
@@ -39,8 +40,10 @@ describe('field type registry', () => {
       'enumeration',
       'json',
       'media',
+      'metadata',
       'component',
     ]);
+    expect(paletteItemOfType('metadata')?.group).toBeUndefined();
     expect(paletteItemOfType('integer')?.group).toBe('number');
     expect(paletteItemOfType('datetime')?.group).toBe('datetimePicker');
   });
