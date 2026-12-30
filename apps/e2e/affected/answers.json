@@ -1,4 +1,37 @@
 {
+  "apps/cms-api/src/modules/content-engine/domain/field-types/FieldType.entity.ts": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer to the about-me feature close)"
+  },
+  "apps/web/src/features/status/ModuleStatus.graphql.ts": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer to the about-me feature close)"
+  },
+  "scripts/e2e-coverage/map-check.mjs": {
+    "ignore": true,
+    "note": "user 2026-12-30: map as ignore (answer to the about-me feature close)"
+  },
+  "apps/web/src/features/site-header/SiteHeader.graphql.ts": {
+    "specs": [
+      "CvEducations.e2e.spec.ts",
+      "CvOwnerOnly.e2e.spec.ts",
+      "CvPrint.e2e.spec.ts",
+      "CvPrivateLink.e2e.spec.ts",
+      "HtmlParserHostile.e2e.spec.ts",
+      "MobileNavDrawer.e2e.spec.ts",
+      "RememberModes.e2e.spec.ts",
+      "RichtextImages.e2e.spec.ts",
+      "SiteConsentLayout.e2e.spec.ts",
+      "SiteFooterFloating.e2e.spec.ts",
+      "SiteHeaderNav.e2e.spec.ts",
+      "SiteTheme.e2e.spec.ts",
+      "UptimeCheck.e2e.spec.ts",
+      "WebAccountMenu.e2e.spec.ts",
+      "WebHome.e2e.spec.ts",
+      "WebSession.e2e.spec.ts"
+    ],
+    "note": "user 2026-12-30: map to the specs that use SiteHeader.server.ts"
+  },
   ".prettierrc.cjs": {
     "ignore": true,
     "note": "user 2026-12-17: tooling or type declaration file, no e2e or test suite impact"
