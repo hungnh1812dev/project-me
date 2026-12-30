@@ -455,6 +455,10 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
 - Additive: four new types with their component tables and indexes; no statement on an existing table.
 - `page-project.sortOrder` (integer, required) is the slider and list order; `sortOrder` and `sections.menuGroup` replace `order` and `group`, because `order` and `group` are reserved SQL words (user 2026-12-29). No field for a figure, a team size or a company name.
 
+### `0041_content.sql` (`header`, `page-status`, `page-about-me`, `page-projects`, `page-project-personal`, `page-project`, CM-18)
+
+- Additive: six `ADD COLUMN "metadata" jsonb` statements, one per type that now has the top-level `metadata` field (the page-level field type, ABM-19); no data change.
+
 ## Migrations
 
 Content tables are never created at runtime. Changes go through two

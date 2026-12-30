@@ -259,7 +259,7 @@
       "indexes": ["footer_draft_upd_idx", "footer_pub_upd_idx"]
     },
     "header": {
-      "hash": "d01745d16c1b4608d54dacc0c7f9e41774471e06460446739ae7ea6b6ceefec4",
+      "hash": "6494cd622253099ddb92035dea8bfa4ca557845d9691611b06ab5ee504c76653",
       "definition": {
         "slug": "header",
         "displayName": "Header",
@@ -345,6 +345,12 @@
                 "width": "1/2"
               }
             ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },
@@ -611,7 +617,7 @@
       "indexes": ["module_consent_draft_upd_idx", "module_consent_pub_upd_idx"]
     },
     "page-about-me": {
-      "hash": "68890d4990f6ee70ac10947849924b62677f8ad0c3ec6aa453fdf2ae9b1d849e",
+      "hash": "269fcd50b33bafe555cc2924dad2151b7ac4488d8a149e6c66b7be90d4f557f3",
       "definition": {
         "slug": "page-about-me",
         "displayName": "Page About Me",
@@ -739,6 +745,12 @@
                 "type": "text"
               }
             ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },
@@ -1246,7 +1258,7 @@
       "indexes": ["page_not_found_draft_upd_idx", "page_not_found_pub_upd_idx"]
     },
     "page-project": {
-      "hash": "10937dc28f09aa94ddcb93defe59f5a6fab2b3729e7198858fe100ed40c306c2",
+      "hash": "eda932e99e3faceb18b087172b5040c5c718e7c6cd628d98e1b6b95eb9c43700",
       "definition": {
         "slug": "page-project",
         "displayName": "Page Project",
@@ -1334,13 +1346,19 @@
                 "type": "richtext"
               }
             ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },
       "indexes": ["page_project_draft_upd_idx", "page_project_pub_upd_idx"]
     },
     "page-project-personal": {
-      "hash": "c5ec2112b4d06bcaf33ef926b1f4b592b41ae9bce274b7e04ab525ffac7d6c14",
+      "hash": "a1b1bf9352d3b150c193acd9ff00ec0711bad13ecd1f28b6187475a053bfb316",
       "definition": {
         "slug": "page-project-personal",
         "displayName": "Page Personal Project",
@@ -1488,13 +1506,19 @@
                 ]
               }
             ]
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },
       "indexes": ["page_project_personal_draft_upd_idx", "page_project_personal_pub_upd_idx"]
     },
     "page-projects": {
-      "hash": "11a1bebebff15ecb16e6b38f554f68c58874b96f326176f34ae203def50db527",
+      "hash": "13d863ce397cde9b9ca378f047d1ba816230b287ec3943d0cc0d194aac9ad6b0",
       "definition": {
         "slug": "page-projects",
         "displayName": "Page Project List",
@@ -1512,13 +1536,19 @@
           {
             "name": "backLabel",
             "type": "text"
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },
       "indexes": ["page_projects_draft_upd_idx", "page_projects_pub_upd_idx"]
     },
     "page-status": {
-      "hash": "f41fe0de51b0a295b0cac6a34a6127bb107ea6f96ad666934bdc2281e2b3a05e",
+      "hash": "da5233f86448e55acb4d0e3dbe526b9318356f30a703adc7a56b741ffee1a6f7",
       "definition": {
         "slug": "page-status",
         "displayName": "Page Status",
@@ -1584,6 +1614,12 @@
             "name": "checkAgain",
             "type": "text",
             "width": "1/2"
+          },
+          {
+            "name": "metadata",
+            "displayName": "Page metadata",
+            "type": "metadata",
+            "width": "full"
           }
         ]
       },

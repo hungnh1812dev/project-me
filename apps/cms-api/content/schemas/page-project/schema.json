@@ -85,6 +85,12 @@
           "type": "richtext"
         }
       ]
+    },
+    {
+      "name": "metadata",
+      "type": "metadata",
+      "displayName": "Page metadata",
+      "width": "full"
     }
   ]
 }
