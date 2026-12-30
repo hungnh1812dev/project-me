@@ -125,7 +125,7 @@ describe('PageAboutMe', () => {
       await renderPage();
       expect(screen.getByRole('heading', { name: MORE_TITLE })).toBeInTheDocument();
       expect(screen.getAllByRole('heading', { level: 4 })).toHaveLength(10);
-      expect(screen.getByRole('link', { name: PROJECTS[2]!.name })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: new RegExp(PROJECTS[2]!.name) })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'All projects (13)' })).toHaveAttribute(
         'href',
         '/about-me/projects',

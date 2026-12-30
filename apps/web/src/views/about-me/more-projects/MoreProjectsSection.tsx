@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Slider, SliderOptions } from '@abyss/ab-slider';
 import { AbSlider, SliderCounter, useSliderState } from '@abyss/ab-slider/react';
@@ -61,13 +61,11 @@ function useCardsInView(slider: Slider | undefined): number {
 }
 
 function ProjectCard({ project, hasTitle }: { project: PageAboutMeProject; hasTitle: boolean }) {
-  const nameId = useId();
   const NameHeading = hasTitle ? 'h4' : 'h3';
   return (
     <Link
       href={ABOUT_ME_PAGE_PATHS.project(project.documentId)}
       draggable={false}
-      aria-labelledby={nameId}
       className="group focus-visible:ring-ring rounded-surface flex h-full flex-col gap-3 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset [&_img]:pointer-events-none"
     >
       <ProjectCover
@@ -75,10 +73,7 @@ function ProjectCard({ project, hasTitle }: { project: PageAboutMeProject; hasTi
         name={project.name}
         className="border-border rounded-surface aspect-[16/10] shrink-0 overflow-hidden border"
       />
-      <NameHeading
-        id={nameId}
-        className="font-display text-lg leading-snug font-bold text-balance group-hover:underline"
-      >
+      <NameHeading className="font-display text-lg leading-snug font-bold text-balance group-hover:underline">
         {project.name}
       </NameHeading>
       {hasText(project.summary) ? (

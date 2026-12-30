@@ -39,10 +39,11 @@ describe('MoreProjectsSection', () => {
     render(<MoreProjectsSection moreProjects={VIEW} />);
     const links = screen.getAllByRole('link', { name: /^(?!All projects)/ });
     expect(links).toHaveLength(PROJECTS.length);
-    expect(screen.getByRole('link', { name: PROJECTS[0]?.name ?? '' })).toHaveAttribute(
-      'href',
-      `/about-me/projects/${PROJECTS[0]?.documentId}`,
-    );
+    const first = links[0];
+    expect(first).toHaveAttribute('href', `/about-me/projects/${PROJECTS[0]?.documentId}`);
+    // WCAG 2.5.3: the accessible name holds the visible text, so no aria-labelledby narrows it.
+    expect(first).not.toHaveAttribute('aria-labelledby');
+    expect(first).toHaveAccessibleName(expect.stringContaining(PROJECTS[0]?.name ?? ''));
   });
 
   it('names the slider and puts the cards under the section title', () => {
