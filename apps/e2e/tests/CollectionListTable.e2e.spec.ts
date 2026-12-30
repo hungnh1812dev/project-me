@@ -10,7 +10,7 @@ import {
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { toast } from '../src/Locators.fixture';
 import {
   bearer,
@@ -24,7 +24,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 /** Collection list table: ID column, sortable Status, filter rows and the row actions menu (content-editing 13-16). */
 
@@ -133,7 +133,7 @@ async function createDraft(
   token: string,
   name: string,
 ): Promise<{ documentId: string; version: number }> {
-  const response = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+  const response = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
     headers: bearer(token),
     data: { values: { [NAME_FIELD]: name } },
   });
@@ -169,7 +169,7 @@ test.describe.serial(
       await post(
         request,
         token,
-        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, documentIds[1] ?? ''),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, documentIds[1] ?? ''),
         { expectedVersion: 1 },
       );
       page = await (await browser.newContext()).newPage();
@@ -185,7 +185,7 @@ test.describe.serial(
     test.afterAll(async ({ request }) => {
       await page.context().close();
       for (const id of documentIds) {
-        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, id)), {
+        await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, id)), {
           headers: bearer(token),
         });
       }
@@ -198,7 +198,7 @@ test.describe.serial(
     }) => {
       const created = await createDraft(request, token, LIFECYCLE_DOC);
       documentIds.push(created.documentId);
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       const named = (await headerTexts(page)).filter((text) => text !== '');
       expect(named[0]).toBe(list.columns.id);
       const firstId = await idOf(page, LIFECYCLE_DOC);
@@ -210,7 +210,7 @@ test.describe.serial(
       await expect(idCell).toHaveCSS('font-variant-numeric', /tabular-nums/);
 
       const saved = await request.put(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, created.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, created.documentId)),
         {
           headers: bearer(token),
           data: { values: { [NAME_FIELD]: LIFECYCLE_DOC }, version: created.version },
@@ -221,7 +221,7 @@ test.describe.serial(
       const published = await post(
         request,
         token,
-        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, created.documentId),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, created.documentId),
         { expectedVersion: savedRef.version },
       );
       await page.reload();
@@ -229,7 +229,7 @@ test.describe.serial(
       expect(await idOf(page, LIFECYCLE_DOC)).toBe(firstId);
 
       const edited = await request.put(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, created.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, created.documentId)),
         {
           headers: bearer(token),
           data: { values: { [NAME_FIELD]: LIFECYCLE_DOC }, version: published.version },
@@ -239,14 +239,14 @@ test.describe.serial(
       await post(
         request,
         token,
-        API_PATHS.collectionDocumentDiscard(PAGE_CV_A_SLUG, created.documentId),
+        API_PATHS.collectionDocumentDiscard(PAGE_CV_B_SLUG, created.documentId),
         { expectedVersion: editedRef.version },
       ).catch(() => undefined);
       await page.reload();
       expect(await idOf(page, LIFECYCLE_DOC)).toBe(firstId);
 
       const unpublished = await request.post(
-        apiUrl(API_PATHS.collectionDocumentUnpublish(PAGE_CV_A_SLUG, created.documentId)),
+        apiUrl(API_PATHS.collectionDocumentUnpublish(PAGE_CV_B_SLUG, created.documentId)),
         { headers: bearer(token) },
       );
       expect(unpublished.status()).toBeLessThan(HTTP.BAD_REQUEST);
@@ -256,7 +256,7 @@ test.describe.serial(
     });
 
     test('(b) ID and Status sort both ways; the default order stays updatedAt descending', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       const idHeader = table(page).getByRole('columnheader', { name: list.columns.id });
       const statusHeader = table(page).getByRole('columnheader', { name: list.columns.status });
       await expect(idHeader).not.toHaveAttribute('aria-sort', /ascending|descending/);
@@ -274,7 +274,7 @@ test.describe.serial(
     });
 
     test('(c) text, ID, date and status filters narrow the rows', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       const methods = filterCopy.methods;
       const name = NAME_FIELD;
       await setFilter(page, 1, { column: name, method: methods.contains ?? '', values: [PREFIX] });
@@ -335,7 +335,7 @@ test.describe.serial(
     });
 
     test('(c) AND is an intersection, OR a union, and A AND B OR C is (A AND B) OR C', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       const contains = filterCopy.methods.contains ?? '';
       await setFilter(page, 1, { column: NAME_FIELD, method: contains, values: [PREFIX] });
       await setFilter(page, 2, {
@@ -372,11 +372,11 @@ test.describe.serial(
     });
 
     test('(c) typing sends one list request after the pause; an empty row is not applied; the 11th row cannot be added', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       const filteredRequests: string[] = [];
       page.on('request', (request) => {
         const url = decodeURIComponent(request.url());
-        if (url.includes(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)) && url.includes('where[')) {
+        if (url.includes(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)) && url.includes('where[')) {
           filteredRequests.push(url);
         }
       });
@@ -407,7 +407,7 @@ test.describe.serial(
     });
 
     test('(c) no match shows the filtered empty state with Clear filters', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await setFilter(page, 1, {
         column: NAME_FIELD,
         method: filterCopy.methods.contains ?? '',
@@ -433,7 +433,7 @@ test.describe.serial(
         'access-control-allow-headers':
           route.request().headers()['access-control-request-headers'] ?? '*',
       });
-      // page-cv-a is owner-only, so the reviewer's list is served by a mocked read-only type.
+      // page-cv-b is owner-only, so the reviewer's list is served by a mocked read-only type.
       const answer = (route: Route, body: object): Promise<void> =>
         route.request().method() === 'OPTIONS'
           ? route.fulfill({ status: HTTP.NO_CONTENT, headers: cors(route) })
@@ -499,7 +499,7 @@ test.describe.serial(
     });
 
     test('(d) row menu: Publish at once, Unpublish and Delete after confirm, focus returns', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await setFilter(page, 1, {
         column: NAME_FIELD,
         method: filterCopy.methods.contains ?? '',

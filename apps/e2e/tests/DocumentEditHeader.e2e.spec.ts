@@ -3,14 +3,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentEditPath, contentNewPath } from '../src/Apps.contract';
 import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_NAME, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { contentSaveButton } from '../src/Locators.fixture';
 import { publishCollectionDocument, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-not-found');
+skipWithoutContentTypes(PAGE_CV_B_SLUG, 'page-not-found');
 
 const copy = ADMIN_COPY.content;
 const actions = copy.actions;
@@ -46,7 +46,7 @@ const longDocument = () => ({
 });
 
 async function openLongDocument(page: Page, documentId: string): Promise<void> {
-  await page.goto(contentEditPath(PAGE_CV_A_SLUG, documentId));
+  await page.goto(contentEditPath(PAGE_CV_B_SLUG, documentId));
   await expect(heading(page)).toBeVisible();
   await expect(button(page, actions.publish)).toBeVisible();
 }
@@ -104,7 +104,7 @@ test.describe.serial(
       const created = await publishCollectionDocument(
         request,
         token,
-        PAGE_CV_A_SLUG,
+        PAGE_CV_B_SLUG,
         longDocument(),
       );
       documentId = created.documentId;
@@ -140,7 +140,7 @@ test.describe.serial(
     test('the heading is the display name with the badge after it', async () => {
       await page.setViewportSize(DESKTOP);
       await openLongDocument(page, documentId);
-      await expect(heading(page)).toHaveText(PAGE_CV_A_NAME);
+      await expect(heading(page)).toHaveText(PAGE_CV_B_NAME);
       const badge = panelHeader(page).getByText(states.published, { exact: true });
       await expect(badge).toBeVisible();
       const h1Box = await heading(page).boundingBox();
@@ -156,7 +156,7 @@ test.describe.serial(
     ]) {
       test(`a long display name is cut on one line and Save stays visible (${viewport.label} px)`, async () => {
         await page.setViewportSize(viewport.size);
-        await page.route(new RegExp(`${CONTENT_TYPES_PATH}/${PAGE_CV_A_SLUG}$`), async (route) => {
+        await page.route(new RegExp(`${CONTENT_TYPES_PATH}/${PAGE_CV_B_SLUG}$`), async (route) => {
           const response = await route.fetch();
           const type = (await response.json()) as Record<string, unknown>;
           await route.fulfill({ response, json: { ...type, displayName: LONG_NAME } });
@@ -173,7 +173,7 @@ test.describe.serial(
         expect(cut.height).toBeLessThanOrEqual(cut.lineHeight + PIXEL_TOLERANCE);
         await expect(contentSaveButton(page)).toBeInViewport();
         await expect(panelHeader(page).getByText(states.published, { exact: true })).toBeVisible();
-        await page.unroute(new RegExp(`${CONTENT_TYPES_PATH}/${PAGE_CV_A_SLUG}$`));
+        await page.unroute(new RegExp(`${CONTENT_TYPES_PATH}/${PAGE_CV_B_SLUG}$`));
       });
     }
 
@@ -223,8 +223,8 @@ test.describe.serial(
 
     test('the create form shows Save alone in the same header', async () => {
       await page.setViewportSize(DESKTOP);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
-      await expect(heading(page)).toHaveText(PAGE_CV_A_NAME);
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
+      await expect(heading(page)).toHaveText(PAGE_CV_B_NAME);
       await expect(contentSaveButton(page)).toBeVisible();
       await expect(button(page, actions.publish)).toHaveCount(0);
       await expect(moreActions(page)).toHaveCount(0);

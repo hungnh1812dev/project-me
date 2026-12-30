@@ -11,7 +11,7 @@ import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import {
   E2E_VISITOR_ROLE,
   HTTP,
-  PAGE_CV_A_SLUG,
+  PAGE_CV_B_SLUG,
   REVIEWER_ERROR_CODES,
   UNKNOWN_DOCUMENT_ID,
 } from '../src/E2e.constants';
@@ -28,7 +28,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: true });
-skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-not-found');
+skipWithoutContentTypes(PAGE_CV_B_SLUG, 'page-not-found');
 
 const copy = ADMIN_COPY.content;
 // Real single type of the dev data (no document seeded): a "Title" text field.
@@ -168,7 +168,7 @@ test.describe(
       request,
     }) => {
       const list = await request.get(
-        `${apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG))}?status=draft`,
+        `${apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG))}?status=draft`,
         { headers: bearer(token) },
       );
       expect(list.status()).toBe(HTTP.OK);
@@ -177,7 +177,7 @@ test.describe(
       expect(body.meta).toBeDefined();
       if (body.data[0]) {
         const item = await request.get(
-          `${apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, body.data[0].documentId))}?status=draft`,
+          `${apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, body.data[0].documentId))}?status=draft`,
           { headers: bearer(token) },
         );
         expect(item.status()).toBe(HTTP.OK);
@@ -186,7 +186,7 @@ test.describe(
       const wrongKinds = [
         `${apiUrl(API_PATHS.collectionDocuments(SINGLE_SLUG))}?status=draft`,
         `${apiUrl(API_PATHS.collectionDocument(SINGLE_SLUG, UNKNOWN_DOCUMENT_ID))}?status=draft`,
-        `${apiUrl(API_PATHS.singleDocument(PAGE_CV_A_SLUG))}?status=draft`,
+        `${apiUrl(API_PATHS.singleDocument(PAGE_CV_B_SLUG))}?status=draft`,
         `${apiUrl(API_PATHS.singleDocument(UNKNOWN_SLUG))}?status=draft`,
         `${apiUrl(API_PATHS.collectionDocuments(UNKNOWN_SLUG))}?status=draft`,
       ];
