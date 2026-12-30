@@ -57,8 +57,8 @@
 
 /*
  * A4 paper with a zero page margin: Chrome prints its header and footer (URL, date, title, page
- * number) only inside a page margin, so the margin is 0 and the 12 mm top and bottom spacing of every
- * page is the padding of the CV body in PageCv.client.tsx, repeated on every page by box-decoration-break: clone (the header band stays edge to edge).
+ * number) only inside a page margin, so the margin is 0 and a CV page that needs top and bottom
+ * spacing on every printed page sets it as padding on its own body.
  */
 @page {
   size: A4;
