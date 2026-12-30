@@ -1,6 +1,6 @@
 import { describeContentQueryContract } from '@/apis/server/graphql/ContentQuery.fixture';
+import { CV_COMMON_TEXT_MOCK } from '@/apis/server/graphql/mocks/CvCommonText.mock';
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
-import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 
 import { CV_COMMON_TEXT_QUERY, isMaskedField } from './Cv.graphql';
 
@@ -13,14 +13,14 @@ describeContentQueryContract({
 });
 
 describe('the CV labels in the mock', () => {
-  const text: Record<string, string | null | undefined> = PAGE_CV_MOCK.cvCommonText.text;
+  const text: Record<string, string | null | undefined> = CV_COMMON_TEXT_MOCK.cvCommonText.text;
 
   it('is one key-to-text record that selects `text` once', () => {
     expect(CV_COMMON_TEXT_QUERY).toContain('text');
     expect(Object.values(text).every((label) => typeof label === 'string')).toBe(true);
   });
 
-  it('holds every label the CV-A and CV-B pages read', () => {
+  it('holds every label the CV page reads', () => {
     for (const key of ['print', 'summary', 'skills', 'spotlight', 'project', 'years']) {
       expect(text[key]).toBeTruthy();
     }
@@ -35,7 +35,7 @@ describe('the CV labels in the mock', () => {
   });
 
   it('keeps the no-CV text beside the record, not in it', () => {
-    expect(PAGE_CV_MOCK.cvCommonText.noCvText).toBeTruthy();
+    expect(CV_COMMON_TEXT_MOCK.cvCommonText.noCvText).toBeTruthy();
     expect(text).not.toHaveProperty('noCvText');
   });
 });

@@ -580,6 +580,10 @@
     "ignore": true,
     "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
   },
+  "apps/web/src/apis/server/graphql/mocks/CvCommonText.mock.ts": {
+    "ignore": true,
+    "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"
+  },
   "apps/web/src/apis/server/graphql/mocks/PageCv.mock.ts": {
     "ignore": true,
     "note": "user 2026-12-17: /mocks/* does not go live; unit test and lint only, no e2e impact"

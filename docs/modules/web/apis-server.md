@@ -55,7 +55,7 @@ Zod 4 (body schemas), Next Route Handlers (Web `Request` / `Response`), `node:ne
 server/ (0 files)
   bff/ (4 files)
   graphql/ (3 files)
-    mocks/ (13 files)
+    mocks/ (14 files)
   restful/ (2 files)
 ```
 
@@ -70,6 +70,7 @@ Tests: 10 files (not listed).
 | `graphql/ContentQuery.fixture.ts` | Test helper: `describeContentQueryContract` runs the spec every query string has (valid against the cms-api SDL, its `MOCK_VIEW` entry and selection match both ways, D18 limits); the spec passes `MOCK_VIEW` in (exports `ContentQueryContractInput`, `describeContentQueryContract`) |
 | `graphql/Graphql.server.ts` | Server GraphQL: `executeGraphql` posts one query string, resolves its `data`, logs a failed read once and asks `readMock` for a query with a `mock` key; `requireRootField` (exports `ExecuteGraphqlOptions`, `executeGraphql`, `requireRootField`) |
 | `graphql/MockFallback.server.ts` | `readMock`: the mock of a failed query by mock key, loading the mock module by dynamic import behind the build constant and `isMockFallbackOn`; a used mock logs one warn line and opts the render out of caching |
+| `graphql/mocks/CvCommonText.mock.ts` | Mock data of the `cv-common-text` mock key: the CV label text and the no-CV notice (exports `CV_COMMON_TEXT_MOCK`) |
 | `graphql/mocks/Footer.mock.ts` | Mock answer of the `Footer` operation (exports `FOOTER_MOCK`) |
 | `graphql/mocks/MockView.ts` | Map of mock key to the GraphQL `data` of its query, and the `MockKey` type (exports `MOCK_VIEW`, `MockKey`) |
 | `graphql/mocks/ModuleConsent.mock.ts` | Mock sample text of the consent banner (`consentText`) (exports `MODULE_CONSENT_MOCK`) |

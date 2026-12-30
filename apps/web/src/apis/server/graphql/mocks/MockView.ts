@@ -1,9 +1,9 @@
+import { CV_COMMON_TEXT_MOCK } from './CvCommonText.mock';
 import { FOOTER_MOCK } from './Footer.mock';
 import { MODULE_CONSENT_MOCK } from './ModuleConsent.mock';
 import { MODULE_STATUS_MOCK } from './ModuleStatus.mock';
 import { NOT_FOUND_PAGE_MOCK } from './NotFoundPage.mock';
 import { PAGE_ABOUT_ME_MOCK } from './PageAboutMe.mock';
-import { PAGE_CV_MOCK } from './PageCv.mock';
 import { PAGE_PROJECT_MOCK } from './PageProject.mock';
 import { PAGE_PROJECT_PERSONAL_MOCK } from './PageProjectPersonal.mock';
 import { PAGE_PROJECTS_MOCK } from './PageProjects.mock';
@@ -38,7 +38,7 @@ export const MOCK_VIEW = {
     pageProject: PAGE_PROJECT_MOCK.pageProjectList.data[0],
     pageProjectList: PAGE_PROJECT_MOCK.pageProjectList,
   },
-  'cv-common-text': { cvCommonText: PAGE_CV_MOCK.cvCommonText },
+  'cv-common-text': CV_COMMON_TEXT_MOCK,
 };
 
 export type MockKey = keyof typeof MOCK_VIEW;

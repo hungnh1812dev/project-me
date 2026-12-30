@@ -1,8 +1,8 @@
 import { cookies } from 'next/headers';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
+import { CV_COMMON_TEXT_MOCK } from '@/apis/server/graphql/mocks/CvCommonText.mock';
 import { NOT_FOUND_PAGE_MOCK } from '@/apis/server/graphql/mocks/NotFoundPage.mock';
-import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { WEB_SESSION_COOKIE_NAME } from '@/config/auth/Auth.constants';
 import { loadNotFoundText } from '@/features/not-found/NotFoundPage.server';
 import { readSealedSessionRole } from '@/features/session/cookie/SealedCookie.server';
@@ -68,22 +68,22 @@ describe('loadCvPageText', () => {
   });
 
   it('hands over the not-found text next to the labels', async () => {
-    vi.mocked(executeGraphql).mockResolvedValue({ cvCommonText: PAGE_CV_MOCK.cvCommonText });
+    vi.mocked(executeGraphql).mockResolvedValue({ cvCommonText: CV_COMMON_TEXT_MOCK.cvCommonText });
     expect((await loadCvPageText()).notFoundText).toEqual(NOT_FOUND_PAGE_MOCK.notFoundText);
   });
 
   it('keeps the labels when the not-found text could not load', async () => {
     vi.mocked(loadNotFoundText).mockResolvedValue(null);
-    vi.mocked(executeGraphql).mockResolvedValue({ cvCommonText: PAGE_CV_MOCK.cvCommonText });
+    vi.mocked(executeGraphql).mockResolvedValue({ cvCommonText: CV_COMMON_TEXT_MOCK.cvCommonText });
     const loaded = await loadCvPageText();
     expect(loaded.notFoundText).toBeNull();
-    expect(loaded.text?.print).toBe(PAGE_CV_MOCK.cvCommonText.text.print);
+    expect(loaded.text?.print).toBe(CV_COMMON_TEXT_MOCK.cvCommonText.text.print);
   });
 
   it('reads the labels with their mock key and keeps noCvText as stored', async () => {
     vi.mocked(executeGraphql).mockResolvedValue({
       cvCommonText: {
-        ...PAGE_CV_MOCK.cvCommonText,
+        ...CV_COMMON_TEXT_MOCK.cvCommonText,
         noCvText: '<p>none</p>',
       },
     });
@@ -93,19 +93,19 @@ describe('loadCvPageText', () => {
       { mock: 'cv-common-text' },
     ]);
     expect(text?.noCvText).toBe('<p>none</p>');
-    expect(text?.print).toBe(PAGE_CV_MOCK.cvCommonText.text.print);
+    expect(text?.print).toBe(CV_COMMON_TEXT_MOCK.cvCommonText.text.print);
   });
 
   it('drops noCvText when it has no text', async () => {
     vi.mocked(executeGraphql).mockResolvedValue({
-      cvCommonText: { ...PAGE_CV_MOCK.cvCommonText, noCvText: '<script>x()</script>' },
+      cvCommonText: { ...CV_COMMON_TEXT_MOCK.cvCommonText, noCvText: '<script>x()</script>' },
     });
     expect((await loadCvPageText()).text?.noCvText).toBeNull();
   });
 
   it('leaves noCvText null when the field is missing', async () => {
     vi.mocked(executeGraphql).mockResolvedValue({
-      cvCommonText: { ...PAGE_CV_MOCK.cvCommonText, noCvText: null },
+      cvCommonText: { ...CV_COMMON_TEXT_MOCK.cvCommonText, noCvText: null },
     });
     expect((await loadCvPageText()).text?.noCvText).toBeNull();
   });

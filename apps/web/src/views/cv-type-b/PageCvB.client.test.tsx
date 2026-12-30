@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { AxiosResponse } from 'axios';
 
 import { clientApi } from '@/apis/client/Api.client';
-import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
+import { CV_COMMON_TEXT_MOCK } from '@/apis/server/graphql/mocks/CvCommonText.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
 import { BFF_ENDPOINTS } from '@/config/http/Api.endpoints';
@@ -18,7 +18,7 @@ import type { PageCvBData } from './PageCvB.graphql';
 const refresh = vi.fn<() => void>();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
-const TEXT = PAGE_CV_MOCK.cvCommonText.text;
+const TEXT = CV_COMMON_TEXT_MOCK.cvCommonText.text;
 const DOCUMENT_ID = '3f6c1a52-9d4e-4b7a-8c21-5e0a7d9b1f34';
 const DATA: PageCvBData = {
   pageCvB: { ...PAGE_CV_B_MOCK.pageCvB, name: 'Mai Server', position: 'Platform engineer' },
