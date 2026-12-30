@@ -70,12 +70,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <head>{nonce !== null ? <script nonce={nonce}>{THEME_BOOT_SCRIPT}</script> : null}</head>
       <body>
         <CspNonce nonce={nonce} />
+        <SkipToContent text={SITE_CONTROL_TEXT.skipToContent} />
         <HTMLParserProvider imageOrigins={allowedImageOrigins()}>
           {isTagPossible && consentText !== null ? (
             <ConsentGate tagManagerId={tagManagerId} nonce={nonce} text={consentText} />
           ) : null}
           <Providers>
-            <SkipToContent text={SITE_CONTROL_TEXT.skipToContent} />
             <div className="flex min-h-dvh flex-col">
               <SiteHeader />
               <main

@@ -161,11 +161,11 @@ New requirements of this flow have ids `AM-<n>`.
   - The HTML from the server holds every text visible. Only a script that runs hides what is still below the screen, so with no script, a failed script or a crawler, everything shows.
   - Steps and diagrams also play once. Nothing loops, and nothing pins or takes over the scroll.
   - The effects come from shared wrappers (web RULES "Motion"): `Reveal` for one text or card, `RevealGroup` for neighbours that follow one another, `DrawSteps` for the steps and the diagrams.
-  - Under `prefers-reduced-motion` nothing moves: Lenis and the GSAP effects are not loaded, jumps are instant and all text is there.
+  - Under `prefers-reduced-motion` nothing moves: Lenis and the GSAP effects (the steps and diagrams of `DrawSteps`) are not loaded, jumps are instant and all text is there. The slider is the one exception: it still loads GSAP, which its drag needs, and its moves jump (AM-4). So GSAP may load only on a page that shows the slider (`/about-me`, with more than two projects), and only for it.
   - Smooth scroll is on these pages only and ends on leaving them; touch scrolling stays native, and the menu list, dialogs and the slider keep their own scroll. This is an exception to ADR 0030 decision 5, which refused it for the whole site.
   - The libraries load after the first paint, in chunks of these pages only. No CSP change (D17).
 - **AM-18 Accessibility.** WCAG 2.2 level AA on the four pages:
-  - A "Skip to content" link is the first stop of the Tab key (a built-in word, WEB-3), one `main`, one `h1`, headings in order, and each menu named.
+  - A "Skip to content" link is the first stop of the Tab key (a built-in word, WEB-3), one `main`, one `h1`, headings in order, and each menu named. This holds while the consent banner (PS-15) shows too: its buttons come right after the skip link and before the header.
   - Opening a page puts the focus on its start and announces its title; a section link moves the focus to that section too. The focus is visible on everything that can be used, and never under the header; a heading that only receives the focus shows no ring.
   - The slider is a named group with named buttons and tells its position; each card is one link named by its project. Controls are at least 44 px.
   - Every image has alternative text or is marked decorative; a diagram is read as text in order (AM-15). A hidden, not yet risen text is still read by a screen reader, and focusing something in it shows it.
@@ -197,9 +197,9 @@ Each item is checked at its lowest tier by the phase checklists of the feature t
 11. Every diagram kind reads in the right order without CSS, fits at 320 px, and broken `data` leaves out that block only.
 12. The Abyss page names no limit, duration, host, key, path of an admin route or known gap (RULES "Must" 5).
 13. Each text below the first screen fades and rises once at 390 and 1280 px; scrolling up and down again, or returning to the page, does not replay it. After a full scroll nothing is left hidden.
-14. With script off, and with a blocked animation chunk, every text of the four pages is visible. Under reduced motion no request loads Lenis or the GSAP effects.
+14. With script off, and with a blocked animation chunk, every text of the four pages is visible. Under reduced motion no request loads Lenis or the GSAP effects; only the slider may load GSAP (AM-17).
 15. On other pages the wheel scrolls natively, also after leaving `/about-me` by a link.
-16. An automated accessibility check finds no violation on the four pages in both themes, and all of them work by keyboard only, the skip link first.
+16. An automated accessibility check finds no violation on the four pages in both themes, and all of them work by keyboard only, the skip link first, with the consent banner shown or not.
 17. The HTML of each page holds its title, description, canonical, Open Graph, Twitter and JSON-LD tags; the share picture answers 200 as a 1200 by 630 image; the JSON-LD passes a schema validator and holds nothing that AM-19 forbids.
 18. The slider starts and stops without a jump at 390 and 1280 px, by button, drag, swipe and trackpad; two quick presses move two cards; under reduced motion it jumps.
 19. Only the wrappers of web RULES "Motion", ab-slider and `lib/page` import an animation library, and every richtext field of the four types renders through `HTMLParser`.
