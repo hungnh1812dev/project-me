@@ -10,19 +10,19 @@ import {
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, API_ERROR_CODES, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_NAME, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { contentSaveButton, fieldByLabel, listItem, toast } from '../src/Locators.fixture';
 import { signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
 const list = copy.list;
 
-const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;
+const EDIT_URL = /\/content\/page-cv-b\/[0-9a-f-]{36}$/;
 const NOT_JSON = 'not json';
 const TEAM_SIZE_DECIMAL = '4.5';
 const POSITION = `E2E position ${RUN_ID}`;
@@ -37,7 +37,7 @@ const BAD_LINK = 'javascript:alert(1)';
 // The editor shows no DOM state when it has re-synced after a toolbar click (aria-pressed and text
 // were tried and still lost the next key), so the keys that follow wait this long.
 const FORMAT_SETTLE_MS = 300;
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
 
 /** Clicks Save, expects a 2xx PUT, then the success notice. */
 const noticeShown: boolean[] = [];
@@ -69,6 +69,9 @@ const addButton = (scope: Page | Locator, label: string) =>
 const listItemsOf = (scope: Page | Locator, label: string) =>
   section(scope, label).locator('ol > li');
 
+// A skill's header shows its name once filled, so the row is found by position, not by header.
+const skillItem = (scope: Page, index: number) => listItemsOf(scope, 'Skills').nth(index);
+
 /** Selects the last `count` characters (Home/End differ between platforms). */
 async function selectBack(page: Page, count: number) {
   for (let i = 0; i < count; i += 1) {
@@ -76,8 +79,9 @@ async function selectBack(page: Page, count: number) {
   }
 }
 
+// The featured project repeats the label "Summary" after the page's own, so the first one is the page's.
 const richtextEditor = (scope: Page | Locator, label: string) =>
-  scope.getByRole('textbox', { name: label, exact: true });
+  scope.getByRole('textbox', { name: label, exact: true }).first();
 
 /** Clicks a toolbar button and waits until focus is back in the editor. */
 async function applyFormat(page: Page, editor: Locator, button: Locator): Promise<void> {
@@ -121,7 +125,7 @@ const bodyOf = (request: Request) =>
   JSON.parse(request.postData() ?? '{}') as Record<string, unknown>;
 
 test.describe.serial(
-  'owner: dynamic document form (page-cv-a)',
+  'owner: dynamic document form (page-cv-b)',
   { tag: ['@cms-admin', '@cms-api', '@content-editing', '@smoke'] },
   () => {
     let context: BrowserContext;
@@ -140,44 +144,35 @@ test.describe.serial(
       await context.close();
     });
 
-    test('a new page-cv-a shows every field type, richtext as an editor', async () => {
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+    test('a new page-cv-b shows every field type, richtext as an editor', async () => {
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: PAGE_CV_A_NAME,
+          name: PAGE_CV_B_NAME,
         }),
       ).toBeVisible();
       await expect(fieldByLabel(page, 'Position')).toBeVisible();
-      await expect(page.getByRole('switch', { name: 'Main Page' })).toBeVisible();
-      await expect(fieldByLabel(page, 'Name')).toBeVisible();
-      await expect(fieldByLabel(page, 'Name')).toHaveJSProperty('tagName', 'INPUT');
+      await expect(fieldByLabel(page, 'Name').first()).toBeVisible();
+      await expect(fieldByLabel(page, 'Name').first()).toHaveJSProperty('tagName', 'INPUT');
       await expect(richtextEditor(page, 'Summary')).toBeVisible();
       await expect(
         page.getByRole('toolbar', { name: copy.richtext.toolbar }).first(),
       ).toBeVisible();
       await expect(page.getByText(copy.notEditableYet)).toHaveCount(0);
-      for (const label of ['Skills', 'Experiences', 'Projects', 'Educations']) {
+      for (const label of ['Skills', 'Experiences', 'Educations', 'Languages']) {
         await expect(section(page, label)).toBeVisible();
         await expect(addButton(page, label)).toBeVisible();
         await expect(listItemsOf(page, label)).toHaveCount(0);
       }
     });
 
-    test('keyboard: the switch toggles with Space and fields follow DOM order', async () => {
-      const toggle = page.getByRole('switch', { name: 'Main Page' });
-      await fieldByLabel(page, 'Name').focus();
+    test('keyboard: fields follow DOM order', async () => {
+      await fieldByLabel(page, 'Name').first().focus();
       await page.keyboard.press('Tab');
       await expect(fieldByLabel(page, 'Position')).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(toggle).toBeFocused();
-      await expect(toggle).not.toBeChecked();
-      await page.keyboard.press('Space');
-      await expect(toggle).toBeChecked();
-      await page.keyboard.press('Space');
-      await expect(toggle).not.toBeChecked();
       await page.keyboard.press('Shift+Tab');
-      await expect(fieldByLabel(page, 'Position')).toBeFocused();
+      await expect(fieldByLabel(page, 'Name').first()).toBeFocused();
     });
 
     test('nested validation shows inline errors and sends nothing', async () => {
@@ -186,11 +181,13 @@ test.describe.serial(
       const experience = listItem(page, 'Experiences', 0);
       await addButton(experience, 'Roles').click();
       const role = listItem(experience, 'Roles', 0);
-      await fieldByLabel(role, 'Team Size').fill(TEAM_SIZE_DECIMAL);
-      await fieldByLabel(role, 'Technical Stacks').fill(NOT_JSON);
+      await addButton(role, 'Projects').click();
+      const project = listItem(role, 'Projects', 0);
+      await fieldByLabel(project, 'Team Size').fill(TEAM_SIZE_DECIMAL);
+      await fieldByLabel(project, 'Tech Stack').fill(NOT_JSON);
       await contentSaveButton(page).click();
-      await expect(role).toContainText(copy.invalidInteger);
-      await expect(role).toContainText(copy.invalidJson);
+      await expect(project).toContainText(copy.invalidInteger);
+      await expect(project).toContainText(copy.invalidJson);
       expect(writes).toHaveLength(0);
       stop();
 
@@ -204,8 +201,7 @@ test.describe.serial(
       const { writes, stop } = recordWrites(page);
       await fieldByLabel(page, 'Position').fill(POSITION);
       await addButton(page, 'Skills').click();
-      await fieldByLabel(listItem(page, 'Skills', 0), 'Skill').fill(SKILL_NAMES[0] ?? '');
-      await fieldByLabel(listItem(page, 'Skills', 0), 'Level').selectOption('Proficient');
+      await fieldByLabel(skillItem(page, 0), 'Name').fill(SKILL_NAMES[0] ?? '');
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(EDIT_URL);
       stop();
@@ -219,21 +215,19 @@ test.describe.serial(
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: PAGE_CV_A_NAME,
+          name: PAGE_CV_B_NAME,
         }),
       ).toBeVisible();
       await expect(fieldByLabel(page, 'Position')).toHaveValue(POSITION);
-      await expect(fieldByLabel(listItem(page, 'Skills', 0), 'Skill')).toHaveValue(
-        SKILL_NAMES[0] ?? '',
-      );
+      await expect(fieldByLabel(skillItem(page, 0), 'Name')).toHaveValue(SKILL_NAMES[0] ?? '');
     });
 
     test('editing sends only changed top-level fields, keeps the uid, and survives reload', async () => {
       // Add two more skills, save, then edit.
       for (const name of SKILL_NAMES.slice(1)) {
         await addButton(page, 'Skills').click();
-        const count = await section(page, 'Skills').getByRole('listitem').count();
-        await fieldByLabel(listItem(page, 'Skills', count - 1), 'Skill').fill(name);
+        const count = await listItemsOf(page, 'Skills').count();
+        await fieldByLabel(skillItem(page, count - 1), 'Name').fill(name);
       }
       let recorder = recordWrites(page);
       await saveDraftAndExpectNotice(page);
@@ -347,7 +341,7 @@ test.describe.serial(
     });
 
     test('reordering and removing skills keeps the same rows (component uid)', async () => {
-      const skillValue = (index: number) => fieldByLabel(listItem(page, 'Skills', index), 'Skill');
+      const skillValue = (index: number) => fieldByLabel(skillItem(page, index), 'Name');
       await expect(skillValue(0)).toHaveValue(SKILL_NAMES[0] ?? '');
       await expect(skillValue(2)).toHaveValue(SKILL_NAMES[2] ?? '');
       await expect(page.getByRole('button', { name: list.moveUp('Skills', 0) })).toBeDisabled();
@@ -367,7 +361,7 @@ test.describe.serial(
       await page.reload();
       await expect(skillValue(0)).toHaveValue(SKILL_NAMES[2] ?? '');
       await expect(skillValue(1)).toHaveValue(SKILL_NAMES[0] ?? '');
-      await expect(section(page, 'Skills').getByRole('listitem')).toHaveCount(2);
+      await expect(listItemsOf(page, 'Skills')).toHaveCount(2);
     });
 
     test('a stale version shows the conflict alert and reload fetches the latest', async () => {
@@ -455,11 +449,11 @@ test.describe.serial(
         }
       });
       await page.reload();
-      const maskedName = fieldByLabel(page, 'Name');
+      const maskedName = fieldByLabel(page, 'Name').first();
       await expect(maskedName).toHaveValue(copy.protectedValue);
       await expect(maskedName).toHaveAttribute('readonly', '');
-      await expect(fieldByLabel(page, 'Summary')).toHaveValue(copy.protectedValue);
-      await expect(fieldByLabel(page, 'Summary')).toHaveAttribute('readonly', '');
+      await expect(fieldByLabel(page, 'Summary').first()).toHaveValue(copy.protectedValue);
+      await expect(fieldByLabel(page, 'Summary').first()).toHaveAttribute('readonly', '');
 
       await fieldByLabel(page, 'Position').fill(`${POSITION_EDITED} masked`);
       await addButton(page, 'Experiences').click();
@@ -499,7 +493,7 @@ test.describe.serial(
     });
 
     test('an unknown document and an unknown type show a notice', async () => {
-      await page.goto(`/content/${PAGE_CV_A_SLUG}/00000000-0000-4000-8000-000000000000`);
+      await page.goto(`/content/${PAGE_CV_B_SLUG}/00000000-0000-4000-8000-000000000000`);
       await expect(page.getByText(copy.documentNotFound)).toBeVisible();
       await page.goto('/content/no-such-type/new');
       await expect(page.getByText(copy.typeNotFound)).toBeVisible();

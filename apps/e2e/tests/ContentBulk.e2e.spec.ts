@@ -8,21 +8,21 @@ import {
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_NAME, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { toast } from '../src/Locators.fixture';
 import { bearer, ownerApiToken, signInAs, withHumanCheck } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
 const bulk = copy.bulk;
 const dialogCopy = bulk.importDialog;
 const collection = copy.collection;
 
-const BULK_PATH = API_PATHS.collectionDocumentsBulk(PAGE_CV_A_SLUG);
+const BULK_PATH = API_PATHS.collectionDocumentsBulk(PAGE_CV_B_SLUG);
 const SAMPLE_SIZE = 5;
 /** Custom ranks run from 11 to 39. */
 const READ_ONLY_ROLE_RANK = 22;
@@ -72,11 +72,11 @@ test.describe.serial(
       });
       page.on('pageerror', (error) => consoleProblems.push(error.message));
       await signInAs(page, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: collection.title(PAGE_CV_A_NAME),
+          name: collection.title(PAGE_CV_B_NAME),
         }),
       ).toBeVisible();
     });
@@ -124,9 +124,9 @@ test.describe.serial(
       // Unpublished above: Publish is off for a row the list shows as published.
       const target = set[0] as string;
       const other = await page.context().newPage();
-      await other.goto(contentListPath(PAGE_CV_A_SLUG));
+      await other.goto(contentListPath(PAGE_CV_B_SLUG));
       await other.getByRole('link', { name: target, exact: true }).click();
-      const nameField = other.getByLabel('Name', { exact: true });
+      const nameField = other.getByLabel('Name', { exact: true }).first();
       await expect(nameField).toHaveValue(target);
       const renamed = `${target}-edited`;
       await nameField.fill(renamed);
@@ -249,7 +249,7 @@ test.describe.serial(
     });
 
     test('closing the delete dialog with Escape returns focus to the Delete button', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       const [only] = names('Focus', 1) as [string];
       await importNames(page, [only]);
       await rowBox(page, only).check();
@@ -270,7 +270,7 @@ test.describe.serial(
 );
 
 test.describe.serial(
-  'role that only reads page-cv-a',
+  'role that only reads page-cv-b',
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   () => {
     const ROLE = {
@@ -291,7 +291,7 @@ test.describe.serial(
     test.beforeAll(async ({ browser, request }) => {
       ownerToken = await ownerApiToken(request);
       roleId = await createRoleWithRows(request, ownerToken, ROLE, [
-        { subject: PAGE_CV_A_SLUG, action: 'read' },
+        { subject: PAGE_CV_B_SLUG, action: 'read' },
       ]);
       const ownerPage = await (await browser.newContext()).newPage();
       await signInAs(ownerPage, e2eEnv.ownerEmail, e2eEnv.ownerPassword);
@@ -306,11 +306,11 @@ test.describe.serial(
     });
 
     test('no import, new-document button or checkboxes', async () => {
-      await reader.goto(contentListPath(PAGE_CV_A_SLUG));
+      await reader.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(
         reader.getByRole('heading', {
           level: 1,
-          name: collection.title(PAGE_CV_A_NAME),
+          name: collection.title(PAGE_CV_B_NAME),
         }),
       ).toBeVisible();
       await expect(reader.getByRole('button', { name: bulk.import, exact: true })).toHaveCount(0);

@@ -5,13 +5,39 @@ import { ADMIN_COPY } from './Apps.contract';
 const content = ADMIN_COPY.content;
 
 interface ItemTitleKeys {
-  titleField: string;
+  titleField?: string;
   subtitleField?: string;
 }
 
+interface ContentTypeField {
+  path: string;
+  titleField?: string | undefined;
+  subtitleField?: string | undefined;
+}
+
+/** Answers the content-type route of `slug` with the real answer, each field changed by `change`. */
+const withChangedFields = async (
+  page: Page,
+  slug: string,
+  change: (field: ContentTypeField) => ContentTypeField,
+): Promise<void> => {
+  await page.route(new RegExp(`/content-types/${slug}$`), async (route) => {
+    const real = await route.fetch();
+    const body = (await real.json()) as { fields: ContentTypeField[] };
+    await route.fulfill({ response: real, json: { ...body, fields: body.fields.map(change) } });
+  });
+};
+
+const withoutTitleKeys = (field: ContentTypeField): ContentTypeField => ({
+  ...field,
+  titleField: undefined,
+  subtitleField: undefined,
+});
+
 /**
  * Answers the content-type route of `slug` with the real answer plus the item title keys on the
- * component field `fieldPath`, so a header can show a child value without a schema change.
+ * component field `fieldPath` (its own keys are replaced), so a header can show a child value
+ * without a schema change.
  */
 export const withItemTitleKeys = async (
   page: Page,
@@ -19,14 +45,14 @@ export const withItemTitleKeys = async (
   fieldPath: string,
   keys: ItemTitleKeys,
 ): Promise<void> => {
-  await page.route(new RegExp(`/content-types/${slug}$`), async (route) => {
-    const real = await route.fetch();
-    const body = (await real.json()) as { fields: { path: string }[] };
-    const fields = body.fields.map((field) =>
-      field.path === fieldPath ? { ...field, ...keys } : field,
-    );
-    await route.fulfill({ response: real, json: { ...body, fields } });
-  });
+  await withChangedFields(page, slug, (field) =>
+    field.path === fieldPath ? { ...withoutTitleKeys(field), ...keys } : field,
+  );
+};
+
+/** Answers the content-type route of `slug` with no item title keys on any field, so every item header is its fallback. */
+export const withoutItemTitleKeys = async (page: Page, slug: string): Promise<void> => {
+  await withChangedFields(page, slug, withoutTitleKeys);
 };
 
 /** Matches a label that starts with `name` (the admin appends a required marker). */
