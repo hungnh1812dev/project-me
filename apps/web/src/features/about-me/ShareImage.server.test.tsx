@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { allowedImageOrigins } from '@/config/env/Server.env';
 
+import { SHARE_LINE_MAX_LENGTH } from './PageMetadata.server';
 import { shareImageOf } from './ShareImage.server';
 
 const ogMock = vi.hoisted(() => ({
@@ -63,9 +64,24 @@ describe('shareImageOf', () => {
     expect(drawn()).toContain('React, Next.js');
   });
 
+  it('cuts an over-long title, subtitle and muted line before drawing', async () => {
+    const long = 'x'.repeat(3000);
+    await shareImageOf({ title: long, subtitle: long, footnote: long });
+    expect(drawn()).not.toContain('x'.repeat(SHARE_LINE_MAX_LENGTH + 1));
+    expect(drawn()).toContain('…');
+  });
+
   it('draws the portrait from an allowed image origin as a data address', async () => {
     await shareImageOf({ title: 'T', portraitUrl: 'https://res.cloudinary.com/x/me.png' });
     expect(drawn()).toContain('data:image/png;base64,');
+  });
+
+  it('refuses to follow a redirect when it fetches the portrait', async () => {
+    await shareImageOf({ title: 'T', portraitUrl: 'https://res.cloudinary.com/x/me.png' });
+    const portraitCall = fetchMock.mock.calls.find(([input]) =>
+      addressOf(input).includes('me.png'),
+    );
+    expect(portraitCall?.[1]?.redirect).toBe('error');
   });
 
   it.each([

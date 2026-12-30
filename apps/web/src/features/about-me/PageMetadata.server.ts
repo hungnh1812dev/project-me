@@ -16,6 +16,9 @@ import { breadcrumbJsonLd } from './StructuredData';
 export const SHARE_IMAGE_FILE = 'opengraph-image';
 export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 const DESCRIPTION_MAX_LENGTH = 160;
+/** Longest text of a page title and of each line drawn on the share picture. */
+export const TITLE_MAX_LENGTH = 70;
+export const SHARE_LINE_MAX_LENGTH = 90;
 const ELLIPSIS = '…';
 const TITLE_SEPARATOR = ' - ';
 
@@ -34,17 +37,21 @@ export interface PageMetadataInput {
 /** The title from the parts that have text, joined by one separator; `null` with none. */
 export function titleOf(...parts: (string | null | undefined)[]): string | null {
   const title = parts.filter(hasText).join(TITLE_SEPARATOR);
-  return title === '' ? null : title;
+  return title === '' ? null : cappedTextOf(title, TITLE_MAX_LENGTH);
 }
 
-/** A search snippet: the text of `html`, cut at the last word before the limit with an ellipsis. */
-export function descriptionOf(html: string | null | undefined): string | undefined {
-  const text = plainTextOf(html);
-  if (text === '') return undefined;
-  if (text.length <= DESCRIPTION_MAX_LENGTH) return text;
-  const cut = text.slice(0, DESCRIPTION_MAX_LENGTH - ELLIPSIS.length);
+/** `text` cut at the last word before `maxLength` with an ellipsis; text within the limit stays. */
+export function cappedTextOf(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength - ELLIPSIS.length);
   const lastSpace = cut.lastIndexOf(' ');
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}${ELLIPSIS}`;
+}
+
+/** A search snippet: the text of `html`, capped at the description limit. */
+export function descriptionOf(html: string | null | undefined): string | undefined {
+  const text = plainTextOf(html);
+  return text === '' ? undefined : cappedTextOf(text, DESCRIPTION_MAX_LENGTH);
 }
 
 /** Makes an address absolute on the site's origin; an address that already has one stays. */

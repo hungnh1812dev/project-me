@@ -8,7 +8,7 @@ import { ImageResponse } from 'next/og';
 import { allowedImageOrigins } from '@/config/env/Server.env';
 import { hasText } from '@/lib/text/TextTemplate.rules';
 
-import { SHARE_IMAGE_SIZE } from './PageMetadata.server';
+import { cappedTextOf, SHARE_IMAGE_SIZE, SHARE_LINE_MAX_LENGTH } from './PageMetadata.server';
 
 /** The picture is drawn outside the page, so the site's CSS variables do not reach it; these mirror its light theme. */
 const SHARE_COLORS = {
@@ -98,6 +98,7 @@ async function portraitDataUrlOf(address: string | null | undefined): Promise<st
     const { origin } = new URL(address);
     if (!allowedImageOrigins().includes(origin)) return null;
     const response = await fetch(address, {
+      redirect: 'error',
       signal: AbortSignal.timeout(PORTRAIT_FETCH_TIMEOUT_MS),
     });
     const type = response.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
@@ -154,7 +155,7 @@ export async function shareImageOf(input: ShareImageInput): Promise<ImageRespons
                 letterSpacing: '-0.03em',
               }}
             >
-              {input.title}
+              {cappedTextOf(input.title, SHARE_LINE_MAX_LENGTH)}
             </div>
           ) : null}
           {hasText(input.subtitle) ? (
@@ -167,13 +168,13 @@ export async function shareImageOf(input: ShareImageInput): Promise<ImageRespons
                 lineHeight: 1.2,
               }}
             >
-              {input.subtitle}
+              {cappedTextOf(input.subtitle, SHARE_LINE_MAX_LENGTH)}
             </div>
           ) : null}
         </div>
         {hasText(input.footnote) ? (
           <div style={{ display: 'flex', fontSize: 32, color: SHARE_COLORS.muted }}>
-            {input.footnote}
+            {cappedTextOf(input.footnote, SHARE_LINE_MAX_LENGTH)}
           </div>
         ) : null}
       </div>

@@ -8,6 +8,7 @@ import {
   descriptionOf,
   pageMetadataOf,
   pageUrlOf,
+  TITLE_MAX_LENGTH,
   titleOf,
 } from './PageMetadata.server';
 
@@ -37,6 +38,13 @@ describe('titleOf and descriptionOf', () => {
   it('joins the parts that have text', () => {
     expect(titleOf('Name', null, '  ', 'Headline')).toBe('Name - Headline');
     expect(titleOf(null, '')).toBeNull();
+  });
+
+  it('caps an over-long title at the title limit', () => {
+    const title = titleOf('A'.repeat(3000), 'Headline');
+    expect(title).not.toBeNull();
+    expect(title!.length).toBeLessThanOrEqual(TITLE_MAX_LENGTH);
+    expect(title!.endsWith('…')).toBe(true);
   });
 
   it('removes tags, decodes entities and cuts a long text at a word with an ellipsis', () => {
