@@ -15,7 +15,6 @@ import {
   pageMetadataImageAddressProblem,
   pageMetadataLengthOf,
   pageMetadataTextProblem,
-  pageMetadataToForm,
   type PageMetadataProblem,
 } from './FieldValues.rules';
 
@@ -56,9 +55,12 @@ export function PageMetadataInput({ name, label, copy }: FieldRenderProps) {
   const headingId = useId();
   const bodyId = useId();
   const { formState, clearErrors, trigger, watch, getFieldState } = useFormContext();
-  const stored = pageMetadataToForm(get(formState.defaultValues, name));
+  // The default values are already the form's inputs (`toForm`), so they are read as they are.
+  const storedInputs: unknown = get(formState.defaultValues, name);
   const [wasOpened, setWasOpened] = useState(
-    Object.values(stored).some((input) => input !== '' && input !== false),
+    typeof storedInputs === 'object' &&
+      storedInputs !== null &&
+      Object.values(storedInputs).some((input) => input !== '' && input !== false),
   );
   const { errors } = useFormState({ name });
   const groupError: unknown = get(errors, name);

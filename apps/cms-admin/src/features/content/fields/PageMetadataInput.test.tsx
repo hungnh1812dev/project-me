@@ -43,6 +43,19 @@ describe('PageMetadataInput', () => {
     expect(screen.getByLabelText(text.title)).toBeVisible();
   });
 
+  it.each([
+    ['only the share image address', { image: { url: '/media/a.png' } }],
+    ['only the share title', { openGraph: { title: 'Share' } }],
+    ['only the hide from search switch', { noindex: true }],
+    ['only a canonical', { canonical: '/about' }],
+  ])('opens when %s is stored', (_case, stored) => {
+    render(<Harness stored={stored} />);
+    expect(screen.getByRole('button', { name: 'Page metadata' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
   it('is open and shows the stored values', () => {
     render(
       <Harness
