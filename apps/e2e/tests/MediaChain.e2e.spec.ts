@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Locator, type Page } from '@
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentEditPath } from '../src/Apps.contract';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { pngOf } from '../src/Png.fixture';
 import {
   chooseInsertMedia,
@@ -55,7 +55,7 @@ test.describe.serial(
 
     const restSummary = async (status: 'draft' | 'published'): Promise<string> => {
       const response = await api.get(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draft.documentId)),
         {
           headers: bearer(token()),
           params: { status },
@@ -71,13 +71,13 @@ test.describe.serial(
       const response = await api.post(apiUrl(API_PATHS.GRAPHQL), {
         headers: bearer(token()),
         data: {
-          query: `query ($name: String!) { pageCvAList(filter: { name: { eq: $name } }, pageSize: 1) { data { summary } } }`,
+          query: `query ($name: String!) { pageCvBList(filter: { name: { eq: $name } }, pageSize: 1) { data { summary } } }`,
           variables: { name: PAGE_NAME },
         },
       });
       expect(response.status()).toBe(HTTP.OK);
-      const body = (await response.json()) as { data: { pageCvAList: { data: PageRead[] } } };
-      return body.data.pageCvAList.data[0]?.summary ?? undefined;
+      const body = (await response.json()) as { data: { pageCvBList: { data: PageRead[] } } };
+      return body.data.pageCvBList.data[0]?.summary ?? undefined;
     };
 
     const mediaItem = async (): Promise<UploadedImage | undefined> => {
@@ -92,7 +92,7 @@ test.describe.serial(
 
     const publish = async (): Promise<void> => {
       const current = await api.get(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draft.documentId)),
         {
           headers: bearer(token()),
           params: { status: 'draft' },
@@ -100,7 +100,7 @@ test.describe.serial(
       );
       const { version } = (await current.json()) as { version: number };
       const published = await api.post(
-        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)}/publish`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draft.documentId)}/publish`),
         { headers: bearer(token()), data: { expectedVersion: version } },
       );
       expect(published.ok()).toBe(true);
@@ -111,20 +111,20 @@ test.describe.serial(
       token = watchAccessToken(page);
       await signInAsOwner(page);
       api = await playwright.request.newContext();
-      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
         headers: bearer(token()),
-        data: { values: { name: PAGE_NAME, position: 'Chain tester', isMain: false } },
+        data: { values: { name: PAGE_NAME, position: 'Chain tester' } },
       });
       expect(created.status()).toBe(HTTP.CREATED);
       draft = (await created.json()) as DraftRef;
-      await page.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId));
+      await page.goto(contentEditPath(PAGE_CV_B_SLUG, draft.documentId));
       editor = page.getByRole('textbox', { name: SUMMARY_LABEL, exact: true });
       await expect(editor).toBeVisible();
     });
 
     test.afterAll(async () => {
       const removed = await api.delete(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draft.documentId)),
         {
           headers: bearer(token()),
         },
@@ -211,7 +211,7 @@ test.describe.serial(
       expect(graphql).not.toContain(urlBefore);
 
       expect((await api.get(urlAfter)).status()).toBe(HTTP.OK);
-      await page.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId));
+      await page.goto(contentEditPath(PAGE_CV_B_SLUG, draft.documentId));
       await expect(editor.locator(`img[src="${urlAfter}"]`)).toHaveCount(1);
       urlBefore = urlAfter;
     });
@@ -226,7 +226,7 @@ test.describe.serial(
       await expect(dialog()).toBeHidden();
 
       const current = await api.get(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draft.documentId)),
         {
           headers: bearer(token()),
           params: { status: 'draft' },
@@ -234,7 +234,7 @@ test.describe.serial(
       );
       const { version } = (await current.json()) as { version: number };
       const cleared = await api.put(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, draft.documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, draft.documentId)),
         {
           headers: bearer(token()),
           data: { version, values: { summary: '<p>No picture</p>' } },

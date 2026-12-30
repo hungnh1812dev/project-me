@@ -8,7 +8,7 @@ import {
 
 import { API_PATHS, apiUrl } from './Api.endpoints';
 import { ADMIN_COPY } from './Apps.contract';
-import { HTTP, PAGE_CV_A_SLUG } from './E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG } from './E2e.constants';
 import { bearer } from './Session.fixture';
 
 const insertMedia = ADMIN_COPY.content.richtext.insertMedia;
@@ -61,7 +61,7 @@ export async function createCvPage(
   token: string,
   position: string,
 ): Promise<DraftRef> {
-  const response = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+  const response = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
     headers: bearer(token),
     data: { values: { position } },
   });
@@ -75,7 +75,7 @@ export function putSummary(
   { documentId, version }: DraftRef,
   summary: string,
 ): Promise<APIResponse> {
-  return request.put(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)), {
+  return request.put(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)), {
     headers: bearer(token),
     data: { version, values: { summary } },
   });
@@ -88,7 +88,7 @@ export async function readDraft(
   documentId: string,
 ): Promise<{ version: number; summary: string }> {
   const response = await request.get(
-    apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+    apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)),
     {
       headers: bearer(token),
       params: { status: 'draft' },
@@ -108,7 +108,7 @@ export async function removeCvPage(
   documentId: string,
 ): Promise<void> {
   const response = await request.delete(
-    apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+    apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)),
     {
       headers: bearer(token),
     },

@@ -7,7 +7,7 @@ import {
   CV_NOT_FOUND_HEADING,
   EXTERNAL_IMAGE_URL,
   HTTP,
-  PAGE_CV_A_SLUG,
+  PAGE_CV_B_SLUG,
   RUN_ID,
 } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
@@ -52,6 +52,7 @@ const PICKED_NAME = `e2e-rt-pick-${RUN_ID}.png`;
 const PICKED_STEM = `e2e-rt-pick-${RUN_ID}`;
 const WEB_NAME = `e2e-rt-web-${RUN_ID}.png`;
 const RESUME_NAME = `E2E richtext web ${RUN_ID}`;
+const RESUME_POSITION = 'Image tester';
 
 const isLoaded = (image: Locator) =>
   image.evaluate((element) => (element as HTMLImageElement).naturalWidth > 0);
@@ -120,7 +121,7 @@ test.describe.serial(
       api = await playwright.request.newContext();
       draft = await createCvPage(api, token(), `Richtext images ${RUN_ID}`);
       picked = await uploadImage(api, token(), PICKED_NAME, pngOf(SEED + 1));
-      await page.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId));
+      await page.goto(contentEditPath(PAGE_CV_B_SLUG, draft.documentId));
       editor = page.getByRole('textbox', { name: FIELD_LABEL, exact: true });
       toolbar = page.getByRole('toolbar', { name: richtext.toolbar }).first();
       await expect(editor).toBeVisible();
@@ -272,7 +273,7 @@ test.describe.serial(
       const after = await mediaUrlOf(api, token(), picked);
       expect(after).not.toBe(before);
 
-      await page.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId));
+      await page.goto(contentEditPath(PAGE_CV_B_SLUG, draft.documentId));
       const replaced = editor.locator(`img[src="${after}"]`);
       await expect(replaced).toHaveCount(1);
       await expect(editor.locator(`img[src="${before}"]`)).toHaveCount(0);
@@ -301,13 +302,12 @@ test.describe.serial(
       api = await playwright.request.newContext();
       expect(ownerToken).not.toBe('');
       image = await uploadImage(api, ownerToken, WEB_NAME, pngOf(SEED + 3));
-      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+      const created = await api.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
         headers: bearer(ownerToken),
         data: {
           values: {
             name: RESUME_NAME,
-            position: 'Image tester',
-            isMain: true,
+            position: RESUME_POSITION,
             summary: [
               '<p>With pictures</p>',
               `<img src="${image.url}" data-media-id="${image.id}" alt="Media origin picture">`,
@@ -321,7 +321,7 @@ test.describe.serial(
       const draft = (await created.json()) as DraftRef;
       pageId = draft.documentId;
       const published = await api.post(
-        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)}/publish`),
+        apiUrl(`${API_PATHS.collectionDocument(PAGE_CV_B_SLUG, pageId)}/publish`),
         {
           headers: bearer(ownerToken),
           data: { expectedVersion: draft.version },
@@ -332,7 +332,7 @@ test.describe.serial(
 
     test.afterAll(async () => {
       const removed = await api.delete(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, pageId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, pageId)),
         {
           headers: bearer(ownerToken),
         },
@@ -345,7 +345,7 @@ test.describe.serial(
       page,
       request,
     }) => {
-      const cvUrl = `${e2eEnv.webUrl}/cv/${pageId}`;
+      const cvUrl = `${e2eEnv.webUrl}/cv/b/${pageId}`;
       // Signed out the CV is the not-found page (PS-10): neither the body nor the page carries the summary.
       const signedOut = await request.get(cvUrl);
       expect(signedOut.status()).toBe(HTTP.NOT_FOUND);
@@ -357,7 +357,7 @@ test.describe.serial(
         page.getByRole('heading', { level: 1, name: CV_NOT_FOUND_HEADING }),
       ).toBeVisible();
       await signInOnWebAsOwner(page);
-      await expect(page.getByRole('heading', { level: 1, name: RESUME_NAME })).toBeVisible();
+      await expect(page).toHaveTitle(`${RESUME_NAME} - ${RESUME_POSITION}`);
       await expect(page.getByText('With pictures')).toBeVisible();
       await expect(page.locator('img[src*="evil.example"]')).toHaveCount(0);
       expect(await page.content()).not.toContain('evil.example');

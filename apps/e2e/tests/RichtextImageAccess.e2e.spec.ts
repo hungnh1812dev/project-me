@@ -3,20 +3,20 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { INSERT_MEDIA_ITEMS, insertMediaButton } from '../src/RichtextDocument.fixture';
 import { signInAsOwner, signInAsOwnerWithRole } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const richtext = ADMIN_COPY.content.richtext;
 const EDITOR_ROLE = 'editor';
 const CONTENT_ACTIONS = ['read', 'create', 'update'];
 const MEDIA_SUBJECT = 'media';
 
-const contentRows = CONTENT_ACTIONS.map((action) => ({ subject: PAGE_CV_A_SLUG, action }));
+const contentRows = CONTENT_ACTIONS.map((action) => ({ subject: PAGE_CV_B_SLUG, action }));
 const mediaRows = (actions: readonly string[]) =>
   actions.map((action) => ({ subject: MEDIA_SUBJECT, action }));
 
@@ -38,14 +38,14 @@ test.describe(
   () => {
     test('owner: upload, library and external, in that order', async ({ page }) => {
       await signInAsOwner(page);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       const menu = await openMenu(page);
       expect(await itemNames(menu)).toEqual([upload, library, external]);
     });
 
     test('media:read only: library and external, and the library is read', async ({ page }) => {
       await signInAsOwnerWithRole(page, EDITOR_ROLE, [...contentRows, ...mediaRows(['read'])]);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       const menu = await openMenu(page);
       expect(await itemNames(menu)).toEqual([library, external]);
     });
@@ -56,7 +56,7 @@ test.describe(
         if (request.url().startsWith(apiUrl(API_PATHS.MEDIA))) mediaRequests.push(request.url());
       });
       await signInAsOwnerWithRole(page, EDITOR_ROLE, [...contentRows, ...mediaRows(['create'])]);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       const menu = await openMenu(page);
       expect(await itemNames(menu)).toEqual([upload, external]);
       expect(mediaRequests).toEqual([]);
@@ -70,7 +70,7 @@ test.describe(
         if (request.url().startsWith(apiUrl(API_PATHS.MEDIA))) mediaRequests.push(request.url());
       });
       await signInAsOwnerWithRole(page, EDITOR_ROLE, contentRows);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       const menu = await openMenu(page);
       expect(await itemNames(menu)).toEqual([external]);
       expect(mediaRequests).toEqual([]);
@@ -83,7 +83,7 @@ test.describe(
         .first()
         .getByRole('button', { name: richtext.gallery.button, exact: true });
     const openNew = async (page: Page) => {
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await expect(page.getByRole('toolbar', { name: richtext.toolbar }).first()).toBeVisible();
     };
     const galleryUpload = (page: Page) =>
@@ -124,7 +124,7 @@ test.describe(
       page,
     }) => {
       await signInAsOwner(page);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       const toolbar = page.getByRole('toolbar', { name: richtext.toolbar }).first();
       const trigger = insertMediaButton(toolbar);
       await trigger.focus();
