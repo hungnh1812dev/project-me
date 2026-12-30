@@ -64,6 +64,13 @@ describe('shareImageOf', () => {
     expect(drawn()).toContain('React, Next.js');
   });
 
+  it('names a cache header so a repeated request does not redraw the picture', async () => {
+    await shareImageOf({ title: 'T' });
+    expect(ogMock.calls[0]!.options.headers).toEqual({
+      'Cache-Control': 'public, max-age=300, s-maxage=300',
+    });
+  });
+
   it('cuts an over-long title, subtitle and muted line before drawing', async () => {
     const long = 'x'.repeat(3000);
     await shareImageOf({ title: long, subtitle: long, footnote: long });

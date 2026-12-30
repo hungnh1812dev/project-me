@@ -21,6 +21,10 @@ const SHARE_COLORS = {
   portraitPanel: 'rgb(233, 237, 245)',
 } as const;
 
+const SHARE_IMAGE_CACHE_SECONDS = 300;
+/** Browsers, crawlers and a CDN reuse the drawn picture for a few minutes instead of redrawing it on each request. */
+const SHARE_IMAGE_CACHE_CONTROL = `public, max-age=${SHARE_IMAGE_CACHE_SECONDS}, s-maxage=${SHARE_IMAGE_CACHE_SECONDS}`;
+
 const PORTRAIT_SIZE = { width: 344, height: 430 } as const;
 const PORTRAIT_FETCH_TIMEOUT_MS = 3000;
 const PORTRAIT_BYTES_MAX = 2_000_000;
@@ -196,6 +200,6 @@ export async function shareImageOf(input: ShareImageInput): Promise<ImageRespons
         />
       ) : null}
     </div>,
-    { ...SHARE_IMAGE_SIZE, fonts },
+    { ...SHARE_IMAGE_SIZE, fonts, headers: { 'Cache-Control': SHARE_IMAGE_CACHE_CONTROL } },
   );
 }
