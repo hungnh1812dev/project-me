@@ -210,8 +210,9 @@ collision checks run only once every name is well formed.
 
 ## Worked example: `page-cv-a`
 
-`apps/cms-api/content/schemas/page-cv-a/schema.json` (a collection of CV pages, no
-web reader yet). A component field carries its `component` value, which names
+`apps/cms-api/test/fixtures/content/schemas/page-cv-a/schema.json` (the frozen copy of
+the removed CV-A type; the repository's own `content/schemas/page-cv-a/` is gone since
+`0042_page_cv_a_delete.sql`). A component field carries its `component` value, which names
 its table; `width` is `1/3`, `1/2` or `full`:
 
 ```json
@@ -263,8 +264,7 @@ page_cv_a__reference           name, role, phone
 
 `header` uses the same table naming (`header__nav__sub_navigation`).
 
-Sensitive fields: `cv-profile` `address`, `phone`, `email`, `github`, and
-`page-cv-a` `experiences.company` and `references.phone`. Integration specs that need a type deeper
+Sensitive fields: `cv-profile` `address`, `phone`, `email`, `github`. Integration specs that need a type deeper
 than depth 2 use a fixture definition inside the spec, never a repo schema.
 
 ## Data-migration notes
@@ -458,6 +458,19 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
 ### `0041_content.sql` (`header`, `page-status`, `page-about-me`, `page-projects`, `page-project-personal`, `page-project`, CM-18)
 
 - Additive: six `ADD COLUMN "metadata" jsonb` statements, one per type that now has the top-level `metadata` field (the page-level field type, ABM-19); no data change.
+
+### `0042_page_cv_a_delete.sql` (`page-cv-a` removed, PS-19)
+
+- Destructive, accepted by the user on 2026-12-28 (CM-16, nothing kept): written by
+  `content:generate --name page_cv_a_delete --allow-destructive` after the
+  `content/schemas/page-cv-a/` folder was deleted. Only `DROP TABLE` of the eight
+  `page_cv_a` tables, children first; `snapshot.json` no longer lists `page-cv-a`
+  and the type row leaves `content._content_types` when the migration runs. Every
+  stored CV-A document is lost; `page-cv-b` and `cv-profile` rows are untouched.
+  `ContentMigrations.integration.spec.ts` applies it on a database at 0041 holding a
+  draft and a published `page-cv-a` and checks the tables, the type row and the
+  other rows. The specs that need the CV-A shape read the frozen copy under
+  `test/fixtures/content/schemas/page-cv-a/`.
 
 ## Migrations
 

@@ -1084,4 +1084,89 @@ describe('content:generate + content:migrate (Postgres 17 via Testcontainers)', 
     );
     expect(insertedLink?.id).toBeGreaterThan(4);
   });
+  it('page_cv_a_delete drops the page-cv-a tables and rows and keeps page-cv-b and cv-profile documents', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'abyss-content-'));
+    cleanup.push(root);
+    const migrationsDir = join(root, 'migrations');
+    await mkdir(migrationsDir);
+    const files = (await readdir(DEFAULT_CONTENT_PATHS.migrationsDir)).filter((file) =>
+      file.endsWith('.sql'),
+    );
+    const deleteFile = files.find((file) => file.endsWith('_page_cv_a_delete.sql'));
+    expect(deleteFile).toBeDefined();
+    for (const file of files.filter((name) => name < (deleteFile ?? ''))) {
+      await copyFile(join(DEFAULT_CONTENT_PATHS.migrationsDir, file), join(migrationsDir, file));
+    }
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+
+    const database = `t_${randomUUID().replace(/-/g, '')}`;
+    await query(postgres.getConnectionUri(), `CREATE DATABASE "${database}"`);
+    const url = new URL(postgres.getConnectionUri());
+    url.pathname = `/${database}`;
+    const ws: Workspace = {
+      schemasDir: DEFAULT_CONTENT_PATHS.schemasDir,
+      migrationsDir,
+      databaseUrl: url.toString(),
+    };
+
+    await migrate(ws);
+    expect(await contentTables(ws)).toContain('page_cv_a__experience__role');
+    const publishedAt = new Date();
+    for (const publishedAtOfRow of [null, publishedAt]) {
+      const [row] = await query<{ id: number }>(
+        ws.databaseUrl,
+        `INSERT INTO content.page_cv_a (document_id, name, position, published_at)
+         VALUES ($1, 'Ada', 'Engineer', $2) RETURNING id`,
+        [randomUUID(), publishedAtOfRow],
+      );
+      await query(
+        ws.databaseUrl,
+        `INSERT INTO content.page_cv_a__experience (component_uid, parent_id, company)
+         VALUES ($1, $2, 'Acme')`,
+        [randomUUID(), row?.id],
+      );
+    }
+    await query(
+      ws.databaseUrl,
+      `INSERT INTO content.page_cv_b (document_id, name) VALUES ($1, 'Grace')`,
+      [randomUUID()],
+    );
+    await query(ws.databaseUrl, `INSERT INTO content.cv_profile (document_id) VALUES ($1)`, [
+      randomUUID(),
+    ]);
+    const readRows = async () => ({
+      pageCvB: await query(
+        ws.databaseUrl,
+        'SELECT document_id, name FROM content.page_cv_b ORDER BY id',
+      ),
+      cvProfile: await query(
+        ws.databaseUrl,
+        'SELECT document_id FROM content.cv_profile ORDER BY id',
+      ),
+    });
+    const before = await readRows();
+    expect(before.pageCvB).toHaveLength(1);
+
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, deleteFile ?? ''),
+      join(migrationsDir, deleteFile ?? ''),
+    );
+    await copyFile(
+      join(DEFAULT_CONTENT_PATHS.migrationsDir, 'snapshot.json'),
+      join(migrationsDir, 'snapshot.json'),
+    );
+    const result = await migrate(ws);
+
+    expect(result.applied).toEqual([deleteFile]);
+    expect((await contentTables(ws)).filter((table) => table.startsWith('page_cv_a'))).toEqual([]);
+    expect(
+      await query(ws.databaseUrl, `SELECT slug FROM content._content_types WHERE slug = $1`, [
+        PAGE_CV_A,
+      ]),
+    ).toEqual([]);
+    expect(await readRows()).toEqual(before);
+  });
 });

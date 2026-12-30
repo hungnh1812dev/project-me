@@ -192,7 +192,7 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
         values: { title: RAW.draftTitle, rank: 1 },
         components: {},
       });
-      await repository.insertTree(unit, 'page-cv-a', {
+      await repository.insertTree(unit, 'cv-profile', {
         documentId: OWNER_ONLY_ID,
         publishedAt: new Date(),
         values: { title: RAW.ownerOnly },
@@ -509,13 +509,13 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
     });
 
     it('owner-only types stay closed under the wildcard row', async () => {
-      const ownerOnly = `${COLLECTION_DOCUMENTS}/page-cv-a`;
+      const ownerOnly = `${COLLECTION_DOCUMENTS}/cv-profile`;
       for (const url of [ownerOnly, `${ownerOnly}/${OWNER_ONLY_ID}`]) {
         const res = await http().get(url).set(bearer(token));
         expect(res.status).toBe(404);
         expectNoRaw(res.body, RAW.ownerOnly);
       }
-      const viaGraphql = await gql(token, '{ pageCvAList { data { title } } }');
+      const viaGraphql = await gql(token, '{ cvProfileList { data { title } } }');
       expect(gqlBody(viaGraphql).errors).toBeDefined();
       expectNoRaw(viaGraphql.body, RAW.ownerOnly);
     });

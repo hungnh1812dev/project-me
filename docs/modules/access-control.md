@@ -395,7 +395,7 @@ The migration `20261212090000_reviewer_role_empty` deletes the old `reviewer` ro
 (`*` and `media` read) and bumps the role's `policy_version`; the role keeps its
 seeded marker, so the seed never refills it.
 
-The `*` rows never cover an owner-only type (`page-cv-a`, `page-cv-b`, `cv-profile`; see "Evaluation
+The `*` rows never cover an owner-only type (`page-cv-b`, `cv-profile`; see "Evaluation
 rules"): no role has a row for it, so only the owner reads it. The seed
 rows are unchanged.
 

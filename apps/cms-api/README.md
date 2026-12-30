@@ -803,7 +803,7 @@ Rules, the default role matrix, the DSL and the revocation flow: [docs/modules/a
 
 ## Content types
 
-Each content type is one folder in `content/schemas/` holding `schema.json` (e.g. `page-cv-a/schema.json`; the folder name is the slug).
+Each content type is one folder in `content/schemas/` holding `schema.json` (e.g. `page-cv-b/schema.json`; the folder name is the slug).
 `src/modules/content-engine/domain/DefinitionValidator.rules.ts` checks them (shape,
 naming, depth ≤ 3, 63-byte names, collisions) and returns structured errors;
 `domain/Naming.rules.ts` is the single source of generated SQL names. Tables are created
