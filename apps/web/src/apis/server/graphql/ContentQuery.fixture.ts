@@ -55,7 +55,7 @@ export interface ContentQueryContractInput {
   mockKey?: string;
   /** `MOCK_VIEW`, passed by the spec: only specs import the mock view by value. */
   mockView: Readonly<Record<string, unknown>>;
-  /** Selection paths left out of the two-way mock check because the mock holds an empty list there. */
+  /** Selection paths left out of the two-way mock check because the mock holds an empty list or nothing there (a page's `metadata`, WEB-16). */
   emptyMockPathPrefixes?: readonly string[];
   /** Mock paths left out of the two-way check: the keys of a JSON record the query selects as one field. */
   ignoredMockPaths?: readonly string[];

@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { allowedImageOrigins } from '@/config/env/Server.env';
+import { SHARE_LINE_MAX_LENGTH } from '@/features/page-metadata/PageMetadata.server';
 
-import { SHARE_LINE_MAX_LENGTH } from './PageMetadata.server';
 import { shareImageOf } from './ShareImage.server';
 
 const ogMock = vi.hoisted(() => ({

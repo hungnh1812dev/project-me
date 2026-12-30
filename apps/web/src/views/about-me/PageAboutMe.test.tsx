@@ -8,8 +8,9 @@ import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock'
 import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProjectPersonal.mock';
 import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
 import { API_ERROR_CODES, API_ERROR_SOURCES, WebApiError } from '@/apis/WebApi.errors';
-import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
+import { breadcrumbOf } from '@/features/about-me/StructuredData';
+import { pageMetadataOf, pageUrlOf } from '@/features/page-metadata/PageMetadata.server';
 import type { Footer } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 
@@ -23,10 +24,13 @@ vi.mock('@/apis/server/graphql/Graphql.server', () => ({
 vi.mock('@/features/site-footer/Footer.server', () => ({
   loadFooter: vi.fn<typeof loadFooter>(),
 }));
-vi.mock('@/features/about-me/PageMetadata.server', async (importOriginal) => ({
+vi.mock('@/features/page-metadata/PageMetadata.server', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   pageMetadataOf: vi.fn<typeof pageMetadataOf>(() => Promise.resolve({})),
   pageUrlOf: vi.fn<typeof pageUrlOf>((path) => `https://domain.example${path}`),
+}));
+vi.mock('@/features/about-me/StructuredData', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   breadcrumbOf: vi.fn<typeof breadcrumbOf>(() =>
     Promise.resolve({ '@type': 'BreadcrumbList', trail: 'mocked' }),
   ),
@@ -293,6 +297,7 @@ describe('PageAboutMe metadata and structured data (AM-19)', () => {
       title: `${ABOUT.hero.name} - ${ABOUT.hero.headline}`,
       description: ABOUT.hero.introduction,
       imageAlt: `${ABOUT.hero.name} - ${ABOUT.hero.headline}`,
+      stored: null,
     });
   });
 
@@ -332,6 +337,14 @@ describe('PageAboutMe metadata and structured data (AM-19)', () => {
       },
     });
     expect(text).not.toMatch(/mailto|hello@example\.com/);
+  });
+
+  it('hands the stored page metadata to the metadata owner (AM-21)', async () => {
+    answer({ pageAboutMe: { ...ABOUT, metadata: { title: 'Stored', noindex: true } } });
+    await generateMetadata();
+    expect(pageMetadataOf).toHaveBeenCalledWith(
+      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+    );
   });
 });
 

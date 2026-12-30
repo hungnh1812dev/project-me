@@ -18,7 +18,11 @@ describeContentQueryContract({
   query: PAGE_ABOUT_ME_QUERY,
   mockKey: 'page-about-me',
   mockView: MOCK_VIEW,
-  emptyMockPathPrefixes: ['pageAboutMe.hero.portrait.', 'pageProjectPersonal.steps.image.'],
+  emptyMockPathPrefixes: [
+    'pageAboutMe.hero.portrait.',
+    'pageProjectPersonal.steps.image.',
+    'pageAboutMe.metadata',
+  ],
   // The fields of the sections the later tasks build (ABM-6, ABM-8) and of the project page.
   ignoredMockPaths: [
     'pageAboutMe.labels.componentUid',

@@ -6,9 +6,9 @@ import { notFound } from 'next/navigation';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { Reveal } from '@/components/motion/Reveal';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
-import { breadcrumbOf, pageMetadataOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
-import { StructuredData } from '@/features/about-me/StructuredData';
+import { breadcrumbOf, StructuredData } from '@/features/about-me/StructuredData';
+import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import { SectionBlock } from './blocks/SectionBlock';
@@ -42,6 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: view.title,
     description: view.introduction,
     imageAlt: view.title,
+    stored: view.metadata,
   });
 }
 

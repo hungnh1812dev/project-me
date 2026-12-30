@@ -28,3 +28,41 @@ export function hasText(value: string | null | undefined): value is string {
 export function namesOf(value: unknown): string[] {
   return Array.isArray(value) ? value.filter(hasText) : [];
 }
+
+const TAG = /<[^>]*>/g;
+const BLOCK_END = /<\/(?:p|div|li|h[1-6]|blockquote|pre|ul|ol)>|<br\s*\/?>|<hr\s*\/?>/gi;
+const WHITESPACE = /\s+/g;
+const ENTITY = /&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi;
+const NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+const DECIMAL_RADIX = 10;
+const HEX_RADIX = 16;
+const MAX_CODE_POINT = 0x10ffff;
+
+function decodeEntity(entity: string, decimal?: string, hex?: string, name?: string): string {
+  if (name !== undefined) return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
+  const code =
+    decimal !== undefined ? parseInt(decimal, DECIMAL_RADIX) : parseInt(hex ?? '', HEX_RADIX);
+  return code > 0 && code <= MAX_CODE_POINT ? String.fromCodePoint(code) : entity;
+}
+
+/**
+ * The text of a richtext value without tags, for a page description or structured data (AM-2, AM-19).
+ * Block ends become a space, entities are decoded once (after the tags are gone, so `&lt;b&gt;`
+ * stays the text "<b>"), and runs of white space collapse to one space.
+ */
+export function plainTextOf(html: string | null | undefined): string {
+  if (typeof html !== 'string') return '';
+  return html
+    .replace(BLOCK_END, ' ')
+    .replace(TAG, '')
+    .replace(ENTITY, decodeEntity)
+    .replace(WHITESPACE, ' ')
+    .trim();
+}

@@ -3,8 +3,9 @@ import { render, screen, within } from '@testing-library/react';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock';
 import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
-import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
+import { breadcrumbOf } from '@/features/about-me/StructuredData';
+import { pageMetadataOf, pageUrlOf } from '@/features/page-metadata/PageMetadata.server';
 
 import PageProjects, {
   generateMetadata,
@@ -16,10 +17,13 @@ import { PAGE_PROJECTS_QUERY } from './PageProjects.graphql';
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
 }));
-vi.mock('@/features/about-me/PageMetadata.server', async (importOriginal) => ({
+vi.mock('@/features/page-metadata/PageMetadata.server', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   pageMetadataOf: vi.fn<typeof pageMetadataOf>(() => Promise.resolve({})),
   pageUrlOf: vi.fn<typeof pageUrlOf>((path) => `https://domain.example${path}`),
+}));
+vi.mock('@/features/about-me/StructuredData', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   breadcrumbOf: vi.fn<typeof breadcrumbOf>(() =>
     Promise.resolve({ '@type': 'BreadcrumbList', trail: 'mocked' }),
   ),
@@ -105,6 +109,7 @@ describe('PageProjects metadata (AM-19)', () => {
       title,
       description: introduction,
       imageAlt: title,
+      stored: null,
     });
   });
 
@@ -127,6 +132,14 @@ describe('PageProjects metadata (AM-19)', () => {
     expect(breadcrumbOf).toHaveBeenCalledWith([
       { name: PAGE_PROJECTS_MOCK.pageProjects.title, path: '/about-me/projects' },
     ]);
+  });
+
+  it('hands the stored page metadata to the metadata owner (AM-21)', async () => {
+    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, metadata: { title: 'Stored', noindex: true } });
+    await generateMetadata();
+    expect(pageMetadataOf).toHaveBeenCalledWith(
+      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+    );
   });
 });
 

@@ -17,6 +17,8 @@ export interface HeaderContent {
   appIcon: HeaderIcon | null;
   navs: HeaderNav[] | null;
   author: { btnLoginText: string | null; btnLogoutText: string | null } | null;
+  /** The site's page metadata (WEB-16 layer 3), checked by the page metadata owner; the query selects it with ABM-23. */
+  metadata?: unknown;
 }
 
 export interface SiteHeader {

@@ -6,9 +6,9 @@ import { notFound } from 'next/navigation';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { documentIdOf, ProjectCover, shownProjectsOf } from '@/features/about-me';
-import { breadcrumbOf, pageMetadataOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
-import { StructuredData } from '@/features/about-me/StructuredData';
+import { breadcrumbOf, StructuredData } from '@/features/about-me/StructuredData';
+import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 import { hasText } from '@/lib/text/TextTemplate.rules';
 
@@ -57,6 +57,7 @@ export async function generateMetadata({ params }: ProjectParams): Promise<Metad
     description: project.summary ?? project.introduction,
     imageUrl: hasCover ? cover.url : null,
     imageAlt: hasCover && hasText(cover.alt) ? cover.alt : project.name,
+    stored: project.metadata,
   });
 }
 

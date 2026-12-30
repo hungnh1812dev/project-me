@@ -2,8 +2,9 @@ import { render, screen, within } from '@testing-library/react';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { PAGE_PROJECT_PERSONAL_MOCK } from '@/apis/server/graphql/mocks/PageProjectPersonal.mock';
-import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
+import { breadcrumbOf } from '@/features/about-me/StructuredData';
+import { pageMetadataOf, pageUrlOf } from '@/features/page-metadata/PageMetadata.server';
 
 import { blockViewOf } from './blocks/SectionBlock';
 import PageProjectPersonal, {
@@ -16,10 +17,13 @@ import { PAGE_PROJECT_PERSONAL_QUERY } from './PageProjectPersonal.graphql';
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
 }));
-vi.mock('@/features/about-me/PageMetadata.server', async (importOriginal) => ({
+vi.mock('@/features/page-metadata/PageMetadata.server', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   pageMetadataOf: vi.fn<typeof pageMetadataOf>(() => Promise.resolve({})),
   pageUrlOf: vi.fn<typeof pageUrlOf>((path) => `https://domain.example${path}`),
+}));
+vi.mock('@/features/about-me/StructuredData', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   breadcrumbOf: vi.fn<typeof breadcrumbOf>(() =>
     Promise.resolve({ '@type': 'BreadcrumbList', trail: 'mocked' }),
   ),
@@ -160,6 +164,7 @@ describe('PageProjectPersonal metadata (AM-19)', () => {
       title: CONTENT.title,
       description: CONTENT.introduction,
       imageAlt: CONTENT.title,
+      stored: null,
     });
   });
 
@@ -182,6 +187,16 @@ describe('PageProjectPersonal metadata (AM-19)', () => {
     expect(breadcrumbOf).toHaveBeenCalledWith([
       { name: CONTENT.title, path: '/about-me/personal' },
     ]);
+  });
+
+  it('hands the stored page metadata to the metadata owner (AM-21)', async () => {
+    vi.mocked(executeGraphql).mockResolvedValue({
+      pageProjectPersonal: { ...CONTENT, metadata: { title: 'Stored', noindex: true } },
+    });
+    await generateMetadata();
+    expect(pageMetadataOf).toHaveBeenCalledWith(
+      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+    );
   });
 });
 

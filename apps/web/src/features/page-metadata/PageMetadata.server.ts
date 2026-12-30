@@ -3,14 +3,12 @@ import 'server-only';
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 
-import { getServerEnv } from '@/config/env/Server.env';
+import { allowedImageOrigins, getServerEnv } from '@/config/env/Server.env';
 import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
-import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
-import { hasText } from '@/lib/text/TextTemplate.rules';
+import { hasText, plainTextOf } from '@/lib/text/TextTemplate.rules';
 
-import { plainTextOf } from './AboutMe.rules';
-import { breadcrumbJsonLd } from './StructuredData';
+import { storedPageMetadataOf, type StoredPageMetadata } from './PageMetadata.graphql';
 
 /** The share picture of every page is the file `opengraph-image` beside its route. */
 export const SHARE_IMAGE_FILE = 'opengraph-image';
@@ -32,6 +30,10 @@ export interface PageMetadataInput {
   imageUrl?: string | null;
   /** Alternative text of the share picture. */
   imageAlt?: string | null;
+  /** The `metadata` value the page's own query read; checked here again (WEB-16), never trusted. */
+  stored?: unknown;
+  /** Whether the page has a share picture of its own, drawn or its cover; `false` for a page that has none. Default `true`. */
+  hasOwnShareImage?: boolean;
 }
 
 /** The title from the parts that have text, joined by one separator; `null` with none. */
@@ -59,70 +61,142 @@ function absoluteUrlOf(origin: string, address: string): string {
   return new URL(address, origin).toString();
 }
 
+/** Absolute address of a page on `WEB_ORIGIN`, for structured data. */
+export function pageUrlOf(path: string): string {
+  return absoluteUrlOf(getServerEnv().webOrigin, path);
+}
+
+/** The first of `candidates` that has text; `undefined` with none. */
+function firstTextOf(...candidates: (string | null | undefined)[]): string | undefined {
+  return candidates.find(hasText);
+}
+
+/** The site metadata of layer 3 (`header.metadata`) and the site name, from the one per-request header read. */
+async function readSiteMetadata(
+  imageOrigins: readonly string[],
+): Promise<{ appName: string; site: StoredPageMetadata }> {
+  const siteHeader = await loadSiteHeader();
+  return {
+    appName: siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName,
+    site: storedPageMetadataOf(siteHeader?.header.metadata, imageOrigins),
+  };
+}
+
+function imageOriginsOf(webOrigin: string): string[] {
+  return [webOrigin, ...allowedImageOrigins()];
+}
+
 /**
- * The title, description, canonical address, Open Graph and Twitter tags of one page, with absolute
- * addresses on `WEB_ORIGIN` (AM-19). Off the production stack the page stays out of search and keeps
- * its sharing tags (PS-4). The origin and stack are read per request, never at build.
+ * The title and description of the root layout: the site metadata (`header.metadata`), else the app
+ * name for the title (WEB-16 layers 3 and 4). Sets nothing else, so no canonical, robots or Open Graph
+ * tag reaches a page that sets none.
+ */
+export async function siteMetadataOf(): Promise<Metadata> {
+  const { appName, site } = await readSiteMetadata(imageOriginsOf(getServerEnv().webOrigin));
+  return {
+    title: site.title ?? appName,
+    ...(site.description !== undefined ? { description: site.description } : {}),
+  };
+}
+
+/**
+ * The title, description, canonical address, Open Graph and Twitter tags and robots of one page,
+ * with absolute addresses on `WEB_ORIGIN` (AM-19, WEB-16). Each value takes the first layer with
+ * text: the page's stored `metadata`, its code defaults, the site metadata, the app name. Off the
+ * production stack the page stays out of search and keeps its sharing tags (PS-4); on it a stored
+ * `noindex` only adds `noindex, follow`. The origin and stack are read per request, never at build.
  */
 export async function pageMetadataOf(input: PageMetadataInput): Promise<Metadata> {
   await connection();
   const { appEnv, webOrigin } = getServerEnv();
-  const { path, title } = input;
-  const description = descriptionOf(input.description);
-  const url = absoluteUrlOf(webOrigin, path);
-  const image = absoluteUrlOf(webOrigin, input.imageUrl ?? `${path}/${SHARE_IMAGE_FILE}`);
-  const images = [
-    {
-      url: image,
-      ...(input.imageUrl === undefined || input.imageUrl === null ? SHARE_IMAGE_SIZE : {}),
-      ...(hasText(input.imageAlt) ? { alt: input.imageAlt } : {}),
-    },
-  ];
+  const imageOrigins = imageOriginsOf(webOrigin);
+  const { path, hasOwnShareImage = true } = input;
+  const stored = storedPageMetadataOf(input.stored, imageOrigins);
+  const { appName, site } = await readSiteMetadata(imageOrigins);
+  const defaultDescription = descriptionOf(input.description);
+  const title = firstTextOf(stored.title, input.title, site.title) ?? appName;
+  const description = firstTextOf(stored.description, defaultDescription, site.description);
+  const openGraphTitle =
+    firstTextOf(
+      stored.openGraph?.title,
+      stored.title,
+      input.title,
+      site.openGraph?.title,
+      site.title,
+    ) ?? appName;
+  const openGraphDescription = firstTextOf(
+    stored.openGraph?.description,
+    stored.description,
+    defaultDescription,
+    site.openGraph?.description,
+    site.description,
+  );
+  const url = absoluteUrlOf(webOrigin, stored.canonical ?? path);
+  const images = shareImagesOf(input, stored, site, hasOwnShareImage, webOrigin);
   return {
-    ...(title !== null ? { title } : {}),
+    title,
     ...(description !== undefined ? { description } : {}),
     alternates: { canonical: url },
     openGraph: {
       type: 'website',
       url,
-      ...(title !== null ? { title } : {}),
-      ...(description !== undefined ? { description } : {}),
-      images,
+      title: openGraphTitle,
+      ...(openGraphDescription !== undefined ? { description: openGraphDescription } : {}),
+      ...(images.length > 0 ? { images } : {}),
     },
     twitter: {
       card: 'summary_large_image',
-      ...(title !== null ? { title } : {}),
-      ...(description !== undefined ? { description } : {}),
-      images: images.map(({ url: imageUrl, alt }) =>
-        alt === undefined ? imageUrl : { url: imageUrl, alt },
-      ),
+      title: openGraphTitle,
+      ...(openGraphDescription !== undefined ? { description: openGraphDescription } : {}),
+      ...(images.length > 0
+        ? {
+            images: images.map(({ url: imageUrl, alt }) =>
+              alt === undefined ? imageUrl : { url: imageUrl, alt },
+            ),
+          }
+        : {}),
     },
-    ...(appEnv !== 'production' ? { robots: { index: false, follow: false } } : {}),
+    ...robotsOf(appEnv, stored),
   };
 }
 
-/**
- * The `BreadcrumbList` of a page under `/about-me` (AM-19): the site name at `/about-me`, then each
- * named step. A step with no text is left out. Runs in the page render, which is already per request.
- */
-export async function breadcrumbOf(
-  steps: readonly { name: string | null; path: string }[],
-): Promise<ReturnType<typeof breadcrumbJsonLd>> {
-  const { webOrigin } = getServerEnv();
-  const siteHeader = await loadSiteHeader();
-  const root = {
-    name: siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName,
-    path: ABOUT_ME_PAGE_PATHS.ABOUT_ME,
-  };
-  const named = steps.flatMap((step) =>
-    hasText(step.name) ? [{ name: step.name, path: step.path }] : [],
-  );
-  return breadcrumbJsonLd(
-    [root, ...named].map(({ name, path }) => ({ name, url: absoluteUrlOf(webOrigin, path) })),
-  );
+interface ShareImage {
+  url: string;
+  alt?: string;
+  width?: number;
+  height?: number;
 }
 
-/** Absolute address of a page on `WEB_ORIGIN`, for structured data. */
-export function pageUrlOf(path: string): string {
-  return absoluteUrlOf(getServerEnv().webOrigin, path);
+/** The share picture: the stored image, else the page's own (drawn or its cover), else the site image; none when no layer has one. The alt text goes with its image. */
+function shareImagesOf(
+  input: PageMetadataInput,
+  stored: StoredPageMetadata,
+  site: StoredPageMetadata,
+  hasOwnShareImage: boolean,
+  webOrigin: string,
+): ShareImage[] {
+  const altOf = (alt: string | null | undefined) => (hasText(alt) ? { alt: alt.trim() } : {});
+  if (stored.image?.url !== undefined) {
+    return [{ url: absoluteUrlOf(webOrigin, stored.image.url), ...altOf(stored.image.alt) }];
+  }
+  if (hasOwnShareImage) {
+    const cover = hasText(input.imageUrl) ? input.imageUrl : null;
+    return [
+      {
+        url: absoluteUrlOf(webOrigin, cover ?? `${input.path}/${SHARE_IMAGE_FILE}`),
+        ...(cover === null ? SHARE_IMAGE_SIZE : {}),
+        ...altOf(stored.image?.alt ?? input.imageAlt),
+      },
+    ];
+  }
+  if (site.image?.url !== undefined) {
+    return [{ url: absoluteUrlOf(webOrigin, site.image.url), ...altOf(site.image.alt) }];
+  }
+  return [];
+}
+
+/** The robots rule, last and above every stored value: off production never indexed; on it `noindex` keeps the links followed. */
+function robotsOf(appEnv: string, stored: StoredPageMetadata): Metadata {
+  if (appEnv !== 'production') return { robots: { index: false, follow: false } };
+  return stored.noindex === true ? { robots: { index: false, follow: true } } : {};
 }

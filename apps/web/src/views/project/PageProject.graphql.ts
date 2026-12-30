@@ -5,6 +5,10 @@ import {
   type AboutMeLabels,
   type AboutMeProject,
 } from '@/features/about-me';
+import {
+  PAGE_METADATA_FIELDS,
+  type PageMetadataRead,
+} from '@/features/page-metadata/PageMetadata.graphql';
 import { hasText, namesOf } from '@/lib/text/TextTemplate.rules';
 
 /** The most projects read to find the next one; the content API's page size limit. */
@@ -53,6 +57,9 @@ export const PAGE_PROJECT_QUERY = `query PageProject($documentId: ID!) {
       title
       description
     }
+    metadata {
+      ${PAGE_METADATA_FIELDS}
+    }
   }
   pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
     data {
@@ -85,7 +92,7 @@ export interface PageProjectData {
   pageAboutMe: { labels: ProjectPageLabels | null } | null;
   /** `null` while `page-projects` is not published: no link goes to the list then (AM-9). */
   pageProjects: { title: string | null } | null;
-  pageProject: AboutMeProject | null;
+  pageProject: (AboutMeProject & { metadata?: PageMetadataRead | null }) | null;
   pageProjectList: { data: Pick<AboutMeProject, 'documentId' | 'name' | 'sortOrder'>[] } | null;
 }
 
@@ -111,6 +118,8 @@ export interface ProjectView {
   /** The list page's title, for the breadcrumb; `null` while the list is not published or has none. */
   listTitle: string | null;
   next: { documentId: string; name: string } | null;
+  /** This project's own stored page metadata, read again by the metadata owner (WEB-16). */
+  metadata: PageMetadataRead | null;
 }
 
 const LABEL_KEYS = [
@@ -192,5 +201,6 @@ export function projectViewOf(data: Partial<PageProjectData>): ProjectView | nul
     hasListLink: data.pageProjects !== null && data.pageProjects !== undefined,
     listTitle: hasText(data.pageProjects?.title) ? data.pageProjects.title : null,
     next: nextProjectOf(project.documentId, data.pageProjectList ?? null),
+    metadata: project.metadata ?? null,
   };
 }

@@ -1,11 +1,25 @@
 import { render } from '@testing-library/react';
 
+import { getServerEnv } from '@/config/env/Server.env';
+import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
+
 import {
   breadcrumbJsonLd,
+  breadcrumbOf,
   jsonLdTextOf,
   profilePageJsonLd,
   StructuredData,
 } from './StructuredData';
+
+vi.mock('@/config/env/Server.env', () => ({
+  getServerEnv: vi.fn<() => Pick<ReturnType<typeof getServerEnv>, 'webOrigin'>>(() => ({
+    webOrigin: 'https://domain.example',
+  })),
+  allowedImageOrigins: vi.fn<() => string[]>(() => []),
+}));
+vi.mock('@/features/site-header/SiteHeader.server', () => ({
+  loadSiteHeader: vi.fn<typeof loadSiteHeader>(),
+}));
 
 const PAGE_URL = 'https://domain.example/about-me';
 
@@ -87,5 +101,29 @@ describe('breadcrumbJsonLd', () => {
         { '@type': 'ListItem', position: 2, name: 'Projects', item: `${PAGE_URL}/projects` },
       ],
     });
+  });
+});
+
+describe('breadcrumbOf', () => {
+  it('lists the site name at /about-me, then each named step, as absolute addresses', async () => {
+    vi.mocked(loadSiteHeader).mockResolvedValue({
+      header: { appName: 'Site' },
+    } as Awaited<ReturnType<typeof loadSiteHeader>>);
+    const data = await breadcrumbOf([
+      { name: 'Projects', path: '/about-me/projects' },
+      { name: null, path: '/skipped' },
+    ]);
+    expect(data).toMatchObject({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { position: 1, name: 'Site', item: `${PAGE_URL}` },
+        { position: 2, name: 'Projects', item: `${PAGE_URL}/projects` },
+      ],
+    });
+  });
+
+  it('falls back to the last-resort site name', async () => {
+    vi.mocked(loadSiteHeader).mockResolvedValue(null);
+    expect(await breadcrumbOf([])).toMatchObject({ itemListElement: [{ name: 'Abyss' }] });
   });
 });

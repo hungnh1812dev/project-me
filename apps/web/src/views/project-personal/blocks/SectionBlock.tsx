@@ -1,9 +1,9 @@
 import type { ComponentType, ReactNode } from 'react';
 import { z } from 'zod';
 
-import { MediaImage, plainTextOf, type AboutMeMedia } from '@/features/about-me';
+import { MediaImage, type AboutMeMedia } from '@/features/about-me';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
-import { hasText } from '@/lib/text/TextTemplate.rules';
+import { hasText, plainTextOf } from '@/lib/text/TextTemplate.rules';
 
 import { FLOW_DATA_SCHEMA, FlowDiagram } from './FlowDiagram';
 import { LAYERS_DATA_SCHEMA, LayersDiagram } from './LayersDiagram';

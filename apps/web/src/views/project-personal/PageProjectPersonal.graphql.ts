@@ -1,6 +1,10 @@
 import { SITE_HOME_LINK_ID } from '@/components/layouts/header/SiteBrand';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { MEDIA_QUERY_FIELDS, safeLinkOf } from '@/features/about-me';
+import {
+  PAGE_METADATA_FIELDS,
+  type PageMetadataRead,
+} from '@/features/page-metadata/PageMetadata.graphql';
 import { hasText } from '@/lib/text/TextTemplate.rules';
 
 import {
@@ -18,6 +22,9 @@ export const PAGE_PROJECT_PERSONAL_QUERY = `query PageProjectPersonal {
     repositoryLink
     backLabel
     menuLabel
+    metadata {
+      ${PAGE_METADATA_FIELDS}
+    }
     sections {
       componentUid
       anchor
@@ -55,6 +62,7 @@ export interface PageProjectPersonalPageContent {
   backLabel: string | null;
   menuLabel: string | null;
   sections: PageProjectPersonalSectionContent[] | null;
+  metadata?: PageMetadataRead | null;
 }
 
 /** `pageProjectPersonal` is `null` while the type is not published. */
@@ -88,6 +96,8 @@ export interface ProjectPersonalView {
   menuLabel: string | null;
   sections: SectionView[];
   menu: MenuGroupView[];
+  /** The page's stored page metadata, read again by the metadata owner (WEB-16). */
+  metadata: PageMetadataRead | null;
 }
 
 /** Lower-case letters and digits, single hyphens between them (AM-14). */
@@ -168,5 +178,6 @@ export function projectPersonalViewOf(
     menuLabel: hasText(content.menuLabel) ? content.menuLabel : null,
     sections: views,
     menu: menuOf(sections, views),
+    metadata: content.metadata ?? null,
   };
 }

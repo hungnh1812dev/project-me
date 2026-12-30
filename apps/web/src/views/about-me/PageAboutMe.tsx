@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
-import { pageMetadataOf, pageUrlOf, titleOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
 import { profilePageJsonLd, StructuredData } from '@/features/about-me/StructuredData';
+import { pageMetadataOf, pageUrlOf, titleOf } from '@/features/page-metadata/PageMetadata.server';
 
 import { HeroSection } from './hero/HeroSection';
 import { MoreProjectsSection } from './more-projects/MoreProjectsSection';
@@ -31,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title,
     description: hero.introduction ?? hero.headline,
     imageAlt: title,
+    stored: sections?.metadata,
   });
 }
 

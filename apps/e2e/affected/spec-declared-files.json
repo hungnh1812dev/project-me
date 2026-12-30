@@ -27,7 +27,8 @@
     "apps/web/src/views/project/facts/ProjectFacts.tsx",
     "apps/web/src/app/about-me/layout.tsx",
     "apps/web/src/features/about-me/AboutMePageShell.tsx",
-    "apps/web/src/features/about-me/PageMetadata.server.ts",
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts",
+    "apps/web/src/features/page-metadata/PageMetadata.graphql.ts",
     "apps/web/src/features/about-me/StructuredData.tsx",
     "apps/web/src/features/about-me/ShareImage.server.tsx",
     "apps/web/src/app/about-me/opengraph-image.tsx",
@@ -335,6 +336,7 @@
     "apps/web/src/app/about-me/personal/page.tsx",
     "apps/web/src/views/project-personal/PageProjectPersonal.tsx",
     "apps/web/src/views/project-personal/PageProjectPersonal.graphql.ts",
+    "apps/web/src/features/page-metadata/PageMetadata.graphql.ts",
     "apps/web/src/views/project-personal/blocks/SectionBlock.tsx",
     "apps/web/src/views/project-personal/section-menu/SectionMenu.tsx",
     "apps/web/src/views/project-personal/blocks/FlowDiagram.tsx",
@@ -343,7 +345,8 @@
     "apps/web/src/views/project-personal/blocks/RoleAnswers.tsx",
     "apps/web/src/components/motion/Reveal.tsx",
     "apps/web/src/components/motion/DrawSteps.tsx",
-    "apps/web/src/components/motion/RevealOnView.tsx"
+    "apps/web/src/components/motion/RevealOnView.tsx",
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts"
   ],
   "CollectionListRefusal.e2e.spec.ts": [
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
@@ -846,12 +849,14 @@
     "apps/e2e/src/Session.fixture.ts",
     "apps/web/src/features/about-me/ProjectCover.tsx",
     "apps/web/src/features/about-me/index.ts",
+    "apps/web/src/features/page-metadata/PageMetadata.graphql.ts",
     "apps/web/src/views/about-me/PageAboutMe.graphql.ts",
     "apps/web/src/views/about-me/personal-project/PersonalProjectSection.tsx",
     "apps/web/src/views/project/PageProject.graphql.ts",
     "apps/web/src/views/project/PageProject.tsx",
     "apps/web/src/views/project/facts/ProjectFacts.tsx",
-    "apps/web/src/views/project/story/ProjectStory.tsx"
+    "apps/web/src/views/project/story/ProjectStory.tsx",
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts"
   ],
   "_judgements": {
     "apps/cms-admin/src/features/content/fields/Field.registry.tsx": {
@@ -900,6 +905,137 @@
         "AdminReadRequests.e2e.spec.ts"
       ],
       "printed": 6,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/cms-admin/src/config/locales/index.ts": {
+      "gained": ["apps/cms-admin/src/config/locales/en/PageMetadata.ts"],
+      "specs": [
+        "ContentDefaults.e2e.spec.ts",
+        "ContentCollectionReopen.e2e.spec.ts",
+        "ContentSingleType.e2e.spec.ts",
+        "ComponentItemCollapse.e2e.spec.ts",
+        "ContentDisplayNames.e2e.spec.ts",
+        "AdminReadRequests.e2e.spec.ts"
+      ],
+      "printed": 83,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/cms-admin/src/config/locales/en/PageMetadata.ts": {
+      "gained": [],
+      "specs": [
+        "ContentDefaults.e2e.spec.ts",
+        "ContentCollectionReopen.e2e.spec.ts",
+        "ContentSingleType.e2e.spec.ts",
+        "ComponentItemCollapse.e2e.spec.ts",
+        "ContentDisplayNames.e2e.spec.ts",
+        "AdminReadRequests.e2e.spec.ts"
+      ],
+      "printed": 6,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/features/page-metadata/PageMetadata.graphql.ts": {
+      "gained": [],
+      "specs": ["AboutMe.e2e.spec.ts", "CrawlerFiles.e2e.spec.ts", "PersonalProject.e2e.spec.ts"],
+      "printed": 3,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts": {
+      "gained": [],
+      "specs": ["AboutMe.e2e.spec.ts", "PersonalProject.e2e.spec.ts", "CrawlerFiles.e2e.spec.ts"],
+      "printed": 1,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/features/about-me/ShareImage.server.tsx": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.server.ts"],
+      "specs": ["AboutMe.e2e.spec.ts"],
+      "printed": 1,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/features/about-me/StructuredData.tsx": {
+      "gained": [
+        "apps/web/src/config/fallback/LastResort.constants.ts",
+        "apps/web/src/config/http/Api.endpoints.ts",
+        "apps/web/src/features/page-metadata/PageMetadata.server.ts",
+        "apps/web/src/features/site-header/SiteHeader.server.ts"
+      ],
+      "specs": ["AboutMe.e2e.spec.ts"],
+      "printed": 2,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/about-me/PageAboutMe.graphql.ts": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.graphql.ts"],
+      "specs": ["AboutMe.e2e.spec.ts", "CrawlerFiles.e2e.spec.ts"],
+      "printed": 3,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/about-me/PageAboutMe.tsx": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.server.ts"],
+      "specs": ["AboutMe.e2e.spec.ts"],
+      "printed": 1,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/project-personal/PageProjectPersonal.graphql.ts": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.graphql.ts"],
+      "specs": ["PersonalProject.e2e.spec.ts"],
+      "printed": 3,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/project-personal/PageProjectPersonal.tsx": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.server.ts"],
+      "specs": ["PersonalProject.e2e.spec.ts"],
+      "printed": 1,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/project/PageProject.graphql.ts": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.graphql.ts"],
+      "specs": ["AboutMe.e2e.spec.ts", "CrawlerFiles.e2e.spec.ts"],
+      "printed": 3,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/project/PageProject.tsx": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.server.ts"],
+      "specs": ["AboutMe.e2e.spec.ts", "CrawlerFiles.e2e.spec.ts"],
+      "printed": 1,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/projects/PageProjects.graphql.ts": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.graphql.ts"],
+      "specs": ["AboutMe.e2e.spec.ts"],
+      "printed": 3,
+      "logicOnly": false,
+      "date": "2026-12-30",
+      "by": "planner"
+    },
+    "apps/web/src/views/projects/PageProjects.tsx": {
+      "gained": ["apps/web/src/features/page-metadata/PageMetadata.server.ts"],
+      "specs": ["AboutMe.e2e.spec.ts"],
+      "printed": 1,
+      "logicOnly": false,
       "date": "2026-12-30",
       "by": "planner"
     }

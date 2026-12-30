@@ -1,3 +1,9 @@
+import 'server-only';
+
+import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
+import { pageUrlOf } from '@/features/page-metadata/PageMetadata.server';
+import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { hasText } from '@/lib/text/TextTemplate.rules';
 
 type JsonObject = Readonly<Record<string, unknown>>;
@@ -78,4 +84,24 @@ export function breadcrumbJsonLd(trail: readonly { name: string; url: string }[]
       item: item.url,
     })),
   };
+}
+
+/**
+ * The `BreadcrumbList` of a page under `/about-me` (AM-19): the site name at `/about-me`, then each
+ * named step. A step with no text is left out. Runs in the page render, which is already per request.
+ */
+export async function breadcrumbOf(
+  steps: readonly { name: string | null; path: string }[],
+): Promise<ReturnType<typeof breadcrumbJsonLd>> {
+  const siteHeader = await loadSiteHeader();
+  const root = {
+    name: siteHeader?.header.appName ?? LAST_RESORT_TEXT.appName,
+    path: ABOUT_ME_PAGE_PATHS.ABOUT_ME,
+  };
+  const named = steps.flatMap((step) =>
+    hasText(step.name) ? [{ name: step.name, path: step.path }] : [],
+  );
+  return breadcrumbJsonLd(
+    [root, ...named].map(({ name, path }) => ({ name, url: pageUrlOf(path) })),
+  );
 }

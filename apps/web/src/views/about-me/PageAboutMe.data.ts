@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { shownProjectsOf } from '@/features/about-me';
+import type { PageMetadataRead } from '@/features/page-metadata/PageMetadata.graphql';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -33,6 +34,8 @@ export interface PageAboutMeSections {
   moreProjects: MoreProjectsView | null;
   personalProject: PersonalProjectView | null;
   skills: SkillsView | null;
+  /** The page's stored page metadata, read again by the metadata owner (WEB-16). */
+  metadata: PageMetadataRead | null;
 }
 
 /** `/about-me` while the page is published, else nothing (AM-11). */
@@ -70,5 +73,6 @@ export const loadPageAboutMe = cache(async (): Promise<PageAboutMeSections | nul
     ),
     personalProject: personalProjectOf(data.pageProjectPersonal),
     skills: skillsOf(pageAboutMe),
+    metadata: pageAboutMe.metadata ?? null,
   };
 });

@@ -15,7 +15,7 @@ describeContentQueryContract({
   query: PAGE_PROJECT_QUERY,
   mockKey: 'page-project',
   mockView: MOCK_VIEW,
-  emptyMockPathPrefixes: ['pageProject.images.'],
+  emptyMockPathPrefixes: ['pageProject.images.', 'pageProject.metadata'],
   ignoredMockPaths: [
     'pageAboutMe.labels.componentUid',
     'pageAboutMe.labels.previousCard',

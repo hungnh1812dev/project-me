@@ -4,8 +4,9 @@ import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
 import { PAGE_PROJECT_MOCK } from '@/apis/server/graphql/mocks/PageProject.mock';
 import { PAGE_PROJECTS_MOCK } from '@/apis/server/graphql/mocks/PageProjects.mock';
-import { breadcrumbOf, pageMetadataOf, pageUrlOf } from '@/features/about-me/PageMetadata.server';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
+import { breadcrumbOf } from '@/features/about-me/StructuredData';
+import { pageMetadataOf, pageUrlOf } from '@/features/page-metadata/PageMetadata.server';
 
 import PageProject, {
   generateMetadata,
@@ -17,10 +18,13 @@ import { PAGE_PROJECT_QUERY, PROJECT_PAGES_QUERY } from './PageProject.graphql';
 vi.mock('@/apis/server/graphql/Graphql.server', () => ({
   executeGraphql: vi.fn<typeof executeGraphql>(),
 }));
-vi.mock('@/features/about-me/PageMetadata.server', async (importOriginal) => ({
+vi.mock('@/features/page-metadata/PageMetadata.server', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   pageMetadataOf: vi.fn<typeof pageMetadataOf>(() => Promise.resolve({})),
   pageUrlOf: vi.fn<typeof pageUrlOf>((path) => `https://domain.example${path}`),
+}));
+vi.mock('@/features/about-me/StructuredData', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   breadcrumbOf: vi.fn<typeof breadcrumbOf>(() =>
     Promise.resolve({ '@type': 'BreadcrumbList', trail: 'mocked' }),
   ),
@@ -146,6 +150,7 @@ describe('PageProject metadata (AM-19)', () => {
       description: FIRST.summary,
       imageUrl: null,
       imageAlt: FIRST.name,
+      stored: null,
     });
   });
 
@@ -190,6 +195,16 @@ describe('PageProject metadata (AM-19)', () => {
       { name: PAGE_PROJECTS_MOCK.pageProjects.title, path: '/about-me/projects' },
       { name: FIRST.name, path: `/about-me/projects/${FIRST.documentId}` },
     ]);
+  });
+
+  it("hands the project's own stored page metadata to the metadata owner (AM-21)", async () => {
+    answer({
+      pageProject: { ...MOCK.pageProject, metadata: { title: 'Stored', noindex: true } },
+    });
+    await generateMetadata(paramsOf(FIRST.documentId));
+    expect(pageMetadataOf).toHaveBeenCalledWith(
+      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+    );
   });
 });
 

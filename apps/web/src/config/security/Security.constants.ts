@@ -65,3 +65,14 @@ export const CSP_KEYWORDS = {
 
 /** Most images kept in one richtext gallery (RT-6); mirrors cms-api `RICHTEXT_GALLERY_MAX_IMAGES`. */
 export const RICHTEXT_GALLERY_MAX_IMAGES = 20;
+
+/** Caps of the stored page metadata texts (CM-18), checked again on read (WEB-16); mirrors cms-api `pageMetadataLimits`. */
+export const PAGE_METADATA_LIMITS = {
+  titleMaxLength: 70,
+  descriptionMaxLength: 160,
+  imageAltMaxLength: 160,
+  addressMaxLength: 2048,
+} as const;
+
+/** A path on this site: one leading `/`, not `//`, no `\`, whitespace or `#` (CM-18); mirrors cms-api `sitePathPattern`. */
+export const SITE_PATH_PATTERN = /^\/(?!\/)[^\\\s#]*$/;

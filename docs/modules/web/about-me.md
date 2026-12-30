@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/about-me
 app: web
-summary: The shared data types, the "has data" and safe-link rules and the plain-text rule of the about-me pages (AM-1, AM-2, AM-9)
+summary: The shared data types, the "has data" and safe-link rules, the structured data and the share picture of the about-me pages (AM-1, AM-2, AM-9, AM-19)
 ---
 
 # About me (web)
@@ -14,11 +14,11 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md).
 
 ## Purpose
 
-The shared part of the four about-me pages (`/about-me`, its project list, one project, the personal project). It holds the project and label types of the `page-project` and `page-about-me` content, the rules that decide whether a part shows (`safeLinkOf`, `shownProjectsOf`; `hasText` and `namesOf` live in `lib/text/TextTemplate.rules.ts`, shared with the cv feature) and the rule that turns richtext into plain text for page descriptions (`plainTextOf`). The page views (later tasks) import it through `index.ts`; the page queries and views live in their own view folders (web RULES "Page layout").
+The shared part of the four about-me pages (`/about-me`, its project list, one project, the personal project). It holds the project and label types of the `page-project` and `page-about-me` content, the rules that decide whether a part shows (`safeLinkOf`, `shownProjectsOf`; `hasText` and `namesOf` live in `lib/text/TextTemplate.rules.ts`, shared with the cv feature) and the structured data and the share picture. The page metadata tags (title, canonical, Open Graph, robots) come from `features/page-metadata`; `plainTextOf` (richtext to plain text) lives in `lib/text/TextTemplate.rules.ts`. The page views (later tasks) import it through `index.ts`; the page queries and views live in their own view folders (web RULES "Page layout").
 
 ## Techniques
 
-Pure, client-safe rules, no I/O; the one client component is `ProjectCover` (a cover that fails to load shows the name panel, AM-8). An empty field leaves its part out (AM-9); a link passes the web's safe-link check (`isSafeLinkTarget`, D28 point 4). `plainTextOf` removes tags, then decodes entities once, so an encoded tag stays text. The addresses of the four pages are built in one place, `ABOUT_ME_PAGE_PATHS` in `config/http/Api.endpoints.ts` (a feature cannot be imported by `config`). The sample answers of the four types sit in `apis/server/graphql/mocks/` (fictional, 13 projects); the page tasks register their mock keys.
+Pure, client-safe rules, no I/O; the one client component is `ProjectCover` (a cover that fails to load shows the name panel, AM-8). An empty field leaves its part out (AM-9); a link passes the web's safe-link check (`isSafeLinkTarget`, D28 point 4). The addresses of the four pages are built in one place, `ABOUT_ME_PAGE_PATHS` in `config/http/Api.endpoints.ts` (a feature cannot be imported by `config`). The sample answers of the four types sit in `apis/server/graphql/mocks/` (fictional, 13 projects); the page tasks register their mock keys.
 
 ## Technologies
 
@@ -26,7 +26,7 @@ None beyond the web's own `config/security/SafeLinkTarget.rules`.
 
 ## Entry points
 
-`plainTextOf`, `safeLinkOf`, `shownProjectsOf`, `ABOUT_ME_SECTION_ANCHORS`, the components `ProjectCover` and `MediaImage` and the types `AboutMeProject`, `AboutMeLabels`, `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem` from `index.ts`; `ABOUT_ME_PAGE_PATHS` from `config/http/Api.endpoints.ts`.
+`safeLinkOf`, `shownProjectsOf`, `ABOUT_ME_SECTION_ANCHORS`, the components `ProjectCover` and `MediaImage` and the types `AboutMeProject`, `AboutMeLabels`, `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem` from `index.ts`; `ABOUT_ME_PAGE_PATHS` from `config/http/Api.endpoints.ts`.
 
 ## Page shell
 
@@ -34,7 +34,7 @@ None beyond the web's own `config/security/SafeLinkTarget.rules`.
 
 ## Metadata, structured data and share picture
 
-Each of the four views exports `generateMetadata` (re-exported by its route) and a `shareImageOf<View>` that its route's `opengraph-image.tsx` calls; the picture is read from the same loader as the page, so a page and its tags never disagree. A project with a cover shares the cover (`imageUrl`); every other page shares the drawn picture. The JSON-LD goes in as a script child, never through `dangerouslySetInnerHTML` (D34); `jsonLdTextOf` escapes `<`, `>`, `&` and line separators. The fonts are static WOFF files in `src/assets/fonts/share-image/` (Archivo 800 and Space Grotesk 500, latin, latin-ext and vietnamese; licence in `OFL.txt`), read from the file system with `readFile(fileURLToPath(new URL('<literal path>', import.meta.url)))` (the literal `new URL` keeps the standalone build including them; no network fetch), because the picture engine reads neither WOFF2 nor the page's variable fonts.
+Each of the four views exports `generateMetadata` (re-exported by its route; it hands its defaults and its stored `metadata` to `pageMetadataOf` of `features/page-metadata`, WEB-16) and a `shareImageOf<View>` that its route's `opengraph-image.tsx` calls; the picture is read from the same loader as the page, so a page and its tags never disagree. A project with a cover shares the cover (`imageUrl`); every other page shares the drawn picture. The JSON-LD goes in as a script child, never through `dangerouslySetInnerHTML` (D34); `jsonLdTextOf` escapes `<`, `>`, `&` and line separators. The fonts are static WOFF files in `src/assets/fonts/share-image/` (Archivo 800 and Space Grotesk 500, latin, latin-ext and vietnamese; licence in `OFL.txt`), read from the file system with `readFile(fileURLToPath(new URL('<literal path>', import.meta.url)))` (the literal `new URL` keeps the standalone build including them; no network fetch), because the picture engine reads neither WOFF2 nor the page's variable fonts.
 
 ## Where to change what
 
@@ -46,20 +46,19 @@ A new page rule: `AboutMe.rules.ts` with its test. A new page address: `ABOUT_ME
 <!-- prettier-ignore-start -->
 
 ```
-about-me/ (7 files)
+about-me/ (6 files)
 ```
 
-Tests: 6 files (not listed).
+Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|
-| `AboutMe.rules.ts` | Project and label types, `isAboutMePath`, `safeLinkOf`, `plainTextOf`, `documentIdOf`, `MEDIA_QUERY_FIELDS` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
+| `AboutMe.rules.ts` | Project and label types, `isAboutMePath`, `safeLinkOf`, `documentIdOf`, `MEDIA_QUERY_FIELDS` (exports `AboutMeMedia`, `AboutMeProjectImage`, `AboutMeWorkItem`, `AboutMeProject` +5) |
 | `AboutMePageShell.tsx` | The skip link and the page scroll and focus starter of the four pages (exports `PAGE_MAIN_ID`, `SkipToContent`, `AboutMePageScroll`) |
-| `PageMetadata.server.ts` | The title, description, canonical, Open Graph and Twitter tags of a page with absolute addresses on `WEB_ORIGIN` (robots off the production stack), and the breadcrumb data (exports `SHARE_IMAGE_FILE`, `SHARE_IMAGE_SIZE`, `PageMetadataInput`, `titleOf` +4) |
 | `ProjectCover.tsx` | The project cover with the name panel for a missing or failed picture, and the File Library picture with its size reserved (exports `MediaImage`, `ProjectCover`) |
 | `ShareImage.server.tsx` | The 1200 by 630 share picture drawn with the site's faces; the portrait is drawn only from an allowed image origin as PNG or JPEG (exports `SHARE_IMAGE_CONTENT_TYPE`, `ShareImageInput`, `shareImageOf`) |
-| `StructuredData.tsx` | The HTML-safe JSON-LD block and the `ProfilePage`/`Person` and `BreadcrumbList` data, with no e-mail, phone, address, employer or birth date (exports `jsonLdTextOf`, `StructuredData`, `PersonInput`, `profilePageJsonLd` +1) |
-| `index.ts` | The feature's public exports (exports `plainTextOf`, `safeLinkOf` +5) |
+| `StructuredData.tsx` | The HTML-safe JSON-LD block and the `ProfilePage`/`Person` and `BreadcrumbList` data, and `breadcrumbOf` (the trail of a page under `/about-me`), with no e-mail, phone, address, employer or birth date (exports `jsonLdTextOf`, `StructuredData`, `PersonInput`, `profilePageJsonLd` +1) |
+| `index.ts` | The feature's public exports (exports `safeLinkOf`, `shownProjectsOf` +4) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

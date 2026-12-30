@@ -1,6 +1,6 @@
 ---
 flow: about-me
-modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/views/project-personal, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/web/src/components/motion, apps/cms-api/src/modules/graphql, apps/cms-api/src/modules/content-engine, apps/cms-admin/src/features/content
+modules: apps/web/src/apis/server, apps/web/src/features/about-me, apps/web/src/features/page-metadata, apps/web/src/views/about-me, apps/web/src/views/projects, apps/web/src/views/project, apps/web/src/views/project-personal, apps/web/src/features/crawler-files, packages/ab-slider/src/react, packages/ab-slider/src/controls, apps/web/src/lib/html-parser, apps/web/src/components/motion, apps/cms-api/src/modules/graphql, apps/cms-api/src/modules/content-engine, apps/cms-admin/src/features/content
 ---
 
 # About me: flow
@@ -48,6 +48,7 @@ The page views get their own module when they are built.
 |---|---|---|
 | `apps/web/src/apis/server` | Runs the four page queries with their revalidate seconds and mock keys (AM-2) | [apis-server.md](../../modules/web/apis-server.md) |
 | `apps/web/src/features/about-me` | Shared types, has-data and safe-link rules, project cover | [about-me.md](../../modules/web/about-me.md) |
+| `apps/web/src/features/page-metadata` | The one owner of the head tags of a public page: merges the stored metadata, the page defaults and the site metadata (WEB-16) | [page-metadata.md](../../modules/web/page-metadata.md) |
 | `apps/web/src/views/about-me` | The `/about-me` page and its sections | [views-about-me.md](../../modules/web/views-about-me.md) |
 | `apps/web/src/views/projects` | The `/about-me/projects` list | [projects.md](../../modules/web/projects.md) |
 | `apps/web/src/views/project` | The `/about-me/projects/<documentId>` page | [project.md](../../modules/web/project.md) |

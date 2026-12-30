@@ -4,6 +4,10 @@ import {
   type AboutMeMedia,
   type AboutMeProject,
 } from '@/features/about-me';
+import {
+  PAGE_METADATA_FIELDS,
+  type PageMetadataRead,
+} from '@/features/page-metadata/PageMetadata.graphql';
 import type { ShownFooterLink } from '@/features/site-footer/Footer.graphql';
 import { hasText, namesOf } from '@/lib/text/TextTemplate.rules';
 
@@ -37,6 +41,9 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
     labels {
       previousCard
       nextCard
+    }
+    metadata {
+      ${PAGE_METADATA_FIELDS}
     }
   }
   pageProjects {
@@ -108,6 +115,8 @@ export interface PageAboutMeContent {
   skillsTitle: string | null;
   skillGroups: PageAboutMeSkillGroup[] | null;
   labels: { previousCard: string | null; nextCard: string | null } | null;
+  /** The page's stored page metadata (AM-21); `null` or absent when none is stored. */
+  metadata?: PageMetadataRead | null;
 }
 
 export interface PageProjectPersonalContent {

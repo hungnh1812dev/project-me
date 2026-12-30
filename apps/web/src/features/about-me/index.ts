@@ -2,7 +2,6 @@ export {
   ABOUT_ME_SECTION_ANCHORS,
   documentIdOf,
   MEDIA_QUERY_FIELDS,
-  plainTextOf,
   safeLinkOf,
   shownProjectsOf,
 } from './AboutMe.rules';

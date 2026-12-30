@@ -6,9 +6,12 @@ import { fileURLToPath } from 'node:url';
 import { ImageResponse } from 'next/og';
 
 import { allowedImageOrigins } from '@/config/env/Server.env';
+import {
+  cappedTextOf,
+  SHARE_IMAGE_SIZE,
+  SHARE_LINE_MAX_LENGTH,
+} from '@/features/page-metadata/PageMetadata.server';
 import { hasText } from '@/lib/text/TextTemplate.rules';
-
-import { cappedTextOf, SHARE_IMAGE_SIZE, SHARE_LINE_MAX_LENGTH } from './PageMetadata.server';
 
 /** The picture is drawn outside the page, so the site's CSS variables do not reach it; these mirror its light theme. */
 const SHARE_COLORS = {

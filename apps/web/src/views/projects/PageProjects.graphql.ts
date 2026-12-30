@@ -1,4 +1,8 @@
 import { MEDIA_QUERY_FIELDS, shownProjectsOf, type AboutMeProject } from '@/features/about-me';
+import {
+  PAGE_METADATA_FIELDS,
+  type PageMetadataRead,
+} from '@/features/page-metadata/PageMetadata.graphql';
 import { hasText } from '@/lib/text/TextTemplate.rules';
 
 /** The most projects the list reads; the content API's page size limit. */
@@ -10,6 +14,9 @@ export const PAGE_PROJECTS_QUERY = `query PageProjects {
     title
     introduction
     backLabel
+    metadata {
+      ${PAGE_METADATA_FIELDS}
+    }
   }
   pageProjectList(pageSize: ${PAGE_PROJECTS_PAGE_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
     data {
@@ -37,6 +44,7 @@ export interface PageProjectsData {
     title: string | null;
     introduction: string | null;
     backLabel: string | null;
+    metadata?: PageMetadataRead | null;
   } | null;
   pageProjectList: { data: PageProjectsRow[] } | null;
 }
@@ -46,6 +54,8 @@ export interface ProjectsView {
   introduction: string | null;
   backLabel: string | null;
   projects: PageProjectsRow[];
+  /** The page's stored page metadata, read again by the metadata owner (WEB-16). */
+  metadata: PageMetadataRead | null;
 }
 
 /** The list page, or `null` while the type is not published or no project shows (AM-9, AM-20). */
@@ -59,5 +69,6 @@ export function projectsViewOf(data: Partial<PageProjectsData>): ProjectsView | 
     introduction: hasText(pageProjects.introduction) ? pageProjects.introduction : null,
     backLabel: hasText(pageProjects.backLabel) ? pageProjects.backLabel : null,
     projects,
+    metadata: pageProjects.metadata ?? null,
   };
 }
