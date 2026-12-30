@@ -49,7 +49,7 @@ Tests: 3 files (not listed).
 | `Config.constants.ts` | `APP_CONFIG` token, enums (node envs, mail/media providers, DB SSL modes), defaults, secret key lists, backup storage keys |
 | `Config.module.ts` | `ConfigModule`: provides `APP_CONFIG` to the app |
 | `ConfigSummary.rules.ts` | `summarizeConfig`: boot log of the config with secrets as set/unset only |
-| `Env.rules.ts` | `ENV_RULES`: cross-key checks (production guards, all-or-none groups), `requireRootCertificateForVerifyFull` |
+| `Env.rules.ts` | `ENV_RULES`: cross-key checks (production guards, all-or-none groups, the 32-byte floor of `WEB_BFF_PROOF_SECRET` in every env), `requireRootCertificateForVerifyFull` |
 | `Env.schema.ts` | `envSchema`, `databaseEnvSchema`: the zod shape of every env key |
 | `EnvValidators.rules.ts` | Reusable zod helpers: `optionalText`, `optionalSecret`, `envBoolean`, `portNumber`, `emptyToUndefined` |
 
