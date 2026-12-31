@@ -24,19 +24,28 @@ const HEAD_POLL_INTERVALS_MS = [500, 1000, 2000];
 const ECHO_MARKER = 'zz-echo-marker-7f3a';
 /** The path the API names for any refusal inside the `metadata` value (CM-18). */
 const METADATA_PATH = 'values.metadata';
-const GROUP_LABEL = 'Page metadata';
+const FIELD_LABEL = 'Page metadata';
 const FORM_TITLE = 'Form page title';
 const copy = ADMIN_COPY.content;
 const metadataCopy = copy.pageMetadata;
 const OFF_PRODUCTION_ROBOTS = 'noindex, nofollow';
 
+/** The Next.js shaped value (CM-18): every key a head tag below reads. */
 const STORED_METADATA = {
   title: 'Stored page title',
   description: 'Stored page description.',
-  canonical: '/about-me/stored-canonical',
-  noindex: true,
+  keywords: ['stored-one', 'stored-two'],
+  alternates: { canonical: '/about-me/stored-canonical' },
   openGraph: { title: 'Stored share title', description: 'Stored share description.' },
+  twitter: { card: 'summary', title: 'Stored twitter title' },
 };
+const STORED_KEYWORDS_CONTENT = 'stored-one,stored-two';
+/** The keys of the old shape (CM-18): `image`, `canonical` and `noindex` are refused now. */
+const OLD_SHAPE_KEYS = [
+  { image: { url: '/old.png' } },
+  { canonical: '/about-me/old' },
+  { noindex: true },
+];
 
 interface SingleRecord {
   version: number;
@@ -49,20 +58,38 @@ interface HeadTags {
   description: string | null;
   canonical: string | null;
   robots: string | null;
+  keywords: string | null;
   ogTitle: string | null;
+  ogDescription: string | null;
+  twitterTitle: string | null;
 }
 
 /** The refusals the API answers 400 for, each with the key path its answer must name. */
 const REFUSED_VALUES: { name: string; metadata: object; path: string }[] = [
   { name: 'an unknown key', metadata: { [`unknown${ECHO_MARKER}`]: 1 }, path: METADATA_PATH },
+  ...OLD_SHAPE_KEYS.map((metadata) => ({
+    name: `the old key \`${Object.keys(metadata)[0]}\``,
+    metadata,
+    path: METADATA_PATH,
+  })),
   {
     name: 'a `//host` canonical',
-    metadata: { canonical: `//${ECHO_MARKER}.test` },
+    metadata: { alternates: { canonical: `//${ECHO_MARKER}.test` } },
     path: METADATA_PATH,
   },
   {
     name: 'an `http:` image address',
-    metadata: { image: { url: `http://${ECHO_MARKER}.test/a.png` } },
+    metadata: { openGraph: { images: [{ url: `http://${ECHO_MARKER}.test/a.png` }] } },
+    path: METADATA_PATH,
+  },
+  {
+    name: 'a keywords list over its cap',
+    metadata: { keywords: Array.from({ length: 21 }, (_, index) => `k${index}`) },
+    path: METADATA_PATH,
+  },
+  {
+    name: 'a twitter card outside the two allowed',
+    metadata: { twitter: { card: 'player' } },
     path: METADATA_PATH,
   },
   {
@@ -112,10 +139,11 @@ test.describe(
       request: APIRequestContext,
       record: SingleRecord,
       metadata: object | null,
+      extraValues: Record<string, unknown> = {},
     ): Promise<void> => {
       const current = await readRecord(request, 'draft');
       const saved = await saveDraft(request, current?.version ?? record.version, {
-        values: { ...record.values, metadata },
+        values: { ...record.values, metadata, ...extraValues },
         components: record.components,
       });
       expect(saved.status()).toBe(HTTP.OK);
@@ -136,7 +164,10 @@ test.describe(
         description: await content('meta[name="description"]'),
         canonical: await page.locator('head link[rel="canonical"]').first().getAttribute('href'),
         robots: await content('meta[name="robots"]'),
+        keywords: await content('meta[name="keywords"]'),
         ogTitle: await content('meta[property="og:title"]'),
+        ogDescription: await content('meta[property="og:description"]'),
+        twitterTitle: await content('meta[name="twitter:title"]'),
       };
     };
 
@@ -211,9 +242,12 @@ test.describe(
       await storeAndPublish(request, (await readRecord(request, 'draft'))!, STORED_METADATA);
       const head = await headSettles(page, (tags) => tags.title === STORED_METADATA.title);
       expect(head.description).toBe(STORED_METADATA.description);
+      expect(head.keywords).toBe(STORED_KEYWORDS_CONTENT);
       expect(head.ogTitle).toBe(STORED_METADATA.openGraph.title);
+      expect(head.ogDescription).toBe(STORED_METADATA.openGraph.description);
+      expect(head.twitterTitle).toBe(STORED_METADATA.twitter.title);
       const canonical = new URL(head.canonical ?? '');
-      expect(canonical.pathname).toBe(STORED_METADATA.canonical);
+      expect(canonical.pathname).toBe(STORED_METADATA.alternates.canonical);
       expect(canonical.origin).toBe(new URL(defaultHead.canonical ?? '').origin);
       expect(head.robots).toBe(OFF_PRODUCTION_ROBOTS);
     });
@@ -252,41 +286,62 @@ test.describe(
       await expect(page.locator('main h1')).toHaveCount(1);
     });
 
-    test('the cms-admin group saves a value, shows it on reopen, flags a client error and clears', async ({
+    test('hideSearchEngine on keeps the page rendering and the robots off production', async ({
       page,
       request,
     }) => {
-      const openGroup = async (): Promise<void> => {
+      await storeAndPublish(request, (await readRecord(request, 'draft'))!, null, {
+        hideSearchEngine: true,
+      });
+      const head = await headSettles(page, (tags) => tags.title === defaultHead.title);
+      expect(head.robots).toBe(OFF_PRODUCTION_ROBOTS);
+      const response = await page.goto(`${e2eEnv.webUrl}${PAGE_PATH}`);
+      expect(response?.status()).toBe(HTTP.OK);
+      await storeAndPublish(request, (await readRecord(request, 'draft'))!, null, {
+        hideSearchEngine: false,
+      });
+    });
+
+    test('the cms-admin JSON editor saves a value, shows it on reopen, flags a client error and clears', async ({
+      page,
+      request,
+    }) => {
+      const metadataField = () => fieldByLabel(page, FIELD_LABEL);
+      const openField = async (): Promise<void> => {
         await page.goto(contentListPath(PAGE_SLUG));
         await expect(contentSaveButton(page)).toBeVisible();
-        const toggle = page.getByRole('button', { name: GROUP_LABEL, exact: true });
-        if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+        await expect(metadataField()).toBeVisible();
       };
       await signInAsOwner(page);
-      await openGroup();
+      await openField();
 
-      await fieldByLabel(page, metadataCopy.canonical).fill('https://x/');
-      await fieldByLabel(page, metadataCopy.canonical).blur();
-      await expect(page.getByText(metadataCopy.problems.notSitePath)).toBeVisible();
-      await fieldByLabel(page, metadataCopy.canonical).fill('');
+      await metadataField().fill('{"alternates":{"canonical":"https://x/"}}');
+      await metadataField().blur();
+      await expect(
+        page.getByText(metadataCopy.problems.notSitePath('alternates.canonical')),
+      ).toBeVisible();
 
-      await fieldByLabel(page, metadataCopy.title).fill(FORM_TITLE);
+      await metadataField().fill('{"image":{"url":"/old.png"}}');
+      await metadataField().blur();
+      await expect(page.getByText(metadataCopy.problems.unknownKey('image'))).toBeVisible();
+
+      await metadataField().fill(JSON.stringify({ title: FORM_TITLE }));
       await contentSaveButton(page).click();
       await expect(page.getByText(copy.saved).first()).toBeVisible();
       expect((await readRecord(request, 'draft'))?.values['metadata']).toEqual({
         title: FORM_TITLE,
       });
 
-      await openGroup();
-      await expect(fieldByLabel(page, metadataCopy.title)).toHaveValue(FORM_TITLE);
+      await openField();
+      expect(JSON.parse(await metadataField().inputValue())).toEqual({ title: FORM_TITLE });
 
-      await fieldByLabel(page, metadataCopy.title).fill('');
+      await metadataField().fill('');
       await contentSaveButton(page).click();
       await expect(page.getByText(copy.saved).first()).toBeVisible();
       expect((await readRecord(request, 'draft'))?.values['metadata'] ?? null).toBeNull();
 
-      await openGroup();
-      await expect(fieldByLabel(page, metadataCopy.title)).toHaveValue('');
+      await openField();
+      await expect(metadataField()).toHaveValue('');
     });
   },
 );
