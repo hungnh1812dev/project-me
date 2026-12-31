@@ -16,7 +16,10 @@ import {
 import { ContentTypeRegistry } from '../../src/modules/content-engine/domain/ContentTypeRegistry.entity';
 import { PrismaAccountRepository } from '../../src/modules/identity/adapters/PrismaAccount.repository';
 import { OwnerBootstrapService } from '../../src/modules/identity/application/owner-setup/OwnerBootstrap.service';
-import { PrismaAuditLogRepository } from '../../src/modules/security-audit';
+import {
+  PrismaAuditLogRepository,
+  SYSTEM_AUDIT_ROW_CONTEXT,
+} from '../../src/modules/security-audit';
 
 /** Two small content types: one with a nested component, one flat. */
 export const ARTICLE_DEFINITION = {
@@ -147,6 +150,6 @@ export const ownerBootstrapOf = (prisma: PrismaClient): OwnerBootstrapService =>
   return new OwnerBootstrapService(
     new PrismaAccountRepository(prisma),
     new PrismaTransactionRunner(prisma, new NestAppLogger()),
-    { record: (unit, entry) => auditLog.write(unit, entry) },
+    { record: (unit, entry) => auditLog.write(unit, entry, SYSTEM_AUDIT_ROW_CONTEXT) },
   );
 };

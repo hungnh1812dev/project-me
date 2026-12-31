@@ -24,7 +24,6 @@ import {
   type RateLimitRule,
 } from '../../../common/constants/Limits.constants';
 import { Throttle } from '../../../common/guards/Throttle.guard';
-import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import {
   documentIdSchema,
@@ -165,7 +164,6 @@ export class MediaController {
     private readonly library: MediaLibraryService,
     private readonly uploads: UploadMediaService,
     private readonly replacements: ReplaceMediaFileService,
-    private readonly clientIp: ClientIpResolver,
   ) {}
 
   /** `multipart/form-data`: one `file` part, optional `alt` text field. */
@@ -203,7 +201,6 @@ export class MediaController {
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
       uploadStreamOf(req),
-      clientMetaOf(this.clientIp, req),
     );
     return mediaViewOf(record);
   }
@@ -251,7 +248,6 @@ export class MediaController {
     return this.library.remove(
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
-      clientMetaOf(this.clientIp, req),
     );
   }
 }

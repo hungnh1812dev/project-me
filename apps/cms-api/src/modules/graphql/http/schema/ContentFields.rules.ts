@@ -37,7 +37,7 @@ import {
   JsonScalar,
   TimeScalar,
 } from './Scalars.rules';
-import { MediaType, PageMetadataType } from './SharedTypes.entity';
+import { MediaType } from './SharedTypes.entity';
 import { componentTypeName, NameClaims } from './TypeNames.rules';
 
 /** The definitions cannot make a valid schema (other than by a name clash). */
@@ -69,7 +69,6 @@ const GRAPHQL_OUTPUT_TYPES: Readonly<Record<GraphqlOutputName, GraphQLOutputType
   Time: TimeScalar,
   Json: JsonScalar,
   Media: MediaType,
-  PageMetadata: PageMetadataType,
 };
 
 function outputTypeOfScalar(fieldType: ScalarFieldType): GraphQLOutputType {

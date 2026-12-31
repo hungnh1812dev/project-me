@@ -121,14 +121,15 @@ Applies to the version-conflict merge dialog of the document edit page (module `
   - *Screen readers.* A marked word is wrapped so a screen reader can tell it apart (a `mark` element with a short hidden prefix per side from the locale file, e.g. "changed:"), and each side with marks ends its accessible text naming the count of changed words; values stay rendered as text, never HTML (D13 unchanged).
   - Planner decisions: (1) Word level, not letter level, as asked; a word that changes in one letter is marked whole. (2) Both sides marked (saved: what the editor's version lacks; editor's: what it adds), so the editor sees what each choice keeps. (3) One comparison rule in the merge part of `document-edit`, our own code with no diff library (Q-CWH1), used by the dialog only; it needs no new API field. (4) Item summaries of added or removed items are not compared: their other side is empty, so every word would be marked.
 
-### Page metadata in the form (user 2026-12-30, feature `about-me`, content-modeling CM-18)
+### Page metadata in the form (user 2026-12-30, feature `about-me`, content-modeling CM-18; JSON editor 2026-12-31, feature `page-metadata-json`)
 
 The field type and its value rules are CM-18 in [content-modeling](../content-modeling/SPEC.md); what the web does with the values is web WEB-16.
 
-- **CE-24 Page metadata inputs.** A `metadata` field shows in the document form as one group under its label (CE-1), full width, closed until opened while it holds no value, with fixed inputs, never a JSON editor (user 2026-12-30):
-  - **Inputs.** "Title" and "Share title" (single line), "Description" and "Share description" (multi-line), "Share image address" and "Share image alt text" (single line), "Canonical path" (single line), "Hide from search engines" (a switch). Each text input counts its characters against its cap (canonical-values "Page metadata") and says under it which default the page uses when it is left empty (the page's own title, description and share picture). The switch says that it acts on the production site only and that a page that is hidden is also left out of the sitemap (public-site PS-4).
-  - **Values.** An empty input sends no key; the switch off sends no key. An address that breaks CM-18 "Addresses", a text over its cap or holding a line break is shown as the input's error on blur and on submit, with the same rules the API checks, and the form does not send it; a refusal from the API still shows on the input it names. The caps and address rules come from the shared constants of cms-api, never a copy typed into cms-admin.
-  - **Elsewhere.** In the version-conflict merge the field is one value (one entry, as a `json` field; no word marks, CE-23); a reader without `update` sees the inputs read-only.
+- **CE-24 Page metadata input.** A `metadata` field shows in the document form as the JSON input with the text editor (CE-4), under its label (CE-1), full width (user 2026-12-31: the field is one JSON value; this replaces the fixed inputs of 2026-12-30, Q-PMJ4):
+  - **Help.** Under the editor, from the locale file: the keys it takes (CM-18 "Keys"), and that a key left out keeps the page's default while a key given replaces that default whole, so an `openGraph` without `images` drops the page's own share picture (WEB-16).
+  - **Check.** Text that is not JSON, or JSON that breaks CM-18 (a key not on the list, a text over its cap or holding a line break, an address CM-18 refuses), shows as the field's error naming the path of the first failing value, on blur and on submit, and the form does not send it. The check uses the same rules and the shared constants of cms-api, never a copy typed into cms-admin; a refusal from the API still shows on the field. An empty editor sends `null`.
+  - **`hideSearchEngine`.** An ordinary `boolean` field (public-site PS-20, about-me AM-21), shown with the input every `boolean` field has, under its label; nothing in the form is special to it.
+  - **Elsewhere.** In the version-conflict merge the field is one value (one entry, as a `json` field; no word marks, CE-23); a reader without `update` sees the editor read-only.
 
 ## Acceptance
 
@@ -165,10 +166,10 @@ CE-23 (feature `conflict-word-highlight`):
 18. An added item, a removed item, a moved order, a masked field and a value over the word limit show no marks; choosing either side and resolving sends the same tree as before the change.
 19. Marks are visible on both the chosen and the other card at 1280 px and 375 px, are told apart without color, and a screen reader reads the per-side prefix of each marked word and the count of changed words.
 
-CE-24 (feature `about-me`):
+CE-24 (feature `about-me`; changed 2026-12-31, feature `page-metadata-json`):
 
-20. On a type with a `metadata` field, filling each input, saving and reopening shows the same values; clearing an input and saving removes that key from the API answer; switching "Hide from search engines" on and off stores `noindex: true` and then no key.
-21. A title over its cap, a line break in a description, `http:` or `javascript:` in the image address and `//host/x` or a full URL as the canonical path each show the input's error and send nothing; the same values sent straight to the API answer 400 naming the field path. The group works by keyboard alone and every input has its label and error announced.
+20. On a type with a `metadata` field, a value holding every allowed key (CM-18 "Keys"), saved and reopened, shows the same object; clearing the editor and saving stores `null`; switching "Hide from search engines (production only)" on and off and saving stores `hideSearchEngine` `true` and then `false`.
+21. A key not on the list (`robots`, `metadataBase`, `openGraph.url`), a title over its cap, a line break in a description, `http:` or `javascript:` as an image address, `//host/x` or a full URL as `alternates.canonical`, and text that is not JSON each show the field's error naming the path and send nothing; the same values sent straight to the API answer 400 naming the field path. The editor and the switch work by keyboard alone, with their labels and the error announced.
 
 ## Decisions
 

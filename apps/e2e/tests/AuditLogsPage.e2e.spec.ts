@@ -80,6 +80,9 @@ const tableRows = (page: Page): Locator => page.getByRole('table').locator('tbod
 const cellsOf = (page: Page, column: number): Locator =>
   tableRows(page).locator(`:scope > :nth-child(${column})`);
 const ACTION_COLUMN = 2;
+const ACTOR_COLUMN = 3;
+const ORIGIN_COLUMN = 6;
+const RESULT_COLUMN = 9;
 const rangeText = (page: Page): Locator => page.getByText(/\d+\s*[–-]\s*\d+ of \d+/);
 
 /** The list route allows 30 reads per actor per minute: a refused read shows the retry state, so wait and retry it. */
@@ -294,8 +297,142 @@ test.describe.serial(
       await expect(page).not.toHaveURL(/reviewer=/);
     });
 
+    test('the table shows origin, method, browser and result, the filters narrow it and the detail shows the request', async () => {
+      const wrong = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+        data: withHumanCheck({
+          email: e2eEnv.ownerEmail,
+          password: `${e2eEnv.ownerPassword}-wrong`,
+        }),
+      });
+      expect(wrong.status()).toBe(HTTP.UNAUTHORIZED);
+      const requestId = wrong.headers()['x-request-id'] ?? '';
+      expect(requestId).not.toBe('');
+
+      await openPageFromMenu();
+      for (const column of [
+        copy.columns.origin,
+        copy.columns.method,
+        copy.columns.browser,
+        copy.columns.result,
+      ]) {
+        await expect(page.getByRole('columnheader', { name: column, exact: true })).toBeVisible();
+      }
+
+      const requestField = page.getByLabel(copy.filters.requestId, { exact: true });
+      await requestField.fill('bad value!');
+      await requestField.press('Enter');
+      await expect(page.getByText(copy.filters.requestIdInvalid)).toBeVisible();
+      await expect(page).not.toHaveURL(/request=/);
+      await requestField.fill(requestId);
+      await requestField.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`request=${requestId}`));
+      await expect(tableRows(page)).toHaveCount(1);
+      const row = tableRows(page).first();
+      await expect(row).toContainText(copy.actions['auth.login_failed'] ?? '');
+      await expect(row).toContainText(copy.origins.api ?? '');
+      await expect(row).toContainText(copy.methods.password ?? '');
+      await expect(row).toContainText(copy.reasons.bad_password ?? '');
+
+      await row.getByRole('button', { name: /^Details of the event at / }).click();
+      const detail = page.getByRole('dialog', { name: copy.detail.title });
+      await expect(detail).toBeVisible();
+      for (const term of [
+        copy.detail.requestId,
+        copy.detail.origin,
+        copy.detail.method,
+        copy.detail.result,
+        copy.detail.ipHash,
+        copy.detail.userAgent,
+        copy.detail.changes,
+      ]) {
+        await expect(detail.getByText(term, { exact: true })).toBeVisible();
+      }
+      await expect(detail).toContainText(requestId);
+      await expect(detail).toContainText(copy.reasons.bad_password ?? '');
+      await expect(detail).toContainText(copy.detail.noChanges);
+      await detail.getByRole('button', { name: copy.detail.close }).click();
+      await expect(detail).toHaveCount(0);
+
+      await page.getByRole('button', { name: copy.filters.clear }).click();
+      await expect(page).not.toHaveURL(/request=/);
+
+      await page
+        .getByRole('combobox', { name: copy.filters.origin, exact: true })
+        .selectOption({ label: copy.origins.api ?? '' });
+      await expect(page).toHaveURL(/origin=api/);
+      await expect
+        .poll(async () =>
+          (await cellsOf(page, ORIGIN_COLUMN).allInnerTexts()).every(
+            (label) => label.trim() === copy.origins.api,
+          ),
+        )
+        .toBe(true);
+      await page
+        .getByRole('combobox', { name: copy.filters.method, exact: true })
+        .selectOption({ label: copy.methods.password ?? '' });
+      await expect(page).toHaveURL(/method=password/);
+      await page.getByRole('switch', { name: copy.filters.failuresOnly }).click();
+      await expect(page).toHaveURL(/failures=1/);
+      await expect
+        .poll(async () =>
+          (await cellsOf(page, RESULT_COLUMN).allInnerTexts()).every(
+            (label) => label.trim() !== copy.result.success && label.trim() !== '',
+          ),
+        )
+        .toBe(true);
+      await page.getByRole('button', { name: copy.filters.clear }).click();
+      await expect(page).not.toHaveURL(/failures=/);
+    });
+
+    test('the Sign-ins view counts failures per account and links to that account’s filtered events', async () => {
+      const unknown = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
+        data: withHumanCheck({
+          email: `nobody-page-${RUN_ID}@${new URL(e2eEnv.webUrl).hostname}`,
+          password: 'a-long-unused-password-for-e2e',
+        }),
+      });
+      expect(unknown.status()).toBe(HTTP.UNAUTHORIZED);
+
+      await openPageFromMenu();
+      await page.getByRole('button', { name: copy.views.signIns }).click();
+      await expect(page).toHaveURL(/view=sign-ins/);
+      await expect(page.getByRole('button', { name: copy.views.signIns })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      const summary = page.getByRole('table', { name: copy.signIns.tableLabel });
+      await expect(summary).toBeVisible();
+      for (const column of [
+        copy.signIns.columns.actor,
+        copy.signIns.columns.successes,
+        copy.signIns.columns.failures,
+        copy.signIns.columns.reasons,
+      ]) {
+        await expect(
+          summary.getByRole('columnheader', { name: column, exact: true }),
+        ).toBeVisible();
+      }
+
+      const unknownRow = summary
+        .locator('tbody tr')
+        .filter({ hasText: new RegExp(`^${copy.actor.unknownEmail} \\(`) });
+      await expect(unknownRow.first()).toBeVisible();
+      await expect(unknownRow.first().getByRole('link')).toHaveCount(0);
+
+      const ownerLink = summary.getByRole('link', { name: /^Open the events of / }).first();
+      await expect(ownerLink).toBeVisible();
+      await ownerLink.click();
+      await expect(page).toHaveURL(/account=/);
+      await expect(page).not.toHaveURL(/view=sign-ins/);
+      await expect(tableRows(page).first()).toBeVisible();
+      await expect
+        .poll(async () => (await cellsOf(page, ACTOR_COLUMN).allInnerTexts()).length)
+        .toBeGreaterThan(0);
+    });
+
     test('without two-factor the Clean audit logs dialog asks for it and deletes nothing', async () => {
       await openPageFromMenu();
+      await shownTotal(page);
       const rowsBefore = await tableRows(page).count();
       const dialog = await openPurgeDialog();
       await expect(dialog.getByText(copy.purge.twoFactorOff)).toBeVisible();

@@ -63,7 +63,7 @@ The fix (RM-8) is chosen only after RM-7 names the cause.
 - `setRefreshCookie(res, token, rememberMe)`: `true` → today's options plus `maxAge: REFRESH_TOKEN_TTL_MS`; `false` → the same options without `maxAge` or `expires`. `clearRefreshCookie` is unchanged.
 - cms-api's JSON responses are unchanged: the web BFF learns the mode from its own sealed state (RM-6), never by parsing cms-api's `Set-Cookie` attributes.
 
-**RM-4 Audit (cms-api, security-audit through identity).** `auth.login_succeeded` metadata gains `rememberMe` next to `twoFactorMethod` (D15). No new audit action.
+**RM-4 Audit (cms-api, security-audit through identity).** `auth.login_succeeded` metadata gains `rememberMe` (D15); the sign-in method is the row's `auth_method` (security-audit SA-11). No new audit action.
 
 **RM-5 Sign-in form (cms-admin).** Owners: `views/login/LoginPage.tsx`, `features/auth/login/Auth.api.ts` (`LoginCredentials` gains `rememberMe`), `config/locales/en/Login.ts` (and `config/locales/en/copy.snapshot.json`).
 - A checkbox under the password field, using form-commons `CheckboxInput` (the react-hook-form-bound checkbox, whose `description` is linked by `aria-describedby`; no new component): label `COPY.login.rememberMe` = "Keep me signed in", hint `COPY.login.rememberMeHint` = "Use this only on a device you trust." Unticked on every visit to the page.

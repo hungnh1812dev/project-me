@@ -16,7 +16,6 @@ import {
 import { ID_PARAM } from '../../../../common/constants/Api.constants';
 import { NO_STORE_HEADER } from '../../../../common/constants/Http.constants';
 import { Throttle } from '../../../../common/guards/Throttle.guard';
-import { ClientIpResolver, clientMetaOf } from '../../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../../common/http/RequestParsing.rules';
 import {
   documentIdSchema,
@@ -49,7 +48,6 @@ export class AccountsController {
   constructor(
     private readonly accounts: AccountsService,
     private readonly invitations: InvitationsService,
-    private readonly clientIp: ClientIpResolver,
   ) {}
 
   @Get()
@@ -73,7 +71,6 @@ export class AccountsController {
     return this.invitations.invite(
       requireAccountActor(req.user.actor),
       parseRequest(inviteAccountSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -88,7 +85,6 @@ export class AccountsController {
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
       parseRequest(updateAccountSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -99,7 +95,6 @@ export class AccountsController {
     return this.accounts.disable(
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -110,7 +105,6 @@ export class AccountsController {
     return this.accounts.enable(
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -126,7 +120,6 @@ export class AccountsController {
     return this.invitations.resendInvite(
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -137,7 +130,6 @@ export class AccountsController {
     return this.accounts.revokeSessions(
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
-      clientMetaOf(this.clientIp, req),
     );
   }
 }

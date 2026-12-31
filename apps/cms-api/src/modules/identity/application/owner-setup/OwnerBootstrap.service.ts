@@ -46,8 +46,6 @@ export interface OwnerBootstrapInput {
 /** Who creates the owner; decides the `owner.created` audit row (ADR 0005). */
 export interface OwnerBootstrapOptions {
   readonly channel: OwnerCreatedChannel;
-  /** Client IP of the setup request. */
-  readonly ip?: string | undefined;
 }
 
 /** Validates the setup route's owner input. */
@@ -174,7 +172,6 @@ export class OwnerBootstrapService {
       subject: 'accounts',
       targetId: created.documentId,
       metadata: { channel: options.channel },
-      ip: options.ip,
     });
   }
 }

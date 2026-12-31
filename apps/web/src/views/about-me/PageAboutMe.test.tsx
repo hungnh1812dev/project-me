@@ -298,6 +298,7 @@ describe('PageAboutMe metadata and structured data (AM-19)', () => {
       description: ABOUT.hero.introduction,
       imageAlt: `${ABOUT.hero.name} - ${ABOUT.hero.headline}`,
       stored: null,
+      hideSearchEngine: null,
     });
   });
 
@@ -340,10 +341,10 @@ describe('PageAboutMe metadata and structured data (AM-19)', () => {
   });
 
   it('hands the stored page metadata to the metadata owner (AM-21)', async () => {
-    answer({ pageAboutMe: { ...ABOUT, metadata: { title: 'Stored', noindex: true } } });
+    answer({ pageAboutMe: { ...ABOUT, metadata: { title: 'Stored' }, hideSearchEngine: true } });
     await generateMetadata();
     expect(pageMetadataOf).toHaveBeenCalledWith(
-      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+      expect.objectContaining({ stored: { title: 'Stored' }, hideSearchEngine: true }),
     );
   });
 });
@@ -358,10 +359,10 @@ describe('livePathsOfAboutMe (AM-11)', () => {
     expect(await livePathsOfAboutMe()).toEqual([]);
   });
 
-  it('lists nothing while the page is marked noindex, and lists it again after', async () => {
-    answer({ pageAboutMe: { ...ABOUT, metadata: { noindex: true } } });
+  it('lists nothing while hideSearchEngine is on, and lists it again after', async () => {
+    answer({ pageAboutMe: { ...ABOUT, hideSearchEngine: true } });
     expect(await livePathsOfAboutMe()).toEqual([]);
-    answer({ pageAboutMe: { ...ABOUT, metadata: { noindex: false } } });
+    answer({ pageAboutMe: { ...ABOUT, hideSearchEngine: false } });
     expect(await livePathsOfAboutMe()).toEqual(['/about-me']);
   });
 

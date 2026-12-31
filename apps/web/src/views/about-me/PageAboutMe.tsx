@@ -32,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: hero.introduction ?? hero.headline,
     imageAlt: title,
     stored: sections?.metadata,
+    hideSearchEngine: sections?.hideSearchEngine,
   });
 }
 

@@ -1,126 +1,179 @@
 import {
-  isListedInSitemap,
-  PAGE_METADATA_FIELDS,
+  PAGE_METADATA_KEY_PATHS,
+  PAGE_METADATA_LIMITS,
+} from '@/config/security/Security.constants';
+
+import {
+  isHiddenFromSearch,
+  PAGE_METADATA_SELECTION,
   storedPageMetadataOf,
 } from './PageMetadata.graphql';
 
 const CDN = 'https://res.cloudinary.com';
 const ORIGINS = [CDN, 'https://domain.example'];
+const storedOf = (value: unknown) => storedPageMetadataOf(value, ORIGINS);
 
-describe('PAGE_METADATA_FIELDS', () => {
-  it('selects every key of the stored value', () => {
-    for (const key of ['title', 'description', 'image', 'openGraph', 'canonical', 'noindex']) {
-      expect(PAGE_METADATA_FIELDS).toContain(key);
+describe('PAGE_METADATA_SELECTION and isHiddenFromSearch', () => {
+  it('selects the JSON value and the switch with no sub-selection', () => {
+    expect(PAGE_METADATA_SELECTION).toBe('metadata hideSearchEngine');
+  });
+
+  it('counts only the boolean true', () => {
+    expect(isHiddenFromSearch(true)).toBe(true);
+    for (const value of [false, null, undefined, 'true', 1, {}]) {
+      expect(isHiddenFromSearch(value)).toBe(false);
     }
   });
 });
 
 describe('storedPageMetadataOf', () => {
-  it('keeps valid keys, trims texts and treats null as absent', () => {
+  it('keeps every valid key of the shape, trims texts and treats null as absent', () => {
     expect(
-      storedPageMetadataOf(
-        {
-          title: ' A title ',
+      storedOf({
+        title: ' A title ',
+        description: null,
+        keywords: ['one', ' two '],
+        openGraph: {
+          title: 'Share',
           description: null,
-          image: { url: `${CDN}/a.jpg`, alt: 'Alt' },
-          openGraph: { title: 'Share', description: null },
-          canonical: '/page',
-          noindex: true,
+          images: [{ url: `${CDN}/a.jpg`, alt: 'Alt' }, '/b.png'],
         },
-        ORIGINS,
-      ),
+        twitter: { card: 'summary', title: 'Tweet', images: `${CDN}/c.jpg` },
+        alternates: { canonical: '/page' },
+      }),
     ).toEqual({
       title: 'A title',
-      image: { url: `${CDN}/a.jpg`, alt: 'Alt' },
-      openGraph: { title: 'Share' },
-      canonical: '/page',
-      noindex: true,
+      keywords: ['one', 'two'],
+      openGraph: {
+        title: 'Share',
+        images: [{ url: `${CDN}/a.jpg`, alt: 'Alt' }, { url: '/b.png' }],
+      },
+      twitter: { card: 'summary', title: 'Tweet', images: [{ url: `${CDN}/c.jpg` }] },
+      alternates: { canonical: '/page' },
     });
   });
 
-  it('gives an empty value for null, undefined, a non-object and an empty object', () => {
-    for (const value of [null, undefined, 'text', 42, [], {}]) {
-      expect(storedPageMetadataOf(value, ORIGINS)).toEqual({});
-    }
-  });
-
-  it('drops a text over its cap or with a control character, leaving the other keys', () => {
+  it('reads one keyword text and one image as they are', () => {
     expect(
-      storedPageMetadataOf(
-        {
-          title: 'x'.repeat(71),
-          description: 'two\nlines',
-          openGraph: { title: 'ok', description: 'y'.repeat(161) },
-          image: { alt: 'z'.repeat(161) },
+      storedOf({ keywords: 'solo', openGraph: { images: { url: '/x.png', alt: 'X' } } }),
+    ).toEqual({ keywords: 'solo', openGraph: { images: [{ url: '/x.png', alt: 'X' }] } });
+  });
+
+  it('drops a bad text, a bad list entry and a bad image on their own', () => {
+    expect(
+      storedOf({
+        title: 'x'.repeat(PAGE_METADATA_LIMITS.titleMaxLength + 1),
+        description: 'two\nlines',
+        keywords: ['ok', '', 'k'.repeat(PAGE_METADATA_LIMITS.keywordMaxLength + 1), 5],
+        openGraph: {
+          title: 'Share',
+          images: [
+            'https://evil.example/pic.png',
+            { url: 'javascript:alert(1)' },
+            { url: '/good.png', alt: 'a'.repeat(PAGE_METADATA_LIMITS.imageAltMaxLength + 1) },
+          ],
         },
-        ORIGINS,
-      ),
-    ).toEqual({ openGraph: { title: 'ok' } });
+      }),
+    ).toEqual({
+      keywords: ['ok'],
+      openGraph: { title: 'Share', images: [{ url: '/good.png' }] },
+    });
   });
 
-  it('counts the cap in code points', () => {
-    expect(storedPageMetadataOf({ title: '😀'.repeat(70) }, ORIGINS).title).toBeDefined();
-    expect(storedPageMetadataOf({ title: '😀'.repeat(71) }, ORIGINS).title).toBeUndefined();
+  it('leaves out an object or a list that has nothing left', () => {
+    expect(
+      storedOf({
+        keywords: [''],
+        openGraph: { title: ' ', images: ['http://x.example/a.png'] },
+        twitter: { card: 'player' },
+        alternates: { canonical: 'https://domain.example/x' },
+      }),
+    ).toEqual({});
   });
 
-  it('drops a canonical that is not a path on the site', () => {
-    for (const canonical of [
-      'https://domain.example/x',
-      '//evil.example/x',
-      'relative',
-      '/a b',
+  it('keeps an address only as a site path or an https address on an allowed origin', () => {
+    const image = (url: string) => storedOf({ openGraph: { images: [url] } }).openGraph?.images;
+    expect(image(`${CDN}/a.jpg`)).toEqual([{ url: `${CDN}/a.jpg` }]);
+    expect(image('/a.jpg')).toEqual([{ url: '/a.jpg' }]);
+    for (const url of [
+      'https://evil.example/a.jpg',
+      `${CDN}.evil.example/a.jpg`,
+      `https://user:pass@res.cloudinary.com/a.jpg`,
+      'http://res.cloudinary.com/a.jpg',
+      '//evil.example/a.jpg',
+      'a.jpg',
+      '/a b.jpg',
       '/a#b',
       '/a\\b',
-      `/${'a'.repeat(2048)}`,
     ]) {
-      expect(storedPageMetadataOf({ canonical }, ORIGINS)).toEqual({});
+      expect(image(url)).toBeUndefined();
     }
   });
 
-  it('keeps an image path on the site and an https address on an allowed origin only', () => {
-    expect(storedPageMetadataOf({ image: { url: '/a.png' } }, ORIGINS).image?.url).toBe('/a.png');
-    expect(storedPageMetadataOf({ image: { url: `${CDN}/a.png` } }, ORIGINS).image?.url).toBe(
-      `${CDN}/a.png`,
+  it('keeps a canonical only as a site path', () => {
+    expect(storedOf({ alternates: { canonical: '/hello' } }).alternates).toEqual({
+      canonical: '/hello',
+    });
+    for (const canonical of ['https://domain.example/x', '//x', 'hello', '/a#b']) {
+      expect(storedOf({ alternates: { canonical } }).alternates).toBeUndefined();
+    }
+  });
+
+  it('counts the raw entries against the cap, so a failing entry still counts', () => {
+    const atCap = Array.from({ length: PAGE_METADATA_LIMITS.keywordsMaxEntries }, () => 'k');
+    expect(storedOf({ keywords: atCap }).keywords).toHaveLength(atCap.length);
+    expect(storedOf({ keywords: ['', ...atCap] })).toEqual({});
+  });
+
+  it('drops the whole key of a list past its cap', () => {
+    const keywords = Array.from(
+      { length: PAGE_METADATA_LIMITS.keywordsMaxEntries + 3 },
+      (_, index) => `k${index}`,
     );
-    for (const url of [
-      'https://evil.example/a.png',
-      'http://res.cloudinary.com/a.png',
-      'javascript:alert(1)',
-      'data:image/png;base64,AAAA',
-      'https://user:pass@res.cloudinary.com/a.png',
-      'https:///res.cloudinary.com/a.png',
-      'https:\\\\res.cloudinary.com/a.png',
-      '//res.cloudinary.com/a.png',
-      `${CDN}.evil.example/a.png`,
-    ]) {
-      expect(storedPageMetadataOf({ image: { url } }, ORIGINS)).toEqual({});
+    const images = Array.from(
+      { length: PAGE_METADATA_LIMITS.imagesMaxEntries + 2 },
+      (_, index) => `/i${index}.png`,
+    );
+    const stored = storedOf({ keywords, openGraph: { images } });
+    expect(stored).toEqual({});
+  });
+
+  it('ignores the keys of the shape stored before the migration and any other key', () => {
+    expect(
+      storedOf({
+        image: { url: '/a.png' },
+        canonical: '/page',
+        noindex: true,
+        robots: 'noindex',
+        other: { a: 'b' },
+        openGraph: { type: 'article', url: 'https://evil.example', title: 'Share' },
+        alternates: { languages: { fr: '/fr' } },
+      }),
+    ).toEqual({ openGraph: { title: 'Share' } });
+  });
+
+  it('never throws on a value that is not an object', () => {
+    for (const value of [null, undefined, 'text', 4, true, [], [{ title: 'x' }]]) {
+      expect(storedOf(value)).toEqual({});
     }
   });
 
-  it('keeps an image alt text when its address is dropped', () => {
-    expect(
-      storedPageMetadataOf({ image: { url: 'https://evil.example/a.png', alt: 'Alt' } }, ORIGINS),
-    ).toEqual({ image: { alt: 'Alt' } });
-  });
-
-  it('drops a noindex that is not a boolean', () => {
-    expect(storedPageMetadataOf({ noindex: 'true' }, ORIGINS)).toEqual({});
-    expect(storedPageMetadataOf({ noindex: false }, ORIGINS)).toEqual({ noindex: false });
-  });
-
-  it('never throws and ignores keys it does not know', () => {
-    const hostile = { toString: 1, __proto__: { title: 'inherited' }, extra: 'x', image: [1] };
-    expect(() => storedPageMetadataOf(hostile, ORIGINS)).not.toThrow();
-    expect(storedPageMetadataOf(hostile, ORIGINS)).toEqual({});
-  });
-});
-
-describe('isListedInSitemap', () => {
-  it('lists a page unless its stored noindex is true', () => {
-    expect(isListedInSitemap(null)).toBe(true);
-    expect(isListedInSitemap({})).toBe(true);
-    expect(isListedInSitemap({ noindex: false })).toBe(true);
-    expect(isListedInSitemap({ noindex: true })).toBe(false);
-    expect(isListedInSitemap({ noindex: null })).toBe(true);
+  it('holds only the key paths the published list names', () => {
+    const paths = new Set<string>(PAGE_METADATA_KEY_PATHS);
+    const stored = storedOf({
+      title: 'a',
+      description: 'b',
+      keywords: 'c',
+      openGraph: { title: 'd', description: 'e', images: ['/f.png'] },
+      twitter: { card: 'summary', title: 'g', description: 'h', images: ['/i.png'] },
+      alternates: { canonical: '/j' },
+    });
+    const keyPathsOf = (value: Record<string, unknown>, prefix = ''): string[] =>
+      Object.entries(value).flatMap(([key, entry]) =>
+        typeof entry === 'object' && entry !== null && !Array.isArray(entry)
+          ? keyPathsOf(Object.fromEntries(Object.entries(entry)), `${prefix}${key}.`)
+          : [`${prefix}${key}`],
+      );
+    expect(new Set(keyPathsOf({ ...stored }))).toEqual(paths);
   });
 });

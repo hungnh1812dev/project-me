@@ -20,7 +20,9 @@ The one owner of the security audit log. It writes every security action (login 
 
 Port + adapter: `SecurityAuditService` writes through `AuditLogWriter` inside the caller's transaction (`TransactionRunner`). Action names and reason enums are constants. CLIs build the service by hand (no Nest). The `owner.created` row names channel `setup_page` only (actor: the new owner); rows are never rewritten and leave the table through retention or the owner purge.
 
-`AuditLogsService` reads through the port `AuditLogStore` (same `PrismaAuditLogRepository`): `listPage` (filters ANDed, newest first, `meta.oldestAt`), `countInRange` and `purgeRange`, which deletes the range and writes `audit_log.purged` in one transaction (after the delete, so the purge never deletes its own row). Filter and range validation are Zod schemas in `domain/AuditLogQuery.rules.ts`. Owner checks and re-authentication stay with the route.
+`AuditLogsService` reads through the port `AuditLogStore` (same `PrismaAuditLogRepository`): `listPage` (filters ANDed, newest first, `meta.oldestAt`; each row also answers the request context, `authMethod` and `failureReason` with the metadata fallback of an older row, the parsed `browser`, `ipHash` and `changes`, SA-14), `signInSummaryPage` (SA-12: one entry per sign-in identity, each with the `accountId` the account filter takes (`null` for an unknown email and the deleted-account entry), an account, an unknown email hash shown by its first 8 characters, or the deleted-account entry; counts, `failuresByReason`, `methods` and last times grouped in one SQL read over `auth.login_succeeded`, `auth.login_failed` and `two_factor.verify_failed`, reviewer accounts left out, computed at read time with no stored counter), `countInRange` and `purgeRange`, which deletes the range and writes `audit_log.purged` in one transaction (after the delete, so the purge never deletes its own row). Filter and range validation are Zod schemas in `domain/AuditLogQuery.rules.ts` (filters include `origin`, `authMethod`, `failuresOnly`, `requestId`, `ipHash` and `accountId`; a bad value is a `400` naming the parameter). The browser is read from the stored user agent at read time by the rule table in `domain/UserAgent.rules.ts`. Owner checks and re-authentication stay with the route.
+
+Request context (SA-8..SA-10): `AuditRequestContextMiddleware` runs every request inside an `AuditRequestSnapshot` on one `AsyncLocalStorage` (`AuditRequestContextStore`). `SecurityAuditService.record` / `recordStandalone` read it and hand the writer the finished `AuditRowContext` (`auditRowContextOf`: the origin is decided at write time because the API token actor is known only after the guards); the writer never reads the port. Outside a request (jobs, CLIs, test fixtures) the context is `SYSTEM_AUDIT_ROW_CONTEXT`. The raw IP is never stored: `ip` stays null on new rows and `ip_hash` is a keyed HMAC (`ipHashOf`, HKDF of `OTP_PEPPER`, null without the pepper). A listener that runs after the answer wraps its function in `bind` to keep its request's context (the reviewer activity listener does).
 
 Retention (SA-5): `AuditLogRetentionJob` (`jobs/`, always on, hourly via `startIntervalJob`) calls `AuditLogsService.purgeExpired(now)`, which deletes rows older than `config.auditLog.retentionDays` in batches of `AUDIT_LOG_RETENTION_BATCH_SIZE`. Each batch is one `DELETE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)` (`deleteExpiredBatch`), so replicas sweeping together never delete or count a row twice. A run that deleted rows writes one standalone `audit_log.retention_purged` row (actor system). `listPage` shows a failed sign-in for an unknown email as actor `unknown_email` (not `deleted_account`), and an actor-less row of an action in `ANONYMOUS_ACTOR_ACTIONS` (a rejected owner setup) as `anonymous`.
 
@@ -34,7 +36,7 @@ NestJS 11, Prisma 7.
 
 ## Where to change what
 
-A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in `domain/SecurityAudit.constants.ts`, call `SecurityAuditService` from the use case. Never write audit rows elsewhere. A new list filter: add it to `auditLogFilterSchema` and `whereOf` in the repository. Retention: the batch size and the sweep interval are constants in `SecurityAudit.constants.ts`; the day count is the `AUDIT_LOG_RETENTION_DAYS` env key (`docs/modules/cms-api/config.md`).
+A new security write with `changes`: add its action and allowed fields to `AUDIT_CHANGE_VALUE_FIELDS` and build `changes` only with `auditChangesOf`, never by hand. A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in `domain/SecurityAudit.constants.ts`, call `SecurityAuditService` from the use case. Never write audit rows elsewhere. A new list filter: add it to `auditLogFilterSchema` and `whereOf` in the repository. Retention: the batch size and the sweep interval are constants in `SecurityAudit.constants.ts`; the day count is the `AUDIT_LOG_RETENTION_DAYS` env key (`docs/modules/cms-api/config.md`).
 
 ## Files
 
@@ -43,24 +45,32 @@ A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in
 
 ```
 security-audit/ (2 files)
-  adapters/ (1 file)
-  application/ (2 files)
-  domain/ (3 files)
+  adapters/ (3 files)
+  application/ (3 files)
+  domain/ (6 files)
+  http/ (1 file)
   jobs/ (1 file)
 ```
 
-Tests: 6 files (not listed).
+Tests: 10 files (not listed).
 
 | File | Description |
 |---|---|
-| `SecurityAudit.module.ts` | `SecurityAuditModule`: Nest wiring |
-| `index.ts` | Public exports: `SecurityAuditService`, `AuditLogsService`, `PrismaAuditLogRepository` (built by hand by the CLIs) |
-| `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows (joins the caller's transaction) and the `AuditLogStore` reads and range delete, `deleteExpiredBatch` (retention batch) |
-| `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`), range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
-| `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` port: records one audit entry |
-| `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry`, `auditActorOf`, `selfActor`: who did it and the entry shape |
-| `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`, `REVIEWER_ACTIVITY_ACTIONS` (session start, requests and `reviewer.idle_end`), `REVIEWER_SESSION_METADATA_ACTIONS` (rows found by `metadata.reviewerSessionId`): list filter and purge range rules |
-| `domain/SecurityAudit.constants.ts` | `AUDIT_ACTIONS`, the reason enums (login failure, setup rejection, reauth failure, ...), `REAUTH_PURPOSES`, `AUDIT_LOG_PAGE`, retention batch size and interval |
+| `SecurityAudit.module.ts` | `SecurityAuditModule`: Nest wiring and exports (the context middleware is applied to every route by `AppModule`, so it runs before any other module's middleware) |
+| `index.ts` | Public exports: `SecurityAuditService`, `AUDIT_REQUEST_CONTEXT` (`bind` for listeners that run after the answer), `SYSTEM_AUDIT_ROW_CONTEXT`, `AuditLogsService`, `PrismaAuditLogRepository` (built by hand by the CLIs) |
+| `adapters/AuditRequestContext.store.ts` | `AuditRequestContextStore`: the `AuditRequestContext` port on one `AsyncLocalStorage` (`run`, `current`, `bind`) |
+| `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows (joins the caller's transaction; writes the request context it receives, `authMethod`, `failureReason` and `changes`) and the `AuditLogStore` reads and range delete, `deleteExpiredBatch` (retention batch) |
+| `adapters/PrismaSignInSummary.query.ts` | SA-12 sign-in summary read: raw SQL per identity with failure counts by reason, called by the audit repository |
+| `application/AuditLogView.mapper.ts` | Audit row and sign-in summary record and view types, and the mapping from a stored row to its API view |
+| `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`, older-row method and reason from metadata, browser), sign-in summary, range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
+| `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` and `AuditRequestContext` ports: records one audit entry with the finished row context of the current request; `emailHmac`, `ipHashOf` |
+| `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry` (with `authMethod`, `failureReason`, `changes`), `AuditRowContext`, `AuditRequestSnapshot`, `auditActorOf`, `selfActor`: who did it and the entry shape |
+| `domain/AuditChanges.rules.ts` | `AUDIT_CHANGE_VALUE_FIELDS` (SA-13: action to the fields whose values are stored) and `auditChangesOf(action, before, after)`: one `{ field, before, after }` per changed field, every value outside the action's row as `redacted`, permission and scope sets as sorted `<subject>:<action>` pairs |
+| `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`, `AUDIT_FAILURE_ACTIONS` (failure actions of older rows for `failuresOnly`), `REVIEWER_ACTIVITY_ACTIONS` (session start, requests and `reviewer.idle_end`), `REVIEWER_SESSION_METADATA_ACTIONS` (rows found by `metadata.reviewerSessionId`): list filter and purge range rules |
+| `domain/AuditOrigin.rules.ts` | `auditOriginOf` (SA-9 order: web proof, API token, admin `Origin`, else api), `auditRowContextOf`, `SYSTEM_AUDIT_ROW_CONTEXT` (no request: origin `system`, three nulls) |
+| `domain/SecurityAudit.constants.ts` | `AUDIT_ACTIONS`, `AUDIT_ORIGINS`, `AUDIT_AUTH_METHODS`, `AUDIT_FAILURE_REASONS` (the reason enums take their values from it), `AUDIT_IP_HMAC`, `AUDIT_REDACTED`, `WEB_BFF_PROOF_HEADER`, `AUDIT_USER_AGENT_MAX_LENGTH`, the reason enums (login failure, setup rejection, reauth failure, ...), `REAUTH_PURPOSES`, `AUDIT_LOG_PAGE`, retention batch size and interval |
+| `domain/UserAgent.rules.ts` | `browserOf`: ordered rule table that reads `{ name, version, os }` from a user agent at read time (no library) |
+| `http/AuditRequestContext.middleware.ts` | `AuditRequestContextMiddleware`: on every route, runs the request inside its context (request id, cleaned and cut user agent, IP hash, web proof match, admin `Origin` match); keeps no other header, body or cookie |
 | `jobs/AuditLogRetention.job.ts` | `AuditLogRetentionJob`: hourly sweep calling `AuditLogsService.purgeExpired`, logs errors without row content |
 
 <!-- prettier-ignore-end -->

@@ -462,7 +462,10 @@ check), so it cannot re-cache pre-write data. Writes the process cannot see
 
 Permission writes go through `RolePermissionsService.replacePermissions()`
 only; the roles service adds its audit row (and a locked rank re-check) through
-`alsoInTransaction`.
+`alsoInTransaction`. Management writes (accounts, roles, API tokens) list their
+before and after in the row's `changes` (SA-13): a scope or permission edit as
+sorted `<subject>:<action>` pairs, a role change as the two slugs, every other
+value `redacted`.
 
 **Swap point (more than one replica).** `VersionCache` and the rate-limit
 store are in memory. Before scaling out, replace `VersionCache` with a
@@ -548,7 +551,7 @@ Tests: 29 files (not listed).
 | `management/adapters/PrismaApiToken.repository.ts` | the Prisma implementations of the three ports |
 | `management/adapters/PrismaRole.repository.ts` | the Prisma implementations of the three ports |
 | `management/application/AccessManagement.port.ts` | `AccountAdminRepository`, `RoleRepository`, `ApiTokenAdminRepository` (row locks, the role-cap lock and the unique-violation mapping live in their adapters) |
-| `management/application/Accounts.service.ts` | list, update, disable, enable, revoke sessions; `recordAccountEvent` writes the account audit row |
+| `management/application/Accounts.service.ts` | list, update, disable, enable, revoke sessions; `recordAccountEvent` writes the account audit row with its `changes` (SA-13, through `auditChangesOf`; no `ip`, the request context supplies it) |
 | `management/application/ApiTokens.service.ts` | `/roles` and `/api-tokens` use cases; cache drops are `afterCommit` callbacks |
 | `management/application/Invitations.service.ts` | invite and resend invite (rank check, assignable role, invite code, mail sent after the commit) |
 | `management/application/Roles.service.ts` | `/roles` and `/api-tokens` use cases; cache drops are `afterCommit` callbacks |

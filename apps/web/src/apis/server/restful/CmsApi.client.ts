@@ -28,9 +28,12 @@ import {
   ORIGIN_HEADER,
   RETRY_AFTER_HEADER,
   SECONDS_PER_MINUTE,
+  USER_AGENT_HEADER,
+  WEB_BFF_PROOF_HEADER,
 } from '@/config/http/Http.constants';
 
 import { BffError } from '../bff/Bff.errors';
+import type { Visitor } from '../bff/ClientIp.rules';
 import { serverApi, type ServerApiAnswer } from './ServerApi.client';
 
 const accessTokenAnswer = z.object({ accessToken: z.string().min(1) });
@@ -68,13 +71,13 @@ export type LogInResult =
   | ({ kind: 'signed-in' } & IssuedTokens)
   | { kind: 'two-factor-required'; tempToken: string; methods: string[] };
 
-/** The visitor address forwarded to cms-api; undefined when none could be trusted. */
-type VisitorIp = string | undefined;
+/** Calls with no visitor behind them (the health probe). */
+const NO_VISITOR: Visitor = { ip: undefined, userAgent: undefined };
 
 interface CallOptions {
   method: 'GET' | 'POST';
   path: string;
-  visitorIp: VisitorIp;
+  visitor: Visitor;
   accessToken?: string;
   refreshToken?: string;
   body?: unknown;
@@ -85,13 +88,16 @@ interface CallOptions {
 }
 
 function requestHeaders(options: CallOptions): Record<string, string> {
-  const { webOrigin, clientIpHeader } = getServerEnv();
+  const { webOrigin, clientIpHeader, bffProofSecret } = getServerEnv();
   const headers: Record<string, string> = { [ACCEPT_HEADER]: JSON_MEDIA_TYPE };
   if (options.body !== undefined) headers[CONTENT_TYPE_HEADER] = JSON_MEDIA_TYPE;
-  if (options.visitorIp !== undefined) {
-    headers[FORWARDED_FOR_HEADER] = options.visitorIp;
-    if (clientIpHeader !== undefined) headers[clientIpHeader] = options.visitorIp;
+  const { ip, userAgent } = options.visitor;
+  if (ip !== undefined) {
+    headers[FORWARDED_FOR_HEADER] = ip;
+    if (clientIpHeader !== undefined) headers[clientIpHeader] = ip;
   }
+  if (userAgent !== undefined) headers[USER_AGENT_HEADER] = userAgent;
+  if (bffProofSecret !== undefined) headers[WEB_BFF_PROOF_HEADER] = bffProofSecret;
   if (options.accessToken !== undefined) {
     headers[AUTHORIZATION_HEADER] = `${BEARER_PREFIX}${options.accessToken}`;
   }
@@ -212,18 +218,18 @@ function throwTwoFactorRefusal(response: ServerApiAnswer): never {
 
 /**
  * The fixed list of cms-api calls the BFF makes (ADR 0018 section 2). Every
- * call forwards the visitor IP; a failure is a `WebApiError`; the BFF route maps it to a fixed code.
+ * call forwards the visitor's IP and user agent and the BFF proof; a failure is a `WebApiError`; the BFF route maps it to a fixed code.
  */
 export const cmsApiClient = {
   /** Any 401 is `BFF_INVALID_CREDENTIALS`: no account enumeration. */
   async logIn(
     credentials: { email: string; password: string; rememberMe: boolean; turnstileToken: string },
-    visitorIp: VisitorIp,
+    visitor: Visitor,
   ): Promise<LogInResult> {
     const response = await callCmsApi({
       method: 'POST',
       path: API_ENDPOINTS.AUTH.LOGIN,
-      visitorIp,
+      visitor,
       body: credentials,
     });
     if (response.status === HTTP_STATUS.UNAUTHORIZED) {
@@ -242,12 +248,12 @@ export const cmsApiClient = {
 
   async verifyTwoFactor(
     input: { tempToken: string; code: string; turnstileToken: string },
-    visitorIp: VisitorIp,
+    visitor: Visitor,
   ): Promise<IssuedTokens> {
     const response = await callCmsApi({
       method: 'POST',
       path: API_ENDPOINTS.TWO_FACTOR.VERIFY,
-      visitorIp,
+      visitor,
       body: input,
     });
     if (response.status !== HTTP_STATUS.OK) return throwTwoFactorRefusal(response);
@@ -257,23 +263,23 @@ export const cmsApiClient = {
 
   async sendEmailChallenge(
     input: { tempToken: string; turnstileToken: string },
-    visitorIp: VisitorIp,
+    visitor: Visitor,
   ): Promise<void> {
     const response = await callCmsApi({
       method: 'POST',
       path: API_ENDPOINTS.TWO_FACTOR.EMAIL_CHALLENGE,
-      visitorIp,
+      visitor,
       body: input,
     });
     if (response.status !== HTTP_STATUS.ACCEPTED) return throwTwoFactorRefusal(response);
   },
 
   /** Null when cms-api refuses the refresh token: the session is over, not broken. */
-  async refreshSession(refreshToken: string, visitorIp: VisitorIp): Promise<IssuedTokens | null> {
+  async refreshSession(refreshToken: string, visitor: Visitor): Promise<IssuedTokens | null> {
     const response = await callCmsApi({
       method: 'POST',
       path: API_ENDPOINTS.AUTH.REFRESH,
-      visitorIp,
+      visitor,
       refreshToken,
     });
     if (response.status === HTTP_STATUS.UNAUTHORIZED) return null;
@@ -282,25 +288,22 @@ export const cmsApiClient = {
     return { accessToken, refreshToken: refreshTokenOf(response) };
   },
 
-  async logOut(refreshToken: string, visitorIp: VisitorIp): Promise<void> {
+  async logOut(refreshToken: string, visitor: Visitor): Promise<void> {
     const response = await callCmsApi({
       method: 'POST',
       path: API_ENDPOINTS.AUTH.LOGOUT,
-      visitorIp,
+      visitor,
       refreshToken,
     });
     expectStatus(response, HTTP_STATUS.NO_CONTENT);
   },
 
   /** Null when cms-api refuses the access token. */
-  async readCurrentAccount(
-    accessToken: string,
-    visitorIp: VisitorIp,
-  ): Promise<CurrentAccount | null> {
+  async readCurrentAccount(accessToken: string, visitor: Visitor): Promise<CurrentAccount | null> {
     const response = await callCmsApi({
       method: 'GET',
       path: API_ENDPOINTS.AUTH.ME,
-      visitorIp,
+      visitor,
       accessToken,
     });
     if (response.status === HTTP_STATUS.UNAUTHORIZED) return null;
@@ -314,7 +317,7 @@ export const cmsApiClient = {
       const response = await callCmsApi({
         method: 'GET',
         path: API_ROOT_ENDPOINTS.HEALTH.LIVE,
-        visitorIp: undefined,
+        visitor: NO_VISITOR,
         isRootPath: true,
         ...(options.timeoutMs !== undefined && { timeoutMs: options.timeoutMs }),
       });

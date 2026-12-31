@@ -1,5 +1,10 @@
 import type { ActorContext, ActorKind } from '../../access';
-import type { AuditAction } from './SecurityAudit.constants';
+import type {
+  AuditAction,
+  AuditAuthMethod,
+  AuditFailureReason,
+  AuditOrigin,
+} from './SecurityAudit.constants';
 
 /** Who did it. `accountId` null: a sign-in attempt for an unknown email. */
 export type AuditActor =
@@ -17,6 +22,33 @@ export type AuditMetadataValue = string | number | boolean | null | readonly str
 
 export type AuditMetadata = Readonly<Record<string, AuditMetadataValue>>;
 
+/** One changed field of a security-relevant write; a value not stored is `redacted` (SA-13). */
+export interface AuditChange {
+  readonly field: string;
+  readonly before: AuditMetadataValue;
+  readonly after: AuditMetadataValue;
+}
+
+/** The request the row belongs to, taken from the request context and never from a caller (SA-8). */
+export interface AuditRowContext {
+  readonly requestId: string | null;
+  readonly origin: AuditOrigin | null;
+  readonly userAgent: string | null;
+  /** Keyed hash of the client IP, never the IP (SA-10). */
+  readonly ipHash: string | null;
+}
+
+/** What the request context middleware keeps for one request; the origin is decided at write time (SA-8, SA-9). */
+export interface AuditRequestSnapshot {
+  readonly requestId: string | null;
+  readonly userAgent: string | null;
+  readonly ipHash: string | null;
+  /** The web BFF proof header matched `WEB_BFF_PROOF_SECRET` (SA-15). */
+  readonly hasWebBffProof: boolean;
+  /** The `Origin` header equals `ADMIN_ORIGIN`; a browser sets it, a script can copy it. */
+  readonly isAdminOriginHeader: boolean;
+}
+
 export interface AuditEntry {
   readonly actor: AuditActor;
   readonly action: AuditAction;
@@ -25,7 +57,9 @@ export interface AuditEntry {
   /** `document_id` of the target (account or role), never an internal id. */
   readonly targetId?: string | null | undefined;
   readonly metadata?: AuditMetadata | undefined;
-  readonly ip?: string | null | undefined;
+  readonly authMethod?: AuditAuthMethod | undefined;
+  readonly failureReason?: AuditFailureReason | undefined;
+  readonly changes?: readonly AuditChange[] | undefined;
 }
 
 type AuditActorOf<A extends ActorContext> = (actor: A) => AuditActor;

@@ -151,6 +151,7 @@ describe('PageProject metadata (AM-19)', () => {
       imageUrl: null,
       imageAlt: FIRST.name,
       stored: null,
+      hideSearchEngine: null,
     });
   });
 
@@ -199,11 +200,11 @@ describe('PageProject metadata (AM-19)', () => {
 
   it("hands the project's own stored page metadata to the metadata owner (AM-21)", async () => {
     answer({
-      pageProject: { ...MOCK.pageProject, metadata: { title: 'Stored', noindex: true } },
+      pageProject: { ...MOCK.pageProject, metadata: { title: 'Stored' }, hideSearchEngine: true },
     });
     await generateMetadata(paramsOf(FIRST.documentId));
     expect(pageMetadataOf).toHaveBeenCalledWith(
-      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+      expect.objectContaining({ stored: { title: 'Stored' }, hideSearchEngine: true }),
     );
   });
 });
@@ -235,18 +236,19 @@ describe('livePathsOfProjectPages (AM-11)', () => {
     ]);
   });
 
-  it('selects the noindex of each project and leaves out the ones marked so', async () => {
+  it('selects hideSearchEngine of each project and leaves out the ones marked so', async () => {
     vi.mocked(executeGraphql).mockResolvedValue({
       pageProjectList: {
         data: [
-          { documentId: 'a', name: 'A', sortOrder: 1, metadata: { noindex: true } },
-          { documentId: 'b', name: 'B', sortOrder: 2, metadata: { noindex: false } },
-          { documentId: 'c', name: 'C', sortOrder: 3, metadata: null },
+          { documentId: 'a', name: 'A', sortOrder: 1, hideSearchEngine: true },
+          { documentId: 'b', name: 'B', sortOrder: 2, hideSearchEngine: false },
+          { documentId: 'c', name: 'C', sortOrder: 3, hideSearchEngine: null },
           { documentId: 'd', name: 'D', sortOrder: 4 },
         ],
       },
     });
-    expect(PROJECT_PAGES_QUERY).toMatch(/metadata\s*\{\s*noindex\s*\}/);
+    expect(PROJECT_PAGES_QUERY).toMatch(/hideSearchEngine/);
+    expect(PROJECT_PAGES_QUERY).not.toMatch(/metadata/);
     expect(await livePathsOfProjectPages()).toEqual([
       '/about-me/projects/b',
       '/about-me/projects/c',

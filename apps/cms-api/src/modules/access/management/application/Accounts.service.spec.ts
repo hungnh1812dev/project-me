@@ -11,7 +11,6 @@ import { MANAGEMENT_ERROR_CODES } from '../domain/AccessManagement.constants';
 import type { AccountAdminRepository, AccountChange } from './AccessManagement.port';
 import { AccountsService } from './Accounts.service';
 
-const META = { ip: '203.0.113.7', userAgent: 'jest' };
 const TARGET = accountRecord();
 const EDITOR_ROLE = {
   ...TARGET.role,
@@ -103,9 +102,7 @@ describe('AccountsService', () => {
 
   it('answers 404 when the lock finds no manageable account', async () => {
     const { service, accounts } = build({ target: null });
-    await expect(
-      service.disable(actorWithRole('admin'), TARGET.documentId, META),
-    ).rejects.toMatchObject({
+    await expect(service.disable(actorWithRole('admin'), TARGET.documentId)).rejects.toMatchObject({
       kind: 'not_found',
       errorCode: MANAGEMENT_ERROR_CODES.ACCOUNT_NOT_FOUND,
     });
@@ -116,9 +113,9 @@ describe('AccountsService', () => {
     const { service, accounts } = build({
       target: accountRecord({ id: ACTOR_ID }),
     });
-    await expect(
-      service.disable(actorWithRole('owner'), TARGET.documentId, META),
-    ).rejects.toMatchObject({ kind: 'forbidden' });
+    await expect(service.disable(actorWithRole('owner'), TARGET.documentId)).rejects.toMatchObject({
+      kind: 'forbidden',
+    });
     expect(accounts.setStatus).not.toHaveBeenCalled();
   });
 
@@ -127,7 +124,7 @@ describe('AccountsService', () => {
       target: accountRecord({ role: { ...TARGET.role, rank: 40 } }),
     });
     await expect(
-      service.update(actorWithRole('admin'), TARGET.documentId, { displayName: 'x' }, META),
+      service.update(actorWithRole('admin'), TARGET.documentId, { displayName: 'x' }),
     ).rejects.toMatchObject({ kind: 'forbidden' });
     expect(accounts.update).not.toHaveBeenCalled();
   });
@@ -136,12 +133,10 @@ describe('AccountsService', () => {
     it('audits a name change and a role change and drops the cache after the commit', async () => {
       const { service, audit, versions, events } = build();
       versions.invalidateAccount.mockImplementation(() => events.push('drop'));
-      const view = await service.update(
-        actorWithRole('admin'),
-        TARGET.documentId,
-        { displayName: 'New name', roleId: EDITOR_ROLE.documentId },
-        META,
-      );
+      const view = await service.update(actorWithRole('admin'), TARGET.documentId, {
+        displayName: 'New name',
+        roleId: EDITOR_ROLE.documentId,
+      });
       expect(view).toMatchObject({
         displayName: 'New name',
         role: { slug: 'editor' },
@@ -151,15 +146,14 @@ describe('AccountsService', () => {
         expect.anything(),
         expect.objectContaining({
           action: 'account.updated',
-          metadata: { fields: ['displayName'] },
-          ip: META.ip,
+          changes: [{ field: 'displayName', before: 'redacted', after: 'redacted' }],
         }),
       );
       expect(audit.record).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
           action: 'account.role_changed',
-          metadata: { fromRole: 'guest', toRole: 'editor' },
+          changes: [{ field: 'role', before: 'guest', after: 'editor' }],
         }),
       );
       expect(events).toEqual(['audit', 'audit', 'committed', 'drop']);
@@ -167,12 +161,9 @@ describe('AccountsService', () => {
 
     it('does not audit an unchanged name', async () => {
       const { service, audit } = build();
-      await service.update(
-        actorWithRole('admin'),
-        TARGET.documentId,
-        { displayName: TARGET.displayName },
-        META,
-      );
+      await service.update(actorWithRole('admin'), TARGET.documentId, {
+        displayName: TARGET.displayName,
+      });
       expect(audit.record).not.toHaveBeenCalled();
     });
 
@@ -181,12 +172,9 @@ describe('AccountsService', () => {
         role: { ...EDITOR_ROLE, rank: 40, slug: 'admin' },
       });
       await expect(
-        service.update(
-          actorWithRole('admin'),
-          TARGET.documentId,
-          { roleId: EDITOR_ROLE.documentId },
-          META,
-        ),
+        service.update(actorWithRole('admin'), TARGET.documentId, {
+          roleId: EDITOR_ROLE.documentId,
+        }),
       ).rejects.toMatchObject({ kind: 'forbidden' });
       expect(versions.invalidateAccount).not.toHaveBeenCalled();
     });
@@ -196,12 +184,9 @@ describe('AccountsService', () => {
         role: { ...EDITOR_ROLE, slug: 'reviewer', rank: 20 },
       });
       await expect(
-        service.update(
-          actorWithRole('admin'),
-          TARGET.documentId,
-          { roleId: EDITOR_ROLE.documentId },
-          META,
-        ),
+        service.update(actorWithRole('admin'), TARGET.documentId, {
+          roleId: EDITOR_ROLE.documentId,
+        }),
       ).rejects.toMatchObject({
         kind: 'invalid_input',
         errorCode: MANAGEMENT_ERROR_CODES.ROLE_NOT_ASSIGNABLE,
@@ -211,12 +196,9 @@ describe('AccountsService', () => {
     it('answers 404 for an unknown role', async () => {
       const { service } = build({ role: null });
       await expect(
-        service.update(
-          actorWithRole('admin'),
-          TARGET.documentId,
-          { roleId: EDITOR_ROLE.documentId },
-          META,
-        ),
+        service.update(actorWithRole('admin'), TARGET.documentId, {
+          roleId: EDITOR_ROLE.documentId,
+        }),
       ).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.ROLE_NOT_FOUND,
       });
@@ -227,7 +209,7 @@ describe('AccountsService', () => {
     it('sets the status, ends the sessions and audits in one unit, then drops the cache', async () => {
       const { service, accounts, sessions, audit, versions, unit, events } = build();
       versions.invalidateAccount.mockImplementation(() => events.push('drop'));
-      await service.disable(actorWithRole('admin'), TARGET.documentId, META);
+      await service.disable(actorWithRole('admin'), TARGET.documentId);
       expect(accounts.setStatus).toHaveBeenCalledWith(unit, TARGET.id, 'disabled', ACTOR_ID);
       expect(sessions.revokeAll).toHaveBeenCalledWith(unit, TARGET.id);
       expect(audit.record).toHaveBeenCalledWith(
@@ -235,6 +217,7 @@ describe('AccountsService', () => {
         expect.objectContaining({
           action: 'account.disabled',
           subject: 'accounts',
+          changes: [{ field: 'status', before: 'active', after: 'disabled' }],
         }),
       );
       expect(events).toEqual(['revoke', 'audit', 'committed', 'drop']);
@@ -245,7 +228,7 @@ describe('AccountsService', () => {
         target: accountRecord({ status: 'disabled' }),
       });
       await expect(
-        service.disable(actorWithRole('admin'), TARGET.documentId, META),
+        service.disable(actorWithRole('admin'), TARGET.documentId),
       ).rejects.toMatchObject({
         kind: 'conflict',
         errorCode: MANAGEMENT_ERROR_CODES.ACCOUNT_ALREADY_DISABLED,
@@ -264,31 +247,32 @@ describe('AccountsService', () => {
         target: accountRecord({ status: 'disabled' }),
         hasPassword,
       });
-      await service.enable(actorWithRole('admin'), TARGET.documentId, META);
+      await service.enable(actorWithRole('admin'), TARGET.documentId);
       expect(accounts.setStatus).toHaveBeenCalledWith(unit, TARGET.id, status, ACTOR_ID);
       expect(audit.record).toHaveBeenCalledWith(
         unit,
         expect.objectContaining({
           action: 'account.enabled',
           metadata: { status },
+          changes: [{ field: 'status', before: 'disabled', after: status }],
         }),
       );
     });
 
     it('answers 409 for an account that is not disabled', async () => {
       const { service } = build();
-      await expect(
-        service.enable(actorWithRole('admin'), TARGET.documentId, META),
-      ).rejects.toMatchObject({
-        errorCode: MANAGEMENT_ERROR_CODES.ACCOUNT_NOT_DISABLED,
-      });
+      await expect(service.enable(actorWithRole('admin'), TARGET.documentId)).rejects.toMatchObject(
+        {
+          errorCode: MANAGEMENT_ERROR_CODES.ACCOUNT_NOT_DISABLED,
+        },
+      );
     });
   });
 
   it('revokeSessions ends the sessions, audits and drops the cache after the commit', async () => {
     const { service, sessions, audit, versions, unit, events } = build();
     versions.invalidateAccount.mockImplementation(() => events.push('drop'));
-    await service.revokeSessions(actorWithRole('admin'), TARGET.documentId, META);
+    await service.revokeSessions(actorWithRole('admin'), TARGET.documentId);
     expect(sessions.revokeAll).toHaveBeenCalledWith(unit, TARGET.id);
     expect(audit.record).toHaveBeenCalledWith(
       unit,

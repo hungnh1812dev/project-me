@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { REVIEWER_NOTE_LIMITS, REVIEWER_VISITOR_ROLES } from '@config/Reviewer.constants';
-import { PAGE_METADATA_LIMITS, SITE_PATH_PATTERN } from '@features/content/Content.constants';
+import {
+  PAGE_METADATA_KEY_PATHS,
+  PAGE_METADATA_LIMITS,
+  PAGE_METADATA_TWITTER_CARDS,
+  SITE_PATH_PATTERN,
+} from '@features/content/Content.constants';
 
 import {
   OTP_CODE_LENGTH,
@@ -33,6 +38,8 @@ interface PublicConstants {
   reviewerNoteLimits: { TEXT_MAX_LENGTH: number; HTML_MAX_LENGTH: number };
   reviewerVisitorRoles: string[];
   pageMetadataLimits: Record<string, number>;
+  pageMetadataTwitterCards: string[];
+  pageMetadataKeyPaths: string[];
   sitePathPattern: string;
 }
 
@@ -124,6 +131,8 @@ describe('admin constants against the cms-api public constants', () => {
 
   it('matches the page metadata caps and the site path pattern', () => {
     expect(PAGE_METADATA_LIMITS).toEqual(published.pageMetadataLimits);
+    expect([...PAGE_METADATA_TWITTER_CARDS]).toEqual(published.pageMetadataTwitterCards);
+    expect([...PAGE_METADATA_KEY_PATHS]).toEqual(published.pageMetadataKeyPaths);
     expect(SITE_PATH_PATTERN.source).toBe(published.sitePathPattern);
   });
 });

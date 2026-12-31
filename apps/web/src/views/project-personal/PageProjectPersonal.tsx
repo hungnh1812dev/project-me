@@ -8,7 +8,7 @@ import { Reveal } from '@/components/motion/Reveal';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
 import { breadcrumbOf, StructuredData } from '@/features/about-me/StructuredData';
-import { isListedInSitemap } from '@/features/page-metadata/PageMetadata.graphql';
+import { isHiddenFromSearch } from '@/features/page-metadata/PageMetadata.graphql';
 import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
@@ -29,10 +29,12 @@ const loadPageProjectPersonal = cache(async (): Promise<ProjectPersonalView | nu
   return projectPersonalViewOf(data.pageProjectPersonal);
 });
 
-/** `/about-me/personal` while the page answers 200 and is not marked noindex, else nothing (AM-11, PS-20). */
+/** `/about-me/personal` while the page answers 200 and is not hidden from search, else nothing (AM-11, PS-20). */
 export async function livePathsOfProjectPersonal(): Promise<string[]> {
   const view = await loadPageProjectPersonal();
-  return view !== null && isListedInSitemap(view.metadata) ? [ABOUT_ME_PAGE_PATHS.PERSONAL] : [];
+  return view !== null && !isHiddenFromSearch(view.hideSearchEngine)
+    ? [ABOUT_ME_PAGE_PATHS.PERSONAL]
+    : [];
 }
 
 /** Title and description are the page type's `title` and `introduction` (AM-11, AM-19). */
@@ -45,6 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: view.introduction,
     imageAlt: view.title,
     stored: view.metadata,
+    hideSearchEngine: view.hideSearchEngine,
   });
 }
 

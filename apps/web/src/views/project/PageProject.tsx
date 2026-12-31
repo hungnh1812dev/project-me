@@ -8,7 +8,7 @@ import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { documentIdOf, ProjectCover, shownProjectsOf } from '@/features/about-me';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
 import { breadcrumbOf, StructuredData } from '@/features/about-me/StructuredData';
-import { isListedInSitemap } from '@/features/page-metadata/PageMetadata.graphql';
+import { isHiddenFromSearch } from '@/features/page-metadata/PageMetadata.graphql';
 import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -33,13 +33,13 @@ const loadPageProject = cache(async (documentId: string): Promise<ProjectView | 
   return projectViewOf(data);
 });
 
-/** One address per shown project not marked noindex, in `sortOrder` (AM-11, PS-20); independent of `page-projects`. A failed read rejects. */
+/** One address per shown project not hidden from search, in `sortOrder` (AM-11, PS-20); independent of `page-projects`. A failed read rejects. */
 export async function livePathsOfProjectPages(): Promise<string[]> {
   const data = await executeGraphql<Partial<ProjectPagesData>>(PROJECT_PAGES_QUERY, {
     mock: 'page-project',
   });
   return shownProjectsOf(data.pageProjectList?.data)
-    .filter(({ metadata }) => isListedInSitemap(metadata))
+    .filter(({ hideSearchEngine }) => !isHiddenFromSearch(hideSearchEngine))
     .map(({ documentId }) => ABOUT_ME_PAGE_PATHS.project(documentId));
 }
 
@@ -59,6 +59,7 @@ export async function generateMetadata({ params }: ProjectParams): Promise<Metad
     imageUrl: hasCover ? cover.url : null,
     imageAlt: hasCover && hasText(cover.alt) ? cover.alt : project.name,
     stored: project.metadata,
+    hideSearchEngine: project.hideSearchEngine,
   });
 }
 

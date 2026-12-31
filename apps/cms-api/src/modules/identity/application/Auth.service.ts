@@ -11,11 +11,12 @@ import { AccountStatus, type OwnRolePermissionRow } from '../../access';
 import { MediaImagesService } from '../../media';
 import {
   AUDIT_ACTIONS,
+  AUDIT_AUTH_METHODS,
   SecurityAuditService,
   selfActor,
   type LoginFailureReason,
 } from '../../security-audit';
-import { loginFailureReason } from '../domain/Authentication.rules';
+import { authMethodOf, loginFailureReason } from '../domain/Authentication.rules';
 import { DUMMY_PASSWORD_BYTES, type TwoFaMethod } from '../domain/Identity.constants';
 import { invalidCredentials, invalidRefreshToken, notSignedIn } from '../domain/Identity.errors';
 import { hashPassword, verifyPassword } from './account/Password.service';
@@ -140,7 +141,7 @@ export class AuthService {
 
     const failure = loginFailureReason(account, isPasswordCorrect);
     if (failure !== undefined) {
-      await this.recordLoginFailure(account, failure, credentials.email, meta);
+      await this.recordLoginFailure(account, failure, credentials.email);
       throw invalidCredentials();
     }
     if (account === null) throw invalidCredentials();
@@ -164,15 +165,15 @@ export class AuthService {
     account: LoginAccountRecord | null,
     reason: LoginFailureReason,
     email: string,
-    meta: ClientMeta,
   ): Promise<void> {
     // No write to share a transaction with: a standalone row.
     await this.audit.recordStandalone({
       actor: selfActor(account?.id ?? null),
       action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
       targetId: account?.documentId ?? null,
-      metadata: account === null ? { reason, emailHmac: this.audit.emailHmac(email) } : { reason },
-      ip: meta.ip,
+      authMethod: AUDIT_AUTH_METHODS.PASSWORD,
+      failureReason: reason,
+      metadata: account === null ? { emailHmac: this.audit.emailHmac(email) } : undefined,
     });
   }
 
@@ -208,8 +209,8 @@ export class AuthService {
         actor: selfActor(account.id),
         action: AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED,
         targetId: account.documentId,
-        metadata: { twoFactorMethod, rememberMe },
-        ip: meta.ip,
+        authMethod: authMethodOf(twoFactorMethod),
+        metadata: { rememberMe },
       });
       return token;
     });
@@ -244,9 +245,9 @@ export class AuthService {
     return { accessToken, refreshToken: rotation.token, rememberMe: rotation.rememberMe };
   }
 
-  async logout(rawToken: string | undefined, meta: ClientMeta): Promise<void> {
+  async logout(rawToken: string | undefined): Promise<void> {
     if (rawToken === undefined) return;
-    await this.refreshTokens.revokeFamilyOf(rawToken, meta);
+    await this.refreshTokens.revokeFamilyOf(rawToken);
   }
 
   async me(accountDocumentId: string): Promise<AccountProfile> {

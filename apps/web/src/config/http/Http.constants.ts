@@ -54,6 +54,11 @@ export const CACHE_CONTROL_NO_STORE = 'no-store';
 export const CONTENT_LENGTH_HEADER = 'content-length';
 export const CONTENT_TYPE_HEADER = 'content-type';
 export const FORWARDED_FOR_HEADER = 'x-forwarded-for';
+export const USER_AGENT_HEADER = 'user-agent';
+/** Header that proves a call comes from this web app (SA-15); its value is `WEB_BFF_PROOF_SECRET`. */
+export const WEB_BFF_PROOF_HEADER = 'x-web-bff-proof';
+/** Longest visitor user agent the BFF forwards; cms-api caps it at the same length. */
+export const VISITOR_USER_AGENT_MAX_LENGTH = 512;
 export const ORIGIN_HEADER = 'origin';
 export const SEC_FETCH_SITE_HEADER = 'sec-fetch-site';
 export const SEC_FETCH_SITE_SAME_ORIGIN = 'same-origin';

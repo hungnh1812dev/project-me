@@ -377,6 +377,37 @@ describe('loadAppConfig', () => {
     });
   });
 
+  describe('WEB_BFF_PROOF_SECRET (security-audit SA-15)', () => {
+    it('is unset by default and when empty', () => {
+      expect(loadAppConfig(devEnv()).secrets.webBffProofSecret).toBeUndefined();
+      expect(
+        loadAppConfig(devEnv({ WEB_BFF_PROOF_SECRET: '' })).secrets.webBffProofSecret,
+      ).toBeUndefined();
+    });
+
+    it('refuses fewer than 32 bytes in every environment, without echoing the value', () => {
+      const short = 'x'.repeat(31);
+      for (const env of [
+        devEnv({ WEB_BFF_PROOF_SECRET: short }),
+        productionEnv({ WEB_BFF_PROOF_SECRET: short }),
+      ]) {
+        const error = configErrorOf(env);
+        expect(error.issues).toContain(
+          'WEB_BFF_PROOF_SECRET: WEB_BFF_PROOF_SECRET must be at least 32 bytes when set',
+        );
+        expect(error.message).not.toContain(short);
+      }
+    });
+
+    it('accepts 32 bytes and hides it in the summary', () => {
+      const config = loadAppConfig(devEnv({ WEB_BFF_PROOF_SECRET: TEST_SECRET_32_BYTES }));
+      expect(config.secrets.webBffProofSecret).toBe(TEST_SECRET_32_BYTES);
+      const summary = summarizeConfig(config);
+      expect(JSON.stringify(summary)).not.toContain(TEST_SECRET_32_BYTES);
+      expect(summary.secrets).toMatchObject({ webBffProofSecret: REDACTED });
+    });
+  });
+
   it('leaves CORS off when ADMIN_ORIGIN is unset or empty', () => {
     expect(loadAppConfig(devEnv()).cors.allowedOrigins).toEqual([]);
     expect(loadAppConfig(devEnv({ ADMIN_ORIGIN: '' })).cors.allowedOrigins).toEqual([]);

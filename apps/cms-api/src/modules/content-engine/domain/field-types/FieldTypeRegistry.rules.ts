@@ -202,7 +202,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: false,
     canTitleItem: false,
     isPageLevel: true,
-    graphqlOutput: 'PageMetadata',
+    graphqlOutput: 'Json',
     coerceValue: (value) => coercePageMetadata(value),
     // Sent as text, like `json`, so the driver does not read it as a PG array.
     encodeForColumn: (value) => JSON.stringify(value),

@@ -202,7 +202,6 @@ export class ReviewerController {
     return this.reviewer.updateSettings(
       requireAccountActor(req.user.actor),
       parseRequest(reviewerSettingsSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 }

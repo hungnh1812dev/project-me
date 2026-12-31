@@ -2,7 +2,7 @@ import { SITE_HOME_LINK_ID } from '@/components/layouts/header/SiteBrand';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { MEDIA_QUERY_FIELDS, safeLinkOf } from '@/features/about-me';
 import {
-  PAGE_METADATA_FIELDS,
+  PAGE_METADATA_SELECTION,
   type PageMetadataRead,
 } from '@/features/page-metadata/PageMetadata.graphql';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -22,9 +22,7 @@ export const PAGE_PROJECT_PERSONAL_QUERY = `query PageProjectPersonal {
     repositoryLink
     backLabel
     menuLabel
-    metadata {
-      ${PAGE_METADATA_FIELDS}
-    }
+    ${PAGE_METADATA_SELECTION}
     sections {
       componentUid
       anchor
@@ -54,7 +52,7 @@ export interface PageProjectPersonalSectionContent {
   blocks: SectionBlockContent[] | null;
 }
 
-export interface PageProjectPersonalPageContent {
+export interface PageProjectPersonalPageContent extends PageMetadataRead {
   title: string | null;
   introduction: string | null;
   repositoryLabel: string | null;
@@ -62,7 +60,6 @@ export interface PageProjectPersonalPageContent {
   backLabel: string | null;
   menuLabel: string | null;
   sections: PageProjectPersonalSectionContent[] | null;
-  metadata?: PageMetadataRead | null;
 }
 
 /** `pageProjectPersonal` is `null` while the type is not published. */
@@ -96,8 +93,9 @@ export interface ProjectPersonalView {
   menuLabel: string | null;
   sections: SectionView[];
   menu: MenuGroupView[];
-  /** The page's stored page metadata, read again by the metadata owner (WEB-16). */
-  metadata: PageMetadataRead | null;
+  /** The page's stored `metadata` and `hideSearchEngine`, read again by the metadata owner (WEB-16). */
+  metadata: unknown;
+  hideSearchEngine: boolean | null;
 }
 
 /** Lower-case letters and digits, single hyphens between them (AM-14). */
@@ -179,5 +177,6 @@ export function projectPersonalViewOf(
     sections: views,
     menu: menuOf(sections, views),
     metadata: content.metadata ?? null,
+    hideSearchEngine: content.hideSearchEngine ?? null,
   };
 }

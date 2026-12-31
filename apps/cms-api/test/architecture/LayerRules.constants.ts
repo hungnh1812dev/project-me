@@ -71,6 +71,7 @@ export const DOMAIN_CROSS_MODULE_HELPERS: readonly string[] = [
   'EDITOR_ROLE_SLUG',
   'GUEST_ROLE_SLUG',
   'LOGIN_FAILURE_REASONS',
+  'AUDIT_AUTH_METHODS',
   // identity: the lifetime of a reviewer access token
   'REVIEWER_ACCESS_TOKEN_TTL_SECONDS',
 ];

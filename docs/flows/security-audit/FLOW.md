@@ -1,6 +1,6 @@
 ---
 flow: security-audit
-modules: apps/cms-api/src/modules/security-audit, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/access, apps/cms-api/src/modules/media, apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/backups, apps/cms-api/src/modules/audit-log-admin, apps/cms-api/src/infrastructure/scheduling, apps/cms-api/src/config, apps/cms-admin/src/features/access, apps/cms-admin/src/features/audit-logs, apps/cms-admin/src/views/audit-logs
+modules: apps/cms-api/src/modules/security-audit, apps/cms-api/src/modules/identity, apps/cms-api/src/modules/access, apps/cms-api/src/modules/media, apps/cms-api/src/modules/reviewer, apps/cms-api/src/modules/backups, apps/cms-api/src/modules/audit-log-admin, apps/cms-api/src/infrastructure/scheduling, apps/cms-api/src/config, apps/cms-admin/src/features/access, apps/cms-admin/src/features/audit-logs, apps/cms-admin/src/views/audit-logs, apps/web/src/apis/server
 ---
 
 # Security audit: flow
@@ -12,17 +12,19 @@ Part of the [project spec](../../../SPEC.md). Flow `security-audit`: [SPEC.md](S
 - **Any module with a security event**: writes the row in its own transaction.
 - **Reviewer**: each of its requests leaves an activity row (SA-4).
 - **Retention job**: deletes rows past the retention period (SA-5).
-- **Owner**: reads and purges the log on `/audit-logs` (SA-1..SA-3, SA-6); no other role can.
+- **Owner**: reads and purges the log on `/audit-logs` and reads the sign-in summary (SA-1..SA-3, SA-6, SA-12); no other role can.
+- **Web BFF**: proves itself to cms-api and passes the visitor's user agent (SA-15).
 
 ## Steps
 
-1. A use case changes security state (for example a role's permissions).
-2. In the same transaction it calls `SecurityAuditService` with the action, subject, target and metadata (field names only, never values; emails as HMAC).
-3. The row commits or rolls back with the change. A login failure writes a standalone row.
-4. A reviewer request: once the answer is sent, the reviewer module's activity recorder (`ReviewerActivity.middleware.ts`) writes one `reviewer.request` row outside any transaction; a failed write is logged and changes nothing (SA-4).
-5. Every hour the retention job deletes the rows older than `AUDIT_LOG_RETENTION_DAYS` in batches and, when it deleted any, writes `audit_log.retention_purged` (SA-5).
-6. The owner opens `/audit-logs`; cms-admin calls `GET /audit-logs` with the chosen filters and page (SA-2, SA-3).
-7. The owner cleans a range: the dialog starts at `meta.oldestAt` .. now and shows the row count of the range; on confirm with password and code cms-admin calls `POST /audit-logs/purge`; cms-api re-authenticates, then deletes the range and writes `audit_log.purged` in one transaction (SA-6).
+1. A request reaches cms-api (from cms-admin, from the web BFF with its proof and the visitor's user agent, SA-15, or from any other caller). After the request id is given, the security-audit context middleware keeps the request id, the origin (SA-9), the capped user agent and the IP hash (SA-10) in the request-scoped context (SA-8).
+2. A use case changes security state (for example a role's permissions).
+3. In the same transaction it calls `SecurityAuditService` with the action, subject, target, metadata (field names only, never values; emails as HMAC), for a sign-in the method and the failure reason (SA-11), for a security change its `changes` (SA-13); the service adds the request context itself.
+4. The row commits or rolls back with the change. A login failure writes a standalone row.
+5. A reviewer request: once the answer is sent, the reviewer module's activity recorder (`ReviewerActivity.middleware.ts`) writes one `reviewer.request` row outside any transaction, with the context of that request; a failed write is logged and changes nothing (SA-4).
+6. Every hour the retention job deletes the rows older than `AUDIT_LOG_RETENTION_DAYS` in batches and, when it deleted any, writes `audit_log.retention_purged` with origin `system` (SA-5).
+7. The owner opens `/audit-logs`; cms-admin calls `GET /audit-logs` with the chosen filters and page (SA-2, SA-3, SA-14), or `GET /audit-logs/sign-ins` for the "Sign-ins" view (SA-12).
+8. The owner cleans a range: the dialog starts at `meta.oldestAt` .. now and shows the row count of the range; on confirm with password and code cms-admin calls `POST /audit-logs/purge`; cms-api re-authenticates, then deletes the range and writes `audit_log.purged` in one transaction (SA-6).
 
 ```mermaid
 sequenceDiagram
@@ -45,18 +47,19 @@ The cms-admin audit log page and its client (SA-3, SA-6) join this table when th
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/security-audit` | `SecurityAuditService`, `writeAuditLog`, audit actions and reasons, email HMAC; owner read and purge of the log, retention use case (SA-2, SA-5, SA-6) | [security-audit.md](../../modules/cms-api/security-audit.md) |
-| `apps/cms-api/src/modules/identity` | Writes login, 2FA, password, owner, seed and re-authentication events; re-authenticates the owner purge (SA-6) | [identity.md](../../modules/cms-api/identity.md) |
-| `apps/cms-api/src/modules/access` | Writes role, permission, account and token events; `audit_logs` is no grantable subject (SA-1) | [access-control.md](../../modules/access-control.md) |
+| `apps/cms-api/src/modules/security-audit` | `SecurityAuditService`, `writeAuditLog`, audit actions and reasons, email and IP HMAC, the request context middleware and origin rule, the `changes` allow-list, the user agent rule table; owner read, sign-in summary and purge of the log, retention use case (SA-2, SA-5, SA-6, SA-8..SA-14) | [security-audit.md](../../modules/cms-api/security-audit.md) |
+| `apps/cms-api/src/modules/identity` | Writes login, 2FA, password, owner, seed and re-authentication events with their sign-in method and failure reason (SA-11); re-authenticates the owner purge (SA-6) | [identity.md](../../modules/cms-api/identity.md) |
+| `apps/cms-api/src/modules/access` | Writes role, permission, account and token events with their `changes` (SA-13); `audit_logs` is no grantable subject (SA-1) | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-api/src/modules/media` | Writes media delete events | [media.md](../../modules/cms-api/media.md) |
 | `apps/cms-api/src/modules/reviewer` | Writes reviewer toggle events; records each reviewer request through `SecurityAuditService` (SA-4) | [reviewer.md](../../modules/cms-api/reviewer.md) |
 | `apps/cms-api/src/modules/backups` | Writes backup link events | [backups.md](../../modules/backups.md) |
-| `apps/cms-api/src/modules/audit-log-admin` | Owner routes `GET /audit-logs`, `POST /audit-logs/purge`; re-authenticates the purge (SA-1, SA-2, SA-6) | [audit-log-admin.md](../../modules/cms-api/audit-log-admin.md) |
+| `apps/cms-api/src/modules/audit-log-admin` | Owner routes `GET /audit-logs`, `GET /audit-logs/sign-ins`, `POST /audit-logs/purge`; re-authenticates the purge (SA-1, SA-2, SA-6, SA-12) | [audit-log-admin.md](../../modules/cms-api/audit-log-admin.md) |
 | `apps/cms-api/src/infrastructure/scheduling` | Runs the hourly retention job (SA-5) | [scheduling.md](../../modules/cms-api/scheduling.md) |
-| `apps/cms-api/src/config` | Reads and checks `AUDIT_LOG_RETENTION_DAYS` (SA-5) | [config.md](../../modules/cms-api/config.md) |
+| `apps/cms-api/src/config` | Reads and checks `AUDIT_LOG_RETENTION_DAYS` (SA-5) and `WEB_BFF_PROOF_SECRET` (SA-15) | [config.md](../../modules/cms-api/config.md) |
 | `apps/cms-admin/src/features/access` | Permission matrix without the `audit_logs` row (SA-1) | [access.md](../../modules/cms-admin/access.md) |
-| `apps/cms-admin/src/features/audit-logs` | Reads the audit log for the owner and gives the owner-only menu item (SA-2, SA-3) | [audit-logs.md](../../modules/cms-admin/audit-logs.md) |
-| `apps/cms-admin/src/views/audit-logs` | The `/audit-logs` page: filters, paging and row detail (SA-3) | [views-audit-logs.md](../../modules/cms-admin/views-audit-logs.md) |
+| `apps/cms-admin/src/features/audit-logs` | Reads the audit log and the sign-in summary for the owner and gives the owner-only menu item (SA-2, SA-3, SA-12, SA-14) | [audit-logs.md](../../modules/cms-admin/audit-logs.md) |
+| `apps/cms-admin/src/views/audit-logs` | The `/audit-logs` page: filters, paging, row detail and the Sign-ins view (SA-3, SA-14) | [views-audit-logs.md](../../modules/cms-admin/views-audit-logs.md) |
+| `apps/web/src/apis/server` | Adds the BFF proof and the visitor's user agent to each cms-api call it makes for a visitor (SA-15) | [apis-server.md](../../modules/web/apis-server.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

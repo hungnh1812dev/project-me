@@ -93,10 +93,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/views/cv/PageCv.data.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "test/ServerOnly.fixture.ts"
     }
   ],

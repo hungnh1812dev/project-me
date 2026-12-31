@@ -430,8 +430,14 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
         actorType: 'account',
         subject: 'accounts',
         metadata: { role: 'editor' },
+        changes: [
+          { field: 'email', before: null, after: 'redacted' },
+          { field: 'displayName', before: null, after: 'redacted' },
+          { field: 'role', before: null, after: 'editor' },
+          { field: 'status', before: null, after: 'invited' },
+        ],
       });
-      expect(invited?.ip).toMatch(/^10\.2\./);
+      expect(invited?.ip).toBeNull();
       const [otp] = await auditRows(AUDIT_ACTIONS.AUTH_OTP_ISSUED, body.id);
       expect(otp).toMatchObject({
         actorId: admin.id,
@@ -530,12 +536,14 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       // VersionCache invalidated: same token, new role.
       expect((await http().get(ACCOUNTS).set(bearer(target.token))).status).toBe(200);
       const [renamed] = await auditRows(AUDIT_ACTIONS.ACCOUNT_UPDATED, target.documentId);
-      expect(renamed?.metadata).toEqual({ fields: ['displayName'] });
+      expect(renamed?.changes).toEqual([
+        { field: 'displayName', before: 'redacted', after: 'redacted' },
+      ]);
+      expect(renamed?.ip).toBeNull();
       const [changed] = await auditRows(AUDIT_ACTIONS.ACCOUNT_ROLE_CHANGED, target.documentId);
-      expect(changed?.metadata).toEqual({
-        fromRole: 'editor',
-        toRole: 't17-account-readers',
-      });
+      expect(changed?.changes).toEqual([
+        { field: 'role', before: 'editor', after: 't17-account-readers' },
+      ]);
     });
 
     it('disable: 204, ends access and refresh at once, audited, then 409', async () => {
@@ -553,10 +561,15 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect((await login(target.email)).status).toBe(401);
       const rows = await auditRows(AUDIT_ACTIONS.ACCOUNT_DISABLED, target.documentId);
       expect(rows).toHaveLength(1);
-      expect(rows[0]).toMatchObject({ actorId: admin.id, subject: 'accounts' });
+      expect(rows[0]).toMatchObject({
+        actorId: admin.id,
+        subject: 'accounts',
+        changes: [{ field: 'status', before: 'active', after: 'disabled' }],
+      });
       const [failed] = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_FAILED, target.documentId);
-      expect(failed?.metadata).toEqual({
-        reason: LOGIN_FAILURE_REASONS.NOT_ACTIVE,
+      expect(failed).toMatchObject({
+        authMethod: 'password',
+        failureReason: LOGIN_FAILURE_REASONS.NOT_ACTIVE,
       });
 
       const again = await http()
@@ -636,6 +649,7 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
         actorId: admin.id,
         subject: 'accounts',
         metadata: { status: 'active' },
+        changes: [{ field: 'status', before: 'disabled', after: 'active' }],
       });
     });
 
@@ -874,6 +888,11 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
         actorId: admin.id,
         subject: 'roles',
         metadata: { slug: 't17-writers', rank: 25 },
+        changes: [
+          { field: 'slug', before: null, after: 't17-writers' },
+          { field: 'name', before: null, after: 'redacted' },
+          { field: 'rank', before: null, after: 25 },
+        ],
       });
 
       const dup = await http()
@@ -889,7 +908,9 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
         .send({ name: 'Authors' });
       expect(renamed.status).toBe(200);
       const [updatedRow] = await auditRows(AUDIT_ACTIONS.ROLE_UPDATED, role.id);
-      expect(updatedRow?.metadata).toEqual({ fields: ['name'] });
+      expect(updatedRow?.changes).toEqual([
+        { field: 'name', before: 'redacted', after: 'redacted' },
+      ]);
 
       const replaced = await http()
         .put(`${ROLES}/${role.id}/permissions`)
@@ -903,12 +924,12 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect(replaced.status).toBe(200);
       expect((replaced.body as RoleBody).permissions).toHaveLength(2);
       const [permRow] = await auditRows(AUDIT_ACTIONS.ROLE_PERMISSIONS_REPLACED, role.id);
-      expect(permRow?.metadata).toMatchObject({
-        subjects: ['article', 'media'],
-        permissionCount: 2,
-      });
-      // Names only: the field list itself is not in the audit row.
-      expect(JSON.stringify(permRow?.metadata)).not.toContain('title');
+      expect(permRow?.metadata).toMatchObject({ permissionCount: 2 });
+      expect(permRow?.changes).toEqual([
+        { field: 'permissions', before: [], after: ['article:read', 'media:read'] },
+      ]);
+      // Pairs only: the field list itself is not in the audit row.
+      expect(JSON.stringify([permRow?.metadata, permRow?.changes])).not.toContain('title');
     });
 
     it('rejects an invalid permission set with every issue in details', async () => {
@@ -963,6 +984,11 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect(await db.prisma.role.findUnique({ where: { documentId: free.id } })).toBeNull();
       const [row] = await auditRows(AUDIT_ACTIONS.ROLE_DELETED, free.id);
       expect(row?.metadata).toEqual({ slug: 't17-free' });
+      expect(row?.changes).toEqual([
+        { field: 'slug', before: 't17-free', after: null },
+        { field: 'name', before: 'redacted', after: null },
+        { field: 'rank', before: 14, after: null },
+      ]);
     });
 
     it('caps custom roles at 50: the 51st is 409 ROLE_LIMIT_REACHED, system roles do not count', async () => {
@@ -995,12 +1021,14 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect(failed).toMatchObject({
         actorId: account.id,
         actorType: 'account',
-        metadata: { reason: LOGIN_FAILURE_REASONS.BAD_PASSWORD },
+        authMethod: 'password',
+        failureReason: LOGIN_FAILURE_REASONS.BAD_PASSWORD,
       });
       const [ok] = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED, account.documentId);
       expect(ok).toMatchObject({
         actorId: account.id,
-        metadata: { twoFactorMethod: null, rememberMe: false },
+        authMethod: 'password',
+        metadata: { rememberMe: false },
       });
     });
 
@@ -1013,11 +1041,11 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       );
       expect(rows).toHaveLength(2);
       const [first, second] = rows as unknown as [
-        { metadata: { reason: string; emailHmac: string }; targetId: unknown },
+        { failureReason: string; metadata: { emailHmac: string }; targetId: unknown },
         { metadata: { emailHmac: string } },
       ];
       expect(first.targetId).toBeNull();
-      expect(first.metadata.reason).toBe(LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT);
+      expect(first.failureReason).toBe(LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT);
       expect(first.metadata.emailHmac).toMatch(/^[0-9a-f]{64}$/);
       expect(second.metadata.emailHmac).toBe(first.metadata.emailHmac);
       expect(JSON.stringify(rows.map((row) => row.metadata))).not.toMatch(/nobody-t17/i);

@@ -15,7 +15,6 @@ import {
 
 import { ID_PARAM } from '../../../../common/constants/Api.constants';
 import { NO_STORE_HEADER } from '../../../../common/constants/Http.constants';
-import { ClientIpResolver, clientMetaOf } from '../../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../../common/http/RequestParsing.rules';
 import {
   documentIdSchema,
@@ -45,10 +44,7 @@ const SUBJECT = 'api_tokens';
 @Controller(API_TOKENS_ROUTES.ROOT)
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class ApiTokensController {
-  constructor(
-    private readonly tokens: ApiTokensService,
-    private readonly clientIp: ClientIpResolver,
-  ) {}
+  constructor(private readonly tokens: ApiTokensService) {}
 
   @Get()
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
@@ -68,7 +64,6 @@ export class ApiTokensController {
     return this.tokens.create(
       requireAccountActor(req.user.actor),
       parseRequest(createApiTokenSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -83,7 +78,6 @@ export class ApiTokensController {
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
       parseRequest(updateApiTokenSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -94,7 +88,6 @@ export class ApiTokensController {
     return this.tokens.revoke(
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
-      clientMetaOf(this.clientIp, req),
     );
   }
 }

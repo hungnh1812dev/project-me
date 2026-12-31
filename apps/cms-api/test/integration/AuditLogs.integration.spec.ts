@@ -6,6 +6,7 @@ import request from 'supertest';
 import { MS_PER_MINUTE } from '../../src/common/constants/Time.constants';
 import { Clock } from '../../src/common/time/Clock.service';
 import type { IAppConfig } from '../../src/config/AppConfig.setup';
+import type { Prisma } from '../../src/generated/prisma/client';
 import {
   openPrisma,
   type PrismaHandle,
@@ -18,6 +19,7 @@ import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../src/modules/hu
 import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { AUTH_ERROR_CODES } from '../../src/modules/identity/domain/Identity.constants';
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
+import { AuditRequestContextStore } from '../../src/modules/security-audit/adapters/AuditRequestContext.store';
 import { PrismaAuditLogRepository } from '../../src/modules/security-audit/adapters/PrismaAuditLog.repository';
 import { AuditLogsService } from '../../src/modules/security-audit/application/AuditLogs.service';
 import { SecurityAuditService } from '../../src/modules/security-audit/application/SecurityAudit.service';
@@ -44,7 +46,12 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 const day = (n: number) => new Date(Date.UTC(2026, 10, n));
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETENTION_CONFIG = { auditLog: { retentionDays: 30 } } as IAppConfig;
-const NO_FILTER: AuditLogFilter = { reviewerOnly: false, page: 1, pageSize: 20 };
+const NO_FILTER: AuditLogFilter = {
+  reviewerOnly: false,
+  failuresOnly: false,
+  page: 1,
+  pageSize: 20,
+};
 
 describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
   let postgres: TestPostgres;
@@ -67,9 +74,11 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
       warn: jest.fn(),
       error: jest.fn(),
     });
-    const audit = new SecurityAuditService(repository, {
-      secrets: { otpPepper: undefined },
-    } as unknown as IAppConfig);
+    const audit = new SecurityAuditService(
+      repository,
+      { secrets: { otpPepper: undefined } } as unknown as IAppConfig,
+      new AuditRequestContextStore(),
+    );
     service = new AuditLogsService(repository, runner, audit, RETENTION_CONFIG);
 
     const owner = await db.prisma.account.create({
@@ -125,6 +134,70 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
     const filtered = await list({ action: 'role.updated' });
     expect(filtered.meta.total).toBe(2);
     expect(filtered.meta.oldestAt).toEqual(day(1));
+  });
+
+  it('filters by origin, method, failures, request id, ip hash and account (SA-14)', async () => {
+    const owner = await db.prisma.account.findUniqueOrThrow({ where: { id: ownerId } });
+    const hashA = 'a'.repeat(64);
+    const hashB = 'b'.repeat(64);
+    await db.prisma.auditLog.createMany({
+      data: [
+        {
+          actorType: 'account',
+          actorId: ownerId,
+          action: 'auth.login_succeeded',
+          origin: 'admin',
+          authMethod: 'password_totp',
+          requestId: 'req-ok',
+          ipHash: hashA,
+          createdAt: day(1),
+        },
+        {
+          actorType: 'account',
+          actorId: ownerId,
+          action: 'auth.login_failed',
+          origin: 'web',
+          authMethod: 'password',
+          failureReason: 'bad_password',
+          requestId: 'req-bad',
+          ipHash: hashB,
+          createdAt: day(2),
+        },
+        {
+          actorType: 'account',
+          action: 'two_factor.verify_failed',
+          metadata: { method: 'totp' },
+          createdAt: day(3),
+        },
+        {
+          actorType: 'system',
+          action: 'account.disabled',
+          targetId: owner.documentId,
+          createdAt: day(4),
+        },
+        { actorType: 'system', action: 'x.other', createdAt: day(5) },
+      ],
+    });
+    const actions = async (filter: Partial<AuditLogFilter>) =>
+      (await list(filter)).data.map((row) => row.action).sort();
+    expect(await actions({ origin: 'web' })).toEqual(['auth.login_failed']);
+    expect(await actions({ authMethod: 'password_totp' })).toEqual(['auth.login_succeeded']);
+    expect(await actions({ failuresOnly: true })).toEqual([
+      'auth.login_failed',
+      'two_factor.verify_failed',
+    ]);
+    expect(await actions({ requestId: 'req-ok' })).toEqual(['auth.login_succeeded']);
+    expect(await actions({ ipHash: hashB })).toEqual(['auth.login_failed']);
+    expect(await actions({ accountId: owner.documentId })).toEqual([
+      'account.disabled',
+      'auth.login_failed',
+      'auth.login_succeeded',
+    ]);
+    const narrowed = await list({ accountId: owner.documentId, failuresOnly: true });
+    expect([narrowed.meta.total, narrowed.data.map((row) => row.action)]).toEqual([
+      1,
+      ['auth.login_failed'],
+    ]);
   });
 
   it('filters by time range (inclusive), actor type and their AND', async () => {
@@ -262,6 +335,10 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
         actorType: 'system',
         actorId: null,
         metadata: { retentionDays: 30, deletedCount: 1 },
+        origin: 'system',
+        requestId: null,
+        userAgent: null,
+        ipHash: null,
       });
     });
 
@@ -297,16 +374,14 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
     });
     const range = { from: day(2), to: day(4) };
     await expect(service.countInRange(range)).resolves.toBe(3);
-    const result = await service.purgeRange({ type: 'account', accountId: ownerId }, range, {
-      ip: '10.0.0.1',
-    });
+    const result = await service.purgeRange({ type: 'account', accountId: ownerId }, range);
     expect(result).toEqual({ deletedCount: 3 });
     const rows = await db.prisma.auditLog.findMany({ orderBy: { createdAt: 'asc' } });
     expect(rows.map((row) => row.action)).toEqual(['x.row', 'x.row', 'audit_log.purged']);
     expect(rows.filter((row) => row.createdAt < day(2) || row.createdAt > day(4))).toHaveLength(3);
     expect(rows[2]).toMatchObject({
       actorId: ownerId,
-      ip: '10.0.0.1',
+      ip: null,
       metadata: { from: day(2).toISOString(), to: day(4).toISOString(), deletedCount: 3 },
     });
   });
@@ -317,6 +392,7 @@ const AUDIT_LOGS = '/api/v1/audit-logs';
 const PURGE = `${AUDIT_LOGS}/purge`;
 const AUTH = '/api/v1/auth';
 const OCTET_RANGE = 250;
+const LOGIN_IP_LIMIT = 10;
 const CLOCK_STEP_MS = 11 * MS_PER_MINUTE;
 const OLD_ROW_AT = new Date(Date.UTC(2020, 0, 1));
 
@@ -361,7 +437,9 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
   const auditRows = (action: string) =>
     db.prisma.auditLog.findMany({ where: { action }, orderBy: { id: 'asc' } });
 
-  async function signedIn(roleSlug: string): Promise<{ token: string; id: number }> {
+  async function signedIn(
+    roleSlug: string,
+  ): Promise<{ token: string; id: number; documentId: string }> {
     accountCount += 1;
     const email = `al3-user${accountCount}@example.test`;
     const account = await db.prisma.account.create({
@@ -378,7 +456,11 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
       .set({ 'X-Forwarded-For': nextIp() })
       .send({ email, password: PASSWORD });
     expect(res.status).toBe(HttpStatus.OK);
-    return { token: (res.body as { accessToken: string }).accessToken, id: account.id };
+    return {
+      token: (res.body as { accessToken: string }).accessToken,
+      id: account.id,
+      documentId: account.documentId,
+    };
   }
 
   beforeAll(async () => {
@@ -432,6 +514,284 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
     await postgres?.stop();
   });
 
+  describe('request context (SA-8, SA-9, SA-10)', () => {
+    it('stamps an admin-origin sign-in with the answer request id, origin, ip hash and a null ip', async () => {
+      const email = 'al3-context@example.test';
+      await db.prisma.account.create({
+        data: {
+          email,
+          displayName: 'Context User',
+          passwordHash: await hashPassword(PASSWORD),
+          status: 'active',
+          role: { connect: { slug: 'editor' } },
+        },
+      });
+      const res = await http()
+        .post(`${AUTH}/login`)
+        .set({ 'X-Forwarded-For': nextIp(), Origin: TEST_ADMIN_ORIGIN, 'User-Agent': 'Agent/1.0' })
+        .send({ email, password: PASSWORD });
+      expect(res.status).toBe(HttpStatus.OK);
+      const rows = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED);
+      expect(rows.at(-1)).toMatchObject({
+        requestId: res.headers['x-request-id'] as string,
+        origin: 'admin',
+        userAgent: 'Agent/1.0',
+        ip: null,
+      });
+      expect(rows.at(-1)?.ipHash).toMatch(/^[0-9a-f]{64}$/);
+    });
+  });
+
+  describe('sign-in recording (SA-11, SA-12)', () => {
+    const loginAttempt = (body: object | undefined, ip = nextIp()) => {
+      const req = http().post(`${AUTH}/login`).set({ 'X-Forwarded-For': ip });
+      return body === undefined ? req.send() : req.send(body);
+    };
+
+    it('records a well-formed attempt with the method and the reason, and no raw ip', async () => {
+      const before = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_FAILED);
+      const res = await loginAttempt({ email: 'al5-unknown@example.test', password: PASSWORD });
+      expect(res.status).toBe(HttpStatus.UNAUTHORIZED);
+      const after = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_FAILED);
+      expect(after).toHaveLength(before.length + 1);
+      expect(after.at(-1)).toMatchObject({
+        authMethod: 'password',
+        failureReason: 'unknown_account',
+        ip: null,
+      });
+      const metadata = after.at(-1)?.metadata as { emailHmac: string };
+      const { emailHmac, ...rest } = metadata;
+      expect(emailHmac).toMatch(/^[0-9a-f]{64}$/);
+      expect(rest).toEqual({});
+    });
+
+    it('writes no row for a request with no body or a malformed body', async () => {
+      const before = await db.prisma.auditLog.count();
+      const bodies: (object | undefined)[] = [
+        undefined,
+        {},
+        { email: 123, password: PASSWORD },
+        { email: 'al5-shape@example.test' },
+      ];
+      for (const body of bodies) {
+        expect((await loginAttempt(body)).status).toBe(HttpStatus.BAD_REQUEST);
+      }
+      expect(await db.prisma.auditLog.count()).toBe(before);
+    });
+
+    it('writes no row for the attempt the IP throttle refuses', async () => {
+      const ip = nextIp();
+      const before = await db.prisma.auditLog.count();
+      let recorded = 0;
+      let refused = 0;
+      for (let i = 0; i <= LOGIN_IP_LIMIT; i += 1) {
+        const res = await loginAttempt(
+          { email: `al5-throttle${i}@example.test`, password: PASSWORD },
+          ip,
+        );
+        if (res.status === Number(HttpStatus.TOO_MANY_REQUESTS)) refused += 1;
+        else recorded += 1;
+      }
+      expect(refused).toBeGreaterThan(0);
+      expect(await db.prisma.auditLog.count()).toBe(before + recorded);
+    });
+  });
+
+  describe('GET /audit-logs/sign-ins (SA-12)', () => {
+    const SIGN_INS = `${AUDIT_LOGS}/sign-ins`;
+    const signIns = (token = owner, query = '') =>
+      http().get(`${SIGN_INS}${query}`).set(bearer(token));
+    const summaryAt = new Date(Date.UTC(2018, 5, 1));
+
+    interface Entry {
+      actor: { type: string; displayName?: string; emailHashPrefix?: string };
+      accountId: string | null;
+      successCount: number;
+      failureCount: number;
+      failuresByReason: Record<string, number>;
+      methods: string[];
+      lastOrigin: string | null;
+    }
+    const entriesOf = (res: { body: unknown }) => (res.body as { data: Entry[] }).data;
+
+    async function seedSummaryRows() {
+      const user = await signedIn('editor');
+      const hash = 'f'.repeat(64);
+      const row = (
+        data: Omit<Prisma.AuditLogCreateManyInput, 'actorType' | 'createdAt'>,
+        minute: number,
+      ): Prisma.AuditLogCreateManyInput => ({
+        actorType: 'account' as const,
+        createdAt: new Date(summaryAt.getTime() + minute * 60_000),
+        ...data,
+      });
+      await db.prisma.auditLog.createMany({
+        data: [
+          row(
+            {
+              actorId: user.id,
+              action: 'auth.login_failed',
+              failureReason: 'bad_password',
+              origin: 'admin',
+            },
+            1,
+          ),
+          row(
+            {
+              actorId: user.id,
+              action: 'auth.login_failed',
+              failureReason: 'bad_password',
+              origin: 'admin',
+            },
+            2,
+          ),
+          row(
+            {
+              actorId: user.id,
+              action: 'two_factor.verify_failed',
+              failureReason: 'bad_code',
+              origin: 'web',
+            },
+            3,
+          ),
+          row({ actorId: user.id, action: 'auth.login_failed', origin: 'api' }, 4),
+          row(
+            {
+              actorId: user.id,
+              action: 'auth.login_succeeded',
+              authMethod: 'password',
+              origin: 'admin',
+            },
+            5,
+          ),
+          row(
+            {
+              action: 'auth.login_failed',
+              failureReason: 'unknown_account',
+              metadata: { emailHmac: hash },
+            },
+            6,
+          ),
+          row({ actorId: user.id, action: 'auth.reauth_failed', failureReason: 'bad_password' }, 7),
+        ],
+      });
+      return user;
+    }
+
+    afterEach(async () => {
+      await db.prisma.auditLog.deleteMany({
+        where: { createdAt: { gte: summaryAt, lte: new Date(summaryAt.getTime() + DAY_MS) } },
+      });
+    });
+
+    it('counts failures by reason per identity and ignores other actions', async () => {
+      const user = await seedSummaryRows();
+      const res = await signIns(
+        owner,
+        `?from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+      );
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(res.headers['cache-control']).toBe('no-store');
+      const [first, second] = entriesOf(res);
+      expect(entriesOf(res)).toHaveLength(2);
+      expect(first).toMatchObject({
+        successCount: 1,
+        failureCount: 4,
+        failuresByReason: { bad_password: 2, bad_code: 1, unknown: 1 },
+        methods: ['password'],
+        lastOrigin: 'admin',
+      });
+      expect(first?.actor.type).toBe('account');
+      expect(first?.accountId).toBe(user.documentId);
+      expect(first?.actor).not.toHaveProperty('documentId');
+      const filtered = (await list(owner, `?accountId=${user.documentId}`)).body as {
+        data: { action: string }[];
+      };
+      expect(filtered.data.map((row) => row.action)).toContain('auth.login_succeeded');
+      expect(second?.accountId).toBeNull();
+      expect(second).toMatchObject({
+        failureCount: 1,
+        failuresByReason: { unknown_account: 1 },
+        actor: { type: 'unknown_email', emailHashPrefix: 'ffffffff' },
+      });
+      expect(JSON.stringify(res.body)).not.toContain('f'.repeat(9));
+    });
+
+    it('leaves the counts out of a range after a purge and bounds by from and to', async () => {
+      await seedSummaryRows();
+      const outside = await signIns(
+        owner,
+        `?from=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+      );
+      expect(JSON.stringify(outside.body)).not.toContain('ffffffff');
+      await db.prisma.auditLog.deleteMany({
+        where: { createdAt: { gte: summaryAt, lte: new Date(summaryAt.getTime() + DAY_MS) } },
+      });
+      const after = await signIns(
+        owner,
+        `?from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+      );
+      expect(entriesOf(after)).toEqual([]);
+      expect((after.body as { meta: { total: number } }).meta.total).toBe(0);
+    });
+
+    it('pages the entries', async () => {
+      await seedSummaryRows();
+      const range = `from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`;
+      const res = await signIns(owner, `?${range}&pageSize=1&page=2`);
+      expect(entriesOf(res)).toHaveLength(1);
+      expect((res.body as { meta: object }).meta).toEqual({ page: 2, pageSize: 1, total: 2 });
+    });
+
+    it('answers 400 for a bad parameter and refuses an admin and no session', async () => {
+      expect((await signIns(owner, '?from=nope')).status).toBe(HttpStatus.BAD_REQUEST);
+      const admin = await signedIn('admin');
+      expect((await signIns(admin.token)).status).toBe(HttpStatus.FORBIDDEN);
+      expect((await http().get(SIGN_INS).set({ 'X-Forwarded-For': nextIp() })).status).toBe(
+        HttpStatus.UNAUTHORIZED,
+      );
+    });
+
+    it('leaves out reviewer accounts and refuses an API token', async () => {
+      await http().put('/api/v1/reviewer/settings').set(bearer(owner)).send({ enabled: true });
+      const session = await http()
+        .post('/api/v1/reviewer/sessions')
+        .set({ 'X-Forwarded-For': nextIp() })
+        .send({ visitorRole: 'recruiter', note: '<p>hello</p>', turnstileToken: 'token' });
+      expect(session.status).toBe(HttpStatus.CREATED);
+      const reviewerSession = await db.prisma.reviewerSession.findFirstOrThrow({
+        orderBy: { id: 'desc' },
+        include: { account: { select: { displayName: true } } },
+      });
+      await db.prisma.auditLog.create({
+        data: {
+          actorType: 'account',
+          actorId: reviewerSession.accountId,
+          action: 'auth.login_succeeded',
+          createdAt: new Date(summaryAt.getTime() + 60_000),
+        },
+      });
+      const listed = entriesOf(
+        await signIns(
+          owner,
+          `?from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+        ),
+      );
+      expect(
+        listed.some((entry) => entry.actor.displayName === reviewerSession.account.displayName),
+      ).toBe(false);
+      const created = await http()
+        .post('/api/v1/api-tokens')
+        .set(bearer(owner))
+        .send({
+          name: 'CI sign-ins',
+          scope: { permissions: [{ subject: 'article', action: 'read' }] },
+        });
+      const { token } = created.body as { token: string };
+      expect((await signIns(token)).status).toBe(HttpStatus.UNAUTHORIZED);
+    });
+  });
+
   describe('GET /audit-logs', () => {
     it('lists newest first with meta and no-store', async () => {
       await db.prisma.auditLog.createMany({
@@ -451,6 +811,49 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
       expect(times).toEqual([...times].sort((a, b) => b - a));
       expect(body.meta).toMatchObject({ page: 1, pageSize: 2 });
       expect(body.meta.total).toBeGreaterThanOrEqual(2);
+    });
+
+    it('answers the context columns, the browser and the changes of a row', async () => {
+      const changes = [{ field: 'role', before: 'admin', after: 'editor' }];
+      await db.prisma.auditLog.create({
+        data: {
+          actorType: 'system',
+          action: 'x.context',
+          requestId: 'req-context-1',
+          origin: 'api',
+          userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Gecko/20100101 Firefox/127.0',
+          ipHash: 'c'.repeat(64),
+          changes,
+          createdAt: OLD_ROW_AT,
+        },
+      });
+      const res = await list(owner, '?requestId=req-context-1');
+      expect(res.status).toBe(HttpStatus.OK);
+      const body = res.body as { data: Record<string, unknown>[]; meta: { total: number } };
+      expect(body.meta.total).toBe(1);
+      expect(body.data[0]).toMatchObject({
+        requestId: 'req-context-1',
+        origin: 'api',
+        browser: { name: 'Firefox', version: '127.0', os: 'macOS' },
+        ipHash: 'c'.repeat(64),
+        changes,
+        ip: null,
+      });
+    });
+
+    it.each([
+      'origin=mars',
+      'authMethod=magic',
+      'requestId=bad%20id',
+      'ipHash=xyz',
+      'accountId=zzzz',
+    ])('answers 400 naming the parameter of %s and never its value', async (pair) => {
+      const [name = '', value = ''] = pair.split('=');
+      const res = await list(owner, `?${pair}`);
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+      const text = JSON.stringify(res.body);
+      expect(text).toContain(name);
+      expect(text).not.toContain(decodeURIComponent(value));
     });
 
     it('answers 400 naming the parameter and never echoing its value', async () => {

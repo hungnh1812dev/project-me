@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { BffError } from '@/apis/server/bff/Bff.errors';
 import { BffContext } from '@/apis/server/bff/BffRoute.server';
+import type { Visitor } from '@/apis/server/bff/ClientIp.rules';
 import { cmsApiClient, IssuedTokens } from '@/apis/server/restful/CmsApi.client';
 import {
   BFF_ERROR_CODES,
@@ -70,19 +71,15 @@ async function withExpiredChallengeCleared<T>(step: () => Promise<T>): Promise<T
 }
 
 /** The session cookie for the tokens cms-api issued, unless the account is privileged and not the owner's (logged out again, cookies cleared). */
-async function sealSession(
-  issued: IssuedTokens,
-  rememberMe: boolean,
-  visitorIp: string | undefined,
-) {
+async function sealSession(issued: IssuedTokens, rememberMe: boolean, visitor: Visitor) {
   const accessExpiresAt = accessExpiryOf(issued.accessToken);
   if (issued.refreshToken === undefined || accessExpiresAt === null) {
     throw new BffError(BFF_ERROR_CODES.UPSTREAM_FAILED);
   }
-  const account = await cmsApiClient.readCurrentAccount(issued.accessToken, visitorIp);
+  const account = await cmsApiClient.readCurrentAccount(issued.accessToken, visitor);
   if (account === null) throw new BffError(BFF_ERROR_CODES.UPSTREAM_FAILED);
   if (isRefusedOnWeb(account)) {
-    await cmsApiClient.logOut(issued.refreshToken, visitorIp).catch(() => undefined);
+    await cmsApiClient.logOut(issued.refreshToken, visitor).catch(() => undefined);
     throw new BffError(BFF_ERROR_CODES.PRIVILEGED_ACCOUNT, {}, [
       clearSessionCookie(),
       clearTwoFactorCookie(),
@@ -103,7 +100,7 @@ async function sealSession(
 
 export async function logInVisitor({
   body,
-  visitorIp,
+  visitor,
 }: BffContext<z.output<typeof loginBodySchema>>): Promise<Response> {
   const result = await cmsApiClient.logIn(
     {
@@ -112,10 +109,10 @@ export async function logInVisitor({
       rememberMe: body.rememberMe,
       turnstileToken: body.turnstileToken,
     },
-    visitorIp,
+    visitor,
   );
   if (result.kind === 'signed-in') {
-    const { user, setCookies } = await sealSession(result, body.rememberMe, visitorIp);
+    const { user, setCookies } = await sealSession(result, body.rememberMe, visitor);
     return withSetCookies(Response.json({ status: 'signed-in', user }), setCookies);
   }
   const methods = knownMethodsOf(result.methods);
@@ -127,11 +124,11 @@ export async function logInVisitor({
 export async function sendTwoFactorEmailCode({
   request,
   body,
-  visitorIp,
+  visitor,
 }: BffContext<z.output<typeof emailCodeBodySchema>>): Promise<Response> {
   const { tempToken } = requireTwoFactorChallenge(request);
   await withExpiredChallengeCleared(() =>
-    cmsApiClient.sendEmailChallenge({ tempToken, turnstileToken: body.turnstileToken }, visitorIp),
+    cmsApiClient.sendEmailChallenge({ tempToken, turnstileToken: body.turnstileToken }, visitor),
   );
   return new Response(null, { status: HTTP_STATUS.ACCEPTED });
 }
@@ -139,27 +136,24 @@ export async function sendTwoFactorEmailCode({
 export async function verifyTwoFactorCode({
   request,
   body,
-  visitorIp,
+  visitor,
 }: BffContext<z.output<typeof verifyBodySchema>>): Promise<Response> {
   const { tempToken, rememberMe } = requireTwoFactorChallenge(request);
   const issued = await withExpiredChallengeCleared(() =>
     cmsApiClient.verifyTwoFactor(
       { tempToken, code: body.code, turnstileToken: body.turnstileToken },
-      visitorIp,
+      visitor,
     ),
   );
-  const { user, setCookies } = await sealSession(issued, rememberMe, visitorIp);
+  const { user, setCookies } = await sealSession(issued, rememberMe, visitor);
   return withSetCookies(Response.json({ user }), setCookies);
 }
 
 /** Both cookies go whatever cms-api answers: a failed call must not keep the visitor signed in. */
-export async function logOutVisitor({
-  request,
-  visitorIp,
-}: BffContext<unknown>): Promise<Response> {
+export async function logOutVisitor({ request, visitor }: BffContext<unknown>): Promise<Response> {
   const session = readSessionCookie(request).value;
   if (session !== null) {
-    await cmsApiClient.logOut(session.refreshToken, visitorIp).catch(() => undefined);
+    await cmsApiClient.logOut(session.refreshToken, visitor).catch(() => undefined);
   }
   return withSetCookies(new Response(null, { status: HTTP_STATUS.NO_CONTENT }), [
     clearSessionCookie(),

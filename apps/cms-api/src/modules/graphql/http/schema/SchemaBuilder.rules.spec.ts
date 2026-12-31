@@ -377,36 +377,25 @@ describe('buildGraphqlSchema', () => {
     expect(String(objectType(schema, 'AllTypes').getFields().cover?.type)).toBe('Media');
   });
 
-  it('types a metadata field as PageMetadata with every field nullable', () => {
+  it('types a metadata field as the JSON scalar and declares no PageMetadata object types', () => {
     const withMetadata = buildGraphqlSchema([
       {
         slug: 'seo-page',
         displayName: 'Page',
         kind: 'single',
         draftAndPublish: false,
-        fields: [{ name: 'metadata', type: 'metadata' }],
+        fields: [
+          { name: 'metadata', type: 'metadata' },
+          { name: 'hideSearchEngine', type: 'boolean' },
+        ],
       },
     ]);
-    expect(String(objectType(withMetadata, 'SeoPage').getFields().metadata?.type)).toBe(
-      'PageMetadata',
-    );
-    const shape = (name: string) =>
-      Object.fromEntries(
-        Object.entries(objectType(withMetadata, name).getFields()).map(([key, field]) => [
-          key,
-          String(field.type),
-        ]),
-      );
-    expect(shape('PageMetadata')).toEqual({
-      title: 'String',
-      description: 'String',
-      image: 'PageMetadataImage',
-      openGraph: 'PageMetadataOpenGraph',
-      canonical: 'String',
-      noindex: 'Boolean',
-    });
-    expect(shape('PageMetadataImage')).toEqual({ url: 'String', alt: 'String' });
-    expect(shape('PageMetadataOpenGraph')).toEqual({ title: 'String', description: 'String' });
+    const fields = objectType(withMetadata, 'SeoPage').getFields();
+    expect(String(fields.metadata?.type)).toBe('JSON');
+    expect(String(fields.hideSearchEngine?.type)).toBe('Boolean');
+    for (const name of ['PageMetadata', 'PageMetadataImage', 'PageMetadataOpenGraph']) {
+      expect(withMetadata.getType(name)).toBeUndefined();
+    }
   });
 
   describe('name clashes', () => {

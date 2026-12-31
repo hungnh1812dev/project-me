@@ -14,7 +14,7 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 ## Purpose
 
-The `/audit-logs` page (SA-3), owner only. A table of time, action, actor, subject, target and IP, newest first, with a time range, an action select and a Reviewer activity switch, paging of 20 with a rows-per-page select (`useTablePaging`; a new size goes back to page 1), and a row detail dialog showing the stored metadata. A destructive "Clean audit logs" button in the page header (disabled while `meta.oldestAt` is null) opens the purge dialog.
+The `/audit-logs` page (SA-3), owner only. A table of time, action, actor, subject, target and IP, newest first, with a time range, an action select and a Reviewer activity switch, paging of 20 with a rows-per-page select (`useTablePaging`; a new size goes back to page 1), and a row detail dialog showing the stored metadata. A Events / Sign-ins switch (URL `view=sign-ins`) shows the sign-in summary (SA-12, SA-14) for the page's time range: per account the successes, failures with reasons, methods and last times; an account entry opens the log filtered by its `accountId`, its failure count adds Failures only, and an entry with a null `accountId` has no link. A destructive "Clean audit logs" button in the page header (disabled while `meta.oldestAt` is null) opens the purge dialog.
 
 ## Techniques
 
@@ -30,7 +30,7 @@ Route `/audit-logs` (`APP_ROUTES.AUDIT_LOGS`), screen text `auditLogs`, register
 
 ## Where to change what
 
-A new column: add it to `columnsOf` and the copy. A new action label: add it to `actions` in `config/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
+A new column: add it to `columnsOf` and the copy. Origin, method and reason labels come from `origins`, `methods` and `reasons` in the locale (a value missing there shows as stored, and the maps feed the selects); `changes` values pass through `changeValueTextOf` in `AuditLogDetail.tsx`, the one place that turns `redacted` into the locale's hidden text. Every audit value is rendered as React text. A new action label: add it to `actions` in `config/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
 
 ## Files
 
@@ -38,18 +38,19 @@ A new column: add it to `columnsOf` and the copy. A new action label: add it to 
 <!-- prettier-ignore-start -->
 
 ```
-audit-logs/ (5 files)
+audit-logs/ (6 files)
 ```
 
-Tests: 2 files (not listed).
+Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogDetail.tsx` | Row detail dialog: stored fields, metadata, reviewer session link (exports `AuditLogDetail`) |
-| `AuditLogFilters.tsx` | Filter bar and the URL read and write rules for the filters (exports `readFilter`, `writeFilter`, `writeChangedFilter`, `isFiltered` +1) |
-| `AuditLogsPage.tsx` | Page, filter bar, table columns, row detail dialog and the Clean audit logs button (exports `AuditLogsPage`) |
-| `AuditLogsTable.tsx` | Table columns and the actor and action text (exports `AuditLogsCopy`, `actorTextOf`, `actionTextOf`, `columnsOf`) |
+| `AuditLogDetail.tsx` | Row detail dialog: stored fields, request id with a copy button, IP hash, user agent, `changes` as a field / before / after sheet, metadata, reviewer session link (exports `AuditLogDetail`) |
+| `AuditLogFilters.tsx` | Filter bar (selects, the Failures only switch, exact-match request id and IP hash fields that apply on Enter or blur and only when well formed) and the URL read and write rules for the filters (exports `readFilter`, `writeFilter`, `writeChangedFilter`, `isFiltered` +1) |
+| `AuditLogsPage.tsx` | Page, Events / Sign-ins switch, filter bar, table columns, row detail dialog and the Clean audit logs button (exports `AuditLogsPage`) |
+| `AuditLogsTable.tsx` | Table columns (adds Origin, Method, Browser, Result) and the actor, action, origin, method, reason and result text (exports `AuditLogsCopy`, `actorTextOf`, `actionTextOf`, `columnsOf`) |
 | `PurgeAuditLogsDialog.tsx` | Owner purge dialog (SA-6): editable range, row count of the range, password and 2FA code, inline 400 field errors, toast with the deleted count (exports `PurgeAuditLogsDialog`) |
+| `SignInSummaryView.tsx` | Sign-ins view (SA-14): time range, per-identity table, links to the filtered log (by `accountId` only), empty, loading and error states (exports `SignInSummaryView`) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -5,7 +5,7 @@ import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
 } from '../../../../infrastructure/database/TransactionRunner.port';
-import { AUDIT_ACTIONS } from '../../../security-audit';
+import { AUDIT_ACTIONS, auditChangesOf } from '../../../security-audit';
 import { TWO_FACTOR_RESET_ERRORS, type TwoFaMethod } from '../../domain/Identity.constants';
 import {
   ACCOUNT_REPOSITORY,
@@ -97,7 +97,11 @@ export class TwoFactorResetService {
         action: AUDIT_ACTIONS.TWO_FACTOR_RESET_BY_OPERATOR,
         subject: 'accounts',
         targetId: account.documentId,
-        metadata: { previousMethod: account.twoFaMethod },
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.TWO_FACTOR_RESET_BY_OPERATOR,
+          { twoFactorMethod: account.twoFaMethod },
+          { twoFactorMethod: null },
+        ),
       });
       return { email: account.email, previousMethod: account.twoFaMethod };
     });

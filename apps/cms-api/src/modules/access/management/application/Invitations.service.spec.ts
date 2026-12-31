@@ -10,7 +10,6 @@ import { MANAGEMENT_ERROR_CODES } from '../domain/AccessManagement.constants';
 import type { AccountAdminRepository } from './AccessManagement.port';
 import { InvitationsService } from './Invitations.service';
 
-const META = { ip: '203.0.113.7', userAgent: 'jest' };
 const INPUT = {
   email: 'new@example.test',
   displayName: 'New',
@@ -87,7 +86,7 @@ describe('InvitationsService', () => {
   describe('invite', () => {
     it('creates the account, audits and issues the code in one unit, then mails after the commit', async () => {
       const { service, accounts, otp, audit, unit, events } = build();
-      const view = await service.invite(actorWithRole('admin'), INPUT, META);
+      const view = await service.invite(actorWithRole('admin'), INPUT);
       expect(accounts.create).toHaveBeenCalledWith(
         unit,
         expect.objectContaining({
@@ -100,12 +99,18 @@ describe('InvitationsService', () => {
         expect.objectContaining({
           action: 'account.invited',
           metadata: { role: 'editor' },
+          changes: [
+            { field: 'email', before: null, after: 'redacted' },
+            { field: 'displayName', before: null, after: 'redacted' },
+            { field: 'role', before: null, after: 'editor' },
+            { field: 'status', before: null, after: 'invited' },
+          ],
         }),
       );
       expect(otp.issue).toHaveBeenCalledWith(
         INVITED.id,
         'INVITE_SET_PASSWORD',
-        expect.objectContaining({ unit, ip: META.ip }),
+        expect.objectContaining({ unit }),
       );
       expect(events).toEqual(['audit', 'otp', 'committed', 'mail']);
       expect(view.invitationSent).toBe(true);
@@ -113,7 +118,7 @@ describe('InvitationsService', () => {
 
     it('answers 409 for a taken email and creates nothing', async () => {
       const { service, accounts, mail } = build({ isEmailTaken: true });
-      await expect(service.invite(actorWithRole('admin'), INPUT, META)).rejects.toMatchObject({
+      await expect(service.invite(actorWithRole('admin'), INPUT)).rejects.toMatchObject({
         kind: 'conflict',
         errorCode: MANAGEMENT_ERROR_CODES.ACCOUNT_EMAIL_TAKEN,
       });
@@ -125,7 +130,7 @@ describe('InvitationsService', () => {
       const { service, accounts } = build({
         role: { ...EDITOR, slug: 'owner', rank: 100 },
       });
-      await expect(service.invite(actorWithRole('admin'), INPUT, META)).rejects.toMatchObject({
+      await expect(service.invite(actorWithRole('admin'), INPUT)).rejects.toMatchObject({
         kind: 'forbidden',
       });
       expect(accounts.create).not.toHaveBeenCalled();
@@ -136,7 +141,7 @@ describe('InvitationsService', () => {
         code: 'EENVELOPE',
       });
       const { service, logger } = build({ mailError: smtp });
-      const view = await service.invite(actorWithRole('admin'), INPUT, META);
+      const view = await service.invite(actorWithRole('admin'), INPUT);
       expect(view.invitationSent).toBe(false);
       const logged = String(logger.warn.mock.calls[0]?.[0]);
       expect(logged).toContain('Error (EENVELOPE)');
@@ -148,7 +153,7 @@ describe('InvitationsService', () => {
     it('audits and issues a new code in one unit, then mails', async () => {
       const { service, audit, otp, events } = build();
       await expect(
-        service.resendInvite(actorWithRole('admin'), INVITED.documentId, META),
+        service.resendInvite(actorWithRole('admin'), INVITED.documentId),
       ).resolves.toEqual({ invitationSent: true });
       expect(audit.record).toHaveBeenCalledWith(
         expect.anything(),
@@ -163,7 +168,7 @@ describe('InvitationsService', () => {
         target: accountRecord({ status: 'active' }),
       });
       await expect(
-        service.resendInvite(actorWithRole('admin'), INVITED.documentId, META),
+        service.resendInvite(actorWithRole('admin'), INVITED.documentId),
       ).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.ACCOUNT_NOT_INVITED,
       });
@@ -174,7 +179,7 @@ describe('InvitationsService', () => {
     it('answers 404 for an unknown or reviewer account', async () => {
       const { service } = build({ target: null });
       await expect(
-        service.resendInvite(actorWithRole('admin'), INVITED.documentId, META),
+        service.resendInvite(actorWithRole('admin'), INVITED.documentId),
       ).rejects.toMatchObject({ kind: 'not_found' });
     });
   });

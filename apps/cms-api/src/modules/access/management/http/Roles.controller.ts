@@ -16,7 +16,6 @@ import {
 
 import { ID_PARAM } from '../../../../common/constants/Api.constants';
 import { NO_STORE_HEADER } from '../../../../common/constants/Http.constants';
-import { ClientIpResolver, clientMetaOf } from '../../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../../common/http/RequestParsing.rules';
 import { documentIdSchema } from '../../../../common/validation/SharedSchemas.rules';
 import { PermissionAction } from '../../domain/Access.constants';
@@ -41,10 +40,7 @@ const SUBJECT = 'roles';
 @Controller(ROLES_ROUTES.ROOT)
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class RolesController {
-  constructor(
-    private readonly roles: RolesService,
-    private readonly clientIp: ClientIpResolver,
-  ) {}
+  constructor(private readonly roles: RolesService) {}
 
   @Get()
   @ReviewerReadable()
@@ -63,7 +59,6 @@ export class RolesController {
     return this.roles.create(
       requireAccountActor(req.user.actor),
       parseRequest(createRoleSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -78,7 +73,6 @@ export class RolesController {
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
       parseRequest(updateRoleSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -89,7 +83,6 @@ export class RolesController {
     return this.roles.remove(
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
-      clientMetaOf(this.clientIp, req),
     );
   }
 
@@ -105,7 +98,6 @@ export class RolesController {
       requireAccountActor(req.user.actor),
       parseRequest(documentIdSchema, id),
       parseRequest(replacePermissionsSchema, body).permissions,
-      clientMetaOf(this.clientIp, req),
     );
   }
 }

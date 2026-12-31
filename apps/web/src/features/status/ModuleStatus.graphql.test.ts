@@ -7,5 +7,5 @@ describeContentQueryContract({
   query: MODULE_STATUS_QUERY,
   mockKey: 'module-status',
   mockView: MOCK_VIEW,
-  emptyMockPathPrefixes: ['statusText.metadata'],
+  emptyMockPathPrefixes: ['statusText.metadata', 'statusText.hideSearchEngine'],
 });

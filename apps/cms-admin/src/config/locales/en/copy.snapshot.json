@@ -1230,29 +1230,21 @@
     },
     "invalidJson": "Enter valid JSON, for example [\"React\", \"Node\"].",
     "pageMetadata": {
-      "charactersUnit": "characters",
-      "refusedByServer": "The server refused these values. Check each text, address and length.",
-      "title": "Title",
-      "titleHint": "Left empty, the page keeps its own title.",
-      "description": "Description",
-      "descriptionHint": "Left empty, the page keeps its own description.",
-      "shareTitle": "Share title",
-      "shareTitleHint": "Left empty, a shared link uses the title above.",
-      "shareDescription": "Share description",
-      "shareDescriptionHint": "Left empty, a shared link uses the description above.",
-      "imageUrl": "Share image address",
-      "imageUrlHint": "A full https address or a path on this site. Left empty, the page keeps its own share picture.",
-      "imageAlt": "Share image alt text",
-      "imageAltHint": "Describes the share image for people who cannot see it.",
-      "canonical": "Canonical path",
-      "canonicalHint": "A path on this site, for example /about-me. Left empty, the page keeps its own address.",
-      "hideFromSearch": "Hide from search engines",
-      "hideFromSearchHint": "Acts on the production site only. A hidden page is also left out of the sitemap.",
+      "refusedByServer": "The server refused this value. Check each key, text, address and length.",
+      "keysHelp": "Keys you can use:",
+      "spreadHelp": "A key you leave out keeps the page default. A key you give replaces that default whole: an openGraph without images drops the page share picture.",
+      "imagesHelp": "images takes one image or a list of up to 4. An image is an https address, a path on this site, or an object with url and alt.",
+      "placeholder": "{ \"title\": \"About me\", \"alternates\": { \"canonical\": \"/about-me\" } }",
       "problems": {
-        "tooLong": "Use at most SAMPLE characters.",
-        "lineBreak": "Use one line, with no line break.",
-        "notImageAddress": "Enter a full https address or a path that starts with /.",
-        "notSitePath": "Enter a path on this site that starts with a single /, for example /about-me."
+        "notObject": "Enter one JSON object, for example {\"title\": \"About me\"}.",
+        "unknownKey": "SAMPLE is not a key you can use.",
+        "tooLong": "SAMPLE must be at most undefined characters.",
+        "tooMany": "SAMPLE takes at most undefined entries.",
+        "lineBreak": "SAMPLE must be one line, with no line break.",
+        "notImageAddress": "SAMPLE must be a full https address or a path that starts with /.",
+        "notSitePath": "SAMPLE must be a path on this site that starts with a single /, for example /about-me.",
+        "notAllowed": "SAMPLE is not one of the values you can use.",
+        "notValid": "SAMPLE does not have the shape the key expects."
       }
     },
     "protectedGroup": "SAMPLE is protected for your role and is left unchanged.",
@@ -1666,7 +1658,18 @@
       "anyAction": "Any action",
       "reviewerOnly": "Reviewer activity",
       "reviewerOnlyHint": "Only what reviewers did and when their sessions started",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "origin": "Origin",
+      "anyOrigin": "Any origin",
+      "method": "Sign-in method",
+      "anyMethod": "Any method",
+      "failuresOnly": "Failures only",
+      "requestId": "Request ID",
+      "requestIdHint": "Exact match",
+      "requestIdInvalid": "Use 1 to 128 letters, digits, dots, dashes or underscores.",
+      "ipHash": "IP hash",
+      "ipHashHint": "Exact match, 64 hex characters",
+      "ipHashInvalid": "Use 64 lower-case hex characters."
     },
     "columns": {
       "time": "Time",
@@ -1674,8 +1677,39 @@
       "actor": "Actor",
       "subject": "Subject",
       "target": "Target",
+      "origin": "Origin",
+      "method": "Method",
+      "browser": "Browser",
+      "result": "Result",
       "ip": "IP",
       "details": "Details"
+    },
+    "browser": "SAMPLE on undefined",
+    "result": {
+      "success": "Success",
+      "failed": "Failed"
+    },
+    "origins": {
+      "admin": "Admin",
+      "web": "Website",
+      "api": "API",
+      "system": "System"
+    },
+    "methods": {
+      "password": "Password",
+      "password_totp": "Password and authenticator code",
+      "password_email_otp": "Password and email code",
+      "reviewer_pass": "Reviewer pass"
+    },
+    "reasons": {
+      "unknown_account": "Unknown account",
+      "no_password": "No password set",
+      "bad_password": "Wrong password",
+      "not_active": "Account not active",
+      "bad_code": "Wrong code",
+      "bad_token": "Invalid token",
+      "closed": "Sign-in closed",
+      "unknown": "Unknown"
     },
     "actor": {
       "account": "SAMPLE (undefined)",
@@ -1699,6 +1733,21 @@
       "subject": "Subject",
       "target": "Target",
       "ip": "IP",
+      "origin": "Origin",
+      "method": "Sign-in method",
+      "result": "Result",
+      "requestId": "Request ID",
+      "copyRequestId": "Copy request ID",
+      "copied": "Request ID copied",
+      "copyFailed": "Could not copy. Select the ID and copy it by hand.",
+      "ipHash": "IP hash",
+      "userAgent": "User agent",
+      "changes": "Changes",
+      "noChanges": "No changes stored",
+      "changeField": "Field",
+      "changeBefore": "Before",
+      "changeAfter": "After",
+      "hidden": "Hidden",
       "metadata": "Metadata",
       "noMetadata": "No metadata stored",
       "reviewerSession": "Reviewer session",
@@ -1706,6 +1755,59 @@
     },
     "pagination": {
       "label": "Audit log pages"
+    },
+    "views": {
+      "label": "Audit log views",
+      "log": "Events",
+      "signIns": "Sign-ins"
+    },
+    "signIns": {
+      "hint": "Successful and failed sign-ins per account in the time range. Open an account to see its events.",
+      "rangeLabel": "Sign-ins time range",
+      "tableLabel": "Sign-ins per account",
+      "loading": "Loading sign-ins",
+      "loadFailed": "Could not load the sign-ins.",
+      "empty": "No sign-ins yet",
+      "emptyHint": "Sign-ins appear here as people sign in or fail to.",
+      "emptyRange": "No sign-ins in this range",
+      "emptyRangeHint": "Widen the time range.",
+      "unknownEmail": "SAMPLE (undefined)",
+      "openLog": "Open the events of SAMPLE",
+      "openFailures": "Open the failed sign-ins of SAMPLE",
+      "columns": {
+        "actor": "Account",
+        "successes": "Successes",
+        "failures": "Failures",
+        "reasons": "Failure reasons",
+        "methods": "Methods",
+        "lastSuccess": "Last success",
+        "lastFailure": "Last failure",
+        "lastOrigin": "Last origin"
+      },
+      "pagination": {
+        "label": "Sign-in pages"
+      }
+    },
+    "purge": {
+      "button": "Clean audit logs",
+      "title": "Clean audit logs",
+      "description": "Deletes every event in the range below for good. One event, \"Audit log cleaned\", records who did it.",
+      "from": "From",
+      "to": "To",
+      "count": "SAMPLE events will be deleted.",
+      "countLoading": "Counting events in this range",
+      "countFailed": "Could not count the events in this range.",
+      "emailCodeSent": "We sent a code to your email.",
+      "submit": "Delete SAMPLE events",
+      "cancel": "Cancel",
+      "close": "Close",
+      "twoFactorOff": "Cleaning the audit log needs two-factor sign-in. Turn it on in your security settings first.",
+      "openSecurity": "Open security settings",
+      "rangeInvalid": {
+        "from": "Pick a start that is not after the end.",
+        "to": "Pick an end that is not in the future."
+      },
+      "done": "SAMPLE audit events deleted"
     },
     "actions": {
       "auth.login_succeeded": "Signed in",
@@ -1749,27 +1851,6 @@
       "backup.download_link_created": "Backup link created",
       "audit_log.purged": "Audit log cleaned",
       "audit_log.retention_purged": "Old audit rows removed"
-    },
-    "purge": {
-      "button": "Clean audit logs",
-      "title": "Clean audit logs",
-      "description": "Deletes every event in the range below for good. One event, \"Audit log cleaned\", records who did it.",
-      "from": "From",
-      "to": "To",
-      "count": "SAMPLE events will be deleted.",
-      "countLoading": "Counting events in this range",
-      "countFailed": "Could not count the events in this range.",
-      "emailCodeSent": "We sent a code to your email.",
-      "submit": "Delete SAMPLE events",
-      "cancel": "Cancel",
-      "close": "Close",
-      "twoFactorOff": "Cleaning the audit log needs two-factor sign-in. Turn it on in your security settings first.",
-      "openSecurity": "Open security settings",
-      "rangeInvalid": {
-        "from": "Pick a start that is not after the end.",
-        "to": "Pick an end that is not in the future."
-      },
-      "done": "SAMPLE audit events deleted"
     }
   },
   "schemaDelete": {

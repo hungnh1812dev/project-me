@@ -1,4 +1,5 @@
 import {
+  BFF_PROOF_SECRET_MIN_BYTES,
   parseServerEnv as parseServerEnvWithBuild,
   SESSION_SECRET_MIN_BYTES,
   SMOKE_STACK_OPT_IN,
@@ -22,6 +23,29 @@ const PRODUCTION_HOSTNAME = {
 };
 
 describe('parseServerEnv, the remaining keys', () => {
+  describe('WEB_BFF_PROOF_SECRET', () => {
+    it('is optional, trimmed and read as a secret', () => {
+      expect(parseServerEnv(VALID).bffProofSecret).toBeUndefined();
+      expect(
+        parseServerEnv({ ...VALID, WEB_BFF_PROOF_SECRET: ' ' }).bffProofSecret,
+      ).toBeUndefined();
+      const secret = 's'.repeat(BFF_PROOF_SECRET_MIN_BYTES);
+      expect(parseServerEnv({ ...VALID, WEB_BFF_PROOF_SECRET: secret }).bffProofSecret).toBe(
+        secret,
+      );
+    });
+
+    it('refuses a short value with an error that names the key and not the value', () => {
+      const short = 'short-secret-value';
+      expect(() => parseServerEnv({ ...VALID, WEB_BFF_PROOF_SECRET: short })).toThrow(
+        /WEB_BFF_PROOF_SECRET must be at least 32 bytes/,
+      );
+      expect(() => parseServerEnv({ ...VALID, WEB_BFF_PROOF_SECRET: short })).toThrow(
+        /^((?!short-secret-value).)*$/s,
+      );
+    });
+  });
+
   describe('APP_API_TOKEN', () => {
     const TOKEN = `ak_live_${'Ab3_-'.repeat(8)}`;
     const PRODUCTION = {

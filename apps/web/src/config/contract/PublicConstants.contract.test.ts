@@ -9,7 +9,9 @@ import {
 } from '../auth/Auth.constants';
 import {
   CLOUDINARY_IMAGE_ORIGIN,
+  PAGE_METADATA_KEY_PATHS,
   PAGE_METADATA_LIMITS,
+  PAGE_METADATA_TWITTER_CARDS,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLOR_HEXES,
   SITE_PATH_PATTERN,
@@ -26,6 +28,8 @@ interface PublicConstants {
   richtextTextColors: { name: string; hex: string | null }[];
   richtextTextAlignments: string[];
   pageMetadataLimits: Record<string, number>;
+  pageMetadataTwitterCards: string[];
+  pageMetadataKeyPaths: string[];
   sitePathPattern: string;
 }
 
@@ -62,8 +66,10 @@ describe('web constants against the cms-api public constants', () => {
     expect(CLOUDINARY_IMAGE_ORIGIN.startsWith('https://')).toBe(true);
   });
 
-  it('pins the page metadata caps and the site path pattern', () => {
+  it('pins the page metadata caps, cards, key paths and the site path pattern', () => {
     expect(PAGE_METADATA_LIMITS).toEqual(published.pageMetadataLimits);
+    expect([...PAGE_METADATA_TWITTER_CARDS]).toEqual(published.pageMetadataTwitterCards);
+    expect([...PAGE_METADATA_KEY_PATHS]).toEqual(published.pageMetadataKeyPaths);
     expect(SITE_PATH_PATTERN.source).toBe(published.sitePathPattern);
   });
 });

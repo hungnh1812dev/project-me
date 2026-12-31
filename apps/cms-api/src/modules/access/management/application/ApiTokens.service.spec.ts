@@ -14,7 +14,6 @@ import { MANAGEMENT_ERROR_CODES } from '../domain/AccessManagement.constants';
 import type { ApiTokenChange, ManagedApiToken, NewApiToken } from './AccessManagement.port';
 import { ApiTokensService } from './ApiTokens.service';
 
-const META = { ip: '203.0.113.7', userAgent: 'jest' };
 const NOW = Date.UTC(2026, 0, 1);
 const SCOPE = { permissions: [{ subject: 'article', action: 'read' }] };
 const TOKEN: ManagedApiToken = {
@@ -94,11 +93,7 @@ describe('ApiTokensService', () => {
   describe('create', () => {
     it('stores only the hash, returns the raw token once and audits in the unit', async () => {
       const { service, tokens, audit, unit } = build();
-      const created = await service.create(
-        actorWithRole('admin'),
-        { name: 'CI', scope: SCOPE },
-        META,
-      );
+      const created = await service.create(actorWithRole('admin'), { name: 'CI', scope: SCOPE });
       expect(created.token.startsWith(API_TOKEN.PREFIX)).toBe(true);
       const stored = tokens.create.mock.calls[0]?.[1];
       expect(stored?.tokenHash).toBe(hashApiToken(created.token));
@@ -108,11 +103,11 @@ describe('ApiTokensService', () => {
         expect.objectContaining({
           action: 'api_token.created',
           subject: 'api_tokens',
-          metadata: {
-            subjects: ['article'],
-            permissionCount: 1,
-            hasExpiry: false,
-          },
+          metadata: { permissionCount: 1, hasExpiry: false },
+          changes: [
+            { field: 'name', before: null, after: 'redacted' },
+            { field: 'scopes', before: null, after: ['article:read'] },
+          ],
         }),
       );
     });
@@ -120,11 +115,11 @@ describe('ApiTokensService', () => {
     it('answers 400 for an expiry in the past', async () => {
       const { service, tokens } = build();
       await expect(
-        service.create(
-          actorWithRole('admin'),
-          { name: 'CI', scope: SCOPE, expiresAt: new Date(NOW) },
-          META,
-        ),
+        service.create(actorWithRole('admin'), {
+          name: 'CI',
+          scope: SCOPE,
+          expiresAt: new Date(NOW),
+        }),
       ).rejects.toMatchObject({
         kind: 'invalid_input',
         details: {
@@ -143,7 +138,7 @@ describe('ApiTokensService', () => {
         })),
       };
       await expect(
-        service.create(actorWithRole('admin'), { name: 'CI', scope }, META),
+        service.create(actorWithRole('admin'), { name: 'CI', scope }),
       ).rejects.toMatchObject({ kind: 'invalid_input' });
     });
 
@@ -156,7 +151,7 @@ describe('ApiTokensService', () => {
         ],
       };
       await expect(
-        service.create(actorWithRole('editor'), { name: 'CI', scope }, META),
+        service.create(actorWithRole('editor'), { name: 'CI', scope }),
       ).rejects.toMatchObject({
         kind: 'forbidden',
         errorCode: MANAGEMENT_ERROR_CODES.TOKEN_SCOPE_NOT_HELD,
@@ -167,14 +162,32 @@ describe('ApiTokensService', () => {
   });
 
   describe('update', () => {
-    it('updates a token and audits the changed fields', async () => {
-      const { service, audit } = build();
-      await service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' }, META);
+    it('audits a scope edit as sorted subject:action pairs', async () => {
+      const { service, audit } = build({
+        ...TOKEN,
+        scope: { permissions: [{ subject: 'article', action: 'create' }] },
+      });
+      await service.update(actorWithRole('admin'), TOKEN.documentId, {
+        scope: { permissions: [{ subject: 'article', action: 'read' }] },
+      });
       expect(audit.record).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
           action: 'api_token.updated',
-          metadata: { fields: ['name'] },
+          metadata: { permissionCount: 1 },
+          changes: [{ field: 'scopes', before: ['article:create'], after: ['article:read'] }],
+        }),
+      );
+    });
+
+    it('updates a token and audits the changed fields', async () => {
+      const { service, audit } = build();
+      await service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' });
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          action: 'api_token.updated',
+          changes: [{ field: 'name', before: 'redacted', after: 'redacted' }],
         }),
       );
     });
@@ -182,7 +195,7 @@ describe('ApiTokensService', () => {
     it('answers 409 API_TOKEN_EXPIRED for an expired token (ET1) and writes nothing', async () => {
       const { service, tokens } = build({ ...TOKEN, expiresAt: new Date(NOW) });
       await expect(
-        service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' }, META),
+        service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' }),
       ).rejects.toMatchObject({
         kind: 'conflict',
         errorCode: MANAGEMENT_ERROR_CODES.TOKEN_EXPIRED,
@@ -193,7 +206,7 @@ describe('ApiTokensService', () => {
     it('answers 409 API_TOKEN_REVOKED for a revoked token', async () => {
       const { service } = build({ ...TOKEN, revokedAt: new Date(NOW) });
       await expect(
-        service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' }, META),
+        service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' }),
       ).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.TOKEN_REVOKED,
       });
@@ -205,7 +218,7 @@ describe('ApiTokensService', () => {
         createdById: ACTOR_ID + 1,
       });
       await expect(
-        service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' }, META),
+        service.update(actorWithRole('admin'), TOKEN.documentId, { name: 'New' }),
       ).rejects.toMatchObject({
         kind: 'not_found',
         errorCode: MANAGEMENT_ERROR_CODES.TOKEN_NOT_FOUND,
@@ -219,7 +232,7 @@ describe('ApiTokensService', () => {
         createdById: ACTOR_ID + 1,
       });
       await expect(
-        service.update(actorWithRole('owner'), TOKEN.documentId, { scope: SCOPE }, META),
+        service.update(actorWithRole('owner'), TOKEN.documentId, { scope: SCOPE }),
       ).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.TOKEN_NOT_FOUND,
       });
@@ -230,19 +243,20 @@ describe('ApiTokensService', () => {
   describe('revoke', () => {
     it('stamps the revocation time from the clock and audits', async () => {
       const { service, tokens, audit, unit } = build();
-      await service.revoke(actorWithRole('admin'), TOKEN.documentId, META);
+      await service.revoke(actorWithRole('admin'), TOKEN.documentId);
       expect(tokens.markRevoked).toHaveBeenCalledWith(unit, TOKEN.id, new Date(NOW));
       expect(audit.record).toHaveBeenCalledWith(
         unit,
-        expect.objectContaining({ action: 'api_token.revoked' }),
+        expect.objectContaining({
+          action: 'api_token.revoked',
+          changes: [{ field: 'revokedAt', before: 'redacted', after: 'redacted' }],
+        }),
       );
     });
 
     it('answers 409 when the token is already revoked', async () => {
       const { service, tokens } = build({ ...TOKEN, revokedAt: new Date(NOW) });
-      await expect(
-        service.revoke(actorWithRole('admin'), TOKEN.documentId, META),
-      ).rejects.toMatchObject({
+      await expect(service.revoke(actorWithRole('admin'), TOKEN.documentId)).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.TOKEN_REVOKED,
       });
       expect(tokens.markRevoked).not.toHaveBeenCalled();
@@ -253,7 +267,7 @@ describe('ApiTokensService', () => {
         ...TOKEN,
         expiresAt: new Date(NOW - 1),
       });
-      await service.revoke(actorWithRole('admin'), TOKEN.documentId, META);
+      await service.revoke(actorWithRole('admin'), TOKEN.documentId);
       expect(tokens.markRevoked).toHaveBeenCalled();
     });
   });

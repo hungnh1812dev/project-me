@@ -2,11 +2,11 @@ import { Inject, Injectable, Logger, type NestMiddleware } from '@nestjs/common'
 import type { NextFunction, Request, Response } from 'express';
 
 import { API_PREFIX } from '../../../common/constants/Api.constants';
-import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { RATE_LIMIT_STORE, type RateLimitStore } from '../../../common/rate-limit/RateLimit.store';
 import { Clock } from '../../../common/time/Clock.service';
 import { reviewerRouteSubjectOf, type AuthenticatedAccount } from '../../access';
 import { AccessSessionService, AccessTokenService, type SignedReviewerToken } from '../../identity';
+import { AUDIT_REQUEST_CONTEXT, type AuditRequestContext } from '../../security-audit';
 import {
   ReviewerActivityService,
   type ReviewerRef,
@@ -62,13 +62,14 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
     private readonly tokens: AccessTokenService,
     private readonly sessions: AccessSessionService,
     private readonly activity: ReviewerActivityService,
-    private readonly clientIp: ClientIpResolver,
+    @Inject(AUDIT_REQUEST_CONTEXT) private readonly auditContext: AuditRequestContext,
     @Inject(RATE_LIMIT_STORE) private readonly rateLimits: RateLimitStore,
     private readonly clock: Clock,
   ) {}
 
   use(req: Request, res: Response, next: NextFunction): void {
-    res.once('finish', () => {
+    // Bound, so the row written after the answer keeps this request's audit context (SA-8).
+    const onFinish = this.auditContext.bind(() => {
       // A throw out of an EventEmitter listener is uncaught and would stop the process.
       try {
         this.record(req, res);
@@ -76,6 +77,7 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
         this.logger.warn('Reviewer activity not recorded');
       }
     });
+    res.once('finish', onFinish);
     next();
   }
 
@@ -94,7 +96,6 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
       routePattern: routePatternOf(req),
       status: res.statusCode,
       subject: reviewerRouteSubjectOf(req),
-      clientIp: clientMetaOf(this.clientIp, req).ip,
     });
     const user = (req as Request & { user?: AuthenticatedAccount }).user;
     if (user !== undefined) {

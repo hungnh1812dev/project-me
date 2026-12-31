@@ -174,7 +174,6 @@ export class OtpService {
         action: AUDIT_ACTIONS.AUTH_OTP_ISSUED,
         targetId: documentId,
         metadata: { purpose },
-        ip: options.ip,
       });
       return code;
     };

@@ -21,7 +21,6 @@ const READABLE_SLUG = 'en-vocab';
 const READ_ROWS = [{ subject: READABLE_SLUG, action: 'read' }];
 const QUERY_MARKER = `secret-${RUN_ID}`;
 const IPV4_LITERAL = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
-const IPV6_LITERAL = /(?:[0-9a-f]{0,4}:){2,}[0-9a-f]{0,4}/i;
 const POLL_TIMEOUT_MS = 15_000;
 const UNMATCHED_PATTERN = 'unmatched';
 
@@ -131,11 +130,10 @@ test.describe(
         status: HTTP.FORBIDDEN,
       });
       for (const row of rows) {
-        expect(row.ip).toEqual(expect.any(String));
-        expect(row.ip).not.toBe('');
-        expect(row.ip).not.toMatch(IPV4_LITERAL);
-        expect(row.ip).not.toMatch(IPV6_LITERAL);
+        // ALR-3: the raw `ip` column is no longer written; the row keeps only `ip_hash` (SA-10).
+        expect(row.ip).toBeNull();
         const text = JSON.stringify(row);
+        expect(text).not.toMatch(IPV4_LITERAL);
         expect(text).not.toContain(QUERY_MARKER);
         expect(text).not.toContain(READABLE_SLUG + '?');
       }

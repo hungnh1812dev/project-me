@@ -227,6 +227,8 @@ describe('media replace in place (UIL-2; Postgres 17 via Testcontainers)', () =>
       where: { action: 'media.replaced', targetId: id },
     });
     expect(audit.metadata).toEqual({ previousSha256: before.sha256, sha256: after.sha256 });
+    expect(audit.ip).toBeNull();
+    expect(audit.changes).toEqual([{ field: 'sha256', before: 'redacted', after: 'redacted' }]);
   });
 
   it('accepts the local provider value the migration added', async () => {

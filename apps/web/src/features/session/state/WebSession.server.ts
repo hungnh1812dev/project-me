@@ -2,7 +2,7 @@ import 'server-only';
 
 import { BffError } from '@/apis/server/bff/Bff.errors';
 import type { BffContext } from '@/apis/server/bff/BffRoute.server';
-import { visitorIpOf } from '@/apis/server/bff/ClientIp.rules';
+import { visitorOf, type Visitor } from '@/apis/server/bff/ClientIp.rules';
 import { cmsApiClient, type CurrentAccount } from '@/apis/server/restful/CmsApi.client';
 import {
   ACCESS_REFRESH_LEAD_MS,
@@ -84,9 +84,9 @@ function dropExpiredRefreshes(now: number): void {
 
 async function refreshOnce(
   presented: Pick<SealedWebSession, 'refreshToken' | 'rememberMe' | 'role'>,
-  visitorIp: string | undefined,
+  visitor: Visitor,
 ): Promise<SealedWebSession | null> {
-  const issued = await cmsApiClient.refreshSession(presented.refreshToken, visitorIp);
+  const issued = await cmsApiClient.refreshSession(presented.refreshToken, visitor);
   if (issued === null) return null;
   const accessExpiresAt = accessExpiryOf(issued.accessToken);
   if (accessExpiresAt === null) throw new BffError(BFF_ERROR_CODES.UPSTREAM_FAILED);
@@ -102,13 +102,13 @@ async function refreshOnce(
 /** Concurrent reads of one refresh token share one call; its result is kept briefly after it settles. */
 function refreshShared(
   presented: Pick<SealedWebSession, 'refreshToken' | 'rememberMe' | 'role'>,
-  visitorIp: string | undefined,
+  visitor: Visitor,
 ): Promise<SealedWebSession | null> {
   const { refreshToken } = presented;
   dropExpiredRefreshes(Date.now());
   const shared = refreshes.get(refreshToken);
   if (shared) return shared.result;
-  const entry: SharedRefresh = { result: refreshOnce(presented, visitorIp) };
+  const entry: SharedRefresh = { result: refreshOnce(presented, visitor) };
   refreshes.set(refreshToken, entry);
   entry.result.then(
     () => {
@@ -122,11 +122,8 @@ function refreshShared(
   return entry.result;
 }
 
-async function refuseDueToPrivilege(
-  refreshToken: string,
-  visitorIp: string | undefined,
-): Promise<never> {
-  await cmsApiClient.logOut(refreshToken, visitorIp).catch(() => undefined);
+async function refuseDueToPrivilege(refreshToken: string, visitor: Visitor): Promise<never> {
+  await cmsApiClient.logOut(refreshToken, visitor).catch(() => undefined);
   throw new BffError(BFF_ERROR_CODES.PRIVILEGED_ACCOUNT, {}, [
     clearSessionCookie(),
     clearTwoFactorCookie(),
@@ -143,21 +140,21 @@ export async function readWebSession(request: Request): Promise<WebSessionRead> 
   if (cookie.value === null) {
     return { status: 'signed-out', setCookies: cookie.isPresent ? [clearSessionCookie()] : [] };
   }
-  const visitorIp = visitorIpOf(request.headers, getServerEnv());
+  const visitor = visitorOf(request.headers, getServerEnv());
   let session = cookie.value;
   const setCookies: string[] = [];
   let isCookieStale = false;
 
   if (session.accessExpiresAt - Date.now() < ACCESS_REFRESH_LEAD_MS) {
-    const refreshed = await refreshShared(session, visitorIp);
+    const refreshed = await refreshShared(session, visitor);
     if (refreshed === null) return { status: 'signed-out', setCookies: [clearSessionCookie()] };
     session = refreshed;
     isCookieStale = true;
   }
 
-  const account = await cmsApiClient.readCurrentAccount(session.accessToken, visitorIp);
+  const account = await cmsApiClient.readCurrentAccount(session.accessToken, visitor);
   if (account === null) return { status: 'signed-out', setCookies: [clearSessionCookie()] };
-  if (isRefusedOnWeb(account)) return refuseDueToPrivilege(session.refreshToken, visitorIp);
+  if (isRefusedOnWeb(account)) return refuseDueToPrivilege(session.refreshToken, visitor);
   if (isCookieStale || session.role !== account.role) {
     setCookies.push(writeSessionCookie({ ...session, role: account.role }));
   }

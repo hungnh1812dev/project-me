@@ -50,30 +50,40 @@ describe('PageStatus', () => {
   describe('generateMetadata', () => {
     it('takes page-status.metadata as the stored value, with no share picture of its own', async () => {
       const metadata = { title: 'Status title' };
-      vi.mocked(loadModuleStatusMetadata).mockResolvedValue(metadata);
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({ metadata, hideSearchEngine: true });
       await generateMetadata();
       expect(pageMetadataOf).toHaveBeenCalledWith({
         path: '/status',
         title: null,
         description: null,
         stored: metadata,
+        hideSearchEngine: true,
         hasOwnShareImage: false,
       });
     });
   });
 
   describe('livePathsOfStatus', () => {
-    it('lists /status with no stored metadata or noindex off', async () => {
+    it('lists /status with no stored read or hideSearchEngine off', async () => {
       vi.mocked(loadModuleStatusMetadata).mockResolvedValue(undefined);
       expect(await livePathsOfStatus()).toEqual(['/status']);
-      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({ noindex: false });
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({
+        metadata: null,
+        hideSearchEngine: false,
+      });
       expect(await livePathsOfStatus()).toEqual(['/status']);
     });
 
-    it('leaves /status out while page-status.metadata is noindex, and lists it again after', async () => {
-      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({ noindex: true });
+    it('leaves /status out while page-status.hideSearchEngine is on, and lists it again after', async () => {
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({
+        metadata: null,
+        hideSearchEngine: true,
+      });
       expect(await livePathsOfStatus()).toEqual([]);
-      vi.mocked(loadModuleStatusMetadata).mockResolvedValue(null);
+      vi.mocked(loadModuleStatusMetadata).mockResolvedValue({
+        metadata: null,
+        hideSearchEngine: null,
+      });
       expect(await livePathsOfStatus()).toEqual(['/status']);
     });
   });
