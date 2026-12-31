@@ -6,6 +6,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { AuditLogsApi, AuditLogsPage } from './AuditLogs.api';
 import {
   auditLogParamsOf,
+  EMPTY_AUDIT_LOG_FILTER,
   useAuditLogs,
   useAuditLogsNavItems,
   type AuditLogFilter,
@@ -15,13 +16,7 @@ import { AuditLogsApiProvider } from './AuditLogsApi.context';
 const caller = vi.hoisted(() => ({ isOwner: true }));
 vi.mock('../access', () => ({ useCallerAccess: () => caller }));
 
-const NO_FILTER: AuditLogFilter = {
-  page: 1,
-  from: '',
-  to: '',
-  action: '',
-  reviewerOnly: false,
-};
+const NO_FILTER: AuditLogFilter = EMPTY_AUDIT_LOG_FILTER;
 const EMPTY_PAGE: AuditLogsPage = {
   data: [],
   meta: { page: 1, pageSize: 20, total: 0, oldestAt: null },
@@ -44,6 +39,33 @@ function setup(list: AuditLogsApi['list'], filter: AuditLogFilter = NO_FILTER) {
 describe('auditLogParamsOf', () => {
   it('sends only the page and size when no filter is set', () => {
     expect(auditLogParamsOf(NO_FILTER, PAGE_SIZE)).toEqual({ page: 1, pageSize: 20 });
+  });
+
+  it('sends the six SA-14 filters under the names the API gives', () => {
+    const ipHash = 'a'.repeat(64);
+    expect(
+      auditLogParamsOf(
+        {
+          ...NO_FILTER,
+          origin: 'web',
+          authMethod: 'password_totp',
+          failuresOnly: true,
+          requestId: 'req-1',
+          ipHash,
+          accountId: 'acc_1',
+        },
+        PAGE_SIZE,
+      ),
+    ).toEqual({
+      page: 1,
+      pageSize: 20,
+      origin: 'web',
+      authMethod: 'password_totp',
+      failuresOnly: true,
+      requestId: 'req-1',
+      ipHash,
+      accountId: 'acc_1',
+    });
   });
 
   it('turns a local date-time into an ISO instant', () => {

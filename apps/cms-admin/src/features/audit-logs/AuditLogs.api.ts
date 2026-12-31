@@ -15,6 +15,26 @@ export type AuditLogActor =
   | { type: 'api_token'; name: string | null }
   | { type: 'system' };
 
+/** Request ids are 1 to 128 of these characters; the API answers 400 for anything else (SA-14). */
+export const AUDIT_REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
+
+/** An IP hash is 64 lower-case hex characters; the API answers 400 for anything else (SA-14). */
+export const AUDIT_IP_HASH_PATTERN = /^[0-9a-f]{64}$/;
+
+/** The browser read from the stored user agent; `Other` names a family the API does not know. */
+export interface AuditLogBrowser {
+  name: string;
+  version: string | null;
+  os: string;
+}
+
+/** One changed field of a security write; `redacted` stands for a value that is not stored (SA-13). */
+export interface AuditLogChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
 /** One row of `GET /audit-logs`. `metadata` is shown as stored: field names and fixed values only. */
 export interface AuditLogRow {
   id: string;
@@ -24,6 +44,14 @@ export interface AuditLogRow {
   subject: string | null;
   targetId: string | null;
   ip: string | null;
+  requestId: string | null;
+  origin: string | null;
+  authMethod: string | null;
+  failureReason: string | null;
+  userAgent: string | null;
+  browser: AuditLogBrowser | null;
+  ipHash: string | null;
+  changes: AuditLogChange[] | null;
   metadata: unknown;
 }
 
@@ -40,6 +68,12 @@ export interface AuditLogListParams {
   to?: string;
   action?: string;
   reviewerOnly?: true;
+  origin?: string;
+  authMethod?: string;
+  failuresOnly?: true;
+  requestId?: string;
+  ipHash?: string;
+  accountId?: string;
 }
 
 /** Body of `POST /audit-logs/purge`: the ISO range to delete and the owner's re-authentication. */

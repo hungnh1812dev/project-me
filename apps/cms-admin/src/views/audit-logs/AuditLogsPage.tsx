@@ -32,12 +32,16 @@ import { PurgeAuditLogsDialog } from './PurgeAuditLogsDialog';
 export function AuditLogsPage() {
   const copy = useScreenText('auditLogs').auditLogs;
   const caller = useCallerAccess();
-  const knownActions = useMemo(() => Object.keys(copy.actions), [copy]);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const filter = useMemo(
-    () => readFilter(searchParams, knownActions),
-    [searchParams, knownActions],
+  const known = useMemo(
+    () => ({
+      actions: Object.keys(copy.actions),
+      origins: Object.keys(copy.origins),
+      methods: Object.keys(copy.methods),
+    }),
+    [copy],
   );
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = useMemo(() => readFilter(searchParams, known), [searchParams, known]);
   const { pageSize, setPageSize, sizes } = useTablePaging(AUDIT_LOGS_PAGE_SIZE);
   const logs = useAuditLogs(filter, pageSize);
   const [opened, setOpened] = useState<AuditLogRow | null>(null);
@@ -78,12 +82,7 @@ export function AuditLogsPage() {
       />
       {caller.isOwner ? (
         <>
-          <AuditLogFilters
-            filter={filter}
-            knownActions={knownActions}
-            copy={copy}
-            onChange={change}
-          />
+          <AuditLogFilters filter={filter} known={known} copy={copy} onChange={change} />
           {logs.isPending ? (
             <TableSkeleton label={copy.loading} columns={columns} />
           ) : logs.isError ? (

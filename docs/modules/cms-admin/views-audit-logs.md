@@ -30,7 +30,7 @@ Route `/audit-logs` (`APP_ROUTES.AUDIT_LOGS`), screen text `auditLogs`, register
 
 ## Where to change what
 
-A new column: add it to `columnsOf` and the copy. A new action label: add it to `actions` in `config/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
+A new column: add it to `columnsOf` and the copy. Origin, method and reason labels come from `origins`, `methods` and `reasons` in the locale (a value missing there shows as stored, and the maps feed the selects); `changes` values pass through `changeValueTextOf` in `AuditLogDetail.tsx`, the one place that turns `redacted` into the locale's hidden text. Every audit value is rendered as React text. A new action label: add it to `actions` in `config/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
 
 ## Files
 
@@ -45,10 +45,10 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogDetail.tsx` | Row detail dialog: stored fields, metadata, reviewer session link (exports `AuditLogDetail`) |
-| `AuditLogFilters.tsx` | Filter bar and the URL read and write rules for the filters (exports `readFilter`, `writeFilter`, `writeChangedFilter`, `isFiltered` +1) |
+| `AuditLogDetail.tsx` | Row detail dialog: stored fields, request id with a copy button, IP hash, user agent, `changes` as a field / before / after sheet, metadata, reviewer session link (exports `AuditLogDetail`) |
+| `AuditLogFilters.tsx` | Filter bar (selects, the Failures only switch, exact-match request id and IP hash fields that apply on Enter or blur and only when well formed) and the URL read and write rules for the filters (exports `readFilter`, `writeFilter`, `writeChangedFilter`, `isFiltered` +1) |
 | `AuditLogsPage.tsx` | Page, filter bar, table columns, row detail dialog and the Clean audit logs button (exports `AuditLogsPage`) |
-| `AuditLogsTable.tsx` | Table columns and the actor and action text (exports `AuditLogsCopy`, `actorTextOf`, `actionTextOf`, `columnsOf`) |
+| `AuditLogsTable.tsx` | Table columns (adds Origin, Method, Browser, Result) and the actor, action, origin, method, reason and result text (exports `AuditLogsCopy`, `actorTextOf`, `actionTextOf`, `columnsOf`) |
 | `PurgeAuditLogsDialog.tsx` | Owner purge dialog (SA-6): editable range, row count of the range, password and 2FA code, inline 400 field errors, toast with the deleted count (exports `PurgeAuditLogsDialog`) |
 
 <!-- prettier-ignore-end -->
