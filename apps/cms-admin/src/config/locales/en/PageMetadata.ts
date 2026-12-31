@@ -1,30 +1,23 @@
-/** Text of the page metadata inputs shown inside a content type's form. */
+/** Text of the page metadata JSON input shown inside a content type's form. */
 export const PAGE_METADATA_COPY = {
-  charactersUnit: 'characters',
-  refusedByServer: 'The server refused these values. Check each text, address and length.',
-  title: 'Title',
-  titleHint: 'Left empty, the page keeps its own title.',
-  description: 'Description',
-  descriptionHint: 'Left empty, the page keeps its own description.',
-  shareTitle: 'Share title',
-  shareTitleHint: 'Left empty, a shared link uses the title above.',
-  shareDescription: 'Share description',
-  shareDescriptionHint: 'Left empty, a shared link uses the description above.',
-  imageUrl: 'Share image address',
-  imageUrlHint:
-    'A full https address or a path on this site. Left empty, the page keeps its own share picture.',
-  imageAlt: 'Share image alt text',
-  imageAltHint: 'Describes the share image for people who cannot see it.',
-  canonical: 'Canonical path',
-  canonicalHint:
-    'A path on this site, for example /about-me. Left empty, the page keeps its own address.',
-  hideFromSearch: 'Hide from search engines',
-  hideFromSearchHint:
-    'Acts on the production site only. A hidden page is also left out of the sitemap.',
+  refusedByServer: 'The server refused this value. Check each key, text, address and length.',
+  keysHelp: 'Keys you can use:',
+  spreadHelp:
+    'A key you leave out keeps the page default. A key you give replaces that default whole: an openGraph without images drops the page share picture.',
+  imagesHelp:
+    'images takes one image or a list of up to 4. An image is an https address, a path on this site, or an object with url and alt.',
+  placeholder: '{ "title": "About me", "alternates": { "canonical": "/about-me" } }',
   problems: {
-    tooLong: (max: number) => `Use at most ${max} characters.`,
-    lineBreak: 'Use one line, with no line break.',
-    notImageAddress: 'Enter a full https address or a path that starts with /.',
-    notSitePath: 'Enter a path on this site that starts with a single /, for example /about-me.',
+    notObject: 'Enter one JSON object, for example {"title": "About me"}.',
+    unknownKey: (path: string) => `${path} is not a key you can use.`,
+    tooLong: (path: string, max: number) => `${path} must be at most ${max} characters.`,
+    tooMany: (path: string, max: number) => `${path} takes at most ${max} entries.`,
+    lineBreak: (path: string) => `${path} must be one line, with no line break.`,
+    notImageAddress: (path: string) =>
+      `${path} must be a full https address or a path that starts with /.`,
+    notSitePath: (path: string) =>
+      `${path} must be a path on this site that starts with a single /, for example /about-me.`,
+    notAllowed: (path: string) => `${path} is not one of the values you can use.`,
+    notValid: (path: string) => `${path} does not have the shape the key expects.`,
   },
 } as const;

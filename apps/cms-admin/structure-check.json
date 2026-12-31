@@ -147,6 +147,11 @@
   ],
   "accepted": [
     {
+      "rule": "tiny-file",
+      "path": "src/config/locales/en/PageMetadata.ts",
+      "why": "One copy file per screen (ADR 0017); the page metadata copy is loaded with the content copy."
+    },
+    {
       "rule": "crowded-folder",
       "path": "src/config/locales/en",
       "why": "One copy file per screen (ADR 0017)."
