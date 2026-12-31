@@ -13,9 +13,11 @@ import type { AuditLogFilter, AuditLogRange } from '../domain/AuditLogQuery.rule
 import {
   ANONYMOUS_ACTOR_ACTIONS,
   AUDIT_ACTIONS,
+  AUDIT_AUTH_METHODS,
   AUDIT_LOG_RETENTION_BATCH_SIZE,
   LOGIN_FAILURE_REASONS,
 } from '../domain/SecurityAudit.constants';
+import { browserOf, type Browser } from '../domain/UserAgent.rules';
 import { SecurityAuditService } from './SecurityAudit.service';
 
 export const AUDIT_LOG_STORE = Symbol('AUDIT_LOG_STORE');
@@ -32,7 +34,13 @@ export interface AuditLogRecord {
   readonly subject: string | null;
   readonly targetId: string | null;
   readonly ip: string | null;
+  readonly requestId: string | null;
+  readonly origin: string | null;
+  readonly authMethod: string | null;
   readonly failureReason: string | null;
+  readonly userAgent: string | null;
+  readonly ipHash: string | null;
+  readonly changes: unknown;
   readonly metadata: unknown;
 }
 
@@ -54,6 +62,14 @@ export interface AuditLogView {
   readonly subject: string | null;
   readonly targetId: string | null;
   readonly ip: string | null;
+  readonly requestId: string | null;
+  readonly origin: string | null;
+  readonly authMethod: string | null;
+  readonly failureReason: string | null;
+  readonly userAgent: string | null;
+  readonly browser: Browser | null;
+  readonly ipHash: string | null;
+  readonly changes: unknown;
   readonly metadata: unknown;
 }
 
@@ -106,6 +122,44 @@ function actorViewOf(record: AuditLogRecord): AuditLogActorView {
   }
 }
 
+function metadataFieldOf(record: AuditLogRecord, field: string): string | null {
+  const { metadata } = record;
+  if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) return null;
+  const value = (metadata as Record<string, unknown>)[field];
+  return typeof value === 'string' ? value : null;
+}
+
+/** Second factor named in the metadata of an older row (`totp`, `email`). */
+const OLD_SECOND_FACTOR_METHODS: Readonly<Record<string, string>> = {
+  totp: AUDIT_AUTH_METHODS.PASSWORD_TOTP,
+  email: AUDIT_AUTH_METHODS.PASSWORD_EMAIL_OTP,
+};
+
+/** SA-14: the column, else the metadata of an older row (`twoFactorMethod` on a success, `method` on a wrong code). */
+function authMethodOf(record: AuditLogRecord): string | null {
+  if (record.authMethod !== null) return record.authMethod;
+  switch (record.action) {
+    case AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED: {
+      const factor = metadataFieldOf(record, 'twoFactorMethod');
+      return factor === null
+        ? AUDIT_AUTH_METHODS.PASSWORD
+        : (OLD_SECOND_FACTOR_METHODS[factor] ?? null);
+    }
+    case AUDIT_ACTIONS.TWO_FACTOR_VERIFY_FAILED: {
+      const factor = metadataFieldOf(record, 'method');
+      return factor === null ? null : (OLD_SECOND_FACTOR_METHODS[factor] ?? null);
+    }
+    case AUDIT_ACTIONS.AUTH_LOGIN_FAILED:
+      return AUDIT_AUTH_METHODS.PASSWORD;
+    default:
+      return null;
+  }
+}
+
+function failureReasonOf(record: AuditLogRecord): string | null {
+  return record.failureReason ?? metadataFieldOf(record, 'reason');
+}
+
 function viewOf(record: AuditLogRecord): AuditLogView {
   return {
     id: record.id.toString(),
@@ -115,6 +169,14 @@ function viewOf(record: AuditLogRecord): AuditLogView {
     subject: record.subject,
     targetId: record.targetId,
     ip: record.ip,
+    requestId: record.requestId,
+    origin: record.origin,
+    authMethod: authMethodOf(record),
+    failureReason: failureReasonOf(record),
+    userAgent: record.userAgent,
+    browser: browserOf(record.userAgent),
+    ipHash: record.ipHash,
+    changes: record.changes,
     metadata: record.metadata,
   };
 }

@@ -9,7 +9,7 @@ import { AUDIT_LOG_RETENTION_BATCH_SIZE } from '../domain/SecurityAudit.constant
 import { AuditLogsService, type AuditLogRecord, type AuditLogStore } from './AuditLogs.service';
 import type { SecurityAuditService } from './SecurityAudit.service';
 
-const FILTER: AuditLogFilter = { reviewerOnly: false, page: 2, pageSize: 5 };
+const FILTER: AuditLogFilter = { reviewerOnly: false, failuresOnly: false, page: 2, pageSize: 5 };
 const RANGE = { from: new Date('2026-12-01T00:00:00Z'), to: new Date('2026-12-02T00:00:00Z') };
 const OLDEST = new Date('2026-11-20T00:00:00Z');
 
@@ -24,7 +24,13 @@ function record(overrides: Partial<AuditLogRecord>): AuditLogRecord {
     subject: null,
     targetId: null,
     ip: null,
+    requestId: null,
+    origin: null,
+    authMethod: null,
     failureReason: null,
+    userAgent: null,
+    ipHash: null,
+    changes: null,
     metadata: {},
     ...overrides,
   };
@@ -113,6 +119,68 @@ describe('AuditLogsService.listPage (SA-2)', () => {
       { type: 'anonymous' },
       { type: 'deleted_account' },
     ]);
+  });
+});
+
+describe('AuditLogsService.listPage read model (SA-14)', () => {
+  it('answers the context columns, the parsed browser and the changes as stored', async () => {
+    const changes = [{ field: 'role', before: 'admin', after: 'editor' }];
+    const { service } = setup([
+      record({
+        requestId: 'req-1',
+        origin: 'admin',
+        authMethod: 'password',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/126.0.0.0 Safari/537.36',
+        ipHash: 'a'.repeat(64),
+        changes,
+      }),
+    ]);
+    const [row] = (await service.listPage(FILTER)).data;
+    expect(row).toMatchObject({
+      requestId: 'req-1',
+      origin: 'admin',
+      authMethod: 'password',
+      browser: { name: 'Chrome', version: '126.0.0.0', os: 'Windows' },
+      ipHash: 'a'.repeat(64),
+      changes,
+      ip: null,
+    });
+  });
+
+  it('answers a null browser without a user agent and keeps an older row ip', async () => {
+    const { service } = setup([record({ ip: '10.0.0.1' })]);
+    const [row] = (await service.listPage(FILTER)).data;
+    expect(row).toMatchObject({ browser: null, userAgent: null, ip: '10.0.0.1' });
+  });
+
+  it.each([
+    ['auth.login_succeeded', { twoFactorMethod: null }, 'password', null],
+    ['auth.login_succeeded', { twoFactorMethod: 'totp' }, 'password_totp', null],
+    ['auth.login_succeeded', { twoFactorMethod: 'email' }, 'password_email_otp', null],
+    ['two_factor.verify_failed', { method: 'email' }, 'password_email_otp', null],
+    ['auth.login_failed', { reason: 'bad_password' }, 'password', 'bad_password'],
+    ['auth.reauth_failed', { reason: 'bad_code' }, null, 'bad_code'],
+    ['role.created', {}, null, null],
+  ])(
+    'takes the method and reason of an older %s row from its metadata %j',
+    async (action, metadata, authMethod, failureReason) => {
+      const { service } = setup([record({ action, metadata })]);
+      const [row] = (await service.listPage(FILTER)).data;
+      expect([row?.authMethod, row?.failureReason]).toEqual([authMethod, failureReason]);
+    },
+  );
+
+  it('prefers the columns over the metadata', async () => {
+    const { service } = setup([
+      record({
+        action: 'auth.login_failed',
+        authMethod: 'password_totp',
+        failureReason: 'bad_code',
+        metadata: { reason: 'bad_password' },
+      }),
+    ]);
+    const [row] = (await service.listPage(FILTER)).data;
+    expect([row?.authMethod, row?.failureReason]).toEqual(['password_totp', 'bad_code']);
   });
 });
 

@@ -14,6 +14,7 @@ import type {
   AuditRowContext,
 } from '../domain/AuditActor.rules';
 import {
+  AUDIT_FAILURE_ACTIONS,
   REVIEWER_ACTIVITY_ACTIONS,
   REVIEWER_SESSION_METADATA_ACTIONS,
   type AuditLogFilter,
@@ -58,6 +59,20 @@ function whereOf(filter: AuditLogFilter): Prisma.AuditLogWhereInput {
         },
         { action: AUDIT_ACTIONS.REVIEWER_SESSION_CREATED, targetId: filter.reviewerSessionId },
       ],
+    });
+  }
+  if (filter.origin !== undefined) and.push({ origin: filter.origin });
+  if (filter.authMethod !== undefined) and.push({ authMethod: filter.authMethod });
+  if (filter.failuresOnly) {
+    and.push({
+      OR: [{ failureReason: { not: null } }, { action: { in: [...AUDIT_FAILURE_ACTIONS] } }],
+    });
+  }
+  if (filter.requestId !== undefined) and.push({ requestId: filter.requestId });
+  if (filter.ipHash !== undefined) and.push({ ipHash: filter.ipHash });
+  if (filter.accountId !== undefined) {
+    and.push({
+      OR: [{ actor: { documentId: filter.accountId } }, { targetId: filter.accountId }],
     });
   }
   return { AND: and };
@@ -130,7 +145,13 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
           subject: row.subject,
           targetId: row.targetId,
           ip: row.ip,
+          requestId: row.requestId,
+          origin: row.origin,
+          authMethod: row.authMethod,
           failureReason: row.failureReason,
+          userAgent: row.userAgent,
+          ipHash: row.ipHash,
+          changes: row.changes,
           metadata: row.metadata,
         };
       }),

@@ -45,7 +45,12 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 const day = (n: number) => new Date(Date.UTC(2026, 10, n));
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETENTION_CONFIG = { auditLog: { retentionDays: 30 } } as IAppConfig;
-const NO_FILTER: AuditLogFilter = { reviewerOnly: false, page: 1, pageSize: 20 };
+const NO_FILTER: AuditLogFilter = {
+  reviewerOnly: false,
+  failuresOnly: false,
+  page: 1,
+  pageSize: 20,
+};
 
 describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
   let postgres: TestPostgres;
@@ -128,6 +133,70 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
     const filtered = await list({ action: 'role.updated' });
     expect(filtered.meta.total).toBe(2);
     expect(filtered.meta.oldestAt).toEqual(day(1));
+  });
+
+  it('filters by origin, method, failures, request id, ip hash and account (SA-14)', async () => {
+    const owner = await db.prisma.account.findUniqueOrThrow({ where: { id: ownerId } });
+    const hashA = 'a'.repeat(64);
+    const hashB = 'b'.repeat(64);
+    await db.prisma.auditLog.createMany({
+      data: [
+        {
+          actorType: 'account',
+          actorId: ownerId,
+          action: 'auth.login_succeeded',
+          origin: 'admin',
+          authMethod: 'password_totp',
+          requestId: 'req-ok',
+          ipHash: hashA,
+          createdAt: day(1),
+        },
+        {
+          actorType: 'account',
+          actorId: ownerId,
+          action: 'auth.login_failed',
+          origin: 'web',
+          authMethod: 'password',
+          failureReason: 'bad_password',
+          requestId: 'req-bad',
+          ipHash: hashB,
+          createdAt: day(2),
+        },
+        {
+          actorType: 'account',
+          action: 'two_factor.verify_failed',
+          metadata: { method: 'totp' },
+          createdAt: day(3),
+        },
+        {
+          actorType: 'system',
+          action: 'account.disabled',
+          targetId: owner.documentId,
+          createdAt: day(4),
+        },
+        { actorType: 'system', action: 'x.other', createdAt: day(5) },
+      ],
+    });
+    const actions = async (filter: Partial<AuditLogFilter>) =>
+      (await list(filter)).data.map((row) => row.action).sort();
+    expect(await actions({ origin: 'web' })).toEqual(['auth.login_failed']);
+    expect(await actions({ authMethod: 'password_totp' })).toEqual(['auth.login_succeeded']);
+    expect(await actions({ failuresOnly: true })).toEqual([
+      'auth.login_failed',
+      'two_factor.verify_failed',
+    ]);
+    expect(await actions({ requestId: 'req-ok' })).toEqual(['auth.login_succeeded']);
+    expect(await actions({ ipHash: hashB })).toEqual(['auth.login_failed']);
+    expect(await actions({ accountId: owner.documentId })).toEqual([
+      'account.disabled',
+      'auth.login_failed',
+      'auth.login_succeeded',
+    ]);
+    const narrowed = await list({ accountId: owner.documentId, failuresOnly: true });
+    expect([narrowed.meta.total, narrowed.data.map((row) => row.action)]).toEqual([
+      1,
+      ['auth.login_failed'],
+    ]);
   });
 
   it('filters by time range (inclusive), actor type and their AND', async () => {
@@ -540,6 +609,49 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
       expect(times).toEqual([...times].sort((a, b) => b - a));
       expect(body.meta).toMatchObject({ page: 1, pageSize: 2 });
       expect(body.meta.total).toBeGreaterThanOrEqual(2);
+    });
+
+    it('answers the context columns, the browser and the changes of a row', async () => {
+      const changes = [{ field: 'role', before: 'admin', after: 'editor' }];
+      await db.prisma.auditLog.create({
+        data: {
+          actorType: 'system',
+          action: 'x.context',
+          requestId: 'req-context-1',
+          origin: 'api',
+          userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Gecko/20100101 Firefox/127.0',
+          ipHash: 'c'.repeat(64),
+          changes,
+          createdAt: OLD_ROW_AT,
+        },
+      });
+      const res = await list(owner, '?requestId=req-context-1');
+      expect(res.status).toBe(HttpStatus.OK);
+      const body = res.body as { data: Record<string, unknown>[]; meta: { total: number } };
+      expect(body.meta.total).toBe(1);
+      expect(body.data[0]).toMatchObject({
+        requestId: 'req-context-1',
+        origin: 'api',
+        browser: { name: 'Firefox', version: '127.0', os: 'macOS' },
+        ipHash: 'c'.repeat(64),
+        changes,
+        ip: null,
+      });
+    });
+
+    it.each([
+      'origin=mars',
+      'authMethod=magic',
+      'requestId=bad%20id',
+      'ipHash=xyz',
+      'accountId=zzzz',
+    ])('answers 400 naming the parameter of %s and never its value', async (pair) => {
+      const [name = '', value = ''] = pair.split('=');
+      const res = await list(owner, `?${pair}`);
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+      const text = JSON.stringify(res.body);
+      expect(text).toContain(name);
+      expect(text).not.toContain(decodeURIComponent(value));
     });
 
     it('answers 400 naming the parameter and never echoing its value', async () => {

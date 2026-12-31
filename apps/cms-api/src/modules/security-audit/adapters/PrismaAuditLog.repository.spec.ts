@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '../../../generated/prisma/client';
 import { PrismaTransactionRunner } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { AuditEntry } from '../domain/AuditActor.rules';
+import { AUDIT_FAILURE_ACTIONS } from '../domain/AuditLogQuery.rules';
 import { SYSTEM_AUDIT_ROW_CONTEXT } from '../domain/AuditOrigin.rules';
 import {
   AUDIT_ACTIONS,
@@ -183,6 +184,7 @@ describe('PrismaAuditLogRepository reads (SA-2)', () => {
       from,
       action: 'role.created',
       reviewerOnly: true,
+      failuresOnly: false,
       reviewerSessionId: 'sess-1',
       page: 3,
       pageSize: 10,
@@ -197,6 +199,34 @@ describe('PrismaAuditLogRepository reads (SA-2)', () => {
     expect([args.skip, args.take]).toEqual([20, 10]);
     expect(args.where.AND).toHaveLength(4);
     expect(args.where.AND[0]).toEqual({ createdAt: { gte: from } });
+  });
+
+  it('adds the origin, method, failure, request id, ip hash and account filters (SA-14)', async () => {
+    const { calls, repository } = readingClient();
+    const ipHash = 'a'.repeat(64);
+    const accountId = '019b0000-0000-7000-8000-000000000001';
+    await repository.findPage({
+      origin: 'web',
+      authMethod: 'password_totp',
+      failuresOnly: true,
+      requestId: 'req-1',
+      ipHash,
+      accountId,
+      reviewerOnly: false,
+      page: 1,
+      pageSize: 5,
+    });
+    const args = (calls.findMany.mock.calls as unknown[][])[0]?.[0] as {
+      where: { AND: unknown[] };
+    };
+    expect(args.where.AND).toEqual([
+      { origin: 'web' },
+      { authMethod: 'password_totp' },
+      { OR: [{ failureReason: { not: null } }, { action: { in: AUDIT_FAILURE_ACTIONS } }] },
+      { requestId: 'req-1' },
+      { ipHash },
+      { OR: [{ actor: { documentId: accountId } }, { targetId: accountId }] },
+    ]);
   });
 
   it('resolves the token name by metadata.tokenId and leaves a gone token null', async () => {
@@ -215,6 +245,7 @@ describe('PrismaAuditLogRepository reads (SA-2)', () => {
     ]);
     const { rows, total } = await repository.findPage({
       reviewerOnly: false,
+      failuresOnly: false,
       page: 1,
       pageSize: 5,
     });

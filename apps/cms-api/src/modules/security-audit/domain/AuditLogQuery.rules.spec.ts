@@ -11,6 +11,7 @@ describe('auditLogFilterSchema (SA-2)', () => {
   it('defaults page, pageSize and reviewerOnly', () => {
     expect(auditLogFilterSchema.parse({})).toEqual({
       reviewerOnly: false,
+      failuresOnly: false,
       page: 1,
       pageSize: 20,
     });
@@ -24,6 +25,12 @@ describe('auditLogFilterSchema (SA-2)', () => {
       actorType: 'api_token',
       reviewerOnly: 'true',
       reviewerSessionId: 'abc',
+      origin: 'web',
+      authMethod: 'password_email_otp',
+      failuresOnly: 'true',
+      requestId: 'req-1.a_b',
+      ipHash: 'ab'.repeat(32),
+      accountId: '019b0000-0000-7000-8000-000000000001',
       page: '2',
       pageSize: '100',
     });
@@ -33,6 +40,12 @@ describe('auditLogFilterSchema (SA-2)', () => {
       actorType: 'api_token',
       reviewerOnly: true,
       reviewerSessionId: 'abc',
+      origin: 'web',
+      authMethod: 'password_email_otp',
+      failuresOnly: true,
+      requestId: 'req-1.a_b',
+      ipHash: 'ab'.repeat(32),
+      accountId: '019b0000-0000-7000-8000-000000000001',
       page: 2,
       pageSize: 100,
     });
@@ -44,6 +57,12 @@ describe('auditLogFilterSchema (SA-2)', () => {
     ['action', 'nope.nothing'],
     ['actorType', 'robot'],
     ['reviewerOnly', 'yes'],
+    ['origin', 'mars'],
+    ['authMethod', 'magic'],
+    ['failuresOnly', 'yes'],
+    ['requestId', 'bad id!'],
+    ['ipHash', 'ABC123'],
+    ['accountId', 'not-a-uuid'],
     ['page', '0'],
     ['pageSize', '101'],
     ['unknown', 'x'],
