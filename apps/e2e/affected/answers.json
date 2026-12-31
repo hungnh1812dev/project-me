@@ -932,5 +932,21 @@
   "scripts/smoke/content.sh": {
     "ignore": true,
     "note": "user 2026-12-30: seed script for the demo and smoke stacks (data load, no spec reads this file); the content it loads is covered by SeedContent.mjs"
+  },
+  "apps/cms-api/src/modules/security-audit/adapters/PrismaSignInSummary.query.ts": {
+    "specs": ["AuditReadApi.e2e.spec.ts"],
+    "note": "qc 2026-12-31: CALR-C gate; runs on the audit read and web sign-in paths those specs call"
+  },
+  "apps/cms-api/src/modules/security-audit/application/AuditLogView.mapper.ts": {
+    "specs": ["AuditReadApi.e2e.spec.ts", "AuditLogs.e2e.spec.ts"],
+    "note": "qc 2026-12-31: CALR-C gate; runs on the audit read and web sign-in paths those specs call"
+  },
+  "apps/cms-api/src/modules/security-audit/domain/UserAgent.rules.ts": {
+    "specs": ["AuditReadApi.e2e.spec.ts", "AuditWebOrigin.e2e.spec.ts"],
+    "note": "qc 2026-12-31: CALR-C gate; runs on the audit read and web sign-in paths those specs call"
+  },
+  "apps/web/src/config/http/Http.constants.ts": {
+    "specs": ["AuditWebOrigin.e2e.spec.ts", "WebSession.e2e.spec.ts"],
+    "note": "qc 2026-12-31: CALR-C gate; runs on the audit read and web sign-in paths those specs call"
   }
 }

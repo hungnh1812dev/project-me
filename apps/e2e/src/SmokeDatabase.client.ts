@@ -95,6 +95,8 @@ export interface AuditRowRecord {
   readonly authMethod: string | null;
   readonly failureReason: string | null;
   readonly requestId: string | null;
+  readonly origin: string | null;
+  readonly userAgent: string | null;
   readonly ip: string | null;
   readonly ipHash: string | null;
   readonly changes: { field: string; before: unknown; after: unknown }[] | null;
@@ -118,7 +120,7 @@ export function readAuditRowsAfter(afterId: number, action?: string): AuditRowRe
     throw new Error(`unsafe action: ${action}`);
   const actionFilter = action === undefined ? '' : `AND action = '${action}'`;
   const rows = querySql(
-    `SELECT coalesce(json_agg(row_to_json(t) ORDER BY t.id), '[]'::json) FROM (SELECT id::int AS id, action, auth_method AS "authMethod", failure_reason AS "failureReason", request_id AS "requestId", ip, ip_hash AS "ipHash", changes, metadata FROM audit_logs WHERE id > ${afterId} ${actionFilter}) t;`,
+    `SELECT coalesce(json_agg(row_to_json(t) ORDER BY t.id), '[]'::json) FROM (SELECT id::int AS id, action, auth_method AS "authMethod", failure_reason AS "failureReason", request_id AS "requestId", origin, user_agent AS "userAgent", ip, ip_hash AS "ipHash", changes, metadata FROM audit_logs WHERE id > ${afterId} ${actionFilter}) t;`,
   );
   return JSON.parse(rows.trim()) as AuditRowRecord[];
 }
