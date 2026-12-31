@@ -948,5 +948,9 @@
   "apps/web/src/config/http/Http.constants.ts": {
     "specs": ["AuditWebOrigin.e2e.spec.ts", "WebSession.e2e.spec.ts"],
     "note": "qc 2026-12-31: CALR-C gate; runs on the audit read and web sign-in paths those specs call"
+  },
+  "apps/cms-api/DynamicImportToRequire.transformer.cjs": {
+    "ignore": true,
+    "note": "Jest transformer, no runtime role (user 2026-12-31)"
   }
 }
