@@ -92,7 +92,10 @@ describe('pageMetadataOf with nothing stored', () => {
       },
       twitter: { card: 'summary_large_image' },
     });
-    expect(metadata.twitter).toEqual({ card: 'summary_large_image' });
+    expect(metadata.twitter).toEqual({
+      card: 'summary_large_image',
+      images: [{ url: image, width: 1200, height: 630, alt: 'All projects' }],
+    });
   });
 
   it('allows indexing in production', async () => {
@@ -132,8 +135,8 @@ describe('pageMetadataOf with nothing stored', () => {
 
   it('leaves out the picture of a page that has none and no site image', async () => {
     const metadata = await pageMetadataOf({ ...input, hasOwnShareImage: false });
-    expect(metadata.openGraph).not.toHaveProperty('images');
-    expect(metadata.twitter).not.toHaveProperty('images');
+    expect(metadata.openGraph?.images).toEqual([]);
+    expect(metadata.twitter?.images).toEqual([]);
   });
 });
 
@@ -179,7 +182,8 @@ describe('pageMetadataOf with a stored value (WEB-16)', () => {
       title: 'Share title',
       description: 'Default description.',
     });
-    expect(metadata.openGraph).not.toHaveProperty('images');
+    expect(metadata.openGraph?.images).toEqual([]);
+    expect(metadata.twitter?.images).toEqual([]);
   });
 
   it('fills the share texts of a stored openGraph from the merged title and description', async () => {
@@ -211,9 +215,13 @@ describe('pageMetadataOf with a stored value (WEB-16)', () => {
 
   it('gives a stored twitter without a card the default card, and keeps its own card', async () => {
     const plain = await pageMetadataOf({ ...input, stored: { twitter: { title: 'Tweet' } } });
-    expect(plain.twitter).toEqual({ card: 'summary_large_image', title: 'Tweet' });
+    expect(plain.twitter).toEqual({
+      card: 'summary_large_image',
+      title: 'Tweet',
+      images: [drawnImage],
+    });
     const summary = await pageMetadataOf({ ...input, stored: { twitter: { card: 'summary' } } });
-    expect(summary.twitter).toEqual({ card: 'summary' });
+    expect(summary.twitter).toEqual({ card: 'summary', images: [drawnImage] });
   });
 
   it('uses the cover of the defaults as the share picture, made absolute, without the drawn size', async () => {
@@ -273,7 +281,10 @@ describe('pageMetadataOf with a stored value (WEB-16)', () => {
 
     it('lets the default card replace the site twitter, as a code default replaces a site key', async () => {
       siteHeaderIs({ appName: 'Site', metadata: site });
-      expect((await pageMetadataOf(input)).twitter).toEqual({ card: 'summary_large_image' });
+      expect((await pageMetadataOf(input)).twitter).toEqual({
+        card: 'summary_large_image',
+        images: [drawnImage],
+      });
     });
 
     it('keeps the stored value over the site and the defaults', async () => {

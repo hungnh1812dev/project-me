@@ -167,7 +167,7 @@ export async function pageMetadataOf(input: PageMetadataInput): Promise<Metadata
   const { openGraph, twitter } = merged;
   const description = openGraph?.description ?? merged.description;
   const openGraphImages = absoluteImagesOf(openGraph?.images ?? [], webOrigin);
-  const twitterImages = absoluteImagesOf(twitter?.images ?? [], webOrigin);
+  const twitterImages = absoluteImagesOf(twitter?.images ?? openGraph?.images ?? [], webOrigin);
   return {
     title,
     ...(merged.description !== undefined ? { description: merged.description } : {}),
@@ -178,13 +178,13 @@ export async function pageMetadataOf(input: PageMetadataInput): Promise<Metadata
       url,
       title: openGraph?.title ?? title,
       ...(description !== undefined ? { description } : {}),
-      ...(openGraphImages.length > 0 ? { images: openGraphImages } : {}),
+      images: openGraphImages,
     },
     twitter: {
       card: twitter?.card ?? DEFAULT_TWITTER_CARD,
       ...(twitter?.title !== undefined ? { title: twitter.title } : {}),
       ...(twitter?.description !== undefined ? { description: twitter.description } : {}),
-      ...(twitterImages.length > 0 ? { images: twitterImages } : {}),
+      images: twitterImages,
     },
     ...robotsOf(appEnv, input.hideSearchEngine),
   };
