@@ -43,6 +43,7 @@ interface AuditPage {
 }
 
 interface SignInEntry {
+  accountId: string | null;
   actor: { type: string; displayName?: string; roleName?: string; emailHashPrefix?: string };
   failureCount: number;
   failuresByReason: Record<string, number>;
@@ -202,9 +203,11 @@ test.describe.serial(
       const before = ownerEntry(await readSummary());
       const unknownEmail = `nobody-summary-${RUN_ID}@${new URL(e2eEnv.webUrl).hostname}`;
 
+      let firstWrongRequestId = '';
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const wrong = await loginAs(e2eEnv.ownerEmail, `${e2eEnv.ownerPassword}-wrong`);
         expect(wrong.status()).toBe(HTTP.UNAUTHORIZED);
+        firstWrongRequestId ||= wrong.headers()['x-request-id'] ?? '';
       }
       const first = await loginAs(e2eEnv.ownerEmail, e2eEnv.ownerPassword);
       expect(first.status()).toBe(HTTP.OK);
@@ -226,9 +229,14 @@ test.describe.serial(
       );
       expect(after?.failuresByReason.bad_code).toBe((before?.failuresByReason.bad_code ?? 0) + 1);
 
+      const ownRow = (await readRows(`requestId=${firstWrongRequestId}`)).data[0];
+      expect(ownRow?.targetId).not.toBeNull();
+      expect(after?.accountId).toBe(ownRow?.targetId);
+
       const unknownEntries = summary.data.filter((entry) => entry.actor.type === 'unknown_email');
       expect(unknownEntries.length).toBeGreaterThan(0);
       for (const entry of unknownEntries) {
+        expect(entry.accountId).toBeNull();
         expect(entry.actor.emailHashPrefix).toMatch(HASH_PREFIX);
       }
       expect(unknownEntries.some((entry) => entry.failuresByReason.unknown_account === 1)).toBe(

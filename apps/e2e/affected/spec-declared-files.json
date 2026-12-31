@@ -1107,6 +1107,7 @@
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "AuditLogsPage.e2e.spec.ts": [
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
