@@ -1,4 +1,4 @@
-import { Module, type MiddlewareConsumer, type NestModule } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 
 import { DatabaseModule } from '../../infrastructure/database/Database.module';
 import { AuditRequestContextStore } from './adapters/AuditRequestContext.store';
@@ -9,11 +9,7 @@ import {
   AUDIT_REQUEST_CONTEXT,
   SecurityAuditService,
 } from './application/SecurityAudit.service';
-import { AuditRequestContextMiddleware } from './http/AuditRequestContext.middleware';
 import { AuditLogRetentionJob } from './jobs/AuditLogRetention.job';
-
-/** Path-to-regexp v8 wildcard matching every path. */
-const ALL_ROUTES = '{*path}';
 
 /** D15 security audit: the one provider of `SecurityAuditService` (writes) and `AuditLogsService` (owner read and purge). */
 @Module({
@@ -30,9 +26,4 @@ const ALL_ROUTES = '{*path}';
   ],
   exports: [SecurityAuditService, AuditLogsService, AUDIT_REQUEST_CONTEXT],
 })
-export class SecurityAuditModule implements NestModule {
-  /** Every route, so each row of any request carries its context (SA-8). */
-  configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(AuditRequestContextMiddleware).forRoutes(ALL_ROUTES);
-  }
-}
+export class SecurityAuditModule {}

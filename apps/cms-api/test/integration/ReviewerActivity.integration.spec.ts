@@ -242,6 +242,8 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     });
     expect(row?.actorId).not.toBeNull();
     expect(row?.ipHash).toMatch(IP_HMAC_PATTERN);
+    expect(row?.ip).toBeNull();
+    expect(row?.requestId).toBe(res.headers['x-request-id']);
     const stored = JSON.stringify(row, (_key, value: unknown) =>
       typeof value === 'bigint' ? value.toString() : value,
     );
@@ -542,5 +544,11 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     expect(listed.status).toBe(200);
     const actions = (listed.body as { data: { action: string }[] }).data.map((r) => r.action);
     expect(actions).toEqual(expect.arrayContaining([REQUEST_ACTION, 'reviewer.session_created']));
+    const created = await db.prisma.auditLog.findFirstOrThrow({
+      where: { action: 'reviewer.session_created' },
+      orderBy: { id: 'desc' },
+    });
+    expect(created.authMethod).toBe('reviewer_pass');
+    expect(created.ip).toBeNull();
   });
 });
