@@ -185,6 +185,11 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
     return rows.map((row) => row.metadata);
   }
 
+  async function auditAuthMethods(action: AuditAction, documentId: string) {
+    const rows = await db.prisma.auditLog.findMany({ where: { action, targetId: documentId } });
+    return rows.map((row) => row.authMethod);
+  }
+
   async function createAccount(): Promise<Account> {
     accountCount += 1;
     return db.prisma.account.create({
@@ -377,7 +382,10 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
       // The TOTP-enable flow signed in once with the password only.
       expect(
         await auditMetadata(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED, account.documentId),
-      ).toContainEqual({ twoFactorMethod: 'totp', rememberMe: false });
+      ).toContainEqual({ rememberMe: false });
+      expect(
+        await auditAuthMethods(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED, account.documentId),
+      ).toContain('password_totp');
     });
 
     it.each([
@@ -408,7 +416,7 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
         expect(rows.at(-1)?.rememberMe).toBe(rememberMe);
         expect(
           await auditMetadata(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED, account.documentId),
-        ).toContainEqual({ twoFactorMethod: 'totp', rememberMe });
+        ).toContainEqual({ rememberMe });
       },
     );
 
@@ -441,6 +449,12 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
       expect(
         await auditMetadata(AUDIT_ACTIONS.TWO_FACTOR_VERIFY_FAILED, account.documentId),
       ).toHaveLength(TWO_FACTOR_TEMP_TOKEN_MAX_ATTEMPTS);
+      const failed = await db.prisma.auditLog.findMany({
+        where: { action: AUDIT_ACTIONS.TWO_FACTOR_VERIFY_FAILED, targetId: account.documentId },
+      });
+      expect(failed.map((row) => [row.authMethod, row.failureReason])).toEqual(
+        Array(TWO_FACTOR_TEMP_TOKEN_MAX_ATTEMPTS).fill(['password_totp', 'bad_code']),
+      );
       const res = await post(VERIFY).send({
         tempToken,
         code: await totpNow(secret),
@@ -623,7 +637,10 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
       expect(cookieAttributes(setCookies(verified)[0])).toContain('max-age');
       expect(
         await auditMetadata(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED, account.documentId),
-      ).toContainEqual({ twoFactorMethod: 'email', rememberMe: true });
+      ).toContainEqual({ rememberMe: true });
+      expect(
+        await auditAuthMethods(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED, account.documentId),
+      ).toContain('password_email_otp');
     });
 
     it('enables with an emailed code, signs in through email-challenge and disables', async () => {

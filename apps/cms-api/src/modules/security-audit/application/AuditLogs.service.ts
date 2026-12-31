@@ -32,6 +32,7 @@ export interface AuditLogRecord {
   readonly subject: string | null;
   readonly targetId: string | null;
   readonly ip: string | null;
+  readonly failureReason: string | null;
   readonly metadata: unknown;
 }
 
@@ -79,9 +80,10 @@ export interface AuditLogStore {
 }
 
 function isUnknownEmailLogin(record: AuditLogRecord): boolean {
+  if (record.action !== AUDIT_ACTIONS.AUTH_LOGIN_FAILED) return false;
+  if (record.failureReason === LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT) return true;
   const { metadata } = record;
   return (
-    record.action === AUDIT_ACTIONS.AUTH_LOGIN_FAILED &&
     typeof metadata === 'object' &&
     metadata !== null &&
     (metadata as Record<string, unknown>).reason === LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT

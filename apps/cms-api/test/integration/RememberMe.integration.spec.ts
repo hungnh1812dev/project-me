@@ -232,7 +232,8 @@ describe('remember me: lifetime and cookie mode (Postgres 17 via Testcontainers)
     const audit = await db.prisma.auditLog.findFirstOrThrow({
       where: { action: 'auth.login_succeeded', targetId: account.documentId },
     });
-    expect(audit.metadata).toEqual({ twoFactorMethod: null, rememberMe: true });
+    expect(audit.metadata).toEqual({ rememberMe: true });
+    expect(audit.authMethod).toBe('password');
   });
 
   it('not remembered: session cookie, 12 h row, audit says so', async () => {
@@ -246,7 +247,8 @@ describe('remember me: lifetime and cookie mode (Postgres 17 via Testcontainers)
     const audit = await db.prisma.auditLog.findFirstOrThrow({
       where: { action: 'auth.login_succeeded', targetId: account.documentId },
     });
-    expect(audit.metadata).toEqual({ twoFactorMethod: null, rememberMe: false });
+    expect(audit.metadata).toEqual({ rememberMe: false });
+    expect(audit.authMethod).toBe('password');
   });
 
   it('refresh keeps the mode of the rotated row in the cookie', async () => {

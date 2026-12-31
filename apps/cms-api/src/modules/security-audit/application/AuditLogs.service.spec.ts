@@ -24,6 +24,7 @@ function record(overrides: Partial<AuditLogRecord>): AuditLogRecord {
     subject: null,
     targetId: null,
     ip: null,
+    failureReason: null,
     metadata: {},
     ...overrides,
   };

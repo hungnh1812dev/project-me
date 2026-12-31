@@ -18,7 +18,7 @@ Who the caller is: email/password login, short-lived JWT access tokens, rotating
 
 ## Techniques
 
-Use cases behind ports with Prisma adapters. Passwords hashed with argon2id; TOTP secrets sealed with AES-256-GCM (`SecretBox`, HKDF-derived key). Refresh tokens are hashed, rotated under a row lock with a short grace window. The two-factor step uses a temp token and an in-process challenge store with attempt limits. Rate limits per IP and per email (`IDENTITY_RATE_LIMIT_POLICIES`); `AllowedOriginGuard` checks the `Origin` on cookie routes. Every security action is audited through `security-audit`. CLIs run without Nest (`IdentityCli.setup.ts`).
+Use cases behind ports with Prisma adapters. Passwords hashed with argon2id; TOTP secrets sealed with AES-256-GCM (`SecretBox`, HKDF-derived key). Refresh tokens are hashed, rotated under a row lock with a short grace window. The two-factor step uses a temp token and an in-process challenge store with attempt limits. Rate limits per IP and per email (`IDENTITY_RATE_LIMIT_POLICIES`); `AllowedOriginGuard` checks the `Origin` on cookie routes. Every security action is audited through `security-audit`. Sign-in rows carry `authMethod` (`authMethodOf`: `password`, `password_totp`, `password_email_otp`) and `failureReason` as entry fields, never in metadata (`rememberMe` and `emailHmac` stay there), and no `ip`: the row takes its request context from `security-audit` (SA-8, SA-11). CLIs run without Nest (`IdentityCli.setup.ts`).
 
 `GET /auth/me` is `@ReviewerReadable()` (the `GET` handler only); a reviewer actor gets `AuthService.reviewerMe`: exactly `{ displayName, role: { slug, name } }`. `GET /auth/me` answers `avatar` (`{ id, url, thumbnailUrl }`, `id` the public media id, or `null`). For an account, `GET /auth/me` and `PATCH /auth/me` also answer `rolePermissions` (AA-2): the rows `{ subject, action, writableFields }` of the caller's own role from `AccessPolicyService.ownRolePermissionsOf` (the role the guard loaded for the request), `[]` for the owner; a reviewer's view and an API token request are unchanged. It is a UI hint only; `permissions` keeps its list. The column `accounts.avatar_media_id` holds the internal `file_library.id`; identity registers `AccountAvatarReference` with `MediaReferenceSources`, so deleting the avatar file answers `409 MEDIA_IN_USE`.
 
@@ -90,7 +90,7 @@ Tests: 25 files (not listed).
 | `cli/PasswordInput.client.ts` | `readPasswordFromStream`, `CliInputError`: password input for `seed:account` |
 | `cli/Seed.command.ts` | `db:seed`: idempotent system roles seed, then default permissions of roles that have none |
 | `cli/SeedAccount.command.ts` | Seed account CLI |
-| `domain/Authentication.rules.ts` | Login failure reasons, password acceptance, refresh grace rule, refresh TTL per remember_me mode |
+| `domain/Authentication.rules.ts` | Login failure reasons, the sign-in method of an audit row, password acceptance, refresh grace rule, refresh TTL per remember_me mode |
 | `domain/Identity.constants.ts` | Password, OTP, TOTP, two-factor, setup token, refresh TTLs (30 days remembered, 12 hours not) and cipher settings; error lists (`REVIEWER_SESSION_IDLE` is shared with the reviewer pass) |
 | `domain/Identity.errors.ts` | Identity domain errors (invalid credentials, weak password, invalid OTP, avatar not an image, reviewer session idle, ...) |
 | `domain/SetupToken.rules.ts` | `isSetupTokenValid`: constant-time setup token check |

@@ -555,8 +555,9 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ actorId: admin.id, subject: 'accounts' });
       const [failed] = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_FAILED, target.documentId);
-      expect(failed?.metadata).toEqual({
-        reason: LOGIN_FAILURE_REASONS.NOT_ACTIVE,
+      expect(failed).toMatchObject({
+        authMethod: 'password',
+        failureReason: LOGIN_FAILURE_REASONS.NOT_ACTIVE,
       });
 
       const again = await http()
@@ -995,12 +996,14 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect(failed).toMatchObject({
         actorId: account.id,
         actorType: 'account',
-        metadata: { reason: LOGIN_FAILURE_REASONS.BAD_PASSWORD },
+        authMethod: 'password',
+        failureReason: LOGIN_FAILURE_REASONS.BAD_PASSWORD,
       });
       const [ok] = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_SUCCEEDED, account.documentId);
       expect(ok).toMatchObject({
         actorId: account.id,
-        metadata: { twoFactorMethod: null, rememberMe: false },
+        authMethod: 'password',
+        metadata: { rememberMe: false },
       });
     });
 
@@ -1013,11 +1016,11 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       );
       expect(rows).toHaveLength(2);
       const [first, second] = rows as unknown as [
-        { metadata: { reason: string; emailHmac: string }; targetId: unknown },
+        { failureReason: string; metadata: { emailHmac: string }; targetId: unknown },
         { metadata: { emailHmac: string } },
       ];
       expect(first.targetId).toBeNull();
-      expect(first.metadata.reason).toBe(LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT);
+      expect(first.failureReason).toBe(LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT);
       expect(first.metadata.emailHmac).toMatch(/^[0-9a-f]{64}$/);
       expect(second.metadata.emailHmac).toBe(first.metadata.emailHmac);
       expect(JSON.stringify(rows.map((row) => row.metadata))).not.toMatch(/nobody-t17/i);

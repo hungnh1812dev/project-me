@@ -130,6 +130,7 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
           subject: row.subject,
           targetId: row.targetId,
           ip: row.ip,
+          failureReason: row.failureReason,
           metadata: row.metadata,
         };
       }),

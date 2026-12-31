@@ -324,6 +324,7 @@ const AUDIT_LOGS = '/api/v1/audit-logs';
 const PURGE = `${AUDIT_LOGS}/purge`;
 const AUTH = '/api/v1/auth';
 const OCTET_RANGE = 250;
+const LOGIN_IP_LIMIT = 10;
 const CLOCK_STEP_MS = 11 * MS_PER_MINUTE;
 const OLD_ROW_AT = new Date(Date.UTC(2020, 0, 1));
 
@@ -464,6 +465,61 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
         ip: null,
       });
       expect(rows.at(-1)?.ipHash).toMatch(/^[0-9a-f]{64}$/);
+    });
+  });
+
+  describe('sign-in recording (SA-11, SA-12)', () => {
+    const loginAttempt = (body: object | undefined, ip = nextIp()) => {
+      const req = http().post(`${AUTH}/login`).set({ 'X-Forwarded-For': ip });
+      return body === undefined ? req.send() : req.send(body);
+    };
+
+    it('records a well-formed attempt with the method and the reason, and no raw ip', async () => {
+      const before = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_FAILED);
+      const res = await loginAttempt({ email: 'al5-unknown@example.test', password: PASSWORD });
+      expect(res.status).toBe(HttpStatus.UNAUTHORIZED);
+      const after = await auditRows(AUDIT_ACTIONS.AUTH_LOGIN_FAILED);
+      expect(after).toHaveLength(before.length + 1);
+      expect(after.at(-1)).toMatchObject({
+        authMethod: 'password',
+        failureReason: 'unknown_account',
+        ip: null,
+      });
+      const metadata = after.at(-1)?.metadata as { emailHmac: string };
+      const { emailHmac, ...rest } = metadata;
+      expect(emailHmac).toMatch(/^[0-9a-f]{64}$/);
+      expect(rest).toEqual({});
+    });
+
+    it('writes no row for a request with no body or a malformed body', async () => {
+      const before = await db.prisma.auditLog.count();
+      const bodies: (object | undefined)[] = [
+        undefined,
+        {},
+        { email: 123, password: PASSWORD },
+        { email: 'al5-shape@example.test' },
+      ];
+      for (const body of bodies) {
+        expect((await loginAttempt(body)).status).toBe(HttpStatus.BAD_REQUEST);
+      }
+      expect(await db.prisma.auditLog.count()).toBe(before);
+    });
+
+    it('writes no row for the attempt the IP throttle refuses', async () => {
+      const ip = nextIp();
+      const before = await db.prisma.auditLog.count();
+      let recorded = 0;
+      let refused = 0;
+      for (let i = 0; i <= LOGIN_IP_LIMIT; i += 1) {
+        const res = await loginAttempt(
+          { email: `al5-throttle${i}@example.test`, password: PASSWORD },
+          ip,
+        );
+        if (res.status === Number(HttpStatus.TOO_MANY_REQUESTS)) refused += 1;
+        else recorded += 1;
+      }
+      expect(refused).toBeGreaterThan(0);
+      expect(await db.prisma.auditLog.count()).toBe(before + recorded);
     });
   });
 
