@@ -14,7 +14,7 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md), [`public-site`](../../flows/p
 
 ## Purpose
 
-The one place that builds the title, description, keywords, canonical address, Open Graph and Twitter tags and robots of a public page (WEB-16, AM-19, AM-21). A page view hands it its code defaults, the `metadata` JSON value its own query read and its `hideSearchEngine`; the root layout asks it for the site title and description (`siteMetadataOf`). Used by the four About me views, the home and status pages and the sitemap (`isListedInSitemap` leaves out a page marked noindex, PS-20; both it and `PAGE_METADATA_FIELDS` stay until the page queries move to `PAGE_METADATA_SELECTION`, PMJ-6).
+The one place that builds the title, description, keywords, canonical address, Open Graph and Twitter tags and robots of a public page (WEB-16, AM-19, AM-21). A page view hands it its code defaults, the `metadata` JSON value its own query read and its `hideSearchEngine`; the root layout asks it for the site title and description (`siteMetadataOf`). Used by the four About me views, the home and status pages and the sitemap (`isHiddenFromSearch` leaves out a page whose `hideSearchEngine` is on, PS-20).
 
 ## Techniques
 
@@ -26,7 +26,7 @@ The one place that builds the title, description, keywords, canonical address, O
 
 ## Entry points
 
-`pageMetadataOf`, `siteMetadataOf`, `pageUrlOf`, `titleOf`, `descriptionOf`, `cappedTextOf` and the size constants from `PageMetadata.server.ts`; `PAGE_METADATA_SELECTION`, `storedPageMetadataOf`, `isHiddenFromSearch` and the types `StoredPageMetadata`, `PageMetadataImage` from `PageMetadata.graphql.ts` (still `PAGE_METADATA_FIELDS`, `isListedInSitemap`, `PageMetadataRead` until PMJ-6).
+`pageMetadataOf`, `siteMetadataOf`, `pageUrlOf`, `titleOf`, `descriptionOf`, `cappedTextOf` and the size constants from `PageMetadata.server.ts`; `PAGE_METADATA_SELECTION`, `storedPageMetadataOf`, `isHiddenFromSearch` and the types `StoredPageMetadata`, `PageMetadataImage` from `PageMetadata.graphql.ts`, and the type `PageMetadataRead` (`metadata` and `hideSearchEngine` as a page query returns them).
 
 ## Where to change what
 

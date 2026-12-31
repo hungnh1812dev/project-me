@@ -26,7 +26,7 @@ React.
 
 ## Entry points
 
-`PageStatus` and `generateMetadata` (both from `app/status/page.tsx`). `generateMetadata` calls `pageMetadataOf` with `page-status.metadata` as the stored value (`loadModuleStatusMetadata`), the PS-20 status defaults (root title, canonical `/status`) and `hasOwnShareImage: false`. `livePathsOfStatus` is its sitemap source: `/status` unless `page-status.metadata` is marked noindex (a failed read leaves it listed; PS-4, PS-20).
+`PageStatus` and `generateMetadata` (both from `app/status/page.tsx`). `generateMetadata` calls `pageMetadataOf` with `page-status.metadata` as the stored value and `page-status.hideSearchEngine` (`loadModuleStatusMetadata` returns both), the PS-20 status defaults (root title, canonical `/status`) and `hasOwnShareImage: false`. `livePathsOfStatus` is its sitemap source: `/status` unless `page-status.hideSearchEngine` is on (a failed read leaves it listed; PS-4, PS-20).
 
 ## Where to change what
 

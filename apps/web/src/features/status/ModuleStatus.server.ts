@@ -33,7 +33,10 @@ export async function loadModuleStatusText(): Promise<ModuleStatusText | null> {
   return readModuleStatusText();
 }
 
-/** The status page's stored `metadata` (WEB-16), from the same one read; `undefined` when the read failed or nothing is stored. */
-export async function loadModuleStatusMetadata(): Promise<PageMetadataRead | null | undefined> {
-  return (await readModuleStatusText())?.metadata;
+/** The status page's stored `metadata` and `hideSearchEngine` (WEB-16), from the same one read; `undefined` when the read failed. */
+export async function loadModuleStatusMetadata(): Promise<PageMetadataRead | undefined> {
+  const text = await readModuleStatusText();
+  return text === null
+    ? undefined
+    : { metadata: text.metadata, hideSearchEngine: text.hideSearchEngine ?? null };
 }

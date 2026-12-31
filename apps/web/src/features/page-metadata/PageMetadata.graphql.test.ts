@@ -5,7 +5,6 @@ import {
 
 import {
   isHiddenFromSearch,
-  isListedInSitemap,
   PAGE_METADATA_SELECTION,
   storedPageMetadataOf,
 } from './PageMetadata.graphql';
@@ -176,13 +175,5 @@ describe('storedPageMetadataOf', () => {
           : [`${prefix}${key}`],
       );
     expect(new Set(keyPathsOf({ ...stored }))).toEqual(paths);
-  });
-});
-
-describe('isListedInSitemap', () => {
-  it('leaves out only a page whose noindex is the boolean true', () => {
-    expect(isListedInSitemap({ noindex: true })).toBe(false);
-    expect(isListedInSitemap({ noindex: false })).toBe(true);
-    expect(isListedInSitemap(null)).toBe(true);
   });
 });

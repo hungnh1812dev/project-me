@@ -22,6 +22,7 @@ describeContentQueryContract({
     'pageAboutMe.hero.portrait.',
     'pageProjectPersonal.steps.image.',
     'pageAboutMe.metadata',
+    'pageAboutMe.hideSearchEngine',
   ],
   // The fields of the sections the later tasks build (ABM-6, ABM-8) and of the project page.
   ignoredMockPaths: [

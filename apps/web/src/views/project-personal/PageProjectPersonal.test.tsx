@@ -165,6 +165,7 @@ describe('PageProjectPersonal metadata (AM-19)', () => {
       description: CONTENT.introduction,
       imageAlt: CONTENT.title,
       stored: null,
+      hideSearchEngine: null,
     });
   });
 
@@ -191,11 +192,11 @@ describe('PageProjectPersonal metadata (AM-19)', () => {
 
   it('hands the stored page metadata to the metadata owner (AM-21)', async () => {
     vi.mocked(executeGraphql).mockResolvedValue({
-      pageProjectPersonal: { ...CONTENT, metadata: { title: 'Stored', noindex: true } },
+      pageProjectPersonal: { ...CONTENT, metadata: { title: 'Stored' }, hideSearchEngine: true },
     });
     await generateMetadata();
     expect(pageMetadataOf).toHaveBeenCalledWith(
-      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+      expect.objectContaining({ stored: { title: 'Stored' }, hideSearchEngine: true }),
     );
   });
 });
@@ -211,14 +212,14 @@ describe('livePathsOfProjectPersonal (AM-11)', () => {
     expect(await livePathsOfProjectPersonal()).toEqual([]);
   });
 
-  it('lists nothing while the page is marked noindex, and lists it again after', async () => {
+  it('lists nothing while hideSearchEngine is on, and lists it again after', async () => {
     const page = PAGE_PROJECT_PERSONAL_MOCK.pageProjectPersonal;
     vi.mocked(executeGraphql).mockResolvedValue({
-      pageProjectPersonal: { ...page, metadata: { noindex: true } },
+      pageProjectPersonal: { ...page, hideSearchEngine: true },
     });
     expect(await livePathsOfProjectPersonal()).toEqual([]);
     vi.mocked(executeGraphql).mockResolvedValue({
-      pageProjectPersonal: { ...page, metadata: { noindex: false } },
+      pageProjectPersonal: { ...page, hideSearchEngine: false },
     });
     expect(await livePathsOfProjectPersonal()).toEqual(['/about-me/personal']);
   });

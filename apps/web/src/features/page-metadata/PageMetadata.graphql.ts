@@ -9,31 +9,10 @@ import {
 /** What every page query embeds for its stored values: the `metadata` JSON value and `hideSearchEngine` (WEB-16, PS-20); a JSON value takes no sub-selection. */
 export const PAGE_METADATA_SELECTION = 'metadata hideSearchEngine';
 
-/**
- * The old selection of a page's `metadata` (`metadata { ${PAGE_METADATA_FIELDS} }`); kept until PMJ-6 moves
- * the last page queries to `PAGE_METADATA_SELECTION`, then removed.
- */
-export const PAGE_METADATA_FIELDS = `title
-    description
-    image {
-      url
-      alt
-    }
-    openGraph {
-      title
-      description
-    }
-    canonical
-    noindex`;
-
-/** The old `metadata` value as read; removed with `PAGE_METADATA_FIELDS` in PMJ-6. */
+/** The two stored page values a query reads with `PAGE_METADATA_SELECTION`: the `metadata` JSON value (checked again by `storedPageMetadataOf`) and `hideSearchEngine`. */
 export interface PageMetadataRead {
-  title?: string | null;
-  description?: string | null;
-  image?: { url?: string | null; alt?: string | null } | null;
-  openGraph?: { title?: string | null; description?: string | null } | null;
-  canonical?: string | null;
-  noindex?: boolean | null;
+  metadata?: unknown;
+  hideSearchEngine?: boolean | null;
 }
 
 /** An image of a stored value: its address, its alt text, and the size the page's own drawn picture has. */
@@ -203,9 +182,4 @@ export function storedPageMetadataOf(
   if (storedTwitter !== undefined) stored.twitter = storedTwitter;
   if (canonical !== undefined) stored.alternates = { canonical };
   return stored;
-}
-
-/** Whether a page is listed in the sitemap: unless its `noindex` is the boolean `true` (ABM-24, PS-20); removed in PMJ-6 with its last callers. */
-export function isListedInSitemap(metadata: PageMetadataRead | null | undefined): boolean {
-  return metadata?.noindex !== true;
 }

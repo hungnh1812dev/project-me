@@ -1,5 +1,5 @@
 import {
-  PAGE_METADATA_FIELDS,
+  PAGE_METADATA_SELECTION,
   type PageMetadataRead,
 } from '@/features/page-metadata/PageMetadata.graphql';
 
@@ -17,13 +17,11 @@ export interface HeaderIcon {
   thumbnailUrl: string | null;
 }
 
-export interface HeaderContent {
+export interface HeaderContent extends PageMetadataRead {
   appName: string | null;
   appIcon: HeaderIcon | null;
   navs: HeaderNav[] | null;
   author: { btnLoginText: string | null; btnLogoutText: string | null } | null;
-  /** The site's page metadata (WEB-16 layer 3, and the home page's own values), checked by the page metadata owner. */
-  metadata?: PageMetadataRead | null;
 }
 
 export interface SiteHeader {
@@ -50,8 +48,6 @@ header {
       btnLoginText
       btnLogoutText
     }
-    metadata {
-      ${PAGE_METADATA_FIELDS}
-    }
+    ${PAGE_METADATA_SELECTION}
   }
 }`;
