@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { ClientMeta } from '../../../../common/types/ClientMeta.entity';
 import type { PageMeta, PageQuery } from '../../../../common/validation/SharedSchemas.rules';
 import {
   CORE_TRANSACTION_RUNNER,
@@ -11,16 +10,15 @@ import { SessionRevocationService } from '../../../identity';
 import {
   AUDIT_ACTIONS,
   auditActorOf,
+  auditChangesOf,
   SecurityAuditService,
   type AuditAction,
+  type AuditChange,
 } from '../../../security-audit';
 import { VersionCache } from '../../application/VersionCache.service';
 import { AccountStatus } from '../../domain/Access.constants';
 import { type AccountActor } from '../../domain/policy/Rank.rules';
-import {
-  ACCOUNT_UPDATABLE_FIELDS,
-  MANAGEMENT_AUDIT_SUBJECTS,
-} from '../domain/AccessManagement.constants';
+import { MANAGEMENT_AUDIT_SUBJECTS } from '../domain/AccessManagement.constants';
 import { accountAlreadyDisabled, accountNotDisabled } from '../domain/AccessManagement.errors';
 import {
   assertAssignable,
@@ -36,6 +34,7 @@ import { ACCOUNT_ADMIN_REPOSITORY, type AccountAdminRepository } from './AccessM
 export interface AccountAuditEvent {
   readonly action: AuditAction;
   readonly metadata?: Readonly<Record<string, string | readonly string[]>>;
+  readonly changes?: readonly AuditChange[];
 }
 
 /** Writes the audit row of an account change inside the caller's unit (D15). */
@@ -44,7 +43,6 @@ export function recordAccountEvent(
   unit: UnitOfWork,
   actor: AccountActor,
   target: { readonly documentId: string },
-  meta: ClientMeta,
   event: AccountAuditEvent,
 ): Promise<void> {
   return audit.record(unit, {
@@ -53,7 +51,7 @@ export function recordAccountEvent(
     subject: MANAGEMENT_AUDIT_SUBJECTS.ACCOUNTS,
     targetId: target.documentId,
     metadata: event.metadata,
-    ip: meta.ip,
+    changes: event.changes,
   });
 }
 
@@ -115,7 +113,6 @@ export class AccountsService {
     actor: AccountActor,
     documentId: string,
     input: AccountUpdate,
-    meta: ClientMeta,
   ): Promise<AccountView> {
     const row = await this.runner.run(async (unit) => {
       const target = await this.lockManageable(unit, actor, documentId);
@@ -135,15 +132,23 @@ export class AccountsService {
         actorId: actor.accountId,
       });
       if (nameChanged) {
-        await recordAccountEvent(this.audit, unit, actor, updated, meta, {
+        await recordAccountEvent(this.audit, unit, actor, updated, {
           action: AUDIT_ACTIONS.ACCOUNT_UPDATED,
-          metadata: { fields: ACCOUNT_UPDATABLE_FIELDS },
+          changes: auditChangesOf(
+            AUDIT_ACTIONS.ACCOUNT_UPDATED,
+            { displayName: target.displayName },
+            { displayName: updated.displayName },
+          ),
         });
       }
       if (roleChanged) {
-        await recordAccountEvent(this.audit, unit, actor, updated, meta, {
+        await recordAccountEvent(this.audit, unit, actor, updated, {
           action: AUDIT_ACTIONS.ACCOUNT_ROLE_CHANGED,
-          metadata: { fromRole: target.role.slug, toRole: role.slug },
+          changes: auditChangesOf(
+            AUDIT_ACTIONS.ACCOUNT_ROLE_CHANGED,
+            { role: target.role.slug },
+            { role: role.slug },
+          ),
         });
       }
       this.dropAfterCommit(unit, updated.id);
@@ -156,7 +161,7 @@ export class AccountsService {
    * Disables the account and ends every session at once: status, a
    * token_version bump and every refresh token revoked, in one transaction.
    */
-  async disable(actor: AccountActor, documentId: string, meta: ClientMeta): Promise<void> {
+  async disable(actor: AccountActor, documentId: string): Promise<void> {
     await this.runner.run(async (unit) => {
       const target = await this.lockManageable(unit, actor, documentId);
       if (target.status === AccountStatus.disabled) {
@@ -164,8 +169,13 @@ export class AccountsService {
       }
       await this.accounts.setStatus(unit, target.id, AccountStatus.disabled, actor.accountId);
       await this.sessions.revokeAll(unit, target.id);
-      await recordAccountEvent(this.audit, unit, actor, target, meta, {
+      await recordAccountEvent(this.audit, unit, actor, target, {
         action: AUDIT_ACTIONS.ACCOUNT_DISABLED,
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.ACCOUNT_DISABLED,
+          { status: target.status },
+          { status: AccountStatus.disabled },
+        ),
       });
       this.dropAfterCommit(unit, target.id);
     });
@@ -176,7 +186,7 @@ export class AccountsService {
    * password, else to `invited` (it never finished its invite). No
    * token_version change: disable already bumped it, so old tokens stay dead.
    */
-  async enable(actor: AccountActor, documentId: string, meta: ClientMeta): Promise<void> {
+  async enable(actor: AccountActor, documentId: string): Promise<void> {
     await this.runner.run(async (unit) => {
       const target = await this.lockManageable(unit, actor, documentId);
       if (target.status !== AccountStatus.disabled) {
@@ -186,20 +196,25 @@ export class AccountsService {
         ? AccountStatus.active
         : AccountStatus.invited;
       await this.accounts.setStatus(unit, target.id, status, actor.accountId);
-      await recordAccountEvent(this.audit, unit, actor, target, meta, {
+      await recordAccountEvent(this.audit, unit, actor, target, {
         action: AUDIT_ACTIONS.ACCOUNT_ENABLED,
         metadata: { status },
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.ACCOUNT_ENABLED,
+          { status: target.status },
+          { status },
+        ),
       });
       this.dropAfterCommit(unit, target.id);
     });
   }
 
   /** Signs the account out everywhere: token_version bump + refresh tokens revoked. */
-  async revokeSessions(actor: AccountActor, documentId: string, meta: ClientMeta): Promise<void> {
+  async revokeSessions(actor: AccountActor, documentId: string): Promise<void> {
     await this.runner.run(async (unit) => {
       const target = await this.lockManageable(unit, actor, documentId);
       await this.sessions.revokeAll(unit, target.id);
-      await recordAccountEvent(this.audit, unit, actor, target, meta, {
+      await recordAccountEvent(this.audit, unit, actor, target, {
         action: AUDIT_ACTIONS.ACCOUNT_SESSIONS_REVOKED,
       });
       this.dropAfterCommit(unit, target.id);

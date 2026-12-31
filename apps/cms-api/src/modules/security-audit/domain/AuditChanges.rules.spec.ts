@@ -136,6 +136,16 @@ describe('auditChangesOf (SA-13)', () => {
     ).toEqual([{ field: 'permissions.conditions', before: AUDIT_REDACTED, after: AUDIT_REDACTED }]);
   });
 
+  it('shows a readable or writable field-list change as redacted only', () => {
+    expect(
+      auditChangesOf(
+        AUDIT_ACTIONS.API_TOKEN_UPDATED,
+        { scopes: [{ subject: 'post', action: 'read', readableFields: ['title'] }] },
+        { scopes: [{ subject: 'post', action: 'read', readableFields: ['title', 'body'] }] },
+      ),
+    ).toEqual([{ field: 'scopes.conditions', before: AUDIT_REDACTED, after: AUDIT_REDACTED }]);
+  });
+
   it('stores an expiry date as an ISO string', () => {
     expect(
       auditChangesOf(

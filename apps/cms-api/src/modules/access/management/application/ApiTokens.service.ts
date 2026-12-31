@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { Clock } from '../../../../common/time/Clock.service';
-import type { ClientMeta } from '../../../../common/types/ClientMeta.entity';
 import type { PageMeta, PageQuery } from '../../../../common/validation/SharedSchemas.rules';
 import {
   CORE_TRANSACTION_RUNNER,
@@ -13,8 +12,10 @@ import {
 import {
   AUDIT_ACTIONS,
   auditActorOf,
+  auditChangesOf,
   SecurityAuditService,
   type AuditAction,
+  type AuditChange,
   type AuditMetadata,
 } from '../../../security-audit';
 import { AccessPolicyService } from '../../application/AccessPolicy.service';
@@ -33,7 +34,6 @@ import {
 import type { AccountActor } from '../../domain/policy/Rank.rules';
 import {
   API_TOKEN_STATUSES,
-  API_TOKEN_UPDATABLE_FIELDS,
   MANAGEMENT_AUDIT_SUBJECTS,
   type ApiTokenStatus,
 } from '../domain/AccessManagement.constants';
@@ -108,8 +108,17 @@ function assertScopeSize(input: unknown): void {
   }
 }
 
-function subjectsOf(scope: TokenScope): string[] {
-  return [...new Set(scope.permissions.map((entry) => entry.subject))];
+/** The token fields SA-13 compares between the before and after of a write. */
+function tokenFieldsOf(token: {
+  readonly name: string;
+  readonly scope: unknown;
+  readonly expiresAt: Date | null;
+}) {
+  return {
+    name: token.name,
+    scopes: parseTokenScope(token.scope).permissions,
+    expiresAt: token.expiresAt,
+  };
 }
 
 /**
@@ -143,11 +152,7 @@ export class ApiTokensService {
     };
   }
 
-  async create(
-    actor: AccountActor,
-    input: ApiTokenCreation,
-    meta: ClientMeta,
-  ): Promise<CreatedApiTokenView> {
+  async create(actor: AccountActor, input: ApiTokenCreation): Promise<CreatedApiTokenView> {
     const scope = await this.checkedScope(input.scope, actor.role);
     const expiresAt = this.checkedExpiry(input.expiresAt ?? null);
 
@@ -161,13 +166,10 @@ export class ApiTokensService {
         expiresAt,
         creatorId: actor.accountId,
       });
-      await this.record(unit, actor, created.documentId, meta, {
+      await this.record(unit, actor, created.documentId, {
         action: AUDIT_ACTIONS.API_TOKEN_CREATED,
-        metadata: {
-          subjects: subjectsOf(scope),
-          permissionCount: scope.permissions.length,
-          hasExpiry: expiresAt !== null,
-        },
+        metadata: { permissionCount: scope.permissions.length, hasExpiry: expiresAt !== null },
+        changes: auditChangesOf(AUDIT_ACTIONS.API_TOKEN_CREATED, null, tokenFieldsOf(created)),
       });
       return created;
     });
@@ -178,7 +180,6 @@ export class ApiTokensService {
     actor: AccountActor,
     documentId: string,
     input: ApiTokenUpdate,
-    meta: ClientMeta,
   ): Promise<ApiTokenView> {
     // Validated before the transaction; the subset check needs the row's creator.
     const { catalog } = await this.access.policy();
@@ -209,18 +210,14 @@ export class ApiTokensService {
         ...(scope === undefined ? {} : { scope }),
         ...(expiresAt === undefined ? {} : { expiresAt }),
       });
-      const fields = API_TOKEN_UPDATABLE_FIELDS.filter((field) => input[field] !== undefined);
-      await this.record(unit, actor, updated.documentId, meta, {
+      await this.record(unit, actor, updated.documentId, {
         action: AUDIT_ACTIONS.API_TOKEN_UPDATED,
-        metadata: {
-          fields,
-          ...(scope === undefined
-            ? {}
-            : {
-                subjects: subjectsOf(scope),
-                permissionCount: scope.permissions.length,
-              }),
-        },
+        ...(scope === undefined ? {} : { metadata: { permissionCount: scope.permissions.length } }),
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.API_TOKEN_UPDATED,
+          tokenFieldsOf(current),
+          tokenFieldsOf(updated),
+        ),
       });
       return updated;
     });
@@ -228,14 +225,19 @@ export class ApiTokensService {
   }
 
   /** Revoking twice is a 409: the first revoke is the one in the audit log. */
-  async revoke(actor: AccountActor, documentId: string, meta: ClientMeta): Promise<void> {
+  async revoke(actor: AccountActor, documentId: string): Promise<void> {
     await this.runner.run(async (unit) => {
       const current = await this.lockManageable(unit, actor, documentId);
       if (current.revokedAt !== null) throw tokenRevoked();
-      await this.tokens.markRevoked(unit, current.id, new Date(this.clock.now()));
-      await this.record(unit, actor, current.documentId, meta, {
+      const revokedAt = new Date(this.clock.now());
+      await this.tokens.markRevoked(unit, current.id, revokedAt);
+      await this.record(unit, actor, current.documentId, {
         action: AUDIT_ACTIONS.API_TOKEN_REVOKED,
-        metadata: {},
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.API_TOKEN_REVOKED,
+          { revokedAt: null },
+          { revokedAt },
+        ),
       });
     });
   }
@@ -291,8 +293,11 @@ export class ApiTokensService {
     unit: UnitOfWork,
     actor: AccountActor,
     targetId: string,
-    meta: ClientMeta,
-    event: { readonly action: AuditAction; readonly metadata: AuditMetadata },
+    event: {
+      readonly action: AuditAction;
+      readonly metadata?: AuditMetadata;
+      readonly changes: readonly AuditChange[];
+    },
   ): Promise<void> {
     return this.audit.record(unit, {
       actor: auditActorOf(actor),
@@ -300,7 +305,7 @@ export class ApiTokensService {
       subject: MANAGEMENT_AUDIT_SUBJECTS.API_TOKENS,
       targetId,
       metadata: event.metadata,
-      ip: meta.ip,
+      changes: event.changes,
     });
   }
 

@@ -42,7 +42,8 @@ interface PermissionLike {
   readonly subject: string;
   readonly action: string;
   readonly conditions?: unknown;
-  readonly fields?: unknown;
+  readonly readableFields?: unknown;
+  readonly writableFields?: unknown;
 }
 
 function isPermissionLike(value: unknown): value is PermissionLike {
@@ -70,7 +71,8 @@ function permissionDetailsOf(value: unknown): string {
       .map((p) => ({
         pair: `${p.subject}:${p.action}`,
         conditions: p.conditions ?? null,
-        fields: p.fields ?? null,
+        readableFields: p.readableFields ?? null,
+        writableFields: p.writableFields ?? null,
       }))
       .sort((a, b) => a.pair.localeCompare(b.pair)),
   );
