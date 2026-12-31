@@ -196,7 +196,7 @@ type Query {
 - Field type map: `string text richtext` -> `String`; `integer` -> `Int`;
   `decimal` -> `Decimal`; `boolean` -> `Boolean`; `date` -> `Date`;
   `datetime` -> `DateTime`; `json` -> `JSON`; `media` -> `Media`;
-  `metadata` -> `PageMetadata` (with `PageMetadataImage` and `PageMetadataOpenGraph`, every field nullable; CM-18);
+  `metadata` -> `JSON` (the stored Next.js-shaped object as one value, `null` when masked; CM-18);
   `component` -> its object type (list when `repeatable`).
 - Values and `_maskedFields` are exactly the serializer's: the resolver for a
   content field reads `values[name]` or `components[name]` of the
