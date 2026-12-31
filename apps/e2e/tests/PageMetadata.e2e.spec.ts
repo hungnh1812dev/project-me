@@ -20,6 +20,7 @@ const PAGE_SLUG = 'page-about-me';
 const PAGE_PATH = '/about-me';
 const HEAD_SETTLE_TIMEOUT_MS = 30_000;
 const HEAD_POLL_INTERVALS_MS = [500, 1000, 2000];
+const SITEMAP_POLL = { timeout: HEAD_SETTLE_TIMEOUT_MS, intervals: HEAD_POLL_INTERVALS_MS };
 /** A text no default or refusal message can hold, so an echo of it is found at once. */
 const ECHO_MARKER = 'zz-echo-marker-7f3a';
 /** The path the API names for any refusal inside the `metadata` value (CM-18). */
@@ -155,10 +156,20 @@ test.describe(
       expect(published.status()).toBe(HTTP.OK);
     };
 
+    /** PS-20: on every stack a page with `hideSearchEngine` true is left out of the sitemap. */
+    const sitemapListsPage = async (request: APIRequestContext): Promise<boolean> => {
+      const response = await request.get(`${new URL(e2eEnv.webUrl).origin}/sitemap.xml`);
+      expect(response.status()).toBe(HTTP.OK);
+      return (await response.text()).includes(`${PAGE_PATH}</loc>`);
+    };
+
     const readHead = async (page: Page): Promise<HeadTags> => {
       await page.goto(`${e2eEnv.webUrl}${PAGE_PATH}`);
-      const content = (selector: string) =>
-        page.locator(`head ${selector}`).first().getAttribute('content');
+      // A tag the page does not carry reads `null` at once; `getAttribute` alone waits for it until the test times out.
+      const content = async (selector: string): Promise<string | null> => {
+        const tag = page.locator(`head ${selector}`);
+        return (await tag.count()) === 0 ? null : tag.first().getAttribute('content');
+      };
       return {
         title: (await page.title()).trim(),
         description: await content('meta[name="description"]'),
@@ -297,9 +308,11 @@ test.describe(
       expect(head.robots).toBe(OFF_PRODUCTION_ROBOTS);
       const response = await page.goto(`${e2eEnv.webUrl}${PAGE_PATH}`);
       expect(response?.status()).toBe(HTTP.OK);
+      await expect.poll(() => sitemapListsPage(request), SITEMAP_POLL).toBe(false);
       await storeAndPublish(request, (await readRecord(request, 'draft'))!, null, {
         hideSearchEngine: false,
       });
+      await expect.poll(() => sitemapListsPage(request), SITEMAP_POLL).toBe(true);
     });
 
     test('the cms-admin JSON editor saves a value, shows it on reopen, flags a client error and clears', async ({
@@ -342,6 +355,22 @@ test.describe(
 
       await openField();
       await expect(metadataField()).toHaveValue('');
+    });
+
+    // CM-18 / WEB-16 / Q-PMJ1: a stored `openGraph` without `images` leaves the page with no share image.
+    test('a stored openGraph without images leaves the page with no og:image and no twitter:image', async ({
+      page,
+      request,
+    }) => {
+      await storeAndPublish(request, (await readRecord(request, 'draft'))!, {
+        openGraph: { title: 'Stored share title only' },
+      });
+      await headSettles(page, (tags) => tags.ogTitle === 'Stored share title only');
+      const imageTags = await page
+        .locator('head meta[property="og:image"], head meta[name="twitter:image"]')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('content')));
+      expect(imageTags).toEqual([]);
+      await storeAndPublish(request, (await readRecord(request, 'draft'))!, null);
     });
   },
 );
