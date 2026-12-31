@@ -21,6 +21,7 @@
   "AdminToastWalk.e2e.spec.ts": ["admin-shell"],
   "ApiTokens.e2e.spec.ts": ["access-admin"],
   "AuditLogs.e2e.spec.ts": ["security-audit"],
+  "AuditRequestRows.e2e.spec.ts": ["security-audit", "sign-in", "access-admin", "reviewer"],
   "AuditLogsPage.e2e.spec.ts": ["security-audit"],
   "AvatarAcrossApps.e2e.spec.ts": ["account-profile", "public-site"],
   "Backups.e2e.spec.ts": ["backups"],

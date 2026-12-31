@@ -15,6 +15,7 @@ export const API_PATHS = {
     TWO_FACTOR_TOTP_SETUP: '/auth/2fa/totp/setup',
     TWO_FACTOR_ENABLE: '/auth/2fa/enable',
     TWO_FACTOR_DISABLE: '/auth/2fa/disable',
+    TWO_FACTOR_VERIFY: '/auth/2fa/verify',
   },
   SETUP: {
     STATUS: '/setup/status',

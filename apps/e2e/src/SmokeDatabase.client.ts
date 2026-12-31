@@ -87,6 +87,42 @@ export function newestRefreshTokenMode(email: string): RefreshTokenMode {
   return { rememberMe: flag === 't', hoursAhead: Number(hours) };
 }
 
+const SAFE_ACTION = /^[a-z_.]+$/;
+
+export interface AuditRowRecord {
+  readonly id: number;
+  readonly action: string;
+  readonly authMethod: string | null;
+  readonly failureReason: string | null;
+  readonly requestId: string | null;
+  readonly ip: string | null;
+  readonly ipHash: string | null;
+  readonly changes: { field: string; before: unknown; after: unknown }[] | null;
+  readonly metadata: Record<string, unknown> | null;
+}
+
+/** Newest `audit_logs` id (0 when the table is empty): a spec reads the rows written after it. */
+export function newestAuditRowId(): number {
+  return Number(querySql('SELECT coalesce(max(id), 0) FROM audit_logs;').trim());
+}
+
+/** The row count of `audit_logs`. */
+export function countAuditRows(): number {
+  return Number(querySql('SELECT count(*) FROM audit_logs;').trim());
+}
+
+/** Audit rows written after `afterId` (oldest first), with the request-context columns, `changes` and metadata; `action` narrows them. */
+export function readAuditRowsAfter(afterId: number, action?: string): AuditRowRecord[] {
+  if (!Number.isInteger(afterId)) throw new Error(`unsafe id: ${afterId}`);
+  if (action !== undefined && !SAFE_ACTION.test(action))
+    throw new Error(`unsafe action: ${action}`);
+  const actionFilter = action === undefined ? '' : `AND action = '${action}'`;
+  const rows = querySql(
+    `SELECT coalesce(json_agg(row_to_json(t) ORDER BY t.id), '[]'::json) FROM (SELECT id::int AS id, action, auth_method AS "authMethod", failure_reason AS "failureReason", request_id AS "requestId", ip, ip_hash AS "ipHash", changes, metadata FROM audit_logs WHERE id > ${afterId} ${actionFilter}) t;`,
+  );
+  return JSON.parse(rows.trim()) as AuditRowRecord[];
+}
+
 /** The reviewer endpoint allows one session per IP per 10 minutes. */
 export function clearReviewerSessions(): void {
   runSql('DELETE FROM reviewer_sessions');
