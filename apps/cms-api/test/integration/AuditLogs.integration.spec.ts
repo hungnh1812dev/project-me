@@ -6,6 +6,7 @@ import request from 'supertest';
 import { MS_PER_MINUTE } from '../../src/common/constants/Time.constants';
 import { Clock } from '../../src/common/time/Clock.service';
 import type { IAppConfig } from '../../src/config/AppConfig.setup';
+import type { Prisma } from '../../src/generated/prisma/client';
 import {
   openPrisma,
   type PrismaHandle,
@@ -587,6 +588,193 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
       }
       expect(refused).toBeGreaterThan(0);
       expect(await db.prisma.auditLog.count()).toBe(before + recorded);
+    });
+  });
+
+  describe('GET /audit-logs/sign-ins (SA-12)', () => {
+    const SIGN_INS = `${AUDIT_LOGS}/sign-ins`;
+    const signIns = (token = owner, query = '') =>
+      http().get(`${SIGN_INS}${query}`).set(bearer(token));
+    const summaryAt = new Date(Date.UTC(2018, 5, 1));
+
+    interface Entry {
+      actor: { type: string; displayName?: string; emailHashPrefix?: string };
+      successCount: number;
+      failureCount: number;
+      failuresByReason: Record<string, number>;
+      methods: string[];
+      lastOrigin: string | null;
+    }
+    const entriesOf = (res: { body: unknown }) => (res.body as { data: Entry[] }).data;
+
+    async function seedSummaryRows() {
+      const user = await signedIn('editor');
+      const hash = 'f'.repeat(64);
+      const row = (
+        data: Omit<Prisma.AuditLogCreateManyInput, 'actorType' | 'createdAt'>,
+        minute: number,
+      ): Prisma.AuditLogCreateManyInput => ({
+        actorType: 'account' as const,
+        createdAt: new Date(summaryAt.getTime() + minute * 60_000),
+        ...data,
+      });
+      await db.prisma.auditLog.createMany({
+        data: [
+          row(
+            {
+              actorId: user.id,
+              action: 'auth.login_failed',
+              failureReason: 'bad_password',
+              origin: 'admin',
+            },
+            1,
+          ),
+          row(
+            {
+              actorId: user.id,
+              action: 'auth.login_failed',
+              failureReason: 'bad_password',
+              origin: 'admin',
+            },
+            2,
+          ),
+          row(
+            {
+              actorId: user.id,
+              action: 'two_factor.verify_failed',
+              failureReason: 'bad_code',
+              origin: 'web',
+            },
+            3,
+          ),
+          row({ actorId: user.id, action: 'auth.login_failed', origin: 'api' }, 4),
+          row(
+            {
+              actorId: user.id,
+              action: 'auth.login_succeeded',
+              authMethod: 'password',
+              origin: 'admin',
+            },
+            5,
+          ),
+          row(
+            {
+              action: 'auth.login_failed',
+              failureReason: 'unknown_account',
+              metadata: { emailHmac: hash },
+            },
+            6,
+          ),
+          row({ actorId: user.id, action: 'auth.reauth_failed', failureReason: 'bad_password' }, 7),
+        ],
+      });
+      return user;
+    }
+
+    afterEach(async () => {
+      await db.prisma.auditLog.deleteMany({
+        where: { createdAt: { gte: summaryAt, lte: new Date(summaryAt.getTime() + DAY_MS) } },
+      });
+    });
+
+    it('counts failures by reason per identity and ignores other actions', async () => {
+      await seedSummaryRows();
+      const res = await signIns(
+        owner,
+        `?from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+      );
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(res.headers['cache-control']).toBe('no-store');
+      const [first, second] = entriesOf(res);
+      expect(entriesOf(res)).toHaveLength(2);
+      expect(first).toMatchObject({
+        successCount: 1,
+        failureCount: 4,
+        failuresByReason: { bad_password: 2, bad_code: 1, unknown: 1 },
+        methods: ['password'],
+        lastOrigin: 'admin',
+      });
+      expect(first?.actor.type).toBe('account');
+      expect(second).toMatchObject({
+        failureCount: 1,
+        failuresByReason: { unknown_account: 1 },
+        actor: { type: 'unknown_email', emailHashPrefix: 'ffffffff' },
+      });
+      expect(JSON.stringify(res.body)).not.toContain('f'.repeat(9));
+    });
+
+    it('leaves the counts out of a range after a purge and bounds by from and to', async () => {
+      await seedSummaryRows();
+      const outside = await signIns(
+        owner,
+        `?from=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+      );
+      expect(JSON.stringify(outside.body)).not.toContain('ffffffff');
+      await db.prisma.auditLog.deleteMany({
+        where: { createdAt: { gte: summaryAt, lte: new Date(summaryAt.getTime() + DAY_MS) } },
+      });
+      const after = await signIns(
+        owner,
+        `?from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+      );
+      expect(entriesOf(after)).toEqual([]);
+      expect((after.body as { meta: { total: number } }).meta.total).toBe(0);
+    });
+
+    it('pages the entries', async () => {
+      await seedSummaryRows();
+      const range = `from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`;
+      const res = await signIns(owner, `?${range}&pageSize=1&page=2`);
+      expect(entriesOf(res)).toHaveLength(1);
+      expect((res.body as { meta: object }).meta).toEqual({ page: 2, pageSize: 1, total: 2 });
+    });
+
+    it('answers 400 for a bad parameter and refuses an admin and no session', async () => {
+      expect((await signIns(owner, '?from=nope')).status).toBe(HttpStatus.BAD_REQUEST);
+      const admin = await signedIn('admin');
+      expect((await signIns(admin.token)).status).toBe(HttpStatus.FORBIDDEN);
+      expect((await http().get(SIGN_INS).set({ 'X-Forwarded-For': nextIp() })).status).toBe(
+        HttpStatus.UNAUTHORIZED,
+      );
+    });
+
+    it('leaves out reviewer accounts and refuses an API token', async () => {
+      await http().put('/api/v1/reviewer/settings').set(bearer(owner)).send({ enabled: true });
+      const session = await http()
+        .post('/api/v1/reviewer/sessions')
+        .set({ 'X-Forwarded-For': nextIp() })
+        .send({ visitorRole: 'recruiter', note: '<p>hello</p>', turnstileToken: 'token' });
+      expect(session.status).toBe(HttpStatus.CREATED);
+      const reviewerSession = await db.prisma.reviewerSession.findFirstOrThrow({
+        orderBy: { id: 'desc' },
+        include: { account: { select: { displayName: true } } },
+      });
+      await db.prisma.auditLog.create({
+        data: {
+          actorType: 'account',
+          actorId: reviewerSession.accountId,
+          action: 'auth.login_succeeded',
+          createdAt: new Date(summaryAt.getTime() + 60_000),
+        },
+      });
+      const listed = entriesOf(
+        await signIns(
+          owner,
+          `?from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
+        ),
+      );
+      expect(
+        listed.some((entry) => entry.actor.displayName === reviewerSession.account.displayName),
+      ).toBe(false);
+      const created = await http()
+        .post('/api/v1/api-tokens')
+        .set(bearer(owner))
+        .send({
+          name: 'CI sign-ins',
+          scope: { permissions: [{ subject: 'article', action: 'read' }] },
+        });
+      const { token } = created.body as { token: string };
+      expect((await signIns(token)).status).toBe(HttpStatus.UNAUTHORIZED);
     });
   });
 

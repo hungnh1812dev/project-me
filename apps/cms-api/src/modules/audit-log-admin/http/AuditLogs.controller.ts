@@ -26,18 +26,33 @@ import { Throttle } from '../../../common/guards/Throttle.guard';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import { requireOwnerActor } from '../../access';
 import { JwtAuthGuard, PASSWORD_MAX_LENGTH, TOTP, type AuthenticatedRequest } from '../../identity';
-import { auditLogFilterSchema, AuditLogsService, type AuditLogPage } from '../../security-audit';
+import {
+  auditLogFilterSchema,
+  AuditLogsService,
+  signInSummaryFilterSchema,
+  type AuditLogPage,
+  type SignInSummaryPage,
+} from '../../security-audit';
 import { AuditLogPurgeService } from '../application/AuditLogPurge.service';
 
 const AUDIT_LOGS_ROUTES = {
   ROOT: 'audit-logs',
   PURGE: 'purge',
+  SIGN_INS: 'sign-ins',
 } as const;
 
 export const AUDIT_LOG_RATE_LIMIT_POLICIES = {
   AUDIT_LOG_LIST: [
     {
       name: 'audit-log-list:actor',
+      keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
+      maxHits: 30,
+      windowMs: ONE_MINUTE_MS,
+    },
+  ],
+  AUDIT_LOG_SIGN_INS: [
+    {
+      name: 'audit-log-sign-ins:actor',
       keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
       maxHits: 30,
       windowMs: ONE_MINUTE_MS,
@@ -98,6 +113,15 @@ export class AuditLogsController {
   list(@Req() req: AuthenticatedRequest, @Query() query: unknown): Promise<AuditLogPage> {
     requireOwnerActor(req.user.actor);
     return this.auditLogs.listPage(parseRequest(auditLogFilterSchema, query));
+  }
+
+  @Get(AUDIT_LOGS_ROUTES.SIGN_INS)
+  @Throttle(AUDIT_LOG_RATE_LIMIT_POLICIES.AUDIT_LOG_SIGN_INS)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @UseGuards(JwtAuthGuard, OwnerOnlyGuard)
+  signIns(@Req() req: AuthenticatedRequest, @Query() query: unknown): Promise<SignInSummaryPage> {
+    requireOwnerActor(req.user.actor);
+    return this.auditLogs.signInSummaryPage(parseRequest(signInSummaryFilterSchema, query));
   }
 
   @Post(AUDIT_LOGS_ROUTES.PURGE)

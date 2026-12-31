@@ -9,13 +9,18 @@ import {
   type UnitOfWork,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import type { AuditActor } from '../domain/AuditActor.rules';
-import type { AuditLogFilter, AuditLogRange } from '../domain/AuditLogQuery.rules';
+import type {
+  AuditLogFilter,
+  AuditLogRange,
+  SignInSummaryFilter,
+} from '../domain/AuditLogQuery.rules';
 import {
   ANONYMOUS_ACTOR_ACTIONS,
   AUDIT_ACTIONS,
   AUDIT_AUTH_METHODS,
   AUDIT_LOG_RETENTION_BATCH_SIZE,
   LOGIN_FAILURE_REASONS,
+  UNKNOWN_EMAIL_HASH_PREFIX_LENGTH,
 } from '../domain/SecurityAudit.constants';
 import { browserOf, type Browser } from '../domain/UserAgent.rules';
 import { SecurityAuditService } from './SecurityAudit.service';
@@ -48,7 +53,7 @@ export type AuditLogActorView =
   | { readonly type: 'account'; readonly displayName: string; readonly roleName: string }
   | { readonly type: 'deleted_account' }
   /** A failed sign-in for an email no account has: there never was an actor row. */
-  | { readonly type: 'unknown_email' }
+  | { readonly type: 'unknown_email'; readonly emailHashPrefix?: string }
   /** A caller with no account (a rejected owner setup): there never was an actor row. */
   | { readonly type: 'anonymous' }
   | { readonly type: 'api_token'; readonly name: string | null }
@@ -84,10 +89,43 @@ export interface AuditLogPage {
   };
 }
 
+/** One sign-in identity of the summary as stored: an account, an unknown email hash, or neither (a deleted account). */
+export interface SignInSummaryRecord {
+  readonly account: { readonly displayName: string; readonly roleName: string } | null;
+  readonly emailHmac: string | null;
+  readonly successCount: number;
+  readonly failureCount: number;
+  readonly failuresByReason: Readonly<Record<string, number>>;
+  readonly methods: readonly string[];
+  readonly lastSucceededAt: Date | null;
+  readonly lastFailedAt: Date | null;
+  readonly lastOrigin: string | null;
+}
+
+export interface SignInSummaryEntry {
+  readonly actor: AuditLogActorView;
+  readonly successCount: number;
+  readonly failureCount: number;
+  readonly failuresByReason: Readonly<Record<string, number>>;
+  readonly methods: readonly string[];
+  readonly lastSucceededAt: Date | null;
+  readonly lastFailedAt: Date | null;
+  readonly lastOrigin: string | null;
+}
+
+export interface SignInSummaryPage {
+  readonly data: readonly SignInSummaryEntry[];
+  readonly meta: { readonly page: number; readonly pageSize: number; readonly total: number };
+}
+
 /** Reads and range deletes of audit rows: the only place a row leaves the table besides retention. */
 export interface AuditLogStore {
   /** Rows newest first (`created_at desc, id desc`), filters ANDed, with the total of the filter. */
   findPage(filter: AuditLogFilter): Promise<{ rows: readonly AuditLogRecord[]; total: number }>;
+  /** One record per sign-in identity, most failures first, then latest attempt; reviewer accounts left out. */
+  findSignInSummaryPage(
+    filter: SignInSummaryFilter,
+  ): Promise<{ rows: readonly SignInSummaryRecord[]; total: number }>;
   oldestCreatedAt(): Promise<Date | null>;
   countInRange(range: AuditLogRange): Promise<number>;
   deleteRange(unit: UnitOfWork, range: AuditLogRange): Promise<number>;
@@ -160,6 +198,17 @@ function failureReasonOf(record: AuditLogRecord): string | null {
   return record.failureReason ?? metadataFieldOf(record, 'reason');
 }
 
+function summaryActorOf(record: SignInSummaryRecord): AuditLogActorView {
+  if (record.account !== null) return { type: 'account', ...record.account };
+  if (record.emailHmac !== null) {
+    return {
+      type: 'unknown_email',
+      emailHashPrefix: record.emailHmac.slice(0, UNKNOWN_EMAIL_HASH_PREFIX_LENGTH),
+    };
+  }
+  return { type: 'deleted_account' };
+}
+
 function viewOf(record: AuditLogRecord): AuditLogView {
   return {
     id: record.id.toString(),
@@ -199,6 +248,18 @@ export class AuditLogsService {
     return {
       data: rows.map(viewOf),
       meta: { page: filter.page, pageSize: filter.pageSize, total, oldestAt },
+    };
+  }
+
+  /** SA-12: counts are read from the rows at request time, never stored. */
+  async signInSummaryPage(filter: SignInSummaryFilter): Promise<SignInSummaryPage> {
+    const { rows, total } = await this.store.findSignInSummaryPage(filter);
+    return {
+      data: rows.map(({ account, emailHmac, ...counts }) => ({
+        actor: summaryActorOf({ account, emailHmac, ...counts }),
+        ...counts,
+      })),
+      meta: { page: filter.page, pageSize: filter.pageSize, total },
     };
   }
 

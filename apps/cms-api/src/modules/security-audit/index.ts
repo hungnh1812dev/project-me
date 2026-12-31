@@ -13,4 +13,8 @@ export { AuditRequestContextMiddleware } from './http/AuditRequestContext.middle
 // Built by hand by the CLIs, which run without Nest.
 export { PrismaAuditLogRepository } from './adapters/PrismaAuditLog.repository';
 export { AuditLogsService } from './application/AuditLogs.service';
-export type { AuditLogPage, AuditLogView } from './application/AuditLogs.service';
+export type {
+  AuditLogPage,
+  AuditLogView,
+  SignInSummaryPage,
+} from './application/AuditLogs.service';

@@ -105,6 +105,12 @@ export const AUDIT_AUTH_METHODS = {
 
 export type AuditAuthMethod = (typeof AUDIT_AUTH_METHODS)[keyof typeof AUDIT_AUTH_METHODS];
 
+/** Count key of a failure row that holds no reason (an older row), in the sign-in summary (SA-12). */
+export const UNKNOWN_FAILURE_REASON = 'unknown';
+
+/** Hash characters shown for an unknown email in the sign-in summary (SA-12). */
+export const UNKNOWN_EMAIL_HASH_PREFIX_LENGTH = 8;
+
 /** `audit_logs.failure_reason` (SA-11); the metadata `reason` sets below take their values from it. */
 export const AUDIT_FAILURE_REASONS = {
   /** No account with this email: actor_id null, email only as a keyed HMAC. */

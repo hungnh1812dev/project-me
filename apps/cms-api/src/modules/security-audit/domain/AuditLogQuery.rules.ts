@@ -57,6 +57,14 @@ export interface AuditLogFilter {
   readonly pageSize: number;
 }
 
+/** The sign-in summary (SA-12): the SA-2 range, both ends optional, and paging. */
+export interface SignInSummaryFilter {
+  readonly from?: Date | undefined;
+  readonly to?: Date | undefined;
+  readonly page: number;
+  readonly pageSize: number;
+}
+
 export interface AuditLogRange {
   readonly from: Date;
   readonly to: Date;
@@ -88,6 +96,13 @@ export const auditLogFilterSchema = z.strictObject({
   requestId: z.string().regex(REQUEST_ID_PATTERN, 'Not a request id').optional(),
   ipHash: z.string().regex(IP_HASH_PATTERN, 'Must be 64 hex characters').optional(),
   accountId: z.uuid({ error: 'Must be an account document id' }).optional(),
+  page: queryInt(PAGINATION.FIRST_PAGE, Number.MAX_SAFE_INTEGER, PAGINATION.FIRST_PAGE),
+  pageSize: queryInt(1, AUDIT_LOG_PAGE.MAX_SIZE, AUDIT_LOG_PAGE.DEFAULT_SIZE),
+});
+
+export const signInSummaryFilterSchema = z.strictObject({
+  from: dateTimeSchema.optional(),
+  to: dateTimeSchema.optional(),
   page: queryInt(PAGINATION.FIRST_PAGE, Number.MAX_SAFE_INTEGER, PAGINATION.FIRST_PAGE),
   pageSize: queryInt(1, AUDIT_LOG_PAGE.MAX_SIZE, AUDIT_LOG_PAGE.DEFAULT_SIZE),
 });
