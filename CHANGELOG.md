@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Break(cms-api, cms-admin, web, e2e): page metadata is one Next.js shaped JSON value per page (`metadata`, edited as JSON in cms-admin, served as JSON in GraphQL), with `hideSearchEngine` as its own switch; the metadata of every stored page is migrated to the new shape (migration 0043) and the old fields are removed, so callers must read `metadata` (docs/flows/public-site/SPEC.md) - branch: break/page-metadata-json
 - Feature(cms-api, cms-admin, web, e2e): the audit log shows each entry's request context (columns), new filters, the changes made and a Sign-ins view linking each sign-in to its account's filtered log (docs/flows/security-audit/SPEC.md; migration in docs/apps/cms-api/patch-cms-api-unreleased.md) - branch: feature/audit-log-redesign
 - BugFixed(cms-api): the Jest unit project loads the ESM-only packages used by sanitize-html, file-type and otplib (ts-jest transform in apps/cms-api/jest.config.cjs); no production change - branch: hotfix/htmlparser2-esm
 - BugFixed(cms-api): the Jest integration project loads the ESM-only packages (the test scripts no longer set `--experimental-vm-modules`; a transformer turns the Prisma client's `import()` into `require()`); no production change - branch: hotfix/integration-esm
