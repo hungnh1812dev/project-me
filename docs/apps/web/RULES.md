@@ -51,7 +51,7 @@ Applies to: `about-me` (user 2026-12-29), and every later animation on web.
 Applies to: `public-site`, `about-me` (user 2026-12-30).
 
 1. A page's title, description, canonical, Open Graph, Twitter and robots tags come only from the one page metadata owner (WEB-16); a view hands it its defaults and its stored `metadata` and `hideSearchEngine`, and sets none of these tags itself. The CV pages are the exception: their robots tags stay in the `/cv` layout (PS-5) and are never merged.
-2. A stored value is untrusted text: it is read through the owner's check, capped, and shown only through the Next.js metadata API (escaped), never placed in HTML or a script by hand (D34).
+2. A stored value is untrusted text: it is read through the owner's check on read (WEB-16 "Checked again on read"; a value or list over its cap is dropped, never cut), and shown only through the Next.js metadata API (escaped), never placed in HTML or a script by hand (D34).
 3. No stored value (`metadata` or `hideSearchEngine`) can lift the stack-wide `noindex, nofollow` (PS-4) or a CV page's robots rules, set an address on another host than `WEB_ORIGIN` for the canonical or `og:url`, or name a share image anywhere but the site itself or an allowed image origin (D17).
 4. The root layout sets only title and description; a canonical, robots or Open Graph tag is set per page.
 
