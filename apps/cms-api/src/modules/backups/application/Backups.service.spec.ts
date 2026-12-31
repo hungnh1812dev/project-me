@@ -162,7 +162,6 @@ describe('BackupsService.createDownloadLink', () => {
       'doc-7',
       { password: 'pw', code: '123456' },
       REAUTH_PURPOSES.BACKUP_DOWNLOAD,
-      META,
     );
   });
 

@@ -2,14 +2,12 @@ import { NotFoundException, type BadRequestException } from '@nestjs/common';
 import type { Request } from 'express';
 
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
-import type { ClientIpResolver } from '../../../common/http/ClientIp.resolver';
 import {
   SetupClosedError,
   type OwnerSetupService,
 } from '../application/owner-setup/OwnerSetup.service';
 import { OwnerSetupController } from './OwnerSetup.controller';
 
-const META = { ip: '203.0.113.9' };
 const REQUEST = {
   method: 'POST',
   originalUrl: '/api/v1/setup/owner',
@@ -18,10 +16,10 @@ const REQUEST = {
 
 function setup(admit: jest.Mock = jest.fn()) {
   const createOwner = jest.fn(() => Promise.resolve({ email: 'o@example.test' }));
-  const controller = new OwnerSetupController(
-    { admit, createOwner } as unknown as OwnerSetupService,
-    { resolve: () => META.ip } as unknown as ClientIpResolver,
-  );
+  const controller = new OwnerSetupController({
+    admit,
+    createOwner,
+  } as unknown as OwnerSetupService);
   return { controller, admit, createOwner };
 }
 
@@ -37,14 +35,11 @@ describe('OwnerSetupController.createOwner', () => {
     await expect(controller.createOwner(body, REQUEST)).resolves.toEqual({
       email: 'o@example.test',
     });
-    expect(admit).toHaveBeenCalledWith('tok', META);
-    expect(createOwner).toHaveBeenCalledWith(
-      {
-        email: 'o@example.test',
-        password: body.password,
-      },
-      META,
-    );
+    expect(admit).toHaveBeenCalledWith('tok');
+    expect(createOwner).toHaveBeenCalledWith({
+      email: 'o@example.test',
+      password: body.password,
+    });
   });
 
   it('checks the token before the body (a wrong token with a bad body is 401)', async () => {
@@ -75,7 +70,7 @@ describe('OwnerSetupController.createOwner', () => {
   ])('hands %s to admit as no token', async (_name, body) => {
     const { controller, admit } = setup();
     await controller.createOwner(body, REQUEST).catch(() => undefined);
-    expect(admit).toHaveBeenCalledWith(undefined, META);
+    expect(admit).toHaveBeenCalledWith(undefined);
   });
 
   it('answers the unknown-route 404 when the setup is closed', async () => {

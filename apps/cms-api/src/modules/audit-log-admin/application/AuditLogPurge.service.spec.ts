@@ -46,7 +46,6 @@ describe('AuditLogPurgeService', () => {
       'doc-7',
       { password: 'pw', code: '123456' },
       REAUTH_PURPOSES.AUDIT_LOG_PURGE,
-      META,
     );
     expect(purgeRange).toHaveBeenCalledWith(
       { type: 'account', accountId: 7 },

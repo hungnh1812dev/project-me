@@ -532,6 +532,11 @@ describe('OTP + password lifecycle (D8, SPEC §12-9/10; Postgres 17 via Testcont
       expect(res.status).toBe(HttpStatus.FORBIDDEN);
       expect(errorCodeOf(res)).toBe(AUTH_ERROR_CODES.INVALID_CREDENTIALS);
       expect((await me(accessToken)).status).toBe(HttpStatus.OK);
+      const failed = await db.prisma.auditLog.findMany({
+        where: { action: 'password.change_failed', targetId: account.documentId },
+        select: { failureReason: true, metadata: true, ip: true },
+      });
+      expect(failed).toEqual([{ failureReason: 'bad_password', metadata: {}, ip: null }]);
     });
 
     it.each([true, false])(
@@ -550,6 +555,13 @@ describe('OTP + password lifecycle (D8, SPEC §12-9/10; Postgres 17 via Testcont
           .set('Cookie', session.cookie);
         expect(refreshed.status).toBe(HttpStatus.UNAUTHORIZED);
         await signIn(account.email, NEW_PASSWORD);
+        const changed = await db.prisma.auditLog.findMany({
+          where: { action: 'password.changed', targetId: account.documentId },
+          select: { changes: true, ip: true },
+        });
+        expect(changed).toEqual([
+          { changes: [{ field: 'password', before: 'redacted', after: 'redacted' }], ip: null },
+        ]);
       },
     );
 

@@ -185,6 +185,14 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
     return rows.map((row) => row.metadata);
   }
 
+  async function auditRowsOf(action: AuditAction, documentId: string) {
+    return db.prisma.auditLog.findMany({
+      where: { action, targetId: documentId },
+      orderBy: { id: 'asc' },
+      select: { metadata: true, failureReason: true, changes: true, ip: true },
+    });
+  }
+
   async function auditAuthMethods(action: AuditAction, documentId: string) {
     const rows = await db.prisma.auditLog.findMany({ where: { action, targetId: documentId } });
     return rows.map((row) => row.authMethod);
@@ -307,9 +315,16 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
       expect(res.status).toBe(HttpStatus.FORBIDDEN);
       expect(errorCodeOf(res)).toBe(AUTH_ERROR_CODES.INVALID_CREDENTIALS);
       expect((await me(accessToken)).status).toBe(HttpStatus.OK);
-      expect(
-        await auditMetadata(AUDIT_ACTIONS.TWO_FACTOR_MANAGE_FAILED, account.documentId),
-      ).toEqual([{ operation: 'enable', reason: 'bad_password' }]);
+      expect(await auditRowsOf(AUDIT_ACTIONS.TWO_FACTOR_MANAGE_FAILED, account.documentId)).toEqual(
+        [
+          {
+            metadata: { operation: 'enable' },
+            failureReason: 'bad_password',
+            changes: null,
+            ip: null,
+          },
+        ],
+      );
     });
 
     it('rejects a wrong first code with 403', async () => {
@@ -323,16 +338,21 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
       });
       expect(res.status).toBe(HttpStatus.FORBIDDEN);
       expect(errorCodeOf(res)).toBe(AUTH_ERROR_CODES.INVALID_2FA_CODE);
-      expect(
-        await auditMetadata(AUDIT_ACTIONS.TWO_FACTOR_MANAGE_FAILED, account.documentId),
-      ).toEqual([{ operation: 'enable', reason: 'bad_code' }]);
+      expect(await auditRowsOf(AUDIT_ACTIONS.TWO_FACTOR_MANAGE_FAILED, account.documentId)).toEqual(
+        [{ metadata: { operation: 'enable' }, failureReason: 'bad_code', changes: null, ip: null }],
+      );
     });
 
     it('enables TOTP, shows it in /me and refuses a second setup', async () => {
       const account = await createAccount();
       const { accessToken } = await withTotp(account);
-      expect(await auditMetadata(AUDIT_ACTIONS.TWO_FACTOR_ENABLED, account.documentId)).toEqual([
-        { method: 'totp' },
+      expect(await auditRowsOf(AUDIT_ACTIONS.TWO_FACTOR_ENABLED, account.documentId)).toEqual([
+        {
+          metadata: {},
+          failureReason: null,
+          changes: [{ field: 'twoFactorMethod', before: null, after: 'totp' }],
+          ip: null,
+        },
       ]);
       // Enabling does not end the session (T13 Q10).
       const profile = await me(accessToken);
@@ -577,14 +597,18 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
       });
       expect(ok.status).toBe(HttpStatus.NO_CONTENT);
       expect(
-        await auditMetadata(AUDIT_ACTIONS.TWO_FACTOR_MANAGE_FAILED, account.documentId),
+        (await auditRowsOf(AUDIT_ACTIONS.TWO_FACTOR_MANAGE_FAILED, account.documentId)).map(
+          (row) => [row.metadata, row.failureReason],
+        ),
       ).toEqual([
-        { operation: 'disable', reason: 'bad_password' },
-        { operation: 'disable', reason: 'bad_code' },
+        [{ operation: 'disable' }, 'bad_password'],
+        [{ operation: 'disable' }, 'bad_code'],
       ]);
-      expect(await auditMetadata(AUDIT_ACTIONS.TWO_FACTOR_DISABLED, account.documentId)).toEqual([
-        { method: 'totp' },
-      ]);
+      expect(
+        (await auditRowsOf(AUDIT_ACTIONS.TWO_FACTOR_DISABLED, account.documentId)).map(
+          (row) => row.changes,
+        ),
+      ).toEqual([[{ field: 'twoFactorMethod', before: 'totp', after: null }]]);
       const row = await db.prisma.account.findUniqueOrThrow({
         where: { id: account.id },
         select: {
@@ -670,9 +694,16 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
         code: lastCodeMailedTo(account.email),
       });
       expect(off.status).toBe(HttpStatus.NO_CONTENT);
-      for (const action of [AUDIT_ACTIONS.TWO_FACTOR_ENABLED, AUDIT_ACTIONS.TWO_FACTOR_DISABLED]) {
-        expect(await auditMetadata(action, account.documentId)).toEqual([{ method: 'email' }]);
-      }
+      expect(
+        (await auditRowsOf(AUDIT_ACTIONS.TWO_FACTOR_ENABLED, account.documentId)).map(
+          (row) => row.changes,
+        ),
+      ).toEqual([[{ field: 'twoFactorMethod', before: null, after: 'email' }]]);
+      expect(
+        (await auditRowsOf(AUDIT_ACTIONS.TWO_FACTOR_DISABLED, account.documentId)).map(
+          (row) => row.changes,
+        ),
+      ).toEqual([[{ field: 'twoFactorMethod', before: 'email', after: null }]]);
       const issued = await auditMetadata(AUDIT_ACTIONS.AUTH_OTP_ISSUED, account.documentId);
       expect(issued.length).toBeGreaterThanOrEqual(3);
       expect(issued).toContainEqual({ purpose: 'LOGIN_2FA_EMAIL' });
@@ -773,7 +804,8 @@ describe('Two-factor authentication (D8, SPEC §9, T13; Postgres 17 via Testcont
         actorType: 'system',
         subject: 'accounts',
         ip: null,
-        metadata: { previousMethod: 'totp' },
+        metadata: {},
+        changes: [{ field: 'twoFactorMethod', before: 'totp', after: null }],
       });
 
       const after = await db.prisma.account.findUniqueOrThrow({

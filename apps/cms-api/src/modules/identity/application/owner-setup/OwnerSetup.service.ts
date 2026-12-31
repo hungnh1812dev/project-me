@@ -28,10 +28,6 @@ export class SetupClosedError extends Error {
   }
 }
 
-export interface SetupClientMeta {
-  readonly ip: string | undefined;
-}
-
 /**
  * One-time owner setup (ADR 0005). Open only while a setup token is
  * configured and no live owner exists. Once an owner is seen the `closed`
@@ -76,23 +72,22 @@ export class OwnerSetupService {
    * matches. Closed answers `SetupClosedError`; a wrong token is audited and
    * answers 401.
    */
-  async admit(submittedToken: unknown, meta: SetupClientMeta): Promise<void> {
+  async admit(submittedToken: unknown): Promise<void> {
     const configured = this.token;
     if (configured === undefined || !(await this.isOpen())) {
-      return this.refuseClosed(isNonEmptyText(submittedToken), meta);
+      return this.refuseClosed(isNonEmptyText(submittedToken));
     }
     if (!isSetupTokenValid(submittedToken, configured)) {
-      await this.reject(SETUP_REJECTION_REASONS.BAD_TOKEN, meta);
+      await this.reject(SETUP_REJECTION_REASONS.BAD_TOKEN);
       throw setupTokenInvalid();
     }
   }
 
   /** Creates the owner from values that passed `admit` and the body check. */
-  async createOwner(input: OwnerBootstrapInput, meta: SetupClientMeta): Promise<{ email: string }> {
+  async createOwner(input: OwnerBootstrapInput): Promise<{ email: string }> {
     try {
       const owner = await this.bootstrap.bootstrap(input, {
         channel: OWNER_CREATED_CHANNELS.SETUP_PAGE,
-        ip: meta.ip,
       });
       this.closed = true;
       this.warnTokenStillSet();
@@ -102,7 +97,7 @@ export class OwnerSetupService {
       switch (error.code) {
         case OWNER_BOOTSTRAP_ERRORS.OWNER_EXISTS:
           this.closed = true;
-          return this.refuseClosed(true, meta);
+          return this.refuseClosed(true);
         case OWNER_BOOTSTRAP_ERRORS.EMAIL_TAKEN:
           throw ownerEmailTaken();
         case OWNER_BOOTSTRAP_ERRORS.ROLE_MISSING:
@@ -129,19 +124,18 @@ export class OwnerSetupService {
   }
 
   /** A closed submit is audited only when it names a token (so port scans leave no rows). */
-  private async refuseClosed(carriesToken: boolean, meta: SetupClientMeta): Promise<never> {
+  private async refuseClosed(carriesToken: boolean): Promise<never> {
     if (carriesToken) {
-      await this.reject(SETUP_REJECTION_REASONS.CLOSED, meta);
+      await this.reject(SETUP_REJECTION_REASONS.CLOSED);
     }
     throw new SetupClosedError();
   }
 
-  private reject(reason: SetupRejectionReason, meta: SetupClientMeta): Promise<void> {
+  private reject(reason: SetupRejectionReason): Promise<void> {
     return this.audit.recordStandalone({
       actor: { type: 'account', accountId: null },
       action: AUDIT_ACTIONS.OWNER_SETUP_REJECTED,
-      metadata: { reason },
-      ip: meta.ip,
+      failureReason: reason,
     });
   }
 }

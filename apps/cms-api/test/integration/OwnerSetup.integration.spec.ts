@@ -187,7 +187,8 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({
         actorId: null,
-        metadata: { reason: 'bad_token' },
+        metadata: {},
+        failureReason: 'bad_token',
         ip: null,
       });
       const text = JSON.stringify(rows.map((row) => [row.metadata, row.ip]));
@@ -284,7 +285,7 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
       const rows = await db.prisma.auditLog.findMany({
         where: { action: AUDIT_ACTIONS.OWNER_SETUP_REJECTED },
       });
-      expect(rows.map((row) => row.metadata)).toEqual([{ reason: 'closed' }]);
+      expect(rows.map((row) => [row.metadata, row.failureReason])).toEqual([[{}, 'closed']]);
     });
 
     it('writes no audit row for a closed submit without a token field', async () => {

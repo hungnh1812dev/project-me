@@ -152,7 +152,6 @@ export class BackupsService {
       caller.accountDocumentId,
       { password: input.password, code: input.code },
       REAUTH_PURPOSES.BACKUP_DOWNLOAD,
-      meta,
     );
 
     const found = await whenStorageAnswers(() => storage.find(entry.key));

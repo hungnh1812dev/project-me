@@ -47,7 +47,6 @@ export class AuditLogPurgeService {
       caller.accountDocumentId,
       { password: input.password, code: input.code },
       REAUTH_PURPOSES.AUDIT_LOG_PURGE,
-      meta,
     );
     const range = this.parseRange(input);
     return this.auditLogs.purgeRange(
