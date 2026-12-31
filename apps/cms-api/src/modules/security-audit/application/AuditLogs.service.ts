@@ -148,11 +148,7 @@ export class AuditLogsService {
    * Deletes the rows of `range`, then writes `audit_log.purged` in the same
    * transaction: the new row comes after the delete, so it is never deleted.
    */
-  purgeRange(
-    actor: AuditActor,
-    range: AuditLogRange,
-    meta: { readonly ip?: string | null | undefined },
-  ): Promise<{ deletedCount: number }> {
+  purgeRange(actor: AuditActor, range: AuditLogRange): Promise<{ deletedCount: number }> {
     return this.transactions.run(async (unit) => {
       const deletedCount = await this.store.deleteRange(unit, range);
       await this.audit.record(unit, {
@@ -163,7 +159,6 @@ export class AuditLogsService {
           to: range.to.toISOString(),
           deletedCount,
         },
-        ip: meta.ip,
       });
       return { deletedCount };
     });

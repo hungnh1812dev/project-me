@@ -57,7 +57,6 @@ export interface AuditEntry {
   /** `document_id` of the target (account or role), never an internal id. */
   readonly targetId?: string | null | undefined;
   readonly metadata?: AuditMetadata | undefined;
-  readonly ip?: string | null | undefined;
   readonly authMethod?: AuditAuthMethod | undefined;
   readonly failureReason?: AuditFailureReason | undefined;
   readonly changes?: readonly AuditChange[] | undefined;

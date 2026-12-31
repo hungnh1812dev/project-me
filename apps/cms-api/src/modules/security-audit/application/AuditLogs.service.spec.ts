@@ -119,9 +119,7 @@ describe('AuditLogsService.listPage (SA-2)', () => {
 describe('AuditLogsService.purgeRange (SA-6)', () => {
   it('deletes the range, then writes audit_log.purged in the same unit', async () => {
     const { service, events, entries } = setup();
-    const result = await service.purgeRange({ type: 'account', accountId: 1 }, RANGE, {
-      ip: '10.0.0.1',
-    });
+    const result = await service.purgeRange({ type: 'account', accountId: 1 }, RANGE);
     expect(result).toEqual({ deletedCount: 3 });
     expect(events).toEqual(['delete in unit', 'record in unit']);
     expect(entries).toEqual([
@@ -133,7 +131,6 @@ describe('AuditLogsService.purgeRange (SA-6)', () => {
           to: '2026-12-02T00:00:00.000Z',
           deletedCount: 3,
         },
-        ip: '10.0.0.1',
       },
     ]);
   });

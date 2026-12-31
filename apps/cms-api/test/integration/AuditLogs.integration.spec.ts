@@ -304,9 +304,7 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
     });
     const range = { from: day(2), to: day(4) };
     await expect(service.countInRange(range)).resolves.toBe(3);
-    const result = await service.purgeRange({ type: 'account', accountId: ownerId }, range, {
-      ip: null,
-    });
+    const result = await service.purgeRange({ type: 'account', accountId: ownerId }, range);
     expect(result).toEqual({ deletedCount: 3 });
     const rows = await db.prisma.auditLog.findMany({ orderBy: { createdAt: 'asc' } });
     expect(rows.map((row) => row.action)).toEqual(['x.row', 'x.row', 'audit_log.purged']);

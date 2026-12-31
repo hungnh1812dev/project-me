@@ -142,11 +142,10 @@ describe('PrismaAuditLogRepository (D15)', () => {
     expect(client.rows).toHaveLength(1);
   });
 
-  it('never stores the raw ip of an entry (SA-10)', async () => {
+  it('stores no raw ip on a new row (SA-10)', async () => {
     const { transaction } = await writeInUnit({
       actor: { type: 'account', accountId: 7 },
       action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
-      ip: '203.0.113.9',
     });
     expect(transaction[0]).toMatchObject({ ip: null });
   });

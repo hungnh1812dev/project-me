@@ -245,9 +245,9 @@ export class AuthService {
     return { accessToken, refreshToken: rotation.token, rememberMe: rotation.rememberMe };
   }
 
-  async logout(rawToken: string | undefined, meta: ClientMeta): Promise<void> {
+  async logout(rawToken: string | undefined): Promise<void> {
     if (rawToken === undefined) return;
-    await this.refreshTokens.revokeFamilyOf(rawToken, meta);
+    await this.refreshTokens.revokeFamilyOf(rawToken);
   }
 
   async me(accountDocumentId: string): Promise<AccountProfile> {

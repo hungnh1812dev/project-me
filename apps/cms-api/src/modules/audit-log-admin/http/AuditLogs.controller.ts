@@ -23,7 +23,6 @@ import {
   type RateLimitRule,
 } from '../../../common/constants/Limits.constants';
 import { Throttle } from '../../../common/guards/Throttle.guard';
-import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import { requireOwnerActor } from '../../access';
 import { JwtAuthGuard, PASSWORD_MAX_LENGTH, TOTP, type AuthenticatedRequest } from '../../identity';
@@ -90,7 +89,6 @@ export class AuditLogsController {
   constructor(
     private readonly auditLogs: AuditLogsService,
     private readonly purgeService: AuditLogPurgeService,
-    private readonly clientIp: ClientIpResolver,
   ) {}
 
   @Get()
@@ -115,7 +113,6 @@ export class AuditLogsController {
     return this.purgeService.purge(
       { actor, accountDocumentId: req.user.accountId },
       parseRequest(purgeSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 }

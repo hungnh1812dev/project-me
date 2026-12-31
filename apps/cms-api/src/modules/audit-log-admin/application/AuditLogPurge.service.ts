@@ -3,7 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { INVALID_REQUEST_ERROR } from '../../../common/constants/Error.constants';
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import { Clock } from '../../../common/time/Clock.service';
-import type { ClientMeta } from '../../../common/types/ClientMeta.entity';
 import type { AccountActor } from '../../access';
 import { ReauthenticationService } from '../../identity';
 import {
@@ -41,7 +40,6 @@ export class AuditLogPurgeService {
   async purge(
     caller: AuditLogPurgeCaller,
     input: AuditLogPurgeInput,
-    meta: ClientMeta,
   ): Promise<{ deletedCount: number }> {
     await this.reauthentication.confirm(
       caller.accountDocumentId,
@@ -49,13 +47,7 @@ export class AuditLogPurgeService {
       REAUTH_PURPOSES.AUDIT_LOG_PURGE,
     );
     const range = this.parseRange(input);
-    return this.auditLogs.purgeRange(
-      { type: 'account', accountId: caller.actor.accountId },
-      range,
-      {
-        ip: meta.ip,
-      },
-    );
+    return this.auditLogs.purgeRange({ type: 'account', accountId: caller.actor.accountId }, range);
   }
 
   /** 400 naming each failing field; a message never carries the value (D28). */

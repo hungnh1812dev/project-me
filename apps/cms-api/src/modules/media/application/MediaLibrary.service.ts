@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { Clock } from '../../../common/time/Clock.service';
-import type { ClientMeta } from '../../../common/types/ClientMeta.entity';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
@@ -14,7 +13,12 @@ import {
   type ActorContext,
   type RowCondition,
 } from '../../access';
-import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService } from '../../security-audit';
+import {
+  AUDIT_ACTIONS,
+  auditActorOf,
+  auditChangesOf,
+  SecurityAuditService,
+} from '../../security-audit';
 import {
   mediaForbidden,
   mediaInUse,
@@ -119,7 +123,7 @@ export class MediaLibraryService {
    * Soft delete, refused while a draft or published document still uses the
    * file. The stored object stays until the purge job removes it.
    */
-  async remove(actor: AccountActor, documentId: string, meta: ClientMeta): Promise<void> {
+  async remove(actor: AccountActor, documentId: string): Promise<void> {
     const rowCondition = await this.rowConditionOf(actor, PermissionAction.delete);
     const mediaId = await this.repository.findLiveId(documentId, rowCondition);
     if (mediaId === undefined) throw mediaNotFound();
@@ -142,7 +146,7 @@ export class MediaLibraryService {
         subject: MEDIA_SUBJECT,
         targetId: row.documentId,
         metadata: { mimeType: row.mimeType },
-        ip: meta.ip,
+        changes: auditChangesOf(AUDIT_ACTIONS.MEDIA_DELETED, { mimeType: row.mimeType }, null),
       });
     });
   }

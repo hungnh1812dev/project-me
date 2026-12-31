@@ -3,7 +3,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { MS_PER_SECOND } from '../../../common/constants/Time.constants';
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import { Clock } from '../../../common/time/Clock.service';
-import type { ClientMeta } from '../../../common/types/ClientMeta.entity';
 import type { AccountActor } from '../../access';
 import { ReauthenticationService } from '../../identity';
 import {
@@ -142,7 +141,6 @@ export class BackupsService {
   async createDownloadLink(
     caller: BackupsCaller,
     input: DownloadLinkInput,
-    meta: ClientMeta,
   ): Promise<DownloadLinkView> {
     const { storage, prefix } = this.configured();
     const entry = parseBackupKey(input.key, prefix);
@@ -165,7 +163,6 @@ export class BackupsService {
       action: AUDIT_ACTIONS.BACKUP_DOWNLOAD_LINK_CREATED,
       targetId: entry.fileName,
       metadata: { kind: entry.kind, sizeBytes: found.sizeBytes },
-      ip: meta.ip,
     });
     return {
       url,
