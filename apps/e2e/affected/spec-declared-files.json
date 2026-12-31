@@ -36,6 +36,7 @@
     "apps/web/src/app/about-me/projects/opengraph-image.tsx",
     "apps/web/src/app/about-me/projects/[documentId]/opengraph-image.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -46,6 +47,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -54,6 +56,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -62,6 +65,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -71,6 +75,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -79,6 +84,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -87,6 +93,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -95,6 +102,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -104,6 +112,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -113,6 +122,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -122,6 +132,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -130,6 +141,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -138,6 +150,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -146,6 +159,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -155,6 +169,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -164,6 +179,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -172,6 +188,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -181,6 +198,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -190,6 +208,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -198,6 +217,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -209,6 +229,7 @@
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -221,6 +242,7 @@
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -232,6 +254,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -242,6 +265,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -252,6 +276,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -262,6 +287,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -278,16 +304,19 @@
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "CvOwnerOnly.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "CvPrivateLink.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -297,6 +326,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -312,6 +342,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -329,11 +360,13 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "EdgeRouting.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -342,6 +375,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -351,11 +385,13 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "HealthRoutes.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -364,11 +400,13 @@
     "apps/web/src/lib/html-parser/HTMLParser.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "HumanCheckGuard.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -380,6 +418,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -395,6 +434,7 @@
     "apps/cms-api/src/modules/documents/http/DocumentsHttp.constants.ts",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -405,11 +445,13 @@
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaFieldKinds.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -419,16 +461,19 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MediaPdfUpload.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "MobileNavDrawer.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -437,6 +482,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -447,6 +493,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -456,6 +503,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -464,6 +512,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -483,6 +532,7 @@
     "apps/web/src/components/motion/RevealOnView.tsx",
     "apps/web/src/features/page-metadata/PageMetadata.server.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -497,11 +547,13 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "RememberModes.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -515,6 +567,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -525,6 +578,7 @@
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -539,6 +593,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -557,6 +612,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -567,6 +623,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -578,6 +635,7 @@
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -590,6 +648,7 @@
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "packages/form-commons/src/components/forms/richtext-input/dialogs/RichtextExternalImageDialog.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -631,11 +690,13 @@
     "apps/web/src/config/security/Security.constants.ts",
     "apps/e2e/src/RichtextDocument.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "RichtextReviewer.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -659,6 +720,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -677,6 +739,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -699,6 +762,7 @@
     "apps/cms-admin/src/views/schema-builder/panels/DeleteTypePanel.tsx",
     "apps/e2e/src/ContentFolder.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -722,11 +786,13 @@
     "apps/e2e/src/ContentFolder.fixture.ts",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SharedPageHooks.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -736,21 +802,25 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SiteConsentLayout.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SiteFooterFloating.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SiteHeaderNav.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -782,11 +852,13 @@
     "packages/ab-slider/src/react/AbSlider.tsx",
     "packages/ab-slider/src/react/useSliderState.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SiteTheme.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -795,6 +867,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -803,11 +876,13 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "UptimeCheck.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -816,6 +891,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -826,6 +902,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -840,6 +917,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -861,6 +939,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -882,6 +961,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -890,6 +970,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -899,6 +980,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -907,6 +989,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -923,6 +1006,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -933,6 +1017,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -941,6 +1026,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -949,6 +1035,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -958,6 +1045,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -968,6 +1056,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -978,6 +1067,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -986,6 +1076,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -995,6 +1086,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1003,6 +1095,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1017,6 +1110,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1026,6 +1120,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1035,6 +1130,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1049,6 +1145,7 @@
     "apps/e2e/src/ContentTypes.fixture.ts",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1057,6 +1154,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1064,6 +1162,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1072,6 +1171,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "packages/form-commons/src/components/forms/richtext-input/useStoredHtml.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1079,6 +1179,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1087,6 +1188,7 @@
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1094,6 +1196,7 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1108,30 +1211,35 @@
     "packages/form-commons/src/components/forms/richtext-input/RichtextToolbarControlView.tsx",
     "packages/form-commons/src/constants/Richtext.constants.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "DocumentValues.e2e.spec.ts": [
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerActivityLog.e2e.spec.ts": [
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerIdle.e2e.spec.ts": [
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "ReviewerIdleRules.e2e.spec.ts": [
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1154,12 +1262,14 @@
     "packages/form-commons/src/components/forms/sortable-sheet/SheetSkeleton.tsx",
     "apps/cms-admin/src/components/Chip.tsx",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "SensitiveFieldDefault.e2e.spec.ts": [
     "apps/e2e/src/ContentTypes.fixture.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1188,6 +1298,7 @@
     "packages/ab-slider/src/react/AbSlider.tsx",
     "packages/ab-slider/src/react/useSliderState.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1205,6 +1316,7 @@
     "apps/web/src/views/project/story/ProjectStory.tsx",
     "apps/web/src/features/page-metadata/PageMetadata.server.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
@@ -1215,21 +1327,25 @@
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-admin/src/config/locales/en/PageMetadata.ts",
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "WebAccountMenu.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "WebHome.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "WebSession.e2e.spec.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],

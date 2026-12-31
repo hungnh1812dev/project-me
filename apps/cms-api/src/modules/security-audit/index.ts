@@ -1,6 +1,7 @@
 export * from './domain/SecurityAudit.constants';
 export * from './domain/AuditActor.rules';
 export { SYSTEM_AUDIT_ROW_CONTEXT } from './domain/AuditOrigin.rules';
+export { auditChangesOf } from './domain/AuditChanges.rules';
 export * from './domain/AuditLogQuery.rules';
 export * from './SecurityAudit.module';
 export {

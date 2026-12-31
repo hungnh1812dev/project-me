@@ -36,7 +36,7 @@ NestJS 11, Prisma 7.
 
 ## Where to change what
 
-A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in `domain/SecurityAudit.constants.ts`, call `SecurityAuditService` from the use case. Never write audit rows elsewhere. A new list filter: add it to `auditLogFilterSchema` and `whereOf` in the repository. Retention: the batch size and the sweep interval are constants in `SecurityAudit.constants.ts`; the day count is the `AUDIT_LOG_RETENTION_DAYS` env key (`docs/modules/cms-api/config.md`).
+A new security write with `changes`: add its action and allowed fields to `AUDIT_CHANGE_VALUE_FIELDS` and build `changes` only with `auditChangesOf`, never by hand. A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in `domain/SecurityAudit.constants.ts`, call `SecurityAuditService` from the use case. Never write audit rows elsewhere. A new list filter: add it to `auditLogFilterSchema` and `whereOf` in the repository. Retention: the batch size and the sweep interval are constants in `SecurityAudit.constants.ts`; the day count is the `AUDIT_LOG_RETENTION_DAYS` env key (`docs/modules/cms-api/config.md`).
 
 ## Files
 
@@ -47,12 +47,12 @@ A new audited action: add it to `AUDIT_ACTIONS` (and a reason enum if needed) in
 security-audit/ (2 files)
   adapters/ (2 files)
   application/ (2 files)
-  domain/ (4 files)
+  domain/ (5 files)
   http/ (1 file)
   jobs/ (1 file)
 ```
 
-Tests: 8 files (not listed).
+Tests: 9 files (not listed).
 
 | File | Description |
 |---|---|
@@ -63,6 +63,7 @@ Tests: 8 files (not listed).
 | `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`), range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
 | `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` and `AuditRequestContext` ports: records one audit entry with the finished row context of the current request; `emailHmac`, `ipHashOf` |
 | `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry` (with `authMethod`, `failureReason`, `changes`), `AuditRowContext`, `AuditRequestSnapshot`, `auditActorOf`, `selfActor`: who did it and the entry shape |
+| `domain/AuditChanges.rules.ts` | `AUDIT_CHANGE_VALUE_FIELDS` (SA-13: action to the fields whose values are stored) and `auditChangesOf(action, before, after)`: one `{ field, before, after }` per changed field, every value outside the action's row as `redacted`, permission and scope sets as sorted `<subject>:<action>` pairs |
 | `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`, `REVIEWER_ACTIVITY_ACTIONS` (session start, requests and `reviewer.idle_end`), `REVIEWER_SESSION_METADATA_ACTIONS` (rows found by `metadata.reviewerSessionId`): list filter and purge range rules |
 | `domain/AuditOrigin.rules.ts` | `auditOriginOf` (SA-9 order: web proof, API token, admin `Origin`, else api), `auditRowContextOf`, `SYSTEM_AUDIT_ROW_CONTEXT` (no request: origin `system`, three nulls) |
 | `domain/SecurityAudit.constants.ts` | `AUDIT_ACTIONS`, `AUDIT_ORIGINS`, `AUDIT_AUTH_METHODS`, `AUDIT_FAILURE_REASONS` (the reason enums take their values from it), `AUDIT_IP_HMAC`, `AUDIT_REDACTED`, `WEB_BFF_PROOF_HEADER`, `AUDIT_USER_AGENT_MAX_LENGTH`, the reason enums (login failure, setup rejection, reauth failure, ...), `REAUTH_PURPOSES`, `AUDIT_LOG_PAGE`, retention batch size and interval |
