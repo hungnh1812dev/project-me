@@ -83,11 +83,7 @@ export interface ReviewerRoleView {
 }
 
 /** The role fields SA-13 compares between the before and after of a write. */
-function roleFieldsOf(role: {
-  readonly slug: string;
-  readonly name: string;
-  readonly rank: number;
-}) {
+function roleFieldsOf(role: Pick<RoleRecord, 'slug' | 'name' | 'rank'>) {
   return { slug: role.slug, name: role.name, rank: role.rank };
 }
 
