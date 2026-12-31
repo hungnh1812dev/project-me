@@ -89,6 +89,12 @@
       "type": "metadata",
       "displayName": "Page metadata",
       "width": "full"
+    },
+    {
+      "name": "hideSearchEngine",
+      "type": "boolean",
+      "displayName": "Hide from search engines (production only)",
+      "default": false
     }
   ]
 }

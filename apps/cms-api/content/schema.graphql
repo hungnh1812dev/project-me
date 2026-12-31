@@ -314,6 +314,7 @@ type Header {
   navs: [Header_Nav!]
   author: Header_Author
   metadata: PageMetadata
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -480,6 +481,7 @@ type PageAboutMe {
   skillGroups: [PageAboutMe_SkillGroup!]
   labels: PageAboutMe_Labels
   metadata: PageMetadata
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -686,6 +688,7 @@ type PageProject {
   images: [PageProject_Image!]
   work: [PageProject_WorkItem!]
   metadata: PageMetadata
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -733,6 +736,7 @@ enum PageProjectSortField {
   challenge
   approach
   outcome
+  hideSearchEngine
 }
 
 """One optional entry per filterable field; entries are AND-ed."""
@@ -754,6 +758,7 @@ input PageProjectFilter {
   challenge: TextFilter
   approach: TextFilter
   outcome: TextFilter
+  hideSearchEngine: BooleanFilter
 }
 
 type PageProjectPersonal {
@@ -778,6 +783,7 @@ type PageProjectPersonal {
   menuLabel: String
   sections: [PageProjectPersonal_Section!]
   metadata: PageMetadata
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -829,6 +835,7 @@ type PageProjects {
   introduction: String
   backLabel: String
   metadata: PageMetadata
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -858,6 +865,7 @@ type PageStatus {
   errorHint: String
   checkAgain: String
   metadata: PageMetadata
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.

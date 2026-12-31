@@ -472,6 +472,20 @@ featured_project` (nullable text) on `content.cv_common_text`. No data step; no
   other rows. The specs that need the CV-A shape read the frozen copy under
   `test/fixtures/content/schemas/page-cv-a/`.
 
+### `0043_page_metadata_json.sql` (`metadata` in the Next.js shape, `hideSearchEngine`, CM-12, CM-18)
+
+- Additive: six `ADD COLUMN "hide_search_engine" boolean` statements, one per page type
+  (new top-level `hideSearchEngine`, `boolean`, default `false`, after `metadata`).
+- Data step (no `carries`, no `discards`, no destructive statement), every row of the
+  six tables, draft and published: `hide_search_engine` is true when the old
+  `metadata.noindex` is JSON `true`, else false (never null). `metadata` keeps `title`,
+  `description`, `openGraph.title` and `openGraph.description`; the old `image`
+  (`url`, and `alt` when stored) becomes the one entry of `openGraph.images`;
+  `canonical` becomes `alternates.canonical`; `noindex` and any other old key are
+  removed; a value left with no key becomes `NULL`, a `NULL` value stays `NULL`.
+  `ContentMigrations.pagemetadata.integration.spec.ts` checks each case on each type and
+  on an empty database.
+
 ## Migrations
 
 Content tables are never created at runtime. Changes go through two
