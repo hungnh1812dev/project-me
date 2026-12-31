@@ -45,8 +45,8 @@ A new security write with `changes`: add its action and allowed fields to `AUDIT
 
 ```
 security-audit/ (2 files)
-  adapters/ (2 files)
-  application/ (2 files)
+  adapters/ (3 files)
+  application/ (3 files)
   domain/ (6 files)
   http/ (1 file)
   jobs/ (1 file)
@@ -60,6 +60,8 @@ Tests: 10 files (not listed).
 | `index.ts` | Public exports: `SecurityAuditService`, `AUDIT_REQUEST_CONTEXT` (`bind` for listeners that run after the answer), `SYSTEM_AUDIT_ROW_CONTEXT`, `AuditLogsService`, `PrismaAuditLogRepository` (built by hand by the CLIs) |
 | `adapters/AuditRequestContext.store.ts` | `AuditRequestContextStore`: the `AuditRequestContext` port on one `AsyncLocalStorage` (`run`, `current`, `bind`) |
 | `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows (joins the caller's transaction; writes the request context it receives, `authMethod`, `failureReason` and `changes`) and the `AuditLogStore` reads and range delete, `deleteExpiredBatch` (retention batch) |
+| `adapters/PrismaSignInSummary.query.ts` | SA-12 sign-in summary read: raw SQL per identity with failure counts by reason, called by the audit repository |
+| `application/AuditLogView.mapper.ts` | Audit row and sign-in summary record and view types, and the mapping from a stored row to its API view |
 | `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`, older-row method and reason from metadata, browser), sign-in summary, range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
 | `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` and `AuditRequestContext` ports: records one audit entry with the finished row context of the current request; `emailHmac`, `ipHashOf` |
 | `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry` (with `authMethod`, `failureReason`, `changes`), `AuditRowContext`, `AuditRequestSnapshot`, `auditActorOf`, `selfActor`: who did it and the entry shape |
