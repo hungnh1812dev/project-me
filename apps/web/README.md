@@ -6,23 +6,14 @@ container behind Traefik at `<domain>`; the API lives on the same origin under
 
 Routes:
 
-- `/cv` is the CV page. `app/cv/page.tsx` renders only `views/cv/PageCv`
-  (Server Component), which loads the `PageCv` GraphQL document through
-  `PageCv.data.ts` (`loadPageCv`, public role: the main `page-cv-a`, the
-  `profile` and `cvCommonText`) and hands it to the client `PageCvClient`. No
-  main CV answers 404. Anonymous visitors see the server data; a signed-in
-  account refetches the `PageCvVisitor` selections through `GET /api/v1/cv/{documentId}`
-  (BFF, keyed by actor), and sign-out returns to the server data. `PageCvClient`
-  renders `ContactCard` (the profile) and the sections `CvSection` (summary,
-  skills), `ExperiencesSection`, `ProjectsSection` and `EducationsSection`; an
-  empty section is not drawn. A field named in `_maskedFields` shows
-  `MaskedPlaceholder` ("Sign in to view"), never the value. Richtext renders
-  through `HTMLParser`, which sanitizes it (D13, D34).
+- `/cv` and `/cv/<anything>` but `b` are the not-found page inside the `/cv` layout (`app/cv/page.tsx`,
+  `app/cv/[documentId]/page.tsx`: one answer for every miss, public-site PS-5). `GET /api/v1/cv/<id>` is
+  not a route: it answers 404 with `X-Robots-Tag`.
 - `/cv/b/<documentId>` is the CV-B page of the signed-in owner (public-site PS-9, PS-10). `app/cv/b/[documentId]/page.tsx`
   renders `views/cv-b/PageCvB`: not-found for a malformed id or a session that is not the owner's,
   else the client shell `PageCvBClient`, which reads `GET /api/v1/cv/b/{documentId}` (BFF,
   `answerCvBRead`, owner only) and shows the CV-B; `/cv/b` alone is not-found. It carries the
-  same no-index and private cache headers as `/cv`.
+  same no-index and private cache headers as the rest of `/cv`.
 - `app/error.tsx` is the error state for any page (client component, "Try
   again" calls Next's `retry`). It never reads the thrown error, so no server
   message and no other visitor's data is shown. A failure while the page

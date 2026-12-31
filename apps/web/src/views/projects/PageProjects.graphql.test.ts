@@ -9,7 +9,7 @@ describeContentQueryContract({
   query: PAGE_PROJECTS_QUERY,
   mockKey: 'page-projects',
   mockView: MOCK_VIEW,
-  emptyMockPathPrefixes: ['pageProjects.metadata'],
+  emptyMockPathPrefixes: ['pageProjects.metadata', 'pageProjects.hideSearchEngine'],
   ignoredMockPaths: [
     'pageProjectList.meta',
     'pageProjectList.data.liveLink',

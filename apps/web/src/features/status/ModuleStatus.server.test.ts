@@ -44,12 +44,15 @@ describe('loadModuleStatusText', () => {
     await expect(loadModuleStatusText()).rejects.toThrow(TypeError);
   });
 
-  it('returns the stored metadata from the same read', async () => {
+  it('returns the stored metadata and hideSearchEngine from the same read', async () => {
     const metadata = { title: 'Status of the site' };
     vi.mocked(executeGraphql).mockResolvedValue({
-      statusText: { ...MODULE_STATUS_MOCK.statusText, metadata },
+      statusText: { ...MODULE_STATUS_MOCK.statusText, metadata, hideSearchEngine: true },
     });
-    await expect(loadModuleStatusMetadata()).resolves.toEqual(metadata);
+    await expect(loadModuleStatusMetadata()).resolves.toEqual({
+      metadata,
+      hideSearchEngine: true,
+    });
   });
 
   it('has no metadata when the read failed', async () => {

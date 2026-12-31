@@ -52,7 +52,7 @@ describe('PageHome', () => {
     it('takes header.metadata as the stored value, with no share picture of its own', async () => {
       const metadata = { title: 'Home title' };
       vi.mocked(loadSiteHeader).mockResolvedValue({
-        header: { ...SITE_HEADER_MOCK.header, navs: [], metadata },
+        header: { ...SITE_HEADER_MOCK.header, navs: [], metadata, hideSearchEngine: true },
       });
       await generateMetadata();
       expect(pageMetadataOf).toHaveBeenCalledWith({
@@ -60,6 +60,7 @@ describe('PageHome', () => {
         title: null,
         description: null,
         stored: metadata,
+        hideSearchEngine: true,
         hasOwnShareImage: false,
       });
     });
@@ -74,23 +75,23 @@ describe('PageHome', () => {
   });
 
   describe('livePathsOfHome', () => {
-    function answerWith(metadata: { noindex?: boolean } | null) {
+    function answerWith(hideSearchEngine: boolean | null) {
       vi.mocked(loadSiteHeader).mockResolvedValue({
-        header: { ...SITE_HEADER_MOCK.header, navs: [], metadata },
+        header: { ...SITE_HEADER_MOCK.header, navs: [], hideSearchEngine },
       });
     }
 
-    it('lists / with no stored metadata or noindex off', async () => {
+    it('lists / with hideSearchEngine null or off', async () => {
       answerWith(null);
       expect(await livePathsOfHome()).toEqual(['/']);
-      answerWith({ noindex: false });
+      answerWith(false);
       expect(await livePathsOfHome()).toEqual(['/']);
     });
 
-    it('leaves / out while header.metadata is noindex, and lists it again after', async () => {
-      answerWith({ noindex: true });
+    it('leaves / out while header.hideSearchEngine is on, and lists it again after', async () => {
+      answerWith(true);
       expect(await livePathsOfHome()).toEqual([]);
-      answerWith({});
+      answerWith(false);
       expect(await livePathsOfHome()).toEqual(['/']);
     });
 

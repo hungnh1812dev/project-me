@@ -3,28 +3,10 @@
 /* The header drops its blur and translucency for visitors who ask for less transparency. */
 @custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
 
-/*
- * CV sheet tokens (/cv): the navy-on-slate look of the CV print layout. Every text tone stays
- * dark enough to read when printed in black and white; tints only fill, borders carry the structure.
- */
+/* CV print page margin (/cv/b): the side padding of the CV-B body on paper. */
 @theme {
-  --color-cv-ink: #1f3b57;
-  --color-cv-text: #2f3640;
-  --color-cv-muted: #5f6b7a;
-  --color-cv-band: #eef3f8;
-  --color-cv-rule: #c6d0dc;
-  --color-cv-chip: #f1f4f8;
-  --color-cv-chip-edge: #d5dde7;
-  --color-cv-panel: #f5f8fb;
-  --color-cv-panel-edge: #8a9bb0;
-
-  --tracking-cv-heading: 0.12em;
-  --tracking-cv-title: 0.3em;
-
   --spacing-cv-page: 8mm;
-  --spacing-cv-page-y: 10mm;
   --spacing-cv-b-page-y: 6mm;
-  --spacing-cv-label: 10.5rem;
 }
 
 /* The personal project band on /about-me (AM-5): the site navy in both themes, so it does not follow the theme. */
@@ -75,8 +57,8 @@
 
 /*
  * A4 paper with a zero page margin: Chrome prints its header and footer (URL, date, title, page
- * number) only inside a page margin, so the margin is 0 and the 12 mm top and bottom spacing of every
- * page is the padding of the CV body in PageCv.client.tsx, repeated on every page by box-decoration-break: clone (the header band stays edge to edge).
+ * number) only inside a page margin, so the margin is 0 and a CV page that needs top and bottom
+ * spacing on every printed page sets it as padding on its own body.
  */
 @page {
   size: A4;

@@ -1,6 +1,6 @@
 import { describeContentQueryContract } from '@/apis/server/graphql/ContentQuery.fixture';
+import { CV_COMMON_TEXT_MOCK } from '@/apis/server/graphql/mocks/CvCommonText.mock';
 import { MOCK_VIEW } from '@/apis/server/graphql/mocks/MockView';
-import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
 import { PAGE_CV_B_MOCK } from '@/apis/server/graphql/mocks/PageCvB.mock';
 import { CV_COMMON_TEXT_QUERY } from '@/features/cv';
 import { parseCvDocumentId } from '@/features/cv/Cv.server';
@@ -59,8 +59,8 @@ describe('the PageCvB mock', () => {
     }
   });
 
-  it('gives the CV-A labels a featured project title', () => {
-    expect(PAGE_CV_MOCK.cvCommonText.text.featuredProject).toBe('Featured project');
+  it('gives the CV labels a featured project title', () => {
+    expect(CV_COMMON_TEXT_MOCK.cvCommonText.text.featuredProject).toBe('Featured project');
   });
 });
 

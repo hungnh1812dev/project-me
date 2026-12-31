@@ -1,6 +1,10 @@
 import { isIP } from 'node:net';
 
-import { FORWARDED_FOR_HEADER } from '@/config/http/Http.constants';
+import {
+  FORWARDED_FOR_HEADER,
+  USER_AGENT_HEADER,
+  VISITOR_USER_AGENT_MAX_LENGTH,
+} from '@/config/http/Http.constants';
 
 export interface VisitorIpConfig {
   /** Proxies in front of the server: how many addresses to skip from the right of `X-Forwarded-For`. */
@@ -27,4 +31,22 @@ export function visitorIpOf(headers: Headers, config: VisitorIpConfig): string |
   if (config.trustProxyHops < 1) return undefined;
   const hops = (headers.get(FORWARDED_FOR_HEADER) ?? '').split(',');
   return validIpOrUndefined(hops[hops.length - config.trustProxyHops]);
+}
+
+/** The visitor as cms-api records it (SA-15): the trusted address and the browser's user agent, each undefined when absent. */
+export interface Visitor {
+  ip: string | undefined;
+  userAgent: string | undefined;
+}
+
+/** The visitor's user agent, cut to what cms-api accepts; undefined when blank. */
+export function visitorUserAgentOf(headers: Headers): string | undefined {
+  const value = headers.get(USER_AGENT_HEADER)?.trim();
+  return value === undefined || value === ''
+    ? undefined
+    : value.slice(0, VISITOR_USER_AGENT_MAX_LENGTH);
+}
+
+export function visitorOf(headers: Headers, config: VisitorIpConfig): Visitor {
+  return { ip: visitorIpOf(headers, config), userAgent: visitorUserAgentOf(headers) };
 }

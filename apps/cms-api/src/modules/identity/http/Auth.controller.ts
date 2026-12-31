@@ -197,7 +197,7 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(AllowedOriginGuard)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
-    await this.auth.logout(refreshCookieOf(req), this.clientMeta(req));
+    await this.auth.logout(refreshCookieOf(req));
     clearRefreshCookie(res);
   }
 

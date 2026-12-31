@@ -1,20 +1,29 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { type AuditActorType, type Prisma } from '../../../generated/prisma/client';
+import { Prisma, type AuditActorType } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../infrastructure/database/Prisma.service';
 import { PrismaClient } from '../../../infrastructure/database/PrismaClient.adapter';
 import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
-import type { AuditLogRecord, AuditLogStore } from '../application/AuditLogs.service';
+import type { AuditLogStore } from '../application/AuditLogs.service';
+import type { AuditLogRecord, SignInSummaryRecord } from '../application/AuditLogView.mapper';
 import type { AuditLogWriter } from '../application/SecurityAudit.service';
-import type { AuditActor, AuditEntry, AuditMetadataValue } from '../domain/AuditActor.rules';
+import type {
+  AuditActor,
+  AuditEntry,
+  AuditMetadataValue,
+  AuditRowContext,
+} from '../domain/AuditActor.rules';
 import {
+  AUDIT_FAILURE_ACTIONS,
   REVIEWER_ACTIVITY_ACTIONS,
   REVIEWER_SESSION_METADATA_ACTIONS,
   type AuditLogFilter,
   type AuditLogRange,
+  type SignInSummaryFilter,
 } from '../domain/AuditLogQuery.rules';
 import { AUDIT_ACTIONS } from '../domain/SecurityAudit.constants';
+import { findSignInSummaryPage } from './PrismaSignInSummary.query';
 
 /** Anything that can insert an audit row: a transaction or the client. */
 type AuditWriter = Pick<Prisma.TransactionClient, 'auditLog'>;
@@ -55,6 +64,20 @@ function whereOf(filter: AuditLogFilter): Prisma.AuditLogWhereInput {
       ],
     });
   }
+  if (filter.origin !== undefined) and.push({ origin: filter.origin });
+  if (filter.authMethod !== undefined) and.push({ authMethod: filter.authMethod });
+  if (filter.failuresOnly) {
+    and.push({
+      OR: [{ failureReason: { not: null } }, { action: { in: [...AUDIT_FAILURE_ACTIONS] } }],
+    });
+  }
+  if (filter.requestId !== undefined) and.push({ requestId: filter.requestId });
+  if (filter.ipHash !== undefined) and.push({ ipHash: filter.ipHash });
+  if (filter.accountId !== undefined) {
+    and.push({
+      OR: [{ actor: { documentId: filter.accountId } }, { targetId: filter.accountId }],
+    });
+  }
   return { AND: and };
 }
 
@@ -78,12 +101,12 @@ function tokenIdOf(metadata: unknown): number | null {
 export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaClient) {}
 
-  write(unit: UnitOfWork, entry: AuditEntry): Promise<void> {
-    return this.insert(prismaTxOf(unit), entry);
+  write(unit: UnitOfWork, entry: AuditEntry, context: AuditRowContext): Promise<void> {
+    return this.insert(prismaTxOf(unit), entry, context);
   }
 
-  writeStandalone(entry: AuditEntry): Promise<void> {
-    return this.insert(this.prisma, entry);
+  writeStandalone(entry: AuditEntry, context: AuditRowContext): Promise<void> {
+    return this.insert(this.prisma, entry, context);
   }
 
   async findPage(
@@ -125,11 +148,24 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
           subject: row.subject,
           targetId: row.targetId,
           ip: row.ip,
+          requestId: row.requestId,
+          origin: row.origin,
+          authMethod: row.authMethod,
+          failureReason: row.failureReason,
+          userAgent: row.userAgent,
+          ipHash: row.ipHash,
+          changes: row.changes,
           metadata: row.metadata,
         };
       }),
       total,
     };
+  }
+
+  findSignInSummaryPage(
+    filter: SignInSummaryFilter,
+  ): Promise<{ rows: readonly SignInSummaryRecord[]; total: number }> {
+    return findSignInSummaryPage(this.prisma, filter);
   }
 
   async oldestCreatedAt(): Promise<Date | null> {
@@ -165,7 +201,11 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
       )`;
   }
 
-  private async insert(writer: AuditWriter, entry: AuditEntry): Promise<void> {
+  private async insert(
+    writer: AuditWriter,
+    entry: AuditEntry,
+    context: AuditRowContext,
+  ): Promise<void> {
     await writer.auditLog.create({
       data: {
         actorId: actorIdOf(entry.actor),
@@ -174,7 +214,17 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
         subject: entry.subject ?? null,
         targetId: entry.targetId ?? null,
         metadata: metadataOf(entry),
-        ip: entry.ip ?? null,
+        ip: null,
+        requestId: context.requestId,
+        origin: context.origin,
+        userAgent: context.userAgent,
+        ipHash: context.ipHash,
+        authMethod: entry.authMethod ?? null,
+        failureReason: entry.failureReason ?? null,
+        changes:
+          entry.changes === undefined
+            ? Prisma.DbNull
+            : entry.changes.map((change) => ({ ...change })),
       },
     });
   }

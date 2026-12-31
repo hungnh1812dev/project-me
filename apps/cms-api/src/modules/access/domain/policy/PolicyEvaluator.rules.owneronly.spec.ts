@@ -19,8 +19,8 @@ const OWNER_ONLY = 'page-cv-b';
 const ROLES_WITH_DEFAULTS: SystemRoleSlug[] = ['guest', 'editor', 'admin'];
 
 describe('owner-only content types (PS-10, Q-CVS5)', () => {
-  it('lists page-cv-a, page-cv-b and cv-profile', () => {
-    expect([...OWNER_ONLY_CONTENT_TYPES].sort()).toEqual(['cv-profile', 'page-cv-a', 'page-cv-b']);
+  it('lists page-cv-b and cv-profile', () => {
+    expect([...OWNER_ONLY_CONTENT_TYPES].sort()).toEqual(['cv-profile', 'page-cv-b']);
   });
 
   it.each(OWNER_ONLY_CONTENT_TYPES)('%s: no default role or wildcard token reads it', (type) => {

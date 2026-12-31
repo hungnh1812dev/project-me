@@ -466,9 +466,12 @@ describe('API tokens (T19, D5, §12-6; Postgres 17 via Testcontainers)', () => {
 
       const audit = await auditRows(AUDIT_ACTIONS.API_TOKEN_UPDATED, token.id);
       expect(audit).toHaveLength(2);
-      expect(audit[0]?.metadata).toMatchObject({
-        fields: ['name', 'scope', 'expiresAt'],
-      });
+      expect(audit[0]?.changes).toEqual([
+        { field: 'name', before: 'redacted', after: 'redacted' },
+        { field: 'scopes', before: ['article:create', 'article:read'], after: ['article:read'] },
+        { field: 'expiresAt', before: null, after: expiresAt },
+      ]);
+      expect(audit[0]?.ip).toBeNull();
     });
 
     it('re-runs the subset check on update (D5): widening past the creator is 403 and changes nothing', async () => {

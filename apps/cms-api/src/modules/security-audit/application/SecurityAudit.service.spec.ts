@@ -1,13 +1,28 @@
 import { TEST_SECRET_32_BYTES } from '../../../../test/fixtures/Env.fixture';
 import { type IAppConfig } from '../../../config/AppConfig.setup';
-import { SecurityAuditService, type AuditLogWriter } from './SecurityAudit.service';
+import type { AuditRequestSnapshot } from '../domain/AuditActor.rules';
+import { SYSTEM_AUDIT_ROW_CONTEXT } from '../domain/AuditOrigin.rules';
+import {
+  SecurityAuditService,
+  type AuditLogWriter,
+  type AuditRequestContext,
+} from './SecurityAudit.service';
+
+function fakeContext(snapshot?: AuditRequestSnapshot): AuditRequestContext {
+  return {
+    run: (_snapshot, next) => next(),
+    current: () => snapshot,
+    bind: (fn) => fn,
+  };
+}
 
 function serviceWith(
   otpPepper: string | undefined,
   writer: AuditLogWriter = {} as AuditLogWriter,
+  snapshot?: AuditRequestSnapshot,
 ): SecurityAuditService {
   const config = { secrets: { otpPepper } } as unknown as IAppConfig;
-  return new SecurityAuditService(writer, config);
+  return new SecurityAuditService(writer, config, fakeContext(snapshot));
 }
 
 describe('SecurityAuditService.emailHmac (T17 Q4)', () => {
@@ -40,16 +55,59 @@ describe('SecurityAuditService writing', () => {
     action: 'account.seeded',
   } as const;
 
-  it('record passes the caller unit to the writer; recordStandalone does not take one', async () => {
-    const writer = {
+  const snapshot: AuditRequestSnapshot = {
+    requestId: 'req-1',
+    userAgent: 'Mozilla/5.0',
+    ipHash: 'b'.repeat(64),
+    hasWebBffProof: false,
+    isAdminOriginHeader: true,
+  };
+
+  function writerMock() {
+    return {
       write: jest.fn().mockResolvedValue(undefined),
       writeStandalone: jest.fn().mockResolvedValue(undefined),
     };
-    const service = serviceWith(undefined, writer);
+  }
+
+  it('hands the writer the unit, the entry and the current request context', async () => {
+    const writer = writerMock();
+    const service = serviceWith(undefined, writer, snapshot);
     const unit = { afterCommit: jest.fn() };
+    const context = {
+      requestId: 'req-1',
+      origin: 'admin',
+      userAgent: 'Mozilla/5.0',
+      ipHash: 'b'.repeat(64),
+    };
     await service.record(unit, entry);
     await service.recordStandalone(entry);
-    expect(writer.write).toHaveBeenCalledWith(unit, entry);
-    expect(writer.writeStandalone).toHaveBeenCalledWith(entry);
+    expect(writer.write).toHaveBeenCalledWith(unit, entry, context);
+    expect(writer.writeStandalone).toHaveBeenCalledWith(entry, context);
+  });
+
+  it('writes the system context outside a request', async () => {
+    const writer = writerMock();
+    const service = serviceWith(undefined, writer);
+    await service.recordStandalone(entry);
+    expect(writer.writeStandalone).toHaveBeenCalledWith(entry, SYSTEM_AUDIT_ROW_CONTEXT);
+  });
+});
+
+describe('SecurityAuditService.ipHashOf (SA-10)', () => {
+  const service = serviceWith(TEST_SECRET_32_BYTES);
+
+  it('is a keyed hex digest, stable per ip and different from the email key', () => {
+    const digest = service.ipHashOf('203.0.113.9');
+    expect(digest).toMatch(/^[0-9a-f]{64}$/);
+    expect(digest).toBe(service.ipHashOf('203.0.113.9'));
+    expect(digest).not.toBe(service.ipHashOf('203.0.113.10'));
+    expect(digest).not.toBe(serviceWith(`${TEST_SECRET_32_BYTES}x`).ipHashOf('203.0.113.9'));
+    expect(digest).not.toContain('203.0.113.9');
+    expect(service.emailHmac('203.0.113.9')).not.toBe(digest);
+  });
+
+  it('is null without OTP_PEPPER', () => {
+    expect(serviceWith(undefined).ipHashOf('203.0.113.9')).toBeNull();
   });
 });

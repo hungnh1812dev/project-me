@@ -20,7 +20,7 @@ import {
 } from '@/config/http/Http.constants';
 
 import { BffError, bffErrorOf, bffErrorResponse } from './Bff.errors';
-import { visitorIpOf } from './ClientIp.rules';
+import { visitorOf, type Visitor } from './ClientIp.rules';
 import { FixedWindowRateLimiter } from './RateLimit.rules';
 
 export type BffMethod = 'GET' | 'POST';
@@ -30,8 +30,8 @@ export interface BffContext<TBody> {
   request: Request;
   /** The parsed body; `{}` when the route has no body schema. */
   body: TBody;
-  /** Undefined when no trusted address was found. */
-  visitorIp: string | undefined;
+  /** The trusted address (undefined when none was found) and the user agent. */
+  visitor: Visitor;
   /** The awaited route params (`[documentId]` and the like); `{}` for a route without one. */
   params: Record<string, string>;
 }
@@ -143,15 +143,15 @@ async function runPipeline<TSchema extends z.ZodObject>(
     assertDeclaredLengthWithinCap(request);
     bodyText = await readCappedText(request);
   }
-  const visitorIp = visitorIpOf(request.headers, env);
-  consumeRateLimit(options.bucket, visitorIp);
+  const visitor = visitorOf(request.headers, env);
+  consumeRateLimit(options.bucket, visitor.ip);
   const body = hasBody
     ? await parseBody(bodyText, options.bodySchema ?? NO_BODY_SCHEMA)
     : ({} as Record<string, unknown>);
   return options.handle({
     request,
     body: body as z.output<TSchema>,
-    visitorIp,
+    visitor,
     params,
   });
 }

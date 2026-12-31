@@ -91,13 +91,7 @@ export const HTTP = {
 /** Distinguishes this run's data from earlier runs against the same stack. */
 export const RUN_ID = Date.now().toString(36);
 
-/** Collection of the smoke and dev stacks with lists, rich text and components; the admin specs use it. */
-export const PAGE_CV_A_SLUG = 'page-cv-a';
-
-/** Display name of page-cv-a; screens show it, never the slug. */
-export const PAGE_CV_A_NAME = 'Page CV (Type A)';
-
-/** Owner-only CV-B collection of the smoke and dev stacks. */
+/** Owner-only CV-B collection of the smoke and dev stacks, with lists, rich text and components; the admin specs use it. */
 export const PAGE_CV_B_SLUG = 'page-cv-b';
 
 /** Display name of page-cv-b; screens show it, never the slug. */

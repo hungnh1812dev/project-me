@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import {
   contentSaveButton,
   fieldByLabel,
@@ -16,17 +16,17 @@ import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const builder = ADMIN_COPY.schemaBuilder;
 const content = ADMIN_COPY.content;
 const list = content.list;
-const SCHEMA_URL = new URL('../../cms-api/content/schemas/page-cv-a/schema.json', import.meta.url);
+const SCHEMA_URL = new URL('../../cms-api/content/schemas/page-cv-b/schema.json', import.meta.url);
 const COMPANY = `Company ${RUN_ID}`;
 const LOCATION = `Place ${RUN_ID}`;
 const LETTERS = 'abc';
 const OUT_OF_RANGE_TEAM_SIZE = '99999999999999';
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
 
 interface FieldDefinition {
   name: string;
@@ -42,12 +42,18 @@ const propertiesDialog = (page: Page) =>
     has: page.getByRole('button', { name: builder.property.done, exact: true }),
   });
 
+/** The schema file of page-cv-b without the item title keys of its components, so the builder sets them. */
+const schemaWithoutKeys = (): string =>
+  JSON.stringify(JSON.parse(readFileSync(SCHEMA_URL, 'utf8')), (key, value: unknown) =>
+    key === 'titleField' || key === 'subtitleField' ? undefined : value,
+  );
+
 /** Phase A: sets title and subtitle in the builder popup and returns the downloaded JSON. */
 const exportWithKeys = async (page: Page): Promise<Definition> => {
   await page.goto('/schema-builder');
   await page.getByRole('button', { name: builder.start.importJson }).click();
   const importDialog = page.getByRole('dialog', { name: builder.import.title });
-  await importDialog.getByLabel(builder.import.textLabel).fill(readFileSync(SCHEMA_URL, 'utf8'));
+  await importDialog.getByLabel(builder.import.textLabel).fill(schemaWithoutKeys());
   await importDialog.getByRole('button', { name: builder.import.submit }).click();
   await page.getByRole('button', { name: builder.row.select('experiences'), exact: true }).click();
   const dialog = propertiesDialog(page);
@@ -95,8 +101,8 @@ test.describe.serial(
     });
 
     test('the form header shows title and subtitle, follows typing and keeps the toggle name', async () => {
-      await withItemTitleKeys(page, PAGE_CV_A_SLUG, 'experiences', keys);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await withItemTitleKeys(page, PAGE_CV_B_SLUG, 'experiences', keys);
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
       const item = page
         .getByRole('listitem')
@@ -116,8 +122,8 @@ test.describe.serial(
     });
 
     test('a refused value keeps the header, sends no save and opens the item chain', async () => {
-      await withItemTitleKeys(page, PAGE_CV_A_SLUG, 'experiences', keys);
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await withItemTitleKeys(page, PAGE_CV_B_SLUG, 'experiences', keys);
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await page.getByRole('button', { name: list.addSlot('Experiences') }).click();
       const item = page
         .getByRole('listitem')
@@ -127,7 +133,12 @@ test.describe.serial(
       await fieldByLabel(item, 'Location').fill(LOCATION);
       await item.getByRole('button', { name: list.addSlot('Roles') }).click();
       const role = listItem(item, 'Roles', 0);
-      await fieldByLabel(role, 'Team Size').fill(LETTERS);
+      await role.getByRole('button', { name: list.addSlot('Projects') }).click();
+      const project = listItem(role, 'Projects', 0);
+      await fieldByLabel(project, 'Team Size').fill(LETTERS);
+      await project
+        .getByRole('button', { name: list.itemTitle('Projects', 0), exact: true })
+        .click();
       await role.getByRole('button', { name: list.itemTitle('Roles', 0), exact: true }).click();
       const headerName = `${list.itemHeader(1, COMPANY)} - ${LOCATION}`;
       const header = page.getByRole('button', { name: headerName, exact: true });
@@ -141,12 +152,15 @@ test.describe.serial(
       });
       await contentSaveButton(page).click();
       await expect(header).toHaveAttribute('aria-expanded', 'true');
-      await expect(fieldByLabel(role, 'Team Size')).toBeFocused();
+      await expect(fieldByLabel(project, 'Team Size')).toBeFocused();
       await expect(header).not.toContainText('NaN');
       await expect(header).not.toContainText(LETTERS);
       expect(saveRequests).toBe(0);
 
-      await fieldByLabel(role, 'Team Size').fill(OUT_OF_RANGE_TEAM_SIZE);
+      await fieldByLabel(project, 'Team Size').fill(OUT_OF_RANGE_TEAM_SIZE);
+      await project
+        .getByRole('button', { name: list.itemTitle('Projects', 0), exact: true })
+        .click();
       await role.getByRole('button', { name: list.itemTitle('Roles', 0), exact: true }).click();
       await header.click();
       await expect(header).toHaveAttribute('aria-expanded', 'false');

@@ -1,13 +1,13 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import { signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const SURFACE_RADIUS_PX = '16px';
 /** The signed-out panel takes the larger radius (ADM-3). */
@@ -25,8 +25,8 @@ const OVERFLOW_TOLERANCE_PX = 1;
 const CARDLESS_PATHS = [
   '/roles',
   '/backups',
-  `/content/${PAGE_CV_A_SLUG}`,
-  `/content/${PAGE_CV_A_SLUG}/new`,
+  `/content/${PAGE_CV_B_SLUG}`,
+  `/content/${PAGE_CV_B_SLUG}/new`,
 ];
 const CARD_WAIT_MS = 5000;
 const TRANSPARENT = /rgba\(0, 0, 0, 0\)|transparent/;
@@ -50,8 +50,8 @@ const CARD_PATHS = [
   '/media',
   '/audit-logs',
   '/schema-builder',
-  `/content/${PAGE_CV_A_SLUG}`,
-  `/content/${PAGE_CV_A_SLUG}/new`,
+  `/content/${PAGE_CV_B_SLUG}`,
+  `/content/${PAGE_CV_B_SLUG}/new`,
 ];
 
 /** Cards of the page: computed radius, border and shadow, and whether one sits inside another. */
@@ -206,7 +206,7 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
   });
 
   test('document edit: sticky header stays at the top on a bordered, shadowed card surface', async () => {
-    await page.goto(`/content/${PAGE_CV_A_SLUG}/new`);
+    await page.goto(`/content/${PAGE_CV_B_SLUG}/new`);
     await page.waitForLoadState('networkidle');
     const header = page.locator('div.sticky.top-\\(--top-bar-height\\)').first();
     await expect(header).toBeVisible();
@@ -275,8 +275,8 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
   });
 
   test('empty states stay inside a card', async () => {
-    // The seeded stack holds page-cv-a documents, so the list answer is emptied.
-    await page.route(`**/documents/collection/${PAGE_CV_A_SLUG}?*`, async (route) => {
+    // The seeded stack holds page-cv-b documents, so the list answer is emptied.
+    await page.route(`**/documents/collection/${PAGE_CV_B_SLUG}?*`, async (route) => {
       const response = await route.fetch();
       const body = (await response.json()) as { data: unknown[]; meta: Record<string, unknown> };
       await route.fulfill({
@@ -284,11 +284,11 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
         json: { ...body, data: [], meta: { ...body.meta, total: 0, totalPages: 0 } },
       });
     });
-    await openScreen(page, `/content/${PAGE_CV_A_SLUG}`);
+    await openScreen(page, `/content/${PAGE_CV_B_SLUG}`);
     await expect(page.getByText('No documents yet')).toBeVisible();
     const empty = page.getByText('No documents yet');
     await expect(page.locator('[data-slot="card"]').filter({ has: empty })).toHaveCount(1);
-    await page.unroute(`**/documents/collection/${PAGE_CV_A_SLUG}?*`);
+    await page.unroute(`**/documents/collection/${PAGE_CV_B_SLUG}?*`);
   });
   test('a failed request shows the inline error with a retry, no broken layout', async () => {
     await page.route('**/api/v1/accounts*', (route) => route.abort());

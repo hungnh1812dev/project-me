@@ -35,6 +35,7 @@ const client = vi.hoisted(() => ({
 vi.mock('../../../apis/server/restful/CmsApi.client', () => ({ cmsApiClient: client }));
 
 const IP = '203.0.113.9';
+const VISITOR = { ip: IP, userAgent: 'Agent/1.0' };
 const READER = {
   id: '1',
   email: 'a@b.c',
@@ -52,7 +53,7 @@ function context<T>(body: T, cookie?: string): BffContext<T> {
   return {
     request: new Request('https://site.test/api/v1', { headers }),
     body,
-    visitorIp: IP,
+    visitor: VISITOR,
     params: {},
   };
 }
@@ -148,7 +149,7 @@ describe('logInVisitor', () => {
       const response = await logInVisitor(context({ ...body, rememberMe }));
       expect(client.logIn).toHaveBeenCalledWith(
         { email: 'a@b.c', password: 'pw', rememberMe, turnstileToken: 'tt' },
-        IP,
+        VISITOR,
       );
       expect(response.headers.getSetCookie()[0]).toMatch(
         rememberMe ? /Max-Age=2592000$/ : /^(?!.*Max-Age)/,
@@ -184,7 +185,7 @@ describe('logInVisitor', () => {
     expect(error.errorCode).toBe('BFF_PRIVILEGED_ACCOUNT');
     expect(error.setCookies).toHaveLength(2);
     expect(error.setCookies.every((line) => line.includes('Max-Age=0'))).toBe(true);
-    expect(client.logOut).toHaveBeenCalledWith('rt-1', IP);
+    expect(client.logOut).toHaveBeenCalledWith('rt-1', VISITOR);
   });
 
   it('lets the owner sign in and seals the role', async () => {
@@ -220,7 +221,7 @@ describe('two-factor routes', () => {
     expect(response.status).toBe(202);
     expect(client.sendEmailChallenge).toHaveBeenCalledWith(
       { tempToken: 'tmp', turnstileToken: 'tt' },
-      IP,
+      VISITOR,
     );
   });
 
@@ -243,7 +244,7 @@ describe('two-factor routes', () => {
       sendTwoFactorEmailCode({
         request,
         body: { turnstileToken: 'tt' },
-        visitorIp: IP,
+        visitor: VISITOR,
         params: {},
       }),
     );
@@ -258,7 +259,7 @@ describe('two-factor routes', () => {
     );
     expect(client.verifyTwoFactor).toHaveBeenCalledWith(
       { tempToken: 'tmp', code: '123456', turnstileToken: 'tt' },
-      IP,
+      VISITOR,
     );
     expect(await response.json()).toEqual({
       user: { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader', avatar: null },
@@ -282,7 +283,7 @@ describe('two-factor routes', () => {
       verifyTwoFactorCode(context({ code: '123456', turnstileToken: 'tt' }, challenge)),
     );
     expect(error.errorCode).toBe('BFF_PRIVILEGED_ACCOUNT');
-    expect(client.logOut).toHaveBeenCalledWith('rt-1', IP);
+    expect(client.logOut).toHaveBeenCalledWith('rt-1', VISITOR);
   });
 
   it.each([true, false])(
@@ -335,7 +336,7 @@ describe('logOutVisitor', () => {
   it('logs out at cms-api and clears both cookies with 204', async () => {
     const response = await logOutVisitor(context({}, session));
     expect(response.status).toBe(204);
-    expect(client.logOut).toHaveBeenCalledWith('rt-1', IP);
+    expect(client.logOut).toHaveBeenCalledWith('rt-1', VISITOR);
     expect(response.headers.getSetCookie().every((line) => line.includes('Max-Age=0'))).toBe(true);
     expect(cookieNames(response)).toHaveLength(2);
   });

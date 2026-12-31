@@ -14,8 +14,7 @@ export type GraphqlOutputName =
   | 'DateTime'
   | 'Time'
   | 'Json'
-  | 'Media'
-  | 'PageMetadata';
+  | 'Media';
 
 /**
  * Everything the content modules decide per scalar field type. Adding a type

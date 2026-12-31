@@ -49,8 +49,8 @@ Tests: 4 files (not listed).
 |---|---|
 | `Health.api.ts` | Liveness call, response type and query keys (exports `HealthResponse`, `HEALTH_QUERY_KEYS`, `fetchLiveHealth`) |
 | `Health.server.ts` | Handler of `GET /api/v1/health`: 200 `ok` or 503 `unavailable` from cms-api liveness (exports `answerHealthRead`, `answerUptimeCheck`: 200 `ok`, `no-store`, no cms-api call, for `/health` and `/health/live`; `answerReadinessCheck`: 200 `ok` or 503 `error`, `no-store`, cms-api live check within `HEALTH_CHECK_TIMEOUT_MS`, for `/health/ready`) |
-| `ModuleStatus.graphql.ts` | Client-safe `ModuleStatus` query string (with the `page-status` `metadata` selection) and text type (exports `ModuleStatusText`, `ModuleStatus`, `MODULE_STATUS_QUERY`) |
-| `ModuleStatus.server.ts` | `loadModuleStatusMetadata` (the `page-status.metadata` of the same one read, for `/status`); `loadModuleStatusText` (React `cache`): `executeGraphql` with the mock key `module-status`, the status text or `null` when the read failed (exports `loadModuleStatusText`) |
+| `ModuleStatus.graphql.ts` | Client-safe `ModuleStatus` query string (with `PAGE_METADATA_SELECTION`) and text type (exports `ModuleStatusText`, `ModuleStatus`, `MODULE_STATUS_QUERY`) |
+| `ModuleStatus.server.ts` | `loadModuleStatusMetadata` (the `page-status` `metadata` and `hideSearchEngine` of the same one read, for `/status`); `loadModuleStatusText` (React `cache`): `executeGraphql` with the mock key `module-status`, the status text or `null` when the read failed (exports `loadModuleStatusText`) |
 | `ModuleStatus.tsx` | Client component: heading, description and health card with the text prop; the last-resort card words when it is `null` (exports `ModuleStatus`) |
 | `useLiveHealth.ts` | Liveness state of cms-api for the card (checking, ok, error) with its re-check (exports `LiveHealthState`, `useLiveHealth`) |
 

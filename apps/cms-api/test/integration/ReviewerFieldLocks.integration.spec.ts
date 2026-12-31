@@ -192,7 +192,7 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
         values: { title: RAW.draftTitle, rank: 1 },
         components: {},
       });
-      await repository.insertTree(unit, 'page-cv-a', {
+      await repository.insertTree(unit, 'cv-profile', {
         documentId: OWNER_ONLY_ID,
         publishedAt: new Date(),
         values: { title: RAW.ownerOnly },
@@ -488,6 +488,36 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
     });
   });
 
+  describe('a row naming a component that holds a sensitive child (SPEC D2)', () => {
+    const linksOf = async (token: string) =>
+      ((await rest(token, '', `${PAGES}/${PUBLISHED_ID}`)).body as RestRecord).components.links;
+
+    it('unmasks the sensitive child when the row names the component', async () => {
+      await setReviewerRows([{ subject: SLUG, readableFields: ['title', 'links'] }]);
+      const token = await reviewerToken();
+      const detail = (await rest(token, '', `${PAGES}/${PUBLISHED_ID}`)).body as RestRecord;
+      expect(detail.components.links?.map((link) => link.values)).toEqual([
+        { label: 'First', url: RAW.url, token: RAW.token },
+        { label: 'Second', url: RAW.url, token: RAW.token },
+      ]);
+      expect(detail[MASKED_FIELDS_KEY]).not.toContain('links.token');
+      expect(detail.values.secretNote).toBe(MASK_SENTINEL);
+    });
+
+    it('keeps the sensitive child masked when the row names only its siblings', async () => {
+      await setReviewerRows([
+        { subject: SLUG, readableFields: ['title', 'links.label', 'links.url'] },
+      ]);
+      const token = await reviewerToken();
+      const links = await linksOf(token);
+      expect(links?.map((link) => link.values)).toEqual([
+        { label: 'First', url: RAW.url, token: MASK_SENTINEL },
+        { label: 'Second', url: RAW.url, token: MASK_SENTINEL },
+      ]);
+      expectNoRaw(links, RAW.token);
+    });
+  });
+
   describe('no row for the type', () => {
     it('answers 404 on REST, an error on GraphQL and leaks nothing', async () => {
       await setReviewerRows([]);
@@ -509,13 +539,13 @@ describe('reviewer field locks over REST and GraphQL (RV-9; Postgres 17 via Test
     });
 
     it('owner-only types stay closed under the wildcard row', async () => {
-      const ownerOnly = `${COLLECTION_DOCUMENTS}/page-cv-a`;
+      const ownerOnly = `${COLLECTION_DOCUMENTS}/cv-profile`;
       for (const url of [ownerOnly, `${ownerOnly}/${OWNER_ONLY_ID}`]) {
         const res = await http().get(url).set(bearer(token));
         expect(res.status).toBe(404);
         expectNoRaw(res.body, RAW.ownerOnly);
       }
-      const viaGraphql = await gql(token, '{ pageCvAList { data { title } } }');
+      const viaGraphql = await gql(token, '{ cvProfileList { data { title } } }');
       expect(gqlBody(viaGraphql).errors).toBeDefined();
       expectNoRaw(viaGraphql.body, RAW.ownerOnly);
     });

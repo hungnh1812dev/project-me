@@ -7,7 +7,13 @@ import {
   type TransactionRunner,
 } from '../../../../infrastructure/database/TransactionRunner.port';
 import { AccountStatus } from '../../../access';
-import { AUDIT_ACTIONS, SecurityAuditService, selfActor } from '../../../security-audit';
+import {
+  AUDIT_ACTIONS,
+  AUDIT_FAILURE_REASONS,
+  SecurityAuditService,
+  selfActor,
+} from '../../../security-audit';
+import { authMethodOf } from '../../domain/Authentication.rules';
 import { EMAIL_CODE_PURPOSE } from '../../domain/Identity.constants';
 import {
   invalidTempToken,
@@ -69,8 +75,8 @@ export class TwoFactorLoginService {
         actor: selfActor(account.id),
         action: AUDIT_ACTIONS.TWO_FACTOR_VERIFY_FAILED,
         targetId: account.documentId,
-        metadata: { method: account.twoFaMethod },
-        ip: meta.ip,
+        authMethod: authMethodOf(account.twoFaMethod),
+        failureReason: AUDIT_FAILURE_REASONS.BAD_CODE,
       });
       throw invalidTwoFactorCodeAtLogin();
     }

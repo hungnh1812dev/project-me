@@ -18,7 +18,6 @@ jest.mock('../account/Password.service', () => ({
 
 const TOKEN = 'unit-test-setup-token-0123456789abcdef';
 const PASSWORD = 'correct horse battery staple';
-const META = { ip: '203.0.113.9' };
 const OWNER_INPUT = { email: 'owner@example.test', password: PASSWORD };
 
 interface World {
@@ -128,21 +127,20 @@ describe('OwnerSetupService.isOpen', () => {
 describe('OwnerSetupService.admit', () => {
   it('lets the configured token through without any write', async () => {
     const { service, standalone } = build();
-    await expect(service.admit(TOKEN, META)).resolves.toBeUndefined();
+    await expect(service.admit(TOKEN)).resolves.toBeUndefined();
     expect(standalone).toEqual([]);
   });
 
   it('refuses a wrong token with 401 and audits it', async () => {
     const { service, standalone } = build();
-    const error = await rejection(service.admit('nope', META));
+    const error = await rejection(service.admit('nope'));
     expect(error).toBeInstanceOf(DomainError);
     expect((error as DomainError).kind).toBe(DOMAIN_ERROR_KINDS.UNAUTHENTICATED);
     expect(standalone).toEqual([
       {
         actor: { type: 'account', accountId: null },
         action: 'owner.setup_rejected',
-        metadata: { reason: 'bad_token' },
-        ip: META.ip,
+        failureReason: 'bad_token',
       },
     ]);
   });
@@ -153,25 +151,24 @@ describe('OwnerSetupService.admit', () => {
     ['an over-long token', 'x'.repeat(SETUP_TOKEN_MAX_LENGTH + 1)],
   ])('treats %s as a wrong token', async (_name, submitted) => {
     const { service, standalone } = build();
-    await expect(service.admit(submitted, META)).rejects.toBeInstanceOf(DomainError);
+    await expect(service.admit(submitted)).rejects.toBeInstanceOf(DomainError);
     expect(standalone).toHaveLength(1);
   });
 
   it('answers closed with no token configured, and audits nothing for a tokenless submit', async () => {
     const { service, standalone } = build(null);
-    await expect(service.admit(undefined, META)).rejects.toBeInstanceOf(SetupClosedError);
+    await expect(service.admit(undefined)).rejects.toBeInstanceOf(SetupClosedError);
     expect(standalone).toEqual([]);
   });
 
   it('audits a closed submit that carries a token, without any value', async () => {
     const { service, standalone } = build(null);
-    await expect(service.admit(TOKEN, META)).rejects.toBeInstanceOf(SetupClosedError);
+    await expect(service.admit(TOKEN)).rejects.toBeInstanceOf(SetupClosedError);
     expect(standalone).toEqual([
       {
         actor: { type: 'account', accountId: null },
         action: 'owner.setup_rejected',
-        metadata: { reason: 'closed' },
-        ip: META.ip,
+        failureReason: 'closed',
       },
     ]);
     expect(JSON.stringify(standalone)).not.toContain(TOKEN);
@@ -179,14 +176,14 @@ describe('OwnerSetupService.admit', () => {
 
   it('answers closed when an owner exists', async () => {
     const { service } = build(TOKEN, { owner: true });
-    await expect(service.admit(TOKEN, META)).rejects.toBeInstanceOf(SetupClosedError);
+    await expect(service.admit(TOKEN)).rejects.toBeInstanceOf(SetupClosedError);
   });
 });
 
 describe('OwnerSetupService.createOwner', () => {
   it('creates the owner, closes the setup, warns and audits the page channel', async () => {
     const { service, ownerQueries, auditRows, warn } = build();
-    await expect(service.createOwner(OWNER_INPUT, META)).resolves.toEqual({
+    await expect(service.createOwner(OWNER_INPUT)).resolves.toEqual({
       email: 'owner@example.test',
     });
     expect(auditRows).toEqual([
@@ -196,7 +193,6 @@ describe('OwnerSetupService.createOwner', () => {
         subject: 'accounts',
         targetId: 'doc-5',
         metadata: { channel: 'setup_page' },
-        ip: META.ip,
       },
     ]);
     expect(warn).toHaveBeenCalledTimes(1);
@@ -209,7 +205,7 @@ describe('OwnerSetupService.createOwner', () => {
     const { service, world, ownerQueries, standalone } = build();
     await service.isOpen();
     world.owner = true;
-    await expect(service.createOwner(OWNER_INPUT, META)).rejects.toBeInstanceOf(SetupClosedError);
+    await expect(service.createOwner(OWNER_INPUT)).rejects.toBeInstanceOf(SetupClosedError);
     expect(standalone).toHaveLength(1);
     const before = ownerQueries.mock.calls.length;
     await service.isOpen();
@@ -218,7 +214,7 @@ describe('OwnerSetupService.createOwner', () => {
 
   it('answers 409 for an email that exists, and does not promote it', async () => {
     const { service, created } = build(TOKEN, { emailTaken: true });
-    const error = await rejection(service.createOwner(OWNER_INPUT, META));
+    const error = await rejection(service.createOwner(OWNER_INPUT));
     expect((error as DomainError).kind).toBe(DOMAIN_ERROR_KINDS.CONFLICT);
     expect(created).not.toHaveBeenCalled();
     await expect(service.isOpen()).resolves.toBe(true);
@@ -226,7 +222,7 @@ describe('OwnerSetupService.createOwner', () => {
 
   it('answers 503 when the system roles are not seeded', async () => {
     const { service } = build(TOKEN, { roleSeeded: false });
-    const error = await rejection(service.createOwner(OWNER_INPUT, META));
+    const error = await rejection(service.createOwner(OWNER_INPUT));
     expect((error as DomainError).kind).toBe(DOMAIN_ERROR_KINDS.UNAVAILABLE);
   });
 });

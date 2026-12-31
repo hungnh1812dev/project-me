@@ -3,19 +3,19 @@ import { expect, test, type Page } from '@playwright/test';
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentListPath } from '../src/Apps.contract';
 import { contentTypeName, skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { editUrlPattern, HTTP, PAGE_CV_A_NAME, PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import { editUrlPattern, HTTP, PAGE_CV_B_NAME, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import { emptySingleType, type RestoreDocument } from '../src/PublishedDocument.fixture';
 import { bearer, ownerApiToken, signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG, 'page-not-found', 'page-status');
+skipWithoutContentTypes(PAGE_CV_B_SLUG, 'page-not-found', 'page-status');
 
 const copy = ADMIN_COPY.content;
 const list = copy.collection;
 
-// The dev data has no single type, so the catalog entry is faked: page-cv-a's
+// The dev data has no single type, so the catalog entry is faked: page-cv-b's
 // definition with kind "single" served under its own slug.
 const SINGLE_SLUG = 'e2e-single';
 const DOCUMENT_ID = '11111111-1111-4111-8111-111111111111';
@@ -27,10 +27,10 @@ const RETRY_BACKOFF_MS = 20_000;
 
 const documentsUrl = new RegExp(`${API_PATHS.singleDocument(SINGLE_SLUG)}(\\?|$)`);
 
-async function fakeSingleType(page: Page, pageCvA: Record<string, unknown>): Promise<void> {
+async function fakeSingleType(page: Page, pageCvB: Record<string, unknown>): Promise<void> {
   await page.route(new RegExp(`${CONTENT_TYPES_PATH}/${SINGLE_SLUG}$`), (route) =>
     route.fulfill({
-      json: { ...pageCvA, slug: SINGLE_SLUG, kind: 'single' },
+      json: { ...pageCvB, slug: SINGLE_SLUG, kind: 'single' },
     }),
   );
 }
@@ -39,24 +39,24 @@ test.describe(
   'single type direct URL',
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   () => {
-    let pageCvA: Record<string, unknown>;
+    let pageCvB: Record<string, unknown>;
 
     test.beforeEach(async ({ page, request }) => {
       const token = await ownerApiToken(request);
-      const response = await request.get(apiUrl(`${CONTENT_TYPES_PATH}/${PAGE_CV_A_SLUG}`), {
+      const response = await request.get(apiUrl(`${CONTENT_TYPES_PATH}/${PAGE_CV_B_SLUG}`), {
         headers: bearer(token),
       });
       expect(response.status()).toBe(HTTP.OK);
-      pageCvA = (await response.json()) as Record<string, unknown>;
+      pageCvB = (await response.json()) as Record<string, unknown>;
       await signInAsOwner(page);
-      await fakeSingleType(page, pageCvA);
+      await fakeSingleType(page, pageCvB);
     });
 
     test('without a document it shows the create form at the type address', async ({ page }) => {
       await page.route(documentsUrl, (route) => route.fulfill({ json: { data: null } }));
       await page.goto(`/content/${SINGLE_SLUG}`);
       await expect(contentSaveButton(page)).toBeVisible();
-      await expect(fieldByLabel(page, 'Name')).toHaveValue('');
+      await expect(fieldByLabel(page, 'Name').first()).toHaveValue('');
       await expect(page).toHaveURL(new RegExp(`/content/${SINGLE_SLUG}$`));
     });
 
@@ -75,7 +75,7 @@ test.describe(
         }),
       );
       await page.goto(`/content/${SINGLE_SLUG}`);
-      await expect(fieldByLabel(page, 'Name')).toHaveValue(SINGLE_NAME);
+      await expect(fieldByLabel(page, 'Name').first()).toHaveValue(SINGLE_NAME);
       await expect(page).toHaveURL(new RegExp(`/content/${SINGLE_SLUG}$`));
     });
 
@@ -115,8 +115,8 @@ test(
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   async ({ page }) => {
     await signInAsOwner(page);
-    await page.goto(contentListPath(PAGE_CV_A_SLUG));
-    await expect(page).toHaveURL(new RegExp(`/content/${PAGE_CV_A_SLUG}$`));
+    await page.goto(contentListPath(PAGE_CV_B_SLUG));
+    await expect(page).toHaveURL(new RegExp(`/content/${PAGE_CV_B_SLUG}$`));
     await expect(page.getByRole('link', { name: list.newDocument }).first()).toBeVisible();
   },
 );
@@ -157,7 +157,7 @@ test.describe(
         await emptySingleType(request, token, REAL_SINGLE_SLUG),
         await emptySingleType(request, token, SECOND_SINGLE_SLUG),
       ];
-      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_A_SLUG)), {
+      const created = await request.post(apiUrl(API_PATHS.collectionDocuments(PAGE_CV_B_SLUG)), {
         headers: bearer(token),
         data: { values: { name: 'qc single-type neighbour', position: 'qc' } },
       });
@@ -166,7 +166,7 @@ test.describe(
     });
 
     test.afterEach(async ({ request }) => {
-      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, otherDocumentId)), {
+      await request.delete(apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, otherDocumentId)), {
         headers: bearer(token),
       });
       for (const restore of restores.reverse()) await restore(request);
@@ -185,13 +185,13 @@ test.describe(
       await expect(fieldByLabel(page, 'Title')).toHaveValue(SAVED_TITLE);
       const savedUrl = page.url();
 
-      await menuLink(page, PAGE_CV_A_NAME).click();
-      await expect(page).toHaveURL(new RegExp(`${contentListPath(PAGE_CV_A_SLUG)}$`));
+      await menuLink(page, PAGE_CV_B_NAME).click();
+      await expect(page).toHaveURL(new RegExp(`${contentListPath(PAGE_CV_B_SLUG)}$`));
       await page
         .getByRole('link', { name: /qc single-type neighbour/ })
         .first()
         .click();
-      await expect(page).toHaveURL(editUrlPattern(PAGE_CV_A_SLUG));
+      await expect(page).toHaveURL(editUrlPattern(PAGE_CV_B_SLUG));
 
       await menuLink(page, REAL_SINGLE_NAME).click();
       await expect(page).toHaveURL(savedUrl);

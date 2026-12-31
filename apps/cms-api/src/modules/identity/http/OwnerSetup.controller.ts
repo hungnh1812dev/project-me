@@ -13,7 +13,6 @@ import type { Request } from 'express';
 
 import { NO_STORE_HEADER } from '../../../common/constants/Http.constants';
 import { Throttle } from '../../../common/guards/Throttle.guard';
-import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import {
   HUMAN_CHECK_FORMS,
@@ -52,10 +51,7 @@ function submittedSetupToken(body: unknown): unknown {
  */
 @Controller(SETUP_ROUTES.ROOT)
 export class OwnerSetupController {
-  constructor(
-    private readonly setup: OwnerSetupService,
-    private readonly clientIp: ClientIpResolver,
-  ) {}
+  constructor(private readonly setup: OwnerSetupService) {}
 
   @Get(SETUP_ROUTES.STATUS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
@@ -70,10 +66,9 @@ export class OwnerSetupController {
   @RequireHumanCheck(HUMAN_CHECK_FORMS.OWNER_SETUP)
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.SETUP_SUBMIT)
   async createOwner(@Body() body: unknown, @Req() req: Request): Promise<{ email: string }> {
-    const meta = { ip: clientMetaOf(this.clientIp, req).ip };
     try {
-      await this.setup.admit(submittedSetupToken(body), meta);
-      return await this.setup.createOwner(parseOwnerSetupBody(body), meta);
+      await this.setup.admit(submittedSetupToken(body));
+      return await this.setup.createOwner(parseOwnerSetupBody(body));
     } catch (error) {
       if (error instanceof SetupClosedError) {
         // The same message Nest gives an unknown route.

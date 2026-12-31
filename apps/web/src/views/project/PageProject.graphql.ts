@@ -6,7 +6,7 @@ import {
   type AboutMeProject,
 } from '@/features/about-me';
 import {
-  PAGE_METADATA_FIELDS,
+  PAGE_METADATA_SELECTION,
   type PageMetadataRead,
 } from '@/features/page-metadata/PageMetadata.graphql';
 import { hasText, namesOf } from '@/lib/text/TextTemplate.rules';
@@ -57,9 +57,7 @@ export const PAGE_PROJECT_QUERY = `query PageProject($documentId: ID!) {
       title
       description
     }
-    metadata {
-      ${PAGE_METADATA_FIELDS}
-    }
+    ${PAGE_METADATA_SELECTION}
   }
   pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
     data {
@@ -70,16 +68,14 @@ export const PAGE_PROJECT_QUERY = `query PageProject($documentId: ID!) {
   }
 }`;
 
-/** The address of every project page and whether it is marked noindex (AM-11, PS-20): the same list and order as the page's own, no labels or list-page read. */
+/** The address of every project page and whether it is hidden from search (AM-11, PS-20): the same list and order as the page's own, no labels or list-page read. */
 export const PROJECT_PAGES_QUERY = `query ProjectPages {
   pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
     data {
       documentId
       name
       sortOrder
-      metadata {
-        noindex
-      }
+      hideSearchEngine
     }
   }
 }`;
@@ -87,7 +83,7 @@ export const PROJECT_PAGES_QUERY = `query ProjectPages {
 export interface ProjectPagesData {
   pageProjectList: {
     data: (Pick<AboutMeProject, 'documentId' | 'name' | 'sortOrder'> & {
-      metadata?: Pick<PageMetadataRead, 'noindex'> | null;
+      hideSearchEngine?: boolean | null;
     })[];
   } | null;
 }
@@ -99,7 +95,7 @@ export interface PageProjectData {
   pageAboutMe: { labels: ProjectPageLabels | null } | null;
   /** `null` while `page-projects` is not published: no link goes to the list then (AM-9). */
   pageProjects: { title: string | null } | null;
-  pageProject: (AboutMeProject & { metadata?: PageMetadataRead | null }) | null;
+  pageProject: (AboutMeProject & PageMetadataRead) | null;
   pageProjectList: { data: Pick<AboutMeProject, 'documentId' | 'name' | 'sortOrder'>[] } | null;
 }
 
@@ -125,8 +121,9 @@ export interface ProjectView {
   /** The list page's title, for the breadcrumb; `null` while the list is not published or has none. */
   listTitle: string | null;
   next: { documentId: string; name: string } | null;
-  /** This project's own stored page metadata, read again by the metadata owner (WEB-16). */
-  metadata: PageMetadataRead | null;
+  /** This project's own stored `metadata` and `hideSearchEngine`, read again by the metadata owner (WEB-16). */
+  metadata: unknown;
+  hideSearchEngine: boolean | null;
 }
 
 const LABEL_KEYS = [
@@ -209,5 +206,6 @@ export function projectViewOf(data: Partial<PageProjectData>): ProjectView | nul
     listTitle: hasText(data.pageProjects?.title) ? data.pageProjects.title : null,
     next: nextProjectOf(project.documentId, data.pageProjectList ?? null),
     metadata: project.metadata ?? null,
+    hideSearchEngine: project.hideSearchEngine ?? null,
   };
 }

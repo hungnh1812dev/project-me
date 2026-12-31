@@ -9,7 +9,7 @@ import {
   contentNewPath,
 } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { toast } from '../src/Locators.fixture';
 import {
   bearer,
@@ -20,7 +20,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
 const actions = copy.actions;
@@ -43,8 +43,8 @@ const FIELD_LIMITED_ROLE = {
   name: `QC field limited ${RUN_ID}`,
   rank: 21,
 };
-const READ_ROW = { subject: PAGE_CV_A_SLUG, action: 'read' };
-const UPDATE_ROW = { subject: PAGE_CV_A_SLUG, action: 'update' };
+const READ_ROW = { subject: PAGE_CV_B_SLUG, action: 'read' };
+const UPDATE_ROW = { subject: PAGE_CV_B_SLUG, action: 'update' };
 const LIMITED_UPDATE_ROW = { ...UPDATE_ROW, writableFields: [NAME_FIELD] };
 
 const ROLE_ROWS = {
@@ -52,8 +52,8 @@ const ROLE_ROWS = {
   [FIELD_LIMITED_ROLE.slug]: [
     READ_ROW,
     LIMITED_UPDATE_ROW,
-    { subject: PAGE_CV_A_SLUG, action: 'publish' },
-    { subject: PAGE_CV_A_SLUG, action: 'unpublish' },
+    { subject: PAGE_CV_B_SLUG, action: 'publish' },
+    { subject: PAGE_CV_B_SLUG, action: 'unpublish' },
   ],
 };
 
@@ -106,7 +106,7 @@ async function writeApi(
 }
 
 async function createDraft(request: APIRequestContext, token: string, position: string) {
-  const response = await writeApi(request, token, API_PATHS.collectionDocuments(PAGE_CV_A_SLUG), {
+  const response = await writeApi(request, token, API_PATHS.collectionDocuments(PAGE_CV_B_SLUG), {
     values: { [NAME_FIELD]: position },
   });
   expect(response.status()).toBe(HTTP.CREATED);
@@ -114,7 +114,7 @@ async function createDraft(request: APIRequestContext, token: string, position: 
 }
 
 async function openEdit(page: Page, documentId: string) {
-  await page.goto(contentEditPath(PAGE_CV_A_SLUG, documentId));
+  await page.goto(contentEditPath(PAGE_CV_B_SLUG, documentId));
   await expect(page.getByLabel(NAME_LABEL)).toBeVisible();
 }
 
@@ -169,7 +169,7 @@ test.describe.serial(
     });
 
     test('a new unsaved document shows Save only and no badge; saving gives Draft', async () => {
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await expect(page.getByLabel(NAME_LABEL)).toBeVisible();
       await expect(button(page, actions.publish)).toHaveCount(0);
       await expectMenuItem(page, actions.unpublish, 'absent');
@@ -178,7 +178,7 @@ test.describe.serial(
 
       await page.getByLabel(NAME_LABEL).fill(FIRST);
       await button(page, copy.save).click();
-      await expect(page).toHaveURL(/\/page-cv-a\/(?!new$)[^/]+$/);
+      await expect(page).toHaveURL(/\/page-cv-b\/(?!new$)[^/]+$/);
       documentId = page.url().split('/').pop() as string;
       await expect(badge(page, states.draft)).toBeVisible();
     });
@@ -197,7 +197,7 @@ test.describe.serial(
     });
 
     test('Status column shows Draft and has a sort control (CLT-12)', async () => {
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       const header = page.getByRole('columnheader', { name: copy.collection.columns.status });
       await expect(header).toBeVisible();
       await expect(header.getByRole('button')).toHaveCount(1);
@@ -214,7 +214,7 @@ test.describe.serial(
       await expectMenuItem(page, actions.discard, 'disabled');
 
       const publishedRead = await request.get(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)),
         {
           headers: bearer(token),
         },
@@ -239,7 +239,7 @@ test.describe.serial(
       await expect(button(page, actions.publish)).toBeEnabled();
 
       const publishedRead = await request.get(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)),
         {
           headers: bearer(token),
         },
@@ -247,7 +247,7 @@ test.describe.serial(
       const body = (await publishedRead.json()) as { values: Record<string, string> };
       expect(body.values[NAME_FIELD]).toBe(FIRST);
 
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(listRow(page, EDITED)).toContainText(states.modified);
     });
 
@@ -287,7 +287,7 @@ test.describe.serial(
       await expect(page.getByLabel(NAME_LABEL)).toHaveValue(FIRST);
       await expectMenuItem(page, actions.discard, 'disabled');
 
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(listRow(page, FIRST)).toContainText(states.published);
     });
 
@@ -295,7 +295,7 @@ test.describe.serial(
       request,
     }) => {
       const current = await request.get(
-        `${apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId))}?status=draft`,
+        `${apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId))}?status=draft`,
         { headers: bearer(token) },
       );
       const { version, publishState } = (await current.json()) as {
@@ -306,7 +306,7 @@ test.describe.serial(
       const discard = await writeApi(
         request,
         token,
-        API_PATHS.collectionDocumentDiscard(PAGE_CV_A_SLUG, documentId),
+        API_PATHS.collectionDocumentDiscard(PAGE_CV_B_SLUG, documentId),
         { expectedVersion: version },
       );
       expect(discard.status()).toBe(HTTP.CONFLICT);
@@ -335,14 +335,14 @@ test.describe.serial(
       await expect(button(page, actions.publish)).toBeEnabled();
 
       const publishedRead = await request.get(
-        apiUrl(API_PATHS.collectionDocument(PAGE_CV_A_SLUG, documentId)),
+        apiUrl(API_PATHS.collectionDocument(PAGE_CV_B_SLUG, documentId)),
         {
           headers: bearer(token),
         },
       );
       expect(publishedRead.status()).toBe(HTTP.NOT_FOUND);
 
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(listRow(page, FIRST)).toContainText(states.draft);
     });
 
@@ -365,7 +365,7 @@ test.describe.serial(
 
     test('bulk publish and unpublish update the Status column', async ({ request }) => {
       await createDraft(request, token, BULK_NAME);
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(listRow(page, BULK_NAME)).toContainText(states.draft);
 
       await page.getByRole('checkbox', { name: copy.collection.selectRow(BULK_NAME) }).check();
@@ -382,7 +382,7 @@ test.describe.serial(
       await openEdit(page, documentId);
       await expectNoHorizontalOverflow(page);
       await expect(button(page, actions.publish)).toBeVisible();
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(
         page.getByRole('columnheader', { name: copy.collection.columns.status }),
       ).toBeAttached();
@@ -402,7 +402,7 @@ test.describe.serial(
       await writeApi(
         request,
         token,
-        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, draft.documentId),
         {
           expectedVersion: draft.version,
         },
@@ -426,7 +426,7 @@ test.describe.serial(
       const publish = await writeApi(
         request,
         token,
-        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, draft.documentId),
         { expectedVersion: draft.version },
       );
       expect(publish.status()).toBe(HTTP.OK);
@@ -447,7 +447,7 @@ test.describe.serial(
       const discard = await writeApi(
         request,
         created.token,
-        API_PATHS.collectionDocumentDiscard(PAGE_CV_A_SLUG, draft.documentId),
+        API_PATHS.collectionDocumentDiscard(PAGE_CV_B_SLUG, draft.documentId),
         { expectedVersion: draft.version },
       );
       expect(discard.status()).toBe(HTTP.FORBIDDEN);
@@ -475,7 +475,7 @@ test.describe.serial(
       await writeApi(
         request,
         token,
-        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, draft.documentId),
         {
           expectedVersion: draft.version,
         },
@@ -498,7 +498,7 @@ test.describe.serial(
       await writeApi(
         request,
         token,
-        API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId),
+        API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, draft.documentId),
         {
           expectedVersion: draft.version,
         },

@@ -3,14 +3,18 @@ import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { Clock } from '../../../common/time/Clock.service';
-import type { ClientMeta } from '../../../common/types/ClientMeta.entity';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import { APP_LOGGER, type AppLogger } from '../../../infrastructure/logging/AppLogger.port';
 import { MEDIA_SUBJECT, PermissionAction, type AccountActor } from '../../access';
-import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService } from '../../security-audit';
+import {
+  AUDIT_ACTIONS,
+  auditActorOf,
+  auditChangesOf,
+  SecurityAuditService,
+} from '../../security-audit';
 import { mediaFamilyMismatch, mediaNotFound, type MediaRecord } from '../domain/Media.entity';
 import { isSameMediaFamily } from '../domain/MediaUpload.rules';
 import { UUID_BYTES, uuidv7 } from '../domain/Uuidv7.rules';
@@ -49,7 +53,6 @@ export class ReplaceMediaFileService {
     actor: AccountActor,
     documentId: string,
     upload: UploadStream,
-    meta: ClientMeta,
   ): Promise<MediaRecord> {
     const rowCondition = await this.library.rowConditionOf(actor, PermissionAction.update);
     const target = await this.repository.findLiveTarget(documentId, rowCondition);
@@ -69,7 +72,7 @@ export class ReplaceMediaFileService {
         body: prepared.open(),
       });
       try {
-        return await this.swapRow(actor, target.id, meta, {
+        return await this.swapRow(actor, target.id, {
           fileName: prepared.fileName,
           mimeType: prepared.mimeType,
           size: prepared.size,
@@ -98,7 +101,6 @@ export class ReplaceMediaFileService {
   private swapRow(
     actor: AccountActor,
     mediaId: number,
-    meta: ClientMeta,
     file: ReplacementFile,
   ): Promise<MediaRecord> {
     return this.runner.run(async (unit) => {
@@ -116,7 +118,11 @@ export class ReplaceMediaFileService {
         subject: MEDIA_SUBJECT,
         targetId: record.documentId,
         metadata: { previousSha256, sha256: file.sha256 },
-        ip: meta.ip,
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.MEDIA_REPLACED,
+          { sha256: previousSha256 },
+          { sha256: file.sha256 },
+        ),
       });
       return record;
     });

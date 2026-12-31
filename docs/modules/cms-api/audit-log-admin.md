@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/audit-log-admin
 app: cms-api
-summary: Owner-only routes to read (GET /audit-logs) and purge (POST /audit-logs/purge) the security audit log, with re-authentication on the purge
+summary: Owner-only routes to read (GET /audit-logs), read the sign-in summary (GET /audit-logs/sign-ins) and purge (POST /audit-logs/purge) the security audit log, with re-authentication on the purge
 ---
 
 # Audit log admin (cms-api)
@@ -14,7 +14,7 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 ## Purpose
 
-The owner reads the audit log newest first with filters and paging, and deletes a past time range after re-authenticating (SA-1, SA-2, SA-6). Reading and deleting rows is `security-audit`'s `AuditLogsService`; this module owns only the routes, the owner check and the re-authentication.
+The owner reads the audit log newest first with filters and paging, reads the sign-in summary (one entry per identity with success and failure counts, SA-12), and deletes a past time range after re-authenticating (SA-1, SA-2, SA-6). Reading and deleting rows is `security-audit`'s `AuditLogsService`; this module owns only the routes, the owner check and the re-authentication.
 
 ## Techniques
 
@@ -28,7 +28,7 @@ NestJS, zod (through the `security-audit` query schemas).
 
 ## Entry points
 
-`GET /audit-logs`, `POST /audit-logs/purge` (`AuditLogs.controller.ts`); export `AuditLogAdminModule`.
+`GET /audit-logs`, `GET /audit-logs/sign-ins` (SA-12), `POST /audit-logs/purge` (`AuditLogs.controller.ts`); export `AuditLogAdminModule`.
 
 ## Where to change what
 
@@ -52,7 +52,7 @@ Tests: 1 file (not listed).
 | `AuditLogAdmin.module.ts` | Module wiring; imports access, identity and security-audit |
 | `index.ts` | Public export of the module |
 | `application/AuditLogPurge.service.ts` | Purge use case: re-authenticate, check the range, purge (SA-6) |
-| `http/AuditLogs.controller.ts` | The two owner routes, their body schema and throttle policies |
+| `http/AuditLogs.controller.ts` | The three owner routes, the purge body schema and the throttle policies |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

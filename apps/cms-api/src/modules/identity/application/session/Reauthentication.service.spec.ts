@@ -20,7 +20,6 @@ import { ReauthenticationService } from './Reauthentication.service';
 const PASSWORD = 'correct horse battery';
 const HASH = `hash-of:${PASSWORD}`;
 const CODE = '123456';
-const META = { userAgent: undefined, ip: '203.0.113.9' };
 const PURPOSE = REAUTH_PURPOSES.BACKUP_DOWNLOAD;
 
 jest.mock('../account/Password.service', () => ({
@@ -93,7 +92,7 @@ describe('ReauthenticationService.confirm', () => {
 
   it('accepts the password and a TOTP code, and writes no audit row', async () => {
     const { service, verifyAccountCode, recordStandalone } = build(accountRecord());
-    await expect(service.confirm('doc-4', input, PURPOSE, META)).resolves.toBeUndefined();
+    await expect(service.confirm('doc-4', input, PURPOSE)).resolves.toBeUndefined();
     expect(verifyAccountCode).toHaveBeenCalledWith(expect.anything(), CODE);
     expect(recordStandalone).not.toHaveBeenCalled();
   });
@@ -103,7 +102,7 @@ describe('ReauthenticationService.confirm', () => {
       accountRecord({ twoFaMethod: 'email' }),
       { liveOtpId: 77 },
     );
-    await service.confirm('doc-4', input, PURPOSE, META);
+    await service.confirm('doc-4', input, PURPOSE);
     expect(verify).toHaveBeenCalledWith(4, 'LOGIN_2FA_EMAIL', CODE);
     expect(tryConsume).toHaveBeenCalledWith(unit, 77);
     expect(recordStandalone).not.toHaveBeenCalled();
@@ -114,21 +113,21 @@ describe('ReauthenticationService.confirm', () => {
       liveOtpId: 77,
       consumes: false,
     });
-    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE, META));
+    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE));
     expect(refusal.kind).toBe('forbidden');
     expect(recordStandalone).toHaveBeenCalledTimes(1);
   });
 
   it('rejects an emailed code that is unknown or malformed', async () => {
     const unknown = build(accountRecord({ twoFaMethod: 'email' }), {});
-    await refusalOf(unknown.service.confirm('doc-4', input, PURPOSE, META));
+    await refusalOf(unknown.service.confirm('doc-4', input, PURPOSE));
     expect(unknown.tryConsume).not.toHaveBeenCalled();
 
     const malformed = build(accountRecord({ twoFaMethod: 'email' }), {
       liveOtpId: 1,
     });
     await refusalOf(
-      malformed.service.confirm('doc-4', { password: PASSWORD, code: 'abc' }, PURPOSE, META),
+      malformed.service.confirm('doc-4', { password: PASSWORD, code: 'abc' }, PURPOSE),
     );
     expect(malformed.verify).not.toHaveBeenCalled();
   });
@@ -136,7 +135,7 @@ describe('ReauthenticationService.confirm', () => {
   it('refuses a wrong password with 403 and one bad_password row', async () => {
     const { service, verifyAccountCode, recordStandalone } = build(accountRecord());
     const refusal = await refusalOf(
-      service.confirm('doc-4', { password: 'nope', code: CODE }, PURPOSE, META),
+      service.confirm('doc-4', { password: 'nope', code: CODE }, PURPOSE),
     );
     expect(refusal.kind).toBe('forbidden');
     expect(refusal.errorCode).toBe(AUTH_ERROR_CODES.INVALID_CREDENTIALS);
@@ -146,17 +145,14 @@ describe('ReauthenticationService.confirm', () => {
       actor: selfActor(4),
       action: AUDIT_ACTIONS.AUTH_REAUTH_FAILED,
       targetId: 'doc-4',
-      metadata: {
-        purpose: PURPOSE,
-        reason: REAUTH_FAILURE_REASONS.BAD_PASSWORD,
-      },
-      ip: META.ip,
+      failureReason: REAUTH_FAILURE_REASONS.BAD_PASSWORD,
+      metadata: { purpose: PURPOSE },
     });
   });
 
   it('treats an account without a password as a wrong password', async () => {
     const { service, recordStandalone } = build(accountRecord({ passwordHash: null }));
-    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE, META));
+    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE));
     expect(refusal.errorCode).toBe(AUTH_ERROR_CODES.INVALID_CREDENTIALS);
     expect(recordStandalone).toHaveBeenCalledTimes(1);
   });
@@ -165,13 +161,14 @@ describe('ReauthenticationService.confirm', () => {
     const { service, recordStandalone } = build(accountRecord(), {
       totpAccepts: false,
     });
-    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE, META));
+    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE));
     expect(refusal.kind).toBe('forbidden');
     expect(refusal.errorCode).toBe(AUTH_ERROR_CODES.INVALID_2FA_CODE);
     expect(recordStandalone).toHaveBeenCalledTimes(1);
     expect(recordStandalone).toHaveBeenCalledWith(
       expect.objectContaining({
-        metadata: { purpose: PURPOSE, reason: REAUTH_FAILURE_REASONS.BAD_CODE },
+        failureReason: REAUTH_FAILURE_REASONS.BAD_CODE,
+        metadata: { purpose: PURPOSE },
       }),
     );
   });
@@ -180,7 +177,7 @@ describe('ReauthenticationService.confirm', () => {
     const { service, recordStandalone } = build(
       accountRecord({ is2faEnabled: false, twoFaMethod: null }),
     );
-    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE, META));
+    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE));
     expect(refusal.kind).toBe('forbidden');
     expect(refusal.errorCode).toBe(AUTH_ERROR_CODES.TWO_FACTOR_NOT_ENABLED);
     expect(recordStandalone).not.toHaveBeenCalled();
@@ -193,7 +190,7 @@ describe('ReauthenticationService.confirm', () => {
     ['deleted', accountRecord({ deletedAt: new Date() })],
   ])('refuses as not signed in for a %s account', async (_name, account) => {
     const { service, recordStandalone } = build(account);
-    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE, META));
+    const refusal = await refusalOf(service.confirm('doc-4', input, PURPOSE));
     expect(refusal.kind).toBe('unauthenticated');
     expect(recordStandalone).not.toHaveBeenCalled();
   });

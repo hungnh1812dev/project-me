@@ -441,15 +441,15 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
     expect(patch.status).toBe(404);
   });
 
-  it('audit rows of a reviewer session hold the IP HMAC, never the raw IP', async () => {
+  it('audit rows of a reviewer session hold the IP hash, never the raw IP', async () => {
     const ip = nextIp();
     expect((await startSession(SESSION_BODY, ip)).status).toBe(201);
     const row = await db.prisma.auditLog.findFirstOrThrow({
       where: { action: AUDIT_ACTIONS.REVIEWER_SESSION_CREATED },
       orderBy: { id: 'desc' },
     });
-    expect(row.ip).toMatch(/^[0-9a-f]{64}$/);
-    expect(row.ip).not.toBe(ip);
+    expect(row.ipHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.ip).toBeNull();
     await freeSeats();
   });
 

@@ -110,6 +110,7 @@ describe('PageProjects metadata (AM-19)', () => {
       description: introduction,
       imageAlt: title,
       stored: null,
+      hideSearchEngine: null,
     });
   });
 
@@ -135,10 +136,14 @@ describe('PageProjects metadata (AM-19)', () => {
   });
 
   it('hands the stored page metadata to the metadata owner (AM-21)', async () => {
-    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, metadata: { title: 'Stored', noindex: true } });
+    answer({
+      ...PAGE_PROJECTS_MOCK.pageProjects,
+      metadata: { title: 'Stored' },
+      hideSearchEngine: true,
+    });
     await generateMetadata();
     expect(pageMetadataOf).toHaveBeenCalledWith(
-      expect.objectContaining({ stored: { title: 'Stored', noindex: true } }),
+      expect.objectContaining({ stored: { title: 'Stored' }, hideSearchEngine: true }),
     );
   });
 });
@@ -153,10 +158,10 @@ describe('livePathsOfProjects (AM-11)', () => {
     expect(await livePathsOfProjects()).toEqual([]);
   });
 
-  it('lists nothing while the page is marked noindex, and lists it again after', async () => {
-    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, metadata: { noindex: true } });
+  it('lists nothing while hideSearchEngine is on, and lists it again after', async () => {
+    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, hideSearchEngine: true });
     expect(await livePathsOfProjects()).toEqual([]);
-    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, metadata: { noindex: false } });
+    answer({ ...PAGE_PROJECTS_MOCK.pageProjects, hideSearchEngine: false });
     expect(await livePathsOfProjects()).toEqual(['/about-me/projects']);
   });
 

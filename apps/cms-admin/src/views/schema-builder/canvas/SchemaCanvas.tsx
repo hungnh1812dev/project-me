@@ -28,7 +28,7 @@ function ListZone({ ownerId, children }: { ownerId: ListOwnerId; children: React
   return (
     <div
       ref={setNodeRef}
-      className={`grid min-h-10 gap-2 rounded-control ${isOver ? 'bg-info-soft' : ''}`}
+      className={`grid min-h-10 grid-cols-[minmax(0,1fr)] gap-2 rounded-control ${isOver ? 'bg-info-soft' : ''}`}
     >
       {children}
     </div>
@@ -71,7 +71,7 @@ function SortableFieldItem({ field, ownerId, children }: SortableFieldItemProps)
   return (
     <li
       ref={setNodeRef}
-      className={`grid gap-2 ${isDragging ? 'opacity-50' : ''}`}
+      className={`grid grid-cols-[minmax(0,1fr)] gap-2 ${isDragging ? 'opacity-50' : ''}`}
       style={{
         transform:
           transform === null ? undefined : `translate3d(${transform.x}px, ${transform.y}px, 0)`,
@@ -160,7 +160,7 @@ export function SchemaCanvas({
           items={fields.map((field) => field.id)}
           strategy={verticalListSortingStrategy}
         >
-          <ul aria-label={label} className="m-0 grid list-none gap-2 p-0">
+          <ul aria-label={label} className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2 p-0">
             {fields.map((field, index) => (
               <SortableFieldItem key={field.id} field={field} ownerId={ownerId}>
                 {(dragHandle) => (
@@ -186,7 +186,7 @@ export function SchemaCanvas({
                       }
                     />
                     {field.type === 'component' ? (
-                      <div className="ml-4 grid gap-2 border-l-2 border-border pl-3">
+                      <div className="ml-4 grid grid-cols-[minmax(0,1fr)] gap-2 border-l-2 border-border pl-3">
                         {renderList(
                           field.id,
                           field.fields,
@@ -213,7 +213,11 @@ export function SchemaCanvas({
   );
 
   return (
-    <div ref={canvasRef} tabIndex={-1} className="grid gap-3 outline-none">
+    <div
+      ref={canvasRef}
+      tabIndex={-1}
+      className="grid grid-cols-[minmax(0,1fr)] gap-3 outline-none"
+    >
       {renderList(null, tree.fields, copy.fields.rootListLabel, copy.fields.empty)}
       <div>
         <AddFieldMenu

@@ -24,8 +24,6 @@ import {
   jsonToForm,
   numberToApi,
   numberToForm,
-  pageMetadataToApi,
-  pageMetadataToForm,
   textToApi,
   textToForm,
 } from './FieldValues.rules';
@@ -226,8 +224,8 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
   },
   [FIELD_TYPE.METADATA]: {
     editable: true,
-    toForm: pageMetadataToForm,
-    toApi: pageMetadataToApi,
+    toForm: jsonToForm,
+    toApi: jsonToApi,
     render: (props) => <PageMetadataInput {...props} />,
   },
   [FIELD_TYPE.MEDIA]: {

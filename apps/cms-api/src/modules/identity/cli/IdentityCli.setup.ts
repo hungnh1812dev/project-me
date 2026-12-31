@@ -5,7 +5,7 @@ import { openPrisma } from '../../../infrastructure/database/PrismaClient.adapte
 import { PrismaTransactionRunner } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import { NestAppLogger } from '../../../infrastructure/logging/NestAppLogger.adapter';
 import { roleSeedServiceOf, type RoleSeedService } from '../../access';
-import { PrismaAuditLogRepository } from '../../security-audit';
+import { PrismaAuditLogRepository, SYSTEM_AUDIT_ROW_CONTEXT } from '../../security-audit';
 import { PrismaAccountRepository } from '../adapters/PrismaAccount.repository';
 import { PrismaSessionRevocationRepository } from '../adapters/PrismaSessionRevocation.repository';
 import type { AuditRecorder } from '../application/Identity.port';
@@ -26,7 +26,7 @@ export function identityUseCasesOf(prisma: PrismaClient): IdentityCliUseCases {
   const runner = new PrismaTransactionRunner(prisma, new NestAppLogger());
   const auditLog = new PrismaAuditLogRepository(prisma);
   const audit: AuditRecorder = {
-    record: (unit, entry) => auditLog.write(unit, entry),
+    record: (unit, entry) => auditLog.write(unit, entry, SYSTEM_AUDIT_ROW_CONTEXT),
   };
   const sessions = new SessionRevocationService(
     new PrismaSessionRevocationRepository(),

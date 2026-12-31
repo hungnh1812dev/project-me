@@ -14,7 +14,7 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-What `views/cv` (CV-A) and `views/cv-type-b` share, so neither imports the other (ADR 0028 decision 4, web RULES "Page layout" 6): the `CvCommonText` query and label record, the `cvProfile` selection and type, the `documentId` check, the `/cv` robots metadata, and the sheet parts (richtext block, safe external link, profile photo, contact link targets, print button, text helpers). Used by the CV views and `app/cv/layout.tsx`.
+What the CV page (`views/cv-type-b`) and `app/cv/layout.tsx` take from one place (ADR 0028 decision 4, web RULES "Page layout" 6): the `CvCommonText` query and label record, the `cvProfile` selection and type, the `documentId` check, the `/cv` robots metadata, and the sheet parts (richtext block, safe external link, profile photo, contact link targets, print button, text helpers). Used by the CV-B view and `app/cv/layout.tsx`.
 
 ## Techniques
 
@@ -26,7 +26,7 @@ React, `@abyss/form-commons` (`Button`).
 
 ## Entry points
 
-`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `ExternalLink` and `CV_A_RICHTEXT_CLASS` (the CV-A class `HTMLParser` takes), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `teamSizeText`, and `hasText` and `techNamesOf` re-exported from `lib/text/TextTemplate.rules.ts` (`hasText`, `namesOf`); `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
+`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `ExternalLink` (`className` required: the caller's look), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `teamSizeText`, and `hasText` and `techNamesOf` re-exported from `lib/text/TextTemplate.rules.ts` (`hasText`, `namesOf`); `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
 
 ## Where to change what
 

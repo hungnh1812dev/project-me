@@ -5,10 +5,7 @@ import { cache } from 'react';
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { shownProjectsOf } from '@/features/about-me';
-import {
-  isListedInSitemap,
-  type PageMetadataRead,
-} from '@/features/page-metadata/PageMetadata.graphql';
+import { isHiddenFromSearch } from '@/features/page-metadata/PageMetadata.graphql';
 import { shownFooterLinks } from '@/features/site-footer/Footer.graphql';
 import { loadFooter } from '@/features/site-footer/Footer.server';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -37,14 +34,15 @@ export interface PageAboutMeSections {
   moreProjects: MoreProjectsView | null;
   personalProject: PersonalProjectView | null;
   skills: SkillsView | null;
-  /** The page's stored page metadata, read again by the metadata owner (WEB-16). */
-  metadata: PageMetadataRead | null;
+  /** The page's stored `metadata` and `hideSearchEngine`, read again by the metadata owner (WEB-16). */
+  metadata: unknown;
+  hideSearchEngine: boolean | null;
 }
 
-/** `/about-me` while the page is published and not marked noindex, else nothing (AM-11, PS-20). */
+/** `/about-me` while the page is published and not hidden from search, else nothing (AM-11, PS-20). */
 export async function livePathsOfAboutMe(): Promise<string[]> {
   const sections = await loadPageAboutMe();
-  return sections !== null && isListedInSitemap(sections.metadata)
+  return sections !== null && !isHiddenFromSearch(sections.hideSearchEngine)
     ? [ABOUT_ME_PAGE_PATHS.ABOUT_ME]
     : [];
 }
@@ -80,5 +78,6 @@ export const loadPageAboutMe = cache(async (): Promise<PageAboutMeSections | nul
     personalProject: personalProjectOf(data.pageProjectPersonal),
     skills: skillsOf(pageAboutMe),
     metadata: pageAboutMe.metadata ?? null,
+    hideSearchEngine: pageAboutMe.hideSearchEngine ?? null,
   };
 });

@@ -5,7 +5,7 @@ import {
   type AboutMeProject,
 } from '@/features/about-me';
 import {
-  PAGE_METADATA_FIELDS,
+  PAGE_METADATA_SELECTION,
   type PageMetadataRead,
 } from '@/features/page-metadata/PageMetadata.graphql';
 import type { ShownFooterLink } from '@/features/site-footer/Footer.graphql';
@@ -42,9 +42,7 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       previousCard
       nextCard
     }
-    metadata {
-      ${PAGE_METADATA_FIELDS}
-    }
+    ${PAGE_METADATA_SELECTION}
   }
   pageProjects {
     title
@@ -100,7 +98,7 @@ export interface PageAboutMeSkillGroup {
   skills: unknown;
 }
 
-export interface PageAboutMeContent {
+export interface PageAboutMeContent extends PageMetadataRead {
   hero: {
     name: string | null;
     headline: string | null;
@@ -115,8 +113,6 @@ export interface PageAboutMeContent {
   skillsTitle: string | null;
   skillGroups: PageAboutMeSkillGroup[] | null;
   labels: { previousCard: string | null; nextCard: string | null } | null;
-  /** The page's stored page metadata (AM-21); `null` or absent when none is stored. */
-  metadata?: PageMetadataRead | null;
 }
 
 export interface PageProjectPersonalContent {

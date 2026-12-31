@@ -4,7 +4,6 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { UNKNOWN_CLIENT_IP } from '../../../common/constants/Limits.constants';
 import { Clock } from '../../../common/time/Clock.service';
-import type { ClientMeta } from '../../../common/types/ClientMeta.entity';
 import type { PageQuery } from '../../../common/validation/SharedSchemas.rules';
 import {
   CORE_TRANSACTION_RUNNER,
@@ -22,7 +21,14 @@ import {
 } from '../../access';
 import { TURNSTILE_VERIFIER, type TurnstileVerifier } from '../../human-check';
 import { AccessTokenService, reviewerSessionIdle, USER_AGENT_MAX_LENGTH } from '../../identity';
-import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService, selfActor } from '../../security-audit';
+import {
+  AUDIT_ACTIONS,
+  AUDIT_AUTH_METHODS,
+  auditActorOf,
+  auditChangesOf,
+  SecurityAuditService,
+  selfActor,
+} from '../../security-audit';
 import {
   REVIEWER_ACCESS_TOKEN_TTL_MS,
   REVIEWER_ACCOUNT,
@@ -147,10 +153,10 @@ export class ReviewerAccessService {
   async updateSettings(
     actor: AccountActor,
     input: ReviewerSettingsInput,
-    meta: ClientMeta,
   ): Promise<ReviewerStatusView> {
     this.assertFeatureOn();
     return this.transactions.run(async (unit) => {
+      const wasEnabled = await this.reviewers.isEnabled();
       await this.reviewers.saveEnabled(unit, input.enabled, actor.accountId);
       const roleId = await this.accounts.bumpRolePolicyVersion(unit);
       // Off: kill live sessions (tv mismatch -> 401). Idempotent.
@@ -165,7 +171,11 @@ export class ReviewerAccessService {
           enabled: input.enabled,
           sessionsRevoked: accountIds.length,
         },
-        ip: meta.ip,
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.REVIEWER_SETTINGS_CHANGED,
+          { enabled: wasEnabled },
+          { enabled: input.enabled },
+        ),
       });
       unit.afterCommit(() => {
         this.versions.invalidateRole(roleId);
@@ -241,11 +251,6 @@ export class ReviewerAccessService {
       reviewerSessionId: pass.accountDocumentId,
       reviewerAccountId: pass.accountId,
     };
-  }
-
-  /** Keyed HMAC (RV-4) of a client IP, as stored in `reviewer_sessions` and the activity rows; null without the key. */
-  ipHmacOf(ip: string | undefined): string | null {
-    return this.ipKey === undefined ? null : this.hmacOf(ip ?? UNKNOWN_CLIENT_IP, this.ipKey);
   }
 
   /** `DELETE /reviewer/pass`: ends the session and kills its access token at once; its seat frees after the delay. */
@@ -351,8 +356,7 @@ export class ReviewerAccessService {
         actor: selfActor(account.id),
         action: AUDIT_ACTIONS.REVIEWER_SESSION_CREATED,
         targetId: account.documentId,
-        // No raw visitor IP anywhere in the reviewer flow: the keyed HMAC.
-        ip: ipHmac,
+        authMethod: AUDIT_AUTH_METHODS.REVIEWER_PASS,
       });
       return account;
     });

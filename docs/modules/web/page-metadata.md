@@ -14,11 +14,11 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md), [`public-site`](../../flows/p
 
 ## Purpose
 
-The one place that builds the title, description, canonical address, Open Graph and Twitter tags and robots of a public page (WEB-16, AM-19, AM-21). A page view hands it its code defaults and the `metadata` value its own query read; the root layout asks it for the site title and description (`siteMetadataOf`). Used by the four About me views, the home and status pages and the sitemap (`isListedInSitemap` leaves out a page marked noindex, PS-20).
+The one place that builds the title, description, keywords, canonical address, Open Graph and Twitter tags and robots of a public page (WEB-16, AM-19, AM-21). A page view hands it its code defaults, the `metadata` JSON value its own query read and its `hideSearchEngine`; the root layout asks it for the site title and description (`siteMetadataOf`). Used by the four About me views, the home and status pages and the sitemap (`isHiddenFromSearch` leaves out a page whose `hideSearchEngine` is on, PS-20).
 
 ## Techniques
 
-`pageMetadataOf` merges, for each value, the first layer with text: the page's stored `metadata`, its defaults, the site metadata (`header.metadata`, read with the per-request site header) and the app name; Open Graph falls back to the merged title and description and Twitter takes the Open Graph values; the image is the stored one, else the page's own (drawn or cover), else the site's, else none, with its own alt text. The canonical and `og:url` are the stored path or the page path on `WEB_ORIGIN`. Robots come last and above every stored value: off production always `noindex, nofollow`, on production a stored `noindex: true` gives `noindex, follow` (D28, PS-4). `storedPageMetadataOf` checks a stored value again with the CM-18 rules and caps (`PAGE_METADATA_LIMITS`, `SITE_PATH_PATTERN`, pinned to cms-api by the web contract test): each failing key is dropped on its own, an image address is kept only as a site path or an `https:` address on `WEB_ORIGIN` or an allowed image origin (D17), and it never throws. Text goes out only as plain values of the Next.js metadata API, which escapes it (D34). The origin and stack are read per request.
+`pageMetadataOf` builds the code defaults as a `Metadata` part (title, description, the page's own share picture in `openGraph.images`, `twitter.card` only), then spreads three layers one level, the later replacing a top-level key whole: the site metadata (`header.metadata` without its `alternates`), the defaults, the stored value. The fixed rules follow: the canonical (stored `alternates.canonical`, else the page path) and `openGraph.url` absolute on `WEB_ORIGIN`, `openGraph.type` `website`, an Open Graph made when absent and filled with the merged title and description, its images only from the layer that won `openGraph` (a stored `openGraph` without `images` drops the share picture), the default Twitter card on a `twitter` without one. Robots come last and above every stored value: off production always `noindex, nofollow`, on production `isHiddenFromSearch(hideSearchEngine)` (exactly `true`) gives `noindex, follow` (D28, PS-4). `storedPageMetadataOf` reads the CM-18 shape again with the same keys, caps and address rules (`PAGE_METADATA_LIMITS`, `PAGE_METADATA_TWITTER_CARDS`, `PAGE_METADATA_KEY_PATHS`, `SITE_PATH_PATTERN`, pinned to cms-api by the web contract test): each failing text, list entry or image is dropped on its own, an object or list left empty is absent, a keywords or images list over its cap drops the whole key (raw entries counted first), an image address is kept only as a site path or an `https:` address on `WEB_ORIGIN` or an allowed image origin (D17), the keys of the old shape (`image`, `canonical`, `noindex`) are ignored, and it never throws. Text goes out only as plain values of the Next.js metadata API, which escapes it (D34). The origin and stack are read per request.
 
 ## Technologies
 
@@ -26,11 +26,11 @@ The one place that builds the title, description, canonical address, Open Graph 
 
 ## Entry points
 
-`pageMetadataOf`, `siteMetadataOf`, `pageUrlOf`, `titleOf`, `descriptionOf`, `cappedTextOf` and the size constants from `PageMetadata.server.ts`; `PAGE_METADATA_FIELDS`, `storedPageMetadataOf`, `isListedInSitemap` and the types `PageMetadataRead`, `StoredPageMetadata` from `PageMetadata.graphql.ts`.
+`pageMetadataOf`, `siteMetadataOf`, `pageUrlOf`, `titleOf`, `descriptionOf`, `cappedTextOf` and the size constants from `PageMetadata.server.ts`; `PAGE_METADATA_SELECTION`, `storedPageMetadataOf`, `isHiddenFromSearch` and the types `StoredPageMetadata`, `PageMetadataImage` from `PageMetadata.graphql.ts`, and the type `PageMetadataRead` (`metadata` and `hideSearchEngine` as a page query returns them).
 
 ## Where to change what
 
-A new key: its rule in `storedPageMetadataOf` and its line in the merge of `pageMetadataOf` (and the key in `PAGE_METADATA_FIELDS`). A new page: its query embeds `metadata { ${PAGE_METADATA_FIELDS} }` and its `generateMetadata` passes `stored`; nothing here changes. Keep: a stored value never lifts the stack-wide noindex or a CV page's robots (the `/cv` pages never call this module), never sets an address off `WEB_ORIGIN` for the canonical or `og:url`, and is never placed in markup by hand.
+A new key: its rule in `storedPageMetadataOf` and its path in `PAGE_METADATA_KEY_PATHS`; the merge carries it with no edit. A new page: its query selects `PAGE_METADATA_SELECTION` and its `generateMetadata` passes `stored` and `hideSearchEngine`; nothing here changes. Keep: a stored value never lifts the stack-wide noindex or a CV page's robots (the `/cv` pages never call this module), never sets an address off `WEB_ORIGIN` for the canonical or `og:url`, and is never placed in markup by hand.
 
 ## Files
 
@@ -45,8 +45,8 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `PageMetadata.graphql.ts` | The selection every page query embeds for its `metadata`, the types of the value as read and as checked, the check on read and the sitemap rule (exports `PAGE_METADATA_FIELDS`, `PageMetadataRead`, `StoredPageMetadata`, `storedPageMetadataOf` +1) |
-| `PageMetadata.server.ts` | The merge of the head tags of a page and the root layout's title and description, with the title and description helpers and the share picture sizes (exports `SHARE_IMAGE_FILE`, `SHARE_IMAGE_SIZE`, `TITLE_MAX_LENGTH`, `SHARE_LINE_MAX_LENGTH` +7) |
+| `PageMetadata.graphql.ts` | The selection every page query embeds for its `metadata` and `hideSearchEngine`, the types of the checked value, the check on read (the CM-18 shape) and the hidden-from-search test, with the old selection and sitemap rule kept until PMJ-6 (exports `PAGE_METADATA_SELECTION`, `StoredPageMetadata`, `storedPageMetadataOf`, `isHiddenFromSearch` +4) |
+| `PageMetadata.server.ts` | The spread of the site, default and stored layers and the fixed rules for the head tags of a page and the root layout's title and description, with the title and description helpers and the share picture sizes (exports `SHARE_IMAGE_FILE`, `SHARE_IMAGE_SIZE`, `TITLE_MAX_LENGTH`, `SHARE_LINE_MAX_LENGTH` +7) |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -119,8 +119,6 @@ type Query {
   moduleAuth(status: DocumentStatus = PUBLISHED): ModuleAuth
   moduleConsent(status: DocumentStatus = PUBLISHED): ModuleConsent
   pageAboutMe(status: DocumentStatus = PUBLISHED): PageAboutMe
-  pageCvA(documentId: ID!, status: DocumentStatus = PUBLISHED): PageCvA
-  pageCvAList(status: DocumentStatus = PUBLISHED, page: Int = 1, pageSize: Int = 20, sort: [PageCvASort!], filter: PageCvAFilter): PageCvAPage
   pageCvB(documentId: ID!, status: DocumentStatus = PUBLISHED): PageCvB
   pageCvBList(status: DocumentStatus = PUBLISHED, page: Int = 1, pageSize: Int = 20, sort: [PageCvBSort!], filter: PageCvBFilter): PageCvBPage
   pageNotFound(status: DocumentStatus = PUBLISHED): PageNotFound
@@ -315,7 +313,8 @@ type Header {
   appIcon: Media
   navs: [Header_Nav!]
   author: Header_Author
-  metadata: PageMetadata
+  metadata: JSON
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -342,25 +341,6 @@ type Header_Author {
   componentUid: ID!
   btnLoginText: String
   btnLogoutText: String
-}
-
-type PageMetadata {
-  title: String
-  description: String
-  image: PageMetadataImage
-  openGraph: PageMetadataOpenGraph
-  canonical: String
-  noindex: Boolean
-}
-
-type PageMetadataImage {
-  url: String
-  alt: String
-}
-
-type PageMetadataOpenGraph {
-  title: String
-  description: String
 }
 
 type ModuleAuth {
@@ -481,7 +461,8 @@ type PageAboutMe {
   skillsTitle: String
   skillGroups: [PageAboutMe_SkillGroup!]
   labels: PageAboutMe_Labels
-  metadata: PageMetadata
+  metadata: JSON
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -518,129 +499,6 @@ type PageAboutMe_Labels {
   nextProject: String
   previousCard: String
   nextCard: String
-}
-
-type PageCvA {
-  documentId: ID!
-  version: Int!
-  publishedAt: DateTime
-  locale: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-  createdBy: Int
-  updatedBy: Int
-  name: String
-  position: String
-  isMain: Boolean
-  summary: String
-  skills: [PageCvA_Skill!]
-  experiences: [PageCvA_Experience!]
-  projects: [PageCvA_Project!]
-  educations: [PageCvA_Education!]
-  languages: [PageCvA_Language!]
-  references: [PageCvA_Reference!]
-
-  """
-  Paths of the fields the caller may not read; their values are masked or null.
-  """
-  _maskedFields: [String!]!
-}
-
-type PageCvA_Skill {
-  componentUid: ID!
-  skill: String
-  level: String
-}
-
-type PageCvA_Experience {
-  componentUid: ID!
-  company: String
-  location: String
-  period: String
-  roles: [PageCvA_Experience_Role!]
-}
-
-type PageCvA_Experience_Role {
-  componentUid: ID!
-  position: String
-  period: String
-  teamSize: Int
-  projects: String
-  techStacks: JSON
-  responsibilities: String
-}
-
-type PageCvA_Project {
-  componentUid: ID!
-  name: String
-  teamSize: Int
-  role: String
-  liveLink: String
-  repositoryLink: String
-  techStack: JSON
-  responsibilities: String
-}
-
-type PageCvA_Education {
-  componentUid: ID!
-  degree: String
-  institution: String
-  period: String
-  location: String
-}
-
-type PageCvA_Language {
-  componentUid: ID!
-  language: String
-  level: String
-}
-
-type PageCvA_Reference {
-  componentUid: ID!
-  name: String
-  role: String
-  phone: String
-}
-
-type PageCvAPage {
-  data: [PageCvA!]!
-  meta: PageMeta!
-}
-
-input PageCvASort {
-  field: PageCvASortField!
-  direction: SortDirection = ASC
-}
-
-enum PageCvASortField {
-  documentId
-  version
-  publishedAt
-  locale
-  createdAt
-  updatedAt
-  createdBy
-  updatedBy
-  name
-  position
-  isMain
-  summary
-}
-
-"""One optional entry per filterable field; entries are AND-ed."""
-input PageCvAFilter {
-  documentId: IdFilter
-  version: IntFilter
-  publishedAt: DateTimeFilter
-  locale: TextFilter
-  createdAt: DateTimeFilter
-  updatedAt: DateTimeFilter
-  createdBy: IntFilter
-  updatedBy: IntFilter
-  name: TextFilter
-  position: TextFilter
-  isMain: BooleanFilter
-  summary: TextFilter
 }
 
 type PageCvB {
@@ -810,7 +668,8 @@ type PageProject {
   outcome: String
   images: [PageProject_Image!]
   work: [PageProject_WorkItem!]
-  metadata: PageMetadata
+  metadata: JSON
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -858,6 +717,7 @@ enum PageProjectSortField {
   challenge
   approach
   outcome
+  hideSearchEngine
 }
 
 """One optional entry per filterable field; entries are AND-ed."""
@@ -879,6 +739,7 @@ input PageProjectFilter {
   challenge: TextFilter
   approach: TextFilter
   outcome: TextFilter
+  hideSearchEngine: BooleanFilter
 }
 
 type PageProjectPersonal {
@@ -902,7 +763,8 @@ type PageProjectPersonal {
   backLabel: String
   menuLabel: String
   sections: [PageProjectPersonal_Section!]
-  metadata: PageMetadata
+  metadata: JSON
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -953,7 +815,8 @@ type PageProjects {
   title: String
   introduction: String
   backLabel: String
-  metadata: PageMetadata
+  metadata: JSON
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.
@@ -982,7 +845,8 @@ type PageStatus {
   stateError: String
   errorHint: String
   checkAgain: String
-  metadata: PageMetadata
+  metadata: JSON
+  hideSearchEngine: Boolean
 
   """
   Paths of the fields the caller may not read; their values are masked or null.

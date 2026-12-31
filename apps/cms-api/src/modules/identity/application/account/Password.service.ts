@@ -13,6 +13,7 @@ import { MAIL_SENDER, type MailSender } from '../../../../infrastructure/mail/Ma
 import { AccountStatus, VersionCache } from '../../../access';
 import {
   AUDIT_ACTIONS,
+  auditChangesOf,
   REAUTH_FAILURE_REASONS,
   SecurityAuditService,
   selfActor,
@@ -53,6 +54,11 @@ export function hashPassword(password: string): Promise<string> {
 
 export function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
   return verify(passwordHash, password);
+}
+
+/** SA-13: the row names the `password` field; the hash and the old one are never read into it. */
+function passwordChangesOf(action: AuditAction) {
+  return auditChangesOf(action, { password: 'old' }, { password: 'new' });
 }
 
 export interface ResetPasswordInput {
@@ -125,7 +131,7 @@ export class PasswordService {
   }
 
   /** Forgotten password: emailed RESET_PASSWORD code (+ TOTP when enabled). */
-  async reset(input: ResetPasswordInput, meta: ClientMeta): Promise<void> {
+  async reset(input: ResetPasswordInput): Promise<void> {
     if (!isAcceptablePassword(input.newPassword)) throw weakPassword();
     const account = await this.findForCode(input.email, AccountStatus.active);
     const otpId = await this.checkCode(account, OtpPurpose.RESET_PASSWORD, input.code);
@@ -138,29 +144,23 @@ export class PasswordService {
     await this.writePassword(account, input.newPassword, {
       otpId,
       action: AUDIT_ACTIONS.PASSWORD_RESET,
-      meta,
     });
   }
 
   /** Invite: emailed INVITE_SET_PASSWORD code; the account becomes active. */
-  async set(input: SetPasswordInput, meta: ClientMeta): Promise<void> {
+  async set(input: SetPasswordInput): Promise<void> {
     if (!isAcceptablePassword(input.newPassword)) throw weakPassword();
     const account = await this.findForCode(input.email, AccountStatus.invited);
     const otpId = await this.checkCode(account, OtpPurpose.INVITE_SET_PASSWORD, input.code);
     await this.writePassword(account, input.newPassword, {
       otpId,
       action: AUDIT_ACTIONS.PASSWORD_SET,
-      meta,
       status: AccountStatus.active,
     });
   }
 
   /** Signed in: needs the current password. Ends every session. */
-  async change(
-    accountDocumentId: string,
-    input: ChangePasswordInput,
-    meta: ClientMeta,
-  ): Promise<void> {
+  async change(accountDocumentId: string, input: ChangePasswordInput): Promise<void> {
     if (!isAcceptablePassword(input.newPassword)) throw weakPassword();
     const account = await this.accounts.findPasswordAccount(accountDocumentId);
     if (
@@ -176,14 +176,12 @@ export class PasswordService {
         actor: selfActor(account.id),
         action: AUDIT_ACTIONS.PASSWORD_CHANGE_FAILED,
         targetId: account.documentId,
-        metadata: { reason: REAUTH_FAILURE_REASONS.BAD_PASSWORD },
-        ip: meta.ip,
+        failureReason: REAUTH_FAILURE_REASONS.BAD_PASSWORD,
       });
       throw wrongCurrentPassword();
     }
     await this.writePassword(account, input.newPassword, {
       action: AUDIT_ACTIONS.PASSWORD_CHANGED,
-      meta,
     });
   }
 
@@ -236,7 +234,6 @@ export class PasswordService {
     newPassword: string,
     write: {
       readonly action: AuditAction;
-      readonly meta: ClientMeta;
       readonly otpId?: number;
       readonly status?: AccountStatus;
     },
@@ -252,7 +249,7 @@ export class PasswordService {
         actor: selfActor(account.id),
         action: write.action,
         targetId: account.documentId,
-        ip: write.meta.ip,
+        changes: passwordChangesOf(write.action),
       });
       // After the commit (D9): old access tokens get 401 on the next request.
       unit.afterCommit(() => this.versions.invalidateAccount(account.id));

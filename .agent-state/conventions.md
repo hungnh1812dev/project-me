@@ -93,6 +93,7 @@ Product behaviour (spec-owned)
 - CV-B module doc (2026-11-28): `docs/modules/web/cv-b.md`.
 - CV-B layout (ADR 0028): role in the sealed session cookie; one ATS column.
 - Reviewer console (2026-12-13): per-address entry cooldown; reviewer reads only `@ReviewerReadable()` routes.
+- Audit log (2026-12-31, audit-log-redesign): no backfill of old audit rows (new columns nullable); changes only for security-relevant writes (SA-13 table); IP stored as an HMAC only, never raw; sign-in rows only for requests that passed Turnstile and have a body (SA-11, SA-12); tier 2 proof accepted for the AuditLogs and AuditLogsPage e2e specs.
 
 ## Gotchas
 - zsh does not word-split a `$VAR` holding several docker args: pass them explicitly.

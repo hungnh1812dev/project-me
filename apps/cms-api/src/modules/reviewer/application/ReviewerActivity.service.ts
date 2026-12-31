@@ -3,7 +3,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { APP_LOGGER, type AppLogger } from '../../../infrastructure/logging/AppLogger.port';
 import { VersionCache } from '../../access';
 import { AUDIT_ACTIONS, SecurityAuditService, selfActor } from '../../security-audit';
-import { ReviewerAccessService } from './ReviewerAccess.service';
 
 const LOGGER_CONTEXT = 'ReviewerActivity';
 
@@ -20,7 +19,6 @@ export interface ReviewerRequestRecord {
   readonly routePattern: string;
   readonly status: number;
   readonly subject: string | null;
-  readonly clientIp: string | undefined;
 }
 
 /**
@@ -31,7 +29,6 @@ export interface ReviewerRequestRecord {
 export class ReviewerActivityService {
   constructor(
     private readonly audit: SecurityAuditService,
-    private readonly reviewer: ReviewerAccessService,
     private readonly versions: VersionCache,
     @Inject(APP_LOGGER) private readonly logger: AppLogger,
   ) {}
@@ -48,8 +45,6 @@ export class ReviewerActivityService {
           routePattern: record.routePattern,
           status: record.status,
         },
-        // The keyed HMAC (RV-4), never the raw IP.
-        ip: this.reviewer.ipHmacOf(record.clientIp),
       });
     } catch {
       this.logger.warn('Reviewer activity row not written', LOGGER_CONTEXT);

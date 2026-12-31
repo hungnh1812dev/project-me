@@ -90,12 +90,11 @@ describe('pageMetadataOf with nothing stored', () => {
         description: 'Everything I built.',
         images: [{ url: image, width: 1200, height: 630, alt: 'All projects' }],
       },
-      twitter: {
-        card: 'summary_large_image',
-        title: 'All projects',
-        description: 'Everything I built.',
-        images: [{ url: image, alt: 'All projects' }],
-      },
+      twitter: { card: 'summary_large_image' },
+    });
+    expect(metadata.twitter).toEqual({
+      card: 'summary_large_image',
+      images: [{ url: image, width: 1200, height: 630, alt: 'All projects' }],
     });
   });
 
@@ -136,8 +135,8 @@ describe('pageMetadataOf with nothing stored', () => {
 
   it('leaves out the picture of a page that has none and no site image', async () => {
     const metadata = await pageMetadataOf({ ...input, hasOwnShareImage: false });
-    expect(metadata.openGraph).not.toHaveProperty('images');
-    expect(metadata.twitter).not.toHaveProperty('images');
+    expect(metadata.openGraph?.images).toEqual([]);
+    expect(metadata.twitter?.images).toEqual([]);
   });
 });
 
@@ -148,87 +147,154 @@ describe('pageMetadataOf with a stored value (WEB-16)', () => {
     description: '<p>Default description.</p>',
     imageAlt: 'Default alt',
   };
+  const drawnImage = {
+    url: `${WEB_ORIGIN}/about-me/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: 'Default alt',
+  };
 
   it('lets each stored key win over its default, key by key', async () => {
     const metadata = await pageMetadataOf({
       ...input,
-      stored: { title: ' Stored title ', description: null, canonical: '/hello' },
+      stored: { title: ' Stored title ', description: null, alternates: { canonical: '/hello' } },
     });
     expect(metadata).toMatchObject({
       title: 'Stored title',
       description: 'Default description.',
       alternates: { canonical: `${WEB_ORIGIN}/hello` },
-      openGraph: { url: `${WEB_ORIGIN}/hello`, title: 'Stored title' },
-      twitter: { title: 'Stored title' },
+      openGraph: { url: `${WEB_ORIGIN}/hello`, title: 'Stored title', images: [drawnImage] },
+      twitter: { card: 'summary_large_image' },
     });
   });
 
-  it('takes Open Graph values from their own stored key, then the merged title and description', async () => {
+  it('passes the stored keywords on', async () => {
+    const metadata = await pageMetadataOf({ ...input, stored: { keywords: ['a', 'b'] } });
+    expect(metadata.keywords).toEqual(['a', 'b']);
+  });
+
+  it('replaces a stored object whole: an openGraph without images drops the share picture', async () => {
     const metadata = await pageMetadataOf({
       ...input,
-      stored: { description: 'Stored description', openGraph: { title: 'Share title' } },
+      stored: { openGraph: { title: 'Share title' } },
     });
-    expect(metadata).toMatchObject({
+    expect(metadata.openGraph).toMatchObject({
+      title: 'Share title',
+      description: 'Default description.',
+    });
+    expect(metadata.openGraph?.images).toEqual([]);
+    expect(metadata.twitter?.images).toEqual([]);
+  });
+
+  it('fills the share texts of a stored openGraph from the merged title and description', async () => {
+    const metadata = await pageMetadataOf({
+      ...input,
+      stored: {
+        description: 'Stored description',
+        openGraph: { images: [`${CDN_ORIGIN}/mine.jpg`] },
+      },
+    });
+    expect(metadata.openGraph).toMatchObject({
       title: 'Default title',
       description: 'Stored description',
-      openGraph: { title: 'Share title', description: 'Stored description' },
-      twitter: { title: 'Share title', description: 'Stored description' },
+      images: [{ url: `${CDN_ORIGIN}/mine.jpg` }],
     });
   });
 
-  it('puts the site metadata under the page defaults and above the app name', async () => {
-    siteHeaderIs({
-      appName: 'Site',
-      metadata: {
-        title: 'Site title',
-        description: 'Site description',
-        openGraph: { title: 'Site share', description: 'Site share description' },
-        image: { url: '/site.png', alt: 'Site alt' },
-      },
-    });
-    const own = await pageMetadataOf(input);
-    expect(own).toMatchObject({ title: 'Default title', description: 'Default description.' });
-    const bare = await pageMetadataOf({
-      path: '/status',
-      title: null,
-      description: null,
-      hasOwnShareImage: false,
-    });
-    expect(bare).toMatchObject({
-      title: 'Site title',
-      description: 'Site description',
-      openGraph: {
-        title: 'Site share',
-        description: 'Site share description',
-        images: [{ url: `${WEB_ORIGIN}/site.png`, alt: 'Site alt' }],
-      },
-    });
-  });
-
-  it('uses the stored image, with the alt text it came with, over the page picture and the site image', async () => {
-    siteHeaderIs({ appName: 'Site', metadata: { image: { url: '/site.png', alt: 'Site alt' } } });
+  it('makes stored image addresses absolute and keeps their alt text', async () => {
     const metadata = await pageMetadataOf({
       ...input,
-      stored: { image: { url: `${CDN_ORIGIN}/mine.jpg`, alt: 'Mine' } },
+      stored: {
+        openGraph: { images: [{ url: '/mine.png', alt: 'Mine' }] },
+        twitter: { images: [`${CDN_ORIGIN}/t.jpg`] },
+      },
     });
-    expect(metadata.openGraph?.images).toEqual([{ url: `${CDN_ORIGIN}/mine.jpg`, alt: 'Mine' }]);
-    expect(metadata.twitter?.images).toEqual([{ url: `${CDN_ORIGIN}/mine.jpg`, alt: 'Mine' }]);
+    expect(metadata.openGraph?.images).toEqual([{ url: `${WEB_ORIGIN}/mine.png`, alt: 'Mine' }]);
+    expect(metadata.twitter?.images).toEqual([{ url: `${CDN_ORIGIN}/t.jpg` }]);
   });
 
-  it('keeps the page picture and replaces only its alt text when only the alt text is stored', async () => {
-    const metadata = await pageMetadataOf({ ...input, stored: { image: { alt: 'Mine' } } });
+  it('gives a stored twitter without a card the default card, and keeps its own card', async () => {
+    const plain = await pageMetadataOf({ ...input, stored: { twitter: { title: 'Tweet' } } });
+    expect(plain.twitter).toEqual({
+      card: 'summary_large_image',
+      title: 'Tweet',
+      images: [drawnImage],
+    });
+    const summary = await pageMetadataOf({ ...input, stored: { twitter: { card: 'summary' } } });
+    expect(summary.twitter).toEqual({ card: 'summary', images: [drawnImage] });
+  });
+
+  it('uses the cover of the defaults as the share picture, made absolute, without the drawn size', async () => {
+    const metadata = await pageMetadataOf({ ...input, imageUrl: '/cover.png' });
     expect(metadata.openGraph?.images).toEqual([
-      { url: `${WEB_ORIGIN}/about-me/opengraph-image`, width: 1200, height: 630, alt: 'Mine' },
+      { url: `${WEB_ORIGIN}/cover.png`, alt: 'Default alt' },
     ]);
   });
 
-  it('replaces a cover with the stored image', async () => {
-    const metadata = await pageMetadataOf({
-      ...input,
-      imageUrl: '/cover.png',
-      stored: { image: { url: '/mine.png' } },
+  describe('the site values and the layers', () => {
+    const site = {
+      title: 'Site title',
+      description: 'Site description',
+      keywords: ['site'],
+      openGraph: { title: 'Site share', images: ['/site.png'] },
+      twitter: { card: 'summary', title: 'Site tweet' },
+      alternates: { canonical: '/site-canonical' },
+    };
+
+    it('puts the site values under the page defaults and above the app name', async () => {
+      siteHeaderIs({ appName: 'Site', metadata: site });
+      const own = await pageMetadataOf(input);
+      expect(own).toMatchObject({
+        title: 'Default title',
+        description: 'Default description.',
+        keywords: ['site'],
+      });
+      const bare = await pageMetadataOf({
+        path: '/status',
+        title: null,
+        description: null,
+        hasOwnShareImage: false,
+      });
+      expect(bare).toMatchObject({
+        title: 'Site title',
+        description: 'Site description',
+        openGraph: {
+          title: 'Site share',
+          description: 'Site description',
+          images: [{ url: `${WEB_ORIGIN}/site.png` }],
+        },
+      });
     });
-    expect(metadata.openGraph?.images).toEqual([{ url: `${WEB_ORIGIN}/mine.png` }]);
+
+    it('takes the share images only from the layer that won openGraph', async () => {
+      siteHeaderIs({ appName: 'Site', metadata: site });
+      const defaultsWon = await pageMetadataOf(input);
+      expect(defaultsWon.openGraph).toMatchObject({ title: 'Default title', images: [drawnImage] });
+    });
+
+    it('never takes the site canonical, the page path stays the canonical', async () => {
+      siteHeaderIs({ appName: 'Site', metadata: site });
+      const metadata = await pageMetadataOf(input);
+      expect(metadata.alternates).toEqual({ canonical: `${WEB_ORIGIN}/about-me` });
+      expect(metadata.openGraph).toMatchObject({ url: `${WEB_ORIGIN}/about-me`, type: 'website' });
+    });
+
+    it('lets the default card replace the site twitter, as a code default replaces a site key', async () => {
+      siteHeaderIs({ appName: 'Site', metadata: site });
+      expect((await pageMetadataOf(input)).twitter).toEqual({
+        card: 'summary_large_image',
+        images: [drawnImage],
+      });
+    });
+
+    it('keeps the stored value over the site and the defaults', async () => {
+      siteHeaderIs({ appName: 'Site', metadata: site });
+      const metadata = await pageMetadataOf({
+        ...input,
+        stored: { title: 'Mine', keywords: 'mine' },
+      });
+      expect(metadata).toMatchObject({ title: 'Mine', keywords: 'mine' });
+    });
   });
 
   it('drops a stored key that breaks a rule and keeps the default', async () => {
@@ -236,43 +302,74 @@ describe('pageMetadataOf with a stored value (WEB-16)', () => {
       ...input,
       stored: {
         title: 'x'.repeat(TITLE_MAX_LENGTH + 1),
-        canonical: 'https://evil.example/x',
-        image: { url: 'https://evil.example/pic.png' },
+        alternates: { canonical: 'https://evil.example/x' },
+        openGraph: { images: ['https://evil.example/pic.png'] },
       },
     });
     expect(metadata).toMatchObject({
       title: 'Default title',
       alternates: { canonical: `${WEB_ORIGIN}/about-me` },
-      openGraph: { images: [{ url: `${WEB_ORIGIN}/about-me/opengraph-image` }] },
+      openGraph: { images: [drawnImage] },
     });
   });
 
+  it('ignores the keys of the shape stored before the migration', async () => {
+    const metadata = await pageMetadataOf({
+      ...input,
+      stored: { image: { url: '/old.png' }, canonical: '/old', noindex: true },
+    });
+    expect(metadata).toMatchObject({
+      alternates: { canonical: `${WEB_ORIGIN}/about-me` },
+      openGraph: { images: [drawnImage] },
+    });
+    expect(metadata).not.toHaveProperty('robots');
+  });
+
+  it('caps a title and an alt text built from the defaults', async () => {
+    const metadata = await pageMetadataOf({
+      ...input,
+      title: 'T'.repeat(300),
+      imageAlt: 'A'.repeat(300),
+    });
+    expect(metadata.title).toBe(`${'T'.repeat(TITLE_MAX_LENGTH - 1)}…`);
+    expect(metadata.openGraph?.images).toEqual([
+      expect.objectContaining({ alt: `${'A'.repeat(159)}…` }),
+    ]);
+  });
+
   it('hands the text on as a plain value, never built into markup here', async () => {
-    const hostile = '</title><script>alert(1)</script>"\'';
-    const metadata = await pageMetadataOf({ ...input, stored: { title: hostile } });
-    expect(metadata.title).toBe(hostile);
-    expect(metadata.openGraph?.title).toBe(hostile);
+    for (const hostile of [
+      '</title><script>alert(1)</script>"\'',
+      '"><img src=x onerror=alert(1)>',
+    ]) {
+      const metadata = await pageMetadataOf({ ...input, stored: { title: hostile } });
+      expect(metadata.title).toBe(hostile);
+      expect(metadata.openGraph?.title).toBe(hostile);
+    }
   });
 
   describe('robots', () => {
-    it('adds noindex with follow on production when noindex is stored', async () => {
-      expect(await pageMetadataOf({ ...input, stored: { noindex: true } })).toMatchObject({
+    it('adds noindex with follow on production when hideSearchEngine is true', async () => {
+      expect(await pageMetadataOf({ ...input, hideSearchEngine: true })).toMatchObject({
         robots: { index: false, follow: true },
       });
     });
 
-    it('adds nothing for noindex false or absent on production', async () => {
-      expect(await pageMetadataOf({ ...input, stored: { noindex: false } })).not.toHaveProperty(
-        'robots',
-      );
+    it('adds nothing for false, null, absent or a stored robots key on production', async () => {
+      for (const hideSearchEngine of [false, null, undefined, 'true']) {
+        expect(await pageMetadataOf({ ...input, hideSearchEngine })).not.toHaveProperty('robots');
+      }
+      expect(
+        await pageMetadataOf({ ...input, stored: { robots: 'noindex', noindex: true } }),
+      ).not.toHaveProperty('robots');
     });
 
     it('never lifts the stack-wide noindex, whatever is stored', async () => {
       runOn('staging');
-      for (const stored of [{ noindex: false }, { noindex: true }, {}]) {
-        expect(await pageMetadataOf({ ...input, stored })).toMatchObject({
-          robots: { index: false, follow: false },
-        });
+      for (const hideSearchEngine of [false, true, null, undefined]) {
+        expect(
+          await pageMetadataOf({ ...input, hideSearchEngine, stored: { robots: 'index' } }),
+        ).toMatchObject({ robots: { index: false, follow: false } });
       }
     });
   });
@@ -284,7 +381,10 @@ describe('siteMetadataOf', () => {
   });
 
   it('gives the stored site title and description and sets no canonical, robots or Open Graph tag', async () => {
-    siteHeaderIs({ appName: 'Site', metadata: { title: 'Site title', description: 'About' } });
+    siteHeaderIs({
+      appName: 'Site',
+      metadata: { title: 'Site title', description: 'About', alternates: { canonical: '/x' } },
+    });
     expect(await siteMetadataOf()).toEqual({ title: 'Site title', description: 'About' });
   });
 

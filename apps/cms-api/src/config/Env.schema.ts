@@ -225,6 +225,7 @@ export const envSchema = z
         .optional(),
     ),
     OWNER_SETUP_TOKEN: optionalSecret,
+    WEB_BFF_PROOF_SECRET: optionalSecret,
     REVIEWER_FEATURE_ENABLED: envBoolean(CONFIG_DEFAULTS.REVIEWER_FEATURE_ENABLED),
     SCHEMA_SAVE_ENABLED: envBoolean(CONFIG_DEFAULTS.SCHEMA_SAVE_ENABLED),
     AUDIT_LOG_RETENTION_DAYS: z.preprocess(

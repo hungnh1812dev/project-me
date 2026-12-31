@@ -22,7 +22,7 @@ const { SIGN_IN_MOCK } = await import(path.join(MOCKS_DIR, 'SignIn.mock.ts'));
 const { MODULE_STATUS_MOCK } = await import(path.join(MOCKS_DIR, 'ModuleStatus.mock.ts'));
 const { MODULE_CONSENT_MOCK } = await import(path.join(MOCKS_DIR, 'ModuleConsent.mock.ts'));
 const { FOOTER_MOCK } = await import(path.join(MOCKS_DIR, 'Footer.mock.ts'));
-const { PAGE_CV_MOCK } = await import(path.join(MOCKS_DIR, 'PageCv.mock.ts'));
+const { CV_COMMON_TEXT_MOCK } = await import(path.join(MOCKS_DIR, 'CvCommonText.mock.ts'));
 const { PAGE_CV_B_MOCK } = await import(path.join(MOCKS_DIR, 'PageCvB.mock.ts'));
 const { PAGE_ABOUT_ME_MOCK } = await import(path.join(MOCKS_DIR, 'PageAboutMe.mock.ts'));
 const { PAGE_PROJECTS_MOCK } = await import(path.join(MOCKS_DIR, 'PageProjects.mock.ts'));
@@ -39,9 +39,8 @@ const SEEDS = [
   { slug: 'page-status', data: MODULE_STATUS_MOCK.statusText },
   { slug: 'module-consent', data: MODULE_CONSENT_MOCK.consentText },
   { slug: 'footer', data: FOOTER_MOCK.footerText },
-  { slug: 'cv-common-text', data: PAGE_CV_MOCK.cvCommonText },
-  { slug: 'cv-profile', data: PAGE_CV_MOCK.cvProfile },
-  { slug: 'page-cv-a', data: { ...PAGE_CV_MOCK.pageCvA, isMain: true } },
+  { slug: 'cv-common-text', data: CV_COMMON_TEXT_MOCK.cvCommonText },
+  { slug: 'cv-profile', data: PAGE_CV_B_MOCK.cvProfile },
   { slug: 'page-cv-b', data: PAGE_CV_B_MOCK.pageCvB },
   { slug: 'page-about-me', data: PAGE_ABOUT_ME_MOCK.pageAboutMe },
   { slug: 'page-projects', data: PAGE_PROJECTS_MOCK.pageProjects },

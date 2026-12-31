@@ -17,6 +17,8 @@ DEMO_COLLECTION_KIND="collection"
 DEMO_PUBLISH_SEGMENT="publish"
 DEMO_SEED_CONTENT_SCRIPT="$ROOT_DIR/scripts/smoke/SeedContent.mjs"
 DEMO_CONTENT_EXTENSION=".json"
+# SeedContent.mjs writes a collection document as <kind>/<slug>/<number>.json; the first one is 01.
+DEMO_FIRST_COLLECTION_FILE="01$DEMO_CONTENT_EXTENSION"
 
 demo_api_url() { echo "http://$LOOPBACK:$API_PORT$API_PREFIX$1"; }
 
@@ -109,9 +111,9 @@ demo_seed_content() {
 # Used by `dev-stack.sh seed` (an opt-in extra on a running dev stack, so specs that expect
 # an empty library or an empty collection keep working): one media file and one document
 # that is published and then edited, so it holds a draft that differs from the published copy.
-# The document is a second CV with isMain false, so it differs from the seeded main one.
+# The document is a second CV-B, so it differs from the seeded one.
 DEMO_MEDIA_PATH="/media"
-DEMO_SEED_DOCUMENT_SLUG="page-cv-a"
+DEMO_SEED_DOCUMENT_SLUG="page-cv-b"
 DEMO_SEED_DRAFT_VALUES='{"summary":"<p>Edited after publishing, so this document holds a draft.</p>"}'
 DEMO_SEED_MEDIA_NAME="seed-image.png"
 DEMO_SEED_MEDIA_ALT="Seed image"
@@ -140,8 +142,7 @@ demo_seed_document_with_draft() {
   local document_id version path content_dir body
   content_dir="$(mktemp -d)"
   node "$DEMO_SEED_CONTENT_SCRIPT" "$content_dir" || { rm -rf "$content_dir"; echo "Seed: building the content bodies failed." >&2; return 1; }
-  body="$(node -e 'const body = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); body.values.isMain = false; process.stdout.write(JSON.stringify(body))' \
-    "$content_dir/$DEMO_COLLECTION_KIND/$DEMO_SEED_DOCUMENT_SLUG$DEMO_CONTENT_EXTENSION")"
+  body="$(cat "$content_dir/$DEMO_COLLECTION_KIND/$DEMO_SEED_DOCUMENT_SLUG/$DEMO_FIRST_COLLECTION_FILE")"
   rm -rf "$content_dir"
   demo_post_json "$(demo_document_path "$DEMO_COLLECTION_KIND" "$DEMO_SEED_DOCUMENT_SLUG")" "$body"
   [[ "$DEMO_RESPONSE_STATUS" == 2* ]] || { echo "Seed: creating the document failed (HTTP $DEMO_RESPONSE_STATUS)." >&2; return 1; }

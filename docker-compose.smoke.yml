@@ -17,7 +17,7 @@ services:
       - --entrypoints.web.transport.respondingTimeouts.readTimeout=5m
       - --ping=true
     ports:
-      - '${SMOKE_HTTP_PORT:?set by scripts/smoke.sh}:80'
+      - '127.0.0.1:${SMOKE_HTTP_PORT:?set by scripts/smoke.sh}:80'
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     # Global RULES "Health routes" rule 4: /health/live and /health/ready are for probes inside the network only.
@@ -92,6 +92,8 @@ services:
       OTP_PEPPER: ${SMOKE_OTP_PEPPER:?set by scripts/smoke.sh}
       TOTP_ENC_KEY: ${SMOKE_TOTP_ENC_KEY:?set by scripts/smoke.sh}
       TOTP_ENC_KID: ${SMOKE_TOTP_ENC_KID:?set by scripts/smoke.sh}
+      # Same value as web (SA-15); a per-run secret, never a literal here.
+      WEB_BFF_PROOF_SECRET: ${SMOKE_WEB_BFF_PROOF_SECRET:?set by scripts/smoke.sh}
       MEDIA_LOCAL_PUBLIC_URL: ${SMOKE_API_BASE_URL:?set by scripts/smoke.sh}/media-files
     # Uploaded media (MEDIA_LOCAL_DIR in scripts/stack/cms-api.env). 512m holds the
     # 100 MB video limit several times; memory-backed and gone with the container.
@@ -169,6 +171,8 @@ services:
       APP_API_TOKEN: ${SMOKE_APP_API_TOKEN:-}
       WEB_ORIGIN: ${SMOKE_WEB_ORIGIN:?set by scripts/smoke.sh}
       WEB_SESSION_SECRET: ${SMOKE_WEB_SESSION_SECRET:?set by scripts/smoke.sh}
+      # Same value as cms-api (SA-15): the proof header on every cms-api call.
+      WEB_BFF_PROOF_SECRET: ${SMOKE_WEB_BFF_PROOF_SECRET:?set by scripts/smoke.sh}
       # Smoke runs with no data cache; SMOKE_WEB_PRODUCTION=1 (scripts/smoke.sh) leaves it
       # blank, so web uses its production default window.
       WEB_REVALIDATE_SECONDS: ${SMOKE_WEB_REVALIDATE_SECONDS-0}

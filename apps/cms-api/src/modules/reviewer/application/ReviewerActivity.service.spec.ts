@@ -1,7 +1,6 @@
 import type { AppLogger } from '../../../infrastructure/logging/AppLogger.port';
 import type { VersionCache } from '../../access';
 import type { SecurityAuditService } from '../../security-audit';
-import type { ReviewerAccessService } from './ReviewerAccess.service';
 import { ReviewerActivityService } from './ReviewerActivity.service';
 
 const RECORD = {
@@ -10,14 +9,12 @@ const RECORD = {
   routePattern: '/documents/:slug',
   status: 200,
   subject: 'article',
-  clientIp: '203.0.113.9',
 };
 
 function build(recordStandalone: jest.Mock, getAccountVersions: jest.Mock = jest.fn()) {
   const warn = jest.fn();
   const service = new ReviewerActivityService(
     { recordStandalone } as unknown as SecurityAuditService,
-    { ipHmacOf: (ip: string | undefined) => `hmac(${ip})` } as unknown as ReviewerAccessService,
     { getAccountVersions } as unknown as VersionCache,
     { warn } as unknown as AppLogger,
   );
@@ -25,7 +22,7 @@ function build(recordStandalone: jest.Mock, getAccountVersions: jest.Mock = jest
 }
 
 describe('ReviewerActivityService', () => {
-  it('writes one standalone row with the IP HMAC and no raw IP', async () => {
+  it('writes one standalone row with no ip of its own', async () => {
     const recordStandalone = jest.fn().mockResolvedValue(undefined);
     await build(recordStandalone).service.recordRequest(RECORD);
     expect(recordStandalone).toHaveBeenCalledWith({
@@ -38,9 +35,9 @@ describe('ReviewerActivityService', () => {
         routePattern: '/documents/:slug',
         status: 200,
       },
-      ip: 'hmac(203.0.113.9)',
     });
-    expect(JSON.stringify(recordStandalone.mock.calls)).not.toContain('"203.0.113.9"');
+    const [entry] = recordStandalone.mock.calls[0] as [object];
+    expect(entry).not.toHaveProperty('ip');
   });
 
   it('logs a failed write without the row content and does not throw', async () => {

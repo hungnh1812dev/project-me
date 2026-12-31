@@ -59,7 +59,28 @@ export const PAGE_METADATA_LIMITS = {
   descriptionMaxLength: 160,
   imageAltMaxLength: 160,
   addressMaxLength: 2048,
+  keywordsMaxEntries: 20,
+  keywordMaxLength: 100,
+  imagesMaxEntries: 4,
 } as const;
+
+/** The cards `twitter.card` takes (CM-18); a copy of cms-api's public constants. */
+export const PAGE_METADATA_TWITTER_CARDS = ['summary', 'summary_large_image'] as const;
+
+/** The dotted keys a `metadata` value may hold (CM-18 "Keys"); a copy of cms-api's public constants. */
+export const PAGE_METADATA_KEY_PATHS = [
+  'title',
+  'description',
+  'keywords',
+  'openGraph.title',
+  'openGraph.description',
+  'openGraph.images',
+  'twitter.card',
+  'twitter.title',
+  'twitter.description',
+  'twitter.images',
+  'alternates.canonical',
+] as const;
 
 /** A path on this site (CM-18 "Addresses"); a copy of cms-api's `sitePathPattern`. */
 export const SITE_PATH_PATTERN = /^\/(?!\/)[^\\\s#]*$/;

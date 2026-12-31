@@ -16,6 +16,7 @@ vi.mock('../../../config/env/Server.env', () => ({
 
 const fetchMock = vi.fn<typeof fetch>();
 const IP = '203.0.113.9';
+const VISITOR = { ip: IP, userAgent: undefined };
 
 function answer(status: number, body?: unknown, headers: HeadersInit = {}) {
   fetchMock.mockResolvedValue(
@@ -49,14 +50,15 @@ afterEach(() => {
 describe('human check answers of cms-api', () => {
   const credentials = { email: 'e', password: 'p', rememberMe: false, turnstileToken: 'tt' };
   const calls = [
-    ['login', () => cmsApiClient.logIn(credentials, IP)],
+    ['login', () => cmsApiClient.logIn(credentials, VISITOR)],
     [
       'email challenge',
-      () => cmsApiClient.sendEmailChallenge({ tempToken: 't', turnstileToken: 'tt' }, IP),
+      () => cmsApiClient.sendEmailChallenge({ tempToken: 't', turnstileToken: 'tt' }, VISITOR),
     ],
     [
       'verify',
-      () => cmsApiClient.verifyTwoFactor({ tempToken: 't', code: '1', turnstileToken: 'tt' }, IP),
+      () =>
+        cmsApiClient.verifyTwoFactor({ tempToken: 't', code: '1', turnstileToken: 'tt' }, VISITOR),
     ],
   ] as const;
 
@@ -78,16 +80,16 @@ describe('human check answers of cms-api', () => {
 
   it('keeps any other 400 or 503 an upstream failure', async () => {
     answer(400, { errorCode: 'AUTH_INVALID_REQUEST' });
-    expect(await errorCodeOf(cmsApiClient.logIn(credentials, IP))).toBe('BFF_UPSTREAM_FAILED');
+    expect(await errorCodeOf(cmsApiClient.logIn(credentials, VISITOR))).toBe('BFF_UPSTREAM_FAILED');
     answer(503, { errorCode: 'SOMETHING_ELSE' });
-    expect(await errorCodeOf(cmsApiClient.logIn(credentials, IP))).toBe('BFF_UPSTREAM_FAILED');
+    expect(await errorCodeOf(cmsApiClient.logIn(credentials, VISITOR))).toBe('BFF_UPSTREAM_FAILED');
   });
 });
 
 describe('refreshSession and logOut', () => {
   it('sends the refresh cookie and Origin, and returns no new token during grace', async () => {
     answer(200, { accessToken: 'at2' });
-    expect(await cmsApiClient.refreshSession('rt-1', IP)).toEqual({
+    expect(await cmsApiClient.refreshSession('rt-1', VISITOR)).toEqual({
       accessToken: 'at2',
       refreshToken: undefined,
     });
@@ -98,15 +100,15 @@ describe('refreshSession and logOut', () => {
 
   it('returns null when the refresh token is refused', async () => {
     answer(401, { errorCode: 'AUTH_INVALID_REFRESH_TOKEN' });
-    expect(await cmsApiClient.refreshSession('rt-1', IP)).toBeNull();
+    expect(await cmsApiClient.refreshSession('rt-1', VISITOR)).toBeNull();
   });
 
   it('logs out with the cookie and Origin and expects 204', async () => {
     answer(204);
-    await cmsApiClient.logOut('rt-1', IP);
+    await cmsApiClient.logOut('rt-1', VISITOR);
     expect(lastCall().headers.get('cookie')).toBe('__Secure-abyss_rt=rt-1');
     answer(200, {});
-    expect(await errorCodeOf(cmsApiClient.logOut('rt-1', IP))).toBe('BFF_UPSTREAM_FAILED');
+    expect(await errorCodeOf(cmsApiClient.logOut('rt-1', VISITOR))).toBe('BFF_UPSTREAM_FAILED');
   });
 });
 
@@ -121,7 +123,7 @@ describe('readCurrentAccount', () => {
       permissions: ['article:read'],
       totpSecret: 'dropped',
     });
-    expect(await cmsApiClient.readCurrentAccount('at', IP)).toEqual({
+    expect(await cmsApiClient.readCurrentAccount('at', VISITOR)).toEqual({
       id: '1',
       email: 'a@b.c',
       displayName: 'A',
@@ -136,15 +138,15 @@ describe('readCurrentAccount', () => {
     const base = { id: '1', email: 'a@b.c', displayName: 'A', role: 'reader', permissions: [] };
     for (const avatar of [undefined, null, { url: '/m/a.webp' }, '/m/a.webp']) {
       answer(200, { ...base, avatar });
-      expect((await cmsApiClient.readCurrentAccount('at', IP))?.avatar).toBeNull();
+      expect((await cmsApiClient.readCurrentAccount('at', VISITOR))?.avatar).toBeNull();
     }
   });
 
   it('returns null on 401 and fails on a malformed answer', async () => {
     answer(401, {});
-    expect(await cmsApiClient.readCurrentAccount('at', IP)).toBeNull();
+    expect(await cmsApiClient.readCurrentAccount('at', VISITOR)).toBeNull();
     answer(200, { id: '1' });
-    expect(await errorCodeOf(cmsApiClient.readCurrentAccount('at', IP))).toBe(
+    expect(await errorCodeOf(cmsApiClient.readCurrentAccount('at', VISITOR))).toBe(
       'BFF_UPSTREAM_FAILED',
     );
   });

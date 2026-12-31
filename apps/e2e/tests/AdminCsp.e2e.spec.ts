@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { ADMIN_COPY, APP_ROUTES, contentListPath, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
 import { expectNoViolation, watchCsp } from '../src/CspWatch.fixture';
-import { PAGE_CV_A_SLUG } from '../src/E2e.constants';
+import { PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
 import {
   clickAfterHumanCheck,
@@ -15,7 +15,7 @@ import {
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 // The Vite dev server sends no CSP, so on the dev stack this spec has nothing
 // to catch; it guards the production build behind nginx (tier 3).
@@ -49,13 +49,13 @@ test.describe(
       await expectSignedIn(page);
       await expectNoViolation(readViolations, 'reloaded /reviewer');
 
-      await page.goto(contentListPath(PAGE_CV_A_SLUG));
+      await page.goto(contentListPath(PAGE_CV_B_SLUG));
       await expect(
         page.getByRole('link', { name: ADMIN_COPY.content.collection.newDocument }).first(),
       ).toBeVisible();
       await expectNoViolation(readViolations, 'a content list');
 
-      await page.goto(contentNewPath(PAGE_CV_A_SLUG));
+      await page.goto(contentNewPath(PAGE_CV_B_SLUG));
       await expectSignedIn(page);
       await expectNoViolation(readViolations, 'a content form');
 

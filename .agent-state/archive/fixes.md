@@ -23,3 +23,6 @@ FX22 Make the e2e cms-admin type references lint-clean · c108ca33 · fixed/e2e-
 FX24 Richtext toolbar paints over the sticky document header · 25461e87 · fixed/richtext-toolbar-header-overlap
 FX25 ab-slider format check fix · 73e3882e · fixed/ci-format-build-ab-slider
 FX26 cv-type-b company bar and login reviewer entry (repro, preview, measurements) · 1a46ea29, c2028973, ce7cde8b, 678bfc11 · feature/login-reviewer-entry
+FX27 Fix the cms-api Jest load error for ESM-only packages · d4e7d01f · hotfix/htmlparser2-esm
+FX28 Load ESM-only packages in the cms-api integration Jest project (drop the vm-modules flag) · 5599e617 · hotfix/integration-esm
+FX23 Side menu of cms-admin is hard to tell apart · resolved by sidemenu-redesign (745d9881)

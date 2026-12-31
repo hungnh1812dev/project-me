@@ -15,7 +15,6 @@ const PREFIX = 'postgres/';
 const NOW = Date.UTC(2026, 9, 27, 12, 0, 0);
 const KEY = `${PREFIX}daily/abyss-20261027T020000Z.dump.age`;
 const FILE_NAME = 'abyss-20261027T020000Z.dump.age';
-const META = { userAgent: undefined, ip: '203.0.113.9' };
 const INPUT = { key: KEY, password: 'pw', code: '123456' };
 const CALLER: BackupsCaller = {
   actor: { kind: 'account', accountId: 7 } as AccountActor,
@@ -151,24 +150,23 @@ describe('BackupsService.createDownloadLink', () => {
 
   it('checks in order: re-auth, find, link, audit', async () => {
     const { service, calls } = setup({ objects });
-    await service.createDownloadLink(CALLER, INPUT, META);
+    await service.createDownloadLink(CALLER, INPUT);
     expect(calls).toEqual(['confirm', 'find', 'url', 'audit']);
   });
 
   it('re-authenticates with the account document id and the backup purpose', async () => {
     const { service, confirm } = setup({ objects });
-    await service.createDownloadLink(CALLER, INPUT, META);
+    await service.createDownloadLink(CALLER, INPUT);
     expect(confirm).toHaveBeenCalledWith(
       'doc-7',
       { password: 'pw', code: '123456' },
       REAUTH_PURPOSES.BACKUP_DOWNLOAD,
-      META,
     );
   });
 
   it('signs for the fixed ttl and returns the url, file name and expiry', async () => {
     const { service, createDownloadUrl } = setup({ objects });
-    const view = await service.createDownloadLink(CALLER, INPUT, META);
+    const view = await service.createDownloadLink(CALLER, INPUT);
     expect(createDownloadUrl).toHaveBeenCalledWith(KEY, DOWNLOAD_LINK_TTL_SECONDS);
     expect(view).toEqual({
       url: URL,
@@ -179,13 +177,12 @@ describe('BackupsService.createDownloadLink', () => {
 
   it('audits the file name, kind and size, never the url', async () => {
     const { service, recordStandalone } = setup({ objects });
-    await service.createDownloadLink(CALLER, INPUT, META);
+    await service.createDownloadLink(CALLER, INPUT);
     expect(recordStandalone).toHaveBeenCalledWith({
       actor: selfActor(7),
       action: AUDIT_ACTIONS.BACKUP_DOWNLOAD_LINK_CREATED,
       targetId: FILE_NAME,
       metadata: { kind: 'daily', sizeBytes: 42 },
-      ip: META.ip,
     });
     expect(JSON.stringify(recordStandalone.mock.calls)).not.toContain(URL);
   });
@@ -196,7 +193,7 @@ describe('BackupsService.createDownloadLink', () => {
     ['not a dump name', `${PREFIX}daily/readme.txt`],
   ])('refuses a key %s with 400 before any re-auth or bucket call', async (_n, key) => {
     const { service, confirm, find, recordStandalone } = setup({ objects });
-    const error = await refusalOf(service.createDownloadLink(CALLER, { ...INPUT, key }, META));
+    const error = await refusalOf(service.createDownloadLink(CALLER, { ...INPUT, key }));
     expect(error.kind).toBe('invalid_input');
     expect(confirm).not.toHaveBeenCalled();
     expect(find).not.toHaveBeenCalled();
@@ -206,7 +203,7 @@ describe('BackupsService.createDownloadLink', () => {
   it('makes no bucket call and writes no audit row when re-auth fails', async () => {
     const { service, confirm, find, createDownloadUrl, recordStandalone } = setup({ objects });
     confirm.mockRejectedValue(new DomainError({ kind: 'forbidden' }));
-    await refusalOf(service.createDownloadLink(CALLER, INPUT, META));
+    await refusalOf(service.createDownloadLink(CALLER, INPUT));
     expect(find).not.toHaveBeenCalled();
     expect(createDownloadUrl).not.toHaveBeenCalled();
     expect(recordStandalone).not.toHaveBeenCalled();
@@ -216,7 +213,7 @@ describe('BackupsService.createDownloadLink', () => {
     const { service, createDownloadUrl, recordStandalone } = setup({
       objects: [],
     });
-    const error = await refusalOf(service.createDownloadLink(CALLER, INPUT, META));
+    const error = await refusalOf(service.createDownloadLink(CALLER, INPUT));
     expect(error.errorCode).toBe(BACKUPS_ERROR_CODES.NOT_FOUND);
     expect(createDownloadUrl).not.toHaveBeenCalled();
     expect(recordStandalone).not.toHaveBeenCalled();
@@ -225,12 +222,12 @@ describe('BackupsService.createDownloadLink', () => {
   it('gives no link when the audit row cannot be written', async () => {
     const { service, recordStandalone } = setup({ objects });
     recordStandalone.mockRejectedValue(new Error('db down'));
-    await expect(service.createDownloadLink(CALLER, INPUT, META)).rejects.toThrow('db down');
+    await expect(service.createDownloadLink(CALLER, INPUT)).rejects.toThrow('db down');
   });
 
   it('answers BACKUPS_NOT_CONFIGURED when the feature is off', async () => {
     const { service, confirm } = setup({ isOn: false });
-    const error = await refusalOf(service.createDownloadLink(CALLER, INPUT, META));
+    const error = await refusalOf(service.createDownloadLink(CALLER, INPUT));
     expect(error.errorCode).toBe(BACKUPS_ERROR_CODES.NOT_CONFIGURED);
     expect(confirm).not.toHaveBeenCalled();
   });

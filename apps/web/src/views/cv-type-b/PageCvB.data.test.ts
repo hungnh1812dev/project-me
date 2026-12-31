@@ -64,7 +64,7 @@ describe('answerCvBRead', () => {
   const context = {
     request: new Request('https://site.test/api/v1/cv/b'),
     body: {},
-    visitorIp: undefined,
+    visitor: { ip: undefined, userAgent: undefined },
     params: { documentId: DOCUMENT_ID },
   };
 

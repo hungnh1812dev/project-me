@@ -15,20 +15,14 @@ import {
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { e2eEnv } from '../src/E2e.env';
-import {
-  contentSaveButton,
-  fieldByLabel,
-  listItem,
-  openAllItems,
-  toast,
-} from '../src/Locators.fixture';
+import { contentSaveButton, fieldByLabel, openAllItems, toast } from '../src/Locators.fixture';
 import { ownerApiToken, signInAs } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 
 declareSpecSetup({ limited: false });
-skipWithoutContentTypes(PAGE_CV_A_SLUG);
+skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const copy = ADMIN_COPY.content;
 const merge = copy.conflict;
@@ -36,15 +30,18 @@ const list = copy.list;
 
 /** Custom ranks run from 11 to 39. */
 const MASKED_ROLE_RANK = 23;
-const EDIT_URL = /\/content\/page-cv-a\/[0-9a-f-]{36}$/;
-const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_A_SLUG);
-const SKILLS = ['Alpha', 'Beta', 'Gamma'].map((name) => `${name} ${RUN_ID}`);
+const EDIT_URL = /\/content\/page-cv-b\/[0-9a-f-]{36}$/;
+const DOCUMENTS_PATH = API_PATHS.collectionDocuments(PAGE_CV_B_SLUG);
+const LANGUAGES = ['Alpha', 'Beta', 'Gamma'].map((name) => `${name} ${RUN_ID}`);
 
 const mergeDialog = (page: Page) => page.getByRole('dialog', { name: merge.title });
-const skillName = (page: Page, index: number) =>
-  fieldByLabel(listItem(page, 'Skills', index), 'Skill');
-const skillLevel = (page: Page, index: number) =>
-  fieldByLabel(listItem(page, 'Skills', index), 'Level');
+// A language's header shows its name and level once filled, so the row is found by position.
+const languageRow = (page: Page, index: number) =>
+  page.getByRole('region', { name: 'Languages', exact: true }).locator('ol > li').nth(index);
+const languageName = (page: Page, index: number) =>
+  fieldByLabel(languageRow(page, index), 'Language');
+const languageLevel = (page: Page, index: number) =>
+  fieldByLabel(languageRow(page, index), 'Level');
 /** One difference card: a fieldset named after what differs. */
 const card = (dialog: Locator, title: string) =>
   dialog.getByRole('group', { name: title, exact: true });
@@ -77,11 +74,11 @@ async function save(page: Page) {
 async function open(page: Page, url: string) {
   await page.goto(url);
   await expect(fieldByLabel(page, 'Position')).toBeVisible();
-  await openAllItems(page, 'Skills');
+  await openAllItems(page, 'Languages');
 }
 
 test.describe.serial(
-  'owner: conflict merge modal (page-cv-a)',
+  'owner: conflict merge modal (page-cv-b)',
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   () => {
     let context: BrowserContext;
@@ -107,13 +104,13 @@ test.describe.serial(
       await context.close();
     });
 
-    test('setup: a draft with three skills', async () => {
-      await a.goto(contentNewPath(PAGE_CV_A_SLUG));
+    test('setup: a draft with three languages', async () => {
+      await a.goto(contentNewPath(PAGE_CV_B_SLUG));
       await fieldByLabel(a, 'Position').fill(`Base ${RUN_ID}`);
-      for (const [index, name] of SKILLS.entries()) {
-        await a.getByRole('button', { name: list.addSlot('Skills') }).click();
-        await skillName(a, index).fill(name);
-        await skillLevel(a, index).selectOption({ label: 'Others' });
+      for (const [index, name] of LANGUAGES.entries()) {
+        await a.getByRole('button', { name: list.addSlot('Languages') }).click();
+        await languageName(a, index).fill(name);
+        await languageLevel(a, index).fill('Others');
       }
       await a.keyboard.press('Enter');
       await expect(a).toHaveURL(EDIT_URL);
@@ -162,10 +159,10 @@ test.describe.serial(
     const pick = (dialog: Locator, change: string, side: string) =>
       cardOf(dialog, change).getByRole('radio', { name: side }).check();
 
-    const skillNames = async (page: Page) =>
+    const languageNames = async (page: Page) =>
       page
-        .getByRole('region', { name: 'Skills', exact: true })
-        .getByLabel('Skill', { exact: true })
+        .getByRole('region', { name: 'Languages', exact: true })
+        .getByLabel('Language', { exact: true })
         .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
 
     /** Both pages show the latest version; b saves `edit`, then a is stale. */
@@ -179,14 +176,14 @@ test.describe.serial(
     test('item cases: removed, added, level and reorder each take either side', async () => {
       await staleA(async (page) => {
         await fieldByLabel(page, 'Position').fill(`B2 ${RUN_ID}`);
-        await skillLevel(page, 1).selectOption({ label: 'Intermediate' });
+        await languageLevel(page, 1).fill('Intermediate');
       });
       await fieldByLabel(a, 'Position').fill(`A2 ${RUN_ID}`);
-      await skillLevel(a, 0).selectOption({ label: 'Proficient' });
-      await a.getByRole('button', { name: list.remove('Skills', 1) }).click();
-      await a.getByRole('button', { name: list.addSlot('Skills') }).click();
-      await skillName(a, 2).fill(`Delta ${RUN_ID}`);
-      await a.getByRole('button', { name: list.moveUp('Skills', 1) }).click();
+      await languageLevel(a, 0).fill('Proficient');
+      await a.getByRole('button', { name: list.remove('Languages', 1) }).click();
+      await a.getByRole('button', { name: list.addSlot('Languages') }).click();
+      await languageName(a, 2).fill(`Delta ${RUN_ID}`);
+      await a.getByRole('button', { name: list.moveUp('Languages', 1) }).click();
       expect((await save(a)).status()).toBe(HTTP.CONFLICT);
 
       const dialog = mergeDialog(a);
@@ -210,19 +207,24 @@ test.describe.serial(
       await expect(dialog).toBeHidden();
       await expect(toast(a, copy.saved)).toBeVisible();
       await expect(fieldByLabel(a, 'Position')).toHaveValue(`B2 ${RUN_ID}`);
-      expect(await skillNames(a)).toEqual([SKILLS[0], SKILLS[1], SKILLS[2], `Delta ${RUN_ID}`]);
-      await expect(skillLevel(a, 0).locator('option:checked')).toHaveText('Proficient');
-      await expect(skillLevel(a, 1).locator('option:checked')).toHaveText('Intermediate');
+      expect(await languageNames(a)).toEqual([
+        LANGUAGES[0],
+        LANGUAGES[1],
+        LANGUAGES[2],
+        `Delta ${RUN_ID}`,
+      ]);
+      await expect(languageLevel(a, 0)).toHaveValue('Proficient');
+      await expect(languageLevel(a, 1)).toHaveValue('Intermediate');
     });
 
     test('item cases, other side: own removal, saved add, own order', async () => {
       await staleA(async (page) => {
-        await skillLevel(page, 2).selectOption({ label: 'Working Knowledge' });
+        await languageLevel(page, 2).fill('Working Knowledge');
       });
-      await a.getByRole('button', { name: list.remove('Skills', 2) }).click();
-      await a.getByRole('button', { name: list.addSlot('Skills') }).click();
-      await skillName(a, 3).fill(`Eps ${RUN_ID}`);
-      await a.getByRole('button', { name: list.moveUp('Skills', 1) }).click();
+      await a.getByRole('button', { name: list.remove('Languages', 2) }).click();
+      await a.getByRole('button', { name: list.addSlot('Languages') }).click();
+      await languageName(a, 3).fill(`Eps ${RUN_ID}`);
+      await a.getByRole('button', { name: list.moveUp('Languages', 1) }).click();
       expect((await save(a)).status()).toBe(HTTP.CONFLICT);
 
       const dialog = mergeDialog(a);
@@ -234,7 +236,7 @@ test.describe.serial(
       ).toBeChecked();
       await dialog.getByRole('button', { name: merge.save }).click();
       await expect(dialog).toBeHidden();
-      expect(await skillNames(a)).toEqual([SKILLS[1], SKILLS[0], `Delta ${RUN_ID}`]);
+      expect(await languageNames(a)).toEqual([LANGUAGES[1], LANGUAGES[0], `Delta ${RUN_ID}`]);
     });
 
     test('all saved: no PUT, the form reloads to the saved version', async () => {
@@ -258,13 +260,13 @@ test.describe.serial(
     test('a second concurrent save during the merge refreshes the diff and resets choices', async () => {
       await staleA((page) => fieldByLabel(page, 'Position').fill(`B4 ${RUN_ID}`));
       await fieldByLabel(a, 'Position').fill(`A4 ${RUN_ID}`);
-      await skillLevel(a, 0).selectOption({ label: 'Working Knowledge' });
+      await languageLevel(a, 0).fill('Working Knowledge');
       const first = await save(a);
       expect(first.status()).toBe(HTTP.CONFLICT);
       const firstVersion = ((await first.json()) as { details: { currentVersion: number } }).details
         .currentVersion;
       const dialog = mergeDialog(a);
-      await choose(dialog, 'Skills 1 > Level', merge.saved);
+      await choose(dialog, 'Languages 1 > Level', merge.saved);
 
       // Someone saves again while the modal is open.
       await open(b, editUrl);
@@ -345,7 +347,7 @@ test.describe.serial(
       await a.unroute(`**${DOCUMENTS_PATH}/*`);
     });
 
-    test.describe.serial('role with masked fields (page-cv-a reads Position only)', () => {
+    test.describe.serial('role with masked fields (page-cv-b reads Position only)', () => {
       const EDITOR_EMAIL = `e2e-masked-${RUN_ID}@domain.localhost`;
       const EDITOR_NAME = `Masked ${RUN_ID}`;
       const EDITOR_PASSWORD = `${e2eEnv.ownerPassword.slice(0, 40)}-masked`;
@@ -355,8 +357,8 @@ test.describe.serial(
         rank: MASKED_ROLE_RANK,
       };
       const MASKED_ROLE_ROWS = [
-        { subject: PAGE_CV_A_SLUG, action: 'read', readableFields: ['position'] },
-        { subject: PAGE_CV_A_SLUG, action: 'update' },
+        { subject: PAGE_CV_B_SLUG, action: 'read', readableFields: ['position'] },
+        { subject: PAGE_CV_B_SLUG, action: 'update' },
       ];
       const SECRET = `Secret name ${RUN_ID}`;
       const SECRET_NEWER = `Newer secret ${RUN_ID}`;
@@ -392,7 +394,7 @@ test.describe.serial(
         await signInAs(editor, EDITOR_EMAIL, EDITOR_PASSWORD);
         await open(editor, editUrl);
         // CE-9: a masked path shows as a locked field, never an editable input.
-        const locked = fieldByLabel(editor, 'Name');
+        const locked = fieldByLabel(editor, 'Name').first();
         await expect(locked).toHaveAttribute('readonly', '');
         await expect(locked).toHaveValue('Protected (***)');
       });
@@ -402,7 +404,7 @@ test.describe.serial(
         // The owner changes both Position and the masked Name.
         await open(b, editUrl);
         await fieldByLabel(b, 'Position').fill(`Owner ${RUN_ID}`);
-        await fieldByLabel(b, 'Name').fill(SECRET);
+        await fieldByLabel(b, 'Name').first().fill(SECRET);
         expect((await save(b)).ok()).toBe(true);
 
         await fieldByLabel(editor, 'Position').fill(`Editor ${RUN_ID}`);
@@ -432,7 +434,7 @@ test.describe.serial(
 
         // The owner still sees the untouched name.
         await open(b, editUrl);
-        await expect(fieldByLabel(b, 'Name')).toHaveValue(SECRET);
+        await expect(fieldByLabel(b, 'Name').first()).toHaveValue(SECRET);
         await expect(fieldByLabel(b, 'Position')).toHaveValue(`Editor ${RUN_ID}`);
       });
 
@@ -443,7 +445,7 @@ test.describe.serial(
         // the only remaining difference is the masked Name.
         const sharedPosition = `Shared ${RUN_ID}`;
         await fieldByLabel(b, 'Position').fill(sharedPosition);
-        await fieldByLabel(b, 'Name').fill(SECRET_NEWER);
+        await fieldByLabel(b, 'Name').first().fill(SECRET_NEWER);
         expect((await save(b)).ok()).toBe(true);
 
         await fieldByLabel(editor, 'Position').fill(sharedPosition);
@@ -503,7 +505,7 @@ const markStyle = (mark: Locator) =>
   });
 
 test.describe.serial(
-  'owner: changed words in the conflict merge dialog (page-cv-a)',
+  'owner: changed words in the conflict merge dialog (page-cv-b)',
   { tag: ['@cms-admin', '@cms-api', '@content-editing'] },
   () => {
     let context: BrowserContext;
@@ -553,13 +555,13 @@ test.describe.serial(
       return bodyOf(recorder.puts[0] as Request);
     }
 
-    test('setup: a draft with three skills', async () => {
-      await a.goto(contentNewPath(PAGE_CV_A_SLUG));
+    test('setup: a draft with three languages', async () => {
+      await a.goto(contentNewPath(PAGE_CV_B_SLUG));
       await fieldByLabel(a, 'Position').fill(`Marks ${RUN_ID}`);
-      for (const [index, name] of SKILLS.entries()) {
-        await a.getByRole('button', { name: list.addSlot('Skills') }).click();
-        await skillName(a, index).fill(name);
-        await skillLevel(a, index).selectOption({ label: 'Others' });
+      for (const [index, name] of LANGUAGES.entries()) {
+        await a.getByRole('button', { name: list.addSlot('Languages') }).click();
+        await languageName(a, index).fill(name);
+        await languageLevel(a, index).fill('Others');
       }
       await a.keyboard.press('Enter');
       await expect(a).toHaveURL(EDIT_URL);
@@ -609,7 +611,7 @@ test.describe.serial(
       await open(b, editUrl);
       await open(a, editUrl);
       const summaryOf = (page: Page) =>
-        page.getByRole('textbox', { name: SUMMARY_LABEL, exact: true });
+        page.getByRole('textbox', { name: SUMMARY_LABEL, exact: true }).first();
       await summaryOf(b).click();
       await b.keyboard.type(SAME_WORDS);
       expect((await save(b)).ok()).toBe(true);
@@ -636,13 +638,13 @@ test.describe.serial(
     test('added, removed and moved items show no marks; keeping yours sends plain text', async () => {
       await open(b, editUrl);
       await open(a, editUrl);
-      await skillLevel(b, 1).selectOption({ label: 'Intermediate' });
+      await languageLevel(b, 1).fill('Intermediate');
       expect((await save(b)).ok()).toBe(true);
-      await skillLevel(a, 0).selectOption({ label: 'Proficient' });
-      await a.getByRole('button', { name: list.remove('Skills', 1) }).click();
-      await a.getByRole('button', { name: list.addSlot('Skills') }).click();
-      await skillName(a, 2).fill(`Delta ${RUN_ID}`);
-      await a.getByRole('button', { name: list.moveUp('Skills', 1) }).click();
+      await languageLevel(a, 0).fill('Proficient');
+      await a.getByRole('button', { name: list.remove('Languages', 1) }).click();
+      await a.getByRole('button', { name: list.addSlot('Languages') }).click();
+      await languageName(a, 2).fill(`Delta ${RUN_ID}`);
+      await a.getByRole('button', { name: list.moveUp('Languages', 1) }).click();
       expect((await save(a)).status()).toBe(HTTP.CONFLICT);
 
       const dialog = mergeDialog(a);

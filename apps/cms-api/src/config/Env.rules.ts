@@ -262,6 +262,17 @@ const requireStrongSecrets: EnvRule = (env, ctx) => {
   }
 };
 
+const requireStrongWebBffProofSecret: EnvRule = (env, ctx) => {
+  const value = env.WEB_BFF_PROOF_SECRET;
+  if (value !== undefined && Buffer.byteLength(value, 'utf8') < MIN_SECRET_BYTES) {
+    addIssue(
+      ctx,
+      'WEB_BFF_PROOF_SECRET',
+      `WEB_BFF_PROOF_SECRET must be at least ${MIN_SECRET_BYTES} bytes when set`,
+    );
+  }
+};
+
 const PRODUCTION_RULES: readonly EnvRule[] = [
   rejectRateLimitOverrideWithoutOptIn,
   rejectFakeMediaProvider,
@@ -297,6 +308,7 @@ const ALWAYS_RULES: readonly EnvRule[] = [
   requireBackupStorageKeysTogether,
   requirePreviousTotpKeyPair,
   requireDistinctPreviousTotpKid,
+  requireStrongWebBffProofSecret,
 ];
 
 const runProductionRules: EnvRule = (env, ctx) => {

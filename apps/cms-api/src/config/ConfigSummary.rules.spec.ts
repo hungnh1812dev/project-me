@@ -220,6 +220,7 @@ describe('summarizeConfig', () => {
       totpEncPreviousKey: 'unset',
       turnstileSecretKey: 'unset',
       ownerSetupToken: 'unset',
+      webBffProofSecret: 'unset',
     });
   });
 

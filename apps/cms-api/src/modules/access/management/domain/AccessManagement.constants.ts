@@ -61,10 +61,6 @@ export const MANAGEMENT_LIMITS = {
   MAX_CUSTOM_ROLES: 50,
 } as const;
 
-/** Fields `account.updated` / `role.updated` may name in `metadata.fields`. */
-export const ACCOUNT_UPDATABLE_FIELDS = ['displayName'] as const;
-export const ROLE_UPDATABLE_FIELDS = ['name', 'rank'] as const;
-
 /** API token states (SPEC D5), derived from the stored row; never stored. */
 export const API_TOKEN_STATUSES = {
   ACTIVE: 'active',
@@ -73,9 +69,6 @@ export const API_TOKEN_STATUSES = {
 } as const;
 
 export type ApiTokenStatus = (typeof API_TOKEN_STATUSES)[keyof typeof API_TOKEN_STATUSES];
-
-/** Fields `api_token.updated` may name in `metadata.fields`. */
-export const API_TOKEN_UPDATABLE_FIELDS = ['name', 'scope', 'expiresAt'] as const;
 
 /** Subjects the management audit rows name. */
 export const MANAGEMENT_AUDIT_SUBJECTS = {

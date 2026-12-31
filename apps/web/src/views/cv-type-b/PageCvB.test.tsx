@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { render, screen } from '@testing-library/react';
 
-import { PAGE_CV_MOCK } from '@/apis/server/graphql/mocks/PageCv.mock';
+import { CV_COMMON_TEXT_MOCK } from '@/apis/server/graphql/mocks/CvCommonText.mock';
 import { isOwnerViewingCv, loadCvPageText } from '@/features/cv/Cv.server';
 import { fakeApi, Wrapper } from '@/features/session/Session.fixture';
 
@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(isOwnerViewingCv).mockResolvedValue(true);
   vi.mocked(loadCvPageText).mockResolvedValue({
-    text: PAGE_CV_MOCK.cvCommonText.text,
+    text: CV_COMMON_TEXT_MOCK.cvCommonText.text,
     notFoundText: null,
   });
 });

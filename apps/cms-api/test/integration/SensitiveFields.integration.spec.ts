@@ -40,7 +40,7 @@ import { createTestApp } from '../fixtures/TestApp.fixture';
 const PASSWORD = 'correct horse battery staple';
 const API = '/api/v1';
 const PROFILE = `${SINGLE_DOCUMENTS}/cv-profile`;
-const PAGE_CV_A = `${COLLECTION_DOCUMENTS}/page-cv-a`;
+const PAGE_CV_B = `${COLLECTION_DOCUMENTS}/page-cv-b`;
 const GRAPHQL = `${API}/graphql`;
 const RAW = {
   phone: 'RAW-PHONE-5550100',
@@ -101,22 +101,15 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
         },
         components: {},
       });
-      await repository.insertTree(unit, 'page-cv-a', {
+      await repository.insertTree(unit, 'page-cv-b', {
         documentId: randomUUID(),
         publishedAt: new Date(),
-        values: { position: 'Engineer', isMain: true },
+        values: { position: 'Engineer' },
         components: {
           experiences: [
             {
               componentUid: randomUUID(),
               values: { company: RAW.company, location: 'Remote' },
-              components: {},
-            },
-          ],
-          projects: [
-            {
-              componentUid: randomUUID(),
-              values: { name: 'Project Name' },
               components: {},
             },
           ],
@@ -221,7 +214,7 @@ describe('sensitive owner-only types are closed to everyone but the owner (SPEC 
 
     it.each([
       ['cv-profile', PROFILE],
-      ['page-cv-a', PAGE_CV_A],
+      ['page-cv-b', PAGE_CV_B],
     ])('REST: owner-only %s is closed with no raw value', async (_slug, url) => {
       const res = await http().get(`${url}?status=published`).set(authed());
       expect(res.status).toBe(closedStatus);

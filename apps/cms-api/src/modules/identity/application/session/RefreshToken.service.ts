@@ -108,7 +108,7 @@ export class RefreshTokenService {
       const now = new Date(this.clock.now());
       const { account } = current;
       if (current.replacedById !== null) {
-        return this.graceOrReuse(unit, current.id, now, meta);
+        return this.graceOrReuse(unit, current.id, now);
       }
 
       if (current.revokedAt !== null || current.expiresAt <= now) {
@@ -131,7 +131,7 @@ export class RefreshTokenService {
         // A concurrent rotation won: drop the unused new token, then judge
         // this request like any late one.
         await this.tokens.deleteById(unit, next.id);
-        return this.graceOrReuse(unit, current.id, now, meta);
+        return this.graceOrReuse(unit, current.id, now);
       }
 
       return {
@@ -147,7 +147,7 @@ export class RefreshTokenService {
    * Logout: revokes the family of `rawToken`, whatever its state, and
    * audits it (D15 token revoke) in the same transaction.
    */
-  async revokeFamilyOf(rawToken: string, meta: ClientMeta): Promise<void> {
+  async revokeFamilyOf(rawToken: string): Promise<void> {
     const owner = await this.tokens.findFamilyOwnerByHash(hashRefreshToken(rawToken));
     if (owner === null) return;
     await this.runner.run(async (unit) => {
@@ -156,7 +156,6 @@ export class RefreshTokenService {
         actor: selfActor(owner.accountId),
         action: AUDIT_ACTIONS.AUTH_LOGOUT,
         targetId: owner.accountDocumentId,
-        ip: meta.ip,
       });
     });
   }
@@ -170,12 +169,11 @@ export class RefreshTokenService {
     unit: UnitOfWork,
     tokenId: number,
     now: Date,
-    meta: ClientMeta,
   ): Promise<RotationResult> {
     // Re-read: a rotation that won the row lock is committed by now.
     const token = await this.tokens.findRotated(unit, tokenId);
     if (!isRefreshInGrace(token, now)) {
-      return this.handleReuse(unit, token.accountId, token.account, token.familyId, meta);
+      return this.handleReuse(unit, token.accountId, token.account, token.familyId);
     }
     return { kind: 'grace', account: rotatedAccountOf(token.account) };
   }
@@ -185,7 +183,6 @@ export class RefreshTokenService {
     accountId: number,
     account: RefreshTokenAccountFacts,
     familyId: string,
-    meta: ClientMeta,
   ): Promise<RotationResult> {
     await this.tokens.revokeFamilyAndBumpTokenVersion(
       unit,
@@ -197,7 +194,6 @@ export class RefreshTokenService {
       actor: selfActor(accountId),
       action: AUDIT_ACTIONS.AUTH_REFRESH_REUSE_DETECTED,
       targetId: account.documentId,
-      ip: meta.ip,
     });
     // Reuse bumped token_version: old access tokens die on the next request.
     unit.afterCommit(() => this.versions.invalidateAccount(accountId));

@@ -11,6 +11,8 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 3. Check the owner as a hard rule on every audit-log route, never through a role grant (SA-1).
 4. Leave one row for every deletion of audit rows: `audit_log.purged` in the purge's transaction, `audit_log.retention_purged` after a retention run that deleted rows (SA-5, SA-6).
 5. Re-authenticate before any owner purge (SA-6).
+6. Take a row's request context (request id, origin, user agent, IP hash) from the one request-scoped context of `SecurityAuditService`, never from a caller's argument; decide the origin only by the SA-9 rule (SA-8, SA-9).
+7. Store a changed value in `changes` only when the SA-13 table allows it for that action; any other value is `redacted` (SA-13).
 
 ## Must never
 
@@ -19,11 +21,15 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 3. Update an audit row, or delete one outside the retention job and the owner purge (SA-5, SA-6).
 4. Store a raw path, a query string, a parameter value or a raw IP in a `reviewer.request` row; or let its write fail or delay the reviewer's answer (SA-4).
 5. Write audit rows to a file or a second store (D31).
+6. Store a raw IP in a new row of any action, or take the origin from a header or field the client chooses (SA-9, SA-10).
+7. Keep a stored counter of sign-ins or failures; counts come from the rows (SA-12).
+8. Log, echo or send to the browser the web BFF proof secret (SA-15).
 
 ## Ask first
 
 - Adding, removing or renaming an audit action (a change to D15).
 - Changing the retention default or bounds of `AUDIT_LOG_RETENTION_DAYS`, or the actors that leave activity rows (SA-4, SA-5).
+- Adding a stored value to the SA-13 table, a sign-in method, a failure reason or an origin value (SA-9, SA-11, SA-13).
 
 ## Also follows
 

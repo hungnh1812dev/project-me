@@ -219,7 +219,27 @@
     "titleMaxLength": 70,
     "descriptionMaxLength": 160,
     "imageAltMaxLength": 160,
-    "addressMaxLength": 2048
+    "addressMaxLength": 2048,
+    "keywordsMaxEntries": 20,
+    "keywordMaxLength": 100,
+    "imagesMaxEntries": 4
   },
+  "pageMetadataTwitterCards": [
+    "summary",
+    "summary_large_image"
+  ],
+  "pageMetadataKeyPaths": [
+    "title",
+    "description",
+    "keywords",
+    "openGraph.title",
+    "openGraph.description",
+    "openGraph.images",
+    "twitter.card",
+    "twitter.title",
+    "twitter.description",
+    "twitter.images",
+    "alternates.canonical"
+  ],
   "sitePathPattern": "^\\/(?!\\/)[^\\\\\\s#]*$"
 }

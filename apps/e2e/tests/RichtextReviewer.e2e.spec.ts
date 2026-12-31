@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { API_PATHS, apiUrl } from '../src/Api.endpoints';
 import { contentEditPath } from '../src/Apps.contract';
-import { HTTP, PAGE_CV_A_SLUG, RUN_ID } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG, RUN_ID } from '../src/E2e.constants';
 import { pngOf } from '../src/Png.fixture';
 import {
   createCvPage,
@@ -53,19 +53,19 @@ test.describe('reviewer reads richtext (RT-4, RT-6)', { tag: ['@cms-admin', '@cm
     const saved = await putSummary(request, token, draft, html);
     expect(saved.ok()).toBe(true);
     const published = await request.post(
-      apiUrl(API_PATHS.collectionDocumentPublish(PAGE_CV_A_SLUG, draft.documentId)),
+      apiUrl(API_PATHS.collectionDocumentPublish(PAGE_CV_B_SLUG, draft.documentId)),
       {
         headers: bearer(token),
         data: { expectedVersion: (await readDraft(request, token, draft.documentId)).version },
       },
     );
     expect(published.status()).toBe(HTTP.OK);
-    await setReviewerRoleRows(request, [{ subject: PAGE_CV_A_SLUG, action: 'read' }]);
+    await setReviewerRoleRows(request, [{ subject: PAGE_CV_B_SLUG, action: 'read' }]);
     await setReviewerAccess(request, true);
 
     try {
       await startReviewerSession(page, `Richtext reviewer ${RUN_ID}`);
-      await page.goto(contentEditPath(PAGE_CV_A_SLUG, draft.documentId));
+      await page.goto(contentEditPath(PAGE_CV_B_SLUG, draft.documentId));
       const editor = page.locator('.ProseMirror').first();
       await expect(editor).toContainText('Reviewer text');
       await expect(editor.getByRole('img', { name: /^Gallery picture/ })).toHaveCount(GALLERY_SIZE);

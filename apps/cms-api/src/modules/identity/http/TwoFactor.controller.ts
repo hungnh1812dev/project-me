@@ -74,11 +74,7 @@ export class TwoFactorController {
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.TWO_FACTOR_MANAGE)
   enable(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<void> {
     requireAccountActor(req.user.actor);
-    return this.management.enable(
-      req.user.accountId,
-      parseBody(enableTwoFactorSchema, body),
-      clientMetaOf(this.clientIp, req),
-    );
+    return this.management.enable(req.user.accountId, parseBody(enableTwoFactorSchema, body));
   }
 
   @Post(TWO_FACTOR_ROUTES.DISABLE)
@@ -87,11 +83,7 @@ export class TwoFactorController {
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.TWO_FACTOR_MANAGE)
   disable(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<void> {
     requireAccountActor(req.user.actor);
-    return this.management.disable(
-      req.user.accountId,
-      parseBody(disableTwoFactorSchema, body),
-      clientMetaOf(this.clientIp, req),
-    );
+    return this.management.disable(req.user.accountId, parseBody(disableTwoFactorSchema, body));
   }
 
   @Post(TWO_FACTOR_ROUTES.EMAIL_SEND_CODE)

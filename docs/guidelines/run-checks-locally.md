@@ -17,6 +17,7 @@ bash .github/scripts/affected.test.sh
 bash .github/scripts/pins-check.sh
 bash .github/scripts/pins-check.test.sh
 bash .github/scripts/build-args.test.sh
+bash .github/scripts/publish-gate.test.sh
 ```
 
 `content:generate --check` exits non-zero when the content type schemas changed without a committed migration: run `pnpm --filter @abyss/cms-api content:generate` and commit the result.

@@ -6,8 +6,10 @@
 #   e2e does not run in CI (local only: `pnpm smoke`, `pnpm e2e:spec`).
 #   An app tag <app>@<x.y.z> (.github/scripts/release-apps.sh): one tag, one app, no change detection (at most three tags
 #   per push): checks + build + image for that app, pushed as <image_prefix>/<app>:<app version>, then the deploy repo main is bumped.
-#   publish-<app> (_publish.yml): runs when the event builds images, the app has an image to build and the app
-#   flow succeeded (on a tag also the repo job); it pushes nothing until should_push_image is true. CI never starts the local smoke stack.
+#   publish-gate (.github/scripts/publish-gate.sh) holds the publish rule: the event builds images, the app has an image
+#   to build and the app flow succeeded (on a tag also the repo job). publish-<app> (_publish.yml) needs only the gate and
+#   pushes nothing until should_push_image is true. CI never starts the local smoke stack.
+# Graph stages: changes and repo -> the app flows -> publish-gate -> the publish jobs (ADR 0039).
 # The app flows never depend on each other, so one app failing never skips another.
 name: CI
 
@@ -147,14 +149,54 @@ jobs:
       turbo_version: ${{ needs.changes.outputs.turbo_version }}
       should_build: ${{ needs.changes.outputs.should_build == 'true' }}
 
+  # One place for the publish rule (.github/scripts/publish-gate.sh): the publish jobs need only this job,
+  # so the graph reads in stages: changes and repo, the app flows, this gate, the publish jobs.
+  # always(): run even though an app flow failed or was skipped; the script decides per app
+  publish-gate:
+    name: Publish gate
+    needs: [changes, repo, cms-api, cms-admin, web]
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      should_publish_cms_api: ${{ steps.rule.outputs.should_publish_cms_api }}
+      should_publish_cms_admin: ${{ steps.rule.outputs.should_publish_cms_admin }}
+      should_publish_web: ${{ steps.rule.outputs.should_publish_web }}
+      environment: ${{ needs.changes.outputs.environment }}
+      deploy_ref: ${{ needs.changes.outputs.deploy_ref }}
+      should_push_image: ${{ needs.changes.outputs.should_push_image }}
+      image_prefix: ${{ needs.changes.outputs.image_prefix }}
+      turbo_version: ${{ needs.changes.outputs.turbo_version }}
+      cms_api_matrix: ${{ needs.changes.outputs.cms_api_matrix }}
+      cms_api_version: ${{ needs.changes.outputs.cms_api_version }}
+      cms_admin_matrix: ${{ needs.changes.outputs.cms_admin_matrix }}
+      cms_admin_version: ${{ needs.changes.outputs.cms_admin_version }}
+      web_matrix: ${{ needs.changes.outputs.web_matrix }}
+      web_version: ${{ needs.changes.outputs.web_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Decide which apps publish
+        id: rule
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          SHOULD_BUILD_IMAGE: ${{ needs.changes.outputs.should_build_image }}
+          REPO_RESULT: ${{ needs.repo.result }}
+          CMS_API_IMAGE: ${{ needs.changes.outputs.cms_api_image }}
+          CMS_API_RESULT: ${{ needs.cms-api.result }}
+          CMS_ADMIN_IMAGE: ${{ needs.changes.outputs.cms_admin_image }}
+          CMS_ADMIN_RESULT: ${{ needs.cms-admin.result }}
+          WEB_IMAGE: ${{ needs.changes.outputs.web_image }}
+          WEB_RESULT: ${{ needs.web.result }}
+        run: bash .github/scripts/publish-gate.sh
+
   publish-cms-api:
     name: publish cms-api
-    needs: [changes, cms-api, repo]
-    # always(): run even though a sibling app flow failed or was skipped; only this app must be green
-    # On a tag run the repo checks (audit, format, pins) must pass too
-    if: >-
-      always() && needs.changes.outputs.should_build_image == 'true' && needs.changes.outputs.cms_api_image == 'true'
-      && needs.cms-api.result == 'success' && (github.ref_type != 'tag' || needs.repo.result == 'success')
+    needs: publish-gate
+    # always(): run even though a sibling app flow failed or was skipped; the gate decides per app
+    if: always() && needs.publish-gate.outputs.should_publish_cms_api == 'true'
     uses: ./.github/workflows/_publish.yml
     # Called workflow's jobs get at most these; only its image and manifest jobs use packages: write
     permissions:
@@ -163,22 +205,19 @@ jobs:
     secrets: inherit
     with:
       app: cms-api
-      environment: ${{ needs.changes.outputs.environment }}
-      matrix: ${{ needs.changes.outputs.cms_api_matrix }}
-      tag: ${{ needs.changes.outputs.cms_api_version }}
-      deploy_ref: ${{ needs.changes.outputs.deploy_ref }}
-      should_push: ${{ needs.changes.outputs.should_push_image == 'true' }}
-      image_prefix: ${{ needs.changes.outputs.image_prefix }}
-      turbo_version: ${{ needs.changes.outputs.turbo_version }}
+      environment: ${{ needs.publish-gate.outputs.environment }}
+      matrix: ${{ needs.publish-gate.outputs.cms_api_matrix }}
+      tag: ${{ needs.publish-gate.outputs.cms_api_version }}
+      deploy_ref: ${{ needs.publish-gate.outputs.deploy_ref }}
+      should_push: ${{ needs.publish-gate.outputs.should_push_image == 'true' }}
+      image_prefix: ${{ needs.publish-gate.outputs.image_prefix }}
+      turbo_version: ${{ needs.publish-gate.outputs.turbo_version }}
 
   publish-cms-admin:
     name: publish cms-admin
-    needs: [changes, cms-admin, repo]
-    # always(): run even though a sibling app flow failed or was skipped; only this app must be green
-    # On a tag run the repo checks (audit, format, pins) must pass too
-    if: >-
-      always() && needs.changes.outputs.should_build_image == 'true' && needs.changes.outputs.cms_admin_image == 'true'
-      && needs.cms-admin.result == 'success' && (github.ref_type != 'tag' || needs.repo.result == 'success')
+    needs: publish-gate
+    # always(): run even though a sibling app flow failed or was skipped; the gate decides per app
+    if: always() && needs.publish-gate.outputs.should_publish_cms_admin == 'true'
     uses: ./.github/workflows/_publish.yml
     # Called workflow's jobs get at most these; only its image and manifest jobs use packages: write
     permissions:
@@ -187,22 +226,19 @@ jobs:
     secrets: inherit
     with:
       app: cms-admin
-      environment: ${{ needs.changes.outputs.environment }}
-      matrix: ${{ needs.changes.outputs.cms_admin_matrix }}
-      tag: ${{ needs.changes.outputs.cms_admin_version }}
-      deploy_ref: ${{ needs.changes.outputs.deploy_ref }}
-      should_push: ${{ needs.changes.outputs.should_push_image == 'true' }}
-      image_prefix: ${{ needs.changes.outputs.image_prefix }}
-      turbo_version: ${{ needs.changes.outputs.turbo_version }}
+      environment: ${{ needs.publish-gate.outputs.environment }}
+      matrix: ${{ needs.publish-gate.outputs.cms_admin_matrix }}
+      tag: ${{ needs.publish-gate.outputs.cms_admin_version }}
+      deploy_ref: ${{ needs.publish-gate.outputs.deploy_ref }}
+      should_push: ${{ needs.publish-gate.outputs.should_push_image == 'true' }}
+      image_prefix: ${{ needs.publish-gate.outputs.image_prefix }}
+      turbo_version: ${{ needs.publish-gate.outputs.turbo_version }}
 
   publish-web:
     name: publish web
-    needs: [changes, web, repo]
-    # always(): run even though a sibling app flow failed or was skipped; only this app must be green
-    # On a tag run the repo checks (audit, format, pins) must pass too
-    if: >-
-      always() && needs.changes.outputs.should_build_image == 'true' && needs.changes.outputs.web_image == 'true'
-      && needs.web.result == 'success' && (github.ref_type != 'tag' || needs.repo.result == 'success')
+    needs: publish-gate
+    # always(): run even though a sibling app flow failed or was skipped; the gate decides per app
+    if: always() && needs.publish-gate.outputs.should_publish_web == 'true'
     uses: ./.github/workflows/_publish.yml
     # Called workflow's jobs get at most these; only its image and manifest jobs use packages: write
     permissions:
@@ -211,10 +247,10 @@ jobs:
     secrets: inherit
     with:
       app: web
-      environment: ${{ needs.changes.outputs.environment }}
-      matrix: ${{ needs.changes.outputs.web_matrix }}
-      tag: ${{ needs.changes.outputs.web_version }}
-      deploy_ref: ${{ needs.changes.outputs.deploy_ref }}
-      should_push: ${{ needs.changes.outputs.should_push_image == 'true' }}
-      image_prefix: ${{ needs.changes.outputs.image_prefix }}
-      turbo_version: ${{ needs.changes.outputs.turbo_version }}
+      environment: ${{ needs.publish-gate.outputs.environment }}
+      matrix: ${{ needs.publish-gate.outputs.web_matrix }}
+      tag: ${{ needs.publish-gate.outputs.web_version }}
+      deploy_ref: ${{ needs.publish-gate.outputs.deploy_ref }}
+      should_push: ${{ needs.publish-gate.outputs.should_push_image == 'true' }}
+      image_prefix: ${{ needs.publish-gate.outputs.image_prefix }}
+      turbo_version: ${{ needs.publish-gate.outputs.turbo_version }}

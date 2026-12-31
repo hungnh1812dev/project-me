@@ -483,12 +483,15 @@ describe('ReviewerAccessService.updateSettings', () => {
     accountId: 7,
     roleSlug: 'admin',
   } as unknown as AccountActor;
-  const meta = { ip: '203.0.113.9' } as never;
 
   it('drops the role and the revoked accounts from the cache only after the unit commits', async () => {
     const order: string[] = [];
     const service = serviceWith({
-      reviewers: { saveEnabled: () => Promise.resolve(), releaseAllSeats: () => Promise.resolve() },
+      reviewers: {
+        isEnabled: () => Promise.resolve(true),
+        saveEnabled: () => Promise.resolve(),
+        releaseAllSeats: () => Promise.resolve(),
+      },
       accounts: {
         bumpRolePolicyVersion: () => Promise.resolve(3),
         revokeAllSessions: () => Promise.resolve([11, 12]),
@@ -505,7 +508,7 @@ describe('ReviewerAccessService.updateSettings', () => {
       },
     });
 
-    await expect(service.updateSettings(actor, { enabled: false }, meta)).resolves.toEqual({
+    await expect(service.updateSettings(actor, { enabled: false })).resolves.toEqual({
       enabled: false,
     });
     expect(order).toEqual(['audit', 'role:3', 'account:11', 'account:12']);
@@ -514,7 +517,7 @@ describe('ReviewerAccessService.updateSettings', () => {
   it('switching on revokes no session', async () => {
     const revokeAllSessions = jest.fn();
     const service = serviceWith({
-      reviewers: { saveEnabled: () => Promise.resolve() },
+      reviewers: { isEnabled: () => Promise.resolve(true), saveEnabled: () => Promise.resolve() },
       accounts: {
         bumpRolePolicyVersion: () => Promise.resolve(3),
         revokeAllSessions,
@@ -523,14 +526,18 @@ describe('ReviewerAccessService.updateSettings', () => {
       versions: { invalidateRole: jest.fn() },
     });
 
-    await service.updateSettings(actor, { enabled: true }, meta);
+    await service.updateSettings(actor, { enabled: true });
     expect(revokeAllSessions).not.toHaveBeenCalled();
   });
 
   it('switching off frees every seat at now and keeps the real end times', async () => {
     const releaseAllSeats = jest.fn(() => Promise.resolve());
     const service = serviceWith({
-      reviewers: { saveEnabled: () => Promise.resolve(), releaseAllSeats },
+      reviewers: {
+        isEnabled: () => Promise.resolve(true),
+        saveEnabled: () => Promise.resolve(),
+        releaseAllSeats,
+      },
       accounts: {
         bumpRolePolicyVersion: () => Promise.resolve(3),
         revokeAllSessions: () => Promise.resolve([]),
@@ -539,9 +546,27 @@ describe('ReviewerAccessService.updateSettings', () => {
       versions: { invalidateRole: jest.fn() },
     });
 
-    await service.updateSettings(actor, { enabled: false }, meta);
+    await service.updateSettings(actor, { enabled: false });
     const at = (releaseAllSeats.mock.calls[0] as unknown as [unknown, Date])[1];
     expect(at.getTime()).toBe(NOW_MS);
+  });
+
+  it('writes the changes of `enabled` with both values, and no ip', async () => {
+    const record = jest.fn(() => Promise.resolve());
+    const service = serviceWith({
+      reviewers: {
+        isEnabled: () => Promise.resolve(false),
+        saveEnabled: () => Promise.resolve(),
+      },
+      accounts: { bumpRolePolicyVersion: () => Promise.resolve(3) },
+      audit: { record },
+      versions: { invalidateRole: jest.fn() },
+    });
+
+    await service.updateSettings(actor, { enabled: true });
+    const entry = (record.mock.calls[0] as unknown as [unknown, Record<string, unknown>])[1];
+    expect(entry.changes).toEqual([{ field: 'enabled', before: false, after: true }]);
+    expect(entry).not.toHaveProperty('ip');
   });
 });
 
@@ -616,7 +641,6 @@ describe('ReviewerAccessService.listSessions', () => {
 
 describe('ReviewerAccessService with the deploy switch off (ADR 0014)', () => {
   const actor = { kind: 'account', accountId: 7 } as unknown as AccountActor;
-  const meta = { ip: '203.0.113.9' } as never;
 
   /** Any method call on a collaborator means the service went past the switch. */
   function untouchable<T extends object>(name: string): T {
@@ -654,10 +678,7 @@ describe('ReviewerAccessService with the deploy switch off (ADR 0014)', () => {
     ['renewToken', (s: ReviewerAccessService) => s.renewToken('value', '203.0.113.9', 'agent')],
     ['leave', (s: ReviewerAccessService) => s.leave('value', '203.0.113.9', 'agent')],
     ['listSessions', (s: ReviewerAccessService) => s.listSessions({ page: 1, pageSize: 20 })],
-    [
-      'updateSettings',
-      (s: ReviewerAccessService) => s.updateSettings(actor, { enabled: true }, meta),
-    ],
+    ['updateSettings', (s: ReviewerAccessService) => s.updateSettings(actor, { enabled: true })],
   ])('%s answers 404 REVIEWER_FEATURE_OFF and touches no collaborator', async (_name, call) => {
     const error: unknown = await call(offService()).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(DomainError);

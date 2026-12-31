@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { isListedInSitemap } from '@/features/page-metadata/PageMetadata.graphql';
+import { isHiddenFromSearch } from '@/features/page-metadata/PageMetadata.graphql';
 import { pageMetadataOf } from '@/features/page-metadata/PageMetadata.server';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { ModuleStatus } from '@/features/status/ModuleStatus';
@@ -16,14 +16,15 @@ export async function generateMetadata(): Promise<Metadata> {
     title: null,
     description: null,
     stored: siteHeader?.header.metadata,
+    hideSearchEngine: siteHeader?.header.hideSearchEngine,
     hasOwnShareImage: false,
   });
 }
 
-/** `/` while `header.metadata` does not mark it noindex (PS-4, PS-20); a failed header read leaves it listed. */
+/** `/` while `header.hideSearchEngine` is not on (PS-4, PS-20); a failed header read leaves it listed. */
 export async function livePathsOfHome(): Promise<string[]> {
   const siteHeader = await loadSiteHeader();
-  return isListedInSitemap(siteHeader?.header.metadata) ? [HOME_PATH] : [];
+  return isHiddenFromSearch(siteHeader?.header.hideSearchEngine) ? [] : [HOME_PATH];
 }
 
 export default async function PageHome() {

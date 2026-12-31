@@ -314,21 +314,32 @@ model FileLibrary {
 
 /// Append-only security audit (D15): no updated_at, metadata never holds field values.
 model AuditLog {
-  id        BigInt         @id @default(autoincrement())
-  actorId   Int?           @map("actor_id")
-  actorType AuditActorType @map("actor_type")
-  action    String
-  subject   String?
+  id            BigInt         @id @default(autoincrement())
+  actorId       Int?           @map("actor_id")
+  actorType     AuditActorType @map("actor_type")
+  action        String
+  subject       String?
   /// Text so it can hold an int id or a document UUID.
-  targetId  String?        @map("target_id")
-  metadata  Json?
-  ip        String?
-  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  targetId      String?        @map("target_id")
+  metadata      Json?
+  /// Rows before SA-10 only; a new row never holds a raw IP.
+  ip            String?
+  /// SA-8 request context, null for a row written before it or with no request.
+  requestId     String?        @map("request_id")
+  origin        String?
+  userAgent     String?        @map("user_agent") @db.VarChar(512)
+  ipHash        String?        @map("ip_hash") @db.Char(64)
+  authMethod    String?        @map("auth_method")
+  failureReason String?        @map("failure_reason")
+  /// SA-13: `{ field, before, after }[]` of a security-relevant write.
+  changes       Json?
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
   actor Account? @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([actorId, createdAt])
+  @@index([action, createdAt])
   @@map("audit_logs")
 }
 

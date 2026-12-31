@@ -1,7 +1,13 @@
-import type { PrismaClient } from '../../../generated/prisma/client';
+import { Prisma, type PrismaClient } from '../../../generated/prisma/client';
 import { PrismaTransactionRunner } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { AuditEntry } from '../domain/AuditActor.rules';
-import { AUDIT_ACTIONS } from '../domain/SecurityAudit.constants';
+import { AUDIT_FAILURE_ACTIONS } from '../domain/AuditLogQuery.rules';
+import { SYSTEM_AUDIT_ROW_CONTEXT } from '../domain/AuditOrigin.rules';
+import {
+  AUDIT_ACTIONS,
+  AUDIT_AUTH_METHODS,
+  AUDIT_FAILURE_REASONS,
+} from '../domain/SecurityAudit.constants';
 import { PrismaAuditLogRepository } from './PrismaAuditLog.repository';
 
 /** A Prisma stand-in whose `auditLog.create` and transactions record their rows. */
@@ -29,7 +35,7 @@ async function writeInUnit(entry: AuditEntry) {
     { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
   );
   const repository = new PrismaAuditLogRepository(client.writer as unknown as PrismaClient);
-  await runner.run((unit) => repository.write(unit, entry));
+  await runner.run((unit) => repository.write(unit, entry, SYSTEM_AUDIT_ROW_CONTEXT));
   return { client: client.rows, transaction: transaction.rows };
 }
 
@@ -54,6 +60,13 @@ describe('PrismaAuditLogRepository (D15)', () => {
         targetId: 'doc-1',
         metadata: {},
         ip: null,
+        requestId: null,
+        origin: 'system',
+        userAgent: null,
+        ipHash: null,
+        authMethod: null,
+        failureReason: null,
+        changes: Prisma.DbNull,
       },
       {
         actorId: null,
@@ -63,8 +76,39 @@ describe('PrismaAuditLogRepository (D15)', () => {
         targetId: null,
         metadata: {},
         ip: null,
+        requestId: null,
+        origin: 'system',
+        userAgent: null,
+        ipHash: null,
+        authMethod: null,
+        failureReason: null,
+        changes: Prisma.DbNull,
       },
     ]);
+  });
+
+  it('writes the request context, sign-in method, failure reason and changes', async () => {
+    const client = capturingClient();
+    const repository = new PrismaAuditLogRepository(client.writer as unknown as PrismaClient);
+    await repository.writeStandalone(
+      {
+        actor: { type: 'account', accountId: 7 },
+        action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+        authMethod: AUDIT_AUTH_METHODS.PASSWORD,
+        failureReason: AUDIT_FAILURE_REASONS.BAD_PASSWORD,
+        changes: [{ field: 'roleSlug', before: 'editor', after: 'admin' }],
+      },
+      { requestId: 'req-1', origin: 'admin', userAgent: 'Mozilla/5.0', ipHash: 'a'.repeat(64) },
+    );
+    expect(client.rows[0]).toMatchObject({
+      requestId: 'req-1',
+      origin: 'admin',
+      userAgent: 'Mozilla/5.0',
+      ipHash: 'a'.repeat(64),
+      authMethod: 'password',
+      failureReason: 'bad_password',
+      changes: [{ field: 'roleSlug', before: 'editor', after: 'admin' }],
+    });
   });
 
   it('records the token id of an API token actor in metadata', async () => {
@@ -92,11 +136,19 @@ describe('PrismaAuditLogRepository (D15)', () => {
   it('writeStandalone uses the client', async () => {
     const client = capturingClient();
     const repository = new PrismaAuditLogRepository(client.writer as unknown as PrismaClient);
-    await repository.writeStandalone({
-      actor: { type: 'system' },
-      action: AUDIT_ACTIONS.ACCOUNT_SEEDED,
-    });
+    await repository.writeStandalone(
+      { actor: { type: 'system' }, action: AUDIT_ACTIONS.ACCOUNT_SEEDED },
+      SYSTEM_AUDIT_ROW_CONTEXT,
+    );
     expect(client.rows).toHaveLength(1);
+  });
+
+  it('stores no raw ip on a new row (SA-10)', async () => {
+    const { transaction } = await writeInUnit({
+      actor: { type: 'account', accountId: 7 },
+      action: AUDIT_ACTIONS.AUTH_LOGIN_FAILED,
+    });
+    expect(transaction[0]).toMatchObject({ ip: null });
   });
 });
 
@@ -132,6 +184,7 @@ describe('PrismaAuditLogRepository reads (SA-2)', () => {
       from,
       action: 'role.created',
       reviewerOnly: true,
+      failuresOnly: false,
       reviewerSessionId: 'sess-1',
       page: 3,
       pageSize: 10,
@@ -146,6 +199,34 @@ describe('PrismaAuditLogRepository reads (SA-2)', () => {
     expect([args.skip, args.take]).toEqual([20, 10]);
     expect(args.where.AND).toHaveLength(4);
     expect(args.where.AND[0]).toEqual({ createdAt: { gte: from } });
+  });
+
+  it('adds the origin, method, failure, request id, ip hash and account filters (SA-14)', async () => {
+    const { calls, repository } = readingClient();
+    const ipHash = 'a'.repeat(64);
+    const accountId = '019b0000-0000-7000-8000-000000000001';
+    await repository.findPage({
+      origin: 'web',
+      authMethod: 'password_totp',
+      failuresOnly: true,
+      requestId: 'req-1',
+      ipHash,
+      accountId,
+      reviewerOnly: false,
+      page: 1,
+      pageSize: 5,
+    });
+    const args = (calls.findMany.mock.calls as unknown[][])[0]?.[0] as {
+      where: { AND: unknown[] };
+    };
+    expect(args.where.AND).toEqual([
+      { origin: 'web' },
+      { authMethod: 'password_totp' },
+      { OR: [{ failureReason: { not: null } }, { action: { in: AUDIT_FAILURE_ACTIONS } }] },
+      { requestId: 'req-1' },
+      { ipHash },
+      { OR: [{ actor: { documentId: accountId } }, { targetId: accountId }] },
+    ]);
   });
 
   it('resolves the token name by metadata.tokenId and leaves a gone token null', async () => {
@@ -164,6 +245,7 @@ describe('PrismaAuditLogRepository reads (SA-2)', () => {
     ]);
     const { rows, total } = await repository.findPage({
       reviewerOnly: false,
+      failuresOnly: false,
       page: 1,
       pageSize: 5,
     });

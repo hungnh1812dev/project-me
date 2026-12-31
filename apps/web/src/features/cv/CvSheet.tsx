@@ -16,9 +16,8 @@ import { hasText } from '@/lib/text/TextTemplate.rules';
 import type { CvCommonText, CvProfile } from './Cv.graphql';
 import type { OwnerCvRead } from './useOwnerCvRead';
 
-const LINK_CLASS = 'text-cv-ink underline-offset-4 hover:underline print:no-underline';
-export const CV_A_RICHTEXT_CLASS =
-  'text-sm leading-6 [&_a]:text-cv-ink [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-cv-rule [&_blockquote]:pl-3 [&_li]:mt-0.5 [&_li]:break-inside-avoid [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_strong]:text-cv-text [&_ul]:list-disc [&_ul]:pl-5';
+const NO_CV_TEXT_CLASS =
+  'text-sm leading-6 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-5';
 const EMAIL_SHAPE = /^[^\s<>"'@]+@[^\s<>"'@]+$/;
 const NOT_DIALABLE = /[^\d+]/g;
 
@@ -46,15 +45,15 @@ export function teamSizeText(label: string | null | undefined, size: number | nu
   return hasText(label) && size !== null ? `${label} ${size}` : null;
 }
 
-/** A link that opens in a new tab; a target that is not safe renders as text. `className` replaces the CV-A look. */
+/** A link that opens in a new tab; a target that is not safe renders as text. `className` is the caller's look. */
 export function ExternalLink({
   href,
   children,
-  className = LINK_CLASS,
+  className,
 }: {
   href: string;
   children: ReactNode;
-  className?: string;
+  className: string;
 }) {
   if (!isSafeLinkTarget(href)) return <span>{children}</span>;
   return (
@@ -129,7 +128,7 @@ export function CvReadFallback({
     return <NotFoundMessage text={notFoundText ?? LAST_RESORT_NOT_FOUND_TEXT} />;
   }
   return hasText(text?.noCvText) ? (
-    <HTMLParser content={text.noCvText} className={CV_A_RICHTEXT_CLASS} />
+    <HTMLParser content={text.noCvText} className={NO_CV_TEXT_CLASS} />
   ) : (
     <p>{LAST_RESORT_TEXT.noCvLive}</p>
   );
