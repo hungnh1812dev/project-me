@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(cms-api): the Jest unit project loads the ESM-only packages used by sanitize-html, file-type and otplib (ts-jest transform in apps/cms-api/jest.config.cjs); no production change - branch: hotfix/htmlparser2-esm
 - Break(cms-api, cms-admin, web): the page-cv-a content type is removed (CV-A page, its API, schema and migration 0042 that drops its tables); every stored page-cv-a document is dropped, and callers must use page-cv-b (docs/apps/cms-api/patch-cms-api-unreleased.md) - branch: break/remove-cv-type-a
 
 ## 0.14.9 (2026-12-30)
