@@ -1,4 +1,6 @@
-import { visitorIpOf } from './ClientIp.rules';
+import { VISITOR_USER_AGENT_MAX_LENGTH } from '@/config/http/Http.constants';
+
+import { visitorIpOf, visitorOf } from './ClientIp.rules';
 
 const headersOf = (init: Record<string, string>) => new Headers(init);
 
@@ -36,5 +38,23 @@ describe('visitorIpOf', () => {
     ['not an address', { 'x-forwarded-for': 'garbage' }, 1],
   ])('is undefined for %s', (_name, init, trustProxyHops) => {
     expect(visitorIpOf(headersOf(init), { trustProxyHops })).toBeUndefined();
+  });
+});
+
+describe('visitorOf', () => {
+  it('gives the address and the user agent', () => {
+    const headers = headersOf({ 'x-forwarded-for': '10.0.0.1', 'user-agent': 'Agent/1.0' });
+    expect(visitorOf(headers, { trustProxyHops: 1 })).toEqual({
+      ip: '10.0.0.1',
+      userAgent: 'Agent/1.0',
+    });
+  });
+
+  it('cuts a long user agent to the cap and drops a blank one', () => {
+    const long = visitorOf(headersOf({ 'user-agent': 'a'.repeat(600) }), { trustProxyHops: 0 });
+    expect(long.userAgent).toHaveLength(VISITOR_USER_AGENT_MAX_LENGTH);
+    expect(visitorOf(headersOf({ 'user-agent': '  ' }), { trustProxyHops: 0 }).userAgent).toBe(
+      undefined,
+    );
   });
 });

@@ -116,7 +116,10 @@ describe('readWebSession', () => {
     client.readCurrentAccount.mockResolvedValue(READER);
     const read = await readWebSession(requestFor(NOW + 31_000));
     expect(client.refreshSession).not.toHaveBeenCalled();
-    expect(client.readCurrentAccount).toHaveBeenCalledWith('old-access', '203.0.113.9');
+    expect(client.readCurrentAccount).toHaveBeenCalledWith('old-access', {
+      ip: '203.0.113.9',
+      userAgent: undefined,
+    });
     expect(read).toEqual({
       status: 'signed-in',
       account: READER,
@@ -130,7 +133,10 @@ describe('readWebSession', () => {
     client.refreshSession.mockResolvedValue({ accessToken: access, refreshToken: undefined });
     client.readCurrentAccount.mockResolvedValue(READER);
     const read = await readWebSession(requestFor(NOW + 29_000, 'rt-due'));
-    expect(client.readCurrentAccount).toHaveBeenCalledWith(access, '203.0.113.9');
+    expect(client.readCurrentAccount).toHaveBeenCalledWith(access, {
+      ip: '203.0.113.9',
+      userAgent: undefined,
+    });
     expect(read.setCookies).toHaveLength(1);
     expect(read.setCookies[0]).toMatch(/^__Host-abyss_web_session=/);
   });
@@ -241,7 +247,7 @@ describe('readWebSession', () => {
     client.logOut.mockResolvedValue(undefined);
     const error = await readWebSession(requestFor(NOW + 60_000)).catch((e: unknown) => e);
     expect(error).toMatchObject({ errorCode: 'BFF_PRIVILEGED_ACCOUNT', statusCode: 403 });
-    expect(client.logOut).toHaveBeenCalledWith('rt-1', '203.0.113.9');
+    expect(client.logOut).toHaveBeenCalledWith('rt-1', { ip: '203.0.113.9', userAgent: undefined });
     expect((error as { setCookies: string[] }).setCookies).toHaveLength(2);
   });
 
@@ -259,7 +265,7 @@ describe('answerSessionRead', () => {
     const signedOut = await answerSessionRead({
       request: new Request('https://site.test/'),
       body: {},
-      visitorIp: undefined,
+      visitor: { ip: undefined, userAgent: undefined },
       params: {},
     });
     expect(await signedOut.json()).toEqual({ user: null });
@@ -268,7 +274,7 @@ describe('answerSessionRead', () => {
     const signedIn = await answerSessionRead({
       request: requestFor(NOW + 600_000),
       body: {},
-      visitorIp: undefined,
+      visitor: { ip: undefined, userAgent: undefined },
       params: {},
     });
     expect(await signedIn.json()).toEqual({
@@ -286,7 +292,7 @@ describe('answerSessionRead', () => {
       const response = await answerSessionRead({
         request: requestFor(NOW + 600_000),
         body: {},
-        visitorIp: undefined,
+        visitor: { ip: undefined, userAgent: undefined },
         params: {},
       });
       return ((await response.json()) as { user: { avatar: unknown } }).user.avatar;

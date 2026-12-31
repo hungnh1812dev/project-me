@@ -65,7 +65,7 @@ describe('defineBffRoute pipeline', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(handle).toHaveBeenCalledWith(
-      expect.objectContaining({ body: { name: 'Ada' }, visitorIp: ip }),
+      expect.objectContaining({ body: { name: 'Ada' }, visitor: { ip, userAgent: undefined } }),
     );
   });
 

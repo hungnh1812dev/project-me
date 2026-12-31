@@ -9,6 +9,9 @@ import { optionalText, requireEnv } from './RequireEnv.rules';
 /** Shortest WEB_SESSION_SECRET accepted in production (256 bits). */
 export const SESSION_SECRET_MIN_BYTES = 32;
 
+/** Shortest WEB_BFF_PROOF_SECRET accepted when it is set (256 bits). */
+export const BFF_PROOF_SECRET_MIN_BYTES = 32;
+
 /** Proxies in front of the web server when TRUST_PROXY_HOPS is unset (D7). */
 export const DEFAULT_TRUST_PROXY_HOPS = 1;
 
@@ -43,6 +46,8 @@ export interface ServerEnv {
   webOrigin: string;
   /** Key material for the sealed session cookies. */
   sessionSecret: string;
+  /** Shared with cms-api (SA-15): sent as the proof header on every BFF call; server only, never logged. Unset = cms-api records web sign-ins as `api`. */
+  bffProofSecret: string | undefined;
   /** Proxy hops to skip from the right of `X-Forwarded-For` to reach the visitor (D7). */
   trustProxyHops: number;
   /** Header a trusted CDN sets to the visitor IP (e.g. `CF-Connecting-IP`); wins over `X-Forwarded-For`. */
@@ -70,6 +75,17 @@ function parseSessionSecret(raw: string | undefined, source: EnvSource): string 
   const secret = requireEnv('WEB_SESSION_SECRET', raw);
   if (source.NODE_ENV === 'production' && Buffer.byteLength(secret) < SESSION_SECRET_MIN_BYTES) {
     throw new Error(`WEB_SESSION_SECRET must be at least ${SESSION_SECRET_MIN_BYTES} bytes.`);
+  }
+  return secret;
+}
+
+/** The message names the key and never the value. */
+function parseBffProofSecret(raw: string | undefined): string | undefined {
+  const secret = optionalText(raw);
+  if (secret !== undefined && Buffer.byteLength(secret) < BFF_PROOF_SECRET_MIN_BYTES) {
+    throw new Error(
+      `WEB_BFF_PROOF_SECRET must be at least ${BFF_PROOF_SECRET_MIN_BYTES} bytes when set.`,
+    );
   }
   return secret;
 }
@@ -208,6 +224,7 @@ export function parseServerEnv(source: EnvSource, buildAppEnv: string | undefine
     isMockFallbackOn: appEnv !== 'production',
     webOrigin: parseWebOrigin(source.WEB_ORIGIN),
     sessionSecret: parseSessionSecret(source.WEB_SESSION_SECRET, source),
+    bffProofSecret: parseBffProofSecret(source.WEB_BFF_PROOF_SECRET),
     trustProxyHops: parseTrustProxyHops(source.TRUST_PROXY_HOPS),
     clientIpHeader: optionalText(source.CLIENT_IP_HEADER),
     bffRateLimitOverrides: parseBffRateLimitOverrides(source),
