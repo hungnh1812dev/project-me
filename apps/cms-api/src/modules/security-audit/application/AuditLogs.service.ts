@@ -93,6 +93,7 @@ export class AuditLogsService {
     return {
       data: rows.map(({ account, emailHmac, ...counts }) => ({
         actor: summaryActorOf({ account, emailHmac, ...counts }),
+        accountId: account?.documentId ?? null,
         ...counts,
       })),
       meta: { page: filter.page, pageSize: filter.pageSize, total },

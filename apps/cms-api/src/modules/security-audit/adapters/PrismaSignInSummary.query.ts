@@ -107,7 +107,12 @@ export async function findSignInSummaryPage(
       ? []
       : await prisma.account.findMany({
           where: { id: { in: accountIds } },
-          select: { id: true, displayName: true, role: { select: { name: true } } },
+          select: {
+            id: true,
+            documentId: true,
+            displayName: true,
+            role: { select: { name: true } },
+          },
         });
   const accountById = new Map(accounts.map((account) => [account.id, account]));
   return {
@@ -117,7 +122,11 @@ export async function findSignInSummaryPage(
         account:
           account === undefined
             ? null
-            : { displayName: account.displayName, roleName: account.role.name },
+            : {
+                documentId: account.documentId,
+                displayName: account.displayName,
+                roleName: account.role.name,
+              },
         emailHmac: row.email_hmac,
         successCount: row.success_count,
         failureCount: row.failure_count,

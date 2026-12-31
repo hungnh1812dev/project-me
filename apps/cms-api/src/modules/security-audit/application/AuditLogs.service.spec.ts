@@ -263,7 +263,11 @@ describe('AuditLogsService.signInSummaryPage (SA-12)', () => {
       [],
       [],
       [
-        { ...COUNTS, account: { displayName: 'Ada', roleName: 'Owner' }, emailHmac: null },
+        {
+          ...COUNTS,
+          account: { documentId: 'doc-ada', displayName: 'Ada', roleName: 'Owner' },
+          emailHmac: null,
+        },
         { ...COUNTS, account: null, emailHmac: `abcdef12${'0'.repeat(56)}` },
         { ...COUNTS, account: null, emailHmac: null },
       ],
@@ -277,6 +281,7 @@ describe('AuditLogsService.signInSummaryPage (SA-12)', () => {
       { type: 'unknown_email', emailHashPrefix: 'abcdef12' },
       { type: 'deleted_account' },
     ]);
+    expect(page.data.map((entry) => entry.accountId)).toEqual(['doc-ada', null, null]);
     expect(page.data[1]).toMatchObject({ failureCount: 1, lastOrigin: 'api' });
     expect(JSON.stringify(page.data)).not.toContain('0'.repeat(10));
   });

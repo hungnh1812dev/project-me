@@ -60,7 +60,11 @@ export interface AuditLogView {
 
 /** One sign-in identity of the summary as stored: an account, an unknown email hash, or neither (a deleted account). */
 export interface SignInSummaryRecord {
-  readonly account: { readonly displayName: string; readonly roleName: string } | null;
+  readonly account: {
+    readonly documentId: string;
+    readonly displayName: string;
+    readonly roleName: string;
+  } | null;
   readonly emailHmac: string | null;
   readonly successCount: number;
   readonly failureCount: number;
@@ -73,6 +77,8 @@ export interface SignInSummaryRecord {
 
 export interface SignInSummaryEntry {
   readonly actor: AuditLogActorView;
+  /** The account's document id, the value of the `accountId` filter; null for an unknown email or a deleted account. */
+  readonly accountId: string | null;
   readonly successCount: number;
   readonly failureCount: number;
   readonly failuresByReason: Readonly<Record<string, number>>;
@@ -148,7 +154,10 @@ function failureReasonOf(record: AuditLogRecord): string | null {
 }
 
 export function summaryActorOf(record: SignInSummaryRecord): AuditLogActorView {
-  if (record.account !== null) return { type: 'account', ...record.account };
+  if (record.account !== null) {
+    const { displayName, roleName } = record.account;
+    return { type: 'account', displayName, roleName };
+  }
   if (record.emailHmac !== null) {
     return {
       type: 'unknown_email',

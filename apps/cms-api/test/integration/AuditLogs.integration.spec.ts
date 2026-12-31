@@ -437,7 +437,9 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
   const auditRows = (action: string) =>
     db.prisma.auditLog.findMany({ where: { action }, orderBy: { id: 'asc' } });
 
-  async function signedIn(roleSlug: string): Promise<{ token: string; id: number }> {
+  async function signedIn(
+    roleSlug: string,
+  ): Promise<{ token: string; id: number; documentId: string }> {
     accountCount += 1;
     const email = `al3-user${accountCount}@example.test`;
     const account = await db.prisma.account.create({
@@ -454,7 +456,11 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
       .set({ 'X-Forwarded-For': nextIp() })
       .send({ email, password: PASSWORD });
     expect(res.status).toBe(HttpStatus.OK);
-    return { token: (res.body as { accessToken: string }).accessToken, id: account.id };
+    return {
+      token: (res.body as { accessToken: string }).accessToken,
+      id: account.id,
+      documentId: account.documentId,
+    };
   }
 
   beforeAll(async () => {
@@ -599,6 +605,7 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
 
     interface Entry {
       actor: { type: string; displayName?: string; emailHashPrefix?: string };
+      accountId: string | null;
       successCount: number;
       failureCount: number;
       failuresByReason: Record<string, number>;
@@ -678,7 +685,7 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
     });
 
     it('counts failures by reason per identity and ignores other actions', async () => {
-      await seedSummaryRows();
+      const user = await seedSummaryRows();
       const res = await signIns(
         owner,
         `?from=${summaryAt.toISOString()}&to=${new Date(summaryAt.getTime() + DAY_MS).toISOString()}`,
@@ -695,6 +702,13 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
         lastOrigin: 'admin',
       });
       expect(first?.actor.type).toBe('account');
+      expect(first?.accountId).toBe(user.documentId);
+      expect(first?.actor).not.toHaveProperty('documentId');
+      const filtered = (await list(owner, `?accountId=${user.documentId}`)).body as {
+        data: { action: string }[];
+      };
+      expect(filtered.data.map((row) => row.action)).toContain('auth.login_succeeded');
+      expect(second?.accountId).toBeNull();
       expect(second).toMatchObject({
         failureCount: 1,
         failuresByReason: { unknown_account: 1 },
