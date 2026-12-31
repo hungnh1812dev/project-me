@@ -1,13 +1,14 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { EventEmitter } from 'node:events';
 
 import { Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
-import type { ClientIpResolver } from '../../../common/http/ClientIp.resolver';
 import { InMemoryRateLimitStore } from '../../../common/rate-limit/RateLimit.store';
 import type { Clock } from '../../../common/time/Clock.service';
 import type { AuthenticatedAccount } from '../../access';
 import type { AccessSessionService, AccessTokenService } from '../../identity';
+import type { AuditRequestContext } from '../../security-audit';
 import type { ReviewerActivityService } from '../application/ReviewerActivity.service';
 import { markValidReviewerPass, ReviewerActivityMiddleware } from './ReviewerActivity.middleware';
 
@@ -28,10 +29,20 @@ interface SetupOptions {
   readonly isTokenCurrent?: boolean;
 }
 
+function newAuditContext(): AuditRequestContext {
+  const storage = new AsyncLocalStorage<Parameters<AuditRequestContext['run']>[0]>();
+  return {
+    run: (snapshot, next) => storage.run(snapshot, next),
+    current: () => storage.getStore(),
+    bind: (fn) => AsyncLocalStorage.bind(fn),
+  };
+}
+
 function setup(options: SetupOptions = {}) {
   const recordRequest = jest.fn().mockResolvedValue(undefined);
   const isReviewerTokenCurrent = jest.fn().mockResolvedValue(options.isTokenCurrent ?? false);
   const clock: Clock = { now: () => NOW_MS };
+  const auditContext = newAuditContext();
   const { refusedTokenExpiresAtMs } = options;
   const middleware = new ReviewerActivityMiddleware(
     {
@@ -44,11 +55,11 @@ function setup(options: SetupOptions = {}) {
     } as unknown as AccessTokenService,
     { isReviewerTokenCurrent } as unknown as AccessSessionService,
     { recordRequest } as unknown as ReviewerActivityService,
-    { resolve: () => '203.0.113.9' } as unknown as ClientIpResolver,
+    auditContext,
     new InMemoryRateLimitStore(clock, options.storeKeys ?? STORE_KEYS),
     clock,
   );
-  return { middleware, recordRequest, isReviewerTokenCurrent };
+  return { middleware, recordRequest, isReviewerTokenCurrent, auditContext };
 }
 
 /** The refused-token path awaits the rate-limit store before it records. */
@@ -74,7 +85,7 @@ const requestOf = (extra: Record<string, unknown>) =>
   ({ method: 'GET', headers: {}, get: () => 'agent', ...extra }) as unknown as Request;
 
 describe('ReviewerActivityMiddleware', () => {
-  it('records the reviewer actor with the pattern (prefix removed), status and client IP', async () => {
+  it('records the reviewer actor with the pattern (prefix removed) and status', async () => {
     const { middleware, recordRequest } = setup();
     const route = { path: '/api/v1/documents/:slug/:documentId' };
     finish(middleware, requestOf({ user: account('reviewer'), route }), 403);
@@ -86,7 +97,6 @@ describe('ReviewerActivityMiddleware', () => {
       routePattern: '/documents/:slug/:documentId',
       status: 403,
       subject: null,
-      clientIp: '203.0.113.9',
     });
   });
 
@@ -234,5 +244,31 @@ describe('ReviewerActivityMiddleware', () => {
     const { middleware, recordRequest } = setup();
     finish(middleware, requestOf(extra));
     expect(recordRequest).not.toHaveBeenCalled();
+  });
+
+  it('records each of two overlapping requests with its own audit context', async () => {
+    const { middleware, recordRequest, auditContext } = setup();
+    const seen: Array<string | null | undefined> = [];
+    recordRequest.mockImplementation(() => {
+      seen.push(auditContext.current()?.requestId);
+      return Promise.resolve();
+    });
+    const snapshotOf = (requestId: string) => ({
+      requestId,
+      userAgent: null,
+      ipHash: null,
+      hasWebBffProof: false,
+      isAdminOriginHeader: false,
+    });
+    const started = ['request-a', 'request-b'].map((requestId) => {
+      const res = Object.assign(new EventEmitter(), { statusCode: 200 }) as unknown as Response;
+      const req = requestOf({ user: account('reviewer'), route: { path: '/api/v1/pages' } });
+      auditContext.run(snapshotOf(requestId), () => middleware.use(req, res, jest.fn()));
+      return res;
+    });
+    // Answered in reverse order, outside both contexts.
+    started.reverse().forEach((res) => res.emit('finish'));
+    await settle();
+    expect(seen).toEqual(['request-b', 'request-a']);
   });
 });

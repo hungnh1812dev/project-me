@@ -903,8 +903,10 @@ every message. No environment serves a playground; use the committed SDL
 Integration tests start Postgres 17 with Testcontainers, so Docker must be
 running. The Jest global setup starts one container for the whole run, and
 each test file gets its own database on it (`startPostgres()` in
-`test/fixtures/Postgres.fixture.ts`). Jest runs with `--experimental-vm-modules` because the Prisma 7
-client loads its query compiler with a dynamic `import()`.
+`test/fixtures/Postgres.fixture.ts`). Jest runs without `--experimental-vm-modules` (it would load the ESM-only
+packages as real ESM and break their CommonJS callers); the integration project turns the
+dynamic `import()` of the Prisma 7 client into `require()` with
+`DynamicImportToRequire.transformer.cjs`.
 
 `S3BackupStorage.integration.spec.ts` also starts an S3 stand-in container
 (`chrislusf/seaweedfs:4.51`) to check listing, lookup and presigned downloads

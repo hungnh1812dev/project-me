@@ -149,7 +149,7 @@ describe('answerOwnerCvRead', () => {
   const context = (documentId: string) => ({
     request: new Request('https://site.test/api/v1/cv'),
     body: {},
-    visitorIp: undefined,
+    visitor: { ip: undefined, userAgent: undefined },
     params: { documentId },
   });
   const signedIn = (role: string) =>

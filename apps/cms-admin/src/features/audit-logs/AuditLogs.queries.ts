@@ -21,9 +21,27 @@ export interface AuditLogFilter {
   to: string;
   action: string;
   reviewerOnly: boolean;
+  origin: string;
+  authMethod: string;
+  failuresOnly: boolean;
+  requestId: string;
+  ipHash: string;
+  accountId: string;
 }
 
-const EMPTY_FILTER: AuditLogFilter = { page: 1, from: '', to: '', action: '', reviewerOnly: false };
+export const EMPTY_AUDIT_LOG_FILTER: AuditLogFilter = {
+  page: 1,
+  from: '',
+  to: '',
+  action: '',
+  reviewerOnly: false,
+  origin: '',
+  authMethod: '',
+  failuresOnly: false,
+  requestId: '',
+  ipHash: '',
+  accountId: '',
+};
 
 /** The owner-only rule has no permission subject; this names the link for the shell's check. */
 const AUDIT_LOGS_NAV_ITEM: NavItem = {
@@ -53,6 +71,12 @@ export function auditLogParamsOf(filter: AuditLogFilter, pageSize: number): Audi
     ...(to === undefined ? {} : { to }),
     ...(filter.action === '' ? {} : { action: filter.action }),
     ...(filter.reviewerOnly ? { reviewerOnly: true as const } : {}),
+    ...(filter.origin === '' ? {} : { origin: filter.origin }),
+    ...(filter.authMethod === '' ? {} : { authMethod: filter.authMethod }),
+    ...(filter.failuresOnly ? { failuresOnly: true as const } : {}),
+    ...(filter.requestId === '' ? {} : { requestId: filter.requestId }),
+    ...(filter.ipHash === '' ? {} : { ipHash: filter.ipHash }),
+    ...(filter.accountId === '' ? {} : { accountId: filter.accountId }),
   };
 }
 
@@ -69,10 +93,29 @@ export function useAuditLogs(filter: AuditLogFilter, pageSize: number) {
   });
 }
 
+/** Owner only. The summary takes the page's time range; its other filters do not apply. */
+export function useSignInSummary(filter: AuditLogFilter, pageSize: number) {
+  const api = useAuditLogsApi();
+  const caller = useCallerAccess();
+  const { page, from, to } = auditLogParamsOf(filter, pageSize);
+  const params = {
+    page,
+    pageSize,
+    ...(from === undefined ? {} : { from }),
+    ...(to === undefined ? {} : { to }),
+  };
+  return useQuery({
+    queryKey: [...AUDIT_LOGS_QUERY_KEY, 'sign-ins', params],
+    queryFn: () => api.signIns(params),
+    placeholderData: keepPreviousData,
+    enabled: caller.isOwner,
+  });
+}
+
 /** Rows a purge of `from`..`to` would delete (the list's `meta.total` of a one-row page); off while the range is unset. */
 export function useAuditLogRangeCount(range: { from: string; to: string }) {
   const api = useAuditLogsApi();
-  const params = auditLogParamsOf({ ...EMPTY_FILTER, ...range }, AUDIT_LOGS_PAGE_SIZE);
+  const params = auditLogParamsOf({ ...EMPTY_AUDIT_LOG_FILTER, ...range }, AUDIT_LOGS_PAGE_SIZE);
   const isRangeSet = params.from !== undefined && params.to !== undefined;
   return useQuery({
     queryKey: [...AUDIT_LOGS_QUERY_KEY, 'range-count', params.from, params.to],

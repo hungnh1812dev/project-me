@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { ClientMeta } from '../../../../common/types/ClientMeta.entity';
 import { type IAppConfig } from '../../../../config/AppConfig.setup';
 import { APP_CONFIG } from '../../../../config/Config.constants';
 import {
@@ -10,7 +9,12 @@ import {
 import { APP_LOGGER, type AppLogger } from '../../../../infrastructure/logging/AppLogger.port';
 import { MAIL_SENDER, type MailSender } from '../../../../infrastructure/mail/Mail.port';
 import { buildOtpMail, OtpService } from '../../../identity';
-import { AUDIT_ACTIONS, auditActorOf, SecurityAuditService } from '../../../security-audit';
+import {
+  AUDIT_ACTIONS,
+  auditActorOf,
+  auditChangesOf,
+  SecurityAuditService,
+} from '../../../security-audit';
 import { AccountStatus } from '../../domain/Access.constants';
 import { type AccountActor } from '../../domain/policy/Rank.rules';
 import { accountNotInvited, emailTaken } from '../domain/AccessManagement.errors';
@@ -64,11 +68,7 @@ export class InvitationsService {
    * emails the code. A failed delivery keeps the account: the invitee can
    * ask for a new code with `request-otp` (invited -> invite code).
    */
-  async invite(
-    actor: AccountActor,
-    input: AccountInvite,
-    meta: ClientMeta,
-  ): Promise<InvitedAccountView> {
+  async invite(actor: AccountActor, input: AccountInvite): Promise<InvitedAccountView> {
     const auditActor = auditActorOf(actor);
     const created = await this.runner.run(async (unit) => {
       const role = assertAssignable(
@@ -84,13 +84,18 @@ export class InvitationsService {
         role: { id: role.id, slug: role.slug },
         actorId: actor.accountId,
       });
-      await recordAccountEvent(this.audit, unit, actor, row, meta, {
+      await recordAccountEvent(this.audit, unit, actor, row, {
         action: AUDIT_ACTIONS.ACCOUNT_INVITED,
         metadata: { role: role.slug },
+        changes: auditChangesOf(AUDIT_ACTIONS.ACCOUNT_INVITED, null, {
+          email: row.email,
+          displayName: row.displayName,
+          role: role.slug,
+          status: AccountStatus.invited,
+        }),
       });
       const code = await this.otp.issue(row.id, INVITE_PURPOSE, {
         actor: auditActor,
-        ip: meta.ip,
         unit,
       });
       return { row, code };
@@ -109,18 +114,16 @@ export class InvitationsService {
   async resendInvite(
     actor: AccountActor,
     documentId: string,
-    meta: ClientMeta,
   ): Promise<{ invitationSent: boolean }> {
     const auditActor = auditActorOf(actor);
     const issued = await this.runner.run(async (unit) => {
       const target = assertManageable(actor, await this.accounts.lockManageable(unit, documentId));
       if (target.status !== AccountStatus.invited) throw accountNotInvited();
-      await recordAccountEvent(this.audit, unit, actor, target, meta, {
+      await recordAccountEvent(this.audit, unit, actor, target, {
         action: AUDIT_ACTIONS.ACCOUNT_INVITE_RESENT,
       });
       const code = await this.otp.issue(target.id, INVITE_PURPOSE, {
         actor: auditActor,
-        ip: meta.ip,
         unit,
       });
       return { row: target, code };

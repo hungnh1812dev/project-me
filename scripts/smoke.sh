@@ -105,6 +105,8 @@ export SMOKE_JWT_ACCESS_SECRET="$(stack_random_secret)"
 export SMOKE_OTP_PEPPER="$(stack_random_secret)"
 export SMOKE_TOTP_ENC_KEY="$(stack_random_secret)"
 export SMOKE_WEB_SESSION_SECRET="$(stack_random_secret)"
+# One value for cms-api and web: the proof that tells cms-api a sign-in came from the web BFF (SA-15).
+export SMOKE_WEB_BFF_PROOF_SECRET="$(stack_random_secret)"
 # The web image refuses to start in production without an API token, but the real one can only
 # be minted once cms-api and the accounts exist. The first start gets a well-formed throwaway
 # that cms-api does not know; check_content_token swaps in the minted one (WCA-4).

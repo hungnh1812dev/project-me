@@ -124,6 +124,8 @@ Web has a Secret, `web-secrets` ([secrets.md](secrets.md) section 1), and plain 
 | runtime env | `WEB_PORT`                                                                           | `8080` (image default)                                                                                                                                                                                             |
 | never set   | `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`, `ALLOW_HTTP_MEDIA_ORIGIN` | never in deploy config; smoke and dev stacks only (production web refuses the override without the opt-in, ADR 0018 section 2.7)                                                                                   |
 
+`WEB_BFF_PROOF_SECRET` is a secret, not a ConfigMap or `env` value: it lives in `web-secrets` and `cms-api-secrets` with one shared value ([secrets.md](secrets.md) section 4, [web.md](web.md) section 4); unset, cms-api records web sign-ins as `api`.
+
 Removed: `NEXT_PUBLIC_API_BASE_URL` and the admin-URL variable ([patch-web-0.3.0.md](../apps/web/patch-web-0.3.0.md)) (build args), `WEB_STATUS_PAGE_ENABLED`, `TURNSTILE_EXPECTED_HOSTNAME` and `ALLOW_TURNSTILE_TEST_SECRET` (runtime env; cms-api verifies the human check, D25). Delete them from the deploy repo.
 
 ## 5. cms-admin

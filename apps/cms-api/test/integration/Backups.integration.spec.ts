@@ -414,10 +414,8 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
         expect(errorCodeOf(res)).toBe(AUTH_ERROR_CODES.INVALID_CREDENTIALS);
         const rows = await auditRows(AUDIT_ACTIONS.AUTH_REAUTH_FAILED);
         expect(rows).toHaveLength(before + 1);
-        expect(rows.at(-1)?.metadata).toEqual({
-          purpose: 'backup_download',
-          reason: 'bad_password',
-        });
+        expect(rows.at(-1)?.metadata).toEqual({ purpose: 'backup_download' });
+        expect(rows.at(-1)?.failureReason).toBe('bad_password');
       });
 
       it('answers 403 and one auth.reauth_failed row for a wrong code', async () => {
@@ -431,10 +429,8 @@ describe('backups endpoints (D20, ADR 0013; Postgres 17 via Testcontainers)', ()
         expect(errorCodeOf(res)).toBe(AUTH_ERROR_CODES.INVALID_2FA_CODE);
         const rows = await auditRows(AUDIT_ACTIONS.AUTH_REAUTH_FAILED);
         expect(rows).toHaveLength(before + 1);
-        expect(rows.at(-1)?.metadata).toEqual({
-          purpose: 'backup_download',
-          reason: 'bad_code',
-        });
+        expect(rows.at(-1)?.metadata).toEqual({ purpose: 'backup_download' });
+        expect(rows.at(-1)?.failureReason).toBe('bad_code');
       });
 
       it('answers 404 BACKUP_NOT_FOUND for an unknown key and writes no link row', async () => {

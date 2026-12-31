@@ -1666,7 +1666,18 @@
       "anyAction": "Any action",
       "reviewerOnly": "Reviewer activity",
       "reviewerOnlyHint": "Only what reviewers did and when their sessions started",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "origin": "Origin",
+      "anyOrigin": "Any origin",
+      "method": "Sign-in method",
+      "anyMethod": "Any method",
+      "failuresOnly": "Failures only",
+      "requestId": "Request ID",
+      "requestIdHint": "Exact match",
+      "requestIdInvalid": "Use 1 to 128 letters, digits, dots, dashes or underscores.",
+      "ipHash": "IP hash",
+      "ipHashHint": "Exact match, 64 hex characters",
+      "ipHashInvalid": "Use 64 lower-case hex characters."
     },
     "columns": {
       "time": "Time",
@@ -1674,8 +1685,39 @@
       "actor": "Actor",
       "subject": "Subject",
       "target": "Target",
+      "origin": "Origin",
+      "method": "Method",
+      "browser": "Browser",
+      "result": "Result",
       "ip": "IP",
       "details": "Details"
+    },
+    "browser": "SAMPLE on undefined",
+    "result": {
+      "success": "Success",
+      "failed": "Failed"
+    },
+    "origins": {
+      "admin": "Admin",
+      "web": "Website",
+      "api": "API",
+      "system": "System"
+    },
+    "methods": {
+      "password": "Password",
+      "password_totp": "Password and authenticator code",
+      "password_email_otp": "Password and email code",
+      "reviewer_pass": "Reviewer pass"
+    },
+    "reasons": {
+      "unknown_account": "Unknown account",
+      "no_password": "No password set",
+      "bad_password": "Wrong password",
+      "not_active": "Account not active",
+      "bad_code": "Wrong code",
+      "bad_token": "Invalid token",
+      "closed": "Sign-in closed",
+      "unknown": "Unknown"
     },
     "actor": {
       "account": "SAMPLE (undefined)",
@@ -1699,6 +1741,21 @@
       "subject": "Subject",
       "target": "Target",
       "ip": "IP",
+      "origin": "Origin",
+      "method": "Sign-in method",
+      "result": "Result",
+      "requestId": "Request ID",
+      "copyRequestId": "Copy request ID",
+      "copied": "Request ID copied",
+      "copyFailed": "Could not copy. Select the ID and copy it by hand.",
+      "ipHash": "IP hash",
+      "userAgent": "User agent",
+      "changes": "Changes",
+      "noChanges": "No changes stored",
+      "changeField": "Field",
+      "changeBefore": "Before",
+      "changeAfter": "After",
+      "hidden": "Hidden",
       "metadata": "Metadata",
       "noMetadata": "No metadata stored",
       "reviewerSession": "Reviewer session",
@@ -1706,6 +1763,59 @@
     },
     "pagination": {
       "label": "Audit log pages"
+    },
+    "views": {
+      "label": "Audit log views",
+      "log": "Events",
+      "signIns": "Sign-ins"
+    },
+    "signIns": {
+      "hint": "Successful and failed sign-ins per account in the time range. Open an account to see its events.",
+      "rangeLabel": "Sign-ins time range",
+      "tableLabel": "Sign-ins per account",
+      "loading": "Loading sign-ins",
+      "loadFailed": "Could not load the sign-ins.",
+      "empty": "No sign-ins yet",
+      "emptyHint": "Sign-ins appear here as people sign in or fail to.",
+      "emptyRange": "No sign-ins in this range",
+      "emptyRangeHint": "Widen the time range.",
+      "unknownEmail": "SAMPLE (undefined)",
+      "openLog": "Open the events of SAMPLE",
+      "openFailures": "Open the failed sign-ins of SAMPLE",
+      "columns": {
+        "actor": "Account",
+        "successes": "Successes",
+        "failures": "Failures",
+        "reasons": "Failure reasons",
+        "methods": "Methods",
+        "lastSuccess": "Last success",
+        "lastFailure": "Last failure",
+        "lastOrigin": "Last origin"
+      },
+      "pagination": {
+        "label": "Sign-in pages"
+      }
+    },
+    "purge": {
+      "button": "Clean audit logs",
+      "title": "Clean audit logs",
+      "description": "Deletes every event in the range below for good. One event, \"Audit log cleaned\", records who did it.",
+      "from": "From",
+      "to": "To",
+      "count": "SAMPLE events will be deleted.",
+      "countLoading": "Counting events in this range",
+      "countFailed": "Could not count the events in this range.",
+      "emailCodeSent": "We sent a code to your email.",
+      "submit": "Delete SAMPLE events",
+      "cancel": "Cancel",
+      "close": "Close",
+      "twoFactorOff": "Cleaning the audit log needs two-factor sign-in. Turn it on in your security settings first.",
+      "openSecurity": "Open security settings",
+      "rangeInvalid": {
+        "from": "Pick a start that is not after the end.",
+        "to": "Pick an end that is not in the future."
+      },
+      "done": "SAMPLE audit events deleted"
     },
     "actions": {
       "auth.login_succeeded": "Signed in",
@@ -1749,27 +1859,6 @@
       "backup.download_link_created": "Backup link created",
       "audit_log.purged": "Audit log cleaned",
       "audit_log.retention_purged": "Old audit rows removed"
-    },
-    "purge": {
-      "button": "Clean audit logs",
-      "title": "Clean audit logs",
-      "description": "Deletes every event in the range below for good. One event, \"Audit log cleaned\", records who did it.",
-      "from": "From",
-      "to": "To",
-      "count": "SAMPLE events will be deleted.",
-      "countLoading": "Counting events in this range",
-      "countFailed": "Could not count the events in this range.",
-      "emailCodeSent": "We sent a code to your email.",
-      "submit": "Delete SAMPLE events",
-      "cancel": "Cancel",
-      "close": "Close",
-      "twoFactorOff": "Cleaning the audit log needs two-factor sign-in. Turn it on in your security settings first.",
-      "openSecurity": "Open security settings",
-      "rangeInvalid": {
-        "from": "Pick a start that is not after the end.",
-        "to": "Pick an end that is not in the future."
-      },
-      "done": "SAMPLE audit events deleted"
     }
   },
   "schemaDelete": {

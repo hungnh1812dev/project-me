@@ -68,19 +68,16 @@ export class PasswordController {
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @RequireHumanCheck(HUMAN_CHECK_FORMS.PASSWORD_RESET)
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.PASSWORD_SUBMIT)
-  reset(@Body() body: unknown, @Req() req: Request): Promise<void> {
-    return this.passwords.reset(
-      withoutTurnstileToken(parseBody(resetPasswordSchema, body)),
-      clientMetaOf(this.clientIp, req),
-    );
+  reset(@Body() body: unknown): Promise<void> {
+    return this.passwords.reset(withoutTurnstileToken(parseBody(resetPasswordSchema, body)));
   }
 
   @Post(PASSWORD_ROUTES.SET)
   @HttpCode(HttpStatus.NO_CONTENT)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.PASSWORD_SUBMIT)
-  set(@Body() body: unknown, @Req() req: Request): Promise<void> {
-    return this.passwords.set(parseBody(setPasswordSchema, body), clientMetaOf(this.clientIp, req));
+  set(@Body() body: unknown): Promise<void> {
+    return this.passwords.set(parseBody(setPasswordSchema, body));
   }
 
   @Post(PASSWORD_ROUTES.CHANGE)
@@ -90,10 +87,6 @@ export class PasswordController {
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.PASSWORD_CHANGE)
   change(@Req() req: AuthenticatedRequest, @Body() body: unknown): Promise<void> {
     requireAccountActor(req.user.actor);
-    return this.passwords.change(
-      req.user.accountId,
-      parseBody(changePasswordSchema, body),
-      clientMetaOf(this.clientIp, req),
-    );
+    return this.passwords.change(req.user.accountId, parseBody(changePasswordSchema, body));
   }
 }

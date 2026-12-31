@@ -12,7 +12,6 @@ import { MANAGEMENT_ERROR_CODES, MANAGEMENT_LIMITS } from '../domain/AccessManag
 import type { RoleRecord } from './AccessManagement.port';
 import { RolesService } from './Roles.service';
 
-const META = { ip: '203.0.113.7', userAgent: 'jest' };
 const CUSTOM: RoleRecord = {
   id: 50,
   documentId: 'role-custom',
@@ -98,11 +97,11 @@ describe('RolesService', () => {
   describe('create', () => {
     it('writes the role and its audit row in one unit', async () => {
       const { service, roles, audit, unit } = build();
-      await service.create(
-        actorWithRole('admin'),
-        { slug: 'moderator', name: 'Moderator', rank: 25 },
-        META,
-      );
+      await service.create(actorWithRole('admin'), {
+        slug: 'moderator',
+        name: 'Moderator',
+        rank: 25,
+      });
       expect(roles.create).toHaveBeenCalledWith(unit, expect.objectContaining({ rank: 25 }));
       expect(audit.record).toHaveBeenCalledWith(
         unit,
@@ -119,7 +118,7 @@ describe('RolesService', () => {
         customRoleCount: MANAGEMENT_LIMITS.MAX_CUSTOM_ROLES,
       });
       await expect(
-        service.create(actorWithRole('admin'), { slug: 'x', name: 'X', rank: 25 }, META),
+        service.create(actorWithRole('admin'), { slug: 'x', name: 'X', rank: 25 }),
       ).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.ROLE_LIMIT_REACHED,
       });
@@ -129,7 +128,7 @@ describe('RolesService', () => {
     it('refuses a rank the actor does not outrank before opening a unit', async () => {
       const { service, roles } = build();
       await expect(
-        service.create(actorWithRole('admin'), { slug: 'x', name: 'X', rank: 40 }, META),
+        service.create(actorWithRole('admin'), { slug: 'x', name: 'X', rank: 40 }),
       ).rejects.toMatchObject({ kind: 'forbidden' });
       expect(roles.lockAndCountCustomRoles).not.toHaveBeenCalled();
     });
@@ -138,12 +137,12 @@ describe('RolesService', () => {
   describe('update', () => {
     it('audits the changed fields and drops the role after the commit', async () => {
       const { service, audit, events } = build();
-      await service.update(actorWithRole('admin'), CUSTOM.documentId, { name: 'Mods' }, META);
+      await service.update(actorWithRole('admin'), CUSTOM.documentId, { name: 'Mods' });
       expect(audit.record).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
           action: 'role.updated',
-          metadata: { fields: ['name'] },
+          changes: [{ field: 'name', before: 'redacted', after: 'redacted' }],
         }),
       );
       expect(events).toEqual(['audit', 'committed', 'drop']);
@@ -151,7 +150,7 @@ describe('RolesService', () => {
 
     it('writes nothing for an unchanged role', async () => {
       const { service, roles, audit } = build();
-      await service.update(actorWithRole('admin'), CUSTOM.documentId, { name: CUSTOM.name }, META);
+      await service.update(actorWithRole('admin'), CUSTOM.documentId, { name: CUSTOM.name });
       expect(roles.update).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
     });
@@ -161,7 +160,7 @@ describe('RolesService', () => {
         locked: { ...CUSTOM, isSystem: true, rank: 30 },
       });
       await expect(
-        service.update(actorWithRole('admin'), CUSTOM.documentId, { rank: 25 }, META),
+        service.update(actorWithRole('admin'), CUSTOM.documentId, { rank: 25 }),
       ).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.ROLE_SYSTEM_IMMUTABLE,
       });
@@ -170,7 +169,7 @@ describe('RolesService', () => {
     it('refuses a role the actor does not outrank', async () => {
       const { service, roles } = build({ locked: { ...CUSTOM, rank: 40 } });
       await expect(
-        service.update(actorWithRole('admin'), CUSTOM.documentId, { name: 'x' }, META),
+        service.update(actorWithRole('admin'), CUSTOM.documentId, { name: 'x' }),
       ).rejects.toMatchObject({ kind: 'forbidden' });
       expect(roles.update).not.toHaveBeenCalled();
     });
@@ -178,7 +177,7 @@ describe('RolesService', () => {
     it('answers 404 for an unknown role', async () => {
       const { service } = build({ locked: null });
       await expect(
-        service.update(actorWithRole('admin'), CUSTOM.documentId, { name: 'x' }, META),
+        service.update(actorWithRole('admin'), CUSTOM.documentId, { name: 'x' }),
       ).rejects.toMatchObject({
         errorCode: MANAGEMENT_ERROR_CODES.ROLE_NOT_FOUND,
       });
@@ -188,30 +187,30 @@ describe('RolesService', () => {
   describe('remove', () => {
     it('deletes an unused custom role, audits it and drops the cache after the commit', async () => {
       const { service, roles, events } = build();
-      await service.remove(actorWithRole('admin'), CUSTOM.documentId, META);
+      await service.remove(actorWithRole('admin'), CUSTOM.documentId);
       expect(roles.remove).toHaveBeenCalled();
       expect(events).toEqual(['audit', 'committed', 'drop']);
     });
 
     it('answers 409 with the count while accounts hold the role', async () => {
       const { service, roles, versions } = build({ accountCount: 3 });
-      await expect(
-        service.remove(actorWithRole('admin'), CUSTOM.documentId, META),
-      ).rejects.toMatchObject({
-        errorCode: MANAGEMENT_ERROR_CODES.ROLE_IN_USE,
-        details: { accountCount: 3 },
-      });
+      await expect(service.remove(actorWithRole('admin'), CUSTOM.documentId)).rejects.toMatchObject(
+        {
+          errorCode: MANAGEMENT_ERROR_CODES.ROLE_IN_USE,
+          details: { accountCount: 3 },
+        },
+      );
       expect(roles.remove).not.toHaveBeenCalled();
       expect(versions.invalidateRole).not.toHaveBeenCalled();
     });
 
     it('answers 409 for a system role', async () => {
       const { service } = build({ locked: { ...CUSTOM, isSystem: true } });
-      await expect(
-        service.remove(actorWithRole('admin'), CUSTOM.documentId, META),
-      ).rejects.toMatchObject({
-        errorCode: MANAGEMENT_ERROR_CODES.ROLE_SYSTEM_IMMUTABLE,
-      });
+      await expect(service.remove(actorWithRole('admin'), CUSTOM.documentId)).rejects.toMatchObject(
+        {
+          errorCode: MANAGEMENT_ERROR_CODES.ROLE_SYSTEM_IMMUTABLE,
+        },
+      );
     });
   });
 
@@ -223,7 +222,7 @@ describe('RolesService', () => {
         { subject: 'backups', action: 'read' },
       ];
       await expect(
-        service.replacePermissions(actorWithRole('admin'), CUSTOM.documentId, rows, META),
+        service.replacePermissions(actorWithRole('admin'), CUSTOM.documentId, rows),
       ).rejects.toMatchObject({
         kind: 'forbidden',
         errorCode: MANAGEMENT_ERROR_CODES.PERMISSION_NOT_HELD,
@@ -235,12 +234,9 @@ describe('RolesService', () => {
     it('answers 400 with every issue for an invalid set', async () => {
       const { service } = build();
       await expect(
-        service.replacePermissions(
-          actorWithRole('admin'),
-          CUSTOM.documentId,
-          [{ subject: 'nope' }],
-          META,
-        ),
+        service.replacePermissions(actorWithRole('admin'), CUSTOM.documentId, [
+          { subject: 'nope' },
+        ]),
       ).rejects.toMatchObject({
         kind: 'invalid_input',
         details: {
@@ -255,21 +251,15 @@ describe('RolesService', () => {
         await options?.alsoInTransaction?.({ afterCommit: jest.fn() }, 2);
         return 2;
       });
-      await service.replacePermissions(
-        actorWithRole('owner'),
-        CUSTOM.documentId,
-        [{ subject: 'article', action: 'read' }],
-        META,
-      );
+      await service.replacePermissions(actorWithRole('owner'), CUSTOM.documentId, [
+        { subject: 'article', action: 'read' },
+      ]);
       expect(audit.record).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
           action: 'role.permissions_replaced',
-          metadata: {
-            subjects: ['article'],
-            permissionCount: 1,
-            policyVersion: 2,
-          },
+          metadata: { permissionCount: 1, policyVersion: 2 },
+          changes: [{ field: 'permissions', before: [], after: ['article:read'] }],
         }),
       );
     });
@@ -279,7 +269,7 @@ describe('RolesService', () => {
         locked: { ...CUSTOM, rank: systemRole('admin').rank },
       });
       await expect(
-        service.replacePermissions(actorWithRole('admin'), CUSTOM.documentId, [], META),
+        service.replacePermissions(actorWithRole('admin'), CUSTOM.documentId, []),
       ).rejects.toMatchObject({ kind: 'forbidden' });
       expect(rolePermissions.replacePermissions).not.toHaveBeenCalled();
     });

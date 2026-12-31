@@ -82,7 +82,7 @@ describe('TwoFactorResetService.reset', () => {
         actor: { type: 'system' },
         action: 'two_factor.reset_by_operator',
         targetId: 'doc-4',
-        metadata: { previousMethod: 'totp' },
+        changes: [{ field: 'twoFactorMethod', before: 'totp', after: null }],
       }),
     );
   });

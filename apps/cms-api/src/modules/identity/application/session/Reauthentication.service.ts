@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { ClientMeta } from '../../../../common/types/ClientMeta.entity';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
@@ -62,14 +61,12 @@ export class ReauthenticationService {
     accountDocumentId: string,
     input: ReauthenticationInput,
     purpose: ReauthPurpose,
-    meta: ClientMeta,
   ): Promise<void> {
     const account = await this.activeAccount(accountDocumentId);
     const method = account.twoFaMethod;
     if (!account.is2faEnabled || method === null) throw reauthNeedsTwoFactor();
 
-    const fail = (reason: ReauthFailureReason) =>
-      this.recordFailure(account, purpose, reason, meta);
+    const fail = (reason: ReauthFailureReason) => this.recordFailure(account, purpose, reason);
 
     if (
       account.passwordHash === null ||
@@ -108,14 +105,13 @@ export class ReauthenticationService {
     account: TwoFactorAccountRecord,
     purpose: ReauthPurpose,
     reason: ReauthFailureReason,
-    meta: ClientMeta,
   ): Promise<void> {
     return this.audit.recordStandalone({
       actor: selfActor(account.id),
       action: AUDIT_ACTIONS.AUTH_REAUTH_FAILED,
       targetId: account.documentId,
-      metadata: { purpose, reason },
-      ip: meta.ip,
+      failureReason: reason,
+      metadata: { purpose },
     });
   }
 }

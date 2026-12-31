@@ -114,6 +114,11 @@ export interface IAppConfig {
      * route is closed (404). Remove it after the owner exists.
      */
     readonly ownerSetupToken: string | undefined;
+    /**
+     * Shared secret the web BFF sends on its calls (security-audit SA-15), so an
+     * audit row can say `web`. Optional: unset, web sign-ins are recorded as `api`.
+     */
+    readonly webBffProofSecret: string | undefined;
   };
 }
 
@@ -314,6 +319,7 @@ export function loadAppConfig(rawEnv: RawEnv): IAppConfig {
       totpEncPreviousKey: env.TOTP_ENC_PREVIOUS_KEY,
       turnstileSecretKey: env.TURNSTILE_SECRET_KEY,
       ownerSetupToken: env.OWNER_SETUP_TOKEN,
+      webBffProofSecret: env.WEB_BFF_PROOF_SECRET,
     },
   });
 }

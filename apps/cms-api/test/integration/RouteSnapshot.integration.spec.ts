@@ -102,6 +102,7 @@ const EXPECTED_ROUTES: string[] = [
   'GET /api/v1/backups',
   'POST /api/v1/backups/download-links',
   'GET /api/v1/audit-logs',
+  'GET /api/v1/audit-logs/sign-ins',
   'POST /api/v1/audit-logs/purge',
 ];
 

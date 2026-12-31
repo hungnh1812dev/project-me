@@ -18,6 +18,7 @@ import {
   signInAsOwner,
   withHumanCheck,
 } from '../src/Session.fixture';
+import { newestAuditRowId, readAuditRowsAfter } from '../src/SmokeDatabase.client';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
 import { freshTotpCode } from '../src/Totp.fixture';
 
@@ -175,11 +176,14 @@ test.describe.serial('owner: audit log API', { tag: ['@cms-api', '@security-audi
   });
 
   test('a rejected owner setup reads as the anonymous actor and the account filter keeps it', async () => {
+    const afterId = newestAuditRowId();
     await rejectOwnerSetup(request);
     const rows = await readPage(request, ownerToken, `?action=${SETUP_REJECTED_ACTION}`);
     expect(rows.meta.total).toBeGreaterThan(0);
     expect(rows.data.every((row) => row.actor.type === ANONYMOUS_ACTOR)).toBe(true);
-    expect(rows.data[0]?.metadata).toEqual({ reason: 'closed' });
+    // ALR-6 (SA-11): the reason is in the `failure_reason` column, no longer in the metadata.
+    expect(rows.data[0]?.metadata ?? {}).not.toHaveProperty('reason');
+    expect(readAuditRowsAfter(afterId, SETUP_REJECTED_ACTION).at(-1)?.failureReason).toBe('closed');
 
     const accounts = await readPage(request, ownerToken, `?actorType=account&pageSize=100`);
     expect(accounts.data.map((row) => row.id)).toContain(rows.data[0]?.id);

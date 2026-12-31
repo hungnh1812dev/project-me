@@ -118,6 +118,8 @@ export const SYSTEM_ROLES_TABLE_FILE = join(MODULES, 'access', 'domain', 'System
 export const NON_ROLE_LITERAL_FILES = [
   join(MODULES, 'identity', 'http', 'IdentityHttp.constants.ts'),
   join(MODULES, 'reviewer', 'http', 'Reviewer.controller.ts'),
+  // 'admin' is an audit origin here, not a role
+  join(MODULES, 'security-audit', 'domain', 'SecurityAudit.constants.ts'),
   // 'public' is the Postgres schema name here
   join('infrastructure', 'database', 'DatabaseConfig.rules.ts'),
 ];

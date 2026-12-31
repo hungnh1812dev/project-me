@@ -10,6 +10,7 @@ import {
 import { AccountStatus } from '../../../access';
 import {
   AUDIT_ACTIONS,
+  auditChangesOf,
   REAUTH_FAILURE_REASONS,
   SecurityAuditService,
   selfActor,
@@ -93,16 +94,12 @@ export class TwoFactorManagementService {
   }
 
   /** D8: current password plus a first valid code of the chosen method. */
-  async enable(
-    accountDocumentId: string,
-    input: EnableTwoFactorInput,
-    meta: ClientMeta,
-  ): Promise<void> {
+  async enable(accountDocumentId: string, input: EnableTwoFactorInput): Promise<void> {
     const account = await this.signedInAccount(accountDocumentId);
     if (account.is2faEnabled) throw twoFactorAlreadyEnabled();
     const operation = TWO_FACTOR_OPERATIONS.ENABLE;
-    await this.checkPassword(account, input.password, operation, meta);
-    const badCode = () => this.badCode(account, operation, meta);
+    await this.checkPassword(account, input.password, operation);
+    const badCode = () => this.badCode(account, operation);
 
     if (input.method === 'totp') {
       const secret = this.totp.openSecret(account);
@@ -119,7 +116,7 @@ export class TwoFactorManagementService {
           expect: { isEnabled: false, sealedSecret },
           next: { isEnabled: true, method: 'totp', lastStep: step },
         });
-        if (written) await this.recordChange(unit, account, 'totp', true, meta);
+        if (written) await this.recordChange(unit, account, 'totp', true);
         return written;
       });
       if (!wasEnabled) throw await badCode();
@@ -134,24 +131,20 @@ export class TwoFactorManagementService {
       },
       onMissed: twoFactorAlreadyEnabled,
       onBadCode: badCode,
-      alsoInTransaction: (unit) => this.recordChange(unit, account, 'email', true, meta),
+      alsoInTransaction: (unit) => this.recordChange(unit, account, 'email', true),
     });
   }
 
   /** D8: current password plus a code of the active method. */
-  async disable(
-    accountDocumentId: string,
-    input: DisableTwoFactorInput,
-    meta: ClientMeta,
-  ): Promise<void> {
+  async disable(accountDocumentId: string, input: DisableTwoFactorInput): Promise<void> {
     const account = await this.signedInAccount(accountDocumentId);
     const method = account.twoFaMethod;
     if (!account.is2faEnabled || method === null) {
       throw twoFactorNotEnabled();
     }
     const operation = TWO_FACTOR_OPERATIONS.DISABLE;
-    await this.checkPassword(account, input.password, operation, meta);
-    const badCode = () => this.badCode(account, operation, meta);
+    await this.checkPassword(account, input.password, operation);
+    const badCode = () => this.badCode(account, operation);
 
     if (method === 'totp') {
       if (!(await this.totp.verifyAccountCode(account, input.code))) {
@@ -164,7 +157,7 @@ export class TwoFactorManagementService {
           next: { isEnabled: false },
         });
         if (!disabled) throw twoFactorNotEnabled();
-        await this.recordChange(unit, account, method, false, meta);
+        await this.recordChange(unit, account, method, false);
       });
       return;
     }
@@ -176,7 +169,7 @@ export class TwoFactorManagementService {
       },
       onMissed: twoFactorNotEnabled,
       onBadCode: badCode,
-      alsoInTransaction: (unit) => this.recordChange(unit, account, method, false, meta),
+      alsoInTransaction: (unit) => this.recordChange(unit, account, method, false),
     });
   }
 
@@ -202,10 +195,9 @@ export class TwoFactorManagementService {
     account: AuditedAccount & { readonly passwordHash: string | null },
     password: string,
     operation: TwoFactorOperation,
-    meta: ClientMeta,
   ): Promise<void> {
     if (account.passwordHash === null || !(await verifyPassword(account.passwordHash, password))) {
-      await this.manageFailed(account, operation, REAUTH_FAILURE_REASONS.BAD_PASSWORD, meta);
+      await this.manageFailed(account, operation, REAUTH_FAILURE_REASONS.BAD_PASSWORD);
       // A signed-in re-auth failure is 403, so the client keeps its session.
       throw wrongCurrentPassword();
     }
@@ -215,9 +207,8 @@ export class TwoFactorManagementService {
   private async badCode(
     account: AuditedAccount,
     operation: TwoFactorOperation,
-    meta: ClientMeta,
   ): Promise<DomainError> {
-    await this.manageFailed(account, operation, REAUTH_FAILURE_REASONS.BAD_CODE, meta);
+    await this.manageFailed(account, operation, REAUTH_FAILURE_REASONS.BAD_CODE);
     return invalidTwoFactorCodeWhenSignedIn();
   }
 
@@ -226,14 +217,13 @@ export class TwoFactorManagementService {
     account: AuditedAccount,
     operation: TwoFactorOperation,
     reason: ReauthFailureReason,
-    meta: ClientMeta,
   ): Promise<void> {
     return this.audit.recordStandalone({
       actor: selfActor(account.id),
       action: AUDIT_ACTIONS.TWO_FACTOR_MANAGE_FAILED,
       targetId: account.documentId,
-      metadata: { operation, reason },
-      ip: meta.ip,
+      failureReason: reason,
+      metadata: { operation },
     });
   }
 
@@ -243,14 +233,16 @@ export class TwoFactorManagementService {
     account: AuditedAccount,
     method: TwoFaMethod,
     isEnabled: boolean,
-    meta: ClientMeta,
   ): Promise<void> {
     return this.audit.record(unit, {
       actor: selfActor(account.id),
       action: isEnabled ? AUDIT_ACTIONS.TWO_FACTOR_ENABLED : AUDIT_ACTIONS.TWO_FACTOR_DISABLED,
       targetId: account.documentId,
-      metadata: { method },
-      ip: meta.ip,
+      changes: auditChangesOf(
+        isEnabled ? AUDIT_ACTIONS.TWO_FACTOR_ENABLED : AUDIT_ACTIONS.TWO_FACTOR_DISABLED,
+        { twoFactorMethod: isEnabled ? null : method },
+        { twoFactorMethod: isEnabled ? method : null },
+      ),
     });
   }
 

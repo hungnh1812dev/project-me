@@ -6,10 +6,15 @@ import type {
 import type { AuditEntry } from '../domain/AuditActor.rules';
 import type { AuditLogFilter } from '../domain/AuditLogQuery.rules';
 import { AUDIT_LOG_RETENTION_BATCH_SIZE } from '../domain/SecurityAudit.constants';
-import { AuditLogsService, type AuditLogRecord, type AuditLogStore } from './AuditLogs.service';
+import {
+  AuditLogsService,
+  type AuditLogRecord,
+  type AuditLogStore,
+  type SignInSummaryRecord,
+} from './AuditLogs.service';
 import type { SecurityAuditService } from './SecurityAudit.service';
 
-const FILTER: AuditLogFilter = { reviewerOnly: false, page: 2, pageSize: 5 };
+const FILTER: AuditLogFilter = { reviewerOnly: false, failuresOnly: false, page: 2, pageSize: 5 };
 const RANGE = { from: new Date('2026-12-01T00:00:00Z'), to: new Date('2026-12-02T00:00:00Z') };
 const OLDEST = new Date('2026-11-20T00:00:00Z');
 
@@ -24,6 +29,13 @@ function record(overrides: Partial<AuditLogRecord>): AuditLogRecord {
     subject: null,
     targetId: null,
     ip: null,
+    requestId: null,
+    origin: null,
+    authMethod: null,
+    failureReason: null,
+    userAgent: null,
+    ipHash: null,
+    changes: null,
     metadata: {},
     ...overrides,
   };
@@ -32,15 +44,21 @@ function record(overrides: Partial<AuditLogRecord>): AuditLogRecord {
 const RETENTION_DAYS = 30;
 const CONFIG = { auditLog: { retentionDays: RETENTION_DAYS } } as IAppConfig;
 
-function setup(rows: readonly AuditLogRecord[] = [], expiredBatches: readonly number[] = []) {
+function setup(
+  rows: readonly AuditLogRecord[] = [],
+  expiredBatches: readonly number[] = [],
+  summaryRows: readonly SignInSummaryRecord[] = [],
+) {
   const batches = [...expiredBatches];
   const events: string[] = [];
   const unit = { afterCommit: jest.fn() } as UnitOfWork;
   const entries: AuditEntry[] = [];
   const findPage = jest.fn().mockResolvedValue({ rows, total: 42 });
+  const findSignInSummaryPage = jest.fn().mockResolvedValue({ rows: summaryRows, total: 7 });
   const deleteExpiredBatch = jest.fn(() => Promise.resolve(batches.shift() ?? 0));
   const store: AuditLogStore = {
     findPage,
+    findSignInSummaryPage,
     oldestCreatedAt: jest.fn().mockResolvedValue(OLDEST),
     countInRange: jest.fn().mockResolvedValue(3),
     deleteRange: jest.fn((given: UnitOfWork) => {
@@ -66,6 +84,7 @@ function setup(rows: readonly AuditLogRecord[] = [], expiredBatches: readonly nu
     service: new AuditLogsService(store, transactions, audit, CONFIG),
     deleteExpiredBatch,
     findPage,
+    findSignInSummaryPage,
     events,
     entries,
   };
@@ -115,12 +134,72 @@ describe('AuditLogsService.listPage (SA-2)', () => {
   });
 });
 
+describe('AuditLogsService.listPage read model (SA-14)', () => {
+  it('answers the context columns, the parsed browser and the changes as stored', async () => {
+    const changes = [{ field: 'role', before: 'admin', after: 'editor' }];
+    const { service } = setup([
+      record({
+        requestId: 'req-1',
+        origin: 'admin',
+        authMethod: 'password',
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/126.0.0.0 Safari/537.36',
+        ipHash: 'a'.repeat(64),
+        changes,
+      }),
+    ]);
+    const [row] = (await service.listPage(FILTER)).data;
+    expect(row).toMatchObject({
+      requestId: 'req-1',
+      origin: 'admin',
+      authMethod: 'password',
+      browser: { name: 'Chrome', version: '126.0.0.0', os: 'Windows' },
+      ipHash: 'a'.repeat(64),
+      changes,
+      ip: null,
+    });
+  });
+
+  it('answers a null browser without a user agent and keeps an older row ip', async () => {
+    const { service } = setup([record({ ip: '10.0.0.1' })]);
+    const [row] = (await service.listPage(FILTER)).data;
+    expect(row).toMatchObject({ browser: null, userAgent: null, ip: '10.0.0.1' });
+  });
+
+  it.each([
+    ['auth.login_succeeded', { twoFactorMethod: null }, 'password', null],
+    ['auth.login_succeeded', { twoFactorMethod: 'totp' }, 'password_totp', null],
+    ['auth.login_succeeded', { twoFactorMethod: 'email' }, 'password_email_otp', null],
+    ['two_factor.verify_failed', { method: 'email' }, 'password_email_otp', null],
+    ['auth.login_failed', { reason: 'bad_password' }, 'password', 'bad_password'],
+    ['auth.reauth_failed', { reason: 'bad_code' }, null, 'bad_code'],
+    ['role.created', {}, null, null],
+  ])(
+    'takes the method and reason of an older %s row from its metadata %j',
+    async (action, metadata, authMethod, failureReason) => {
+      const { service } = setup([record({ action, metadata })]);
+      const [row] = (await service.listPage(FILTER)).data;
+      expect([row?.authMethod, row?.failureReason]).toEqual([authMethod, failureReason]);
+    },
+  );
+
+  it('prefers the columns over the metadata', async () => {
+    const { service } = setup([
+      record({
+        action: 'auth.login_failed',
+        authMethod: 'password_totp',
+        failureReason: 'bad_code',
+        metadata: { reason: 'bad_password' },
+      }),
+    ]);
+    const [row] = (await service.listPage(FILTER)).data;
+    expect([row?.authMethod, row?.failureReason]).toEqual(['password_totp', 'bad_code']);
+  });
+});
+
 describe('AuditLogsService.purgeRange (SA-6)', () => {
   it('deletes the range, then writes audit_log.purged in the same unit', async () => {
     const { service, events, entries } = setup();
-    const result = await service.purgeRange({ type: 'account', accountId: 1 }, RANGE, {
-      ip: '10.0.0.1',
-    });
+    const result = await service.purgeRange({ type: 'account', accountId: 1 }, RANGE);
     expect(result).toEqual({ deletedCount: 3 });
     expect(events).toEqual(['delete in unit', 'record in unit']);
     expect(entries).toEqual([
@@ -132,7 +211,6 @@ describe('AuditLogsService.purgeRange (SA-6)', () => {
           to: '2026-12-02T00:00:00.000Z',
           deletedCount: 3,
         },
-        ip: '10.0.0.1',
       },
     ]);
   });
@@ -166,5 +244,45 @@ describe('AuditLogsService.purgeExpired (SA-5)', () => {
     const { service, entries } = setup();
     await expect(service.purgeExpired(NOW)).resolves.toBe(0);
     expect(entries).toEqual([]);
+  });
+});
+
+describe('AuditLogsService.signInSummaryPage (SA-12)', () => {
+  const COUNTS = {
+    successCount: 0,
+    failureCount: 1,
+    failuresByReason: { unknown_account: 1 },
+    methods: [],
+    lastSucceededAt: null,
+    lastFailedAt: RANGE.from,
+    lastOrigin: 'api',
+  };
+
+  it('labels an account, an unknown email by its first 8 hash characters, and a deleted account', async () => {
+    const { service, findSignInSummaryPage } = setup(
+      [],
+      [],
+      [
+        {
+          ...COUNTS,
+          account: { documentId: 'doc-ada', displayName: 'Ada', roleName: 'Owner' },
+          emailHmac: null,
+        },
+        { ...COUNTS, account: null, emailHmac: `abcdef12${'0'.repeat(56)}` },
+        { ...COUNTS, account: null, emailHmac: null },
+      ],
+    );
+    const filter = { page: 3, pageSize: 5 };
+    const page = await service.signInSummaryPage(filter);
+    expect(findSignInSummaryPage).toHaveBeenCalledWith(filter);
+    expect(page.meta).toEqual({ page: 3, pageSize: 5, total: 7 });
+    expect(page.data.map((entry) => entry.actor)).toEqual([
+      { type: 'account', displayName: 'Ada', roleName: 'Owner' },
+      { type: 'unknown_email', emailHashPrefix: 'abcdef12' },
+      { type: 'deleted_account' },
+    ]);
+    expect(page.data.map((entry) => entry.accountId)).toEqual(['doc-ada', null, null]);
+    expect(page.data[1]).toMatchObject({ failureCount: 1, lastOrigin: 'api' });
+    expect(JSON.stringify(page.data)).not.toContain('0'.repeat(10));
   });
 });

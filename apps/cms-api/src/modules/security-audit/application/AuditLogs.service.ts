@@ -9,52 +9,31 @@ import {
   type UnitOfWork,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import type { AuditActor } from '../domain/AuditActor.rules';
-import type { AuditLogFilter, AuditLogRange } from '../domain/AuditLogQuery.rules';
+import type {
+  AuditLogFilter,
+  AuditLogRange,
+  SignInSummaryFilter,
+} from '../domain/AuditLogQuery.rules';
+import { AUDIT_ACTIONS, AUDIT_LOG_RETENTION_BATCH_SIZE } from '../domain/SecurityAudit.constants';
 import {
-  ANONYMOUS_ACTOR_ACTIONS,
-  AUDIT_ACTIONS,
-  AUDIT_LOG_RETENTION_BATCH_SIZE,
-  LOGIN_FAILURE_REASONS,
-} from '../domain/SecurityAudit.constants';
+  summaryActorOf,
+  viewOf,
+  type AuditLogRecord,
+  type AuditLogView,
+  type SignInSummaryEntry,
+  type SignInSummaryRecord,
+} from './AuditLogView.mapper';
 import { SecurityAuditService } from './SecurityAudit.service';
 
 export const AUDIT_LOG_STORE = Symbol('AUDIT_LOG_STORE');
 
-/** An audit row as stored, with the account and token its actor columns point to. */
-export interface AuditLogRecord {
-  readonly id: bigint;
-  readonly createdAt: Date;
-  readonly action: string;
-  readonly actorType: 'account' | 'api_token' | 'system';
-  readonly account: { readonly displayName: string; readonly roleName: string } | null;
-  /** Name of the token in `metadata.tokenId`; null when the token no longer exists. */
-  readonly tokenName: string | null;
-  readonly subject: string | null;
-  readonly targetId: string | null;
-  readonly ip: string | null;
-  readonly metadata: unknown;
-}
-
-export type AuditLogActorView =
-  | { readonly type: 'account'; readonly displayName: string; readonly roleName: string }
-  | { readonly type: 'deleted_account' }
-  /** A failed sign-in for an email no account has: there never was an actor row. */
-  | { readonly type: 'unknown_email' }
-  /** A caller with no account (a rejected owner setup): there never was an actor row. */
-  | { readonly type: 'anonymous' }
-  | { readonly type: 'api_token'; readonly name: string | null }
-  | { readonly type: 'system' };
-
-export interface AuditLogView {
-  readonly id: string;
-  readonly createdAt: Date;
-  readonly action: string;
-  readonly actor: AuditLogActorView;
-  readonly subject: string | null;
-  readonly targetId: string | null;
-  readonly ip: string | null;
-  readonly metadata: unknown;
-}
+export type {
+  AuditLogActorView,
+  AuditLogRecord,
+  AuditLogView,
+  SignInSummaryEntry,
+  SignInSummaryRecord,
+} from './AuditLogView.mapper';
 
 export interface AuditLogPage {
   readonly data: readonly AuditLogView[];
@@ -67,54 +46,24 @@ export interface AuditLogPage {
   };
 }
 
+export interface SignInSummaryPage {
+  readonly data: readonly SignInSummaryEntry[];
+  readonly meta: { readonly page: number; readonly pageSize: number; readonly total: number };
+}
+
 /** Reads and range deletes of audit rows: the only place a row leaves the table besides retention. */
 export interface AuditLogStore {
   /** Rows newest first (`created_at desc, id desc`), filters ANDed, with the total of the filter. */
   findPage(filter: AuditLogFilter): Promise<{ rows: readonly AuditLogRecord[]; total: number }>;
+  /** One record per sign-in identity, most failures first, then latest attempt; reviewer accounts left out. */
+  findSignInSummaryPage(
+    filter: SignInSummaryFilter,
+  ): Promise<{ rows: readonly SignInSummaryRecord[]; total: number }>;
   oldestCreatedAt(): Promise<Date | null>;
   countInRange(range: AuditLogRange): Promise<number>;
   deleteRange(unit: UnitOfWork, range: AuditLogRange): Promise<number>;
   /** Deletes up to `limit` rows older than `cutoff` in one statement; returns how many went. */
   deleteExpiredBatch(cutoff: Date, limit: number): Promise<number>;
-}
-
-function isUnknownEmailLogin(record: AuditLogRecord): boolean {
-  const { metadata } = record;
-  return (
-    record.action === AUDIT_ACTIONS.AUTH_LOGIN_FAILED &&
-    typeof metadata === 'object' &&
-    metadata !== null &&
-    (metadata as Record<string, unknown>).reason === LOGIN_FAILURE_REASONS.UNKNOWN_ACCOUNT
-  );
-}
-
-function actorViewOf(record: AuditLogRecord): AuditLogActorView {
-  switch (record.actorType) {
-    case 'system':
-      return { type: 'system' };
-    case 'api_token':
-      return { type: 'api_token', name: record.tokenName };
-    case 'account':
-      if (record.account !== null) return { type: 'account', ...record.account };
-      if (isUnknownEmailLogin(record)) return { type: 'unknown_email' };
-      if (ANONYMOUS_ACTOR_ACTIONS.some((action) => action === record.action)) {
-        return { type: 'anonymous' };
-      }
-      return { type: 'deleted_account' };
-  }
-}
-
-function viewOf(record: AuditLogRecord): AuditLogView {
-  return {
-    id: record.id.toString(),
-    createdAt: record.createdAt,
-    action: record.action,
-    actor: actorViewOf(record),
-    subject: record.subject,
-    targetId: record.targetId,
-    ip: record.ip,
-    metadata: record.metadata,
-  };
 }
 
 /** SA-2 read and SA-6 purge of the audit log. Owner checks and re-authentication belong to the route. */
@@ -138,6 +87,19 @@ export class AuditLogsService {
     };
   }
 
+  /** SA-12: counts are read from the rows at request time, never stored. */
+  async signInSummaryPage(filter: SignInSummaryFilter): Promise<SignInSummaryPage> {
+    const { rows, total } = await this.store.findSignInSummaryPage(filter);
+    return {
+      data: rows.map(({ account, emailHmac, ...counts }) => ({
+        actor: summaryActorOf({ account, emailHmac, ...counts }),
+        accountId: account?.documentId ?? null,
+        ...counts,
+      })),
+      meta: { page: filter.page, pageSize: filter.pageSize, total },
+    };
+  }
+
   countInRange(range: AuditLogRange): Promise<number> {
     return this.store.countInRange(range);
   }
@@ -146,11 +108,7 @@ export class AuditLogsService {
    * Deletes the rows of `range`, then writes `audit_log.purged` in the same
    * transaction: the new row comes after the delete, so it is never deleted.
    */
-  purgeRange(
-    actor: AuditActor,
-    range: AuditLogRange,
-    meta: { readonly ip?: string | null | undefined },
-  ): Promise<{ deletedCount: number }> {
+  purgeRange(actor: AuditActor, range: AuditLogRange): Promise<{ deletedCount: number }> {
     return this.transactions.run(async (unit) => {
       const deletedCount = await this.store.deleteRange(unit, range);
       await this.audit.record(unit, {
@@ -161,7 +119,6 @@ export class AuditLogsService {
           to: range.to.toISOString(),
           deletedCount,
         },
-        ip: meta.ip,
       });
       return { deletedCount };
     });

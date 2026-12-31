@@ -206,6 +206,8 @@ describe('media delete and purge (T28; Postgres 17 via Testcontainers)', () => {
       actorType: 'account',
       subject: 'media',
       metadata: { mimeType: 'image/jpeg' },
+      ip: null,
+      changes: [{ field: 'mimeType', before: 'redacted', after: null }],
     });
     // The stored object is kept until the purge job runs.
     expect(storage.keys()).toContain(row.storageKey);

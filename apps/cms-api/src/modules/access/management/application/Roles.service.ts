@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import type { ClientMeta } from '../../../../common/types/ClientMeta.entity';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
@@ -9,8 +8,10 @@ import {
 import {
   AUDIT_ACTIONS,
   auditActorOf,
+  auditChangesOf,
   SecurityAuditService,
   type AuditAction,
+  type AuditChange,
   type AuditMetadata,
 } from '../../../security-audit';
 import { AccessPolicyService } from '../../application/AccessPolicy.service';
@@ -81,6 +82,11 @@ export interface ReviewerRoleView {
   readonly isSystem: boolean;
 }
 
+/** The role fields SA-13 compares between the before and after of a write. */
+function roleFieldsOf(role: Pick<RoleRecord, 'slug' | 'name' | 'rank'>) {
+  return { slug: role.slug, name: role.name, rank: role.rank };
+}
+
 /**
  * Roles API (SPEC §9). Every write requires the actor to outrank the
  * role (and any new rank it sets, D6), so an admin can never touch `admin`
@@ -112,7 +118,7 @@ export class RolesService {
   }
 
   /** A custom role (rank 11–39) below the actor's rank, with no permissions. */
-  async create(actor: AccountActor, input: RoleCreation, meta: ClientMeta): Promise<RoleView> {
+  async create(actor: AccountActor, input: RoleCreation): Promise<RoleView> {
     assertOutranks(actor, input.rank);
     const row = await this.runner.run(async (unit) => {
       // Serialised so two creates cannot both pass the cap.
@@ -126,9 +132,10 @@ export class RolesService {
         rank: input.rank,
         actorId: actor.accountId,
       });
-      await this.record(unit, actor, created.documentId, meta, {
+      await this.record(unit, actor, created.documentId, {
         action: AUDIT_ACTIONS.ROLE_CREATED,
         metadata: { slug: created.slug, rank: created.rank },
+        changes: auditChangesOf(AUDIT_ACTIONS.ROLE_CREATED, null, roleFieldsOf(created)),
       });
       return created;
     });
@@ -136,12 +143,7 @@ export class RolesService {
   }
 
   /** Name and/or rank. System roles keep their rank (409); slugs never change. */
-  async update(
-    actor: AccountActor,
-    documentId: string,
-    input: RoleUpdate,
-    meta: ClientMeta,
-  ): Promise<RoleView> {
+  async update(actor: AccountActor, documentId: string, input: RoleUpdate): Promise<RoleView> {
     const row = await this.runner.run(async (unit) => {
       const role = await this.lockManageable(unit, actor, documentId);
       unit.afterCommit(() => this.versions.invalidateRole(role.id));
@@ -149,23 +151,23 @@ export class RolesService {
         if (role.isSystem) throw roleSystemImmutable();
         assertOutranks(actor, input.rank);
       }
-      const fields: string[] = [];
-      if (input.name !== undefined && input.name !== role.name) {
-        fields.push('name');
-      }
-      if (input.rank !== undefined && input.rank !== role.rank) {
-        fields.push('rank');
-      }
-      if (fields.length === 0) return role;
+      const isChanged =
+        (input.name !== undefined && input.name !== role.name) ||
+        (input.rank !== undefined && input.rank !== role.rank);
+      if (!isChanged) return role;
 
       const updated = await this.roles.update(unit, role.id, {
         ...(input.name === undefined ? {} : { name: input.name }),
         ...(input.rank === undefined ? {} : { rank: input.rank }),
         actorId: actor.accountId,
       });
-      await this.record(unit, actor, updated.documentId, meta, {
+      await this.record(unit, actor, updated.documentId, {
         action: AUDIT_ACTIONS.ROLE_UPDATED,
-        metadata: { fields },
+        changes: auditChangesOf(
+          AUDIT_ACTIONS.ROLE_UPDATED,
+          roleFieldsOf(role),
+          roleFieldsOf(updated),
+        ),
       });
       return updated;
     });
@@ -177,7 +179,7 @@ export class RolesService {
    * the count otherwise, deleted and disabled accounts included; 409
    * ROLE_SYSTEM_IMMUTABLE for a system role.
    */
-  async remove(actor: AccountActor, documentId: string, meta: ClientMeta): Promise<void> {
+  async remove(actor: AccountActor, documentId: string): Promise<void> {
     await this.runner.run(async (unit) => {
       const role = await this.lockManageable(unit, actor, documentId);
       if (role.isSystem) throw roleSystemImmutable();
@@ -185,9 +187,10 @@ export class RolesService {
       const accountCount = await this.roles.countAccounts(role.id, unit);
       if (accountCount > 0) throw roleInUse(accountCount);
       await this.roles.remove(unit, role.id);
-      await this.record(unit, actor, role.documentId, meta, {
+      await this.record(unit, actor, role.documentId, {
         action: AUDIT_ACTIONS.ROLE_DELETED,
         metadata: { slug: role.slug },
+        changes: auditChangesOf(AUDIT_ACTIONS.ROLE_DELETED, roleFieldsOf(role), null),
       });
       unit.afterCommit(() => this.versions.invalidateRole(role.id));
     });
@@ -203,7 +206,6 @@ export class RolesService {
     actor: AccountActor,
     documentId: string,
     permissions: readonly unknown[],
-    meta: ClientMeta,
   ): Promise<RoleView> {
     const role = await this.findRole(documentId);
     assertOutranks(actor, role.rank);
@@ -220,13 +222,14 @@ export class RolesService {
       alsoInTransaction: async (unit, policyVersion) => {
         // Re-checked under the lock: the rank may have changed meanwhile.
         const locked = await this.lockManageable(unit, actor, documentId);
-        await this.record(unit, actor, locked.documentId, meta, {
+        await this.record(unit, actor, locked.documentId, {
           action: AUDIT_ACTIONS.ROLE_PERMISSIONS_REPLACED,
-          metadata: {
-            subjects: [...new Set(grants.map((grant) => grant.subject))],
-            permissionCount: grants.length,
-            policyVersion,
-          },
+          metadata: { permissionCount: grants.length, policyVersion },
+          changes: auditChangesOf(
+            AUDIT_ACTIONS.ROLE_PERMISSIONS_REPLACED,
+            { permissions: role.permissions },
+            { permissions: grants },
+          ),
         });
       },
     });
@@ -256,8 +259,11 @@ export class RolesService {
     unit: UnitOfWork,
     actor: AccountActor,
     targetId: string,
-    meta: ClientMeta,
-    event: { readonly action: AuditAction; readonly metadata: AuditMetadata },
+    event: {
+      readonly action: AuditAction;
+      readonly metadata?: AuditMetadata;
+      readonly changes: readonly AuditChange[];
+    },
   ): Promise<void> {
     return this.audit.record(unit, {
       actor: auditActorOf(actor),
@@ -265,7 +271,7 @@ export class RolesService {
       subject: MANAGEMENT_AUDIT_SUBJECTS.ROLES,
       targetId,
       metadata: event.metadata,
-      ip: meta.ip,
+      changes: event.changes,
     });
   }
 

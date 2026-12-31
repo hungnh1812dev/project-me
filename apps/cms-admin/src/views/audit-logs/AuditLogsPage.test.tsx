@@ -34,6 +34,14 @@ function row(overrides: Partial<AuditLogRow> = {}): AuditLogRow {
     subject: 'roles',
     targetId: 'role_editor',
     ip: '203.0.113.7',
+    requestId: 'req-abc.1',
+    origin: 'admin',
+    authMethod: null,
+    failureReason: null,
+    userAgent: null,
+    browser: null,
+    ipHash: null,
+    changes: null,
     metadata: { fields: ['name'] },
     ...overrides,
   };
@@ -136,6 +144,237 @@ describe('AuditLogsPage', () => {
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('switch', { name: copy.filters.reviewerOnly }));
     await waitFor(() => expect(lastParams(api)).toMatchObject({ reviewerOnly: true }));
+  });
+
+  it('filters by origin and method with selects', async () => {
+    const { api } = await open(TEST_USER);
+    await screen.findByRole('table');
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: copy.filters.origin }),
+      copy.origins.web ?? '',
+    );
+    await waitFor(() => expect(lastParams(api)).toMatchObject({ origin: 'web' }));
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: copy.filters.method }),
+      copy.methods.password_totp ?? '',
+    );
+    await waitFor(() =>
+      expect(lastParams(api)).toMatchObject({ origin: 'web', authMethod: 'password_totp' }),
+    );
+  });
+
+  it('filters failures with the toggle and goes back to page 1', async () => {
+    const { api } = await open(
+      TEST_USER,
+      () => pageOf([row()], 45),
+      `${APP_ROUTES.AUDIT_LOGS}?page=2`,
+    );
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('switch', { name: copy.filters.failuresOnly }));
+    await waitFor(() =>
+      expect(lastParams(api)).toEqual({ page: 1, pageSize: 20, failuresOnly: true }),
+    );
+  });
+
+  it('sends the exact request id and IP hash once typed and confirmed', async () => {
+    const { api } = await open(TEST_USER);
+    await screen.findByRole('table');
+    const ipHash = 'ab12'.repeat(16);
+    await userEvent.type(screen.getByLabelText(copy.filters.requestId), 'req-abc.1{Enter}');
+    await waitFor(() => expect(lastParams(api)).toMatchObject({ requestId: 'req-abc.1' }));
+    await userEvent.type(screen.getByLabelText(copy.filters.ipHash), ipHash);
+    await userEvent.tab();
+    await waitFor(() => expect(lastParams(api)).toMatchObject({ requestId: 'req-abc.1', ipHash }));
+  });
+
+  it('sends nothing and says why for a malformed IP hash', async () => {
+    const { api } = await open(TEST_USER);
+    await screen.findByRole('table');
+    const callsBefore = api.callsTo(LIST).length;
+    await userEvent.type(screen.getByLabelText(copy.filters.ipHash), 'not-a-hash{Enter}');
+    expect(await screen.findByText(copy.filters.ipHashInvalid)).toBeVisible();
+    expect(screen.getByLabelText(copy.filters.ipHash)).toBeInvalid();
+    expect(api.callsTo(LIST)).toHaveLength(callsBefore);
+  });
+
+  it('reads the six filters from the URL and drops malformed ones', async () => {
+    const ipHash = 'cd34'.repeat(16);
+    const { api } = await open(
+      TEST_USER,
+      () => pageOf([row()]),
+      `${APP_ROUTES.AUDIT_LOGS}?origin=web&method=password&failures=1&request=req-9&ip=${ipHash}&account=acc_5`,
+    );
+    await screen.findByRole('table');
+    expect(lastParams(api)).toEqual({
+      page: 1,
+      pageSize: 20,
+      origin: 'web',
+      authMethod: 'password',
+      failuresOnly: true,
+      requestId: 'req-9',
+      ipHash,
+      accountId: 'acc_5',
+    });
+    expect(screen.getByLabelText(copy.filters.requestId)).toHaveValue('req-9');
+    expect(screen.getByRole('switch', { name: copy.filters.failuresOnly })).toBeChecked();
+  });
+
+  it('ignores a malformed IP hash and an unknown origin in the URL', async () => {
+    const { api } = await open(
+      TEST_USER,
+      () => pageOf([row()]),
+      `${APP_ROUTES.AUDIT_LOGS}?origin=mars&ip=zz`,
+    );
+    await screen.findByRole('table');
+    expect(lastParams(api)).toEqual({ page: 1, pageSize: 20 });
+  });
+
+  it('clears every filter at once', async () => {
+    const { api } = await open(
+      TEST_USER,
+      () => pageOf([row()]),
+      `${APP_ROUTES.AUDIT_LOGS}?origin=web&failures=1&request=req-9`,
+    );
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: copy.filters.clear }));
+    await waitFor(() => expect(lastParams(api)).toEqual({ page: 1, pageSize: 20 }));
+    expect(screen.getByLabelText(copy.filters.requestId)).toHaveValue('');
+  });
+
+  it('shows origin, method, browser and result columns', async () => {
+    await open(TEST_USER, () =>
+      pageOf([
+        row({
+          action: 'auth.login_succeeded',
+          origin: 'web',
+          authMethod: 'password_email_otp',
+          browser: { name: 'Firefox', version: '131', os: 'Linux' },
+        }),
+        row({
+          id: '2',
+          action: 'auth.login_failed',
+          origin: 'api',
+          authMethod: 'password',
+          failureReason: 'bad_password',
+        }),
+      ]),
+    );
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(within(table).getByText(copy.origins.web ?? '')).toBeVisible();
+    expect(within(table).getByText(copy.methods.password_email_otp ?? '')).toBeVisible();
+    expect(within(table).getByText(copy.browser('Firefox', 'Linux'))).toBeVisible();
+    expect(within(table).getByText(copy.result.success)).toBeVisible();
+    expect(within(table).getByText(copy.reasons.bad_password ?? '')).toBeVisible();
+  });
+
+  it('shows the empty mark for the fields an older row does not hold', async () => {
+    await open(TEST_USER, () => pageOf([row({ origin: null, ip: null, targetId: null })]));
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(within(table).queryByText('null')).toBeNull();
+    expect(within(table).getAllByText(copy.noValue).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('says Failed for an older failure row without a reason', async () => {
+    await open(TEST_USER, () => pageOf([row({ action: 'auth.login_failed' })]));
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(within(table).getByText(copy.result.failed)).toBeVisible();
+  });
+
+  it('shows an unknown origin, method and reason as stored', async () => {
+    await open(TEST_USER, () =>
+      pageOf([row({ origin: 'mars', authMethod: 'passkey', failureReason: 'solar_flare' })]),
+    );
+    const table = await screen.findByRole('table', { name: copy.tableLabel });
+    expect(within(table).getByText('mars')).toBeVisible();
+    expect(within(table).getByText('passkey')).toBeVisible();
+    expect(within(table).getByText('solar_flare')).toBeVisible();
+  });
+
+  it('shows the request id, IP hash and user agent in the detail, with a copy button', async () => {
+    const ipHash = 'ef56'.repeat(16);
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await open(TEST_USER, () =>
+      pageOf([
+        row({
+          ipHash,
+          userAgent: 'Mozilla/5.0 (X11; Linux) Firefox/131.0',
+          browser: { name: 'Firefox', version: '131', os: 'Linux' },
+        }),
+      ]),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Details of the event/ }));
+    const dialog = await screen.findByRole('dialog', { name: copy.detail.title });
+    expect(within(dialog).getByText('req-abc.1')).toBeVisible();
+    expect(within(dialog).getByText(ipHash)).toBeVisible();
+    expect(within(dialog).getByText(/Mozilla\/5\.0 \(X11; Linux\) Firefox\/131\.0/)).toBeVisible();
+    await userEvent.click(within(dialog).getByRole('button', { name: copy.detail.copyRequestId }));
+    expect(writeText).toHaveBeenCalledWith('req-abc.1');
+    expect(await within(dialog).findByText(copy.detail.copied)).toBeVisible();
+  });
+
+  it('says the copy failed when the clipboard refuses', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockRejectedValue(new Error('no'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await open(TEST_USER);
+    await userEvent.click(await screen.findByRole('button', { name: /Details of the event/ }));
+    const dialog = await screen.findByRole('dialog', { name: copy.detail.title });
+    await userEvent.click(within(dialog).getByRole('button', { name: copy.detail.copyRequestId }));
+    expect(await within(dialog).findByText(copy.detail.copyFailed)).toBeVisible();
+  });
+
+  it('shows changes as field, before and after, with redacted as the hidden text', async () => {
+    await open(TEST_USER, () =>
+      pageOf([
+        row({
+          changes: [
+            { field: 'role', before: 'editor', after: 'admin' },
+            { field: 'email', before: 'redacted', after: 'redacted' },
+            { field: 'scopes', before: null, after: ['content:read', 'media:read'] },
+          ],
+        }),
+      ]),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Details of the event/ }));
+    const dialog = await screen.findByRole('dialog', { name: copy.detail.title });
+    const table = within(dialog).getByRole('table', { name: copy.detail.changes });
+    for (const header of [
+      copy.detail.changeField,
+      copy.detail.changeBefore,
+      copy.detail.changeAfter,
+    ]) {
+      expect(within(table).getByRole('columnheader', { name: header })).toBeVisible();
+    }
+    const roleRow = within(table).getByRole('row', { name: /role editor admin/ });
+    expect(roleRow).toBeVisible();
+    const emailRow = within(table).getByRole('row', { name: /email/ });
+    expect(within(emailRow).getAllByText(copy.detail.hidden)).toHaveLength(2);
+    expect(within(table).queryByText('redacted')).toBeNull();
+    expect(within(table).getByText('["content:read","media:read"]')).toBeVisible();
+  });
+
+  it('says no changes are stored for a row without any', async () => {
+    await open(TEST_USER);
+    await userEvent.click(await screen.findByRole('button', { name: /Details of the event/ }));
+    await screen.findByRole('dialog', { name: copy.detail.title });
+    expect(screen.getByText(copy.detail.noChanges)).toBeVisible();
+  });
+
+  it('renders a hostile user agent, request id and change value as text', async () => {
+    const hostile = '<img src=x onerror=alert(1)>';
+    await open(TEST_USER, () =>
+      pageOf([
+        row({
+          requestId: 'req-1',
+          userAgent: hostile,
+          changes: [{ field: 'role', before: hostile, after: hostile }],
+        }),
+      ]),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Details of the event/ }));
+    const dialog = await screen.findByRole('dialog', { name: copy.detail.title });
+    expect(within(dialog).getAllByText(/onerror=alert/).length).toBeGreaterThanOrEqual(3);
+    expect(dialog.querySelector('img')).toBeNull();
   });
 
   it('reads the filters and page from the URL, so a reload keeps them', async () => {

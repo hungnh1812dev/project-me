@@ -115,6 +115,7 @@ export function summarizeConfig(config: IAppConfig): Record<string, unknown> {
       totpEncPreviousKey: secretState(config.secrets.totpEncPreviousKey),
       turnstileSecretKey: secretState(config.secrets.turnstileSecretKey),
       ownerSetupToken: secretState(config.secrets.ownerSetupToken),
+      webBffProofSecret: secretState(config.secrets.webBffProofSecret),
     },
   };
 }

@@ -10,7 +10,6 @@ import {
 } from '../../../common/constants/Limits.constants';
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import { Throttle } from '../../../common/guards/Throttle.guard';
-import { ClientIpResolver, clientMetaOf } from '../../../common/http/ClientIp.resolver';
 import { parseRequest } from '../../../common/http/RequestParsing.rules';
 import {
   isOwnerActor,
@@ -80,10 +79,7 @@ const downloadLinkSchema = z.object({
  */
 @Controller(BACKUPS_ROUTES.ROOT)
 export class BackupsController {
-  constructor(
-    private readonly backups: BackupsService,
-    private readonly clientIp: ClientIpResolver,
-  ) {}
+  constructor(private readonly backups: BackupsService) {}
 
   @Get()
   @Throttle(BACKUPS_RATE_LIMIT_POLICIES.BACKUPS_LIST)
@@ -113,7 +109,6 @@ export class BackupsController {
     return this.backups.createDownloadLink(
       { actor, accountDocumentId: req.user.accountId },
       parseRequest(downloadLinkSchema, body),
-      clientMetaOf(this.clientIp, req),
     );
   }
 }
