@@ -26,7 +26,7 @@ TanStack Query, axios (through the shared API client).
 
 ## Entry points
 
-`auditLogsFeature` (registered in `Features.registry.ts`), `useAuditLogs(filter)`, `useAuditLogRangeCount(range)`, `usePurgeAuditLogs()` (invalidates every audit-log query), `useAuditLogsNavItems()` (wired in `views/Views.registry.ts`), `auditLogParamsOf`.
+`auditLogsFeature` (registered in `Features.registry.ts`), `useAuditLogs(filter)`, `useSignInSummary(filter, pageSize)` (owner only, the range alone), `useAuditLogRangeCount(range)`, `usePurgeAuditLogs()` (invalidates every audit-log query), `useAuditLogsNavItems()` (wired in `views/Views.registry.ts`), `auditLogParamsOf`.
 
 ## Where to change what
 
@@ -45,8 +45,8 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogs.api.ts` | Row (with the SA-14 request context, browser and `changes`), actor and page types of `GET /audit-logs`, the request id and IP hash patterns, and the `list` and `purge` calls (page size 20) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
-| `AuditLogs.queries.ts` | The filter with its empty value, its request parameters, the owner-only list query, the range count, the purge mutation and the owner-only menu item (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
+| `AuditLogs.api.ts` | Row (with the SA-14 request context, browser and `changes`), actor and page types of `GET /audit-logs`, the request id and IP hash patterns, the sign-in summary entry and page types, and the `list`, `signIns` and `purge` calls (page size 20) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
+| `AuditLogs.queries.ts` | The filter with its empty value, its request parameters, the owner-only list query, the owner-only sign-in summary query, the range count, the purge mutation and the owner-only menu item (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
 | `AuditLogsApi.context.tsx` | API provider and hook of the feature, and its `auditLogsFeature` entry (registers the API service) |
 
 <!-- prettier-ignore-end -->

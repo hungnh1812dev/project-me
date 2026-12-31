@@ -72,6 +72,7 @@ export const AUDIT_LOGS_COPY = {
     bad_code: 'Wrong code',
     bad_token: 'Invalid token',
     closed: 'Sign-in closed',
+    unknown: 'Unknown',
   } as Readonly<Record<string, string>>,
   actor: {
     account: (displayName: string, roleName: string) => `${displayName} (${roleName})`,
@@ -117,6 +118,38 @@ export const AUDIT_LOGS_COPY = {
   },
   pagination: {
     label: 'Audit log pages',
+  },
+  views: {
+    label: 'Audit log views',
+    log: 'Events',
+    signIns: 'Sign-ins',
+  },
+  signIns: {
+    hint: 'Successful and failed sign-ins per account in the time range. Open an account to see its events.',
+    rangeLabel: 'Sign-ins time range',
+    tableLabel: 'Sign-ins per account',
+    loading: 'Loading sign-ins',
+    loadFailed: 'Could not load the sign-ins.',
+    empty: 'No sign-ins yet',
+    emptyHint: 'Sign-ins appear here as people sign in or fail to.',
+    emptyRange: 'No sign-ins in this range',
+    emptyRangeHint: 'Widen the time range.',
+    unknownEmail: (label: string, hashPrefix: string) => `${label} (${hashPrefix})`,
+    openLog: (who: string) => `Open the events of ${who}`,
+    openFailures: (who: string) => `Open the failed sign-ins of ${who}`,
+    columns: {
+      actor: 'Account',
+      successes: 'Successes',
+      failures: 'Failures',
+      reasons: 'Failure reasons',
+      methods: 'Methods',
+      lastSuccess: 'Last success',
+      lastFailure: 'Last failure',
+      lastOrigin: 'Last origin',
+    },
+    pagination: {
+      label: 'Sign-in pages',
+    },
   },
   purge: {
     button: 'Clean audit logs',

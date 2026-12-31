@@ -1114,7 +1114,8 @@
     "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/UserAgent.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
-    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx"
   ],
   "CollectionListDisplay.e2e.spec.ts": [
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",

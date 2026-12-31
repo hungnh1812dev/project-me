@@ -93,6 +93,25 @@ export function useAuditLogs(filter: AuditLogFilter, pageSize: number) {
   });
 }
 
+/** Owner only. The summary takes the page's time range; its other filters do not apply. */
+export function useSignInSummary(filter: AuditLogFilter, pageSize: number) {
+  const api = useAuditLogsApi();
+  const caller = useCallerAccess();
+  const { page, from, to } = auditLogParamsOf(filter, pageSize);
+  const params = {
+    page,
+    pageSize,
+    ...(from === undefined ? {} : { from }),
+    ...(to === undefined ? {} : { to }),
+  };
+  return useQuery({
+    queryKey: [...AUDIT_LOGS_QUERY_KEY, 'sign-ins', params],
+    queryFn: () => api.signIns(params),
+    placeholderData: keepPreviousData,
+    enabled: caller.isOwner,
+  });
+}
+
 /** Rows a purge of `from`..`to` would delete (the list's `meta.total` of a one-row page); off while the range is unset. */
 export function useAuditLogRangeCount(range: { from: string; to: string }) {
   const api = useAuditLogsApi();

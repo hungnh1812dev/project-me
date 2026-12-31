@@ -10,7 +10,7 @@ export const AUDIT_LOGS_PAGE_SIZE = 20;
 export type AuditLogActor =
   | { type: 'account'; displayName: string; roleName: string }
   | { type: 'deleted_account' }
-  | { type: 'unknown_email' }
+  | { type: 'unknown_email'; emailHashPrefix?: string }
   | { type: 'anonymous' }
   | { type: 'api_token'; name: string | null }
   | { type: 'system' };
@@ -76,6 +76,27 @@ export interface AuditLogListParams {
   accountId?: string;
 }
 
+/** Query parameters of the sign-in summary: the same range as the list. */
+export type SignInSummaryParams = Pick<AuditLogListParams, 'page' | 'pageSize' | 'from' | 'to'>;
+
+/** One identity of `GET /audit-logs/sign-ins` (SA-12); `accountId` is null when no account can be opened. */
+export interface SignInSummaryEntry {
+  actor: AuditLogActor;
+  accountId: string | null;
+  successCount: number;
+  failureCount: number;
+  failuresByReason: Record<string, number>;
+  methods: string[];
+  lastSucceededAt: string | null;
+  lastFailedAt: string | null;
+  lastOrigin: string | null;
+}
+
+export interface SignInSummaryPage {
+  data: SignInSummaryEntry[];
+  meta: { page: number; pageSize: number; total: number };
+}
+
 /** Body of `POST /audit-logs/purge`: the ISO range to delete and the owner's re-authentication. */
 export interface PurgeAuditLogsInput {
   from: string;
@@ -88,6 +109,10 @@ export function createAuditLogsApi(client: AxiosInstance) {
   return {
     list: async (params: AuditLogListParams): Promise<AuditLogsPage> => {
       const { data } = await client.get<AuditLogsPage>(AUDIT_LOGS.LIST, { params });
+      return data;
+    },
+    signIns: async (params: SignInSummaryParams): Promise<SignInSummaryPage> => {
+      const { data } = await client.get<SignInSummaryPage>(AUDIT_LOGS.SIGN_INS, { params });
       return data;
     },
     purge: async (input: PurgeAuditLogsInput): Promise<{ deletedCount: number }> => {
