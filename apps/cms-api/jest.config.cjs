@@ -36,6 +36,17 @@ const transformIgnorePatterns = [
   `^(?!.*node_modules/\\.pnpm/(${ESM_ONLY_PACKAGES})@).*node_modules/`,
 ];
 
+// The integration project runs without --experimental-vm-modules: under it Jest would load the ESM-only packages above
+// as real ESM and break their CommonJS callers. Prisma's generated client uses import(), which Jest refuses without
+// that flag, so its files go through a transformer that turns each import() into require().
+const integrationTransform = {
+  '^.+/src/generated/prisma/.+\\.ts$': [
+    '<rootDir>/DynamicImportToRequire.transformer.cjs',
+    { tsconfig: '<rootDir>/tsconfig.json' },
+  ],
+  ...transform,
+};
+
 // Jest defaults NODE_ENV to 'test', which is not a cms-api node env (API-2).
 process.env.NODE_ENV = 'development';
 
@@ -60,7 +71,7 @@ module.exports = {
       globalSetup: '<rootDir>/test/integration/SharedPostgresStart.setup.ts',
       globalTeardown: '<rootDir>/test/integration/SharedPostgresStop.setup.ts',
       setupFilesAfterEnv: ['<rootDir>/test/integration/Jest.setup.ts'],
-      transform,
+      transform: integrationTransform,
       transformIgnorePatterns,
     },
   ],
