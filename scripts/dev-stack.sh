@@ -34,6 +34,8 @@ COMPOSE_PROJECT="abyss-dev"
 HEALTH_OK_BODY='"status":"ok"'
 TURNSTILE_TEST_SITE_KEY="1x00000000000000000000AA"
 WEB_SESSION_SECRET_KEY="WEB_SESSION_SECRET"
+# One value read by the cms-api and web host processes (SA-15).
+WEB_BFF_PROOF_SECRET_KEY="WEB_BFF_PROOF_SECRET"
 RATE_LIMIT_OVERRIDE_OPT_IN="smoke"
 RATE_LIMIT_OVERRIDE="10000"
 HTTP_MEDIA_ORIGIN_OPT_IN="smoke"
@@ -91,7 +93,7 @@ create_local_env() {
       echo "DEV_STACK_WEB_PORT=$DEFAULT_WEB_PORT"
       echo "DEV_STACK_MAILPIT_HTTP_PORT=$DEFAULT_MAILPIT_HTTP_PORT"
       echo "DEV_STACK_MAILPIT_SMTP_PORT=$DEFAULT_MAILPIT_SMTP_PORT"
-      for name in DB_PASSWORD JWT_ACCESS_SECRET OTP_PEPPER TOTP_ENC_KEY "$WEB_SESSION_SECRET_KEY"; do
+      for name in DB_PASSWORD JWT_ACCESS_SECRET OTP_PEPPER TOTP_ENC_KEY "$WEB_SESSION_SECRET_KEY" "$WEB_BFF_PROOF_SECRET_KEY"; do
         echo "$name=$(stack_random_secret)"
       done
     } >"$LOCAL_ENV_FILE"
@@ -99,15 +101,19 @@ create_local_env() {
   echo "Created .localEnv.agent with generated dev-only values."
 }
 
-# The web BFF seals its cookies with WEB_SESSION_SECRET; an older .localEnv.agent gets one added.
-ensure_web_session_secret() {
-  grep -q "^$WEB_SESSION_SECRET_KEY=" "$LOCAL_ENV_FILE" || echo "$WEB_SESSION_SECRET_KEY=$(stack_random_secret)" >>"$LOCAL_ENV_FILE"
+# The web BFF seals its cookies with WEB_SESSION_SECRET and proves its calls with WEB_BFF_PROOF_SECRET;
+# an older .localEnv.agent gets each one added.
+ensure_web_secrets() {
+  local key
+  for key in "$WEB_SESSION_SECRET_KEY" "$WEB_BFF_PROOF_SECRET_KEY"; do
+    grep -q "^$key=" "$LOCAL_ENV_FILE" || echo "$key=$(stack_random_secret)" >>"$LOCAL_ENV_FILE"
+  done
 }
 
 load_local_env() {
   [[ -f "$LOCAL_ENV_FILE" ]] || create_local_env
   stack_ensure_local_env_ignored "$LOCAL_ENV_FILE"
-  ensure_web_session_secret
+  ensure_web_secrets
   set -a
   # shellcheck source=/dev/null
   source "$LOCAL_ENV_FILE"
