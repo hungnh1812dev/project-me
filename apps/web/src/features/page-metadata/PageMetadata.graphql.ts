@@ -1,8 +1,18 @@
 import { z } from 'zod';
 
-import { PAGE_METADATA_LIMITS, SITE_PATH_PATTERN } from '@/config/security/Security.constants';
+import {
+  PAGE_METADATA_LIMITS,
+  PAGE_METADATA_TWITTER_CARDS,
+  SITE_PATH_PATTERN,
+} from '@/config/security/Security.constants';
 
-/** The selection of a page's `metadata` field: every page query embeds it as `metadata { ${PAGE_METADATA_FIELDS} }` (WEB-16). */
+/** What every page query embeds for its stored values: the `metadata` JSON value and `hideSearchEngine` (WEB-16, PS-20); a JSON value takes no sub-selection. */
+export const PAGE_METADATA_SELECTION = 'metadata hideSearchEngine';
+
+/**
+ * The old selection of a page's `metadata` (`metadata { ${PAGE_METADATA_FIELDS} }`); kept until PMJ-6 moves
+ * the last page queries to `PAGE_METADATA_SELECTION`, then removed.
+ */
 export const PAGE_METADATA_FIELDS = `title
     description
     image {
@@ -16,7 +26,7 @@ export const PAGE_METADATA_FIELDS = `title
     canonical
     noindex`;
 
-/** The `metadata` value as the content API returns it: an absent key is `null`. Untrusted until `storedPageMetadataOf` has read it. */
+/** The old `metadata` value as read; removed with `PAGE_METADATA_FIELDS` in PMJ-6. */
 export interface PageMetadataRead {
   title?: string | null;
   description?: string | null;
@@ -26,14 +36,34 @@ export interface PageMetadataRead {
   noindex?: boolean | null;
 }
 
-/** The `metadata` value after the CM-18 checks: only keys that hold a valid value are present. */
+/** An image of a stored value: its address, its alt text, and the size the page's own drawn picture has. */
+export interface PageMetadataImage {
+  url: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+}
+
+export type PageMetadataTwitterCard = (typeof PAGE_METADATA_TWITTER_CARDS)[number];
+
+/** The `metadata` value after the CM-18 checks, in the shape of the Next.js `Metadata` object: only keys that hold a valid value are present. */
 export interface StoredPageMetadata {
   title?: string;
   description?: string;
-  image?: { url?: string; alt?: string };
-  openGraph?: { title?: string; description?: string };
-  canonical?: string;
-  noindex?: boolean;
+  keywords?: string | string[];
+  openGraph?: { title?: string; description?: string; images?: PageMetadataImage[] };
+  twitter?: {
+    card?: PageMetadataTwitterCard;
+    title?: string;
+    description?: string;
+    images?: PageMetadataImage[];
+  };
+  alternates?: { canonical: string };
+}
+
+/** Whether a page is kept out of search: only the boolean `true` counts (WEB-16); `null` and absent are off. */
+export function isHiddenFromSearch(value: unknown): boolean {
+  return value === true;
 }
 
 const HTTPS_ADDRESS_START = /^https:\/\/[^/\\\s]/;
@@ -82,50 +112,100 @@ function objectOf(value: unknown): Readonly<Record<string, unknown>> {
 }
 
 /** Keeps the keys that hold a value; the group is absent when none is left. */
-function groupOf<Key extends string>(
-  group: Record<Key, string | undefined>,
-): { [Name in Key]?: string } | undefined {
-  const kept = Object.fromEntries(Object.entries(group).filter(([, value]) => value !== undefined));
-  return Object.keys(kept).length > 0 ? (kept as { [Name in Key]?: string }) : undefined;
+function compact<Group extends object>(group: Group): Present<Group> | undefined {
+  const kept = Object.entries(group).filter(([, value]) => value !== undefined);
+  return kept.length > 0 ? (Object.fromEntries(kept) as Present<Group>) : undefined;
+}
+
+type Present<Group> = { [Key in keyof Group]?: Exclude<Group[Key], undefined> };
+
+const isImageAddress = (allowedImageOrigins: readonly string[]) => (text: string) =>
+  isSitePath(text) || isHttpsAddressOn(text, allowedImageOrigins);
+
+/** One image given as an address or as `{ url, alt }`; an entry with no valid address is absent, a bad `alt` is dropped alone. */
+function imageOf(
+  entry: unknown,
+  allowedImageOrigins: readonly string[],
+): PageMetadataImage | undefined {
+  const isAddress = isImageAddress(allowedImageOrigins);
+  if (typeof entry === 'string') {
+    const url = addressOf(entry, isAddress);
+    return url === undefined ? undefined : { url };
+  }
+  const source = objectOf(entry);
+  const url = addressOf(source.url, isAddress);
+  if (url === undefined) return undefined;
+  const alt = textOf(source.alt, PAGE_METADATA_LIMITS.imageAltMaxLength);
+  return alt === undefined ? { url } : { url, alt };
+}
+
+/** One image or a list of images, as a list; a list over the cap drops the whole key, within it an entry that fails is dropped alone. */
+function imagesOf(
+  value: unknown,
+  allowedImageOrigins: readonly string[],
+): PageMetadataImage[] | undefined {
+  const entries: unknown[] = Array.isArray(value) ? value : [value];
+  if (entries.length > PAGE_METADATA_LIMITS.imagesMaxEntries) return undefined;
+  const kept = entries
+    .map((entry) => imageOf(entry, allowedImageOrigins))
+    .filter((image) => image !== undefined);
+  return kept.length > 0 ? kept : undefined;
+}
+
+/** One keyword, or a list of keywords as a list; a list over the cap drops the whole key, within it an entry that fails is dropped alone. */
+function keywordsOf(value: unknown): string | string[] | undefined {
+  if (!Array.isArray(value)) return textOf(value, PAGE_METADATA_LIMITS.keywordMaxLength);
+  if (value.length > PAGE_METADATA_LIMITS.keywordsMaxEntries) return undefined;
+  const kept = value
+    .map((entry) => textOf(entry, PAGE_METADATA_LIMITS.keywordMaxLength))
+    .filter((keyword) => keyword !== undefined);
+  return kept.length > 0 ? kept : undefined;
+}
+
+function twitterCardOf(value: unknown): PageMetadataTwitterCard | undefined {
+  return PAGE_METADATA_TWITTER_CARDS.find((card) => card === value);
 }
 
 /**
  * Reads a `metadata` value with the CM-18 rules and caps again (WEB-16): each key that breaks a rule
- * is dropped on its own, so its default stays; an image address is kept only as a path on the site or
- * an `https:` address on one of `allowedImageOrigins` (D17). Never throws and never echoes the value.
+ * is dropped on its own, so the key of the layer below stays; an object or list left empty is absent;
+ * an image address is kept only as a path on the site or an `https:` address on one of
+ * `allowedImageOrigins` (D17); the keys of the shape stored before 2026-12-31 (`image`, `canonical`,
+ * `noindex`) are ignored. Never throws and never echoes the value.
  */
 export function storedPageMetadataOf(
   value: unknown,
   allowedImageOrigins: readonly string[],
 ): StoredPageMetadata {
   const source = objectOf(value);
-  const image = objectOf(source.image);
   const openGraph = objectOf(source.openGraph);
+  const twitter = objectOf(source.twitter);
+  const canonical = addressOf(objectOf(source.alternates).canonical, isSitePath);
   const stored: StoredPageMetadata = {};
   const title = textOf(source.title, PAGE_METADATA_LIMITS.titleMaxLength);
   const description = textOf(source.description, PAGE_METADATA_LIMITS.descriptionMaxLength);
-  const canonical = addressOf(source.canonical, isSitePath);
-  const storedImage = groupOf({
-    url: addressOf(
-      image.url,
-      (text) => isSitePath(text) || isHttpsAddressOn(text, allowedImageOrigins),
-    ),
-    alt: textOf(image.alt, PAGE_METADATA_LIMITS.imageAltMaxLength),
-  });
-  const storedOpenGraph = groupOf({
+  const keywords = keywordsOf(source.keywords);
+  const storedOpenGraph = compact({
     title: textOf(openGraph.title, PAGE_METADATA_LIMITS.titleMaxLength),
     description: textOf(openGraph.description, PAGE_METADATA_LIMITS.descriptionMaxLength),
+    images: imagesOf(openGraph.images, allowedImageOrigins),
+  });
+  const storedTwitter = compact({
+    card: twitterCardOf(twitter.card),
+    title: textOf(twitter.title, PAGE_METADATA_LIMITS.titleMaxLength),
+    description: textOf(twitter.description, PAGE_METADATA_LIMITS.descriptionMaxLength),
+    images: imagesOf(twitter.images, allowedImageOrigins),
   });
   if (title !== undefined) stored.title = title;
   if (description !== undefined) stored.description = description;
-  if (storedImage !== undefined) stored.image = storedImage;
+  if (keywords !== undefined) stored.keywords = keywords;
   if (storedOpenGraph !== undefined) stored.openGraph = storedOpenGraph;
-  if (canonical !== undefined) stored.canonical = canonical;
-  if (typeof source.noindex === 'boolean') stored.noindex = source.noindex;
+  if (storedTwitter !== undefined) stored.twitter = storedTwitter;
+  if (canonical !== undefined) stored.alternates = { canonical };
   return stored;
 }
 
-/** Whether a page is listed in the sitemap: unless its `noindex` is the boolean `true` (ABM-24, PS-20); takes the stored or the read value. */
+/** Whether a page is listed in the sitemap: unless its `noindex` is the boolean `true` (ABM-24, PS-20); removed in PMJ-6 with its last callers. */
 export function isListedInSitemap(metadata: PageMetadataRead | null | undefined): boolean {
   return metadata?.noindex !== true;
 }

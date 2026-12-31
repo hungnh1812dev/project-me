@@ -72,7 +72,28 @@ export const PAGE_METADATA_LIMITS = {
   descriptionMaxLength: 160,
   imageAltMaxLength: 160,
   addressMaxLength: 2048,
+  keywordsMaxEntries: 20,
+  keywordMaxLength: 100,
+  imagesMaxEntries: 4,
 } as const;
+
+/** Values of `twitter.card` a stored value may hold (CM-18); mirrors cms-api `pageMetadataTwitterCards`. */
+export const PAGE_METADATA_TWITTER_CARDS = ['summary', 'summary_large_image'] as const;
+
+/** The dotted key paths a stored value may hold (CM-18 "Keys"); mirrors cms-api `pageMetadataKeyPaths`. */
+export const PAGE_METADATA_KEY_PATHS = [
+  'title',
+  'description',
+  'keywords',
+  'openGraph.title',
+  'openGraph.description',
+  'openGraph.images',
+  'twitter.card',
+  'twitter.title',
+  'twitter.description',
+  'twitter.images',
+  'alternates.canonical',
+] as const;
 
 /** A path on this site: one leading `/`, not `//`, no `\`, whitespace or `#` (CM-18); mirrors cms-api `sitePathPattern`. */
 export const SITE_PATH_PATTERN = /^\/(?!\/)[^\\\s#]*$/;

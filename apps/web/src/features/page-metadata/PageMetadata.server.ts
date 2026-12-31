@@ -5,10 +5,16 @@ import { connection } from 'next/server';
 
 import { allowedImageOrigins, getServerEnv } from '@/config/env/Server.env';
 import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
+import { PAGE_METADATA_LIMITS } from '@/config/security/Security.constants';
 import { loadSiteHeader } from '@/features/site-header/SiteHeader.server';
 import { hasText, plainTextOf } from '@/lib/text/TextTemplate.rules';
 
-import { storedPageMetadataOf, type StoredPageMetadata } from './PageMetadata.graphql';
+import {
+  isHiddenFromSearch,
+  storedPageMetadataOf,
+  type PageMetadataImage,
+  type StoredPageMetadata,
+} from './PageMetadata.graphql';
 
 /** The share picture of every page is the file `opengraph-image` beside its route. */
 export const SHARE_IMAGE_FILE = 'opengraph-image';
@@ -19,6 +25,7 @@ export const TITLE_MAX_LENGTH = 70;
 export const SHARE_LINE_MAX_LENGTH = 90;
 const ELLIPSIS = '…';
 const TITLE_SEPARATOR = ' - ';
+const DEFAULT_TWITTER_CARD = 'summary_large_image';
 
 export interface PageMetadataInput {
   /** The page's own address on the site, e.g. `/about-me/projects`. */
@@ -32,6 +39,8 @@ export interface PageMetadataInput {
   imageAlt?: string | null;
   /** The `metadata` value the page's own query read; checked here again (WEB-16), never trusted. */
   stored?: unknown;
+  /** The `hideSearchEngine` value the page's own query read; only the boolean `true` counts (WEB-16). */
+  hideSearchEngine?: unknown;
   /** Whether the page has a share picture of its own, drawn or its cover; `false` for a page that has none. Default `true`. */
   hasOwnShareImage?: boolean;
 }
@@ -71,7 +80,7 @@ function firstTextOf(...candidates: (string | null | undefined)[]): string | und
   return candidates.find(hasText);
 }
 
-/** The site metadata of layer 3 (`header.metadata`) and the site name, from the one per-request header read. */
+/** The site metadata of layer 1 (`header.metadata`) and the site name, from the one per-request header read. */
 async function readSiteMetadata(
   imageOrigins: readonly string[],
 ): Promise<{ appName: string; site: StoredPageMetadata }> {
@@ -88,8 +97,8 @@ function imageOriginsOf(webOrigin: string): string[] {
 
 /**
  * The title and description of the root layout: the site metadata (`header.metadata`), else the app
- * name for the title (WEB-16 layers 3 and 4). Sets nothing else, so no canonical, robots or Open Graph
- * tag reaches a page that sets none.
+ * name for the title (WEB-16 layer 1 and the last-resort text). Sets nothing else, so no canonical,
+ * robots or Open Graph tag reaches a page that sets none.
  */
 export async function siteMetadataOf(): Promise<Metadata> {
   const { appName, site } = await readSiteMetadata(imageOriginsOf(getServerEnv().webOrigin));
@@ -99,104 +108,90 @@ export async function siteMetadataOf(): Promise<Metadata> {
   };
 }
 
+/** The code defaults of a page as a `Metadata` part (layer 2): only keys the page has a value for, texts capped like stored ones (AM-19). */
+function defaultsOf(input: PageMetadataInput): StoredPageMetadata {
+  const title = firstTextOf(input.title);
+  const description = descriptionOf(input.description);
+  const image = defaultImageOf(input);
+  return {
+    ...(title !== undefined ? { title: cappedTextOf(title, TITLE_MAX_LENGTH) } : {}),
+    ...(description !== undefined ? { description } : {}),
+    ...(image !== undefined ? { openGraph: { images: [image] } } : {}),
+    twitter: { card: DEFAULT_TWITTER_CARD },
+  };
+}
+
+/** The page's own share picture: its cover, else the drawn picture beside its route; none for a page with no picture of its own. */
+function defaultImageOf(input: PageMetadataInput): PageMetadataImage | undefined {
+  if (input.hasOwnShareImage === false) return undefined;
+  const cover = firstTextOf(input.imageUrl);
+  const alt = firstTextOf(input.imageAlt);
+  return {
+    url: cover ?? `${input.path}/${SHARE_IMAGE_FILE}`,
+    ...(cover === undefined ? SHARE_IMAGE_SIZE : {}),
+    ...(alt !== undefined
+      ? { alt: cappedTextOf(alt.trim(), PAGE_METADATA_LIMITS.imageAltMaxLength) }
+      : {}),
+  };
+}
+
+/** The site layer without its `alternates`: the site's canonical belongs to `/` only (PS-20). */
+function siteLayerOf(site: StoredPageMetadata): StoredPageMetadata {
+  const layer = { ...site };
+  delete layer.alternates;
+  return layer;
+}
+
+/** Makes the addresses of share pictures absolute on the site's origin. */
+function absoluteImagesOf(images: PageMetadataImage[], origin: string): PageMetadataImage[] {
+  return images.map((image) => ({ ...image, url: absoluteUrlOf(origin, image.url) }));
+}
+
 /**
- * The title, description, canonical address, Open Graph and Twitter tags and robots of one page,
- * with absolute addresses on `WEB_ORIGIN` (AM-19, WEB-16). Each value takes the first layer with
- * text: the page's stored `metadata`, its code defaults, the site metadata, the app name. Off the
- * production stack the page stays out of search and keeps its sharing tags (PS-4); on it a stored
- * `noindex` only adds `noindex, follow`. The origin and stack are read per request, never at build.
+ * The head tags of one page: the site values, the page's code defaults and its stored `metadata`
+ * spread one level, the later layer replacing a top-level key whole (WEB-16 "Layers"); then the fixed
+ * rules, which a stored value never sets: canonical and `og:url` absolute on `WEB_ORIGIN`, the Open
+ * Graph type, the share texts, the default Twitter card and robots. Off the production stack the page
+ * stays out of search and keeps its sharing tags (PS-4); on it `hideSearchEngine` adds `noindex, follow`.
+ * The origin and stack are read per request, never at build.
  */
 export async function pageMetadataOf(input: PageMetadataInput): Promise<Metadata> {
   await connection();
   const { appEnv, webOrigin } = getServerEnv();
   const imageOrigins = imageOriginsOf(webOrigin);
-  const { path, hasOwnShareImage = true } = input;
-  const stored = storedPageMetadataOf(input.stored, imageOrigins);
   const { appName, site } = await readSiteMetadata(imageOrigins);
-  const defaultDescription = descriptionOf(input.description);
-  const title = firstTextOf(stored.title, input.title, site.title) ?? appName;
-  const description = firstTextOf(stored.description, defaultDescription, site.description);
-  const openGraphTitle =
-    firstTextOf(
-      stored.openGraph?.title,
-      stored.title,
-      input.title,
-      site.openGraph?.title,
-      site.title,
-    ) ?? appName;
-  const openGraphDescription = firstTextOf(
-    stored.openGraph?.description,
-    stored.description,
-    defaultDescription,
-    site.openGraph?.description,
-    site.description,
-  );
-  const url = absoluteUrlOf(webOrigin, stored.canonical ?? path);
-  const images = shareImagesOf(input, stored, site, hasOwnShareImage, webOrigin);
+  const stored = storedPageMetadataOf(input.stored, imageOrigins);
+  const merged: StoredPageMetadata = { ...siteLayerOf(site), ...defaultsOf(input), ...stored };
+  const url = absoluteUrlOf(webOrigin, merged.alternates?.canonical ?? input.path);
+  const title = merged.title ?? appName;
+  const { openGraph, twitter } = merged;
+  const description = openGraph?.description ?? merged.description;
+  const openGraphImages = absoluteImagesOf(openGraph?.images ?? [], webOrigin);
+  const twitterImages = absoluteImagesOf(twitter?.images ?? [], webOrigin);
   return {
     title,
-    ...(description !== undefined ? { description } : {}),
+    ...(merged.description !== undefined ? { description: merged.description } : {}),
+    ...(merged.keywords !== undefined ? { keywords: merged.keywords } : {}),
     alternates: { canonical: url },
     openGraph: {
       type: 'website',
       url,
-      title: openGraphTitle,
-      ...(openGraphDescription !== undefined ? { description: openGraphDescription } : {}),
-      ...(images.length > 0 ? { images } : {}),
+      title: openGraph?.title ?? title,
+      ...(description !== undefined ? { description } : {}),
+      ...(openGraphImages.length > 0 ? { images: openGraphImages } : {}),
     },
     twitter: {
-      card: 'summary_large_image',
-      title: openGraphTitle,
-      ...(openGraphDescription !== undefined ? { description: openGraphDescription } : {}),
-      ...(images.length > 0
-        ? {
-            images: images.map(({ url: imageUrl, alt }) =>
-              alt === undefined ? imageUrl : { url: imageUrl, alt },
-            ),
-          }
-        : {}),
+      card: twitter?.card ?? DEFAULT_TWITTER_CARD,
+      ...(twitter?.title !== undefined ? { title: twitter.title } : {}),
+      ...(twitter?.description !== undefined ? { description: twitter.description } : {}),
+      ...(twitterImages.length > 0 ? { images: twitterImages } : {}),
     },
-    ...robotsOf(appEnv, stored),
+    ...robotsOf(appEnv, input.hideSearchEngine),
   };
 }
 
-interface ShareImage {
-  url: string;
-  alt?: string;
-  width?: number;
-  height?: number;
-}
-
-/** The share picture: the stored image, else the page's own (drawn or its cover), else the site image; none when no layer has one. The alt text goes with its image. */
-function shareImagesOf(
-  input: PageMetadataInput,
-  stored: StoredPageMetadata,
-  site: StoredPageMetadata,
-  hasOwnShareImage: boolean,
-  webOrigin: string,
-): ShareImage[] {
-  const altOf = (alt: string | null | undefined) => (hasText(alt) ? { alt: alt.trim() } : {});
-  if (stored.image?.url !== undefined) {
-    return [{ url: absoluteUrlOf(webOrigin, stored.image.url), ...altOf(stored.image.alt) }];
-  }
-  if (hasOwnShareImage) {
-    const cover = hasText(input.imageUrl) ? input.imageUrl : null;
-    return [
-      {
-        url: absoluteUrlOf(webOrigin, cover ?? `${input.path}/${SHARE_IMAGE_FILE}`),
-        ...(cover === null ? SHARE_IMAGE_SIZE : {}),
-        ...altOf(stored.image?.alt ?? input.imageAlt),
-      },
-    ];
-  }
-  if (site.image?.url !== undefined) {
-    return [{ url: absoluteUrlOf(webOrigin, site.image.url), ...altOf(site.image.alt) }];
-  }
-  return [];
-}
-
-/** The robots rule, last and above every stored value: off production never indexed; on it `noindex` keeps the links followed. */
-function robotsOf(appEnv: string, stored: StoredPageMetadata): Metadata {
+/** The robots rule, last and above every stored value: off production never indexed; on it a hidden page keeps its links followed. */
+function robotsOf(appEnv: string, hideSearchEngine: unknown): Metadata {
   if (appEnv !== 'production') return { robots: { index: false, follow: false } };
-  return stored.noindex === true ? { robots: { index: false, follow: true } } : {};
+  return isHiddenFromSearch(hideSearchEngine) ? { robots: { index: false, follow: true } } : {};
 }
