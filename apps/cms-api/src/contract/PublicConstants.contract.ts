@@ -2,7 +2,9 @@ import { ERROR_CODES } from '../common/constants/Error.constants';
 import { ACCESS_ERROR_CODES, PERMISSION_ACTIONS, SYSTEM_SUBJECT_ACTIONS } from '../modules/access';
 import { BACKUPS_ERROR_CODES } from '../modules/backups';
 import {
+  PAGE_METADATA_KEY_PATHS,
   PAGE_METADATA_LIMITS,
+  PAGE_METADATA_TWITTER_CARDS,
   RICHTEXT_ALLOWED_URL_SCHEMES,
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLORS,
@@ -73,6 +75,8 @@ export function buildPublicConstants() {
     richtextTextColors: RICHTEXT_TEXT_COLORS.map((color) => ({ ...color })),
     richtextTextAlignments: [...RICHTEXT_TEXT_ALIGNMENTS],
     pageMetadataLimits: { ...PAGE_METADATA_LIMITS },
+    pageMetadataTwitterCards: [...PAGE_METADATA_TWITTER_CARDS],
+    pageMetadataKeyPaths: [...PAGE_METADATA_KEY_PATHS],
     sitePathPattern: SITE_PATH_PATTERN.source,
   };
 }
