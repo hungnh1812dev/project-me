@@ -7,6 +7,10 @@
     "ignore": true,
     "note": "user 2026-12-30: map as ignore, like 0041 (migration file)"
   },
+  "apps/cms-api/content/migrations/0043_page_metadata_json.sql": {
+    "ignore": true,
+    "note": "user 2026-12-31: map as ignore, like 0041 and 0042 (migration file)"
+  },
   "apps/cms-api/content/migrations/snapshot.json": {
     "ignore": true,
     "note": "user 2026-12-30: map as ignore (answer at the about-me close)"
