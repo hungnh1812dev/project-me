@@ -17,7 +17,7 @@ Part of the [project spec](../../../SPEC.md). Flow `schema-builder`: [SPEC.md](S
 
 1. The owner opens `/schema-builder` from the System settings menu (SB-1).
 2. The owner starts a new content type or imports an existing schema file (SB-2, SB-3); with the save switch on, the owner may instead open a type from the schema folder, which cms-admin lists and reads through `GET /content-types/schema-save/files` (SB-20, SB-21).
-3. The owner drops field types from the palette onto the canvas, moves and nests them (up to 3 component levels) and sets their keys in the property panel (SB-4..SB-8).
+3. The owner drops field types from the palette onto the canvas, moves and nests them (up to 3 component levels) and sets their keys in the field properties popup (SB-4..SB-8).
 4. After each pause, cms-admin sends the definition to `POST /content-types/validate` and marks the errors on the canvas and in the list (SB-9..SB-11).
 5. With no errors, the owner copies or downloads `<slug>.json` (SB-12) and sees the next steps (SB-14).
 6. The developer saves the file as `apps/cms-api/content/schemas/<slug>/schema.json` (CM-15) and continues with [content-modeling](../content-modeling/FLOW.md) step 2.
@@ -68,6 +68,8 @@ sequenceDiagram
     Note over O: dev stack: pnpm dev:stack; deploy: commit, build, init container
   end
 ```
+
+To delete an opened or saved type (save switch on), the owner chooses "Delete content type"; cms-api answers the list of tables to drop (`409 SCHEMA_SAVE_DESTRUCTIVE` from `POST /content-types/schema-save/delete`), and after "Delete now" or "Delete from schema only" removes the type's folder and writes the migration, snapshot and SDL (SB-23, SB-24).
 
 ## Modules in this flow
 
