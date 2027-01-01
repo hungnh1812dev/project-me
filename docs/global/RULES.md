@@ -116,7 +116,7 @@ Applies to flows: `content-editing`, `public-site`, `richtext`.
 ## Showing text (D34)
 
 1. In cms-admin, web and form-commons, text reaches the screen in one of two ways only: a React expression `{...}` (escaped by React), or `<HTMLParser content={...} component="..." />` of the web lib (WEB-15) for HTML; `component` names the element that wraps the result, `div` when left out (D34).
-2. No `dangerouslySetInnerHTML`, anywhere, for any value; `pnpm lint` fails on it outside the `HTMLParser` module (D34).
+2. No `dangerouslySetInnerHTML`, anywhere, for any value; `pnpm lint` fails on it (D34).
 3. Only the `HTMLParser` module imports DOMPurify or `html-react-parser`; no other module sanitizes or parses HTML for display; `pnpm lint` fails on any other import (D34).
 
 ## Health routes

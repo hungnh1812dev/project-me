@@ -180,6 +180,30 @@ describe('OwnerSetupService.admit', () => {
   });
 });
 
+describe('OwnerSetupService.refuseWhenKnownClosed', () => {
+  it('lets an open setup through without a query, so nothing is read before the human check', async () => {
+    const { service, ownerQueries, standalone } = build();
+    await expect(service.refuseWhenKnownClosed(TOKEN)).resolves.toBeUndefined();
+    expect(ownerQueries).not.toHaveBeenCalled();
+    expect(standalone).toEqual([]);
+  });
+
+  it('refuses without a configured token, auditing only a submit that carries one', async () => {
+    const { service, standalone } = build(null);
+    await expect(service.refuseWhenKnownClosed(undefined)).rejects.toBeInstanceOf(SetupClosedError);
+    expect(standalone).toEqual([]);
+    await expect(service.refuseWhenKnownClosed(TOKEN)).rejects.toBeInstanceOf(SetupClosedError);
+    expect(standalone).toHaveLength(1);
+  });
+
+  it('refuses without a query once an owner was seen', async () => {
+    const { service, ownerQueries } = build(TOKEN, { owner: true });
+    await service.warnWhenTokenOutlivesSetup();
+    await expect(service.refuseWhenKnownClosed(undefined)).rejects.toBeInstanceOf(SetupClosedError);
+    expect(ownerQueries).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('OwnerSetupService.createOwner', () => {
   it('creates the owner, closes the setup, warns and audits the page channel', async () => {
     const { service, ownerQueries, auditRows, warn } = build();
@@ -213,8 +237,15 @@ describe('OwnerSetupService.createOwner', () => {
   });
 
   it('answers 409 for an email that exists, and does not promote it', async () => {
-    const { service, created } = build(TOKEN, { emailTaken: true });
+    const { service, created, standalone } = build(TOKEN, { emailTaken: true });
     const error = await rejection(service.createOwner(OWNER_INPUT));
+    expect(standalone).toEqual([
+      {
+        actor: { type: 'account', accountId: null },
+        action: 'owner.setup_rejected',
+        failureReason: 'email_taken',
+      },
+    ]);
     expect((error as DomainError).kind).toBe(DOMAIN_ERROR_KINDS.CONFLICT);
     expect(created).not.toHaveBeenCalled();
     await expect(service.isOpen()).resolves.toBe(true);

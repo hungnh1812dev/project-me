@@ -24,7 +24,7 @@ export const RICHTEXT_TEXT_COLOR_HEXES = [
 /** `text-align` values kept on richtext paragraphs and headings; mirrors cms-api `richtextTextAlignments`. */
 export const RICHTEXT_TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const;
 
-/** Longest richtext URL kept: a link `href` or an external image `src` (RT-4); mirrors cms-api `RICHTEXT_URL_MAX_LENGTH`. */
+/** Longest richtext URL kept: a link `href` or an image `src` (RT-4); mirrors cms-api `RICHTEXT_URL_MAX_LENGTH`. */
 export const RICHTEXT_URL_MAX_LENGTH = 2048;
 
 /** Longest `alt` kept on an external richtext image; mirrors cms-api `RICHTEXT_IMAGE_ALT_MAX_LENGTH`. */

@@ -234,8 +234,8 @@ token (no CLI creates an owner). A lost owner is recreated the same way: set
   single-owner index backs it, so exactly one owner exists; a losing request
   gets 404.
 - Audit: `owner.created` (`channel` `setup_page`) and
-  `owner.setup_rejected` (`reason` `bad_token`, or `closed` when a closed
-  submit carried a token). No token, password or email is stored.
+  `owner.setup_rejected` (`reason` `bad_token`, `invalid_body`, `email_taken`,
+  or `closed` when a closed submit carried a token). No token, password or email is stored.
 - **Generate** the token with `openssl rand -base64 32` and put it in the
   cms-api Secret as `OWNER_SETUP_TOKEN` (never a build arg, never in the admin
   or web). Production needs at least 32 bytes.

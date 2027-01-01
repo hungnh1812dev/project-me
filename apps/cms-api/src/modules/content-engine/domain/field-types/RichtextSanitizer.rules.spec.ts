@@ -219,6 +219,15 @@ describe('sanitizeRichtext', () => {
       ).toBe('<p>a</p>');
     });
 
+    it('keeps a library image at the URL cap and drops one over it', () => {
+      const atCap = `${src}?${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - src.length - 1)}`;
+      const keep = (url: string) =>
+        sanitizeRichtext(`<img src="${url}" data-media-id="${id}">`, { imageOrigins });
+      expect(atCap).toHaveLength(RICHTEXT_URL_MAX_LENGTH);
+      expect(keep(atCap)).toBe(`<img src="${atCap}" data-media-id="${id}" />`);
+      expect(keep(`${atCap}a`)).toBe('');
+    });
+
     it('keeps no img without imageOrigins', () => {
       const html = `<img src="${src}" data-media-id="${id}">`;
       expect(sanitizeRichtext(html)).toBe('');

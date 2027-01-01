@@ -686,6 +686,7 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
 
     const stored = await db.prisma.reviewerSession.findFirstOrThrow({ orderBy: { id: 'desc' } });
     expect(stored.endedAt).not.toBeNull();
+    expect(stored.seatReleasedAt).toBeNull();
     clockOffset += REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
     await freeSeats();
   });
@@ -701,6 +702,34 @@ describe('reviewer backend (T31, D2; Postgres 17 via Testcontainers)', () => {
       where: { endedAt: null, seatReleasedAt: null },
     });
     expect(live).toHaveLength(1);
+    await freeSeats();
+  });
+
+  it('a replaced session frees its seat at once and keeps its first end time (RV-4, RV-5)', async () => {
+    clockOffset += REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
+    await freeSeats();
+    const first = await enter();
+    const replaced = await db.prisma.reviewerSession.findFirstOrThrow({ orderBy: { id: 'desc' } });
+    const second = await enter(first.ip, first.cookie);
+    const ended = await db.prisma.reviewerSession.findUniqueOrThrow({ where: { id: replaced.id } });
+    expect(ended.endedAt).not.toBeNull();
+    expect(ended.seatReleasedAt).toEqual(ended.endedAt);
+
+    // An earlier end whose seat is still held (a session replaced before this rule).
+    await db.prisma.reviewerSession.update({
+      where: { id: replaced.id },
+      data: { seatReleasedAt: null },
+    });
+    clockOffset += 1_000;
+    await enter(second.ip, second.cookie);
+    const again = await db.prisma.reviewerSession.findUniqueOrThrow({ where: { id: replaced.id } });
+    expect(again.endedAt).toEqual(ended.endedAt);
+    expect(again.seatReleasedAt).not.toBeNull();
+
+    // One reviewer counts as one seat, so a second one still fits under the per-IP cap.
+    expect((await startSession(SESSION_BODY, first.ip)).status).toBe(201);
+    expect((await startSession(SESSION_BODY, first.ip)).status).toBe(429);
+    clockOffset += REVIEWER_SEAT_RELEASE_DELAY_MS + 1_000;
     await freeSeats();
   });
 

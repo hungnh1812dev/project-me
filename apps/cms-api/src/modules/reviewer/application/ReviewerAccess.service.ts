@@ -328,7 +328,9 @@ export class ReviewerAccessService {
         nowMs: now,
       });
       if (replacedSessionIds.length > 0) {
-        const ended = await this.reviewers.endSessions(unit, replacedSessionIds, new Date(now));
+        const replacedAt = new Date(now);
+        const ended = await this.reviewers.endSessions(unit, replacedSessionIds, replacedAt);
+        await this.reviewers.releaseSeats(unit, replacedSessionIds, replacedAt);
         await this.recordEnds(unit, ended, REVIEWER_SESSION_ENDED_BY.REPLACED);
       }
       const account = await this.accounts.createAccount(

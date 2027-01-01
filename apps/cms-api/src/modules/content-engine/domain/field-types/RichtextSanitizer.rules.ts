@@ -103,6 +103,7 @@ const IMAGE_ORIGIN_PROTOCOLS: ReadonlySet<string> = new Set(['https:', 'http:'])
 function isAllowedImageSrc(src: string | undefined, origins: ReadonlySet<string>): boolean {
   if (!src) return false;
   const trimmed = src.trim();
+  if (trimmed.length > RICHTEXT_URL_MAX_LENGTH) return false;
   let url: URL;
   try {
     url = new URL(trimmed);

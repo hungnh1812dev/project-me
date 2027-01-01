@@ -290,6 +290,14 @@ describe('HTML sanitizer', () => {
       );
     });
 
+    it('keeps a library image at the URL cap and drops one over it', () => {
+      const atCap = `${src}?${'a'.repeat(RICHTEXT_URL_MAX_LENGTH - src.length - 1)}`;
+      const keep = (url: string) => sanitize(`<img src="${url}" data-media-id="${id}">`);
+      expect(atCap).toHaveLength(RICHTEXT_URL_MAX_LENGTH);
+      expect(keep(atCap)).toBe(`<img src="${atCap}" data-media-id="${id}">`);
+      expect(keep(`${atCap}a`)).toBe('');
+    });
+
     it('drops the img when data-media-id is not a UUID (a missing one is an external image, RT-4)', () => {
       expect(sanitize(`<p>a<img src="${src}" data-media-id="x"></p>`)).toBe('<p>a</p>');
     });

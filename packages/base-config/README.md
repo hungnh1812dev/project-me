@@ -111,8 +111,9 @@ local plugin `abyss`. `baseEslint` turns it on as `error` for every
 config. It reports a `dangerouslySetInnerHTML` JSX attribute or object key
 (spread objects and `React.createElement` props included, any value) and an
 `import`, dynamic `import()`, re-export or `require` of `dompurify`,
-`isomorphic-dompurify` or `html-react-parser` (bare or subpath). The only
-allowed place is the renderer: files matching `rendererFiles`. Pass
+`isomorphic-dompurify` or `html-react-parser` (bare or subpath). Raw HTML is
+allowed nowhere; the packages only in the renderer: files matching
+`rendererFiles`. Pass
 `htmlRendererFiles` to `baseEslint` to change the default
 `['src/lib/html-parser/**']` (globs relative to the lint working directory).
 

@@ -29,7 +29,7 @@ The module exports `ReviewerModule`, plus the error codes, note limits and visit
 | `GET /reviewer/sessions`    | `reviewer_settings: read`          | none              | paged sessions, `seatsInUse`, `maxSeats`                                    |
 | `PUT /reviewer/settings`    | `reviewer_settings: update`        | none              | `{ enabled }`                                                               |
 
-With `REVIEWER_FEATURE_ENABLED` off, the routes answer 404 `REVIEWER_FEATURE_OFF` and the jobs do not start.
+With `REVIEWER_FEATURE_ENABLED` off, every route answers 404 `REVIEWER_FEATURE_OFF` before authentication and the jobs do not start.
 
 ## Session
 
@@ -39,7 +39,7 @@ With `REVIEWER_FEATURE_ENABLED` off, the routes answer 404 `REVIEWER_FEATURE_OFF
 
 ## Seats
 
-At most 5 sessions hold a seat, at most 2 per IP. Entering again with a live pass replaces the old session; the replaced session still holds its seat for the release delay, so it counts beside the new one. A seat is freed 5 minutes after a session is ended, at once after an idle end or when the owner switches access off. A refusal is 429 with `REVIEWER_IP_LIMITED` or `REVIEWER_CAPACITY_REACHED` and a retry time. Admission is serialised by a database lock.
+At most 5 sessions hold a seat, at most 2 per IP. Entering again with a live pass replaces the old session and frees its seat at once, so one reviewer counts as one seat. A seat is freed 5 minutes after a reviewer leaves, at once after an idle end or when the owner switches access off. A refusal is 429 with `REVIEWER_IP_LIMITED` or `REVIEWER_CAPACITY_REACHED` and a retry time. Admission is serialised by a database lock.
 
 Other refusals: `REVIEWER_DISABLED` (owner switch off), `REVIEWER_UNAVAILABLE` (no `OTP_PEPPER`; without a Turnstile secret the human check answers 503 `HUMAN_CHECK_UNAVAILABLE` first), `REVIEWER_PASS_INVALID`, and `REVIEWER_SESSION_IDLE` when a renewal finds the session idle.
 

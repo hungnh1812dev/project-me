@@ -252,6 +252,7 @@ describe('ReviewerAccessService.createSession', () => {
     pass: ReviewerPassRecord | null,
     endSessions = jest.fn(),
     record = jest.fn(() => Promise.resolve()),
+    releaseSeats = jest.fn(() => Promise.resolve()),
   ) {
     return serviceWith({
       turnstile: CONFIGURED_TURNSTILE,
@@ -261,6 +262,7 @@ describe('ReviewerAccessService.createSession', () => {
         lockSessionCreation: () => Promise.resolve(),
         findSeatCandidates: () => Promise.resolve(sessions),
         endSessions,
+        releaseSeats,
         addSession: () => Promise.resolve(),
       },
       accounts: {
@@ -279,7 +281,8 @@ describe('ReviewerAccessService.createSession', () => {
     const record = jest.fn(() => Promise.resolve());
     const sessions = [1, 2, 3, 4].map((id) => heldSeat(id));
     sessions.push({ ...heldSeat(5), reviewerKey: 'stored-key' });
-    const reentry = reentryWith(sessions, passRecord(), endSessions, record);
+    const releaseSeats = jest.fn(() => Promise.resolve());
+    const reentry = reentryWith(sessions, passRecord(), endSessions, record, releaseSeats);
 
     await expect(
       reentry.createSession(SESSION_REQUEST, IP, AGENT, 'old-pass'),
@@ -287,6 +290,7 @@ describe('ReviewerAccessService.createSession', () => {
       accessToken: 'jwt',
     });
     expect(endSessions).toHaveBeenCalledWith(expect.anything(), [5], new Date(NOW_MS));
+    expect(releaseSeats).toHaveBeenCalledWith(expect.anything(), [5], new Date(NOW_MS));
     expect(record).toHaveBeenCalledWith(expect.anything(), {
       actor: { type: 'account', accountId: 9 },
       action: 'reviewer.session_ended',

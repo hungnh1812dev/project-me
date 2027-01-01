@@ -6,6 +6,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(base-config): `pnpm lint` refuses `dangerouslySetInnerHTML` in every file, web's `src/lib/html-parser/` included (D34) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): a reviewer who enters again with a live pass holds one seat, not two, and the end time of an already ended session no longer changes (docs/flows/reviewer/SPEC.md RV-4, RV-5) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): `GET /reviewer/sessions` and `PUT /reviewer/settings` answer `404 REVIEWER_FEATURE_OFF` before authentication while the reviewer feature is off (D2a) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): a closed `POST /setup/owner` answers 404 without a human check token, so the route no longer shows that it exists (D1) - branch: fixed/security-access-gaps
+- BugFixed(cms-api, cms-admin): an owner setup attempt with the right token but invalid values or a taken email is written to the audit log (`invalid_body`, `email_taken`; D15) - branch: fixed/security-access-gaps
+- BugFixed(cms-api, web): a library image in rich text is dropped when its address is over the 2048 character cap (docs/flows/richtext/RULES.md rule 3) - branch: fixed/security-access-gaps
 - Chore: rewrite the module and project docs from the current source code - no branch
 - Feature(cms-api, cms-admin, e2e): the home page shows the owner successful, failed and blocked sign-ins with a warning when they look like an attack; requests stopped by the rate limit or the human check are now counted in the audit log (docs/flows/security-audit/SPEC.md SA-22 to SA-24, D42) - branch: feature/activity-stats
 - Feature(cms-api, cms-admin, e2e): the home page shows the share of published, modified and draft documents, counted at most every 30 minutes (`GET /document-stats`, docs/flows/content-editing/SPEC.md CE-25) - branch: feature/activity-stats

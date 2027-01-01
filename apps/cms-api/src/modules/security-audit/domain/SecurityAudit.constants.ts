@@ -34,7 +34,7 @@ export const AUDIT_ACTIONS = {
   TWO_FACTOR_RESET_BY_OPERATOR: 'two_factor.reset_by_operator',
   /** The single owner was created (`channel`: setup_page; ADR 0005). */
   OWNER_CREATED: 'owner.created',
-  /** Anonymous setup attempt refused (`reason`: bad_token or closed). */
+  /** Anonymous setup attempt refused (`SETUP_REJECTION_REASONS`). */
   OWNER_SETUP_REJECTED: 'owner.setup_rejected',
   /** Test account created by the smoke-only `seed:account` CLI (actor_type system; D1, D15). */
   ACCOUNT_SEEDED: 'account.seeded',
@@ -136,6 +136,10 @@ export const AUDIT_FAILURE_REASONS = {
   BAD_CODE: 'bad_code',
   BAD_TOKEN: 'bad_token',
   CLOSED: 'closed',
+  /** Right setup token, but the other values are not valid. */
+  INVALID_BODY: 'invalid_body',
+  /** Right setup token, but an account already has the email. */
+  EMAIL_TAKEN: 'email_taken',
   /** A rate limit refused the sign-in (SA-22). */
   RATE_LIMITED: 'rate_limited',
   /** The human check refused the sign-in (SA-22, D25). */
@@ -182,6 +186,8 @@ export const ACCOUNT_SEEDED_CHANNEL = 'cli_seed';
 export const SETUP_REJECTION_REASONS = {
   BAD_TOKEN: AUDIT_FAILURE_REASONS.BAD_TOKEN,
   CLOSED: AUDIT_FAILURE_REASONS.CLOSED,
+  INVALID_BODY: AUDIT_FAILURE_REASONS.INVALID_BODY,
+  EMAIL_TAKEN: AUDIT_FAILURE_REASONS.EMAIL_TAKEN,
 } as const;
 
 export type SetupRejectionReason =
