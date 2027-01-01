@@ -45,7 +45,13 @@ export const REVIEWER_ERROR_CODES = {
 export const REVIEWER_IDLE_TIMEOUT_SECONDS = 300;
 
 /** Subjects the owner may grant the reviewer role `read` on, besides content types (RV-6); each is a published system subject. */
-export const REVIEWER_READABLE_SYSTEM_SUBJECTS = ['media', 'roles', 'accounts', 'backups'] as const;
+export const REVIEWER_READABLE_SYSTEM_SUBJECTS = [
+  'media',
+  'roles',
+  'accounts',
+  'backups',
+  'activity_stats',
+] as const;
 
 /** Host of the media storage provider; a reviewer session never loads from it (RV-10). */
 export const MEDIA_STORAGE_HOST_PATTERN = /cloudinary\.com$/;

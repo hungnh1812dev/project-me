@@ -41,6 +41,13 @@
     "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
     "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
+  "ActivityStats.e2e.spec.ts": [
+    "apps/cms-admin/src/views/status/ActivityCharts.tsx",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaActivityStats.query.ts",
+    "apps/cms-api/src/modules/security-audit/application/ActivityStats.service.ts"
+  ],
   "AccessAdminLimited.e2e.spec.ts": [
     "apps/cms-admin/src/config/locales/en/AuditLogs.ts",
     "packages/form-commons/src/components/forms/sortable-sheet/SheetFrame.tsx",

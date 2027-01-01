@@ -30,6 +30,7 @@ describe('validateTokenScope', () => {
 
   it.each([
     ['a system subject', { permissions: [{ subject: 'accounts', action: 'read' }] }],
+    ['activity_stats', { permissions: [{ subject: 'activity_stats', action: 'read' }] }],
     ['an unknown subject', { permissions: [{ subject: 'nope', action: 'read' }] }],
     ['an unknown action', { permissions: [{ subject: '*', action: 'own' }] }],
     [

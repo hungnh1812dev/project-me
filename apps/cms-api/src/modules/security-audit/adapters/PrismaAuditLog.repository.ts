@@ -5,6 +5,11 @@ import { PrismaService } from '../../../infrastructure/database/Prisma.service';
 import { PrismaClient } from '../../../infrastructure/database/PrismaClient.adapter';
 import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
+import type {
+  ActivityCount,
+  ActivityCountQuery,
+  ActivityStatsStore,
+} from '../application/ActivityStats.service';
 import type { AuditLogStore } from '../application/AuditLogs.service';
 import type { AuditLogRecord, SignInSummaryRecord } from '../application/AuditLogView.mapper';
 import type { AuditLogWriter } from '../application/SecurityAudit.service';
@@ -23,6 +28,7 @@ import {
   type SignInSummaryFilter,
 } from '../domain/AuditLogQuery.rules';
 import { AUDIT_ACTIONS } from '../domain/SecurityAudit.constants';
+import { findActivityCounts } from './PrismaActivityStats.query';
 import { findSignInSummaryPage } from './PrismaSignInSummary.query';
 
 /** Anything that can insert an audit row: a transaction or the client. */
@@ -98,7 +104,7 @@ function tokenIdOf(metadata: unknown): number | null {
  * the client for `writeStandalone`.
  */
 @Injectable()
-export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
+export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore, ActivityStatsStore {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaClient) {}
 
   write(unit: UnitOfWork, entry: AuditEntry, context: AuditRowContext): Promise<void> {
@@ -165,6 +171,10 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
     filter: SignInSummaryFilter,
   ): Promise<{ rows: readonly SignInSummaryRecord[]; total: number }> {
     return findSignInSummaryPage(this.prisma, filter);
+  }
+
+  findActivityCounts(query: ActivityCountQuery): Promise<readonly ActivityCount[]> {
+    return findActivityCounts(this.prisma, query);
   }
 
   async oldestCreatedAt(): Promise<Date | null> {

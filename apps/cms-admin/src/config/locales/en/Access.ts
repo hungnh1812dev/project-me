@@ -252,6 +252,7 @@ export const ACCESS_COPY = {
       media: 'Media',
       reviewer_settings: 'Reviewer settings',
       backups: 'Backups',
+      activity_stats: 'Activity statistics',
     },
     actions: {
       read: 'Read',

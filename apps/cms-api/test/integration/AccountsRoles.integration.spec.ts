@@ -220,7 +220,7 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       expect((await http().get(ME).set(bearer(other.token))).status).toBe(200);
     });
 
-    it('the reviewer role takes read rows on content, media, roles, accounts and backups only (RV-6)', async () => {
+    it('the reviewer role takes read rows on content, media, roles, accounts, backups and activity_stats only (RV-6)', async () => {
       const put = (permissions: object[]) =>
         http()
           .put(`${ROLES}/${roleIds.reviewer}/permissions`)
@@ -229,11 +229,12 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       const write = await put([{ subject: 'article', action: 'update' }]);
       const internal = await put([{ subject: 'api_tokens', action: 'read' }]);
       const backupsWrite = await put([{ subject: 'backups', action: 'create' }]);
-      for (const res of [write, internal, backupsWrite]) expect(res.status).toBe(400);
+      const statsWrite = await put([{ subject: 'activity_stats', action: 'update' }]);
+      for (const res of [write, internal, backupsWrite, statsWrite]) expect(res.status).toBe(400);
       expect(errorCodeOf(write)).toBe(ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION);
       expect(errorCodeOf(internal)).toBe(ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT);
       const allowed = await put(
-        ['*', 'media', 'roles', 'accounts', 'backups'].map((subject) => ({
+        ['*', 'media', 'roles', 'accounts', 'backups', 'activity_stats'].map((subject) => ({
           subject,
           action: 'read',
         })),
@@ -348,12 +349,15 @@ describe('accounts & roles API + security audit (T17, §12-7, §12-18; Postgres 
       }
     });
 
-    it('admin cannot grant a system permission it lacks (backups)', async () => {
-      const role = await createCustomRole('t17-auditors', 15);
+    it.each([
+      ['backups', 't17-auditors'],
+      ['activity_stats', 't17-stats'],
+    ])('admin cannot grant a system permission it lacks (%s)', async (subject, slug) => {
+      const role = await createCustomRole(slug, 15);
       const res = await http()
         .put(`${ROLES}/${role.id}/permissions`)
         .set(bearer(admin.token))
-        .send({ permissions: [{ subject: 'backups', action: 'read' }] });
+        .send({ permissions: [{ subject, action: 'read' }] });
       expect(res.status).toBe(403);
       expect(errorCodeOf(res)).toBe(MANAGEMENT_ERROR_CODES.PERMISSION_NOT_HELD);
       expect(res.body).toMatchObject({ details: { indexes: [0] } });

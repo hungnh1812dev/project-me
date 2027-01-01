@@ -25,6 +25,7 @@ export const SYSTEM_SUBJECT_ACTIONS = {
   media: ['read', 'create', 'update', 'delete'],
   reviewer_settings: ['read', 'update'],
   backups: ['read'],
+  activity_stats: ['read'],
 } as const satisfies Record<string, readonly PermissionAction[]>;
 
 export type SystemSubject = keyof typeof SYSTEM_SUBJECT_ACTIONS;

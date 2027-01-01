@@ -113,8 +113,16 @@ describe('permission matrix model', () => {
 });
 
 describe('actionsFor the reviewer role', () => {
-  it('offers only read on content, media, roles, accounts and backups', () => {
-    for (const subject of ['*', 'article', 'media', 'roles', 'accounts', 'backups']) {
+  it('offers only read on content, media, roles, accounts, backups and activity_stats', () => {
+    for (const subject of [
+      '*',
+      'article',
+      'media',
+      'roles',
+      'accounts',
+      'backups',
+      'activity_stats',
+    ]) {
       expect(actionsFor(subject, 'reviewer')).toEqual(['read']);
     }
   });
@@ -122,8 +130,8 @@ describe('actionsFor the reviewer role', () => {
     expect(actionsFor('media', 'admin')).toEqual(['read', 'create', 'update', 'delete']);
     expect(actionsFor('article')).toContain('create');
   });
-  it('knows the backups subject as read only', () => {
-    expect(actionsFor('backups')).toEqual(['read']);
+  it.each(['backups', 'activity_stats'])('knows the %s subject as read only', (subject) => {
+    expect(actionsFor(subject)).toEqual(['read']);
   });
 });
 

@@ -120,6 +120,7 @@ export const REVIEWER_READABLE_SYSTEM_SUBJECTS: readonly string[] = [
   'roles',
   'accounts',
   'backups',
+  'activity_stats',
 ];
 
 /** The role of requests without credentials (SPEC §1). */

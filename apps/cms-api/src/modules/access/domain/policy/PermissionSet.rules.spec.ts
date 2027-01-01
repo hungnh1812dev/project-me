@@ -232,11 +232,10 @@ describe('validatePermissionSet for the reviewer role', () => {
     return result.ok ? [] : result.issues;
   }
 
-  it('accepts read on content, media, roles, accounts and backups, and an empty set', () => {
-    const rows = ['*', 'article', 'media', 'roles', 'accounts', 'backups'].map((subject) => ({
-      subject,
-      action: 'read',
-    }));
+  it('accepts read on content, media, roles, accounts, backups and activity_stats, and an empty set', () => {
+    const rows = ['*', 'article', 'media', 'roles', 'accounts', 'backups', 'activity_stats'].map(
+      (subject) => ({ subject, action: 'read' }),
+    );
     expect(validatePermissionSet(rows, catalog, REVIEWER).ok).toBe(true);
     expect(validatePermissionSet([], catalog, REVIEWER).ok).toBe(true);
   });
@@ -276,6 +275,20 @@ describe('validatePermissionSet for the reviewer role', () => {
   it.each([REVIEWER, 'guest', 'editor'])('refuses backups:update for role %s', (role) => {
     const result = validatePermissionSet([{ subject: 'backups', action: 'update' }], catalog, role);
     expect(result.ok).toBe(false);
+    expect(!result.ok && result.issues[0]).toEqual(
+      expect.objectContaining({
+        code: ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,
+        path: [0, 'action'],
+      }),
+    );
+  });
+
+  it.each(
+    [REVIEWER, 'guest', 'editor', 'admin'].flatMap((role) =>
+      ['create', 'update', 'delete', 'publish', 'unpublish'].map((action) => [role, action]),
+    ),
+  )('role %s: refuses activity_stats:%s, a subject that is only read (SA-18)', (role, action) => {
+    const result = validatePermissionSet([{ subject: 'activity_stats', action }], catalog, role);
     expect(!result.ok && result.issues[0]).toEqual(
       expect.objectContaining({
         code: ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,

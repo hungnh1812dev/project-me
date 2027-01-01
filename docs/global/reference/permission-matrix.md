@@ -47,9 +47,10 @@ Actions, in column order: `read`, `create`, `update`, `delete`, `publish`, `unpu
 | `api_tokens`        | read/create/update/delete | —      | —     | n/a      | —      | ✓     | ✓              |
 | `reviewer_settings` | read, update              | —      | —     | n/a      | —      | —     | ✓              |
 | `backups`           | read                      | —      | —     | — ¹      | —      | —     | ✓              |
+| `activity_stats`    | read                      | —      | —     | — ¹      | —      | —     | ✓              |
 | `audit_logs`        | not grantable             | n/a    | n/a   | n/a      | n/a    | n/a   | ✓ (owner only) |
 
-¹ The reviewer role may hold `read` only, on `*`, `media`, `roles`, `accounts` and `backups`, when the owner grants it (RV-6). A write action, or any action on `api_tokens`, `audit_logs` or `reviewer_settings`, is refused with `400`.
+¹ The reviewer role may hold `read` only, on `*`, `media`, `roles`, `accounts`, `backups` and `activity_stats`, when the owner grants it (RV-6). A write action, or any action on `api_tokens`, `audit_logs` or `reviewer_settings`, is refused with `400`.
 
 The owner row reads "✓" because the evaluator grants every action on known subjects without stored rows.
 

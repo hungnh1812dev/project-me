@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/audit-log-admin
 app: cms-api
-summary: Owner-only routes to read (GET /audit-logs), read the sign-in summary (GET /audit-logs/sign-ins) and purge (POST /audit-logs/purge) the security audit log, with re-authentication on the purge
+summary: Owner-only routes to read (GET /audit-logs), read the sign-in summary (GET /audit-logs/sign-ins) and purge (POST /audit-logs/purge) the security audit log, with re-authentication on the purge; plus the shared counts route GET /activity-stats
 ---
 
 # Audit log admin (cms-api)
@@ -16,11 +16,15 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 The owner reads the audit log newest first with filters and paging, reads the sign-in summary (one entry per identity with success and failure counts, SA-12), and deletes a past time range after re-authenticating (SA-1, SA-2, SA-6). Reading and deleting rows is `security-audit`'s `AuditLogsService`; this module owns only the routes, the owner check and the re-authentication.
 
+It also serves `GET /activity-stats` (SA-18): counts with no row, actor or sign-in in them, open to any role holding `activity_stats: read`, a reviewer included. Its controller is apart from the owner's and never sees the caller, so everyone gets the same answer.
+
 ## Techniques
 
-- Owner only: `JwtAuthGuard` then `requireOwnerActor` in the handler; no `@RequirePermission`, no `@ReviewerReadable` (a reviewer gets 403).
+- Owner only (`/audit-logs` routes): `JwtAuthGuard` then `requireOwnerActor` in the handler; no `@RequirePermission`, no `@ReviewerReadable` (a reviewer gets 403).
 - Purge order: re-authentication (purpose `audit_log_purge`, D20), then range check (400 naming `from` or `to`), then `purgeRange` (delete and the `audit_log.purged` row in one transaction).
 - `Cache-Control: no-store` on both routes; own throttle policies (`audit-log-list:actor`, `audit-log-purge:ip|actor`, same limits as the backup link).
+
+- Activity statistics: session, reviewer gate, permission and throttle (`activity-stats:actor`) run before the cached answer is read; `days` takes the exact texts `7` and `30` only.
 
 ## Technologies
 
@@ -28,11 +32,11 @@ NestJS, zod (through the `security-audit` query schemas).
 
 ## Entry points
 
-`GET /audit-logs`, `GET /audit-logs/sign-ins` (SA-12), `POST /audit-logs/purge` (`AuditLogs.controller.ts`); export `AuditLogAdminModule`.
+`GET /audit-logs`, `GET /audit-logs/sign-ins` (SA-12), `POST /audit-logs/purge` (`AuditLogs.controller.ts`); `GET /activity-stats` (`ActivityStats.controller.ts`); export `AuditLogAdminModule`.
 
 ## Where to change what
 
-A new filter: `AuditLogQuery.rules.ts` in `security-audit`. A new owner audit route: the controller here. Neither route logs the password, code or a row's content.
+A new filter: `AuditLogQuery.rules.ts` in `security-audit`. A new owner audit route: the controller here. A new count: the SA-19 table, then `ACTIVITY_STATS_ACTIONS_BY_GROUP` in `security-audit`. Neither route logs the password, code or a row's content.
 
 ## Files
 
@@ -42,7 +46,7 @@ A new filter: `AuditLogQuery.rules.ts` in `security-audit`. A new owner audit ro
 ```
 audit-log-admin/ (2 files)
   application/ (1 file)
-  http/ (1 file)
+  http/ (2 files)
 ```
 
 Tests: 1 file (not listed).
@@ -52,6 +56,7 @@ Tests: 1 file (not listed).
 | `AuditLogAdmin.module.ts` | Module wiring; imports access, identity and security-audit |
 | `index.ts` | Public export of the module |
 | `application/AuditLogPurge.service.ts` | Purge use case: re-authenticate, check the range, purge (SA-6) |
+| `http/ActivityStats.controller.ts` | `GET /activity-stats` (SA-18): guards, `days` query schema and throttle policy; same answer for every caller |
 | `http/AuditLogs.controller.ts` | The three owner routes, the purge body schema and the throttle policies |
 
 <!-- prettier-ignore-end -->

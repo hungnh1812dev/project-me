@@ -74,10 +74,12 @@ describe('reviewer read-only gate (RV-7, RV-8; Postgres 17 via Testcontainers)',
       where: { slug: 'reviewer' },
       data: {
         permissions: {
-          create: ['*', 'media', 'roles', 'accounts', 'backups'].map((subject) => ({
-            subject,
-            action: 'read' as const,
-          })),
+          create: ['*', 'media', 'roles', 'accounts', 'backups', 'activity_stats'].map(
+            (subject) => ({
+              subject,
+              action: 'read' as const,
+            }),
+          ),
         },
       },
     });

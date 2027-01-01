@@ -7,6 +7,7 @@ import { ScrollText } from 'lucide-react';
 import { useCallerAccess } from '../access';
 import {
   AUDIT_LOGS_PAGE_SIZE,
+  type ActivityStatsDays,
   type AuditLogListParams,
   type PurgeAuditLogsInput,
 } from './AuditLogs.api';
@@ -133,6 +134,25 @@ export function usePurgeAuditLogs() {
   return useMutation({
     mutationFn: (input: PurgeAuditLogsInput) => api.purge(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: AUDIT_LOGS_QUERY_KEY }),
+  });
+}
+
+/** The owner, or a role granted `activity_stats: read` (SA-18); anyone else never sends the request. */
+export function useCanReadActivityStats(): boolean {
+  const caller = useCallerAccess();
+  return caller.isReady && caller.can('activity_stats', 'read');
+}
+
+/** The key sits under the audit log's, so an owner purge fetches the counts again too. */
+export function useActivityStats(days: ActivityStatsDays) {
+  const api = useAuditLogsApi();
+  const canRead = useCanReadActivityStats();
+  return useQuery({
+    queryKey: [...AUDIT_LOGS_QUERY_KEY, 'activity-stats', days],
+    queryFn: () => api.activityStats(days),
+    placeholderData: keepPreviousData,
+    enabled: canRead,
+    refetchOnWindowFocus: false,
   });
 }
 

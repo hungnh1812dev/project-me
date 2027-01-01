@@ -1,7 +1,7 @@
 import { API_ENDPOINTS } from '@config/Api.endpoints';
 import type { AxiosInstance } from 'axios';
 
-const { AUDIT_LOGS } = API_ENDPOINTS;
+const { AUDIT_LOGS, ACTIVITY_STATS } = API_ENDPOINTS;
 
 /** Default rows per page of the owner's log (SA-3; API max 100). */
 export const AUDIT_LOGS_PAGE_SIZE = 10;
@@ -106,6 +106,21 @@ export interface PurgeAuditLogsInput {
   code: string;
 }
 
+/** The ranges `GET /activity-stats` takes; any other value answers 400 (SA-18). */
+export const ACTIVITY_STATS_DAYS = [7, 30] as const;
+export type ActivityStatsDays = (typeof ACTIVITY_STATS_DAYS)[number];
+
+/** Counts only, the same for every caller. Days are whole UTC days (`YYYY-MM-DD`) that end yesterday. */
+export interface ActivityStats {
+  days: ActivityStatsDays;
+  from: string;
+  to: string;
+  /** First day whose rows are all still stored; null when there is none. */
+  dataFrom: string | null;
+  daily: { date: string; reviewerVisits: number; reviewerReads: number }[];
+  groups: { group: 'reviewer' | 'media'; count: number }[];
+}
+
 export function createAuditLogsApi(client: AxiosInstance) {
   return {
     list: async (params: AuditLogListParams): Promise<AuditLogsPage> => {
@@ -114,6 +129,10 @@ export function createAuditLogsApi(client: AxiosInstance) {
     },
     signIns: async (params: SignInSummaryParams): Promise<SignInSummaryPage> => {
       const { data } = await client.get<SignInSummaryPage>(AUDIT_LOGS.SIGN_INS, { params });
+      return data;
+    },
+    activityStats: async (days: ActivityStatsDays): Promise<ActivityStats> => {
+      const { data } = await client.get<ActivityStats>(ACTIVITY_STATS, { params: { days } });
       return data;
     },
     purge: async (input: PurgeAuditLogsInput): Promise<{ deletedCount: number }> => {
