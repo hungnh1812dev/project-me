@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+import type { RequestMethod } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 
@@ -32,6 +33,7 @@ export interface DiscoveredHandler {
   /** `ControllerClassName.methodName` */
   id: string;
   routePath: string;
+  httpMethod: RequestMethod;
   requirement: PermissionRequirement | undefined;
   /** Class guards first, then method guards: the order Nest runs them. */
   guards: GuardClass[];
@@ -83,6 +85,7 @@ export function handlersOf(controller: ControllerClass): DiscoveredHandler[] {
     return {
       id: `${controller.name}.${name}`,
       routePath: `${classPath}/${String(Reflect.getMetadata(PATH_METADATA, method))}`,
+      httpMethod: Reflect.getMetadata(METHOD_METADATA, method) as RequestMethod,
       requirement: reflector.getAllAndOverride<PermissionRequirement | undefined>(
         PERMISSION_METADATA_KEY,
         [method as HandlerFunction, controller],

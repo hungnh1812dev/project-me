@@ -21,7 +21,7 @@ HTTP plumbing and small helpers that every feature module shares. No feature rul
 - Domain code throws `DomainError` with a `kind`; `DOMAIN_ERROR_HTTP_STATUS` maps it to a status.
 - `HttpExceptionFilter` answers `{ statusCode, errorCode, message, details?, requestId }` with `no-store`, and `Retry-After` for rate limits.
 - A 5xx answer shows only `Internal server error`; the stack goes to the log.
-- Body parser and zlib errors become 400, 413 or 415. After an unfinished multipart upload, up to 16 MiB of the rest is discarded for at most 5 s.
+- Body parser and zlib errors become 400, 413 or 415. A JSON or form body over its limit gets its 413 at once, before the client has sent all of it; at most 16 MiB or 5 s of the rest is discarded. After an unfinished multipart upload, up to 16 MiB of the rest is discarded for at most 5 s.
 - `parseRequest(schema, input)` answers 400 `ACCESS_INVALID_REQUEST` with the failing paths.
 
 ## Rate limits
@@ -37,7 +37,9 @@ HTTP plumbing and small helpers that every feature module shares. No feature rul
 | `requestIdMiddleware`           | accepts a well formed `x-request-id` or creates one, and returns it                |
 | `securityHeadersMiddleware`     | CSP `default-src 'none'; frame-ancestors 'none'`, HSTS, `nosniff`, referrer policy |
 | `createRequestTimingMiddleware` | one log line per finished request; `warn` over 1 s; chosen path prefixes skipped   |
-| `jsonParser`                    | JSON body with a fixed message for bad syntax                                      |
+| `jsonParser`                    | JSON body, at most 100 KB, with a fixed message for bad syntax                     |
+| `urlencodedParser`              | form body, at most 100 KB                                                          |
+| `publicBodyParser`              | both with 16 KiB, mounted on the write routes that need no session                 |
 
 ## Other helpers
 
@@ -51,12 +53,13 @@ NestJS, Express, zod.
 
 ## Where to change what
 
-| Change                     | Where                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| A new error kind           | `errors/Domain.errors.ts` and the two maps in `http/DescribeHttpException.rules.ts` |
-| A header on every response | `constants/Http.constants.ts`                                                       |
-| Rate limit behaviour       | `guards/Throttle.guard.ts`, `rate-limit/RateLimit.store.ts`                         |
-| Paging limits              | `validation/SharedSchemas.rules.ts`                                                 |
+| Change                     | Where                                                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A new error kind           | `errors/Domain.errors.ts` and the two maps in `http/DescribeHttpException.rules.ts`                                         |
+| A header on every response | `constants/Http.constants.ts`                                                                                               |
+| Rate limit behaviour       | `guards/Throttle.guard.ts`, `rate-limit/RateLimit.store.ts`                                                                 |
+| Body limits                | `BODY_LIMITS` in `constants/Http.constants.ts`; the public paths come from `identity` and `reviewer` through `App.setup.ts` |
+| Paging limits              | `validation/SharedSchemas.rules.ts`                                                                                         |
 
 ## Files
 
@@ -85,7 +88,7 @@ Tests: 11 files (not listed).
 | `cache/SharedAnswer.cache.ts` | Per-key TTL cache of a computed answer |
 | `constants/Api.constants.ts` | API prefix and route parameter names |
 | `constants/Error.constants.ts` | Error codes and fixed messages |
-| `constants/Http.constants.ts` | Header names, CORS and security header values |
+| `constants/Http.constants.ts` | Header names, CORS and security header values, body limits |
 | `constants/Limits.constants.ts` | Rate limit types and limits of the store |
 | `constants/Time.constants.ts` | Time units |
 | `errors/Domain.errors.ts` | `DomainError` and its kinds |
@@ -96,7 +99,7 @@ Tests: 11 files (not listed).
 | `http/DescribeHttpException.rules.ts` | Error to status, code and message |
 | `http/RequestParsing.rules.ts` | Schema parsing with a uniform 400 |
 | `middleware/ByteLimit.rules.ts` | Body size checks, discard and `100-continue` |
-| `middleware/JsonBodyParser.middleware.ts` | JSON body parser |
+| `middleware/JsonBodyParser.middleware.ts` | JSON and form body parsers and their limits |
 | `middleware/RequestId.middleware.ts` | Request id |
 | `middleware/RequestTiming.middleware.ts` | Request log line with duration |
 | `middleware/SecurityHeaders.middleware.ts` | Security response headers |

@@ -145,6 +145,8 @@ describe('describeError', () => {
     ['charset.unsupported', 415],
     ['request.size.invalid', 400],
     ['request.aborted', 400],
+    ['querystring.parse.rangeError', 400],
+    ['parameters.too.many', 413],
   ])('reads the body parser %s error as a fixed %i', (type, statusCode) => {
     const described = describeError(Object.assign(new Error('secret detail'), { type }));
     expect(described).toMatchObject({ statusCode, isServerError: false });

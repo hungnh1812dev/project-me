@@ -57,6 +57,13 @@ export const REVIEWER_ROUTES = {
   PASS_TOKEN: 'pass/token',
 } as const;
 
+/** Write routes that need no session: `App.setup.ts` caps their bodies lower (D28 point 2). */
+export const REVIEWER_PUBLIC_WRITE_PATHS: readonly string[] = [
+  `${REVIEWER_ROUTES.ROOT}/${REVIEWER_ROUTES.SESSIONS}`,
+  `${REVIEWER_ROUTES.ROOT}/${REVIEWER_ROUTES.PASS}`,
+  `${REVIEWER_ROUTES.ROOT}/${REVIEWER_ROUTES.PASS_TOKEN}`,
+];
+
 /** Host-only (no `domain`) and on the reviewer routes only: the pass is never sent to `/auth/*` (D14). */
 const REVIEWER_PASS_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: REVIEWER_PASS_COOKIE.HTTP_ONLY,

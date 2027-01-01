@@ -170,7 +170,10 @@ export function isDescribableError(error: unknown): error is HttpException | Dom
   return error instanceof HttpException || error instanceof DomainError;
 }
 
-const BODY_PARSER_TOO_LARGE_TYPE = 'entity.too.large';
+const BODY_PARSER_TOO_LARGE_TYPES: ReadonlySet<string> = new Set([
+  'entity.too.large',
+  'parameters.too.many',
+]);
 /** The parser's own message quotes the start of the body, so it never reaches a client. */
 const BODY_PARSER_INVALID_TYPE = 'entity.parse.failed';
 export const INVALID_JSON_BODY_MESSAGE = 'Invalid JSON body';
@@ -183,6 +186,7 @@ const BODY_PARSER_UNSUPPORTED_TYPES: ReadonlySet<string> = new Set([
 const BODY_PARSER_BAD_REQUEST_TYPES: ReadonlySet<string> = new Set([
   'request.size.invalid',
   'request.aborted',
+  'querystring.parse.rangeError',
 ]);
 const ZLIB_ERROR_CODE_PREFIX = 'Z_';
 export const UNSUPPORTED_BODY_ENCODING_MESSAGE = 'Unsupported content encoding or charset';
@@ -213,13 +217,13 @@ function hasBodyParserType(error: unknown, type: string): boolean {
 export function describeError(error: unknown): HttpExceptionDescription {
   if (error instanceof HttpException) return describeHttpException(error);
   if (error instanceof DomainError) return describeDomainError(error);
-  if (hasBodyParserType(error, BODY_PARSER_TOO_LARGE_TYPE)) {
-    return describeHttpException(new PayloadTooLargeException());
-  }
   if (hasBodyParserType(error, BODY_PARSER_INVALID_TYPE)) {
     return describeHttpException(new BadRequestException(INVALID_JSON_BODY_MESSAGE));
   }
   const parserType = bodyParserTypeOf(error);
+  if (parserType !== undefined && BODY_PARSER_TOO_LARGE_TYPES.has(parserType)) {
+    return describeHttpException(new PayloadTooLargeException());
+  }
   if (parserType !== undefined && BODY_PARSER_UNSUPPORTED_TYPES.has(parserType)) {
     return describeHttpException(
       new UnsupportedMediaTypeException(UNSUPPORTED_BODY_ENCODING_MESSAGE),
