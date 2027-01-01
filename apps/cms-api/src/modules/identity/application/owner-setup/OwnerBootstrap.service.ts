@@ -9,6 +9,7 @@ import {
 import { OWNER_ROLE_SLUG } from '../../../access';
 import { AUDIT_ACTIONS, selfActor, type OwnerCreatedChannel } from '../../../security-audit';
 import {
+  EMAIL_MAX_LENGTH,
   OWNER_BOOTSTRAP_ERRORS,
   OWNER_DISPLAY_NAME_MAX_LENGTH,
   PASSWORD_MAX_LENGTH,
@@ -54,6 +55,7 @@ export const ownerInputSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
+    .max(EMAIL_MAX_LENGTH)
     .pipe(z.email({ message: 'must be a valid email address' })),
   displayName: z.string().trim().min(1).max(OWNER_DISPLAY_NAME_MAX_LENGTH).optional(),
   password: z

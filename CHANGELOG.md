@@ -10,6 +10,12 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - BugFixed(cms-api): a body over its limit is refused at once instead of after the client has sent all of it, and a form body with too many or too deeply nested fields answers 413 or 400, not 500 (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): U+0000 or a lone surrogate in a path, query, body, GraphQL query or upload alt text answers 400 naming the field, before any guard or database call (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): a cut off or malformed multipart upload answers 400, not 500 (D28) - branch: fixed/input-hardening
+- BugFixed(cms-admin): saving a document over the body limit says that it is too large, not that something went wrong on the server - branch: fixed/input-hardening
+- BugFixed(form-commons): a screen reader reads the description and the error of a richtext field - branch: fixed/input-hardening
+- BugFixed(cms-api): a GraphQL variable with a wrong enum value is answered as `GRAPHQL_VALIDATION_FAILED`, not as an internal error, and its value is no longer written to the log (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): a refused role permission or API token scope no longer repeats the sent subject, action, field or variable in its message (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): owner setup refuses an email over 254 characters, as every other email input does (D28) - branch: fixed/input-hardening
+- Chore(cms-api,web): a probe set sends hostile values to every write route of cms-api and every BFF route of web; a new route without a probe fails the test (D28, criterion 32) - branch: fixed/input-hardening
 - BugFixed(cms-api): a document write refuses a `text` over 1,000, a `string` over 20,000 or a `richtext` over 200,000 characters and a `json` value over 64 KiB or nested deeper than 20 levels, naming the field and the rule; the caps are in `public-constants.json` (D28) - branch: fixed/input-hardening
 - BugFixed(cms-admin): the document form shows an error on a field whose text or JSON is over its cap, on blur and on save, and does not send it (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): an upload with a second file or a file in a wrong field no longer stops the API process - branch: fixed/input-hardening

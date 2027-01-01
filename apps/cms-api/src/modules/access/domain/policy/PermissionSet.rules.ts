@@ -80,7 +80,7 @@ function reviewerRowIssue(
     return issue(
       ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,
       [index, 'action'],
-      `the reviewer role only has "read", not "${action}"`,
+      'the reviewer role only has "read"',
     );
   }
   return undefined;
@@ -113,11 +113,7 @@ function checkRow(
   const isKnownSubject = catalog.isContentSubject(subject) || catalog.isSystemSubject(subject);
   if (!isKnownSubject) {
     issues.push(
-      issue(
-        ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT,
-        [index, 'subject'],
-        `unknown subject "${subject}"`,
-      ),
+      issue(ACCESS_ERROR_CODES.PERMISSION_INVALID_SUBJECT, [index, 'subject'], 'unknown subject'),
     );
     return undefined;
   }
@@ -132,7 +128,7 @@ function checkRow(
       issue(
         ACCESS_ERROR_CODES.PERMISSION_INVALID_ACTION,
         [index, 'action'],
-        `action "${action}" is not valid on "${subject}"`,
+        `this action is not valid on "${subject}"`,
       ),
     );
     return undefined;

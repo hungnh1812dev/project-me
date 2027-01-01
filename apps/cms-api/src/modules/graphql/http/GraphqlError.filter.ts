@@ -73,8 +73,9 @@ function classify(
     }
     return mapped;
   }
-  if (original !== undefined && original !== null) {
-    // Anything thrown that is not a Nest exception is a bug: log, hide.
+  // graphql-js wraps its own error for a bad enum variable; its message echoes the value, so it is not logged.
+  if (original !== undefined && original !== null && !(original instanceof GraphQLError)) {
+    // Anything else thrown that is not a Nest exception is a bug: log, hide.
     logger.error(
       `Resolver failed: ${original.message}`,
       original instanceof Error ? original.stack : undefined,

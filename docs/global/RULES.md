@@ -138,7 +138,7 @@ Every app keeps these rules: cms-api (API-3), cms-admin (ADM-12), web (public-si
 4. A `like` / `ilike` term goes through the one shared escape function of cms-api; never a second copy (D28 point 4).
 5. In cms-admin, web and form-commons: no `dangerouslySetInnerHTML` ("Showing text" above, D34); no `innerHTML`, `eval` or `new Function` with any data; a link from content or input passes the app's one safe-link check before it becomes an `href` (D28 point 4).
 6. An error body or log line of a refused input names the field path and the code, never the value; a malformed input never causes a `500` (D28 point 5).
-7. A new form, field or route adds its rows to [input-inventory.md](reference/input-inventory.md) and its route to the probe set in the same task (D28 point 6, criterion 32).
+7. A new form, field or route adds its rows to [input-inventory.md](reference/input-inventory.md) and its route to the probe set in the same task (D28 point 6, criterion 32). The probe set is `apps/cms-api/test/fixtures/WriteRouteProbes.fixture.ts` for cms-api write routes and `apps/web/test/BffHostileValues.test.ts` for BFF routes; a route without an entry there fails its test.
 
 ## Design tokens and themes (D23)
 
