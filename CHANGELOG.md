@@ -6,6 +6,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.15.1 (2027-01-01)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.15.1  |
+| cms-api       | 0.14.1  |
+| cms-admin     | 0.14.1  |
+| web           | 0.14.2  |
+
 - Feature(cms-api, cms-admin, e2e): the audit log records each session refresh (`auth.refreshed`) and each end of a reviewer session (`reviewer.session_ended`), records only document reads and refused requests of a reviewer, names a reviewer whose account is gone by its session instead of "Deleted account", and shows the request of a reviewer row with "Refused" when it was refused; the page opens with 10 rows, the target and sign-in method move to the row detail, and the raw IP is no longer shown or answered (docs/flows/security-audit/SPEC.md D40) - branch: feature/audit-log-fixes
 
 ## 0.15.0 (2026-12-31)
