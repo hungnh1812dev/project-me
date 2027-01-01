@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/auth
 app: web
-summary: Web sign-in dialog with the two-factor step and its Turnstile human check (form-commons kit)
+summary: Web sign-in dialog with the two-factor step, human check and the BFF sign-in text
 ---
 
 # Auth (web)
@@ -14,23 +14,22 @@ Flows: [`sign-in`](../../flows/sign-in/FLOW.md).
 
 ## Purpose
 
-The sign-in of reader accounts on the public site: credentials, then the TOTP or emailed code ([sign-in flow](../../flows/sign-in/FLOW.md)). The dialog calls only the BFF under `/api/v1` (D21); the browser holds no token ([web rules](../../apps/web/RULES.md)).
-
-## Techniques
-
-Client components (`'use client'`). The dialog content unmounts on close, so each opening starts clean. Every failure maps to one alert: a credential failure gives one generic message (no account enumeration), 429 says how long to wait, a privileged account is refused. The "Keep me signed in" box (form-commons `CheckboxInput`, hint linked by `aria-describedby`) sits after the password and before the human check; it starts unticked at each opening and is unticked again after a failed sign-in or leaving the 2FA step; its value goes to the BFF as `rememberMe` and the 2FA step does not ask again (the BFF keeps it with the challenge). Each step mounts `useTurnstile(formId, siteKey)` and `<TurnstileSlot formId text>` of the form-commons human-check kit (`HUMAN_CHECK_FORMS.LOGIN`, then `TWO_FACTOR`); the slot shows the loading, failed and expired text. A submit with an empty token shows `humanCheck.required`, sends nothing and calls `resetTurnstile`. A token works once, so every request that sent one calls `resetTurnstile(formId)` after it answers: the emailed code, the resend and the verify each take a fresh token. The emailed code goes out once, as soon as the first token is ready (a ref survives the StrictMode double mount). The kit loads the Turnstile script; the BFF only forwards `turnstileToken`. Without `NEXT_PUBLIC_TURNSTILE_SITE_KEY` the dialog says sign-in is unavailable (required at build from WBH-9).
-
-## Technologies
-
-React, react-hook-form with Zod, the session feature's API, the Turnstile kit of `@abyss/form-commons/human-check`.
+The sign-in UI of the public site.
 
 ## Entry points
 
-Facade `index.ts`: `WebLoginDialog` (opened from the account menu).
+`WebLoginDialog`, `TwoFactorStep`, `useEmailCode` and `loadSignInText`.
+
+## Behaviour
+
+- The dialog needs the Turnstile site key; without it the human check is shown as unavailable.
+- A second factor switches to a code step (authenticator or email); an expired step starts over.
+- The email code is sent once automatically and cools down when rate limited.
+- The dialog text comes from the CMS.
 
 ## Where to change what
 
-Alert mapping: `LoginAlerts.rules.ts`, which takes the sign-in error text as a parameter. The sign-in text comes from the `SignIn` query (`SignIn.graphql.ts`, `loadSignInText`; the `signInText` alias of the cms-api root field `moduleAuth`, which also holds `signedInAs` and `signOutFailed` for the account menu), never from `Copy.constants`. `components/layouts/header/SiteHeader.tsx` loads it and `AccountMenu` reads those two texts from it and passes it down as the `text` prop of `WebLoginDialog`, and `TwoFactorStep`; no component reads text from a context. With no sign-in text the account menu renders no sign-in button, no dialog, no signed-in line and no sign-out failure text, and a signed-in visitor keeps the sign-out button (Q-PS1b, Q-PS4). The calls: `features/session` (`Auth.api.ts`).
+Dialog: `login/`. Text query: `sign-in/`.
 
 ## Files
 
@@ -48,14 +47,14 @@ Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|
-| `HumanCheck.fixture.tsx` | Test fake of the form-commons human-check kit: a mount or a reset issues a token per form id (exports `humanCheckFake`, `resetHumanCheckFake`, `fakeHumanCheckKit`) |
-| `index.ts` | Public facade of the feature (exports `WebLoginDialog`) |
-| `email-code/useEmailCode.ts` | TODO (exports `useEmailCode`) |
-| `login/LoginAlerts.rules.ts` | TODO (exports `SignInErrorText`, `rateLimitedMessage`, `loginErrorAlertOf`, `sharedFailureAlertOf` +1) |
-| `login/TwoFactorStep.tsx` | TODO (exports `TwoFactorStep`) |
-| `login/WebLoginDialog.tsx` | TODO (exports `WebLoginDialog`) |
-| `sign-in/SignIn.graphql.ts` | TODO (exports `SignInText`, `SignIn`, `SIGN_IN_QUERY`) |
-| `sign-in/SignIn.server.ts` | TODO (exports `loadSignInText`) |
+| `HumanCheck.fixture.tsx` | Test helper |
+| `index.ts` | Public exports |
+| `email-code/useEmailCode.ts` | Send the email code |
+| `login/LoginAlerts.rules.ts` | Errors to alerts |
+| `login/TwoFactorStep.tsx` | Second factor |
+| `login/WebLoginDialog.tsx` | Dialog |
+| `sign-in/SignIn.graphql.ts` | Text query |
+| `sign-in/SignIn.server.ts` | Text loader |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

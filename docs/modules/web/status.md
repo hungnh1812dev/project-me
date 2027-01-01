@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/status
 app: web
-summary: The module status part: its text query, health call, card and live-health hook
+summary: The service status part, its text and health checks
 ---
 
 # Status (web)
@@ -14,25 +14,20 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-Owns the module status shown on `/` and `/status`: the `ModuleStatus` text query, the status card and the liveness check ([public-site flow](../../flows/public-site/FLOW.md)). It calls `GET /api/v1/health` of this site, never cms-api. It also answers the web server's own health routes (PS-8), outside the BFF and the nonce CSP: `GET`/`HEAD /health` and `/health/live` from the web server alone, and `/health/ready`, which calls cms-api's live check with a 2 s timeout (`HEALTH_CHECK_TIMEOUT_MS`). `views/home` and `views/status` only render it.
-
-## Techniques
-
-`statusText` is a GraphQL alias of the cms-api root field `pageStatus` (web type `ModuleStatusText`).
-
-One fetch function and its query keys, the `ModuleStatus` query split into a client-safe `.graphql` file and a `server-only` loader (`null` when `statusText` failed), and the client component `ModuleStatus` with the hook `useLiveHealth` (checks once on load; the card offers a manual re-check). With a `null` text the card keeps only its last-resort words. It imports no other feature.
-
-## Technologies
-
-Axios, React, TanStack Query.
+Show whether cms-api is alive.
 
 ## Entry points
 
-`fetchLiveHealth`, `HEALTH_QUERY_KEYS`, `loadModuleStatusText`, `ModuleStatus`.
+`ModuleStatus`, `useLiveHealth`, and the handlers of `/health`, `/health/live`, `/health/ready` and `/api/v1/health`.
+
+## Behaviour
+
+- `/health` and `/health/live` answer ok without asking cms-api.
+- `/health/ready` and the BFF health answer 503 when cms-api does not answer.
 
 ## Where to change what
 
-Another health call: `Health.api.ts` (browser) or `Health.server.ts` (BFF route); the health route answers: `answerUptimeCheck` (`/health`, `/health/live`) and `answerReadinessCheck` (`/health/ready`) in `Health.server.ts`, bound in `app/health/route.ts`, `app/health/live/route.ts` and `app/health/ready/route.ts`, paths `HEALTH_PATHS`, skipped in the `proxy.ts` matcher; the card and its text: `ModuleStatus.tsx`; the check: `useLiveHealth.ts`.
+`Health.server.ts`, `ModuleStatus.tsx`.
 
 ## Files
 
@@ -47,12 +42,12 @@ Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `Health.api.ts` | Liveness call, response type and query keys (exports `HealthResponse`, `HEALTH_QUERY_KEYS`, `fetchLiveHealth`) |
-| `Health.server.ts` | Handler of `GET /api/v1/health`: 200 `ok` or 503 `unavailable` from cms-api liveness (exports `answerHealthRead`, `answerUptimeCheck`: 200 `ok`, `no-store`, no cms-api call, for `/health` and `/health/live`; `answerReadinessCheck`: 200 `ok` or 503 `error`, `no-store`, cms-api live check within `HEALTH_CHECK_TIMEOUT_MS`, for `/health/ready`) |
-| `ModuleStatus.graphql.ts` | Client-safe `ModuleStatus` query string (with `PAGE_METADATA_SELECTION`) and text type (exports `ModuleStatusText`, `ModuleStatus`, `MODULE_STATUS_QUERY`) |
-| `ModuleStatus.server.ts` | `loadModuleStatusMetadata` (the `page-status` `metadata` and `hideSearchEngine` of the same one read, for `/status`); `loadModuleStatusText` (React `cache`): `executeGraphql` with the mock key `module-status`, the status text or `null` when the read failed (exports `loadModuleStatusText`) |
-| `ModuleStatus.tsx` | Client component: heading, description and health card with the text prop; the last-resort card words when it is `null` (exports `ModuleStatus`) |
-| `useLiveHealth.ts` | Liveness state of cms-api for the card (checking, ok, error) with its re-check (exports `LiveHealthState`, `useLiveHealth`) |
+| `Health.api.ts` | Browser health call |
+| `Health.server.ts` | Health answers |
+| `ModuleStatus.graphql.ts` | Text query |
+| `ModuleStatus.server.ts` | Text loader |
+| `ModuleStatus.tsx` | Status card |
+| `useLiveHealth.ts` | Live state |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

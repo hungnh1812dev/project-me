@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/about-me
 app: web
-summary: The /about-me page: one query, then the hero, selected work (with the More projects slider), the personal project band and skills sections, each left out when it has no data (AM-3 to AM-6, AM-9)
+summary: The `/about-me` page
 ---
 
 # About me (web)
@@ -14,23 +14,19 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md).
 
 ## Purpose
 
-The `/about-me` page of the public site (flow `about-me`). A visitor sees the hero (name, headline, introduction, portrait, a button to the projects and the footer's contact links), Selected work (the first two projects as large rows, then More projects: projects 3 to 12 as a slider of cards and a link to the list with the number of published projects) the personal project band (AM-5: title, text, links, steps, highlights on the site navy, full width) and Skills (one row per group). The route file `app/about-me/page.tsx` renders `PageAboutMe` and nothing else.
-
-## Techniques
-
-`PageAboutMe.data.ts` runs one query (`page-about-me`, `page-project-personal` and the first twelve projects by `sortOrder`) beside the footer text, and maps it to one view per section through the pure helpers `heroOf`, `selectedWorkOf`, `moreProjectsOf` and `skillsOf` of `PageAboutMe.graphql.ts` and `personalProjectOf` of `PersonalProjectSection.tsx`; a helper returns `null` for a section with no data, and `PageAboutMe.tsx` renders only the sections that are not `null`, so no heading, anchor or link of an empty section exists (AM-9). `page-about-me` not published is `notFound()`; a failed read throws to the error page (WEB-5 mock outside production). Richtext goes through `HTMLParser` only; text fields render as text. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature. The page sits in `data-wide-page` so the content is as wide as the header and footer. Scroll effects come only from `components/motion` (`Reveal` on a project row and a section heading, `RevealGroup` on the skill rows and highlights, `DrawSteps` on the personal band steps); the views hold no timing (AM-17, module `motion`).
-
-## Technologies
-
-`@abyss/ab-slider` (`AbSlider`, `SliderCounter`; the card width is `--ab-slider-slide-size` per breakpoint, so the next card shows at the edge), `@abyss/form-commons` (`buttonVariants` for the hero button), `next/link`, the semantic theme tokens only.
+The introduction page.
 
 ## Entry points
 
-Route `/about-me` (`app/about-me/page.tsx`); default export `PageAboutMe`; mock key `page-about-me`. `livePathsOfAboutMe` (`PageAboutMe.data.ts`) is its sitemap source: `/about-me` while `loadPageAboutMe` returns a page whose `hideSearchEngine` is not on, else nothing (AM-11, PS-20). The query selects `PAGE_METADATA_SELECTION` (the page type's `metadata` and `hideSearchEngine`, AM-21); `generateMetadata` passes them as `stored` and `hideSearchEngine` to `pageMetadataOf` ([page-metadata](page-metadata.md)).
+Route `/about-me`, one GraphQL query.
+
+## Behaviour
+
+Hero, selected work with a More projects slider, personal project band and skills; each is left out without data.
 
 ## Where to change what
 
-A new section of the page: a subfolder with its component, a `…Of` helper and its view type in `PageAboutMe.graphql.ts`, one line in `PageAboutMe.data.ts` and one in `PageAboutMe.tsx`; the section's fields join `PAGE_ABOUT_ME_QUERY` (the mock contract test then names them). A link to a section is made only from the same helper that decides the section exists. Keep: no field for a company figure, team size or company name.
+A section folder each.
 
 ## Files
 
@@ -50,14 +46,14 @@ Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `PageAboutMe.data.ts` | Server load of the page: the query, the footer links and the three section views; `null` while the type is not published (exports `PageAboutMeSections`, `loadPageAboutMe`) |
-| `PageAboutMe.graphql.ts` | The page query, its result types, the section views and the helpers that return a section's view or `null` (exports `PAGE_ABOUT_ME_PROJECTS_MAX`, `PAGE_ABOUT_ME_QUERY`, `PageAboutMeProject`, `PageAboutMeSkillGroup` +10) |
-| `PageAboutMe.tsx` | The page view: loads the sections and renders those that have data, in order (exports `PageAboutMe`) |
-| `hero/HeroSection.tsx` | Name as the page's one `h1`, headline, introduction, projects button, contact links, portrait (exports `HeroSection`) |
-| `more-projects/MoreProjectsSection.tsx` | The More projects slider: cards as links in an ab-slider (bounded, spring settle), the position `1-3 / 10`, the previous and next buttons and the list link with the total (exports `positionTextOf`, `MoreProjectsSection`) |
-| `personal-project/PersonalProjectSection.tsx` | The full-width navy band: title, text, page and repository links, numbered steps with arrows (right from `lg`, down below), highlights grid (exports `PersonalProjectSection`) |
-| `selected-work/SelectedWorkSection.tsx` | The Projects section: heading and the two large project rows, each one link to its page (exports `SelectedWorkSection`) |
-| `skills/AboutSkillsSection.tsx` | One row per skill group with the size falling from 22 px to 16 px (exports `AboutSkillsSection`) |
+| `PageAboutMe.data.ts` | Data shaping |
+| `PageAboutMe.graphql.ts` | Query |
+| `PageAboutMe.tsx` | Page |
+| `hero/HeroSection.tsx` | Hero |
+| `more-projects/MoreProjectsSection.tsx` | Slider |
+| `personal-project/PersonalProjectSection.tsx` | Personal project |
+| `selected-work/SelectedWorkSection.tsx` | Selected work |
+| `skills/AboutSkillsSection.tsx` | Skills |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

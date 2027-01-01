@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/status
 app: web
-summary: The /status page, which renders the module status
+summary: The `/status` page
 ---
 
 # Status (web)
@@ -14,23 +14,19 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-The `/status` page: it loads the module status text and renders `ModuleStatus` ([`features/status`](status.md)). It loads no CV data.
-
-## Techniques
-
-Server Component (web RULES "Page layout"); `app/status/page.tsx` renders only it.
-
-## Technologies
-
-React.
+A page with the service status.
 
 ## Entry points
 
-`PageStatus` and `generateMetadata` (both from `app/status/page.tsx`). `generateMetadata` calls `pageMetadataOf` with `page-status.metadata` as the stored value and `page-status.hideSearchEngine` (`loadModuleStatusMetadata` returns both), the PS-20 status defaults (root title, canonical `/status`) and `hasOwnShareImage: false`. `livePathsOfStatus` is its sitemap source: `/status` unless `page-status.hideSearchEngine` is on (a failed read leaves it listed; PS-4, PS-20).
+Route `/status`.
+
+## Behaviour
+
+Renders the module status; hidden from the sitemap if the CMS says so.
 
 ## Where to change what
 
-Heading, card and the check: `features/status`.
+`PageStatus.tsx`.
 
 ## Files
 
@@ -45,7 +41,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `PageStatus.tsx` | The `/status` page: loads the module status text and renders `ModuleStatus` and sets its page metadata (exports `PageStatus`, `generateMetadata` and `livePathsOfStatus`) |
+| `PageStatus.tsx` | Page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
