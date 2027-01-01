@@ -70,15 +70,13 @@ flowchart TD
 
 ## Full-suite run
 
-The feature-close run, the only full-suite run, on the developer machine's local full stack (AE-11, AE-18).
+Started only by the user, by hand, on the developer machine's local full stack (AE-11, AE-18). No agent, feature close, release or periodic run starts it.
 
-1. The trigger: the user starts it by hand (AE-18). No agent, no feature close and no release or periodic run starts it.
-2. The manager dispatches qc with the feature's `HEAD`, clean tree (AE-18 point 3).
-3. qc checks the machine (AE-18 point 4), stops any kept stack, and starts a fresh full stack of that commit (`SMOKE_KEEP=1 pnpm smoke`).
-4. qc runs `pnpm e2e:spec` with no argument: one run, one worker, file order (AE-22). The baseline snapshot is taken once after the stack is seeded and the runner only checks it exists (AE-23).
-5. A failure is fixed and re-tested by running the failed specs again with `pnpm e2e:spec <specs>` (AE-18 point 5), until every spec has passed in some round; the feature checks wait for it.
-   5b. An infrastructure failure (stack dies, Docker stops, log silent 10 min) is not a failure: start a fresh stack of the same commit and run only the specs not yet reached (AE-18 point 6).
-6. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` once the run has reached every spec.
+1. The user takes the commit under test with a clean tree, stops any kept stack of another commit and starts a fresh full stack (`SMOKE_KEEP=1 pnpm smoke`) (AE-18 points 3 and 4).
+2. The user runs `pnpm e2e:spec` with no argument: one run, one worker, file order (AE-22). The baseline snapshot is taken once after the stack is seeded and the runner only takes it when missing (AE-23).
+3. A failure is fixed and re-tested with `pnpm e2e:spec <specs>` until every spec has passed in some round (AE-18 point 5).
+4. An infrastructure failure (stack dies, Docker stops) is not a spec failure: start a fresh stack of the same commit and run only the specs not yet reached (AE-18 point 6).
+5. The user may record `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md`; the record triggers nothing (AE-18 point 2).
 
 ## Modules in this flow
 
