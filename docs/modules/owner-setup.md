@@ -1,6 +1,6 @@
 # Owner setup (one-time setup page)
 
-Status: implemented (designed 2026-10-22). Decision record: [ADR 0005](../adr/0005-one-time-owner-setup-route.md). Spec: `SPEC.md` §1, D1, D15, D17, §9, §12-1.
+Status: implemented (designed 2026-10-22). Decision record: [ADR 0005](../adr/0005-one-time-owner-setup-route.md). Decisions: D1, D15, D17 ([index](../global/DECISIONS.md)).
 
 ## Why
 
@@ -57,7 +57,7 @@ Once the service sees an owner (at boot, on any status or submit call, or after 
 | `SETUP_SUBMIT` | `setup-submit:ip` | IP (D7 resolver) | 5 per 15 min |
 | `SETUP_STATUS` | `setup-status:ip` | IP               | 30 per min   |
 
-The token has 256 bits, so the submit limit is not what stops guessing; it bounds noise in the audit log and Argon2 work from a holder of a valid token. The submit limit is overridable for the smoke stack the same way as the login limits only if smoke needs it (it should not: smoke submits a handful of times).
+The token has 256 bits, so the submit limit is not what stops guessing; it bounds noise in the audit log and Argon2 work from a holder of a valid token. `SETUP_SUBMIT_RATE_LIMIT_IP` and `SETUP_STATUS_RATE_LIMIT_IP` override the two limits.
 
 ## Audit (D15)
 
@@ -71,9 +71,9 @@ No row ever holds the token, the password or (for rejected attempts) the email.
 ## Admin console (cms-admin `features/auth`)
 
 - New public route `APP_ROUTES.SETUP = '/setup'`, outside `ProtectedRoute`, with `AuthPageLayout` like the login and reset pages.
-- `Setup.api.ts`: `getSetupStatus()` and `createOwner(body)`; TanStack Query key `['setup', 'status']`, `staleTime: 0`.
+- `features/auth/setup/Setup.api.ts`: `getSetupStatus()` and `createOwner(body)`; TanStack Query key `['setup', 'status']`, `staleTime: 0`.
 - **Login page:** reads the status. When `open`, it shows an info notice above the form: "This console has no owner yet." with a primary link-button "Set up the owner account" to `/setup`. The login form stays usable. When the status call fails, the login page shows nothing extra (setup is never the default).
-- **Setup page** (`OwnerSetupPage.tsx`):
+- **Setup page** (`views/owner-setup/OwnerSetupPage.tsx`):
   - On load: status `open: false` -> `Navigate` to `/login` (replace). Loading -> the existing `SessionLoading`.
   - Short intro: "Create the one owner account. You need the setup token from the cms-api secret (`OWNER_SETUP_TOKEN`)."
   - Fields (form-commons `Field` / `TextInput`): Setup token (password type, `autocomplete="off"`, no reveal by default), Email, Display name (optional, hint: defaults to the part before @), Password (hint: at least 12 characters), Repeat password (client-side match check only; not sent).
@@ -89,8 +89,8 @@ The `owner:bootstrap` CLI and the `OWNER_EMAIL` / `OWNER_DISPLAY_NAME` keys were
 
 ## Code
 
-- `OwnerBootstrapService.bootstrap(input, options?)` (`application/OwnerBootstrap.service.ts`): optional `options` `{ channel, ip }` so the `owner.created` row is written inside its transaction. The setup route passes `channel: 'setup_page'`. Existing behaviour and error codes stay.
-- New in `apps/cms-api/src/modules/identity`: `http/OwnerSetup.controller.ts` (checks the setup token through `OwnerSetupService.admit` before it parses the body, maps the closed answer to the unknown-route 404), `application/OwnerSetup.service.ts` (latch, token compare, audit, error mapping to `DomainError`), `domain/SetupToken.rules.ts` (hash + timing-safe compare, pure, unit-tested). Constants in `domain/Identity.constants.ts` (`SETUP_TOKEN_MAX_LENGTH`, setup channels), route constants and policies in `http/IdentityHttp.constants.ts`, env in `Env.schema.ts` / `AppConfig.setup.ts` / `.env.example`.
+- `OwnerBootstrapService.bootstrap(input, options?)` (`application/owner-setup/OwnerBootstrap.service.ts`): optional `options` `{ channel, ip }` so the `owner.created` row is written inside its transaction. The setup route passes `channel: 'setup_page'`. Existing behaviour and error codes stay.
+- New in `apps/cms-api/src/modules/identity`: `http/OwnerSetup.controller.ts` (checks the setup token through `OwnerSetupService.admit` before it parses the body, maps the closed answer to the unknown-route 404), `application/owner-setup/OwnerSetup.service.ts` (latch, token compare, audit, error mapping to `DomainError`), `domain/SetupToken.rules.ts` (hash + timing-safe compare, pure, unit-tested). Constants in `domain/Identity.constants.ts` (`SETUP_TOKEN_MAX_LENGTH`, setup channels), route constants and policies in `http/IdentityHttp.constants.ts`, env in `Env.schema.ts` / `AppConfig.setup.ts` / `.env.example`.
 - No DB schema change: there is no "setup completed" table; the owner row is the state.
 
 ## Not in scope
