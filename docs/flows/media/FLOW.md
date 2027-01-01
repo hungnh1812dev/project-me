@@ -43,6 +43,30 @@ sequenceDiagram
   C-->>E: 201 media record
 ```
 
+### Replace a file in place
+
+```mermaid
+sequenceDiagram
+  actor E as Editor
+  participant API as cms-api media
+  participant S as MediaStorage
+  participant DB as PostgreSQL
+  E->>API: PUT /media/:id/file
+  API->>API: same checks and re-encode as an upload
+  alt another kind than the current file
+    API-->>E: refused
+  else same kind
+    API->>S: put under a new key
+    API->>DB: swap the row (same id and alt), audit media.replaced
+    alt the swap fails
+      API->>S: delete the new object
+      API-->>E: error, the old file stays
+    else swapped
+      API-->>E: 200 media record
+    end
+  end
+```
+
 ## Media delete and purge
 
 ```mermaid
@@ -61,9 +85,14 @@ sequenceDiagram
     L->>R: soft delete + audit (one transaction)
     L-->>C: 204
   end
-  loop every interval
-    J->>R: soft-deleted files
-    J->>S: delete cloud object
+  loop every hour
+    J->>R: files soft-deleted longer ago than the grace period
+    alt still referenced, or stored by another provider
+      J->>J: skip
+    else
+      J->>S: delete the object (not for preset rows)
+      J->>R: delete the row
+    end
   end
 ```
 

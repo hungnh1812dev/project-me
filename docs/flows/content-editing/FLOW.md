@@ -24,14 +24,14 @@ Part of the [project spec](../../../SPEC.md). Flow `content-editing`: [SPEC.md](
 sequenceDiagram
   actor E as Editor
   participant UI as cms-admin editor
-  participant G as DocumentAuthGuard + PermissionGuard
+  participant G as Auth and permission guards
   participant DC as DocumentsCommandService
   participant P as PublishService
   participant AP as AccessPolicyService
   participant R as KyselyDocumentRepository
   E->>UI: edit the draft
   UI->>G: PUT /documents/collection/:slug/:documentId (version)
-  G->>DC: update allowed on cv-page
+  G->>DC: update allowed on this type
   DC->>AP: row filter + writable fields
   DC->>R: lock draft row
   alt version differs
@@ -50,6 +50,73 @@ sequenceDiagram
   P->>R: insert deep clone with published_at, copy version
   P-->>UI: 200 documentId + version
   Note over P: activity recorder is told after commit, its failure never fails the request
+```
+
+### Document states
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft: create
+  Draft --> Published: publish (expectedVersion)
+  Published --> Modified: save the draft
+  Modified --> Published: publish
+  Modified --> Published: discard (draft restored from the published rows)
+  Published --> Draft: unpublish
+  Modified --> Draft: unpublish
+  Draft --> [*]: delete
+  Published --> [*]: delete
+  Modified --> [*]: delete
+```
+
+Types without draft and publish have only the saved document: save and delete.
+
+### Discard the draft changes
+
+```mermaid
+sequenceDiagram
+  actor E as Editor
+  participant API as cms-api documents
+  E->>API: POST .../discard (expectedVersion)
+  alt may not write every field
+    API-->>E: 403
+  else draft version differs
+    API-->>E: 409 version conflict
+  else nothing published, or not modified
+    API-->>E: refused, not modified
+  else accepted
+    API->>API: replace the draft tree with the published tree, both rows get version + 1
+    API-->>E: 200 documentId + version
+  end
+```
+
+### Bulk actions
+
+```mermaid
+flowchart TD
+  req["POST .../bulk/{create|publish|unpublish|delete} { atomic, items }"] --> limit{at most 50 items and no repeated id?}
+  limit -- no --> bad([400])
+  limit -- yes --> item[apply the next item]
+  item --> ok{item ok?}
+  ok -- yes --> more{more items?}
+  ok -- no --> atomic{atomic?}
+  atomic -- yes --> back([nothing is written, the failing index is reported])
+  atomic -- no --> record[record the item error, keep the rest] --> more
+  more -- yes --> item
+  more -- no --> done([200: succeeded, failed, per-item results])
+```
+
+### Presence
+
+```mermaid
+sequenceDiagram
+  actor E1 as Editor 1
+  actor E2 as Editor 2
+  participant API as cms-api documents (memory)
+  E1->>API: POST .../presence (state)
+  API-->>E1: active editors
+  E2->>API: POST .../presence
+  API-->>E2: Editor 1 and Editor 2
+  Note over API: an entry expires 150 s after its last heartbeat
 ```
 
 ## Authorization decision
