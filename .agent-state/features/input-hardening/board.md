@@ -20,7 +20,7 @@ Checkpoints: CIH-B pending (checklists/CIH-B.md)
 | ID | Title | Scope | Status | Commit |
 |---|---|---|---|---|
 | IH-3 | Value caps in the field type registry | core-builder | done | - |
-| IH-4 | The document form shows the caps | ui-builder | todo | - |
+| IH-4 | The document form shows the caps | ui-builder | done | - |
 
 ## Phase 3: Probe set and inventory
 Base: - · Phase checks: qc pending · security pending · Checkpoint: pending

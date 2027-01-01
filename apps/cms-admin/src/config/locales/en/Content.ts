@@ -225,6 +225,12 @@ export const CONTENT_COPY = {
     notAllowed: (value: string) => `${value} (not allowed)`,
   },
   invalidJson: 'Enter valid JSON, for example ["React", "Node"].',
+  valueCaps: {
+    tooLong: (limit: string, actual: string) =>
+      `Use at most ${limit} characters. This has ${actual}.`,
+    tooLarge: (limitKib: number) => `This JSON is over the limit of ${limitKib} KiB. Shorten it.`,
+    tooDeep: (limit: number) => `Nest lists and objects at most ${limit} levels deep.`,
+  },
   protectedGroup: (label: string) => `${label} is protected for your role and is left unchanged.`,
   list: {
     itemTitle: (label: string, index: number) => `${label} ${index + 1}`,

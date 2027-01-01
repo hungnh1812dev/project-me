@@ -1321,6 +1321,11 @@
       "notAllowed": "SAMPLE (not allowed)"
     },
     "invalidJson": "Enter valid JSON, for example [\"React\", \"Node\"].",
+    "valueCaps": {
+      "tooLong": "Use at most SAMPLE characters. This has undefined.",
+      "tooLarge": "This JSON is over the limit of SAMPLE KiB. Shorten it.",
+      "tooDeep": "Nest lists and objects at most SAMPLE levels deep."
+    },
     "pageMetadata": {
       "refusedByServer": "The server refused this value. Check each key, text, address and length.",
       "keysHelp": "Keys you can use:",

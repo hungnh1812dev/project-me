@@ -78,7 +78,11 @@ export function DocumentForm({
     [typeFields, record],
   );
   const initial = useMemo(() => toFormValues(fields, record), [fields, record]);
-  const form = useForm<FormValues>({ defaultValues: initial, shouldFocusError: false });
+  const form = useForm<FormValues>({
+    mode: 'onTouched',
+    defaultValues: initial,
+    shouldFocusError: false,
+  });
   const { openChain } = useItemOpenControls();
   const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<SaveError | null>(null);

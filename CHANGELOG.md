@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - BugFixed(cms-api): U+0000 or a lone surrogate in a path, query, body, GraphQL query or upload alt text answers 400 naming the field, before any guard or database call (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): a cut off or malformed multipart upload answers 400, not 500 (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): a document write refuses a `text` over 1,000, a `string` over 20,000 or a `richtext` over 200,000 characters and a `json` value over 64 KiB or nested deeper than 20 levels, naming the field and the rule; the caps are in `public-constants.json` (D28) - branch: fixed/input-hardening
+- BugFixed(cms-admin): the document form shows an error on a field whose text or JSON is over its cap, on blur and on save, and does not send it (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): an upload with a second file or a file in a wrong field no longer stops the API process - branch: fixed/input-hardening
 - BugFixed(base-config): `pnpm lint` refuses `dangerouslySetInnerHTML` in every file, web's `src/lib/html-parser/` included (D34) - branch: fixed/security-access-gaps
 - BugFixed(cms-api): a reviewer who enters again with a live pass holds one seat, not two, and the end time of an already ended session no longer changes (docs/flows/reviewer/SPEC.md RV-4, RV-5) - branch: fixed/security-access-gaps

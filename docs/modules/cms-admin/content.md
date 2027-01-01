@@ -26,6 +26,7 @@ Builds screens for any content type from its definition and talks to `/documents
 - The form is converted to the document tree (`values` and `components`) and back; new items carry a local key.
 - Which of edit, publish, unpublish, discard and delete is offered depends on rights and publish state.
 - A save error is shown above the form; a refused value also opens the component items that hold the field, and a refused page metadata field is marked.
+- A `text`, `string`, `richtext` or `json` value over its cap (`VALUE_CAPS`, a copy of the cms-api constants) shows an error on its field, on blur and on save, and is not sent. A value stored before the caps does not block a save while its top-level field is unchanged.
 - Drafts are read, except by a reviewer, who reads the published version; a type without draft and publish is read as published.
 - Document counts refresh about every 30 minutes, for callers with `activity_stats: read`.
 - The menu lists types the caller can read.
@@ -50,11 +51,11 @@ React, react-hook-form, TanStack Query, axios, richtext from `form-commons`.
 ```
 content/ (5 files)
   api/ (3 files)
-  fields/ (9 files)
+  fields/ (11 files)
   items/ (4 files)
 ```
 
-Tests: 18 files (not listed).
+Tests: 19 files (not listed).
 
 | File | Description |
 |---|---|
@@ -75,6 +76,8 @@ Tests: 18 files (not listed).
 | `fields/PageMetadata.rules.ts` | Checks the metadata JSON |
 | `fields/PageMetadataInput.tsx` | Metadata input |
 | `fields/RichtextField.tsx` | Richtext input with media |
+| `fields/ValueCaps.rules.ts` | Caps of text and JSON values |
+| `fields/useValueCapRules.ts` | Form rules that show a broken cap |
 | `items/ComponentList.tsx` | Component items |
 | `items/ItemHeader.rules.ts` | Item title text |
 | `items/ItemOpenState.context.tsx` | Open and closed items |
