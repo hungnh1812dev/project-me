@@ -30,7 +30,7 @@ The link to the live application is on my CV. To explore everything, including t
 | --------------- | ---------------------------------------------------------------------------------------- |
 | Applications    | REST + GraphQL API, admin console (SPA), public site                                     |
 | Shared packages | Form component library, slider engine, lint / TypeScript base config                     |
-| Documentation   | Specs per business flow, 37 architecture decision records, one page per module           |
+| Documentation   | Specs per business flow, 39 architecture decision records, one page per module           |
 | Delivery        | GitHub Actions with affected-app detection, container images to GHCR, deployment runbook |
 
 ## Screenshots
@@ -274,7 +274,7 @@ SMOKE_E2E=1 pnpm smoke               # the same, plus the Playwright suite
 
 Before the first Playwright run: `pnpm --filter @abyss/e2e browsers:install`.
 
-CI runs type checks, lint, unit tests, formatting and contract drift checks, builds images for release tags, and audits production dependencies on tags. API integration tests run on release tags. Playwright runs locally, not in CI. Details: [CI/CD](docs/deployments/ci-cd.md).
+CI runs type checks, lint, unit tests, formatting and contract drift checks, builds images for release tags, and audits production dependencies on `develop`, `main` and tags. API integration tests run on release tags. Playwright runs locally, not in CI. Details: [CI/CD](docs/deployments/ci-cd.md).
 
 A pre-commit hook formats staged files. Use `git commit --no-verify` to skip it once.
 
