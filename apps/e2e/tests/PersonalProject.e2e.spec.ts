@@ -25,6 +25,8 @@ const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 800 };
 const LANDING_TOLERANCE_PX = 2;
 const SCROLL_STEP_PX = 40;
+/** The phone page is long: the walk in small steps takes about 30 s on its own. */
+const READING_WALK_TIMEOUT_MS = 90_000;
 const FILLER_PARAGRAPHS = 6;
 const SECTION_ANCHORS = [
   'overview',
@@ -275,6 +277,7 @@ test.describe('personal project page', { tag: ['@web', '@cms-api', '@public-site
     test(`at ${name} px the marked entry follows the reader and the last section is marked at the end`, async ({
       page,
     }) => {
+      test.setTimeout(READING_WALK_TIMEOUT_MS);
       await openPersonal(page, size);
       const marked = await markedWhileScrolling(page);
       expect(marked[0]).toBe('overview');
