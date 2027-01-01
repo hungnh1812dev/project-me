@@ -956,5 +956,17 @@
   "apps/cms-api/DynamicImportToRequire.transformer.cjs": {
     "ignore": true,
     "note": "Jest transformer, no runtime role (user 2026-12-31)"
+  },
+  "apps/cms-api/src/common/middleware/StorableText.middleware.ts": {
+    "full": true,
+    "note": "qc 2027-01-01: CIH-A; pipeline step registered in App.setup.ts before every route; every spec API call passes it"
+  },
+  "apps/cms-api/src/common/validation/StorableText.rules.ts": {
+    "full": true,
+    "note": "qc 2027-01-01: CIH-A; character check shared by the boot pipeline and the GraphQL executor; every spec API call runs it"
+  },
+  "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts": {
+    "full": true,
+    "note": "qc 2027-01-01: CIH-A; checks every GraphQL request; every admin and web spec sends GraphQL"
   }
 }

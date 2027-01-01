@@ -1,0 +1,32 @@
+# Board - input-hardening
+Source: tasks/todo.md · Phases: tasks/plan.md "Feature input-hardening" · Base: c012015b
+Feature checks: qc pending · security pending · Checklist: CHECKLIST.md
+Decisions: Q-IH1..Q-IH4 as recommended (user 2027-01-01)
+Open risks: `App.setup.ts` is mapped as full suite, so e2e:affected cannot narrow the gate set
+
+## Phase 1: Request boundary
+Base: c012015b · Phase checks: qc pending · security pending · Checkpoint: pending
+Checkpoints: CIH-A pending (checklists/CIH-A.md)
+
+| ID | Title | Scope | Status | Commit |
+|---|---|---|---|---|
+| IH-1 | Body caps set by cms-api | core-builder | done | 61a0710d |
+| IH-2 | One check for characters the database cannot hold | core-builder | done | 61181e46 |
+
+## Phase 2: Content value caps
+Base: - · Phase checks: qc pending · security pending · Checkpoint: pending
+Checkpoints: CIH-B pending (checklists/CIH-B.md)
+
+| ID | Title | Scope | Status | Commit |
+|---|---|---|---|---|
+| IH-3 | Value caps in the field type registry | core-builder | todo | - |
+| IH-4 | The document form shows the caps | ui-builder | todo | - |
+
+## Phase 3: Probe set and inventory
+Base: - · Phase checks: qc pending · security pending · Checkpoint: pending
+Checkpoints: CIH-C pending (checklists/CIH-C.md)
+
+| ID | Title | Scope | Status | Commit |
+|---|---|---|---|---|
+| IH-5 | The probe set | core-builder | todo | - |
+| IH-6 | see tasks/todo.md | core-builder | todo | - |
