@@ -837,8 +837,8 @@ describe('audit log owner routes (SA-1, SA-2, SA-6; Postgres 17 via Testcontaine
         browser: { name: 'Firefox', version: '127.0', os: 'macOS' },
         ipHash: 'c'.repeat(64),
         changes,
-        ip: null,
       });
+      expect(body.data[0]).not.toHaveProperty('ip');
     });
 
     it.each([

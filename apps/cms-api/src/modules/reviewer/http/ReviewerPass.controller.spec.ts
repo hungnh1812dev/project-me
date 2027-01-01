@@ -51,8 +51,6 @@ describe('ReviewerPassController', () => {
     const renewToken = jest.fn().mockResolvedValue({
       accessToken: 'jwt',
       expiresAt: 'x',
-      reviewerSessionId: 'session-1',
-      reviewerAccountId: 7,
     });
     const { res, cookie, clearCookie } = responseSpy();
 

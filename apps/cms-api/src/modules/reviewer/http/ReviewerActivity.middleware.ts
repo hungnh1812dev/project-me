@@ -1,10 +1,14 @@
-import { Inject, Injectable, Logger, type NestMiddleware } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, type NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
 import { API_PREFIX } from '../../../common/constants/Api.constants';
 import { RATE_LIMIT_STORE, type RateLimitStore } from '../../../common/rate-limit/RateLimit.store';
 import { Clock } from '../../../common/time/Clock.service';
-import { reviewerRouteSubjectOf, type AuthenticatedAccount } from '../../access';
+import {
+  isReviewerDocumentRead,
+  reviewerRouteSubjectOf,
+  type AuthenticatedAccount,
+} from '../../access';
 import { AccessSessionService, AccessTokenService, type SignedReviewerToken } from '../../identity';
 import { AUDIT_REQUEST_CONTEXT, type AuditRequestContext } from '../../security-audit';
 import {
@@ -27,13 +31,6 @@ interface RecordingLimit {
   readonly WINDOW_MS: number;
 }
 
-const validPassReviewers = new WeakMap<object, ReviewerRef>();
-
-/** `ReviewerPass.controller` calls this once a pass is checked, so the request counts as the reviewer's (SA-4). */
-export function markValidReviewerPass(req: Request, reviewer: ReviewerRef): void {
-  validPassReviewers.set(req, reviewer);
-}
-
 function bearerTokenOf(req: Request): string | undefined {
   const header = req.headers.authorization;
   return header?.startsWith(BEARER_PREFIX) === true
@@ -50,9 +47,9 @@ function routePatternOf(req: Request): string {
 }
 
 /**
- * On every response `finish`, finds the reviewer of the request (SA-4) and hands one
- * `reviewer.request` record to `ReviewerActivityService`. Other actors and anonymous
- * requests write nothing.
+ * On every response `finish` of a document read or a refused request, finds the reviewer of
+ * the request (SA-4) and hands one `reviewer.request` record to `ReviewerActivityService`.
+ * Other successful requests, other actors and anonymous requests write nothing.
  */
 @Injectable()
 export class ReviewerActivityMiddleware implements NestMiddleware {
@@ -82,14 +79,16 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
   }
 
   /**
-   * One row per request of a reviewer, under two per-session limits (SA-4):
+   * One row per recordable request of a reviewer, under two per-session limits (SA-4):
    * - valid-token rows (the guard's reviewer actor, a signed token the account checks still
-   *   accept on a request no guard ran for, and a valid pass): `REVIEWER_VALID_ACTIVITY_RECORDING`;
+   *   accept on a request no guard ran for): `REVIEWER_VALID_ACTIVITY_RECORDING`;
    * - refused-token rows (a signed token that is expired or revoked; the recorder resolves
    *   its account while it exists): `REVIEWER_REFUSED_TOKEN_RECORDING` and an age limit.
    * A row over its limit is dropped; the answer never changes.
    */
   private record(req: Request, res: Response): void {
+    const isRefused = res.statusCode >= Number(HttpStatus.BAD_REQUEST);
+    if (!isRefused && !isReviewerDocumentRead(req)) return;
     const recordOf = (reviewer: ReviewerRef): ReviewerRequestRecord => ({
       reviewer,
       method: req.method,
@@ -112,15 +111,6 @@ export class ReviewerActivityMiddleware implements NestMiddleware {
     const signed = token === undefined ? undefined : this.tokens.verifySignedReviewerToken(token);
     if (signed !== undefined) {
       void this.recordSignedToken(signed, recordOf({ sessionId: signed.sub, accountId: null }));
-      return;
-    }
-    const passReviewer = validPassReviewers.get(req);
-    if (passReviewer !== undefined) {
-      void this.recordWithinLimit(
-        REVIEWER_VALID_ACTIVITY_RECORDING,
-        passReviewer.sessionId,
-        recordOf(passReviewer),
-      );
     }
   }
 

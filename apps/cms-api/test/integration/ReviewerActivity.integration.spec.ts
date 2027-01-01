@@ -288,6 +288,7 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     const frozenClock = jest.spyOn(app.get(Clock), 'now').mockReturnValue(frozenAt);
     try {
       for (let count = 0; count < REVIEWER_RATE_LIMIT_PER_MINUTE; count += 1) {
+        // A successful read that is no document read writes no row (SA-4).
         await http().get(`${API}/content-types`).set(asReviewer(who));
       }
       const limited = await http().get(`${API}/content-types`).set(asReviewer(who));
@@ -296,8 +297,8 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
       frozenClock.mockRestore();
     }
 
-    const rows = await rowsAfter(who.sessionId, REVIEWER_RATE_LIMIT_PER_MINUTE + 1);
-    expect(rows).toHaveLength(REVIEWER_RATE_LIMIT_PER_MINUTE + 1);
+    const rows = await rowsAfter(who.sessionId, 1);
+    expect(rows).toHaveLength(1);
     expect(rows.at(-1)?.metadata).toMatchObject({ routePattern: '/content-types', status: 429 });
 
     const other = await enter();
@@ -309,18 +310,13 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     expect(row?.actorId).toBe(await accountIdOf(other));
   });
 
-  it('records a public route called with the reviewer token', async () => {
+  it('records nothing for a successful request that reads no document', async () => {
     const who = await enter();
-    const res = await http().get(`${API}/reviewer/status`).set(asReviewer(who));
-    expect(res.status).toBe(200);
-    const [row] = await rowsAfter(who.sessionId, 1);
-    expect(row?.metadata).toMatchObject({
-      routePattern: '/reviewer/status',
-      method: 'GET',
-      status: 200,
+    await expectNoNewRows(async () => {
+      for (const path of ['reviewer/status', 'auth/me', 'content-types', 'content-types/article']) {
+        expect((await http().get(`${API}/${path}`).set(asReviewer(who))).status).toBe(200);
+      }
     });
-    expect(row?.ipHash).toMatch(IP_HMAC_PATTERN);
-    expect(row?.actorId).toBe(await accountIdOf(who));
   });
 
   it('shows no deleted_account row to the owner while the reviewer account exists', async () => {
@@ -344,26 +340,54 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     expect(requestRows.map((r) => r.actor.type)).toEqual(['account', 'account']);
   });
 
-  it('records a pass renewal, and nothing for a refused pass', async () => {
+  it('records nothing for a pass renewal, accepted or refused', async () => {
     const who = await enter();
     const renew = (cookie: string) =>
       http()
         .post(`${API}/reviewer/pass/token`)
         .set({ 'X-Forwarded-For': who.ip, 'User-Agent': AGENT, Origin: TEST_ADMIN_ORIGIN })
         .set('Cookie', cookie);
-    const renewed = await renew(who.cookie);
-    expect(renewed.status).toBe(200);
-    const [row] = await rowsAfter(who.sessionId, 1);
-    expect(row).toMatchObject({
-      actorType: 'account',
-      metadata: { method: 'POST', routePattern: '/reviewer/pass/token', status: 200 },
-    });
-    expect(row?.ipHash).toMatch(IP_HMAC_PATTERN);
-
     await expectNoNewRows(async () => {
-      const refused = await renew('__Secure-abyss_reviewer=not-a-pass');
-      expect(refused.status).toBe(401);
+      expect((await renew(who.cookie)).status).toBe(200);
+      expect((await renew('__Secure-abyss_reviewer=not-a-pass')).status).toBe(401);
     });
+  });
+
+  it('writes one reviewer.session_ended row for End review and for the toggle off', async () => {
+    const endsOf = (sessionId: string) =>
+      db.prisma.auditLog.findMany({
+        where: {
+          action: 'reviewer.session_ended',
+          metadata: { path: ['reviewerSessionId'], equals: sessionId },
+        },
+      });
+    const toggle = (enabled: boolean) =>
+      http()
+        .put(`${API}/reviewer/settings`)
+        .set({ Authorization: `Bearer ${owner}`, ...from() })
+        .send({ enabled });
+
+    const leaver = await enter();
+    const left = await http()
+      .delete(`${API}/reviewer/pass`)
+      .set({ 'X-Forwarded-For': leaver.ip, 'User-Agent': AGENT, Origin: TEST_ADMIN_ORIGIN })
+      .set('Cookie', leaver.cookie);
+    expect(left.status).toBe(204);
+
+    const stayer = await enter();
+    expect((await toggle(false)).status).toBe(200);
+    expect((await toggle(true)).status).toBe(200);
+
+    const [leftRow, ...moreLeft] = await endsOf(leaver.sessionId);
+    expect(moreLeft).toEqual([]);
+    expect(leftRow).toMatchObject({
+      actorId: await accountIdOf(leaver),
+      metadata: { endedBy: 'left' },
+    });
+    const [offRow, ...moreOff] = await endsOf(stayer.sessionId);
+    expect(moreOff).toEqual([]);
+    expect(offRow?.metadata).toMatchObject({ endedBy: 'switched_off' });
+    expect(offRow?.actorId).not.toBe(await accountIdOf(stayer));
   });
 
   it('records a path document id and a GraphQL call as patterns, never the id or query text', async () => {
@@ -447,16 +471,16 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
     expect(await rowsOf(who.sessionId)).toHaveLength(REFUSED_ROWS_PER_MINUTE);
   });
 
-  it('records every valid-token call on unknown and unguarded routes, one row each', async () => {
+  it('records each valid-token call on an unknown route, and none of its public route calls', async () => {
     const who = await enter();
     for (let i = 0; i < CALLS_PER_UNGUARDED_ROUTE; i += 1) {
       expect((await http().get(`${API}/no-such-route`).set(asReviewer(who))).status).toBe(404);
       expect((await http().get(`${API}/reviewer/status`).set(asReviewer(who))).status).toBe(200);
     }
-    const rows = await rowsAfter(who.sessionId, CALLS_PER_UNGUARDED_ROUTE * 2);
+    const rows = await rowsAfter(who.sessionId, CALLS_PER_UNGUARDED_ROUTE);
     await new Promise((resolve) => setTimeout(resolve, QUIET_PERIOD_MS));
-    expect(await rowsOf(who.sessionId)).toHaveLength(CALLS_PER_UNGUARDED_ROUTE * 2);
-    expect(rows.length).toBe(CALLS_PER_UNGUARDED_ROUTE * 2);
+    expect(await rowsOf(who.sessionId)).toHaveLength(CALLS_PER_UNGUARDED_ROUTE);
+    expect(rows.length).toBe(CALLS_PER_UNGUARDED_ROUTE);
   });
 
   it('caps valid-token rows at 150 per session per minute without changing the answers', async () => {
@@ -542,7 +566,11 @@ describe('reviewer activity rows (SA-4; Postgres 17 via Testcontainers)', () => 
       .get(`${API}/audit-logs?reviewerOnly=true&reviewerSessionId=${who.sessionId}`)
       .set({ Authorization: `Bearer ${owner}`, ...from() });
     expect(listed.status).toBe(200);
-    const actions = (listed.body as { data: { action: string }[] }).data.map((r) => r.action);
+    const { data } = listed.body as { data: { action: string; actor: unknown }[] };
+    const actions = data.map((r) => r.action);
+    expect(data.map((r) => r.actor)).toEqual(
+      data.map(() => ({ type: 'reviewer_session', sessionId: who.sessionId })),
+    );
     expect(actions).toEqual(expect.arrayContaining([REQUEST_ACTION, 'reviewer.session_created']));
     const created = await db.prisma.auditLog.findFirstOrThrow({
       where: { action: 'reviewer.session_created' },

@@ -1657,7 +1657,7 @@
       "action": "Action",
       "anyAction": "Any action",
       "reviewerOnly": "Reviewer activity",
-      "reviewerOnlyHint": "Only what reviewers did and when their sessions started",
+      "reviewerOnlyHint": "Only what reviewers read or were refused, and when their sessions started and ended",
       "clear": "Clear filters",
       "origin": "Origin",
       "anyOrigin": "Any origin",
@@ -1676,18 +1676,17 @@
       "action": "Action",
       "actor": "Actor",
       "subject": "Subject",
-      "target": "Target",
       "origin": "Origin",
-      "method": "Method",
       "browser": "Browser",
       "result": "Result",
-      "ip": "IP",
-      "details": "Details"
+      "details": "Details",
+      "request": "Request"
     },
     "browser": "SAMPLE on undefined",
     "result": {
       "success": "Success",
-      "failed": "Failed"
+      "failed": "Failed",
+      "refused": "Refused"
     },
     "origins": {
       "admin": "Admin",
@@ -1719,7 +1718,8 @@
       "apiToken": "Token SAMPLE",
       "deletedToken": "Token (deleted)",
       "system": "System",
-      "unknownType": "SAMPLE"
+      "unknownType": "SAMPLE",
+      "reviewer": "Reviewer (session SAMPLE)"
     },
     "noValue": "—",
     "detail": {
@@ -1732,7 +1732,6 @@
       "actor": "Actor",
       "subject": "Subject",
       "target": "Target",
-      "ip": "IP",
       "origin": "Origin",
       "method": "Sign-in method",
       "result": "Result",
@@ -1751,7 +1750,8 @@
       "metadata": "Metadata",
       "noMetadata": "No metadata stored",
       "reviewerSession": "Reviewer session",
-      "openReviewerSession": "Open in the reviewer log"
+      "openReviewerSession": "Open in the reviewer log",
+      "request": "Request"
     },
     "pagination": {
       "label": "Audit log pages"
@@ -1850,8 +1850,11 @@
       "reviewer.idle_end": "Reviewer session ended after inactivity",
       "backup.download_link_created": "Backup link created",
       "audit_log.purged": "Audit log cleaned",
-      "audit_log.retention_purged": "Old audit rows removed"
-    }
+      "audit_log.retention_purged": "Old audit rows removed",
+      "auth.refreshed": "Session refreshed",
+      "reviewer.session_ended": "Reviewer session ended"
+    },
+    "request": "SAMPLE undefined · undefined"
   },
   "schemaDelete": {
     "heading": "Delete content type",

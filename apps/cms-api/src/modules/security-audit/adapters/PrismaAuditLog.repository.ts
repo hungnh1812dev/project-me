@@ -147,7 +147,6 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore {
           tokenName: tokenId === null ? null : (tokenNames.get(tokenId) ?? null),
           subject: row.subject,
           targetId: row.targetId,
-          ip: row.ip,
           requestId: row.requestId,
           origin: row.origin,
           authMethod: row.authMethod,

@@ -79,7 +79,11 @@ describe('auditLogFilterSchema (SA-2)', () => {
 describe('reviewer activity actions (SA-2, RV-16)', () => {
   it('lists the idle end with reviewer activity and finds it by its session metadata', () => {
     expect(REVIEWER_ACTIVITY_ACTIONS).toContain('reviewer.idle_end');
-    expect(REVIEWER_SESSION_METADATA_ACTIONS).toEqual(['reviewer.request', 'reviewer.idle_end']);
+    expect(REVIEWER_SESSION_METADATA_ACTIONS).toEqual([
+      'reviewer.request',
+      'reviewer.session_ended',
+      'reviewer.idle_end',
+    ]);
   });
 
   it('accepts the idle end as an action filter', () => {

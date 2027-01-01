@@ -9,6 +9,8 @@ export const AUDIT_ACTIONS = {
   AUTH_LOGIN_SUCCEEDED: 'auth.login_succeeded',
   AUTH_LOGIN_FAILED: 'auth.login_failed',
   AUTH_LOGOUT: 'auth.logout',
+  /** A refresh token was rotated: the session is in use (SA-17); not a sign-in. */
+  AUTH_REFRESHED: 'auth.refreshed',
   AUTH_REFRESH_REUSE_DETECTED: 'auth.refresh_reuse_detected',
   AUTH_OTP_ISSUED: 'auth.otp_issued',
   PASSWORD_RESET: 'password.reset',
@@ -57,12 +59,17 @@ export const AUDIT_ACTIONS = {
    * `idleTimeoutSeconds`, `endedBy` (`request` or `job`); no IP.
    */
   REVIEWER_IDLE_END: 'reviewer.idle_end',
+  /**
+   * A reviewer session ended other than idle (SA-16; same transaction as the
+   * end). `metadata`: `reviewerSessionId`, `endedBy` (`left`, `replaced` or `switched_off`).
+   */
+  REVIEWER_SESSION_ENDED: 'reviewer.session_ended',
   /** Wrong password or code at a re-authentication (`purpose`, `reason`; ADR 0013). */
   AUTH_REAUTH_FAILED: 'auth.reauth_failed',
   /** The owner got a backup download link (`targetId` = file name; the URL is never stored). */
   BACKUP_DOWNLOAD_LINK_CREATED: 'backup.download_link_created',
   /**
-   * One request a reviewer made (SA-4; written outside a transaction).
+   * One document read or refused request of a reviewer (SA-4; written outside a transaction).
    * `metadata`: `reviewerSessionId`, `method`, `routePattern`, `status`.
    */
   REVIEWER_REQUEST: 'reviewer.request',

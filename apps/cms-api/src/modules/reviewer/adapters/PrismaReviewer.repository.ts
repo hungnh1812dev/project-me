@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
+import { Prisma } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../infrastructure/database/Prisma.service';
 import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import type {
-  EndedIdleSession,
+  EndedReviewerSession,
   NewReviewerSession,
   ReviewerPassRecord,
   ReviewerRepository,
@@ -22,6 +23,19 @@ const REVIEWER_ENABLED_SETTING_KEY = 'reviewer.enabled';
 
 /** Postgres advisory lock serialising session creation (seat counts). */
 const REVIEWER_SESSION_LOCK = 1_700_031_001;
+
+/** Open sessions matching `condition`, row-locked so a concurrent end waits and no end is reported twice. */
+function lockOpenSessions(
+  tx: Prisma.TransactionClient,
+  condition: Prisma.Sql,
+): Promise<EndedReviewerSession[]> {
+  return tx.$queryRaw<EndedReviewerSession[]>`
+    SELECT accounts.document_id::text AS "accountDocumentId", sessions.account_id AS "accountId"
+    FROM reviewer_sessions sessions JOIN accounts ON accounts.id = sessions.account_id
+    WHERE sessions.ended_at IS NULL ${condition}
+    ORDER BY sessions.id
+    FOR UPDATE OF sessions`;
+}
 
 /** Reviewer settings and visitor sessions in the core database. */
 @Injectable()
@@ -65,15 +79,26 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     return seatCandidatesAt(prismaTxOf(unit), nowMs);
   }
 
-  async endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void> {
-    await prismaTxOf(unit).reviewerSession.updateMany({
+  async endSessions(
+    unit: UnitOfWork,
+    sessionIds: readonly number[],
+    endedAt: Date,
+  ): Promise<readonly EndedReviewerSession[]> {
+    const tx = prismaTxOf(unit);
+    const open = await lockOpenSessions(
+      tx,
+      Prisma.sql`AND sessions.id IN (${Prisma.join([...sessionIds])})`,
+    );
+    await tx.reviewerSession.updateMany({
       where: { id: { in: [...sessionIds] } },
       data: { endedAt },
     });
+    return open;
   }
 
-  async releaseAllSeats(unit: UnitOfWork, at: Date): Promise<void> {
+  async releaseAllSeats(unit: UnitOfWork, at: Date): Promise<readonly EndedReviewerSession[]> {
     const tx = prismaTxOf(unit);
+    const open = await lockOpenSessions(tx, Prisma.empty);
     await tx.reviewerSession.updateMany({
       where: { endedAt: null },
       data: { endedAt: at },
@@ -82,6 +107,7 @@ export class PrismaReviewerRepository implements ReviewerRepository {
       where: { seatReleasedAt: null },
       data: { seatReleasedAt: at },
     });
+    return open;
   }
 
   async addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void> {
@@ -157,8 +183,8 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     unit: UnitOfWork,
     sessionId: number,
     nowMs: number,
-  ): Promise<EndedIdleSession | null> {
-    const rows = await prismaTxOf(unit).$queryRaw<EndedIdleSession[]>`
+  ): Promise<EndedReviewerSession | null> {
+    const rows = await prismaTxOf(unit).$queryRaw<EndedReviewerSession[]>`
       WITH ended AS (
       UPDATE reviewer_sessions
       SET ended_at = last_active_at + ${REVIEWER_IDLE_TIMEOUT_MS}::double precision * interval '1 millisecond',

@@ -13,6 +13,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 5. Re-authenticate before any owner purge (SA-6).
 6. Take a row's request context (request id, origin, user agent, IP hash) from the one request-scoped context of `SecurityAuditService`, never from a caller's argument; decide the origin only by the SA-9 rule (SA-8, SA-9).
 7. Store a changed value in `changes` only when the SA-13 table allows it for that action; any other value is `redacted` (SA-13).
+8. Write `auth.refreshed` in the transaction of the rotation and `reviewer.session_ended` in the transaction of the end (SA-16, SA-17).
 
 ## Must never
 

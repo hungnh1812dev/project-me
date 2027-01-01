@@ -24,6 +24,7 @@ import {
   browserTextOf,
   methodTextOf,
   originTextOf,
+  requestTextOf,
   resultTextOf,
   type AuditLogsCopy,
 } from './AuditLogsTable';
@@ -139,6 +140,7 @@ export function AuditLogDetail({
           [labels.actor, actorTextOf(row.actor, copy)],
           [labels.subject, row.subject ?? copy.noValue],
           [labels.target, row.targetId ?? copy.noValue],
+          [labels.request, requestTextOf(row, copy) ?? copy.noValue],
           [labels.origin, row.origin === null ? copy.noValue : originTextOf(row.origin, copy)],
           [
             labels.method,
@@ -146,7 +148,6 @@ export function AuditLogDetail({
           ],
           [labels.result, resultTextOf(row, copy)],
           [labels.ipHash, row.ipHash ?? copy.noValue],
-          [labels.ip, row.ip ?? copy.noValue],
           [
             labels.userAgent,
             row.userAgent === null

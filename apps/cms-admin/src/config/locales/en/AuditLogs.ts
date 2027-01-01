@@ -17,7 +17,8 @@ export const AUDIT_LOGS_COPY = {
     action: 'Action',
     anyAction: 'Any action',
     reviewerOnly: 'Reviewer activity',
-    reviewerOnlyHint: 'Only what reviewers did and when their sessions started',
+    reviewerOnlyHint:
+      'Only what reviewers read or were refused, and when their sessions started and ended',
     clear: 'Clear filters',
     origin: 'Origin',
     anyOrigin: 'Any origin',
@@ -36,18 +37,19 @@ export const AUDIT_LOGS_COPY = {
     action: 'Action',
     actor: 'Actor',
     subject: 'Subject',
-    target: 'Target',
+    request: 'Request',
     origin: 'Origin',
-    method: 'Method',
     browser: 'Browser',
     result: 'Result',
-    ip: 'IP',
     details: 'Details',
   },
+  request: (method: string, routePattern: string, status: number) =>
+    `${method} ${routePattern} · ${status}`,
   browser: (name: string, os: string) => `${name} on ${os}`,
   result: {
     success: 'Success',
     failed: 'Failed',
+    refused: 'Refused',
   },
   /** Where a request came from (SA-9); a value missing here shows as stored. */
   origins: {
@@ -76,6 +78,8 @@ export const AUDIT_LOGS_COPY = {
   } as Readonly<Record<string, string>>,
   actor: {
     account: (displayName: string, roleName: string) => `${displayName} (${roleName})`,
+    /** A reviewer whose account is gone; the prefix is the start of its session id. */
+    reviewer: (sessionIdPrefix: string) => `Reviewer (session ${sessionIdPrefix})`,
     deletedAccount: 'Deleted account',
     unknownEmail: 'Unknown email',
     anonymous: 'Anonymous',
@@ -95,7 +99,7 @@ export const AUDIT_LOGS_COPY = {
     actor: 'Actor',
     subject: 'Subject',
     target: 'Target',
-    ip: 'IP',
+    request: 'Request',
     origin: 'Origin',
     method: 'Sign-in method',
     result: 'Result',
@@ -182,6 +186,7 @@ export const AUDIT_LOGS_COPY = {
     'auth.login_succeeded': 'Signed in',
     'auth.login_failed': 'Sign-in failed',
     'auth.logout': 'Signed out',
+    'auth.refreshed': 'Session refreshed',
     'auth.refresh_reuse_detected': 'Reused refresh token',
     'auth.otp_issued': 'One-time code sent',
     'auth.reauth_failed': 'Re-authentication failed',
@@ -216,6 +221,7 @@ export const AUDIT_LOGS_COPY = {
     'reviewer.settings_changed': 'Reviewer access switched',
     'reviewer.session_created': 'Reviewer session started',
     'reviewer.request': 'Reviewer request',
+    'reviewer.session_ended': 'Reviewer session ended',
     'reviewer.idle_end': 'Reviewer session ended after inactivity',
     'backup.download_link_created': 'Backup link created',
     'audit_log.purged': 'Audit log cleaned',

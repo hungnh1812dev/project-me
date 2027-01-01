@@ -98,7 +98,8 @@ export class RefreshTokenService {
    * Swaps `rawToken` for a new token in the same family, atomically. Two
    * concurrent refreshes with one token: the first wins; the second gets
    * `grace` when it comes within REFRESH_TOKEN_REUSE_GRACE_MS and the
-   * successor is still unused, else it is reuse.
+   * successor is still unused, else it is reuse. A rotation writes one
+   * `auth.refreshed` row in the same transaction (SA-17); grace writes none.
    */
   rotate(rawToken: string, meta: ClientMeta): Promise<RotationResult> {
     const tokenHash = hashRefreshToken(rawToken);
@@ -134,6 +135,11 @@ export class RefreshTokenService {
         return this.graceOrReuse(unit, current.id, now);
       }
 
+      await this.audit.record(unit, {
+        actor: selfActor(current.accountId),
+        action: AUDIT_ACTIONS.AUTH_REFRESHED,
+        targetId: account.documentId,
+      });
       return {
         kind: 'rotated',
         token: next.token,

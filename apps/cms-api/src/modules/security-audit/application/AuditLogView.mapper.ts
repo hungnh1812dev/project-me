@@ -18,7 +18,6 @@ export interface AuditLogRecord {
   readonly tokenName: string | null;
   readonly subject: string | null;
   readonly targetId: string | null;
-  readonly ip: string | null;
   readonly requestId: string | null;
   readonly origin: string | null;
   readonly authMethod: string | null;
@@ -31,6 +30,8 @@ export interface AuditLogRecord {
 
 export type AuditLogActorView =
   | { readonly type: 'account'; readonly displayName: string; readonly roleName: string }
+  /** A reviewer whose account the cleanup job removed, read from the session id its row holds (SA-16). */
+  | { readonly type: 'reviewer_session'; readonly sessionId: string }
   | { readonly type: 'deleted_account' }
   /** A failed sign-in for an email no account has: there never was an actor row. */
   | { readonly type: 'unknown_email'; readonly emailHashPrefix?: string }
@@ -46,7 +47,6 @@ export interface AuditLogView {
   readonly actor: AuditLogActorView;
   readonly subject: string | null;
   readonly targetId: string | null;
-  readonly ip: string | null;
   readonly requestId: string | null;
   readonly origin: string | null;
   readonly authMethod: string | null;
@@ -111,8 +111,19 @@ function actorViewOf(record: AuditLogRecord): AuditLogActorView {
       if (ANONYMOUS_ACTOR_ACTIONS.some((action) => action === record.action)) {
         return { type: 'anonymous' };
       }
-      return { type: 'deleted_account' };
+      {
+        const sessionId = reviewerSessionIdOf(record);
+        return sessionId === null
+          ? { type: 'deleted_account' }
+          : { type: 'reviewer_session', sessionId };
+      }
   }
+}
+
+function reviewerSessionIdOf(record: AuditLogRecord): string | null {
+  return record.action === AUDIT_ACTIONS.REVIEWER_SESSION_CREATED
+    ? record.targetId
+    : metadataFieldOf(record, 'reviewerSessionId');
 }
 
 function metadataFieldOf(record: AuditLogRecord, field: string): string | null {
@@ -175,7 +186,6 @@ export function viewOf(record: AuditLogRecord): AuditLogView {
     actor: actorViewOf(record),
     subject: record.subject,
     targetId: record.targetId,
-    ip: record.ip,
     requestId: record.requestId,
     origin: record.origin,
     authMethod: authMethodOf(record),
