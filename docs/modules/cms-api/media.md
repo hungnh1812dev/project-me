@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/media
 app: cms-api
-summary: Media library API: upload, replace in place, alt text, delete, purge; storage adapters; media refs in documents
+summary: File library: streamed upload with type sniffing and image re-encoding, pluggable storage, safe delete and delayed purge, media fields and richtext images in documents
 ---
 
 # Media (cms-api)
@@ -14,23 +14,79 @@ Flows: [`account-profile`](../../flows/account-profile/FLOW.md), [`content-editi
 
 ## Purpose
 
-Owns uploaded files: streaming upload with type and size checks, image re-encoding, storage on Cloudinary, an S3 API bucket (AWS S3, R2), local disk (smoke/dev) or a fake (tests), the paged library with search and MIME filters, replace in place, alt text, soft delete with a purge job, and the media and richtext-image references inside content documents (SPEC §15, ADR 0020/0021, D13).
-
-## Techniques
-
-Clean layers: `domain/` rules, `application/` use cases behind ports (`MediaStorage`, `UploadProcessor`, `Repository`), `adapters/`, `http/`. Uploads stream through busboy with per-type limits, `file-type` sniffing and sharp re-encoding. Storage chosen by a factory per provider (`MEDIA_STORAGE_FACTORIES`); each row records its provider. The `s3` storage (`S3.adapter.ts`) puts each file with one `PutObject` (`ContentLength` = `PutObjectInput.size`, `Cache-Control` immutable, `Content-Disposition` inline with the stored name, no ACL) under `<prefix>/<key>`, serves it by public URL, and deletes by the same object key (a missing object is no error). Row locks serialise replace and delete; delete leaves a tombstone, `MediaPurgeJob` removes bytes later and skips rows of another provider. Delete and replace are written to the security audit log, each with `changes` (field names only, values `redacted`; SA-13) and no raw IP (SA-8). `DocumentMediaService` checks and rewrites media fields and richtext images of a document; its richtext `img` allow-list is the active storage's origin, plus the Cloudinary origin (`CLOUDINARY_DELIVERY_ORIGIN`) while a non-deleted Cloudinary row remains (`hasLiveFiles`), so older richtext keeps working after a switch. The stored `fileName` is `<stem>_<hash8>.<ext>` (`storedFileNameOf`); rows made before that rule are renamed by the SQL migration `prisma/migrations/20261103090000_media_stored_file_name`, which must give the same name as `storedFileNameOf` (checked by `MediaStoredFileName.integration.spec.ts`). On Cloudinary the public id is the storage key alone (`<key>.pdf` for a PDF), the display name is the stored `fileName` and `CLOUDINARY_FOLDER` is sent as `asset_folder` only when set (never `folder`); assets from before this rule keep their folder id and are removed by hand in the console. The D12 allowlist has four kinds: `image`, `pdf`, `video` and `audio` (`mp3`, `m4a`, `wav`, `ogg`, 50 MB, stored as uploaded, Cloudinary resource type `video`, no thumbnail); `audio/x-m4a` and `audio/mp4` both use `.m4a`, and the local storage serves `.m4a` as `audio/mp4`; Ogg Opus is detected as `audio/ogg; codecs=opus` and refused.
-
-## Technologies
-
-NestJS 11, Prisma 7 + Kysely, busboy, file-type, sharp, Cloudinary SDK, `@aws-sdk/client-s3`, Node.js `fs`/`stream`/`crypto`.
+The file library and everything that connects files to content: upload, replace, alt text, delete, the delayed purge, and the translation of media references between documents and stored rows.
 
 ## Entry points
 
-REST `POST/GET /api/v1/media` (the list takes `search`, `mimeType` and a repeatable `kind` of `image`, `pdf`, `video` or `audio`; `kind` and `mimeType` together list the intersection, MU-10), `PATCH/DELETE /api/v1/media/:id`, `PUT /api/v1/media/:id/file` (`Media.controller.ts`, rate limits `MEDIA_RATE_LIMIT_POLICIES`); `GET /api/v1/media-files/:fileName` for the local provider; the public `GET /api/v1/media-placeholders/:kind.svg` (RV-12, `MediaPlaceholdersController`: fixed SVG per kind from code, no database or storage read, `@ReviewerReadable()`, long cache only on success); the purge job; `DocumentMediaService` for the documents module (`embed(root, records, actor?)`: a reviewer actor gets placeholder URLs, no `provider`, and every richtext `<img>` on the image placeholder); `MediaImagesService.findLiveImage(mediaId, unit?)` and `findReadableLiveImage(actor, documentId)` (a live image's `{ id, url, thumbnailUrl }` or `null`, placeholder URLs for a reviewer; the second takes the public uuid and the actor's media read filter) and `MediaReferenceSources.register(source)` for modules that hold media ids (identity's avatar, AP-1, AP-2).
+Exports: `MediaModule`, `DocumentMediaService` (used by `documents`), `MediaImagesService` and `MediaReferenceSources` (used by `identity` for avatars), `ALLOWED_MEDIA_TYPES`, `MEDIA_MAX_BYTES`.
+
+| Route                               | Permission on `media`      | Answer                                                                                                     |
+| ----------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `POST /media`                       | `create`                   | 201 the file                                                                                               |
+| `PUT /media/:id/file`               | `update`                   | the file with its new content                                                                              |
+| `GET /media`                        | `read` (reviewer readable) | `data`, `meta`; query `page`, `pageSize`, `search` (up to 100 characters), `mimeType`, `kind` (repeatable) |
+| `PATCH /media/:id`                  | `update`                   | body `{ alt }`, string or null                                                                             |
+| `DELETE /media/:id`                 | `delete`                   | 204                                                                                                        |
+| `GET /media-files/:fileName`        | public, no session         | the bytes, `local` provider only, cached for a year                                                        |
+| `GET /media-placeholders/:kind.svg` | public, no session         | a neutral SVG per kind                                                                                     |
+
+Upload and replace share a limit: 120 per hour per IP, 60 per hour per actor. A row condition on the actor's `media` permission also narrows `list`, `update` and `delete`.
+
+## Accepted files
+
+| Kind  | Types                      | Maximum |
+| ----- | -------------------------- | ------- |
+| image | JPEG, PNG, WebP, GIF, AVIF | 10 MB   |
+| pdf   | PDF                        | 20 MB   |
+| video | MP4                        | 100 MB  |
+| audio | MP3, M4A, WAV, OGG         | 50 MB   |
+
+## Upload
+
+1. `multipart/form-data` with one `file` part and an optional `alt` (up to 500 characters); `replace` takes `file` only.
+2. The body streams to a temporary folder. The type comes from the first bytes of the content, not from the header or name.
+3. Images are decoded and re-encoded with `sharp`: rotated by orientation, ICC profile kept, other metadata dropped, at most 50 million pixels. An unreadable image is refused.
+4. The stored name is the cleaned original name plus `_` and 8 characters of the SHA-256, with an extension that matches the type.
+5. The object goes to storage under a UUIDv7 key, then the row is written. If the row fails, the object is removed.
+
+Errors: `MEDIA_INVALID_UPLOAD`, `MEDIA_UNSUPPORTED_TYPE`, `MEDIA_FILE_TOO_LARGE`, `MEDIA_NOT_FOUND`, `MEDIA_IN_USE`.
+
+## Replace, delete, purge
+
+- Replace keeps the file's identity and swaps the content. The new file must be of the same kind. The swap and the `MEDIA_REPLACED` audit row share a transaction.
+- Delete is refused with `MEDIA_IN_USE` while a document field, a richtext image or a registered reference source points at the file. Otherwise the row is soft-deleted and audited.
+- `MediaPurgeJob` runs hourly. Rows deleted more than 24 hours ago and still unreferenced lose their stored object and row, 100 at a time. Rows of another provider than the active one are kept; `preset` rows lose only the row.
+
+## Documents
+
+- On save, `DocumentMediaService.toStored` turns each media field's document id into the row id. The file must be readable by the actor and of a kind the field allows. Richtext `<img data-media-id>` ids must be readable too.
+- On read, `embed` replaces ids with file objects and rewrites richtext image `src` to the current URL; an image whose file is gone is removed.
+- A reviewer gets placeholder URLs instead of real ones, file names without the hash suffix, and no `provider`, `sha256` or preset flag.
+
+## Storage providers
+
+| `MEDIA_PROVIDER` | Adapter                  | Notes                                                              |
+| ---------------- | ------------------------ | ------------------------------------------------------------------ |
+| `local`          | `LocalMediaStorage`      | a directory on disk; in production only with the opt-in            |
+| `s3`             | `S3MediaStorage`         | S3 API, public URL from config, year-long cache headers            |
+| `cloudinary`     | `CloudinaryMediaStorage` | thumbnails up to 320 px; PDFs as `raw`                             |
+| `fake`           | `FakeMediaStorage`       | in memory, refused in production; records its rows as `cloudinary` |
+
+`local` and `s3` make no resized copy: an image's thumbnail URL is its own URL.
+
+## Technologies
+
+NestJS, busboy, `file-type`, sharp, Prisma, `@aws-sdk/client-s3`, Cloudinary SDK.
 
 ## Where to change what
 
-A new storage provider: one adapter implementing `MediaStorage` plus an entry in `MEDIA_STORAGE_FACTORIES`, the config enum (`MEDIA_PROVIDERS`) and the `StoredMediaProvider` type; a provider stored on rows also needs the additive Prisma enum migration (`ALTER TYPE "media_provider" ADD VALUE`), as `s3` did. A new module that stores a media id (an avatar): register a `MediaReferenceSource` with `MediaReferenceSources` at start-up; `MediaReferenceAdapter.isReferenced` then counts it, so delete (`409 MEDIA_IN_USE`) and purge refuse or skip the file with no change in media, and media never reads that module's tables. A new allowed type or limit: `domain/MediaUpload.rules.ts` (shared with cms-admin via the constants contract). High-risk path: any change gets a security review before commit.
+| Change                             | Where                                                                         |
+| ---------------------------------- | ----------------------------------------------------------------------------- |
+| Accepted types and size limits     | `domain/MediaUpload.rules.ts`, `MEDIA_FILE_EXTENSIONS`, then `contract:print` |
+| A new storage provider             | `MediaStorage` adapter, `MEDIA_STORAGE_FACTORIES`, `config`                   |
+| Another place that can hold a file | register a source on `MediaReferenceSources`                                  |
+| Reviewer view of a file            | key lists in `domain/Media.entity.ts`, `domain/MediaPlaceholders.rules.ts`    |
+| Purge delay or batch               | `domain/Media.constants.ts`, `jobs/MediaPurge.job.ts`                         |
 
 ## Files
 
@@ -50,33 +106,33 @@ Tests: 16 files (not listed).
 
 | File | Description |
 |---|---|
-| `Media.module.ts` | `MediaModule`, `createMediaStorage`, `MEDIA_STORAGE_FACTORIES`: wiring and storage choice per provider (fake refused in production; `s3` built from `config.media.s3`) |
-| `index.ts` | Public exports: `MediaModule`, `DocumentMediaService`, `ALLOWED_MEDIA_TYPES`, `MEDIA_MAX_BYTES` |
-| `adapters/Cloudinary.adapter.ts` | `CloudinaryMediaStorage`, `createCloudinaryClient`, `cloudinaryUploadOptions`: Cloudinary storage; key-only public id, stored file name as display name, `asset_folder` when configured |
-| `adapters/Fake.adapter.ts` | `FakeMediaStorage`: in-memory storage for tests |
-| `adapters/Local.adapter.ts` | `LocalMediaStorage`: local-disk storage (smoke/dev), uuidv7 names, no symlink following |
-| `adapters/MediaReference.adapter.ts` | `MediaReferenceAdapter`: in-use check over document references and registered sources; `MediaReferenceSources`: the registry other modules add a `MediaReferenceSource` to |
-| `adapters/PrismaMedia.repository.ts` | `PrismaMediaRepository`: media rows, list with filters, row locks, tombstones, live-file lookup by MIME types |
-| `adapters/S3.adapter.ts` | `S3MediaStorage`, `createS3MediaClient`, `s3ObjectKeyOf`, `contentDispositionOf`: S3 API storage (AWS S3, R2); one `PutObject` with known length, public URL, path-style when an endpoint is set; wired by `Media.module.ts` for `MEDIA_PROVIDER=s3` |
-| `adapters/SharpImageReencoder.adapter.ts` | `reencodeImage`: re-encodes uploaded images with sharp |
-| `adapters/UploadProcessing.adapter.ts` | `UploadProcessingAdapter`: streams a multipart upload to a temp file with limits and type sniffing; `prepare()` re-encodes images and names the stored file |
-| `application/DocumentMedia.service.ts` | `DocumentMediaService`: validates and rewrites media fields and richtext images of a document; refuses a file whose kind the field's `allowedKinds` does not list (`DOCUMENT_INVALID`, `details.path`, the kind of the file never named); `richtextImageOrigins()` (async) gives the richtext image allow-list |
-| `application/Media.port.ts` | Ports and tokens: `MediaStorage`, `UploadProcessor`, repository, upload and stored-object types |
-| `application/MediaImages.service.ts` | `MediaImagesService`: `findLiveImage` and `findReadableLiveImage` (public uuid to a live image the actor may read) for other modules |
-| `application/MediaLibrary.service.ts` | `MediaLibraryService`: list (a reviewer's rows carry placeholder URLs), alt text, delete (audited), local file read |
-| `application/PurgeDeletedMedia.service.ts` | `PurgeDeletedMediaService`: deletes bytes of tombstoned files, skips other providers |
-| `application/ReplaceMediaFile.service.ts` | `ReplaceMediaFileService`: replace a file's bytes in place, keep its id |
-| `application/UploadMedia.service.ts` | `UploadMediaService`: stores a prepared upload and creates its row |
-| `domain/Media.constants.ts` | Media kinds, alt and file-name limits, error codes and messages, purge timing, preset provider |
-| `domain/Media.entity.ts` | `MediaRecord`, `MediaView`, list query/page types, media domain errors |
-| `domain/MediaPlaceholders.rules.ts` | One small script-free SVG per media kind, `mediaPlaceholderUrlOf`, `placeholderKindOfFileName`, `withPlaceholderUrls`, `withPlaceholderImages`, `reviewerMediaViewOf` (original name, no provider, hash or preset flag): what a reviewer sees instead of media (RV-12) |
-| `domain/MediaSlots.rules.ts` | `mediaSlots`, `cloneSlotTree`: media field slots (with their table name) in a document tree |
-| `domain/MediaUpload.rules.ts` | Allowed MIME types (with their extensions), MIME filters (an exact type filter matches every allowlisted type of its file format), size limits per type and request, `storedFileNameOf` (`<stem>_<hash8>.<ext>`), `originalFileNameOf` |
-| `domain/RichtextImages.rules.ts` | `mediaIdsInRichtext`, `rewriteRichtextImages`, `withSrc`, `IMG_TAG`: media ids and `src` of richtext images |
-| `domain/Uuidv7.rules.ts` | `uuidv7`, `isUuidv7`: ids and local file names |
-| `http/Media.controller.ts` | `MediaController`, `MEDIA_RATE_LIMIT_POLICIES`: the `/media` routes |
-| `http/MediaFiles.controller.ts` | `MediaFilesController`: `GET /media-files/:fileName` (long cache only on success); `MediaPlaceholdersController`: public `GET /media-placeholders/:fileName` (`<kind>.svg`, one day cache only on success) |
-| `jobs/MediaPurge.job.ts` | `MediaPurgeJob`: interval job that runs the purge |
+| `Media.module.ts` | Wiring, the storage factory per provider and the exports |
+| `index.ts` | Public exports |
+| `adapters/Cloudinary.adapter.ts` | Cloudinary client and storage |
+| `adapters/Fake.adapter.ts` | In-memory storage for tests and development |
+| `adapters/Local.adapter.ts` | Disk storage with atomic writes and safe public read |
+| `adapters/MediaReference.adapter.ts` | "Is this file used" over content columns, richtext and registered sources |
+| `adapters/PrismaMedia.repository.ts` | `file_library` queries |
+| `adapters/S3.adapter.ts` | S3 storage with cache and content-disposition headers |
+| `adapters/SharpImageReencoder.adapter.ts` | Image re-encoding |
+| `adapters/UploadProcessing.adapter.ts` | Multipart streaming, type sniffing, size limits, prepared file |
+| `application/DocumentMedia.service.ts` | Media references on document save and read |
+| `application/Media.port.ts` | Ports for repository, storage, upload processor and reference checker |
+| `application/MediaImages.service.ts` | Live image lookup for other modules |
+| `application/MediaLibrary.service.ts` | List, alt update, delete, public file open, row conditions |
+| `application/PurgeDeletedMedia.service.ts` | Delayed removal of deleted files |
+| `application/ReplaceMediaFile.service.ts` | Replace the content of a file |
+| `application/UploadMedia.service.ts` | Upload use case |
+| `domain/Media.constants.ts` | Error codes and messages, extensions, cache headers, purge settings |
+| `domain/Media.entity.ts` | Record and view shapes, reviewer key lists, errors |
+| `domain/MediaPlaceholders.rules.ts` | Placeholder SVGs and reviewer rewriting |
+| `domain/MediaSlots.rules.ts` | Finds media values in a document tree |
+| `domain/MediaUpload.rules.ts` | Allowed types, size limits, file name rules |
+| `domain/RichtextImages.rules.ts` | Reads and rewrites `<img data-media-id>` |
+| `domain/Uuidv7.rules.ts` | Storage key generation and check |
+| `http/Media.controller.ts` | The `/media` routes and upload limits |
+| `http/MediaFiles.controller.ts` | Public file and placeholder routes |
+| `jobs/MediaPurge.job.ts` | Hourly purge timer |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
