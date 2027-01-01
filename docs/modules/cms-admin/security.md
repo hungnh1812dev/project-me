@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/security
 app: cms-admin
-summary: Security settings client of the signed-in account: two-factor setup and removal, password change, and the code-plus-password confirm form
+summary: Two-factor and password change client, with the password and code confirm form
 ---
 
 # Security (cms-admin)
@@ -14,23 +14,26 @@ Flows: [`two-factor-setup`](../../flows/two-factor-setup/FLOW.md).
 
 ## Purpose
 
-The API client and the shared confirmation form behind `/settings/security` and `/settings/password` ([two-factor-setup](../../flows/two-factor-setup/FLOW.md), [password](../../flows/password/FLOW.md)).
-
-## Techniques
-
-A feature module: an API factory registered through `Features.registry.ts` (`apiServices`), provided to pages by a React context; TanStack Query hooks for server data. `ConfirmWithCodeForm` asks for the current password plus a code (D8); `Security.errors.ts` maps each failure to a field to mark, a state change made elsewhere, or a form alert.
-
-## Technologies
-
-Axios, react-hook-form with Zod, `@abyss/form-commons`.
+Calls and shared parts for the security pages and for actions that ask for password and code again.
 
 ## Entry points
 
-Facade `index.ts`: `ConfirmWithCodeForm`, `useSecurityApi`; `createSecurityApi` (TOTP setup, enable, disable, email code, password change).
+`useSecurityApi` (TOTP setup, enable, disable, send email code, change password), `ConfirmWithCodeForm`, `securityFeature`.
+
+## Behaviour
+
+`ConfirmWithCodeForm` collects password and second factor code and runs the given action. Server errors are mapped by `toSecurityError`.
+
+## Technologies
+
+React, TanStack Query, axios.
 
 ## Where to change what
 
-A new security call: `Security.api.ts` and its error mapping in `Security.errors.ts`. Pages import only the facade.
+| Change          | Where                |
+| --------------- | -------------------- |
+| A security call | `Security.api.ts`    |
+| Error texts     | `Security.errors.ts` |
 
 ## Files
 
@@ -45,11 +48,11 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `ConfirmWithCodeForm.tsx` | Password plus code confirmation used by every 2FA change (exports `ConfirmValuesOut`, `ConfirmWithCodeForm`) |
-| `Security.api.ts` | 2FA setup, enable, disable and password change calls (exports `TotpSetup`, `EnableTwoFactorInput`, `DisableTwoFactorInput`, `ChangePasswordInput` +2) |
-| `Security.errors.ts` | Maps a failed security call to what the form shows (exports `SecurityError`, `toSecurityError`) |
-| `SecurityApi.context.tsx` | API provider and hook of the feature, and its `securityFeature` entry (registers the API service) |
-| `index.ts` | Public facade of the feature (exports `ConfirmWithCodeForm`, `useSecurityApi`) |
+| `ConfirmWithCodeForm.tsx` | Password and code form |
+| `Security.api.ts` | Calls |
+| `Security.errors.ts` | Errors to cases |
+| `SecurityApi.context.tsx` | API provider and feature |
+| `index.ts` | Public exports |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

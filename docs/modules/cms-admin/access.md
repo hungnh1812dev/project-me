@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/access
 app: cms-admin
-summary: Accounts, roles and permission matrix client, plus the caller's own access hints (can, canWriteEveryField)
+summary: Client of accounts, roles and API tokens, the permission matrix, and the caller's own access hints
 ---
 
 # Access (cms-admin)
@@ -14,25 +14,31 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md), [`reviewer`](../../fl
 
 ## Purpose
 
-Admin-side client for accounts, roles, permissions and API tokens, the permission matrix editor, and `useCallerAccess`, which tells other features what the signed-in account may do (hide or disable actions).
-
-## Techniques
-
-Caller access is derived from `rolePermissions`, the rows of the account's own role that `GET /auth/me` carries in the session user (ADM-15); it sends no `GET /roles`, and only the roles, role permissions and accounts pages read that list. The owner holds everything. It is a UI hint only: cms-api enforces every rule.
-
-## Technologies
-
-React 19, TanStack Query, axios (through the shared API client).
+Shared access code of the admin app. The server decides; these hints only hide or disable controls.
 
 ## Entry points
 
-`index.ts`: `useCallerAccess`, `isForbidden`, `toAccessError`, `CONTENT_WILDCARD_SUBJECT`, `accessFeature`.
+- `useCallerAccess()`: `isReady`, `isOwner`, `isReadOnly`, `can(subject, action)`, `canWriteEveryField(subject, fields)`.
+- `accessFeature` provides the API client for `/accounts`, `/roles` and `/api-tokens`, with its query hooks.
+- `isForbidden`, `toAccessError` and the permission matrix used by the role and token pages.
+
+## Behaviour
+
+- The owner may do everything. Others are judged by the role rows returned by `/auth/me`.
+- A reviewer session is read-only and limited to the subjects it was given.
+- The matrix edits rows per subject and action, with readable fields for `read`, writable fields for `create` and `update`, and conditions as JSON text.
+- `public` and `reviewer` cannot be assigned to accounts.
+
+## Technologies
+
+React, TanStack Query, axios.
 
 ## Where to change what
 
-`useCallerAccess` answers a reviewer session (`useReviewerSession`) from its `readableSubjects`: `can(subject, 'read')` only, `isReadOnly: true`, and no role rows. The permission matrix of the reviewer role (`roleSlug` prop, `actionsFor(subject, roleSlug)`) offers `read` cells only; `backups` is a system subject with `read`. The audit log is not a matrix subject: its page is owner-only (security-audit SA-1), so the matrix and the API token scope editor list no `audit_logs` row.
-
-A new caller check goes on `CallerAccess` in `useCallerAccess.ts` (additive). Keep `Access.constants.ts` in sync with cms-api's access constants. For the masked roles (`SENSITIVE_MASKED_ROLE_SLUGS`: public, guest, reviewer; reviewer D2) the readable `FieldPicker` labels `null` "All fields except sensitive" and starts "Only selected fields" from `nonSensitiveFieldPaths`; writable pickers and the token editor are unchanged.
+| Change                     | Where                                             |
+| -------------------------- | ------------------------------------------------- |
+| Subjects and actions shown | `Access.constants.ts` (keep in step with cms-api) |
+| Matrix behaviour           | `matrix/`                                         |
 
 ## Files
 
@@ -49,17 +55,17 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `Access.constants.ts` | Permission vocabulary mirrored from cms-api (exports `CONTENT_WILDCARD_SUBJECT`, `READABLE_FIELD_ACTIONS`, `WRITABLE_FIELD_ACTIONS`, `SYSTEM_SUBJECT_ACTIONS` +15) |
-| `Access.errors.ts` | Maps access API errors to user messages (exports `AccessError`, `toAccessError`, `isForbidden`) |
-| `index.ts` | Public exports (exports `isForbidden`, `toAccessError`, `useCallerAccess`, `CONTENT_WILDCARD_SUBJECT` +1) |
-| `useCallerAccess.ts` | Caller's own access hints (can, canWriteEveryField, isReadOnly) from the session user's `rolePermissions`; `isReady` once the user is loaded; reviewer sessions read `readableSubjects` (exports `CallerAccess`, `callerAccessOf`, `useCallerAccess`) |
-| `api/Access.api.ts` | Accounts, roles, permissions and API tokens client and types (exports `FieldList`, `PermissionRow`, `RoleSummary`, `Account` +12) |
-| `api/Access.queries.ts` | Query keys and hooks for accounts, roles and API tokens (exports `ACCESS_QUERY_KEYS`, `useAccountsQuery`, `useRolesQuery`, `useApiTokensQuery`) |
-| `api/AccessApi.context.tsx` | API provider and hook of the feature, and its `accessFeature` entry (registers the API service) |
-| `matrix/CellDetails.tsx` | Details panel of one permission matrix cell (exports `CellDetails`) |
-| `matrix/FieldPicker.tsx` | Field selection control for readable and writable lists; `masksSensitiveFields` relabels `null` and seeds the selection without sensitive fields (exports `FieldPicker`) |
-| `matrix/PermissionMatrix.rules.ts` | Pure matrix state and edit rules (exports `MatrixCell`, `MatrixState`, `FieldListKind`, `CellRef` +17) |
-| `matrix/PermissionMatrix.tsx` | Permission matrix editor (exports `PermissionMatrixProps`, `subjectLabel`, `PermissionMatrix`) |
+| `Access.constants.ts` | Subjects, actions and role slugs |
+| `Access.errors.ts` | API errors to screen text |
+| `index.ts` | Public exports |
+| `useCallerAccess.ts` | The caller's access hints |
+| `api/Access.api.ts` | Accounts, roles and token calls |
+| `api/Access.queries.ts` | Query and mutation hooks |
+| `api/AccessApi.context.tsx` | API provider and feature |
+| `matrix/CellDetails.tsx` | Fields and conditions of one cell |
+| `matrix/FieldPicker.tsx` | Field tree picker |
+| `matrix/PermissionMatrix.rules.ts` | Rows to matrix state and back |
+| `matrix/PermissionMatrix.tsx` | The matrix |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
