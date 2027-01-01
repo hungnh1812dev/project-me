@@ -6,7 +6,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Create the owner only through `bootstrapOwner` behind the setup route (OS-1): one transaction with `pg_advisory_xact_lock`, refused when an owner exists or the email is taken (D1).
+1. Create the owner only through `OwnerBootstrapService.bootstrap` behind the setup route (OS-1): one transaction with `pg_advisory_xact_lock`, refused when an owner exists or the email is taken (D1).
 2. Check the setup token before body validation or password hashing (D1).
 3. Answer 404 while the route is closed (no token configured, or an owner exists) (D1).
 4. Issue no session on success (D1, Q-OS1).

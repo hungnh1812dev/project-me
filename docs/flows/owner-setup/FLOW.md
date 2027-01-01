@@ -11,14 +11,14 @@ Part of the [project spec](../../../SPEC.md). Flow `owner-setup`: [SPEC.md](SPEC
 
 - **Operator**: holds the setup token (Kubernetes Secret `OWNER_SETUP_TOKEN`); on a test stack the seeding script plays this part (OS-2).
 - **cms-admin `/setup`**: shown only while `GET /setup/status` says `open`.
-- **cms-api identity**: `bootstrapOwner`, behind the setup route.
+- **cms-api identity**: `OwnerBootstrapService.bootstrap`, behind the setup route.
 
 ## Steps
 
 1. cms-admin asks `GET /setup/status` (no token); open = token configured and no live owner.
 2. The operator enters the setup token, email and password; `POST /setup/owner`.
 3. cms-api checks the token first (SHA-256 digests, `timingSafeEqual`); closed → 404, wrong → 401 `SETUP_TOKEN_INVALID` with an `owner.setup_rejected` audit row.
-4. `bootstrapOwner` creates the owner in one transaction with `pg_advisory_xact_lock` and writes `owner.created` (channel `setup_page`); answer `201 { email }`, no session.
+4. `OwnerBootstrapService.bootstrap` creates the owner in one transaction with `pg_advisory_xact_lock` and writes `owner.created` (channel `setup_page`); answer `201 { email }`, no session.
 5. The owner signs in on the login page (email prefilled, Q-OS1); the operator removes `OWNER_SETUP_TOKEN`.
 
 ```mermaid
@@ -27,7 +27,7 @@ sequenceDiagram
   participant UI as cms-admin /setup
   participant C as OwnerSetupController
   participant S as OwnerSetupService
-  participant B as bootstrapOwner()
+  participant B as OwnerBootstrapService
   participant DB as PostgreSQL
   UI->>C: GET /setup/status
   C->>S: isOpen = token configured and no live owner

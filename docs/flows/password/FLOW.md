@@ -16,7 +16,7 @@ Part of the [project spec](../../../SPEC.md). Flow `password`: [SPEC.md](SPEC.md
 ## Steps
 
 1. Set password: the invitee opens the invitation, enters the emailed code and a new password; `POST /auth/password/set` checks the code (purpose `INVITE_SET_PASSWORD`) and activates the account.
-2. Forgot: the user asks for a code; `POST /auth/password/request-otp` answers 202 whether or not the email exists, and mails a code (purpose `RESET_PASSWORD`) only to a known account, within the issue limit.
+2. Forgot: the user asks for a code; `POST /auth/password/request-otp` answers 202 whether or not the email exists, and mails a code only to a known account, within the issue limit: purpose `RESET_PASSWORD` for an active account, `INVITE_SET_PASSWORD` for an invited one.
 3. Reset: `POST /auth/password/reset` with the code, the new password and, when TOTP is on, a TOTP code; success bumps `token_version`.
 4. Change: a signed-in user sends the current and the new password to `POST /auth/password/change`; success bumps `token_version` and ends every session.
 5. Each change writes an audit row (D15).
