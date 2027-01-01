@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(root): the `Tag` job of `_publish.yml` retries its GHCR calls, so a passing registry 404 no longer fails a release, and a release tag counts as free only after five "not found" answers in a row - branch: hotfix/ghcr-manifest-retry
+- BugFixed(root): the e2e baseline snapshot (`scripts/e2e-snapshot.sh take`) tries again when the API reconnects before the copy, so `pnpm smoke` no longer stops there - branch: hotfix/ghcr-manifest-retry
+- BugFixed(e2e): the schema builder pointer case keeps its drop target inside the viewport and reads the field from `skills`, the footer check accepts the year of the server's clock (UTC) at new year, and the card screens walk has a 90 s limit; the test map is rebuilt from a coverage run of all 119 specs - branch: hotfix/ghcr-manifest-retry
+
 ## 0.15.1 (2027-01-01)
 
 | App / package | Version |
