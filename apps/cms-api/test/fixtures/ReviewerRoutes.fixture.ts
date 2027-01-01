@@ -30,6 +30,7 @@ export const OPENED_REVIEWER_ROUTES: readonly string[] = [
   'GET /roles',
   'GET /accounts',
   'GET /backups',
+  'GET /activity-stats',
 ];
 
 type Handler = (...args: never[]) => unknown;

@@ -8,6 +8,7 @@ import { useCurrentUser } from '@features/auth';
 import { ArrowUpRight, FileText, Image as ImageIcon, Shield } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { ActivitySection } from './ActivitySection';
 import { StatusCard } from './StatusCard';
 
 export function StatusPage() {
@@ -97,6 +98,8 @@ export function StatusPage() {
           })}
         </div>
       </section>
+
+      <ActivitySection />
 
       {/* Health & Status Monitoring */}
       <section aria-labelledby="system-status-heading" className="flex flex-col gap-4">

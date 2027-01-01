@@ -104,6 +104,7 @@ const EXPECTED_ROUTES: string[] = [
   'GET /api/v1/audit-logs',
   'GET /api/v1/audit-logs/sign-ins',
   'POST /api/v1/audit-logs/purge',
+  'GET /api/v1/activity-stats',
 ];
 
 describe('route snapshot (R2-10)', () => {

@@ -14,7 +14,7 @@ Flows: none yet.
 
 ## Purpose
 
-Lets the e2e specs clear the in-process state a database restore leaves stale: the rate-limit counters, the cached account and role versions (`VersionCache`) and the 2FA challenge counters. Called by `resetRateLimits()` in `apps/e2e/src/SpecState.client.ts` before a spec with `limited: true`. It is registered only when `rateLimit.resetEnabled` is set (a non-production stack with `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`).
+Lets the e2e specs clear the in-process state a database restore leaves stale: the rate-limit counters, the cached account and role versions (`VersionCache`), the 2FA challenge counters and the kept activity statistics (SA-20). Called by `resetRateLimits()` in `apps/e2e/src/SpecState.client.ts` before a spec with `limited: true`. It is registered only when `rateLimit.resetEnabled` is set (a non-production stack with `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`).
 
 ## Techniques
 
@@ -22,7 +22,7 @@ Conditional module import in `AppModule` (`...(config.rateLimit.resetEnabled ? [
 
 ## Technologies
 
-NestJS. Uses the rate-limit store (`RATE_LIMIT_STORE`), `VersionCache` (access) and `TwoFactorChallengeStore` (identity).
+NestJS. Uses the rate-limit store (`RATE_LIMIT_STORE`), `VersionCache` (access), `TwoFactorChallengeStore` (identity) and `ActivityStatsService` (security-audit).
 
 ## Entry points
 
@@ -46,7 +46,7 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `TestSupport.module.ts` | Imports `AccessModule` and `IdentityModule` and registers the controller |
+| `TestSupport.module.ts` | Imports `AccessModule`, `IdentityModule` and `SecurityAuditModule` and registers the controller |
 | `index.ts` | Exports `TestSupportModule` |
 | `http/TestSupport.controller.ts` | `TEST_SUPPORT_ROUTES`, `TestSupportController`: the reset route |
 

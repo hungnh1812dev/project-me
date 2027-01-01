@@ -6,6 +6,7 @@ import type {
 import type { AuditEntry } from '../domain/AuditActor.rules';
 import type { AuditLogFilter } from '../domain/AuditLogQuery.rules';
 import { AUDIT_LOG_RETENTION_BATCH_SIZE } from '../domain/SecurityAudit.constants';
+import type { ActivityStatsService } from './ActivityStats.service';
 import {
   AuditLogsService,
   type AuditLogRecord,
@@ -50,7 +51,9 @@ function setup(
 ) {
   const batches = [...expiredBatches];
   const events: string[] = [];
-  const unit = { afterCommit: jest.fn() } as UnitOfWork;
+  const afterCommit: (() => void)[] = [];
+  const unit: UnitOfWork = { afterCommit: (callback) => void afterCommit.push(callback) };
+  const dropCached = jest.fn();
   const entries: AuditEntry[] = [];
   const findPage = jest.fn().mockResolvedValue({ rows, total: 42 });
   const findSignInSummaryPage = jest.fn().mockResolvedValue({ rows: summaryRows, total: 7 });
@@ -80,7 +83,11 @@ function setup(
     }),
   } as unknown as SecurityAuditService;
   return {
-    service: new AuditLogsService(store, transactions, audit, CONFIG),
+    service: new AuditLogsService(store, transactions, audit, CONFIG, {
+      dropCached,
+    } as unknown as ActivityStatsService),
+    afterCommit,
+    dropCached,
     deleteExpiredBatch,
     findPage,
     findSignInSummaryPage,
@@ -291,5 +298,24 @@ describe('AuditLogsService.signInSummaryPage (SA-12)', () => {
     expect(page.data.map((entry) => entry.accountId)).toEqual(['doc-ada', null, null]);
     expect(page.data[1]).toMatchObject({ failureCount: 1, lastOrigin: 'api' });
     expect(JSON.stringify(page.data)).not.toContain('0'.repeat(10));
+  });
+});
+
+describe('AuditLogsService drops the kept activity statistics (SA-20)', () => {
+  it('after the commit of a purge, never before', async () => {
+    const { service, afterCommit, dropCached } = setup();
+    await service.purgeRange({ type: 'account', accountId: 1 }, RANGE);
+    expect(dropCached).not.toHaveBeenCalled();
+    for (const callback of afterCommit) callback();
+    expect(dropCached).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a retention run that deleted rows, and not after one that deleted none', async () => {
+    const deleting = setup([], [3]);
+    await deleting.service.purgeExpired(RANGE.to);
+    expect(deleting.dropCached).toHaveBeenCalled();
+    const idle = setup([], [0]);
+    await idle.service.purgeExpired(RANGE.to);
+    expect(idle.dropCached).not.toHaveBeenCalled();
   });
 });

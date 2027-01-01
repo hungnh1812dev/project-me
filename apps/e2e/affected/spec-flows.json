@@ -4,6 +4,7 @@
   "AccessAdmin.e2e.spec.ts": ["access-admin"],
   "AccessAdminLimited.e2e.spec.ts": ["access-admin"],
   "AccountAvatar.e2e.spec.ts": ["account-profile"],
+  "ActivityStats.e2e.spec.ts": ["security-audit", "reviewer"],
   "AdminReadRequests.e2e.spec.ts": ["access-admin", "content-editing"],
   "AdminAuth.e2e.spec.ts": ["sign-in", "admin-shell"],
   "AdminCardScreens.e2e.spec.ts": ["admin-shell"],

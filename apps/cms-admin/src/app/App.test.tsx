@@ -12,11 +12,21 @@ import { AppProviders } from './AppProviders';
 const { REFRESH, LOGOUT, ME } = API_ENDPOINTS.AUTH;
 const HEALTH_REQUEST = `GET ${healthUrl}`;
 
+const NO_ACTIVITY = {
+  days: 7,
+  from: '2027-01-01',
+  to: '2027-01-07',
+  dataFrom: null,
+  daily: [],
+  groups: [],
+};
+
 function signedInServices(extraHandlers: Record<string, FakeHandler> = {}) {
   return createTestServices({
     [`POST ${REFRESH}`]: () => ({ status: 200, data: { accessToken: 't1' } }),
     [`GET ${ME}`]: () => ({ status: 200, data: TEST_USER }),
     [`POST ${LOGOUT}`]: () => ({ status: 204 }),
+    [`GET ${API_ENDPOINTS.ACTIVITY_STATS}`]: () => ({ status: 200, data: NO_ACTIVITY }),
     ...extraHandlers,
   });
 }

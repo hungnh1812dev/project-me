@@ -539,7 +539,8 @@
         "api_tokens": "API tokens",
         "media": "Media",
         "reviewer_settings": "Reviewer settings",
-        "backups": "Backups"
+        "backups": "Backups",
+        "activity_stats": "Activity statistics"
       },
       "actions": {
         "read": "Read",
@@ -777,7 +778,38 @@
       "error": "Unreachable"
     },
     "errorHint": "The API did not respond. Check that cms-api is running and reachable through the proxy, then check again.",
-    "checkAgain": "Check again"
+    "checkAgain": "Check again",
+    "activity": {
+      "title": "Activity",
+      "description": "Counted once a day has ended, in UTC. Today is not included.",
+      "openAuditLog": "Open audit log",
+      "rangeLabel": "Time range",
+      "range": "SAMPLE days",
+      "loading": "Loading activity",
+      "empty": "No complete day has been recorded yet. Charts appear after the first full day.",
+      "error": "The activity numbers could not be loaded. The rest of this page still works.",
+      "retry": "Try again",
+      "dataFrom": "Numbers start on SAMPLE.",
+      "charts": {
+        "visits": {
+          "title": "Reviewer visits",
+          "value": "SAMPLE visits",
+          "total": "SAMPLE in total"
+        },
+        "reads": {
+          "title": "Documents read by reviewers",
+          "value": "SAMPLE reads",
+          "total": "SAMPLE in total"
+        },
+        "groups": {
+          "title": "Activity by area",
+          "labels": {
+            "reviewer": "Reviewers",
+            "media": "File Library changes"
+          }
+        }
+      }
+    }
   },
   "media": {
     "title": "File Library",

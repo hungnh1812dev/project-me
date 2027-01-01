@@ -125,6 +125,34 @@ export function readAuditRowsAfter(afterId: number, action?: string): AuditRowRe
   return JSON.parse(rows.trim()) as AuditRowRecord[];
 }
 
+export interface PastAuditRow {
+  readonly action: string;
+  readonly daysAgo: number;
+  /** `metadata.status` of a `reviewer.request` row. */
+  readonly status?: number;
+}
+
+/** Inserts audit rows at noon UTC of past days, all with the text `marker` as subject, target and metadata. */
+export function insertPastAuditRows(marker: string, rows: readonly PastAuditRow[]): void {
+  if (!SAFE_NAME.test(marker)) throw new Error(`unsafe marker: ${marker}`);
+  const values = rows.map(({ action, daysAgo, status }) => {
+    if (!SAFE_ACTION.test(action)) throw new Error(`unsafe action: ${action}`);
+    if (!Number.isInteger(daysAgo) || !Number.isInteger(status ?? 0)) {
+      throw new Error(`unsafe row: ${action}`);
+    }
+    const metadata = JSON.stringify({ note: marker, ...(status === undefined ? {} : { status }) });
+    return `('system', '${action}', '${marker}', '${marker}', '${metadata}', (date_trunc('day', now() AT TIME ZONE 'UTC') - interval '${daysAgo} days' + interval '12 hours') AT TIME ZONE 'UTC')`;
+  });
+  runSql(
+    `INSERT INTO audit_logs (actor_type, action, subject, target_id, metadata, created_at) VALUES ${values.join(', ')};`,
+  );
+}
+
+export function deleteAuditRowsMarked(marker: string): void {
+  if (!SAFE_NAME.test(marker)) throw new Error(`unsafe marker: ${marker}`);
+  runSql(`DELETE FROM audit_logs WHERE subject = '${marker}';`);
+}
+
 /** The reviewer endpoint allows one session per IP per 10 minutes. */
 export function clearReviewerSessions(): void {
   runSql('DELETE FROM reviewer_sessions');

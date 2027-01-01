@@ -60,7 +60,7 @@ function conditionsProblem(
   return undefined;
 }
 
-/** The reviewer role only reads, and only content, media, roles, accounts and backups (RV-6). */
+/** The reviewer role only reads, and only content and the subjects of `REVIEWER_READABLE_SYSTEM_SUBJECTS` (RV-6). */
 function reviewerRowIssue(
   index: number,
   subject: string,

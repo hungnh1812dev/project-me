@@ -199,10 +199,12 @@ describe('reviewer responses carry no internal data (RV-10, RV-12; Postgres 17 v
       where: { slug: 'reviewer' },
       data: {
         permissions: {
-          create: ['*', 'media', 'roles', 'accounts', 'backups'].map((subject) => ({
-            subject,
-            action: 'read' as const,
-          })),
+          create: ['*', 'media', 'roles', 'accounts', 'backups', 'activity_stats'].map(
+            (subject) => ({
+              subject,
+              action: 'read' as const,
+            }),
+          ),
         },
       },
     });

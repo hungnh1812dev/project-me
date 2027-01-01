@@ -285,9 +285,12 @@ describe('API tokens (T19, D5, §12-6; Postgres 17 via Testcontainers)', () => {
       ]);
     });
 
-    it('rejects a scope naming audit_logs on create and update (400, SA-1)', async () => {
+    it.each([
+      ['audit_logs', 'SA-1'],
+      ['activity_stats', 'SA-18'],
+    ])('rejects a scope naming %s on create and update (400, %s)', async (subject) => {
       const admin = await signedIn('admin');
-      const naming = { permissions: [{ subject: 'audit_logs', action: 'read' }] };
+      const naming = { permissions: [{ subject, action: 'read' }] };
       const create = await createToken(admin, naming);
       const token = await createdToken(admin);
       const update = await http()
