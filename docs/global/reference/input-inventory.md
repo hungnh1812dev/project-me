@@ -9,6 +9,8 @@ Part of the [project spec](../../../SPEC.md). Reference: definitions and values 
 
 One row per input field. `Route` is the cms-api route (and the web BFF route before it, for web). `Schema` is the request schema that checks it. `Sinks`: `sql`, `html`, `link`, `email`, `log`, `file`, `none`. `Probe`: the probe set covers the route (`yes` / `no`). Rows are filled by the audit of feature `input-hardening`; a new form or route adds its rows (D28 point 6).
 
+As of 2027-01-01 most rows below are not filled in.
+
 ## cms-admin
 
 | Screen                                                        | Field              | Route                                                                                                                           | Schema                                                                                                         | Caps                                                                                                                                                                                                   | Sinks                                                                                    | Probe |
