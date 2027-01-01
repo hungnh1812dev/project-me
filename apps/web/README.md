@@ -1,11 +1,15 @@
 # @abyss/web
 
 Public site. Next.js 16 (App Router) with React 19, run by Node in its own
-container behind Traefik at `<domain>`; the API lives on the same origin under
-`/api`. Decisions: [ADR 0004](../../docs/adr/0004-web-nextjs-app-router.md).
+container behind Traefik at `<domain>`. The browser calls only this origin (the
+BFF under `/api/v1`); cms-api is on `admin.<domain>`. Decisions: [ADR 0004](../../docs/adr/0004-web-nextjs-app-router.md).
 
 Routes:
 
+- `/about-me`, `/about-me/projects`, `/about-me/projects/<documentId>` and
+  `/about-me/personal` are the About me pages (`views/about-me`,
+  `views/projects`, `views/project`, `views/project-personal`; flow
+  [about-me](../../docs/flows/about-me/SPEC.md)).
 - `/cv` and `/cv/<anything>` but `b` are the not-found page inside the `/cv` layout (`app/cv/page.tsx`,
   `app/cv/[documentId]/page.tsx`: one answer for every miss, public-site PS-5). `GET /api/v1/cv/<id>` is
   not a route: it answers 404 with `X-Robots-Tag`.

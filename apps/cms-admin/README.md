@@ -12,7 +12,7 @@ Features (`src/features/`):
 - `content`: dynamic document form, collection list with bulk actions, conflict merge, presence.
 - `reviewer`: reviewer switch, sessions log and the read-only reviewer mode.
 - `backups`: owner-only list of the nightly database backups and a download behind password + 2FA code (ADR 0013). The nav item always shows for the owner; the page reads the list only when the owner presses "Check backups" (the server throttles it per actor), and then shows the not-configured state when the storage keys are unset.
-- `views/schema-builder`: owner-only schema builder page (`/schema-builder`): a drag-and-drop field canvas, property panel and live check through `POST /content-types/validate`. It exports the schema JSON, and where cms-api has `SCHEMA_SAVE_ENABLED` on (never in production) it also saves or deletes content types (flow schema-builder).
+- `views/schema-builder`: owner-only schema builder page (`/schema-builder`): a drag-and-drop field canvas, field properties popup and live check through `POST /content-types/validate`. It exports the schema JSON, and where cms-api has `SCHEMA_SAVE_ENABLED` on (never in production) it also saves or deletes content types (flow schema-builder).
 - `audit-logs`: owner-only audit log, sign-in summary and purge (`/audit-logs`).
 - Account pages: profile with avatar (`/settings/profile`), change password (`/settings/password`) and two-factor settings (`/settings/security`).
 - `status`: status page that calls `GET /health` (cms-api's public health path) on the cms-api origin.
@@ -159,23 +159,25 @@ Features (`src/features/`):
   hides the banner.
 - **Collection list and bulk** (`CollectionListPage`, `BulkCreateDialog`,
   `BulkDeleteDialog`, `bulk/`): `/content/:slug` lists a collection (drafts
-  for draft-and-publish types, `GET /documents/collection/:slug?status=draft`, 20 per
-  page) in a form-commons `SortableSheet`: up to three root scalar columns of
-  the type plus Updated, server-side sort (default `-updatedAt`), paging.
+  for draft-and-publish types, `GET /documents/collection/:slug?status=draft`, 10 per
+  page by default, changeable in the pagination) in a form-commons `SortableSheet`:
+  the id, up to three root scalar columns of the type, the publish status where
+  the type has draft and publish, and Updated; server-side sort, filters
+  (`ListFilters`), a row actions menu.
   Rows are selectable when the role holds `publish`, `unpublish` or `delete`
   on the type (or `*`); the bar offers Publish / Unpublish / Delete (delete
   asks first and names the count). Actions run non-atomic (`POST
 /documents/collection/:slug/bulk/<action>`, publish sends each row's `version` as
   `expectedVersion`); the page shows "Published 4 of 5" with a reason per failed
   document and keeps those rows selected. Selection covers the current page only
-  (20 < the 50-item limit) and resets on page or sort change. "Import
+  and resets on page or sort change. "Import
   documents" (needs `create`) takes a JSON array of up to 50 document trees
   (`{ values, components }`), checked client-side (valid JSON, array, 1-50
   objects) and then per item by the server. Default is non-atomic: created
   items are removed from the text so a retry cannot duplicate them, and each
   failed item is listed by position; "All or nothing" sends `atomic: true` and
-  shows the one failing item. Single types show an explanation instead of a
-  list. There is no nav link yet; open the route directly.
+  shows the one failing item. A single type has no list: the route redirects
+  to its one document.
 - **Owner setup** (`/setup`): public page, reachable only while
   `GET /setup/status` says `open` (else it redirects to `/login`). Fields: setup
   token (`OWNER_SETUP_TOKEN` of cms-api, password type, kept in form state only,
@@ -186,7 +188,8 @@ Features (`src/features/`):
   prefilled. The login page shows a "no owner yet" notice with a link to `/setup`
   while the status is open (nothing when closed or when the call fails).
 - **Routes** (`src/config/App.routes.ts`): `/login`, `/setup`, `/reset-password`,
-  `/set-password`, and `/`, `/settings/security`, `/accounts`, `/roles`,
+  `/set-password`, and `/`, `/settings/profile`, `/settings/password`,
+  `/settings/security`, `/media`, `/reviewer`, `/backups`, `/audit-logs`, `/schema-builder`, `/accounts`, `/roles`,
   `/roles/:roleId`, `/api-tokens`, `/content/:slug`, `/content/:slug/new`,
   `/content/:slug/:documentId` behind `ProtectedRoute` + `AppShell` (side menu from `md` up, top bar on every
   width with the user menu (initials avatar: Profile, Change password, Security settings, Sign out; reviewers
@@ -221,23 +224,23 @@ End-to-end coverage lives in [`apps/e2e`](../e2e/README.md).
 
 ## Reviewer access
 
-- `/reviewer` (nav "Reviewers", needs `reviewer_settings:read`; owner by
-  default): the on/off switch (`PUT /reviewer/settings`, needs `update`;
-  switching off asks first because it ends every live reviewer session) and
-  the log of sessions (`GET /reviewer/sessions`: visitor role, purposes,
-  notes, browser, start, active/ended). Notes and browser strings come from
-  visitors and are rendered as text only; the IP is never shown.
+- `/reviewer` (nav "Reviewers", owner only by default): the on/off switch
+  (`PUT /reviewer/settings`; switching off asks first because it ends every live
+  reviewer session) and the log of sessions (`GET /reviewer/sessions`: visitor
+  role, note, browser, start, active/ended; rows of the old entry form also show
+  purposes and notes). The note is sanitised HTML shown through `RichtextView`;
+  every other visitor string is text; the IP is never shown.
 - While the server's `REVIEWER_FEATURE_ENABLED` switch is off, cms-api answers
   `404 REVIEWER_FEATURE_OFF` to the status and sessions calls. The page then
   shows one notice ("Reviewer access is turned off on this server") and hides
   the switch and the log; the menu item stays for the owner. A 4xx is not retried.
-- Reviewer mode: an account whose role is `reviewer` sees a read-only banner,
-  no Security link and no write controls (the document form is disabled and
-  has no Save). This is a hint only; cms-api answers 403 to every write.
-- The reviewer session is started on the public site (apps/web). Its token is
-  kept in that page's memory with no refresh cookie, so the admin console has
-  no way to continue it yet; the banner covers a reviewer token that reaches
-  the console some other way.
+- Entry: while `GET /reviewer/status` says open, the login page offers the
+  reviewer entry dialog (`views/login/ReviewerEntryDialog.tsx`: visitor role,
+  optional note, Turnstile). cms-api sets the reviewer pass cookie.
+- Reviewer mode: an account whose role is `reviewer` sees a read-only banner
+  with "End review", no write controls and none of the pages in
+  `REVIEWER_BLOCKED_PATHS` (`App.routes.ts`). This is a hint only; cms-api
+  refuses every write.
 
 ## Run
 
