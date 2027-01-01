@@ -105,6 +105,8 @@ count).
 
 ## Endpoints
 
+The full route list is [api-contract.md](../../docs/global/reference/api-contract.md); the sections below describe the main groups in detail.
+
 | Method | Path                      | Response                                                                                       |
 | ------ | ------------------------- | ---------------------------------------------------------------------------------------------- |
 | GET    | `/health`, `/health/live` | `200 { "status": "ok" }`                                                                       |
@@ -131,7 +133,9 @@ Health routes live at the root, outside `/api/v1` (API-3); every answer, 503 inc
   verification key is chosen by the `kid` header (`JWT_ACCESS_KID`).
   The JWT guard compares `tv`/`pv` with the database (see `docs/modules/access-control.md`).
 - Refresh cookie `__Secure-abyss_rt`: `HttpOnly; Secure; SameSite=Strict;
-Path=/api/v1/auth`, 30 days, host-only (no `Domain`). The raw token is never
+Path=/api/v1/auth`, host-only (no `Domain`); with "Keep me signed in" it lasts
+  30 days, else it is a session cookie and the token ends 12 hours after its
+  last rotation. The raw token is never
   stored, only its SHA-256. Every refresh rotates it within its family;
   presenting an already rotated token revokes the whole family and bumps
   `accounts.token_version`.
@@ -220,10 +224,10 @@ token (no CLI creates an owner). A lost owner is recreated the same way: set
   body is parsed or a password is hashed. A missing, non-string or over-long
   (256+) token counts as wrong (401).
 - No session comes out of setup: the owner signs in on the normal login, then
-  turns on two-factor. Route and CLI share `bootstrapOwner()` (advisory lock,
-  single-owner index), so exactly one owner exists whatever the mix of callers;
-  the loser gets 404 (route) or `owner.exists` (CLI).
-- Audit: `owner.created` (`channel` `setup_page` or `cli`) and
+  turns on two-factor. `bootstrapOwner()` takes an advisory lock and a
+  single-owner index backs it, so exactly one owner exists; a losing request
+  gets 404.
+- Audit: `owner.created` (`channel` `setup_page`) and
   `owner.setup_rejected` (`reason` `bad_token`, or `closed` when a closed
   submit carried a token). No token, password or email is stored.
 - **Generate** the token with `openssl rand -base64 32` and put it in the
@@ -524,7 +528,6 @@ ACCOUNT_EMAIL_TAKEN`.
 - Disable bumps `token_version` and revokes every refresh token (`409
 ACCOUNT_ALREADY_DISABLED` the second time); revoke sessions does the same
   without the status change. A role change applies on the next request.
-  No re-enable or resend-invite endpoint yet.
 - Roles: slugs are kebab-case and immutable; system roles keep their rank
   and can't be deleted (`409 ROLE_SYSTEM_IMMUTABLE`). Delete answers `409
 ROLE_IN_USE` with `details.accountCount` while any account (disabled,
@@ -587,8 +590,9 @@ PermissionGuard)`. `ApiTokenGuard` hashes the bearer value (it must start
 
 ### Content types (`src/modules/content-types`)
 
-Read-only discovery of the registered content types and their field paths,
-for the admin permission matrix now and the document UIs later. Both routes
+Discovery of the registered content types and their field paths (the routes
+below), plus the owner's schema builder routes (`/content-types/validate`,
+`/content-types/schema-save`, api-contract "Content types"). The two read routes
 need `Authorization: Bearer` (an account session).
 
 | Method | Path                          | Response                                       |
@@ -619,6 +623,7 @@ CONTENT_TYPE_NOT_FOUND` with the same message. The slug is only ever a
 
 | Method | Path                                             | Response                                                 |
 | ------ | ------------------------------------------------ | -------------------------------------------------------- |
+| GET    | `/api/v1/documents/single/:slug`                 | `200 { data: Record \| null }`                           |
 | GET    | `/api/v1/documents/collection/:slug`             | `200 { data: Record[], meta { page, pageSize, total } }` |
 | GET    | `/api/v1/documents/collection/:slug/:documentId` | `200 Record`, or `404 DOCUMENT_NOT_FOUND`                |
 
@@ -639,7 +644,7 @@ CONTENT_TYPE_NOT_FOUND` with the same message. The slug is only ever a
   `sort=-priority,title`.
 - **`filter`** (flat keys, at most 10): `filter[title]=x` (same as
   `filter[title][eq]=x`), `filter[priority][gte]=3`, `filter[priority][in]=1&filter[priority][in]=2`
-  (up to 20 values). Operators: `eq ne in gt gte lt lte contains`, by field
+  (up to 20 values). Operators: `eq ne in gt gte lt lte contains ncontains between nbetween`, by field
   kind (`contains` is a case-insensitive substring match for text fields and
   escapes `%` / `_`; ordering operators for numbers, dates and datetimes;
   booleans and uuids take `eq ne in`). Values are typed by the column
@@ -647,7 +652,9 @@ CONTENT_TYPE_NOT_FOUND` with the same message. The slug is only ever a
   ISO 8601 with an offset or a plain date). Fields: top-level scalar fields
   and the system fields (`documentId version publishedAt locale createdAt
 updatedAt createdBy updatedBy`); components, nested paths and `json` are
-  400 `BAD_REQUEST`. No free-text `search` yet.
+  400 `BAD_REQUEST`. A list can instead take ordered conditions
+  `where[<i>][<path>][<op>]` joined by `join[<i>]` (`and` / `or`),
+  see api-contract "Documents". No free-text `search`.
 - **Errors (400)**: unknown field `FIELD_UNKNOWN`; a field the actor cannot
   read (including `createdBy` / `updatedBy` for anonymous and reviewer) `FIELD_NOT_READABLE`; unknown
   parameter, operator or malformed value `ACCESS_INVALID_REQUEST` / `BAD_REQUEST`.
@@ -671,7 +678,7 @@ updatedAt createdBy updatedBy`); components, nested paths and `json` are
 
 ### Documents, write (`src/modules/documents`)
 
-`POST /documents/collection/:slug` and `PUT /documents/collection/:slug/:documentId`. Auth: JWT account or API token (`DocumentAuthGuard`); anonymous and reviewer sessions get 403. Needs `create` / `update` on the content type, plus the `update` row conditions on PUT (a hidden row is 404 `DOCUMENT_NOT_FOUND`, and so is a row deleted by someone else while the update runs). Body = the document tree `{ values?, components? }`; PUT also needs `version` (the version the client edited; it is read first and never reaches the field allowlist).
+`POST /documents/collection/:slug` and `PUT /documents/collection/:slug/:documentId` (single types: `POST` / `PUT /documents/single/:slug`). Auth: JWT account or API token (`DocumentAuthGuard`); anonymous and reviewer sessions get 403. Needs `create` / `update` on the content type, plus the `update` row conditions on PUT (a hidden row is 404 `DOCUMENT_NOT_FOUND`, and so is a row deleted by someone else while the update runs). Body = the document tree `{ values?, components? }`; PUT also needs `version` (the version the client edited; it is read first and never reaches the field allowlist).
 
 Order of every write: allowlist (D4: resent `"***"` dropped, `FIELD_UNKNOWN` / `FIELD_NOT_WRITABLE` 400) -> tree shape (`assertTreeInput`) -> value rules (`documents/domain/ValueValidator.rules.ts`: type per field type, `required`, each value through its field type's `coerceValue` in the registry (`content-engine/field-types/`); richtext goes through `sanitizeRichtext` there (`sanitize-html` allowlist: editor tags, `a[href|title|target|rel]`, schemes http/https/mailto/tel; `span style="color: #hex"` from `RICHTEXT_TEXT_COLORS`, `style="text-align: ..."` on `p`/`h1`-`h6`, `img[src|alt|data-media-id]` only for `https:` on the given `imageOrigins` (coerce context `richtextImageOrigins`); script, `on*`, `javascript:`, every other style stripped); 400 `DOCUMENT_INVALID`, message has the input path, never the value) -> one transaction.
 
@@ -681,7 +688,7 @@ Order of every write: allowlist (D4: resent `"***"` dropped, `FIELD_UNKNOWN` / `
 
 ### Documents, publish and delete (`src/modules/documents`)
 
-`POST /documents/collection/:slug/:documentId/publish` (body `{ expectedVersion }`, nothing else), `POST .../unpublish`, `DELETE /documents/collection/:slug/:documentId`. Auth as for writes (JWT account or API token; anonymous and reviewer 403). Needs `publish` / `unpublish` / `delete` on the content type. The row conditions of that action pick the rows the actor can reach; rows outside them are 404 `DOCUMENT_NOT_FOUND`.
+`POST /documents/collection/:slug/:documentId/publish` (body `{ expectedVersion }`, nothing else), `POST .../unpublish`, `DELETE /documents/collection/:slug/:documentId` (single types: the same actions on `/documents/single/:slug`; both kinds also have `/discard`). Auth as for writes (JWT account or API token; anonymous and reviewer 403). Needs `publish` / `unpublish` / `delete` on the content type. The row conditions of that action pick the rows the actor can reach; rows outside them are 404 `DOCUMENT_NOT_FOUND`.
 
 - **Publish** locks the draft row (`FOR UPDATE`), checks `expectedVersion` (stale = `409 DOCUMENT_VERSION_CONFLICT`, `details { currentVersion }` only), then in the same transaction deletes the published row and inserts a deep copy of the draft tree (`documents/domain/TreeCloner.rules.ts`; `component_uid`s kept, new row ids). The published row takes the draft's `version`; the draft is not changed. 200 `{ documentId, version }`. Concurrent publishes queue on the lock, so one published row remains (the partial unique indexes are the backstop). A republish with an unchanged draft is allowed. A type with `draftAndPublish: false` is 400 `DOCUMENT_NOT_PUBLISHABLE`.
 - **Unpublish** deletes the published row (the tree cascades), keeps the draft: 204, or 404 when nothing is published.
@@ -707,12 +714,12 @@ Order of every write: allowlist (D4: resent `"***"` dropped, `FIELD_UNKNOWN` / `
 ### Media (D12, `src/modules/media`)
 
 - `POST /media`: `multipart/form-data`, one `file` part and an optional `alt` text field (max 500 characters); any other part is 400 `MEDIA_INVALID_UPLOAD`, a non-multipart body is 415. Needs `media` `create`; JWT sessions only. Throttled by `MEDIA_UPLOAD`. 201 returns `{ id, fileName, mimeType, size, width, height, alt, url, thumbnailUrl, provider, isReviewerPreset, sha256, createdAt, updatedAt }` (`id` = `document_id`; `sha256` is the hex hash of the stored bytes; the storage key is never returned).
-- Pipeline (`adapters/UploadProcessing.adapter.ts`, port `UploadProcessor` in `application/Media.port.ts`, use case `application/UploadMedia.service.ts`): `busboy` streams the file to a temp file (deleted afterwards), so a request is never buffered whole. The type is detected from the magic bytes with `file-type`; the declared type and the file name are ignored. Allowlist: JPEG, PNG, WebP, GIF, AVIF, PDF, MP4. Anything else, SVG and HTML included, is 415 `MEDIA_UNSUPPORTED_TYPE`. Limits per detected type (`MEDIA_MAX_BYTES`): image 10 MB, pdf 20 MB, video 100 MB; over the limit stops the stream and answers 413 `MEDIA_FILE_TOO_LARGE`; a `Content-Length` far above the largest limit is refused up front.
-- Images are decoded and re-encoded with sharp in the same format (orientation applied, ICC profile kept, no EXIF/GPS/XMP, input capped at 50 million pixels); bytes that pass the magic check but do not decode are 415. This also drops anything appended to the image (polyglots). PDF and MP4 are stored as received (their magic bytes are checked, not their content); they are served from the storage provider's domain, never the API's.
+- Pipeline (`adapters/UploadProcessing.adapter.ts`, port `UploadProcessor` in `application/Media.port.ts`, use case `application/UploadMedia.service.ts`): `busboy` streams the file to a temp file (deleted afterwards), so a request is never buffered whole. The type is detected from the magic bytes with `file-type`; the declared type and the file name are ignored. Allowlist: JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV, OGG. Anything else, SVG and HTML included, is 415 `MEDIA_UNSUPPORTED_TYPE`. Limits per detected type (`MEDIA_MAX_BYTES`): image 10 MB, pdf 20 MB, video 100 MB, audio 50 MB; over the limit stops the stream and answers 413 `MEDIA_FILE_TOO_LARGE`; a `Content-Length` far above the largest limit is refused up front.
+- Images are decoded and re-encoded with sharp in the same format (orientation applied, ICC profile kept, no EXIF/GPS/XMP, input capped at 50 million pixels); bytes that pass the magic check but do not decode are 415. This also drops anything appended to the image (polyglots). PDF, video and audio are stored as received (their magic bytes are checked, not their content); they are served from the storage provider's domain, never the API's.
 - The storage key is a UUIDv7 (`src/modules/media/domain/Uuidv7.rules.ts`, time from `Clock`); the full SHA-256 of the stored bytes is kept in `file_library.sha256` (no dedupe yet). The file name is kept only for display (path and control characters removed, 255 characters). If the row cannot be written, the stored object is removed again.
-- Storage port: `MEDIA_STORAGE` (`MediaStorage` in `application/Media.port.ts`: `provider`, `deliveryOrigin`, `put`, `delete`, optional `openPublicFile`; adapters `adapters/Cloudinary.adapter.ts`, `adapters/Fake.adapter.ts` and `adapters/Local.adapter.ts`). `MEDIA_PROVIDER=fake` keeps bytes in memory (dev and tests, rejected in production by the env schema and again by its factory); providers are chosen through `MEDIA_STORAGE_FACTORIES` in `Media.module.ts` (a `Record` per provider; a new provider adds one entry, mail does the same with `MAIL_SENDER_FACTORIES`); `cloudinary` uploads with the SDK (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, optional `CLOUDINARY_FOLDER`; all three required with that provider). `local` (ADR 0021, dev and smoke stacks) writes `<MEDIA_LOCAL_DIR>/<key>.<ext>` through a temp file and a rename, returns `<MEDIA_LOCAL_PUBLIC_URL>/<key>.<ext>`, and is served by the public `GET /api/v1/media-files/:fileName` (`http/MediaFiles.controller.ts`: no session, only `<uuidv7>.<ext>` names with an extension of `MEDIA_FILE_EXTENSIONS`, content type from that map, `Cache-Control: public, max-age=31536000, immutable` on `200` only, `404` otherwise, also for any other provider). In production it needs `ALLOW_LOCAL_MEDIA_PROVIDER=smoke` (checked by the env schema and again by its factory). Rows are stored with `provider = cloudinary` until UIL-11. `DocumentMediaService.richtextImageOrigins()` returns the active storage's `deliveryOrigin` (Cloudinary `https://res.cloudinary.com`, fake `FAKE_STORAGE_ORIGIN`, local the origin of `MEDIA_LOCAL_PUBLIC_URL`); `DocumentsCommandService.prepare` (single and bulk writes) passes it to `validateTreeValues`, so a richtext `img` is kept only from that origin. Images get a thumbnail URL (320 px longest side); PDF is stored as a Cloudinary `raw` resource, video as `video`.
+- Storage port: `MEDIA_STORAGE` (`MediaStorage` in `application/Media.port.ts`: `provider`, `deliveryOrigin`, `put`, `delete`, optional `openPublicFile`; adapters `Cloudinary`, `S3`, `Fake` and `Local` in `adapters/`). `MEDIA_PROVIDER=fake` keeps bytes in memory (dev and tests, rejected in production by the env schema and again by its factory); providers are chosen through `MEDIA_STORAGE_FACTORIES` in `Media.module.ts` (a `Record` per provider; a new provider adds one entry, mail does the same with `MAIL_SENDER_FACTORIES`); `cloudinary` uploads with the SDK (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, optional `CLOUDINARY_FOLDER`; all three required with that provider). `local` (ADR 0021, dev and smoke stacks) writes `<MEDIA_LOCAL_DIR>/<key>.<ext>` through a temp file and a rename, returns `<MEDIA_LOCAL_PUBLIC_URL>/<key>.<ext>`, and is served by the public `GET /api/v1/media-files/:fileName` (`http/MediaFiles.controller.ts`: no session, only `<uuidv7>.<ext>` names with an extension of `MEDIA_FILE_EXTENSIONS`, content type from that map, `Cache-Control: public, max-age=31536000, immutable` on `200` only, `404` otherwise, also for any other provider). In production it needs `ALLOW_LOCAL_MEDIA_PROVIDER=smoke` (checked by the env schema and again by its factory). `DocumentMediaService.richtextImageOrigins()` returns the active storage's `deliveryOrigin` (Cloudinary `https://res.cloudinary.com`, fake `FAKE_STORAGE_ORIGIN`, local the origin of `MEDIA_LOCAL_PUBLIC_URL`); `DocumentsCommandService.prepare` (single and bulk writes) passes it to `validateTreeValues`, so a richtext `img` is kept only from that origin. Images get a thumbnail URL (320 px longest side); PDF is stored as a Cloudinary `raw` resource, video as `video`.
 - `GET /media?page=&pageSize=&search=&mimeType=` (the shared list convention): newest first, soft-deleted rows hidden. `search` (trimmed, 1-100 characters) is a case-insensitive substring of the file name; `%`, `_` and `\` match literally (escaped, bound parameter). `mimeType` is one allowlisted type or `image/*` / `video/*`; anything else, a repeated key or an unknown key is 400. Both narrow the set the row filter allows, and `meta.total` counts the filtered set. Needs `media` `read`. The policy row filter (`PolicyEvaluator.rowFilter`) limits read-only actors (reviewer, anonymous) to `is_reviewer_preset = true` rows, whatever their role is called.
-- `PUT /media/:id/file` (`ReplaceMediaFileService.replace`): multipart, one `file` part only (an `alt` or any other part is 400 `MEDIA_INVALID_UPLOAD`). Needs `media` `update` (row filter applied; JWT sessions only); throttled with the `POST /media` policies (same counters). Same pipeline as an upload (magic bytes, allowlist, re-encode, size per kind). 400 `MEDIA_INVALID_UPLOAD` when the new type is another family (image, pdf, video); 404 `MEDIA_NOT_FOUND` for an unknown, deleted or out-of-scope file (before the body is read). Keeps `id`, `alt`, `createdAt`, `createdBy`; sets the new key, hash, size, type, size in pixels, urls and `fileName` (the new file's name). In one transaction under a row lock, a soft-deleted row takes the old storage key (the purge job removes the old object after the grace time) and a `media.replaced` audit row (target = `document_id`, metadata `{ previousSha256, sha256 }`) is written. A failure removes the new object and leaves the row untouched. Returns the file view.
+- `PUT /media/:id/file` (`ReplaceMediaFileService.replace`): multipart, one `file` part only (an `alt` or any other part is 400 `MEDIA_INVALID_UPLOAD`). Needs `media` `update` (row filter applied; JWT sessions only); throttled with the `POST /media` policies (same counters). Same pipeline as an upload (magic bytes, allowlist, re-encode, size per kind). 400 `MEDIA_INVALID_UPLOAD` when the new type is another family (image, pdf, video, audio); 404 `MEDIA_NOT_FOUND` for an unknown, deleted or out-of-scope file (before the body is read). Keeps `id`, `alt`, `createdAt`, `createdBy`; sets the new key, hash, size, type, size in pixels, urls and `fileName` (the new file's name). In one transaction under a row lock, a soft-deleted row takes the old storage key (the purge job removes the old object after the grace time) and a `media.replaced` audit row (target = `document_id`, metadata `{ previousSha256, sha256 }`) is written. A failure removes the new object and leaves the row untouched. Returns the file view.
 - `DELETE /media/:id` (`MediaLibraryService.remove`): needs `media` `delete` (row filter applied; JWT sessions only). 204 on success: soft delete (`deleted_at`) plus a `media.deleted` audit row (subject `media`, target = the file's `document_id`, metadata `{ mimeType }`) in the same transaction. 409 `MEDIA_IN_USE` while any `media` column of any content table (root or component, draft or published row) holds the file, or any `richtext` column embeds it (a regex on a real `<img ... data-media-id="<document_id>">` element, the id a bound parameter; plain text that looks like the attribute does not count); the check runs under a row lock on the file. 404 `MEDIA_NOT_FOUND` for an unknown, already deleted or out-of-scope file; 400 for a non-UUID id.
 - Purge (`jobs/MediaPurge.job.ts` on `infrastructure/scheduling/IntervalJob.adapter.ts`, use case `application/PurgeDeletedMedia.service.ts`): an in-process job, hourly (`MEDIA_PURGE_INTERVAL_MS`), removes the stored object and then the row of files soft-deleted over 24 h ago (`MEDIA_PURGE_GRACE_MS`), walking all eligible rows in id order in batches of 100 (rows that stay never block later ones). A file a document points at again is skipped. Every replica runs it (harmless). A failed storage delete is logged and retried next run. Known limit: a document can attach the file between the reference check and the row delete; the object is then gone while the document still points at the (deleted) row.
 - `PATCH /media/:id` (`MediaLibraryService.updateAlt`): strict body `{ alt: string | null }` (trimmed; blank or `null` clears; max 500 characters, else 400 `ACCESS_INVALID_REQUEST`). Needs `media` `update` (row filter applied; JWT sessions only). 200 returns the same view as upload. 404 `MEDIA_NOT_FOUND` for an unknown, deleted or out-of-scope file; 400 for a non-UUID id. Not audited (SPEC §7 audits media delete only). The row filter is applied in the update statement itself, so a row that leaves the actor's scope between check and write is not changed.
@@ -730,20 +737,36 @@ cms-api is the only verifier of Cloudflare Turnstile (siteverify). `HumanCheckMo
 - Config: `TURNSTILE_SECRET_KEY` (optional outside production), `TURNSTILE_EXPECTED_HOSTNAME` (comma-separated bare lower-case hostnames, e.g. the web and the admin host; an empty entry is refused), `ALLOW_TURNSTILE_TEST_SECRET` (unset or exactly `smoke`). With `NODE_ENV=production` the start is refused without the secret, with the test secret unless `ALLOW_TURNSTILE_TEST_SECRET=smoke` (smoke stack only), or with a real secret and no hostname list. The config group is `humanCheck` (`expectedHostnames`, `isTestSecretAllowed`); the boot summary redacts the secret.
 - Form ids, the body field name and the two codes are published in `content/public-constants.json` (`humanCheckForms`, `humanCheckTokenField`, `errorCodes.humanCheck`).
 
-### Reviewer (D2, `src/modules/reviewer`)
+### Reviewer (D2, D30, `src/modules/reviewer`)
 
-| Route                                    | Who                                | Result                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /reviewer/status`                   | public (120/min/IP)                | `{ enabled, isOpen }`: the owner's toggle (`app_settings` key `reviewer.enabled`, default off); `isOpen` = on and Turnstile and the IP key configured                                                                                                                                                                                                                                                                              |
-| `POST /reviewer/sessions`                | public                             | 201 `{ accessToken, expiresAt }`: ephemeral `reviewer` account, 24 h access token, no refresh token, no cookie                                                                                                                                                                                                                                                                                                                     |
-| `GET /reviewer/sessions?page=&pageSize=` | owner (`reviewer_settings` read)   | `{ data, meta }`, newest first; item: `id`, `visitorRole` (free text or null on old rows), `note` (null when none; sanitised rich text: render through a read-only rich text, never raw HTML), `userAgent`, `createdAt`, `expiresAt` (pass end), `endedAt`, `holdsSeat`; `notes` and `purposeTags` only on old rows; `meta` adds `seatsInUse` and `maxSeats`; never the IP, the user agent HMAC, the reviewer key or the pass hash |
-| `PUT /reviewer/settings`                 | owner (`reviewer_settings` update) | body `{ enabled }`; 200 `{ enabled }`                                                                                                                                                                                                                                                                                                                                                                                              |
+| Route                                    | Who                                  | Result                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /reviewer/status`                   | public (120/min/IP)                  | `{ enabled, isOpen }`: the owner's toggle (`app_settings` key `reviewer.enabled`, default off); `isOpen` = on and Turnstile and the IP key configured                                      |
+| `POST /reviewer/sessions`                | public, human check `reviewer-enter` | 201 `{ accessToken, expiresAt, readableSubjects, idleTimeoutSeconds }` plus the pass cookie `__Secure-abyss_reviewer`; ephemeral `reviewer` account, 15 min access token, no refresh token |
+| `POST /reviewer/pass/token`              | pass cookie + allowed Origin         | a new access token in the same body shape                                                                                                                                                  |
+| `DELETE /reviewer/pass`                  | pass cookie + allowed Origin         | 204, the session ends and the cookie is cleared                                                                                                                                            |
+| `GET /reviewer/sessions?page=&pageSize=` | owner (`reviewer_settings` read)     | `{ data, meta }`, newest first; `meta` adds `seatsInUse` and `maxSeats`; never the IP, the user agent HMAC, the reviewer key or the pass hash                                              |
+| `PUT /reviewer/settings`                 | owner (`reviewer_settings` update)   | body `{ enabled }`; 200 `{ enabled }`                                                                                                                                                      |
 
-`POST /reviewer/sessions` body (strict): `visitorRole` (required, one of `recruiter`, `talent-sourcer`, `hiring-manager`, `developer`, `client`, `visitor`), `note` (optional rich text, at most 2,000 characters of markup; sanitised with the allowlist `p br strong em ul ol li`, no attribute or link; at most 500 characters of text after sanitising, else 400 on `note`; no text is stored as null), `turnstileToken` (the widget response, form id `reviewer-enter`). Deploy switch (ADR 0014): with `REVIEWER_FEATURE_ENABLED=false` (the default) all four reviewer routes answer 404 `REVIEWER_FEATURE_OFF` as soon as the request passes the IP throttle (no Turnstile call, no DB access), and the cleanup job does not start, and identity refuses every reviewer-role token with 401 (`ACCEPTS_REVIEWER_TOKENS`, REST and GraphQL, no DB write); the owner routes still answer 401/403 to a caller without rights first. Order of checks with the switch on: IP throttle, deploy switch, human check (`@RequireHumanCheck('reviewer-enter')`: 400 `HUMAN_CHECK_FAILED`, 503 `HUMAN_CHECK_UNAVAILABLE`), body 400, then enabled (403 `REVIEWER_DISABLED`), global cap of 200 active sessions (503 `REVIEWER_CAPACITY_REACHED`), 1 session per IP per 10 min (429 `REVIEWER_IP_LIMITED` with `Retry-After`). The cap and the IP rule are re-checked under an advisory lock in the creating transaction. The IP is stored only as an HMAC-SHA256 (key derived from `OTP_PEPPER` with HKDF). `TURNSTILE_SECRET_KEY` (or `OTP_PEPPER`) unset: 503, never a bypass. `TURNSTILE_EXPECTED_HOSTNAME` (optional list, see Human check) makes a passing verification also have to report one of those hostnames. The audit row stores the IP HMAC, never the raw IP. Reviewer accounts never appear in `GET /accounts` and answer 404 on every account management route; reviewer tokens get 403 on the self-service 2FA and password routes. An extra in-memory limit of 20 attempts per IP per 10 min bounds Turnstile calls.
-
-Layout: `application/ReviewerAccess.service.ts` (status, toggle, create session, list) and `ReviewerCleanup.service.ts` over the ports in `application/Reviewer.port.ts` (`ReviewerRepository`, `ReviewerAccountGateway`); Prisma adapters `adapters/PrismaReviewer.repository.ts` and `PrismaReviewerAccount.adapter.ts` (the only reviewer file that writes `token_version`). The Turnstile verifier comes from `HumanCheckModule` (`TURNSTILE_VERIFIER`); `Reviewer.module.ts` derives the IP HMAC key once. Refusals are `DomainError`s built in `domain/ReviewerAdmission.rules.ts`.
-
-`PUT /reviewer/settings` always bumps the `reviewer` role's `policy_version`; switching **off** also bumps `token_version` of every reviewer account, so live sessions get 401 on their next request (and stay dead if reviewer access is switched on again). Audited as `reviewer.settings_changed` (metadata: `enabled`, `sessionsRevoked`) and `reviewer.session_created` (actor = the new reviewer account). A JWT whose account holds the `reviewer` role is always the read-only `reviewer` actor (published content only, no writes, whatever the role rows say). `jobs/ReviewerCleanup.job.ts` (every 10 min, in-process, on `infrastructure/scheduling/IntervalJob.adapter.ts`) runs `application/ReviewerCleanup.service.ts`, which deletes reviewer accounts whose session expired; their session rows go with them and audit rows keep the text with the actor link set to null.
+- Entry body (strict): `visitorRole` (one of `recruiter`, `talent-sourcer`,
+  `hiring-manager`, `developer`, `client`, `visitor`), optional `note` (rich
+  text, tags `p br strong em ul ol li`, no attribute; at most 500 characters of
+  text and 2,000 of markup), `turnstileToken`.
+- Limits (`domain/Reviewer.constants.ts`): pass 48 h from the entry, never
+  sliding; 5 seats at once and 2 per IP; a seat frees 5 min after its session
+  ends; idle end after 5 min without activity (`jobs/ReviewerIdle.job.ts`, every
+  minute). The IP is stored only as an HMAC (key derived from `OTP_PEPPER`).
+- With `REVIEWER_FEATURE_ENABLED=false` (the default) the reviewer routes answer
+  404 `REVIEWER_FEATURE_OFF`, the jobs do not start and identity refuses
+  reviewer-role tokens with 401; the owner routes still answer 401/403 first.
+- Other refusals: `REVIEWER_DISABLED`, `REVIEWER_UNAVAILABLE`,
+  `REVIEWER_IP_LIMITED`, `REVIEWER_CAPACITY_REACHED`, `REVIEWER_PASS_INVALID`.
+- A `reviewer` account is read-only whatever its role rows say and never appears
+  in account management. Switching access off revokes live reviewer sessions.
+  `jobs/ReviewerCleanup.job.ts` (every 10 min) deletes expired reviewer
+  accounts.
+- Full rules: [flow reviewer](../../docs/flows/reviewer/SPEC.md), module doc
+  [reviewer](../../docs/modules/cms-api/reviewer.md).
 
 ### Security audit (D15)
 
@@ -759,11 +782,10 @@ in `src/modules/security-audit/domain/SecurityAudit.constants.ts` (`<domain>.<ev
 `account.invited` / `updated` / `role_changed` / `disabled` / `enabled`
 (metadata `status`) / `invite_resent` / `sessions_revoked`, `role.created` / `updated` / `deleted` /
 `permissions_replaced`, `api_token.created` / `updated` / `revoked`,
-`media.deleted`.
+`media.deleted`. The full list is `AUDIT_ACTIONS` in that file.
 
 - `target_id` is the target's `document_id`; `subject` is the system subject
-  (`accounts`, `roles`) or null for sign-in and self-service events; `ip` is
-  the resolved client IP.
+  (`accounts`, `roles`) or null for sign-in and self-service events.
 - Metadata holds names only: field names, role slugs, a 2FA method, an OTP
   purpose, a reason. Never field values, codes, passwords or tokens.
 - `auth.login_failed` reasons: `unknown_account`, `no_password`,
@@ -772,7 +794,11 @@ in `src/modules/security-audit/domain/SecurityAudit.constants.ts` (`<domain>.<ev
   under a key derived from `OTP_PEPPER` with HKDF (`abyss/audit-email/v1`),
   so repeated attempts on one address can be linked. Null when `OTP_PEPPER`
   is unset (development only).
-- No read endpoint yet (`GET /audit-logs` is a later task).
+- The owner reads and purges the log through `/audit-logs` (module
+  `audit-log-admin`, api-contract "Audit"). The request context stored with a
+  row (IP hash, origin, user agent, sign-in method) is described in
+  [data-model.md](../../docs/global/reference/data-model.md); new rows hold no
+  raw IP.
 
 ## Core database (Prisma)
 
@@ -792,13 +818,6 @@ the conditions DSL compiler and the save-time validators the roles and API-token
 Routes opt in with `@UseGuards(JwtAuthGuard, PermissionGuard)` and
 `@RequirePermission(...)`. `tv`/`pv` revocation goes through the in-process
 `VersionCache` (5 s TTL, one replica; swap it before scaling out).
-Layout: `http/` (controller, routes), `application/` (`ContentTypes.service`,
-`FULL_CATALOG_PERMISSION`), `domain/` (`ContentTypeView.rules`, the
-`contentTypeNotFound()` `DomainError`). The view rules take the access
-values they need (`CONDITION_SYSTEM_FIELDS`, `joinFieldPath`) as a
-`ViewVocabulary` from the service, because `domain/` imports only types and
-`isComponentField` from other modules.
-
 Rules, the default role matrix, the DSL and the revocation flow: [docs/modules/access-control.md](../../docs/modules/access-control.md).
 
 ## Content types
