@@ -245,6 +245,7 @@ export const CONTENT_COPY = {
     network: 'Could not reach the server. Your changes are still here; try saving again.',
     unexpected: 'Something went wrong on our side. Try again in a moment.',
     forbidden: 'Your role is not allowed to save this document.',
+    tooLarge: 'This document is too large to save. Shorten its longest texts, then save again.',
     invalid: (detail: string) => `The server rejected the draft: ${detail}`,
     invalidFallback: 'The server rejected the draft. Check the fields.',
     conflict:

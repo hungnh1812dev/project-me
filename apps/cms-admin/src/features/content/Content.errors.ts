@@ -136,6 +136,9 @@ export function toSaveError(error: unknown, text: ScreenText<'content'>): SaveEr
       if (failure.status === HTTP_STATUS.FORBIDDEN) {
         return { tone: 'error', conflict: false, message: copy.forbidden };
       }
+      if (failure.status === HTTP_STATUS.PAYLOAD_TOO_LARGE) {
+        return { tone: 'error', conflict: false, message: copy.tooLarge };
+      }
       if (failure.errorCode === API_ERROR_CODES.DOCUMENT_INVALID) {
         const detail = serverMessage(error);
         return {

@@ -93,6 +93,20 @@ describe('toSaveError for a second single document', () => {
   });
 });
 
+describe('toSaveError for a document over the body limit', () => {
+  it('names the size, since trying again cannot help', () => {
+    const saveError = toSaveError(
+      refused({ errorCode: 'PAYLOAD_TOO_LARGE', message: 'too large' }, 413),
+      EN_TEXT,
+    );
+    expect(saveError).toEqual({
+      tone: 'error',
+      conflict: false,
+      message: EN_TEXT.content.errors.tooLarge,
+    });
+  });
+});
+
 describe('invalidItemChainsOf', () => {
   const leaf = { type: 'pattern', message: 'bad' };
   const errorsOf = (tree: unknown) => tree as FieldErrors;

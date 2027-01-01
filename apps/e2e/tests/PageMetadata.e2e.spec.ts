@@ -436,7 +436,10 @@ test.describe(
         });
         expect(response.status()).toBe(HTTP.BAD_REQUEST);
         const body = await response.text();
-        expect(body).toContain(refused.path);
+        // The request guard names the path as a list that goes deeper (`["values","metadata","description"]`), the value rules as a dotted string.
+        const listStart = JSON.stringify(refused.path.split('.')).slice(0, -1);
+        const namesPath = [refused.path, listStart].some((shape) => body.includes(shape));
+        expect(namesPath).toBe(true);
         expect(body).not.toContain(ECHO_MARKER);
         const after = await readRecord(request, 'draft');
         expect(after?.values['metadata']).toEqual(before?.values['metadata']);
