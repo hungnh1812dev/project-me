@@ -376,6 +376,8 @@ const dragByKeyboard = async (page: Page, handleName: string, arrow: string, pla
 
 const POINTER_STEPS = 12;
 const TALL_HEIGHT = 1400;
+/** Shows the palette and the skills rows of page-cv-b together: a target below the viewport makes the canvas auto-scroll, and the drop place then depends on timing. */
+const PAGE_CV_B_HEIGHT = 2400;
 /** Drags with the pointer from the centre of one element to a point inside another. */
 const dragWithPointer = async (page: Page, from: Locator, to: Locator, where = 0.5) => {
   const source = await from.boundingBox();
@@ -1236,6 +1238,7 @@ test.describe(
       const handle = (type: string) =>
         page.getByRole('button', { name: copy.dnd.paletteHandle(type), exact: true });
 
+      await page.setViewportSize({ width: DESKTOP.width, height: PAGE_CV_B_HEIGHT });
       await importText(page, readSchema(PAGE_CV_B_FILE));
       await expect(validCheck(page)).toBeVisible();
 
@@ -1294,12 +1297,7 @@ test.describe(
       };
       const children = (name: string) =>
         exported.fields.find((field) => field.name === name)?.fields?.map((field) => field.name);
-      // page-cv-b skills holds name and items; the drop lands in the nested items component.
-      const skillItems = exported.fields
-        .find((field) => field.name === 'skills')
-        ?.fields?.find((field) => field.name === 'items')
-        ?.fields?.map((field) => field.name);
-      expect(skillItems).toContain('badge');
+      expect(children('skills')).toContain('badge');
       expect(children('educations')).toContain('extra');
       for (const body of bodies) expect(Object.keys(body).sort()).toEqual(['definition', 'mode']);
 

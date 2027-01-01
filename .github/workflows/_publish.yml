@@ -176,21 +176,37 @@ jobs:
           REVISION: ${{ github.sha }}
         run: |
           # A release tag is never overwritten: skip a re-run of this commit, fail on any other revision
+          # GHCR sometimes answers 404 for a manifest it holds, so every registry call here is retried, and the tag
+          # counts as free only when every check says "not found"
+          attempts=5
+          retry() {
+            local attempt
+            for ((attempt = 1; attempt <= attempts; attempt++)); do
+              if "$@"; then return 0; fi
+              if ((attempt < attempts)); then
+                echo "::warning::Attempt ${attempt}/${attempts} failed: $*"; sleep $((attempt * 5))
+              fi
+            done
+            echo "::error::Failed after ${attempts} attempts: $*"; return 1
+          }
           inspect_error="$(mktemp)"
-          if existing="$(docker buildx imagetools inspect "${IMAGE}:${TAG}" --format '{{json .Image}}' 2>"${inspect_error}")"; then
-            existing_revision="$(jq -r '[.. | objects | .config?.Labels?["org.opencontainers.image.revision"]? | select(. != null)] | first // ""' <<<"${existing}")"
-            if [ "${existing_revision}" = "${REVISION}" ]; then
-              echo "::notice::${IMAGE}:${TAG} already exists for this commit; skipping tagging"; exit 0
+          for ((check = 1; check <= attempts; check++)); do
+            if existing="$(docker buildx imagetools inspect "${IMAGE}:${TAG}" --format '{{json .Image}}' 2>"${inspect_error}")"; then
+              existing_revision="$(jq -r '[.. | objects | .config?.Labels?["org.opencontainers.image.revision"]? | select(. != null)] | first // ""' <<<"${existing}")"
+              if [ "${existing_revision}" = "${REVISION}" ]; then
+                echo "::notice::${IMAGE}:${TAG} already exists for this commit; skipping tagging"; exit 0
+              fi
+              echo "::error::${IMAGE}:${TAG} already exists for revision '${existing_revision}'; a release tag is never overwritten"; exit 1
+            elif ! grep -qiE 'not found|manifest unknown|MANIFEST_UNKNOWN' "${inspect_error}"; then
+              # Any other failure (network, auth, registry) must not read as "tag is free"
+              echo "::error::Could not check whether ${IMAGE}:${TAG} exists: $(head -c 300 "${inspect_error}")"; exit 1
             fi
-            echo "::error::${IMAGE}:${TAG} already exists for revision '${existing_revision}'; a release tag is never overwritten"; exit 1
-          elif ! grep -qiE 'not found|manifest unknown|MANIFEST_UNKNOWN' "${inspect_error}"; then
-            # Any other failure (network, auth, registry) must not read as "tag is free"
-            echo "::error::Could not check whether ${IMAGE}:${TAG} exists: $(head -c 300 "${inspect_error}")"; exit 1
-          fi
+            if ((check < attempts)); then sleep 2; fi
+          done
           refs=()
           for digest in *; do refs+=("${IMAGE}@sha256:${digest}"); done
-          docker buildx imagetools create --tag="${IMAGE}:${TAG}" "${refs[@]}"
-          docker buildx imagetools inspect "${IMAGE}:${TAG}"
+          retry docker buildx imagetools create --tag="${IMAGE}:${TAG}" "${refs[@]}"
+          retry docker buildx imagetools inspect "${IMAGE}:${TAG}"
 
   deploy:
     name: Deploy to ${{ inputs.environment }}

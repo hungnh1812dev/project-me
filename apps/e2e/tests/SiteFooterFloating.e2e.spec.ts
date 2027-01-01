@@ -43,9 +43,11 @@ async function expectFooterParts(page: Page): Promise<void> {
   await expect(footer.locator(`a${HOME_LINK}, a[href="/"]`).first()).toBeVisible();
   await expect(footer.getByText(copy.description)).toBeVisible();
   await expect(footer.getByRole('heading', { name: copy.linksTitle })).toBeVisible();
-  await expect(
-    footer.getByText(copy.copyright.replace('{year}', String(new Date().getFullYear()))),
-  ).toBeVisible();
+  // The web fills in the year of its own clock: UTC in the containers, the host's zone on the dev stack.
+  const now = new Date();
+  const copyrightIn = (year: number) =>
+    footer.getByText(copy.copyright.replace('{year}', String(year)));
+  await expect(copyrightIn(now.getUTCFullYear()).or(copyrightIn(now.getFullYear()))).toBeVisible();
   for (const link of copy.links) {
     const anchor = footer.getByRole('link', { name: link.label });
     await expect(anchor).toHaveAttribute('href', link.url);

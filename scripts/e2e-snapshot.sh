@@ -42,10 +42,18 @@ disconnect() {
   psql_admin "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$1' AND pid <> pg_backend_pid();"
 }
 
+# The API can reconnect between the disconnect and the copy, which Postgres then refuses: try again.
+TAKE_ATTEMPTS=10
 take_database() {
-  disconnect "$E2E_DB_NAME"
+  local attempt
   psql_admin "DROP DATABASE IF EXISTS $SNAPSHOT_DB;"
-  psql_admin "CREATE DATABASE $SNAPSHOT_DB TEMPLATE $E2E_DB_NAME;"
+  for ((attempt = 1; attempt <= TAKE_ATTEMPTS; attempt++)); do
+    disconnect "$E2E_DB_NAME"
+    if psql_admin "CREATE DATABASE $SNAPSHOT_DB TEMPLATE $E2E_DB_NAME;"; then return 0; fi
+    sleep 1
+  done
+  echo "could not copy $E2E_DB_NAME after $TAKE_ATTEMPTS attempts: other sessions keep using it" >&2
+  return 1
 }
 
 restore_database() {
