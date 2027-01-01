@@ -157,9 +157,9 @@ All bind to the surrounding `FormProvider` like `TextInput`.
   menu: "Upload new image", "Choose from library" (each only when given) and
   "External image link" (always); a source calls
   `insert({ src, alt, mediaId })`, which adds `<img src alt data-media-id>`.
-  The optional `tools` prop (`RichtextTool[]`: `undo`, `redo`, `blockType`, `bold`,
+  Image galleries: `gallerySource(current, save)` opens the host's picker and adds a "gallery" button, `labels.gallery` names the block and its actions, and `renderGallery(images)` (also on `RichtextView`) draws a stored gallery. The optional `tools` prop (`RichtextTool[]`: `undo`, `redo`, `blockType`, `bold`,
   `italic`, `underline`, `strike`, `code`, `color`, `alignment`, `bulletList`,
-  `orderedList`, `blockquote`, `codeBlock`, `horizontalRule`, `link`, `image`) shows
+  `orderedList`, `blockquote`, `codeBlock`, `horizontalRule`, `link`, `image`, `gallery`) shows
   only those tools and loads only their extensions, so pasted links, images or
   headings of a tool left out are dropped; unset keeps today's toolbar. Read once,
   when the editor is created.

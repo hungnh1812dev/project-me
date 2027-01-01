@@ -10,7 +10,7 @@ Framework-free slider engine on GSAP, with effect plugins, a React component and
 | `@abyss/ab-slider/react`      | The React component, hooks and controls; a client module (`'use client'`)         |
 | `@abyss/ab-slider/styles.css` | Layout and controls styles; colours come from `--ab-slider-*` properties (tokens) |
 
-Modules (docs in `docs/modules/ab-slider/`): `engine`, `plugins`, `react`, `controls`.
+Modules (docs in `docs/modules/ab-slider/`): `engine`, `plugins`, `react`, `controls`, `gallery`. `@abyss/ab-slider/react` also exports the controls `SliderDots`, `SliderCounter` and `SliderProgressRings`.
 
 ## React
 
