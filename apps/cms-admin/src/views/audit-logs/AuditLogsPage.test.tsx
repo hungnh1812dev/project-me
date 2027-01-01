@@ -33,7 +33,6 @@ function row(overrides: Partial<AuditLogRow> = {}): AuditLogRow {
     actor: { type: 'account', displayName: 'Mai Tran', roleName: 'Owner' },
     subject: 'roles',
     targetId: 'role_editor',
-    ip: '203.0.113.7',
     requestId: 'req-abc.1',
     origin: 'admin',
     authMethod: null,
@@ -75,14 +74,31 @@ const lastParams = (api: Awaited<ReturnType<typeof open>>['api']) =>
   api.callsTo(LIST).at(-1)?.params as Record<string, unknown>;
 
 describe('AuditLogsPage', () => {
-  it('shows a row with its action label, actor, subject, target and IP', async () => {
+  it('shows a row with its action label, actor and subject, and keeps the target for the detail', async () => {
     await open(TEST_USER);
     const table = await screen.findByRole('table', { name: copy.tableLabel });
     expect(within(table).getByText(copy.actions['role.created'] ?? '')).toBeVisible();
     expect(within(table).getByText('Mai Tran (Owner)')).toBeVisible();
     expect(within(table).getByText('roles')).toBeVisible();
-    expect(within(table).getByText('role_editor')).toBeVisible();
-    expect(within(table).getByText('203.0.113.7')).toBeVisible();
+    expect(within(table).queryByText('role_editor')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [200, copy.result.success],
+    [403, copy.result.refused],
+  ])('shows the request of a reviewer row answered %d and its result', async (status, result) => {
+    await open(TEST_USER, () =>
+      pageOf([
+        row({
+          action: 'reviewer.request',
+          metadata: { method: 'GET', routePattern: '/documents/collection/:slug', status },
+        }),
+      ]),
+    );
+    expect(
+      await screen.findByText(copy.request('GET', '/documents/collection/:slug', status)),
+    ).toBeVisible();
+    expect(screen.getByText(result)).toBeVisible();
   });
 
   it('shows the raw action when it is unknown and the raw type of an unknown actor', async () => {
@@ -99,6 +115,7 @@ describe('AuditLogsPage', () => {
   });
 
   it.each([
+    [{ type: 'reviewer_session', sessionId: 'c0ffee00-1111' }, copy.actor.reviewer('c0ffee00')],
     [{ type: 'deleted_account' }, copy.actor.deletedAccount],
     [{ type: 'unknown_email' }, copy.actor.unknownEmail],
     [{ type: 'anonymous' }, copy.actor.anonymous],
@@ -110,10 +127,10 @@ describe('AuditLogsPage', () => {
     expect(await screen.findByText(text)).toBeVisible();
   });
 
-  it('asks for the newest page of 20 with no filter', async () => {
+  it('asks for the newest page of 10 with no filter', async () => {
     const { api } = await open(TEST_USER);
     await screen.findByRole('table');
-    expect(lastParams(api)).toEqual({ page: 1, pageSize: 20 });
+    expect(lastParams(api)).toEqual({ page: 1, pageSize: 10 });
   });
 
   it('filters by action and sends it', async () => {
@@ -172,7 +189,7 @@ describe('AuditLogsPage', () => {
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('switch', { name: copy.filters.failuresOnly }));
     await waitFor(() =>
-      expect(lastParams(api)).toEqual({ page: 1, pageSize: 20, failuresOnly: true }),
+      expect(lastParams(api)).toEqual({ page: 1, pageSize: 10, failuresOnly: true }),
     );
   });
 
@@ -207,7 +224,7 @@ describe('AuditLogsPage', () => {
     await screen.findByRole('table');
     expect(lastParams(api)).toEqual({
       page: 1,
-      pageSize: 20,
+      pageSize: 10,
       origin: 'web',
       authMethod: 'password',
       failuresOnly: true,
@@ -226,7 +243,7 @@ describe('AuditLogsPage', () => {
       `${APP_ROUTES.AUDIT_LOGS}?origin=mars&ip=zz`,
     );
     await screen.findByRole('table');
-    expect(lastParams(api)).toEqual({ page: 1, pageSize: 20 });
+    expect(lastParams(api)).toEqual({ page: 1, pageSize: 10 });
   });
 
   it('clears every filter at once', async () => {
@@ -237,7 +254,7 @@ describe('AuditLogsPage', () => {
     );
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('button', { name: copy.filters.clear }));
-    await waitFor(() => expect(lastParams(api)).toEqual({ page: 1, pageSize: 20 }));
+    await waitFor(() => expect(lastParams(api)).toEqual({ page: 1, pageSize: 10 }));
     expect(screen.getByLabelText(copy.filters.requestId)).toHaveValue('');
   });
 
@@ -261,17 +278,16 @@ describe('AuditLogsPage', () => {
     );
     const table = await screen.findByRole('table', { name: copy.tableLabel });
     expect(within(table).getByText(copy.origins.web ?? '')).toBeVisible();
-    expect(within(table).getByText(copy.methods.password_email_otp ?? '')).toBeVisible();
     expect(within(table).getByText(copy.browser('Firefox', 'Linux'))).toBeVisible();
     expect(within(table).getByText(copy.result.success)).toBeVisible();
     expect(within(table).getByText(copy.reasons.bad_password ?? '')).toBeVisible();
   });
 
   it('shows the empty mark for the fields an older row does not hold', async () => {
-    await open(TEST_USER, () => pageOf([row({ origin: null, ip: null, targetId: null })]));
+    await open(TEST_USER, () => pageOf([row({ origin: null, targetId: null })]));
     const table = await screen.findByRole('table', { name: copy.tableLabel });
     expect(within(table).queryByText('null')).toBeNull();
-    expect(within(table).getAllByText(copy.noValue).length).toBeGreaterThanOrEqual(5);
+    expect(within(table).getAllByText(copy.noValue)).toHaveLength(3);
   });
 
   it('says Failed for an older failure row without a reason', async () => {
@@ -286,8 +302,10 @@ describe('AuditLogsPage', () => {
     );
     const table = await screen.findByRole('table', { name: copy.tableLabel });
     expect(within(table).getByText('mars')).toBeVisible();
-    expect(within(table).getByText('passkey')).toBeVisible();
     expect(within(table).getByText('solar_flare')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: /Details of the event/ }));
+    const dialog = await screen.findByRole('dialog', { name: copy.detail.title });
+    expect(within(dialog).getByText('passkey')).toBeVisible();
   });
 
   it('shows the request id, IP hash and user agent in the detail, with a copy button', async () => {
@@ -386,7 +404,7 @@ describe('AuditLogsPage', () => {
     await screen.findByRole('table');
     expect(lastParams(api)).toEqual({
       page: 2,
-      pageSize: 20,
+      pageSize: 10,
       action: 'auth.logout',
       reviewerOnly: true,
     });

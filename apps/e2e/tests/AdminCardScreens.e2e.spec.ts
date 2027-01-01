@@ -54,6 +54,9 @@ const CARD_PATHS = [
   `/content/${PAGE_CV_B_SLUG}/new`,
 ];
 
+/** The walk opens every screen in one test: about 23 s on the dev stack, longer while coverage is recorded. */
+const WALK_TIMEOUT_MS = 90_000;
+
 /** Cards of the page: computed radius, border and shadow, and whether one sits inside another. */
 function readCards(page: Page) {
   return page.evaluate(() => {
@@ -160,6 +163,7 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
 
   for (const viewport of WALK_VIEWPORTS) {
     test(`signed in: every screen is cards, no nesting, no overflow at ${viewport.width}px`, async () => {
+      test.setTimeout(WALK_TIMEOUT_MS);
       await page.setViewportSize(viewport);
       const report: string[] = [];
       for (const path of CARD_PATHS) {

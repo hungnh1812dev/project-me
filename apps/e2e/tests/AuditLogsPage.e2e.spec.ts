@@ -49,6 +49,8 @@ const RANGE_SETTLE_MS = 1_000;
 const REVIEWER_ACTIONS = [
   copy.actions['reviewer.session_created'],
   copy.actions['reviewer.request'],
+  copy.actions['reviewer.session_ended'],
+  copy.actions['reviewer.idle_end'],
   copy.actions['reviewer.settings_changed'],
 ];
 
@@ -215,7 +217,7 @@ test.describe.serial(
         copy.detail.time,
         copy.detail.action,
         copy.detail.actor,
-        copy.detail.ip,
+        copy.detail.target,
       ]) {
         await expect(detail.getByText(term, { exact: true })).toBeVisible();
       }
@@ -297,7 +299,7 @@ test.describe.serial(
       await expect(page).not.toHaveURL(/reviewer=/);
     });
 
-    test('the table shows origin, method, browser and result, the filters narrow it and the detail shows the request', async () => {
+    test('the table shows request, origin, browser and result, the filters narrow it and the detail shows the request', async () => {
       const wrong = await request.post(apiUrl(API_PATHS.AUTH.LOGIN), {
         data: withHumanCheck({
           email: e2eEnv.ownerEmail,
@@ -311,7 +313,7 @@ test.describe.serial(
       await openPageFromMenu();
       for (const column of [
         copy.columns.origin,
-        copy.columns.method,
+        copy.columns.request,
         copy.columns.browser,
         copy.columns.result,
       ]) {
@@ -330,7 +332,6 @@ test.describe.serial(
       const row = tableRows(page).first();
       await expect(row).toContainText(copy.actions['auth.login_failed'] ?? '');
       await expect(row).toContainText(copy.origins.api ?? '');
-      await expect(row).toContainText(copy.methods.password ?? '');
       await expect(row).toContainText(copy.reasons.bad_password ?? '');
 
       await row.getByRole('button', { name: /^Details of the event at / }).click();
@@ -348,6 +349,7 @@ test.describe.serial(
         await expect(detail.getByText(term, { exact: true })).toBeVisible();
       }
       await expect(detail).toContainText(requestId);
+      await expect(detail).toContainText(copy.methods.password ?? '');
       await expect(detail).toContainText(copy.reasons.bad_password ?? '');
       await expect(detail).toContainText(copy.detail.noChanges);
       await detail.getByRole('button', { name: copy.detail.close }).click();

@@ -8,6 +8,7 @@ import type { PageQuery } from '../../../common/validation/SharedSchemas.rules';
 import {
   CORE_TRANSACTION_RUNNER,
   type TransactionRunner,
+  type UnitOfWork,
 } from '../../../infrastructure/database/TransactionRunner.port';
 import {
   AccessPolicyService,
@@ -38,6 +39,8 @@ import {
   REVIEWER_MAX_SEATS,
   REVIEWER_PASS_BYTES,
   REVIEWER_PASS_TTL_MS,
+  REVIEWER_SESSION_ENDED_BY,
+  type ReviewerSessionEndedBy,
   type ReviewerVisitorRole,
 } from '../domain/Reviewer.constants';
 import {
@@ -62,6 +65,7 @@ import {
   REVIEWER_ACCOUNT_GATEWAY,
   REVIEWER_IP_KEY,
   REVIEWER_REPOSITORY,
+  type EndedReviewerSession,
   type ReviewerAccountGateway,
   type ReviewerPassRecord,
   type ReviewerRepository,
@@ -78,12 +82,6 @@ export interface CreateReviewerSessionInput {
 export interface ReviewerSettingsInput {
   readonly enabled: boolean;
 }
-
-/** A renewed token and the reviewer it belongs to (what the activity rows name; never sent to the client). */
-export type RenewedReviewerToken = CreatedReviewerSessionView & {
-  readonly reviewerSessionId: string;
-  readonly reviewerAccountId: number;
-};
 
 /** Keyed HMAC of the visitor IP (`reviewer_sessions.ip_hmac`), derived from OTP_PEPPER. */
 const REVIEWER_IP_HMAC = {
@@ -162,7 +160,10 @@ export class ReviewerAccessService {
       // Off: kill live sessions (tv mismatch -> 401). Idempotent.
       const accountIds = input.enabled ? [] : await this.accounts.revokeAllSessions(unit);
       // Off also frees every seat at once (RV-5), keeping the real end times.
-      if (!input.enabled) await this.reviewers.releaseAllSeats(unit, new Date(this.clock.now()));
+      if (!input.enabled) {
+        const ended = await this.reviewers.releaseAllSeats(unit, new Date(this.clock.now()));
+        await this.recordEnds(unit, ended, REVIEWER_SESSION_ENDED_BY.SWITCHED_OFF, actor);
+      }
       await this.audit.record(unit, {
         actor: auditActorOf(actor),
         action: AUDIT_ACTIONS.REVIEWER_SETTINGS_CHANGED,
@@ -234,7 +235,7 @@ export class ReviewerAccessService {
     passValue: string | undefined,
     ip: string | undefined,
     userAgent: string | undefined,
-  ): Promise<RenewedReviewerToken> {
+  ): Promise<CreatedReviewerSessionView> {
     const { pass, caller } = await this.findPassOfCaller(passValue, ip, userAgent);
     const nowMs = this.clock.now();
     if (isReviewerPassIdle(pass, caller, nowMs)) {
@@ -242,15 +243,7 @@ export class ReviewerAccessService {
       throw reviewerSessionIdle();
     }
     if (!isReviewerPassUsable(pass, caller, nowMs)) throw reviewerPassInvalid();
-    return {
-      ...(await this.signToken(
-        pass.accountDocumentId,
-        pass.accountTokenVersion,
-        pass.policyVersion,
-      )),
-      reviewerSessionId: pass.accountDocumentId,
-      reviewerAccountId: pass.accountId,
-    };
+    return this.signToken(pass.accountDocumentId, pass.accountTokenVersion, pass.policyVersion);
   }
 
   /** `DELETE /reviewer/pass`: ends the session and kills its access token at once; its seat frees after the delay. */
@@ -261,7 +254,8 @@ export class ReviewerAccessService {
   ): Promise<void> {
     const pass = await this.requireUsablePass(passValue, ip, userAgent);
     await this.transactions.run(async (unit) => {
-      await this.reviewers.endSessions(unit, [pass.id], new Date(this.clock.now()));
+      const ended = await this.reviewers.endSessions(unit, [pass.id], new Date(this.clock.now()));
+      await this.recordEnds(unit, ended, REVIEWER_SESSION_ENDED_BY.LEFT);
       await this.accounts.revokeAccountSessions(unit, pass.accountId);
       unit.afterCommit(() => this.versions.invalidateAccount(pass.accountId));
     });
@@ -334,7 +328,8 @@ export class ReviewerAccessService {
         nowMs: now,
       });
       if (replacedSessionIds.length > 0) {
-        await this.reviewers.endSessions(unit, replacedSessionIds, new Date(now));
+        const ended = await this.reviewers.endSessions(unit, replacedSessionIds, new Date(now));
+        await this.recordEnds(unit, ended, REVIEWER_SESSION_ENDED_BY.REPLACED);
       }
       const account = await this.accounts.createAccount(
         unit,
@@ -360,6 +355,22 @@ export class ReviewerAccessService {
       });
       return account;
     });
+  }
+
+  /** SA-16: one `reviewer.session_ended` row per ended session; the reviewer is the actor unless the owner ended it. */
+  private async recordEnds(
+    unit: UnitOfWork,
+    ended: readonly EndedReviewerSession[],
+    endedBy: ReviewerSessionEndedBy,
+    owner?: AccountActor,
+  ): Promise<void> {
+    for (const session of ended) {
+      await this.audit.record(unit, {
+        actor: owner === undefined ? selfActor(session.accountId) : auditActorOf(owner),
+        action: AUDIT_ACTIONS.REVIEWER_SESSION_ENDED,
+        metadata: { reviewerSessionId: session.accountDocumentId, endedBy },
+      });
+    }
   }
 
   private async signToken(

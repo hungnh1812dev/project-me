@@ -40,7 +40,11 @@ export { conditionKindOf, type ConditionValueKind } from './domain/policy/Condit
 export { joinFieldPath } from './domain/field-access/FieldPaths.rules';
 export { JWT_STRATEGY_NAME, JwtAuthGuard, type AuthenticatedRequest } from './http/JwtAuth.guard';
 export { PermissionGuard, RequirePermission } from './http/Permission.guard';
-export { ReviewerReadable, reviewerRouteSubjectOf } from './http/ReviewerRoute.guard';
+export {
+  isReviewerDocumentRead,
+  ReviewerReadable,
+  reviewerRouteSubjectOf,
+} from './http/ReviewerRoute.guard';
 export { FieldSelection, type RowCondition } from './domain/policy/PolicyEvaluator.rules';
 export { QueryGuard } from './domain/field-access/QueryFieldAccess.rules';
 export {

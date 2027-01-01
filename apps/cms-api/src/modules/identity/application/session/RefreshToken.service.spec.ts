@@ -100,12 +100,13 @@ describe('hashRefreshToken (D9)', () => {
 
 describe('RefreshTokenService.rotate with a frozen clock', () => {
   it('answers grace for a late request inside the window', async () => {
-    const { clock, service, tokens } = setup();
+    const { clock, service, tokens, audit } = setup();
     clock.time = ROTATED_AT + REFRESH_TOKEN_REUSE_GRACE_MS;
 
     const result = await service.rotate('raw', META);
 
     expect(result.kind).toBe('grace');
+    expect(audit.record).not.toHaveBeenCalled();
     expect(tokens.revokeFamilyAndBumpTokenVersion).not.toHaveBeenCalled();
   });
 

@@ -6,6 +6,21 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(root): the `Tag` job of `_publish.yml` retries its GHCR calls, so a passing registry 404 no longer fails a release, and a release tag counts as free only after five "not found" answers in a row - branch: hotfix/ghcr-manifest-retry
+- BugFixed(root): the e2e baseline snapshot (`scripts/e2e-snapshot.sh take`) tries again when the API reconnects before the copy, so `pnpm smoke` no longer stops there - branch: hotfix/ghcr-manifest-retry
+- BugFixed(e2e): the schema builder pointer case keeps its drop target inside the viewport and reads the field from `skills`, the footer check accepts the year of the server's clock (UTC) at new year, and the card screens walk has a 90 s limit; the test map is rebuilt from a coverage run of all 119 specs - branch: hotfix/ghcr-manifest-retry
+
+## 0.15.1 (2027-01-01)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.15.1  |
+| cms-api       | 0.14.1  |
+| cms-admin     | 0.14.1  |
+| web           | 0.14.2  |
+
+- Feature(cms-api, cms-admin, e2e): the audit log records each session refresh (`auth.refreshed`) and each end of a reviewer session (`reviewer.session_ended`), records only document reads and refused requests of a reviewer, names a reviewer whose account is gone by its session instead of "Deleted account", and shows the request of a reviewer row with "Refused" when it was refused; the page opens with 10 rows, the target and sign-in method move to the row detail, and the raw IP is no longer shown or answered (docs/flows/security-audit/SPEC.md D40) - branch: feature/audit-log-fixes
+
 ## 0.15.0 (2026-12-31)
 
 | App / package | Version |

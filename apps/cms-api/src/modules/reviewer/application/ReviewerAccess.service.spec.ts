@@ -251,6 +251,7 @@ describe('ReviewerAccessService.createSession', () => {
     sessions: ReviewerSeatSession[],
     pass: ReviewerPassRecord | null,
     endSessions = jest.fn(),
+    record = jest.fn(() => Promise.resolve()),
   ) {
     return serviceWith({
       turnstile: CONFIGURED_TURNSTILE,
@@ -266,16 +267,19 @@ describe('ReviewerAccessService.createSession', () => {
         createAccount: () =>
           Promise.resolve({ id: 5, documentId: 'doc', tokenVersion: 1, policyVersion: 2 }),
       },
-      audit: { record: () => Promise.resolve() },
+      audit: { record },
       tokens: { signReviewerSessionToken: () => 'jwt' },
     });
   }
 
   it('ends the session of a usable pass and keeps its seat when the house is full', async () => {
-    const endSessions = jest.fn(() => Promise.resolve());
+    const endSessions = jest.fn(() =>
+      Promise.resolve([{ accountId: 9, accountDocumentId: 'doc-9' }]),
+    );
+    const record = jest.fn(() => Promise.resolve());
     const sessions = [1, 2, 3, 4].map((id) => heldSeat(id));
     sessions.push({ ...heldSeat(5), reviewerKey: 'stored-key' });
-    const reentry = reentryWith(sessions, passRecord(), endSessions);
+    const reentry = reentryWith(sessions, passRecord(), endSessions, record);
 
     await expect(
       reentry.createSession(SESSION_REQUEST, IP, AGENT, 'old-pass'),
@@ -283,6 +287,11 @@ describe('ReviewerAccessService.createSession', () => {
       accessToken: 'jwt',
     });
     expect(endSessions).toHaveBeenCalledWith(expect.anything(), [5], new Date(NOW_MS));
+    expect(record).toHaveBeenCalledWith(expect.anything(), {
+      actor: { type: 'account', accountId: 9 },
+      action: 'reviewer.session_ended',
+      metadata: { reviewerSessionId: 'doc-9', endedBy: 'replaced' },
+    });
   });
 
   it.each([
@@ -329,7 +338,10 @@ describe('ReviewerAccessService pass routes', () => {
 
   function passService(record: ReviewerPassRecord | null, isEnabled = true) {
     const endIfIdle = jest.fn(() => Promise.resolve(true));
-    const endSessions = jest.fn(() => Promise.resolve());
+    const endSessions = jest.fn(() =>
+      Promise.resolve([{ accountId: 9, accountDocumentId: 'doc-9' }]),
+    );
+    const recordAudit = jest.fn(() => Promise.resolve());
     const revokeAccountSessions = jest.fn(() => Promise.resolve());
     const invalidateAccount = jest.fn();
     const signed = jest.fn(() => 'jwt');
@@ -341,6 +353,7 @@ describe('ReviewerAccessService pass routes', () => {
         endSessions,
       },
       idle: { endIfIdle },
+      audit: { record: recordAudit },
       accounts: { revokeAccountSessions },
       versions: { invalidateAccount },
       tokens: { signReviewerSessionToken: signed },
@@ -350,6 +363,7 @@ describe('ReviewerAccessService pass routes', () => {
       service,
       endIfIdle,
       endSessions,
+      recordAudit,
       revokeAccountSessions,
       invalidateAccount,
       signed,
@@ -365,8 +379,6 @@ describe('ReviewerAccessService pass routes', () => {
       expiresAt: new Date(NOW_MS + REVIEWER_ACCESS_TOKEN_TTL_MS).toISOString(),
       readableSubjects: ['article', 'media'],
       idleTimeoutSeconds: 300,
-      reviewerSessionId: 'doc-9',
-      reviewerAccountId: 9,
     });
     expect(endIfIdle).not.toHaveBeenCalled();
     expect(signed).toHaveBeenCalledWith({ sub: 'doc-9', tv: 1, pv: 4 });
@@ -460,13 +472,27 @@ describe('ReviewerAccessService pass routes', () => {
   });
 
   it('leaving ends the session, bumps the account token version and drops the cache after commit', async () => {
-    const { service, endSessions, revokeAccountSessions, invalidateAccount } = passService(pass());
+    const { service, endSessions, recordAudit, revokeAccountSessions, invalidateAccount } =
+      passService(pass());
 
     await service.leave('value', IP, AGENT);
 
     expect(endSessions).toHaveBeenCalledWith(expect.anything(), [5], new Date(NOW_MS));
     expect(revokeAccountSessions).toHaveBeenCalledWith(expect.anything(), 9);
     expect(invalidateAccount).toHaveBeenCalledWith(9);
+    expect(recordAudit).toHaveBeenCalledWith(expect.anything(), {
+      actor: { type: 'account', accountId: 9 },
+      action: 'reviewer.session_ended',
+      metadata: { reviewerSessionId: 'doc-9', endedBy: 'left' },
+    });
+  });
+
+  it('leaving a session another call already ended writes no second row', async () => {
+    const { service, endSessions, recordAudit } = passService(pass());
+    endSessions.mockResolvedValue([]);
+
+    await service.leave('value', IP, AGENT);
+    expect(recordAudit).not.toHaveBeenCalled();
   });
 
   it('leaving with a pass from another IP is refused and ends nothing', async () => {
@@ -490,7 +516,7 @@ describe('ReviewerAccessService.updateSettings', () => {
       reviewers: {
         isEnabled: () => Promise.resolve(true),
         saveEnabled: () => Promise.resolve(),
-        releaseAllSeats: () => Promise.resolve(),
+        releaseAllSeats: () => Promise.resolve([]),
       },
       accounts: {
         bumpRolePolicyVersion: () => Promise.resolve(3),
@@ -531,7 +557,10 @@ describe('ReviewerAccessService.updateSettings', () => {
   });
 
   it('switching off frees every seat at now and keeps the real end times', async () => {
-    const releaseAllSeats = jest.fn(() => Promise.resolve());
+    const releaseAllSeats = jest.fn(() =>
+      Promise.resolve([{ accountId: 9, accountDocumentId: 'doc-9' }]),
+    );
+    const record = jest.fn(() => Promise.resolve());
     const service = serviceWith({
       reviewers: {
         isEnabled: () => Promise.resolve(true),
@@ -542,13 +571,20 @@ describe('ReviewerAccessService.updateSettings', () => {
         bumpRolePolicyVersion: () => Promise.resolve(3),
         revokeAllSessions: () => Promise.resolve([]),
       },
-      audit: { record: () => Promise.resolve() },
+      audit: { record },
       versions: { invalidateRole: jest.fn() },
     });
 
     await service.updateSettings(actor, { enabled: false });
     const at = (releaseAllSeats.mock.calls[0] as unknown as [unknown, Date])[1];
     expect(at.getTime()).toBe(NOW_MS);
+    expect(record).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'reviewer.session_ended',
+        metadata: { reviewerSessionId: 'doc-9', endedBy: 'switched_off' },
+      }),
+    );
   });
 
   it('writes the changes of `enabled` with both values, and no ip', async () => {

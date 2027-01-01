@@ -66,6 +66,15 @@ export const REVIEWER_IDLE_ENDED_BY = { REQUEST: 'request', JOB: 'job' } as cons
 export type ReviewerIdleEndedBy =
   (typeof REVIEWER_IDLE_ENDED_BY)[keyof typeof REVIEWER_IDLE_ENDED_BY];
 
+/** What ended a session other than idle, kept in the `reviewer.session_ended` row (SA-16). */
+export const REVIEWER_SESSION_ENDED_BY = {
+  LEFT: 'left',
+  REPLACED: 'replaced',
+  SWITCHED_OFF: 'switched_off',
+} as const;
+export type ReviewerSessionEndedBy =
+  (typeof REVIEWER_SESSION_ENDED_BY)[keyof typeof REVIEWER_SESSION_ENDED_BY];
+
 /** The device id inside the pass: 128 random bits per entry without a live pass (RV-4). */
 export const REVIEWER_DEVICE_ID_BYTES = 16;
 
