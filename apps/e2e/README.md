@@ -74,7 +74,7 @@ docker compose -p abyss-smoke down -v           # when done
 ### Smoke set
 
 Specs tagged `@smoke` run at every phase checkpoint, with the specs the phase adds or
-changes and the planner's focus specs. The full suite runs once at the end of a feature.
+changes and the planner's focus specs.
 
 ```sh
 pnpm e2e:spec --grep @smoke
@@ -115,7 +115,7 @@ pnpm dev:stack:stop                                  # apps stopped, containers 
   Accounts a spec invites for itself live in that stack's database only, with
   passwords derived from the owner password.
 - Admin `http://admin.domain.localhost:5173`, web `http://domain.localhost:5174`
-  (`/api` proxied to cms-api on 3100), Mailpit `http://mail.domain.localhost:8125`.
+  (cms-admin's dev server proxies `/api` to cms-api on 3100), Mailpit `http://mail.domain.localhost:8125`.
   It never touches `abyss-smoke` and can run next to it.
 - Tier 3 only: CORS/cookie flags, headers and Traefik routing differ from
   production here; use the smoke stack for those.
@@ -160,22 +160,10 @@ XHR to the API. On any other plain-http host, the browser drops the cookie.
 
 ## Tests
 
-| Spec                                | Flow                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/AccessAdmin.e2e.spec.ts`     | Accounts and roles admin: invite dialog validation and role list, duplicate email, invitation email (Mailpit) to set-password, disable then sign-in refused, role matrix toggle / discard / save / reload, field picker, conditions errors, admin read-only own role and rank-limited actions. One owner login for the owner block. |
-| `tests/AdminAuth.e2e.spec.ts`       | Owner signs in; cookie attributes; no token in JS storage; reload keeps the session (silent refresh); sign out; reload shows login                                                                                                                                                                                                  |
-| `tests/AdminTabs.e2e.spec.ts`       | Two tabs in one context reload at once (racing silent refreshes): both stay signed in, every refresh is 200, later refreshes still work                                                                                                                                                                                             |
-| `tests/PasswordReset.e2e.spec.ts`   | Owner resets the password with an emailed code (Mailpit), signs in with it, then puts the old password back                                                                                                                                                                                                                         |
-| `tests/TwoFactor.e2e.spec.ts`       | 2FA account: TOTP setup from the manual key, login through the challenge dialog, TOTP off, email codes on (warning shown), login with the emailed code, change password ends the session                                                                                                                                            |
-| `tests/ApiTokens.e2e.spec.ts`       | API tokens page: list columns, create form validation, raw token shown once then only its prefix, edit sends only changes, revoke, raw token refused on `/api-tokens`, list never returns it, admin sees own tokens only                                                                                                            |
-| `tests/ContentForm.e2e.spec.ts`     | Dynamic document form on `page-cv-b`: every field type, validation, create and edit draft, richtext toolbar and keyboard, component reorder keeps uids, masked fields read-only, server 400 / 409 / load failure, console clean                                                                                                     |
-| `tests/ContentConflict.e2e.spec.ts` | Conflict merge modal: keep mine, per-item cases, concurrent save refreshes the diff, keyboard and closing, masked fields never shown or sent                                                                                                                                                                                        |
-| `tests/ContentPresence.e2e.spec.ts` | Presence banner (D16): one empty beat per period, two sessions see each other, leaving stops the beats, new document sends none                                                                                                                                                                                                     |
-| `tests/ContentBulk.e2e.spec.ts`     | Collection list and bulk actions on `page-cv-b`: import (invalid, partial, all-or-nothing), select 5 then publish, unpublish failures, stale list conflict, delete asks first, focus return, role without content permissions                                                                                                       |
-| `tests/MediaLibrary.e2e.spec.ts`    | Media library: upload, unsupported type, alt text limit and save, in-use delete message, delete                                                                                                                                                                                                                                     |
-| `tests/MediaAttach.e2e.spec.ts`     | Media field in a document: pick, replace, remove, attached file cannot be deleted, upload in the field attaches (POST stubbed)                                                                                                                                                                                                      |
-| `tests/WebSession.e2e.spec.ts`      | Web sign-in: dialog validation, generic wrong-password message, reader session shared with the admin, owner refused, email-code step. Self-contained: own seeded accounts, no state from other specs                                                                                                                                |
-| `tests/EdgeRouting.e2e.spec.ts`     | SPEC §12-2 and §12-17 through Traefik: login with a trailing slash is never redirected, `/auth/register` is 404                                                                                                                                                                                                                     |
+The specs are the files of `tests/`, one area per file, named after it
+(`Admin*`, `Content*`, `Media*`, `Reviewer*`, `Web*`, `Site*`, `Cv*`, ...).
+List them with their test titles with `pnpm e2e:spec --list` (kept stack);
+the flows each one proves are in `affected/spec-flows.json`.
 
 Every SPEC §12 criterion and the test that proves it:
 [`docs/modules/success-criteria.md`](../../docs/modules/success-criteria.md).
