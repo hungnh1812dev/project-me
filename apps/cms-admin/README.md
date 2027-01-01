@@ -12,7 +12,9 @@ Features (`src/features/`):
 - `content`: dynamic document form, collection list with bulk actions, conflict merge, presence.
 - `reviewer`: reviewer switch, sessions log and the read-only reviewer mode.
 - `backups`: owner-only list of the nightly database backups and a download behind password + 2FA code (ADR 0013). The nav item always shows for the owner; the page reads the list only when the owner presses "Check backups" (the server throttles it per actor), and then shows the not-configured state when the storage keys are unset.
-- `views/schema-builder`: owner-only schema builder page (`/schema-builder`): a drag-and-drop field canvas, property panel and live check through `POST /content-types/validate`; it only exports the schema JSON (copy or download) and writes nothing on the server (flow schema-builder).
+- `views/schema-builder`: owner-only schema builder page (`/schema-builder`): a drag-and-drop field canvas, property panel and live check through `POST /content-types/validate`. It exports the schema JSON, and where cms-api has `SCHEMA_SAVE_ENABLED` on (never in production) it also saves or deletes content types (flow schema-builder).
+- `audit-logs`: owner-only audit log, sign-in summary and purge (`/audit-logs`).
+- Account pages: profile with avatar (`/settings/profile`), change password (`/settings/password`) and two-factor settings (`/settings/security`).
 - `status`: status page that calls `GET /health` (cms-api's public health path) on the cms-api origin.
 
 ## Auth (D14)
@@ -295,6 +297,7 @@ The app icon set (D27) is `public/favicon.ico`, `public/icon.png` and `public/ap
 | ----------- | ------------------------------------------------------------------------------------- |
 | `dev`       | Vite dev server                                                                       |
 | `build`     | Production bundle in `dist/`                                                          |
+| `preview`   | Serve the built bundle locally                                                        |
 | `test`      | Vitest + Testing Library (jsdom)                                                      |
 | `lint`      | Oxlint (base-config + react, jsx-a11y, vitest) then ESLint (base-config, react-hooks) |
 | `typecheck` | `tsc --noEmit`                                                                        |
