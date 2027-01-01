@@ -159,6 +159,9 @@
     ],
     "backups": [
       "read"
+    ],
+    "activity_stats": [
+      "read"
     ]
   },
   "richtextUrlSchemes": [

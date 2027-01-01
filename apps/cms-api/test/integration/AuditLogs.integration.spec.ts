@@ -21,6 +21,7 @@ import { AUTH_ERROR_CODES } from '../../src/modules/identity/domain/Identity.con
 import { AUDIT_ACTIONS } from '../../src/modules/security-audit';
 import { AuditRequestContextStore } from '../../src/modules/security-audit/adapters/AuditRequestContext.store';
 import { PrismaAuditLogRepository } from '../../src/modules/security-audit/adapters/PrismaAuditLog.repository';
+import { ActivityStatsService } from '../../src/modules/security-audit/application/ActivityStats.service';
 import { AuditLogsService } from '../../src/modules/security-audit/application/AuditLogs.service';
 import { SecurityAuditService } from '../../src/modules/security-audit/application/SecurityAudit.service';
 import type { AuditLogFilter } from '../../src/modules/security-audit/domain/AuditLogQuery.rules';
@@ -79,7 +80,13 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
       { secrets: { otpPepper: undefined } } as unknown as IAppConfig,
       new AuditRequestContextStore(),
     );
-    service = new AuditLogsService(repository, runner, audit, RETENTION_CONFIG);
+    service = new AuditLogsService(
+      repository,
+      runner,
+      audit,
+      RETENTION_CONFIG,
+      new ActivityStatsService(repository, new Clock()),
+    );
 
     const owner = await db.prisma.account.create({
       data: {

@@ -77,6 +77,8 @@ export const API_ENDPOINTS = {
     SIGN_INS: '/audit-logs/sign-ins',
     PURGE: '/audit-logs/purge',
   },
+  /** Shared counts made from the audit log (SA-18). */
+  ACTIVITY_STATS: '/activity-stats',
   /** Media library. `id` = the file's uuid. */
   MEDIA: {
     LIST: '/media',

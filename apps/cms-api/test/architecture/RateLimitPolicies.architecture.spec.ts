@@ -16,6 +16,7 @@ import {
   RATE_LIMIT_OVERRIDE_ENV_KEYS,
 } from '../../src/config/Config.constants';
 import { ACCESS_RATE_LIMIT_POLICIES } from '../../src/modules/access/http/AccessHttp.constants';
+import { ACTIVITY_STATS_RATE_LIMIT_POLICIES } from '../../src/modules/audit-log-admin/http/ActivityStats.controller';
 import { BACKUPS_RATE_LIMIT_POLICIES } from '../../src/modules/backups/http/Backups.controller';
 import { DOCUMENTS_RATE_LIMIT_POLICIES } from '../../src/modules/documents/http/DocumentsHttp.constants';
 import {
@@ -72,6 +73,7 @@ const PINNED_POLICIES: Record<string, readonly PinnedRule[]> = {
   REVIEWER_ACTOR: [['reviewer:actor', ACTOR, 120, 60_000]],
   REVIEWER_PASS: [['reviewer-pass:ip', IP, 60, 60_000]],
   REFRESH: [['refresh:ip', IP, 30, 60_000]],
+  ACTIVITY_STATS: [['activity-stats:actor', ACTOR, 30, 60_000]],
   BACKUPS_LIST: [['backups-list:actor', ACTOR, 30, 60_000]],
   BACKUP_LINK: [
     ['backup-link:ip', IP, 10, 600_000],
@@ -86,6 +88,7 @@ const POLICIES_BY_MODULE: Record<string, Record<string, readonly RateLimitRule[]
   media: MEDIA_RATE_LIMIT_POLICIES,
   reviewer: REVIEWER_RATE_LIMIT_POLICIES,
   backups: BACKUPS_RATE_LIMIT_POLICIES,
+  'activity-stats': ACTIVITY_STATS_RATE_LIMIT_POLICIES,
 };
 
 const allPolicies = Object.values(POLICIES_BY_MODULE).flatMap((policies) =>

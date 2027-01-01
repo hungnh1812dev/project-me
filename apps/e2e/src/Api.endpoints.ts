@@ -33,6 +33,7 @@ export const API_PATHS = {
   MEDIA: '/media',
   ROLES: '/roles',
   BACKUPS: '/backups',
+  ACTIVITY_STATS: '/activity-stats',
   AUDIT_LOGS: '/audit-logs',
   AUDIT_LOGS_PURGE: '/audit-logs/purge',
   AUDIT_LOGS_SIGN_INS: '/audit-logs/sign-ins',

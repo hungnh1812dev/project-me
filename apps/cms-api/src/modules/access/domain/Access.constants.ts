@@ -88,6 +88,7 @@ export const SYSTEM_SUBJECT_ACTIONS = {
   ],
   reviewer_settings: [PermissionAction.read, PermissionAction.update],
   backups: [PermissionAction.read],
+  activity_stats: [PermissionAction.read],
 } as const satisfies Record<string, readonly PermissionAction[]>;
 
 /** The file library subject; read-only actors only see preset rows. */
@@ -96,6 +97,10 @@ export const MEDIA_SUBJECT = 'media' satisfies keyof typeof SYSTEM_SUBJECT_ACTIO
 /** The owner-only reviewer toggle and session log subject. */
 export const REVIEWER_SETTINGS_SUBJECT =
   'reviewer_settings' satisfies keyof typeof SYSTEM_SUBJECT_ACTIONS;
+
+/** Counts made from the audit log (SA-18); the log itself is no subject (SA-1). */
+export const ACTIVITY_STATS_SUBJECT =
+  'activity_stats' satisfies keyof typeof SYSTEM_SUBJECT_ACTIONS;
 
 export type SystemSubject = keyof typeof SYSTEM_SUBJECT_ACTIONS;
 

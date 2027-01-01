@@ -45,13 +45,15 @@ Folders and neighbours (each file is described in [Files](#files)):
   | `media`             | read, create, update, delete |
   | `reviewer_settings` | read, update                 |
   | `backups`           | read                         |
+  | `activity_stats`    | read                         |
 
 - The `reviewer` role takes only `read` rows, and only on `*` or a content type, `media`,
-  `roles`, `accounts` and `backups` (RV-6): `validatePermissionSet` answers 400 with
+  `roles`, `accounts`, `backups` and `activity_stats` (RV-6): `validatePermissionSet` answers 400 with
   the path (`PERMISSION_INVALID_ACTION` or `PERMISSION_INVALID_SUBJECT`) for anything else.
   `AccessPolicyService.readableSubjectsOf(actor)` lists the subject names an actor may read;
   the reviewer entry and `POST /reviewer/pass/token` answers carry it as `readableSubjects`.
   `AccessPolicyService.ownRolePermissionsOf(actor)` lists the account's own role rows (`subject`, `action`, `writableFields` only; `[]` for the owner) for `rolePermissions` of `GET /auth/me` (AA-2).
+- `activity_stats` (SA-18) opens only the counts of `GET /activity-stats`, never the audit log; no role is seeded with it.
 - `audit_logs` is no subject: the audit log is owner-only by a hard check
   (SA-1), never by a grant. A role permission save naming it answers 400
   `PERMISSION_INVALID_SUBJECT`; an API token scope naming it answers 400

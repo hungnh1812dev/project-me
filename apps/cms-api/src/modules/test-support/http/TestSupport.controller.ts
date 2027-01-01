@@ -3,6 +3,7 @@ import { Controller, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
 import { RATE_LIMIT_STORE, type RateLimitStore } from '../../../common/rate-limit/RateLimit.store';
 import { VersionCache } from '../../access';
 import { TwoFactorChallengeStore } from '../../identity';
+import { ActivityStatsService } from '../../security-audit';
 
 export const TEST_SUPPORT_ROUTES = {
   ROOT: 'test-support',
@@ -19,11 +20,13 @@ export class TestSupportController {
     @Inject(RATE_LIMIT_STORE) private readonly rateLimits: RateLimitStore,
     private readonly versions: VersionCache,
     private readonly challenges: TwoFactorChallengeStore,
+    private readonly activityStats: ActivityStatsService,
   ) {}
 
   /**
    * Clears the in-process state that a database restore would leave stale: the rate-limit
-   * counters, the cached account and role versions, and the 2FA challenge counters.
+   * counters, the cached account and role versions, the 2FA challenge counters and the kept
+   * activity statistics.
    */
   @Post(TEST_SUPPORT_ROUTES.RESET_RATE_LIMITS)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -31,5 +34,6 @@ export class TestSupportController {
     await this.rateLimits.reset();
     this.versions.clear();
     this.challenges.clear();
+    this.activityStats.dropCached();
   }
 }

@@ -45,8 +45,8 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogs.api.ts` | Row (with the SA-14 request context, browser and `changes`), actor and page types of `GET /audit-logs`, the request id and IP hash patterns, the sign-in summary entry and page types, and the `list`, `signIns` and `purge` calls (default page size 10) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
-| `AuditLogs.queries.ts` | The filter with its empty value, its request parameters, the owner-only list query, the owner-only sign-in summary query, the range count, the purge mutation and the owner-only menu item (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
+| `AuditLogs.api.ts` | Row (with the SA-14 request context, browser and `changes`), actor and page types of `GET /audit-logs`, the request id and IP hash patterns, the sign-in summary entry and page types, and the `list`, `signIns`, `activityStats` and `purge` calls (default page size 10) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
+| `AuditLogs.queries.ts` | The filter with its empty value, its request parameters, the owner-only list query, the owner-only sign-in summary query, the range count, the purge mutation, the owner-only menu item, and the activity counts query with its `activity_stats: read` check (SA-18) (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
 | `AuditLogsApi.context.tsx` | API provider and hook of the feature, and its `auditLogsFeature` entry (registers the API service) |
 
 <!-- prettier-ignore-end -->
