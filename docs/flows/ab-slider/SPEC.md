@@ -20,7 +20,7 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 ### Package
 
-- **AS-1 Package (Q-AS1, Q-AS2).** Workspace package `@abyss/ab-slider` in `packages/ab-slider`, private, ESM with `.d.ts`, built with tsup like form-commons. Entry points: `.` the engine and the plugins, with no React import; `./react` the React component, hooks and controls; `./styles.css` the styles (AS-37). React and react-dom `^19` are peer dependencies used only by `./react`.
+- **AS-1 Package (Q-AS1, Q-AS2).** Workspace package `@abyss/ab-slider` in `packages/ab-slider`, private, ESM with `.d.ts`, built with tsup like form-commons. Entry points: `.` the engine and the plugins, with no React import; `./react` the React component, hooks and controls; `./styles.css` the styles (AS-37). React and react-dom `^19` are peer dependencies used only by `./react`, which also exports the controls and `ImageGallery` (module `gallery`, richtext RT-7).
 - **AS-2 GSAP, public package only (Q-AS4, Q-AS5).** The only runtime dependency is `gsap` from the public npm registry (3.15.x, the standard no-charge license), as a peer dependency, and a dev dependency for the package's tests and playground; the first app that uses the slider adds it as its own dependency. The package uses only what that package ships: the core, `Draggable`, `InertiaPlugin` (release throw) and `CustomEase` (spring curve). Nothing needs a GSAP account, a private registry or an auth token. No `lodash`, `classnames`, `sass` or `@webfac/*` package.
 - **AS-3 Safe to import on the server.** Importing any entry point in a Next.js server component or Node process touches no `window` or `document` and registers nothing. GSAP plugins are registered once, when the first slider is created in a browser. The `./react` entry is a client module.
 - **AS-4 Own version.** The package starts at `0.1.0` and keeps its own version (`docs/global/FLOW.md` "Versions and change log" point 1).
@@ -202,7 +202,7 @@ Criteria marked **(unit)** run in the package's Vitest suite. Criteria marked **
 ## Out of scope
 
 - Slides of different sizes along the direction, right-to-left layout, more than one selected slide.
-- Using AbSlider in cms-admin or web (a later feature names the page); e2e specs in `apps/e2e` (no app renders it yet).
+- In the feature that built the package: using AbSlider in an app, and e2e specs. Since then web uses it (about-me AM-4, richtext galleries) and cms-admin uses `ImageGallery` (richtext RT-8).
 - Publishing to the npm registry.
 - Keeping the reference's public names for old callers (nothing in the repo imports the reference).
 
