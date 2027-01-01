@@ -10,7 +10,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 2. On a 2FA sign-in the remember-me choice comes from the signed temp token claim `rm` (web: the sealed `__Host-abyss_web_2fa` cookie), never from the verify request body (RM-1, RM-6).
 3. The remember-me choice belongs to the refresh token family: every rotation copies `remember_me` and sets the cookie in the same mode with that mode's lifetime (D22, RM-2).
 4. cms-api alone enforces the session lifetime (`expires_at`); the cookie mode only decides whether the browser keeps the cookie after it closes (D22).
-5. `auth.login_succeeded` metadata holds `rememberMe` next to `twoFactorMethod` (RM-4).
+5. `auth.login_succeeded` metadata holds `rememberMe`; the second factor used is the row's `auth_method` (RM-4).
 
 ## Must never
 

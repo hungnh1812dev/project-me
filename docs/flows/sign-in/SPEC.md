@@ -14,9 +14,9 @@ An invited account signs in with email and password, then with a second factor w
 
 ### Remember me
 
-Scope (Q-RM1, user): both sign-ins, cms-admin and apps/web, with the cms-api identity module behind them. Today every cms-admin sign-in sets the refresh cookie `__Secure-abyss_rt` with `Max-Age` = 7 days (`setRefreshCookie`, `http/Auth.controller.ts`) and every refresh token row lives 7 days, sliding on each rotation: every user is always remembered. This section makes that a choice on each sign-in form and sets the remembered lifetime to 30 days (user 2026-11-06).
+Scope (Q-RM1, user): both sign-ins, cms-admin and apps/web, with the cms-api identity module behind them. Before this choice existed, every sign-in was remembered for 7 days; both apps now ask on each sign-in and the remembered lifetime is 30 days (user 2026-11-06).
 
-**Dependency on web-bff-hardening.** The web part (RM-6) is written against the web BFF of D21 (`/api/v1/auth/login`, the sealed `__Host-abyss_web_session` cookie), built by feature `web-bff-hardening` (done 2026-11-05) under the `/api/v1` paths of feature `web-api-path` (done 2026-11-06). The cms-api part (RM-1..RM-4) and the cms-admin part (RM-5) do not depend on it. Delivery (Q-RM6, user): one feature `remember-me` with two phases: phase 1 cms-api + cms-admin (RM-1..RM-5), phase 2 apps/web (RM-6), built only after web-bff-hardening is done. The feature enters `.agent-state/features.md` as `todo` (approved 2026-11-03).
+**Status.** RM-1..RM-6 are built. RM-7, RM-8 and acceptance 12 to 15 (iOS Safari diagnosis, fix, WebKit project) are not done.
 
 | Choice on the sign-in form | Browser cookie (cms-admin: `__Secure-abyss_rt`; web: `__Host-abyss_web_session`) | Server-side refresh token lifetime (cms-api) | After the browser closes |
 |---|---|---|---|
@@ -30,6 +30,8 @@ Scope (Q-RM1, user): both sign-ins, cms-admin and apps/web, with the cms-api ide
 - Neither app stores the email or the choice anywhere in the browser (Q-RM4); cms-admin keeps the access token in memory only (unchanged).
 
 ### Remember me on iOS Safari
+
+Status: not done. No diagnosis or fix is in the code, and `apps/e2e` has no WebKit project.
 
 Report (user, 2026-11-22; Q-RM9, Q-RM10): in cms-admin on iOS Safari, a sign-in with "Keep me signed in" ticked shows the sign-in page again after the admin page is reloaded. On a reload, cms-admin's start-up silent refresh (`POST /api/v1/auth/refresh` with `__Secure-abyss_rt`) should start the session again in both modes (acceptance 8), so the remembered cookie is lost, not sent, refused, or ignored. Acceptance 8 runs on Chromium only, so no test covers WebKit. The web site is out of scope; its sign-in is read only when a cause in a shared part (cms-api identity) needs it as evidence.
 
@@ -54,7 +56,7 @@ The fix (RM-8) is chosen only after RM-7 names the cause.
 - Two-factor login: the choice travels inside the signed 2FA temp token as the claim `rm` (boolean), set by `AccessTokenService.signTwoFactorTempToken`; `POST /auth/2fa/verify` starts the session with the claim's value and never reads a choice from its own body. A temp token without `rm` (issued before the deploy) counts as `false`.
 - The only places that start a session stay `AuthService.startSession` (login and `TwoFactorLoginService`); `startSession` takes the choice as one added parameter.
 
-**RM-2 Refresh token lifetime (cms-api, identity).** Owner: `modules/identity` (`domain/Authentication.rules.ts`, `domain/Identity.constants.ts`, `application/RefreshToken.service.ts`, `adapters/PrismaRefreshToken.repository.ts`).
+**RM-2 Refresh token lifetime (cms-api, identity).** Owner: `modules/identity` (`domain/Authentication.rules.ts`, `domain/Identity.constants.ts`, `application/session/RefreshToken.service.ts`, `adapters/PrismaRefreshToken.repository.ts`).
 - `refresh_tokens` gains `remember_me boolean NOT NULL DEFAULT true` (Q-RM5) through one Prisma migration; existing rows keep `true`, which matches the persistent cookie they were issued with; their next rotation slides `expires_at` by the 30-day remembered lifetime. New rows always write the value explicitly.
 - One rule, `refreshTokenTtlMsOf(rememberMe)` in `domain/Authentication.rules.ts`, gives `REFRESH_TOKEN_TTL_MS` or `SESSION_REFRESH_TOKEN_TTL_MS` (named constants in `domain/Identity.constants.ts`). `issue` and `rotate` both use it; `rotate` takes the choice from the presented row.
 - The session result of login, 2FA verify and refresh carries `rememberMe`, so the controllers set the cookie without a second read.
@@ -70,12 +72,12 @@ The fix (RM-8) is chosen only after RM-7 names the cause.
 - The value is sent as `rememberMe` with the email and password; the 2FA modal is unchanged (the choice is already in the temp token).
 - Keyboard and screen reader: the label is the checkbox's accessible name, the hint is linked with `aria-describedby`; Space toggles; the tab order is email, password, checkbox, submit.
 
-**RM-6 Web sign-in (apps/web; after web-bff-hardening; high-risk path `apps/web/src/features/auth`, security gate; tier 3 area).** Owners: the BFF login, 2FA verify and session code that D21 creates (`app/api/v1/auth/**/route.ts`, `apis/server/`, `features/session`) and `features/auth/login/WebLoginDialog.tsx` with the web copy module (`config/Copy.constants.ts`).
+**RM-6 Web sign-in (apps/web; after web-bff-hardening; high-risk path `apps/web/src/features/auth`, security gate; tier 3 area).** Owners: the BFF login, 2FA verify and session code that D21 creates (`app/api/v1/auth/**/route.ts`, `apis/server/`, `features/session`) and `features/auth/login/WebLoginDialog.tsx` with its text from the `module-auth` content type.
 - `POST /api/v1/auth/login` body gains the optional `rememberMe: boolean` (absent = `false`), added to its Zod schema (unknown keys still refused); the BFF passes it to cms-api `POST /auth/login`.
 - The BFF keeps the choice in its sealed state: in `__Host-abyss_web_2fa` while the 2FA step is open, and in `__Host-abyss_web_session` as `{ refreshToken, accessToken, accessExpiresAt, rememberMe }`. `POST /api/v1/auth/two-factor/verify` takes it from the sealed 2FA cookie, never from its body.
 - `__Host-abyss_web_session` is set with `Max-Age` = `REFRESH_TOKEN_TTL_MS` (30 days) when `rememberMe` is true, and as a session cookie otherwise; every BFF refresh that rewrites the cookie keeps the mode and, when remembered, sets `Max-Age` again (sliding). The 30-day value comes from one named web constant; the 12-hour limit is enforced by cms-api only.
 - A sealed session without `rememberMe` (written before the deploy) counts as `false` and is rewritten as a session cookie on its next refresh.
-- `WebLoginDialog`: the same checkbox and the same text as RM-5 (Q-RM8, user): label "Keep me signed in", hint "Use this only on a device you trust.", held in the web copy module, unticked every time the dialog opens, sent with the login request; the 2FA step is unchanged. It uses the web app's existing checkbox, or a native `<input type="checkbox">` styled with the web theme tokens when the web has none (no new dependency).
+- `WebLoginDialog`: the same checkbox and the same text as RM-5 (Q-RM8, user): label "Keep me signed in", hint "Use this only on a device you trust.", from the `module-auth` content type, unticked every time the dialog opens, sent with the login request; the 2FA step is unchanged. It uses the form-commons `CheckboxInput`.
 - `GET /api/v1/session`, sign-out, the privileged-account refusal and every other D21 rule are unchanged.
 
 **RM-7 Diagnose remember me on iOS Safari (cms-admin auth, cms-api identity; read-only).** Reproduce the report on a real iPhone in a Safari tab against the deployed cms-admin (Safari Web Inspector from a Mac shows the cookie, the refresh request and its answer), and on Playwright WebKit against the dev stack (the WebKit project of acceptance 14) for what WebKit itself shows. First IOS-1: on the deployed build (API on `api.<domain>`, Q-RM12), see in Web Inspector whether the login answer stores `__Secure-abyss_rt` for `api.<domain>` and whether the reload's refresh sends it, and whether `api.<domain>` and `admin.<domain>` resolve to the same IP address; then repeat sign-in and reload on a build with `https://admin.<domain>/api/v1` (the dev stack, Playwright WebKit) to show the same-origin setup works. For each of IOS-1..IOS-4: ruled in or out, with the evidence (steps, cookie seen after sign-in, refresh request headers and answer, `auth.refresh_reuse_detected` audit rows and their user agents), for both the ticked and the unticked mode. No product code changes in RM-7; the result goes to the user, who approves the RM-8 scope before it is built.
