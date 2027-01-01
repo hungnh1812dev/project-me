@@ -26,7 +26,7 @@ How deep a run goes depends on the event (one table in `.github/scripts/pipeline
 | push `main`              | yes    | yes     | built and guarded only | -                      | `production` |
 | push tag `<app>@<x.y.z>` | yes    | yes     | yes                    | yes                    | `production` |
 
-Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`, `web`) made by `scripts/release.sh` (`spec` on `develop`: versions and `CHANGELOG.md`; `tag` on `main` after the merge), see [release.md](release.md) section 3, [ADR 0016](../adr/0016-tag-driven-release-ci.md) and D29 ([ADR 0031](../adr/0031-app-tag-release.md)). There is no repo tag. Each pushed app tag starts its own run that releases that one app. e2e is not deployed and has no release tag.
+Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`, `web`) made by `scripts/release.sh` (`bump` on `develop`: versions and `CHANGELOG.md`; `tag` and `publish` on `main` after the merge), see [release.md](release.md) section 3, [ADR 0016](../adr/0016-tag-driven-release-ci.md) and D29 ([ADR 0031](../adr/0031-app-tag-release.md)). There is no repo tag. Each pushed app tag starts its own run that releases that one app. e2e is not deployed and has no release tag.
 
 - The app flows never depend on each other, so one failing app does not skip or block another.
 - Docker compose is local-test only (`docker-compose.smoke.yml`); no CI workflow or script runs it.
@@ -39,7 +39,7 @@ Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `changes`                   | lists affected apps (`apps`, `<app>_affected`, `<app>_image`; on a tag only the tag's app, from `release-apps.sh`) and resolves the depth (`pipeline-target.sh`); routing is tested by `bash .github/scripts/affected.test.sh` |
 | `repo`                      | `.github/scripts/pins-check.sh` (Turbo and Node pins agree), `pnpm format:check`; on `develop`, `main` and tags `pnpm audit --prod --audit-level high`                                                                         |
-| `cms-api` Checks            | `turbo run typecheck lint`, `test:unit`, `content:generate -- --check`, `graphql:print-schema -- --check`, `contract:print -- --check`                                                                                         |
+| `cms-api` Checks            | `turbo run typecheck lint`, `test:unit`, `apps/cms-api/backup/nightly-backup.test.sh`, `content:generate -- --check`, `graphql:print-schema -- --check`, `contract:print -- --check`                                           |
 | `cms-api` Integration tests | `test:integration` (Testcontainers on the runner's Docker); app tags only; gates `publish cms-api`; not a required check on `main`                                                                                             |
 | `cms-admin` Checks          | `turbo run typecheck lint`, `pnpm --filter @abyss/cms-admin test`                                                                                                                                                              |
 | `web` Checks                | `turbo run typecheck lint`, `pnpm --filter @abyss/web test`                                                                                                                                                                    |
@@ -151,7 +151,7 @@ These are baked into public bundles, so they are variables, never secrets. A mis
 1. Push to `develop`. The `CI` run is green: `Repo checks`, each affected app's `Checks`; every `Build` and `publish` job is skipped.
 2. Push to `staging`. `Checks` and `Build` are green; no `publish` job builds an image.
 3. Push to `main` (after the merge). `Checks`, `Build` and each `publish <app> / Image` (environment `production`) are green; GHCR gets no new tag and the deploy repo gets no commit.
-4. Make the first release: `scripts/release.sh spec` on `develop`, then `scripts/release.sh tag` on `main` ([release.md](release.md) section 3); push the app tags (at most three per push, deployed apps first). The run is green, `docker buildx imagetools inspect ghcr.io/hungnh1812dev/project-me/<app>:<app version>` shows `linux/amd64` for each released app, and the deploy repo `main` has one bump commit per released app changing only `APP_IMAGE_TAG`.
+4. Make the first release: `scripts/release.sh bump` on `develop`, then `scripts/release.sh tag` and `publish` on `main` ([release.md](release.md) section 3). The run is green, `docker buildx imagetools inspect ghcr.io/hungnh1812dev/project-me/<app>:<app version>` shows `linux/amd64` for each released app, and the deploy repo `main` has one bump commit per released app changing only `APP_IMAGE_TAG`.
 5. On a node, `node -e "require('sharp')"` loads inside the cms-api image.
 6. Return to step 5.2 (per-app checks) and step 7 (package access).
 
