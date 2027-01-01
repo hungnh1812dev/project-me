@@ -29,8 +29,13 @@ import { JwtAuthGuard, PASSWORD_MAX_LENGTH, TOTP, type AuthenticatedRequest } fr
 import {
   auditLogFilterSchema,
   AuditLogsService,
+  DEFAULT_SIGN_IN_STATS_RANGE,
+  SIGN_IN_STATS_RANGES,
+  SignInStatsService,
   signInSummaryFilterSchema,
   type AuditLogPage,
+  type SignInStats,
+  type SignInStatsRange,
   type SignInSummaryPage,
 } from '../../security-audit';
 import { AuditLogPurgeService } from '../application/AuditLogPurge.service';
@@ -39,6 +44,7 @@ const AUDIT_LOGS_ROUTES = {
   ROOT: 'audit-logs',
   PURGE: 'purge',
   SIGN_INS: 'sign-ins',
+  SIGN_IN_STATS: 'sign-in-stats',
 } as const;
 
 export const AUDIT_LOG_RATE_LIMIT_POLICIES = {
@@ -53,6 +59,14 @@ export const AUDIT_LOG_RATE_LIMIT_POLICIES = {
   AUDIT_LOG_SIGN_INS: [
     {
       name: 'audit-log-sign-ins:actor',
+      keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
+      maxHits: 30,
+      windowMs: ONE_MINUTE_MS,
+    },
+  ],
+  AUDIT_LOG_SIGN_IN_STATS: [
+    {
+      name: 'audit-log-sign-in-stats:actor',
       keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
       maxHits: 30,
       windowMs: ONE_MINUTE_MS,
@@ -74,6 +88,16 @@ export const AUDIT_LOG_RATE_LIMIT_POLICIES = {
     },
   ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
+
+const SIGN_IN_STATS_RANGE_NAMES = Object.keys(SIGN_IN_STATS_RANGES) as SignInStatsRange[];
+
+const signInStatsQuerySchema = z.strictObject({
+  range: z
+    .enum(SIGN_IN_STATS_RANGE_NAMES, {
+      error: `Must be one of ${SIGN_IN_STATS_RANGE_NAMES.join(', ')}`,
+    })
+    .default(DEFAULT_SIGN_IN_STATS_RANGE),
+});
 
 /** `from` and `to` are checked by the service after re-authentication. */
 const purgeSchema = z.strictObject({
@@ -104,6 +128,7 @@ export class AuditLogsController {
   constructor(
     private readonly auditLogs: AuditLogsService,
     private readonly purgeService: AuditLogPurgeService,
+    private readonly signInStats: SignInStatsService,
   ) {}
 
   @Get()
@@ -122,6 +147,15 @@ export class AuditLogsController {
   signIns(@Req() req: AuthenticatedRequest, @Query() query: unknown): Promise<SignInSummaryPage> {
     requireOwnerActor(req.user.actor);
     return this.auditLogs.signInSummaryPage(parseRequest(signInSummaryFilterSchema, query));
+  }
+
+  @Get(AUDIT_LOGS_ROUTES.SIGN_IN_STATS)
+  @Throttle(AUDIT_LOG_RATE_LIMIT_POLICIES.AUDIT_LOG_SIGN_IN_STATS)
+  @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @UseGuards(JwtAuthGuard, OwnerOnlyGuard)
+  signInStatsOf(@Req() req: AuthenticatedRequest, @Query() query: unknown): Promise<SignInStats> {
+    requireOwnerActor(req.user.actor);
+    return this.signInStats.statsOf(parseRequest(signInStatsQuerySchema, query).range);
   }
 
   @Post(AUDIT_LOGS_ROUTES.PURGE)

@@ -3,12 +3,14 @@ import { Card } from '@abyss/form-commons';
 import { formatUtcDay } from '@lib/DateFormat.rules';
 
 const PERCENT = 100;
-/** Share of a day's slot its column fills: few days stay slim, many days stay readable. */
+/** Share of its slot a column fills: few columns stay slim, many stay readable. */
 const COLUMN_SHARE = { few: 0.4, many: 0.7 } as const;
-const MANY_DAYS = 10;
-/** Keeps a count of 1 visible next to a very high day. */
+const MANY_COLUMNS = 10;
+/** Keeps a count of 1 visible next to a very high one. */
 const MIN_BAR_PERCENT = 2;
 const BAR_RADIUS = 2;
+/** Space between two parts of one column, so they stay apart without their colour. */
+const PART_GAP_PERCENT = 2;
 
 const percent = (value: number) => `${value}%`;
 
@@ -17,7 +19,19 @@ function barPercent(count: number, max: number): number {
   return Math.max((count / max) * PERCENT, MIN_BAR_PERCENT);
 }
 
-function ChartCard({
+/** Places the parts on top of each other; a part with no count takes no space. */
+function stackOf(parts: readonly ColumnPart[], max: number) {
+  const shown = parts.filter(({ count }) => count > 0);
+  const heights = shown.map(({ count }) => barPercent(count, max));
+  return shown.map((part, index) => {
+    const upTo = heights.slice(0, index + 1).reduce((sum, height) => sum + height, 0);
+    const height = heights[index] ?? 0;
+    const gap = index === 0 ? 0 : Math.min(PART_GAP_PERCENT, height / 2);
+    return { ...part, top: PERCENT - upTo, height: height - gap };
+  });
+}
+
+export function ChartCard({
   title,
   titleId,
   children,
@@ -44,70 +58,87 @@ export interface DayCount {
   count: number;
 }
 
+/** One part of a column, drawn from the bottom up; the class carries its colour. */
+export interface ColumnPart {
+  key: string;
+  count: number;
+  className: string;
+}
+
+export interface ChartColumn {
+  key: string;
+  /** The time the column stands for, shown under the first and last one. */
+  label: string;
+  /** The column's numbers in words. */
+  valueText: string;
+  parts: readonly ColumnPart[];
+}
+
 /**
- * One count per day as columns. A see-through range input lies over the plot, so
- * hovering, touch, the arrow keys and a screen reader all pick a day the native
- * way; the picked day's value shows in the line above the plot.
+ * Columns over time. A see-through range input lies over the plot, so hovering,
+ * touch, the arrow keys and a screen reader all pick a column the native way;
+ * the picked column's value shows in the line above the plot.
  */
-export function DailyColumnsChart({
+export function ColumnsChart({
   title,
-  days,
-  valueText,
-  totalText,
+  columns,
+  summary,
+  children,
 }: {
   title: string;
-  days: readonly DayCount[];
-  valueText: (count: number) => string;
-  totalText: (count: number) => string;
+  columns: readonly ChartColumn[];
+  /** The line above the plot while no column is picked. */
+  summary: string;
+  children?: ReactNode;
 }) {
   const titleId = useId();
-  const lastIndex = days.length - 1;
+  const lastIndex = columns.length - 1;
   const [pickedIndex, setPickedIndex] = useState<number | null>(null);
-  const max = Math.max(...days.map(({ count }) => count), 1);
-  const total = days.reduce((sum, { count }) => sum + count, 0);
-  const textOf = ({ date, count }: DayCount) => `${formatUtcDay(date)}: ${valueText(count)}`;
-  const picked = pickedIndex === null ? undefined : days[pickedIndex];
+  const totalOf = ({ parts }: ChartColumn) => parts.reduce((sum, { count }) => sum + count, 0);
+  const max = Math.max(...columns.map(totalOf), 1);
+  const textOf = ({ label, valueText }: ChartColumn) => `${label}: ${valueText}`;
+  const picked = pickedIndex === null ? undefined : columns[pickedIndex];
 
-  const slot = PERCENT / days.length;
-  const columnWidth = slot * (days.length > MANY_DAYS ? COLUMN_SHARE.many : COLUMN_SHARE.few);
+  const slot = PERCENT / columns.length;
+  const columnWidth = slot * (columns.length > MANY_COLUMNS ? COLUMN_SHARE.many : COLUMN_SHARE.few);
 
   const pickUnderPointer = (event: PointerEvent<HTMLInputElement>) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     if (width === 0) return;
-    const index = Math.floor(((event.clientX - left) / width) * days.length);
+    const index = Math.floor(((event.clientX - left) / width) * columns.length);
     setPickedIndex(Math.min(Math.max(index, 0), lastIndex));
   };
 
   return (
     <ChartCard title={title} titleId={titleId}>
       <p className="m-0 text-xs text-muted-foreground tabular-nums">
-        {picked === undefined ? totalText(total) : textOf(picked)}
+        {picked === undefined ? summary : textOf(picked)}
       </p>
       <div className="relative rounded-item has-focus-visible:ring-2 has-focus-visible:ring-ring">
         <svg aria-hidden="true" className="block h-24 w-full border-b border-border">
-          {days.map(({ date, count }, index) => {
-            const height = barPercent(count, max);
-            return (
-              <g key={date}>
-                {index === pickedIndex ? (
-                  <rect
-                    x={percent(index * slot)}
-                    width={percent(slot)}
-                    height="100%"
-                    className="fill-muted"
-                  />
-                ) : null}
+          {columns.map((column, index) => (
+            <g key={column.key}>
+              {index === pickedIndex ? (
                 <rect
+                  x={percent(index * slot)}
+                  width={percent(slot)}
+                  height="100%"
+                  className="fill-muted"
+                />
+              ) : null}
+              {stackOf(column.parts, max).map(({ key, className, top, height }) => (
+                <rect
+                  key={key}
                   x={percent(index * slot + (slot - columnWidth) / 2)}
-                  y={percent(PERCENT - height)}
+                  y={percent(top)}
                   width={percent(columnWidth)}
                   height={percent(height)}
                   rx={BAR_RADIUS}
-                  className="fill-primary"
+                  className={className}
                 />
-              </g>
-            );
-          })}
+              ))}
+            </g>
+          ))}
         </svg>
         <input
           type="range"
@@ -115,7 +146,7 @@ export function DailyColumnsChart({
           max={lastIndex}
           value={pickedIndex ?? lastIndex}
           aria-labelledby={titleId}
-          aria-valuetext={days
+          aria-valuetext={columns
             .slice(pickedIndex ?? lastIndex)
             .slice(0, 1)
             .map(textOf)
@@ -132,18 +163,45 @@ export function DailyColumnsChart({
         aria-hidden="true"
         className="flex justify-between text-xs text-muted-foreground tabular-nums"
       >
-        {days
-          .filter((_day, index) => index === 0 || index === lastIndex)
-          .map(({ date }) => (
-            <span key={date}>{formatUtcDay(date)}</span>
+        {columns
+          .filter((_column, index) => index === 0 || index === lastIndex)
+          .map(({ key, label }) => (
+            <span key={key}>{label}</span>
           ))}
       </div>
       <ul aria-labelledby={titleId} className="sr-only">
-        {days.map((day) => (
-          <li key={day.date}>{textOf(day)}</li>
+        {columns.map((column) => (
+          <li key={column.key}>{textOf(column)}</li>
         ))}
       </ul>
+      {children}
     </ChartCard>
+  );
+}
+
+/** One count per UTC day. */
+export function DailyColumnsChart({
+  title,
+  days,
+  valueText,
+  totalText,
+}: {
+  title: string;
+  days: readonly DayCount[];
+  valueText: (count: number) => string;
+  totalText: (count: number) => string;
+}) {
+  return (
+    <ColumnsChart
+      title={title}
+      summary={totalText(days.reduce((sum, { count }) => sum + count, 0))}
+      columns={days.map(({ date, count }) => ({
+        key: date,
+        label: formatUtcDay(date),
+        valueText: valueText(count),
+        parts: [{ key: 'count', count, className: 'fill-primary' }],
+      }))}
+    />
   );
 }
 
@@ -177,5 +235,58 @@ export function GroupBarsChart({
         ))}
       </dl>
     </ChartCard>
+  );
+}
+
+export interface RingPart {
+  key: string;
+  count: number;
+  /** Stroke colour of the part. */
+  className: string;
+}
+
+const RING = { size: 120, center: 60, radius: 50, width: 16 } as const;
+/** Empty space between two parts, in percent of the ring. */
+const RING_GAP = 1;
+
+/** Shares of a whole as a ring. Decorative: the caller writes every number beside it. */
+export function RingChart({
+  parts,
+  children,
+}: {
+  parts: readonly RingPart[];
+  children: ReactNode;
+}) {
+  const shown = parts.filter(({ count }) => count > 0);
+  const total = shown.reduce((sum, { count }) => sum + count, 0);
+  const gap = shown.length > 1 ? RING_GAP : 0;
+  return (
+    <div className="relative size-36 shrink-0">
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${RING.size} ${RING.size}`}
+        className="size-full -rotate-90"
+      >
+        {shown.map(({ key, count, className }, index) => {
+          const before = shown.slice(0, index).reduce((sum, part) => sum + part.count, 0);
+          const share = (count / total) * PERCENT;
+          return (
+            <circle
+              key={key}
+              cx={RING.center}
+              cy={RING.center}
+              r={RING.radius}
+              fill="none"
+              strokeWidth={RING.width}
+              pathLength={PERCENT}
+              strokeDasharray={`${Math.max(share - gap, gap)} ${PERCENT}`}
+              strokeDashoffset={-(before / total) * PERCENT}
+              className={className}
+            />
+          );
+        })}
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center">{children}</div>
+    </div>
   );
 }

@@ -85,6 +85,7 @@ const EXPECTED_ROUTES: string[] = [
   'POST /api/v1/documents/collection/:slug/:documentId/unpublish',
   'POST /api/v1/documents/collection/:slug/:documentId/discard',
   'POST /api/v1/documents/collection/:slug/:documentId/presence',
+  'GET /api/v1/document-stats',
   'POST /api/v1/graphql',
   'POST /api/v1/media',
   'PUT /api/v1/media/:id/file',
@@ -103,6 +104,7 @@ const EXPECTED_ROUTES: string[] = [
   'POST /api/v1/backups/download-links',
   'GET /api/v1/audit-logs',
   'GET /api/v1/audit-logs/sign-ins',
+  'GET /api/v1/audit-logs/sign-in-stats',
   'POST /api/v1/audit-logs/purge',
   'GET /api/v1/activity-stats',
 ];

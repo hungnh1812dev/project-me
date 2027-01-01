@@ -39,6 +39,7 @@ New error kind: `DescribeHttpException.rules.ts`. New shared limit or header: th
 
 ```
 common/ (0 files)
+  cache/ (1 file)
   constants/ (5 files)
   errors/ (1 file)
   filters/ (1 file)
@@ -51,10 +52,11 @@ common/ (0 files)
   validation/ (1 file)
 ```
 
-Tests: 10 files (not listed).
+Tests: 11 files (not listed).
 
 | File | Description |
 |---|---|
+| `cache/SharedAnswer.cache.ts` | `SharedAnswerCache`: keeps one answer per key for a fixed time; callers of one key share one computation, a failure is not kept |
 | `constants/Api.constants.ts` | Holds (exports `API_PREFIX`, `ID_PARAM`, `SLUG_PARAM`) |
 | `constants/Error.constants.ts` | Holds (exports `ERROR_CODES`, `ErrorCode`, `INTERNAL_ERROR_MESSAGE`, `INVALID_REQUEST_ERROR`) |
 | `constants/Http.constants.ts` | Holds (exports `REQUEST_ID_HEADER`, `REQUEST_ID_PATTERN`, `EXPRESS_SETTINGS`, `CORS_ALLOWED_METHODS` +9) |

@@ -51,7 +51,7 @@ identity/ (2 files)
     two-factor/ (7 files)
   cli/ (5 files)
   domain/ (4 files)
-  http/ (9 files)
+  http/ (10 files)
 ```
 
 Tests: 25 files (not listed).
@@ -96,6 +96,7 @@ Tests: 25 files (not listed).
 | `domain/SetupToken.rules.ts` | `isSetupTokenValid`: constant-time setup token check |
 | `http/AllowedOrigin.guard.ts` | `AllowedOriginGuard`: refuses cookie requests from other origins |
 | `http/Auth.controller.ts` | `AuthController` (login behind the human check): login, refresh, logout, me, update own avatar (`PATCH /auth/me`); sets the refresh cookie (persistent 30-day `Max-Age` when remembered, browser-session cookie otherwise) |
+| `http/BlockedSignIn.filter.ts` | `BlockedSignInFilter`: counts a login or two-factor request refused by the rate limit or the human check, then answers as usual (SA-22) |
 | `http/IdentityHttp.constants.ts` | Routes, refresh cookie name and flags, rate-limit policies |
 | `http/Jwt.strategy.ts` | `JwtStrategy`: bearer access token authentication (the `jwt` strategy); re-exports `JwtAuthGuard` and `AuthenticatedRequest`, which access core owns |
 | `http/OwnerSetup.controller.ts` | `OwnerSetupController`: setup status and owner creation |

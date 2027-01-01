@@ -14,7 +14,7 @@ Flows: none yet.
 
 ## Purpose
 
-Lets the e2e specs clear the in-process state a database restore leaves stale: the rate-limit counters, the cached account and role versions (`VersionCache`), the 2FA challenge counters and the kept activity statistics (SA-20). Called by `resetRateLimits()` in `apps/e2e/src/SpecState.client.ts` before a spec with `limited: true`. It is registered only when `rateLimit.resetEnabled` is set (a non-production stack with `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`).
+Lets the e2e specs clear the in-process state a database restore leaves stale: the rate-limit counters, the cached account and role versions (`VersionCache`), the 2FA challenge counters the kept activity, sign-in and document statistics (SA-20, SA-23, CE-25) and the blocked sign-ins not stored yet (SA-22). Called by `resetRateLimits()` in `apps/e2e/src/SpecState.client.ts` before a spec with `limited: true`. It is registered only when `rateLimit.resetEnabled` is set (a non-production stack with `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`).
 
 ## Techniques
 
@@ -22,7 +22,7 @@ Conditional module import in `AppModule` (`...(config.rateLimit.resetEnabled ? [
 
 ## Technologies
 
-NestJS. Uses the rate-limit store (`RATE_LIMIT_STORE`), `VersionCache` (access), `TwoFactorChallengeStore` (identity) and `ActivityStatsService` (security-audit).
+NestJS. Uses the rate-limit store (`RATE_LIMIT_STORE`), `VersionCache` (access), `TwoFactorChallengeStore` (identity) `ActivityStatsService`, `SignInStatsService` and `BlockedSignInsService` (security-audit) and `DocumentStatsService` (documents).
 
 ## Entry points
 

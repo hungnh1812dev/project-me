@@ -1,6 +1,6 @@
 ---
 flow: content-editing
-modules: apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/media, apps/cms-admin/src/features/content, apps/cms-admin/src/features/content-types, apps/cms-admin/src/views/collection-list, apps/cms-admin/src/views/document-edit, packages/form-commons/src/components/forms
+modules: apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/media, apps/cms-admin/src/features/content, apps/cms-admin/src/features/content-types, apps/cms-admin/src/views/collection-list, apps/cms-admin/src/views/document-edit, apps/cms-admin/src/views/status, packages/form-commons/src/components/forms
 ---
 
 # Content editing: flow
@@ -71,6 +71,7 @@ Every content request is authorized as in [apps/cms-api/FLOW.md](../../apps/cms-
 | `apps/cms-admin/src/features/content-types` | Content type catalog for the menu and forms | [content-types.md](../../modules/cms-admin/content-types.md) |
 | `apps/cms-admin/src/views/collection-list` | Collection list page with bulk actions | [collection-list.md](../../modules/cms-admin/collection-list.md) |
 | `apps/cms-admin/src/views/document-edit` | Create and edit page, presence banner, version-conflict merge | [document-edit.md](../../modules/cms-admin/document-edit.md) |
+| `apps/cms-admin/src/views/status` | Shows the share of published, modified and draft documents on the home page (CE-25) | [views-status.md](../../modules/cms-admin/views-status.md) |
 | `packages/form-commons/src/components/forms` | Form inputs (text, number, select, switch, json, date, media, richtext), bulk action bar | [forms.md](../../modules/form-commons/forms.md) |
 
 <!-- prettier-ignore-end -->

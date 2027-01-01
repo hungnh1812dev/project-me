@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/audit-log-admin
 app: cms-api
-summary: Owner-only routes to read (GET /audit-logs), read the sign-in summary (GET /audit-logs/sign-ins) and purge (POST /audit-logs/purge) the security audit log, with re-authentication on the purge; plus the shared counts route GET /activity-stats
+summary: Owner-only routes to read (GET /audit-logs), read the sign-in summary (GET /audit-logs/sign-ins) and statistics (GET /audit-logs/sign-in-stats) and purge (POST /audit-logs/purge) the security audit log, with re-authentication on the purge; plus the shared counts route GET /activity-stats
 ---
 
 # Audit log admin (cms-api)
@@ -32,7 +32,7 @@ NestJS, zod (through the `security-audit` query schemas).
 
 ## Entry points
 
-`GET /audit-logs`, `GET /audit-logs/sign-ins` (SA-12), `POST /audit-logs/purge` (`AuditLogs.controller.ts`); `GET /activity-stats` (`ActivityStats.controller.ts`); export `AuditLogAdminModule`.
+`GET /audit-logs`, `GET /audit-logs/sign-ins` (SA-12), `GET /audit-logs/sign-in-stats` (SA-23), `POST /audit-logs/purge` (`AuditLogs.controller.ts`); `GET /activity-stats` (`ActivityStats.controller.ts`); export `AuditLogAdminModule`.
 
 ## Where to change what
 

@@ -11,6 +11,7 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -54,6 +55,7 @@ import {
 } from '../domain/Identity.constants';
 import { invalidRefreshToken } from '../domain/Identity.errors';
 import { AllowedOriginGuard } from './AllowedOrigin.guard';
+import { BlockedSignInFilter } from './BlockedSignIn.filter';
 import {
   AUTH_ROUTES,
   IDENTITY_RATE_LIMIT_POLICIES,
@@ -137,6 +139,7 @@ export class AuthController {
   @Post(AUTH_ROUTES.LOGIN)
   @HttpCode(HttpStatus.OK)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @UseFilters(BlockedSignInFilter)
   @ThrottleAccount(IDENTITY_RATE_LIMIT_POLICIES.LOGIN)
   @RequireHumanCheck(HUMAN_CHECK_FORMS.LOGIN)
   @ThrottleIp(IDENTITY_RATE_LIMIT_POLICIES.LOGIN)

@@ -26,6 +26,8 @@ Request context (SA-8..SA-10): `AuditRequestContextMiddleware` runs every reques
 
 Retention (SA-5): `AuditLogRetentionJob` (`jobs/`, always on, hourly via `startIntervalJob`) calls `AuditLogsService.purgeExpired(now)`, which deletes rows older than `config.auditLog.retentionDays` in batches of `AUDIT_LOG_RETENTION_BATCH_SIZE`. Each batch is one `DELETE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)` (`deleteExpiredBatch`), so replicas sweeping together never delete or count a row twice. A run that deleted rows writes one standalone `audit_log.retention_purged` row (actor system). `listPage` shows a failed sign-in for an unknown email as actor `unknown_email` (not `deleted_account`), and an actor-less row of an action in `ANONYMOUS_ACTOR_ACTIONS` (a rejected owner setup) as `anonymous`. A row whose reviewer account is gone shows actor `reviewer_session` with the session id the row holds (SA-16).
 
+Sign-in security (SA-22, SA-23): `BlockedSignInsService` counts refused sign-in requests and its job writes them once a minute; `SignInStatsService.statsOf(range)` reads buckets, signals and the busiest 60 minutes and keeps each answer for 1 minute. Both statistics use `SharedAnswerCache` (`src/common/cache`): one computation per key, a failure is not kept.
+
 Activity statistics (SA-18..SA-20): `ActivityStatsService.statsOf(days)` counts only the actions of `ACTIVITY_STATS_ACTIONS_BY_GROUP`, on whole UTC days that end yesterday, and builds the answer from dates and numbers alone. It keeps each answer in this process for `ACTIVITY_STATS_CACHE_TTL_MS`, as a promise, so callers that arrive together share one query; a failure is not kept. `AuditLogsService` calls `dropCached()` after the commit of a purge and after each retention batch that deleted rows; a computation still running then is not kept.
 
 ## Technologies
@@ -47,14 +49,14 @@ A new security write with `changes`: add its action and allowed fields to `AUDIT
 
 ```
 security-audit/ (2 files)
-  adapters/ (4 files)
-  application/ (4 files)
+  adapters/ (5 files)
+  application/ (6 files)
   domain/ (6 files)
   http/ (1 file)
-  jobs/ (1 file)
+  jobs/ (2 files)
 ```
 
-Tests: 11 files (not listed).
+Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
@@ -63,11 +65,14 @@ Tests: 11 files (not listed).
 | `adapters/AuditRequestContext.store.ts` | `AuditRequestContextStore`: the `AuditRequestContext` port on one `AsyncLocalStorage` (`run`, `current`, `bind`) |
 | `adapters/PrismaActivityStats.query.ts` | Grouped count per UTC day and action; leaves out refused reviewer requests (SA-19) |
 | `adapters/PrismaAuditLog.repository.ts` | `PrismaAuditLogRepository`: Prisma writer of audit rows (joins the caller's transaction; writes the request context it receives, `authMethod`, `failureReason` and `changes`) and the `AuditLogStore` reads and range delete, `deleteExpiredBatch` (retention batch) |
+| `adapters/PrismaSignInStats.query.ts` | The bucket, signal and busiest-hour queries (SA-23) |
 | `adapters/PrismaSignInSummary.query.ts` | SA-12 sign-in summary read: raw SQL per identity with failure counts by reason, called by the audit repository |
 | `application/ActivityStats.service.ts` | `ActivityStatsService`, `ActivityStatsStore` port, the SA-19 allowlist and the in-process cache (SA-20) |
 | `application/AuditLogView.mapper.ts` | Audit row and sign-in summary record and view types, and the mapping from a stored row to its API view |
 | `application/AuditLogs.service.ts` | `AuditLogsService`, `AuditLogStore` port: owner read of a filtered page (actor labels, `oldestAt`, older-row method and reason from metadata, browser), sign-in summary, range count and purge with its `audit_log.purged` row, `purgeExpired` retention |
+| `application/BlockedSignIns.service.ts` | `BlockedSignInsService`: counts per reason in memory, writes them as rows (SA-22) |
 | `application/SecurityAudit.service.ts` | `SecurityAuditService`, `AuditLogWriter` and `AuditRequestContext` ports: records one audit entry with the finished row context of the current request; `emailHmac`, `ipHashOf` |
+| `application/SignInStats.service.ts` | `SignInStatsService`: ranges, buckets, alert thresholds and the 1-minute cache (SA-23) |
 | `domain/AuditActor.rules.ts` | `AuditActor`, `AuditEntry` (with `authMethod`, `failureReason`, `changes`), `AuditRowContext`, `AuditRequestSnapshot`, `auditActorOf`, `selfActor`: who did it and the entry shape |
 | `domain/AuditChanges.rules.ts` | `AUDIT_CHANGE_VALUE_FIELDS` (SA-13: action to the fields whose values are stored) and `auditChangesOf(action, before, after)`: one `{ field, before, after }` per changed field, every value outside the action's row as `redacted`, permission and scope sets as sorted `<subject>:<action>` pairs |
 | `domain/AuditLogQuery.rules.ts` | `auditLogFilterSchema`, `auditLogPurgeRangeSchema`, `AuditLogFilter`, `AUDIT_FAILURE_ACTIONS` (failure actions of older rows for `failuresOnly`), `REVIEWER_ACTIVITY_ACTIONS` (session start, requests and `reviewer.idle_end`), `REVIEWER_SESSION_METADATA_ACTIONS` (rows found by `metadata.reviewerSessionId`): list filter and purge range rules |
@@ -76,6 +81,7 @@ Tests: 11 files (not listed).
 | `domain/UserAgent.rules.ts` | `browserOf`: ordered rule table that reads `{ name, version, os }` from a user agent at read time (no library) |
 | `http/AuditRequestContext.middleware.ts` | `AuditRequestContextMiddleware`: on every route, runs the request inside its context (request id, cleaned and cut user agent, IP hash, web proof match, admin `Origin` match); keeps no other header, body or cookie |
 | `jobs/AuditLogRetention.job.ts` | `AuditLogRetentionJob`: hourly sweep calling `AuditLogsService.purgeExpired`, logs errors without row content |
+| `jobs/BlockedSignIns.job.ts` | Writes the blocked counts every minute and at shutdown |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

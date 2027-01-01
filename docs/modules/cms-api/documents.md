@@ -39,10 +39,10 @@ A new filter operator: `FILTER_OPERATORS` and `OPERATORS_BY_KIND` in `domain/Doc
 
 ```
 documents/ (2 files)
-  adapters/ (3 files)
-  application/ (9 files)
+  adapters/ (4 files)
+  application/ (10 files)
   domain/ (8 files)
-  http/ (8 files)
+  http/ (9 files)
 ```
 
 Tests: 17 files (not listed).
@@ -53,10 +53,12 @@ Tests: 17 files (not listed).
 | `index.ts` | Public exports: list query parsing, bulk body limit, document constants (used by graphql and the app) |
 | `adapters/DocumentFilterSql.adapter.ts` | `filterExpression`, `filterGroupsExpression`, `sortTarget`, `queryColumnOf` (a column or a derived expression: `id`, `publishState`): list filters and sorts to SQL; `counterpartVersionSql`, `draftIdSql`: the correlated subqueries the repository selects |
 | `adapters/KyselyDocument.repository.ts` | `KyselyDocumentRepository`: list, read, write and delete documents with projections and row filters |
+| `adapters/KyselyPublishState.counter.ts` | One grouped count over the tables of all given types |
 | `adapters/PrismaPresenceAccount.adapter.ts` | `PrismaPresenceAccountAdapter`: account names for presence |
 | `application/Bulk.service.ts` | `BulkService`: bulk create, publish, unpublish, delete with per-item results |
 | `application/BulkItem.errors.ts` | `itemError`, `asItemError`, `atomicFailure`: bulk item errors |
 | `application/Discard.service.ts` | `DiscardService`: restores the published tree into the draft (discard); takes a `DocumentTarget` |
+| `application/DocumentStats.service.ts` | `DocumentStatsService`: totals by publish state, kept for 30 minutes; its `PublishStateCounter` port can count but load no record (CE-25) |
 | `application/Documents.port.ts` | Ports and tokens: document repository, presence account lookup, content activity |
 | `application/DocumentsCommand.service.ts` | `DocumentsCommandService`: create, draft save with version check (the save takes a `DocumentTarget`) |
 | `application/DocumentsQuery.service.ts` | `DocumentsQueryService`: list and read with access rules applied, the link-only list rule (`canList`), plus `publishState` for draft readers; `getSingle` reads a single type's one document. `list` (GraphQL) keeps components; `listRows` (REST list) skips the component queries and the `components` key |
@@ -75,6 +77,7 @@ Tests: 17 files (not listed).
 | `http/Bulk.requests.ts` | Bulk request body parsers |
 | `http/BulkBodyLimit.middleware.ts` | `bulkBodyLimit`: byte limit for bulk bodies before the JSON parser; mounted on the kind and the old bulk path (`BULK_BODY_LIMIT_MOUNT_PATHS`) |
 | `http/CollectionDocuments.controller.ts` | `CollectionDocumentsController`: collection list, item read and writes (`documents/collection/:slug...`) |
+| `http/DocumentStats.controller.ts` | `GET /document-stats`: guards and throttle; same answer for every caller |
 | `http/Documents.requests.ts` | Request parsers: list query, status query, create, update, publish, presence bodies |
 | `http/DocumentsHttp.constants.ts` | Routes (kind roots included), `DOCUMENT_KINDS`, query keys, filter/sort syntax, body keys |
 | `http/SingleDocuments.controller.ts` | `SingleDocumentsController`: single type read (`documents/single/:slug`, `{ data }` or `null`) and create (`POST`, `409 DOCUMENT_SINGLE_EXISTS` when the type has a document), and save, delete, publish, unpublish, discard and presence with no document id (CE-15; `SINGLE_DOCUMENT` target) (create: the check is in `DocumentsCommandService.create`, under the `lockTypeIsEmpty` advisory lock) |

@@ -2,8 +2,13 @@ import { Controller, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
 
 import { RATE_LIMIT_STORE, type RateLimitStore } from '../../../common/rate-limit/RateLimit.store';
 import { VersionCache } from '../../access';
+import { DocumentStatsService } from '../../documents';
 import { TwoFactorChallengeStore } from '../../identity';
-import { ActivityStatsService } from '../../security-audit';
+import {
+  ActivityStatsService,
+  BlockedSignInsService,
+  SignInStatsService,
+} from '../../security-audit';
 
 export const TEST_SUPPORT_ROUTES = {
   ROOT: 'test-support',
@@ -21,12 +26,15 @@ export class TestSupportController {
     private readonly versions: VersionCache,
     private readonly challenges: TwoFactorChallengeStore,
     private readonly activityStats: ActivityStatsService,
+    private readonly signInStats: SignInStatsService,
+    private readonly blockedSignIns: BlockedSignInsService,
+    private readonly documentStats: DocumentStatsService,
   ) {}
 
   /**
    * Clears the in-process state that a database restore would leave stale: the rate-limit
-   * counters, the cached account and role versions, the 2FA challenge counters and the kept
-   * activity statistics.
+   * counters, the cached account and role versions, the 2FA challenge counters, the kept
+   * activity, sign-in and document statistics and the blocked sign-in counts.
    */
   @Post(TEST_SUPPORT_ROUTES.RESET_RATE_LIMITS)
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -35,5 +43,8 @@ export class TestSupportController {
     this.versions.clear();
     this.challenges.clear();
     this.activityStats.dropCached();
+    this.signInStats.dropCached();
+    this.blockedSignIns.discard();
+    this.documentStats.dropCached();
   }
 }

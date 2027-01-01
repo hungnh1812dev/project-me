@@ -34,9 +34,11 @@ export const API_PATHS = {
   ROLES: '/roles',
   BACKUPS: '/backups',
   ACTIVITY_STATS: '/activity-stats',
+  DOCUMENT_STATS: '/document-stats',
   AUDIT_LOGS: '/audit-logs',
   AUDIT_LOGS_PURGE: '/audit-logs/purge',
   AUDIT_LOGS_SIGN_INS: '/audit-logs/sign-ins',
+  AUDIT_LOGS_SIGN_IN_STATS: '/audit-logs/sign-in-stats',
   REVIEWER: {
     /** Prefix shared by every reviewer route, the pass routes included. */
     PREFIX: '/reviewer/',

@@ -121,6 +121,30 @@ export interface ActivityStats {
   groups: { group: 'reviewer' | 'media'; count: number }[];
 }
 
+/** The ranges `GET /audit-logs/sign-in-stats` takes; any other value answers 400 (SA-23). */
+export const SIGN_IN_STATS_RANGES = ['24h', '7d', '30d'] as const;
+export type SignInStatsRange = (typeof SIGN_IN_STATS_RANGES)[number];
+
+export interface SignInCounts {
+  succeeded: number;
+  failed: number;
+  /** Refused by a rate limit or the human check, before the password or code was looked at. */
+  blocked: number;
+}
+
+/** Owner only. The last bucket is the running hour or UTC day. */
+export interface SignInStats {
+  range: SignInStatsRange;
+  bucket: 'hour' | 'day';
+  /** Time of the oldest stored row when the range starts before it. */
+  storedFrom: string | null;
+  buckets: (SignInCounts & { start: string })[];
+  totals: SignInCounts;
+  signals: { failedSources: number; unknownEmails: number; wrongCodes: number };
+  /** About the last 24 hours, whatever the range. */
+  alerts: ('many_unsuccessful' | 'wrong_codes')[];
+}
+
 export function createAuditLogsApi(client: AxiosInstance) {
   return {
     list: async (params: AuditLogListParams): Promise<AuditLogsPage> => {
@@ -129,6 +153,12 @@ export function createAuditLogsApi(client: AxiosInstance) {
     },
     signIns: async (params: SignInSummaryParams): Promise<SignInSummaryPage> => {
       const { data } = await client.get<SignInSummaryPage>(AUDIT_LOGS.SIGN_INS, { params });
+      return data;
+    },
+    signInStats: async (range: SignInStatsRange): Promise<SignInStats> => {
+      const { data } = await client.get<SignInStats>(AUDIT_LOGS.SIGN_IN_STATS, {
+        params: { range },
+      });
       return data;
     },
     activityStats: async (days: ActivityStatsDays): Promise<ActivityStats> => {

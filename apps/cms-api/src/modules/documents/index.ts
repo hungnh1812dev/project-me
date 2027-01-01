@@ -19,6 +19,7 @@ export {
 } from './domain/Documents.constants';
 export { DOCUMENT_QUERY_KEYS, DOCUMENTS_RATE_LIMIT_POLICIES } from './http/DocumentsHttp.constants';
 export { DocumentsModule } from './Documents.module';
+export { DocumentStatsService } from './application/DocumentStats.service';
 export {
   DocumentsQueryService,
   type DocumentPage,

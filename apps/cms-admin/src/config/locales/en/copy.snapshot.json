@@ -809,6 +809,66 @@
           }
         }
       }
+    },
+    "documents": {
+      "title": "Document status",
+      "description": "Counted every 30 minutes, last at SAMPLE.",
+      "loading": "Loading document status",
+      "empty": "There are no documents yet.",
+      "error": "The document numbers could not be loaded. The rest of this page still works.",
+      "retry": "Try again",
+      "unit": "documents",
+      "states": {
+        "published": "Published",
+        "modified": "Modified",
+        "draft": "Draft"
+      },
+      "hints": {
+        "published": "Live, with no later changes",
+        "modified": "Live, with changes not published yet",
+        "draft": "Not published"
+      }
+    },
+    "signIns": {
+      "title": "Sign-in security",
+      "description": "Includes today. Updated every minute.",
+      "openSignIns": "Open sign-ins",
+      "rangeLabel": "Time range",
+      "ranges": {
+        "24h": "24 hours",
+        "7d": "7 days",
+        "30d": "30 days"
+      },
+      "loading": "Loading sign-ins",
+      "error": "The sign-in numbers could not be loaded. The rest of this page still works.",
+      "retry": "Try again",
+      "storedFrom": "The audit log starts on SAMPLE, so earlier times show no sign-ins.",
+      "quiet": "No unusual sign-in activity in the last 24 hours.",
+      "alertTitle": "Unusual sign-in activity in the last 24 hours",
+      "alerts": {
+        "many_unsuccessful": "Many failed or blocked sign-ins within one hour. Someone may be guessing passwords.",
+        "wrong_codes": "Several wrong two-factor codes within one hour. The password was right each time, so check whose account it is and change that password."
+      },
+      "chart": {
+        "title": "Sign-in attempts",
+        "summary": "undefined% failed (SAMPLE of undefined checked)",
+        "none": "No sign-ins in this time",
+        "value": "SAMPLE successful, undefined failed, undefined blocked",
+        "hourNote": "Hours are in your time zone.",
+        "dayNote": "Days are in UTC.",
+        "series": {
+          "succeeded": "Successful",
+          "failed": "Failed",
+          "blocked": "Blocked"
+        },
+        "blockedHint": "Blocked: stopped by the rate limit or the human check before the password was checked."
+      },
+      "signals": {
+        "title": "Warning signs",
+        "failedSources": "Different sources of failed sign-ins",
+        "unknownEmails": "Tries with an unknown email",
+        "wrongCodes": "Right password, wrong two-factor code"
+      }
     }
   },
   "media": {
@@ -1718,7 +1778,8 @@
     "result": {
       "success": "Success",
       "failed": "Failed",
-      "refused": "Refused"
+      "refused": "Refused",
+      "blocked": "SAMPLE (undefined)"
     },
     "origins": {
       "admin": "Admin",
@@ -1740,7 +1801,9 @@
       "bad_code": "Wrong code",
       "bad_token": "Invalid token",
       "closed": "Sign-in closed",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "rate_limited": "Too many tries",
+      "human_check_failed": "Human check failed"
     },
     "actor": {
       "account": "SAMPLE (undefined)",
@@ -1884,7 +1947,8 @@
       "audit_log.purged": "Audit log cleaned",
       "audit_log.retention_purged": "Old audit rows removed",
       "auth.refreshed": "Session refreshed",
-      "reviewer.session_ended": "Reviewer session ended"
+      "reviewer.session_ended": "Reviewer session ended",
+      "auth.sign_in_blocked": "Sign-ins blocked"
     },
     "request": "SAMPLE undefined · undefined"
   },

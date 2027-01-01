@@ -25,6 +25,7 @@ import {
   type SignInSummaryRecord,
 } from './AuditLogView.mapper';
 import { SecurityAuditService } from './SecurityAudit.service';
+import { SignInStatsService } from './SignInStats.service';
 
 export const AUDIT_LOG_STORE = Symbol('AUDIT_LOG_STORE');
 
@@ -76,7 +77,14 @@ export class AuditLogsService {
     private readonly audit: SecurityAuditService,
     @Inject(APP_CONFIG) private readonly config: IAppConfig,
     private readonly activityStats: ActivityStatsService,
+    private readonly signInStats: SignInStatsService,
   ) {}
+
+  /** Counts kept in memory no longer match the rows once some were deleted. */
+  private dropKeptCounts(): void {
+    this.activityStats.dropCached();
+    this.signInStats.dropCached();
+  }
 
   async listPage(filter: AuditLogFilter): Promise<AuditLogPage> {
     const [{ rows, total }, oldestAt] = await Promise.all([
@@ -112,7 +120,7 @@ export class AuditLogsService {
    */
   purgeRange(actor: AuditActor, range: AuditLogRange): Promise<{ deletedCount: number }> {
     return this.transactions.run(async (unit) => {
-      unit.afterCommit(() => this.activityStats.dropCached());
+      unit.afterCommit(() => this.dropKeptCounts());
       const deletedCount = await this.store.deleteRange(unit, range);
       await this.audit.record(unit, {
         actor,
@@ -140,7 +148,7 @@ export class AuditLogsService {
     do {
       batchCount = await this.store.deleteExpiredBatch(cutoff, AUDIT_LOG_RETENTION_BATCH_SIZE);
       deletedCount += batchCount;
-      if (batchCount > 0) this.activityStats.dropCached();
+      if (batchCount > 0) this.dropKeptCounts();
     } while (batchCount >= AUDIT_LOG_RETENTION_BATCH_SIZE);
     if (deletedCount > 0) {
       await this.audit.recordStandalone({

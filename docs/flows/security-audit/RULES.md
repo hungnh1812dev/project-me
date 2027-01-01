@@ -6,7 +6,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Write every event of the D15 list in the same transaction as the change; always on, even when activity tracking is `none` (D15, criterion 18). Only `reviewer.request` and `audit_log.retention_purged` are written outside a transaction (SA-4, SA-5).
+1. Write every event of the D15 list in the same transaction as the change; always on, even when activity tracking is `none` (D15, criterion 18). Only `reviewer.request`, `audit_log.retention_purged` and `auth.sign_in_blocked` are written outside a transaction (SA-4, SA-5, SA-22).
 2. Store field names only in metadata, never values (D15); the fixed values each action names are the only exception.
 3. Check the owner as a hard rule on every audit-log route, never through a role grant (SA-1).
 4. Leave one row for every deletion of audit rows: `audit_log.purged` in the purge's transaction, `audit_log.retention_purged` after a retention run that deleted rows (SA-5, SA-6).
@@ -15,6 +15,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 7. Store a changed value in `changes` only when the SA-13 table allows it for that action; any other value is `redacted` (SA-13).
 8. Write `auth.refreshed` in the transaction of the rotation and `reviewer.session_ended` in the transaction of the end (SA-16, SA-17).
 9. Count in the activity statistics only the actions of the SA-19 allowlist, answer every caller the same, and check session, permission and rate limit before the cache (SA-18..SA-20).
+10. Store blocked sign-ins as a count per minute and reason, never a row per request (SA-22).
 
 ## Must never
 
@@ -24,9 +25,10 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 4. Store a raw path, a query string, a parameter value or a raw IP in a `reviewer.request` row; or let its write fail or delay the reviewer's answer (SA-4).
 5. Write audit rows to a file or a second store (D31).
 6. Store a raw IP in a new row of any action, or take the origin from a header or field the client chooses (SA-9, SA-10).
-7. Keep a stored counter of sign-ins or failures; counts come from the rows (SA-12).
+7. Keep a stored counter of sign-ins or failures; counts come from the rows (SA-12, SA-23). The count of blocked sign-ins in an `auth.sign_in_blocked` row is the only exception (SA-22).
 8. Log, echo or send to the browser the web BFF proof secret (SA-15).
 9. Answer a row, an actor, a sign-in, a failure or the current day through `GET /activity-stats` (SA-18, SA-19).
+10. Show a sign-in number or alert to anyone but the owner (SA-23, SA-24).
 
 ## Ask first
 
@@ -34,6 +36,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 - Changing the retention default or bounds of `AUDIT_LOG_RETENTION_DAYS`, or the actors that leave activity rows (SA-4, SA-5).
 - Adding a stored value to the SA-13 table, a sign-in method, a failure reason or an origin value (SA-9, SA-11, SA-13).
 - Adding an action or a count to the SA-19 allowlist.
+- Changing an alert threshold (SA-23).
 
 ## Also follows
 

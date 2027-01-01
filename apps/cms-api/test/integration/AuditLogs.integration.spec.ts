@@ -24,6 +24,7 @@ import { PrismaAuditLogRepository } from '../../src/modules/security-audit/adapt
 import { ActivityStatsService } from '../../src/modules/security-audit/application/ActivityStats.service';
 import { AuditLogsService } from '../../src/modules/security-audit/application/AuditLogs.service';
 import { SecurityAuditService } from '../../src/modules/security-audit/application/SecurityAudit.service';
+import { SignInStatsService } from '../../src/modules/security-audit/application/SignInStats.service';
 import type { AuditLogFilter } from '../../src/modules/security-audit/domain/AuditLogQuery.rules';
 import { AUDIT_LOG_RETENTION_BATCH_SIZE } from '../../src/modules/security-audit/domain/SecurityAudit.constants';
 import {
@@ -86,6 +87,7 @@ describe('AuditLogsService (Postgres 17 via Testcontainers)', () => {
       audit,
       RETENTION_CONFIG,
       new ActivityStatsService(repository, new Clock()),
+      new SignInStatsService(repository, new Clock()),
     );
 
     const owner = await db.prisma.account.create({
