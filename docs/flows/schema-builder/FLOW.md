@@ -99,7 +99,7 @@ flowchart TD
 | `apps/cms-api/src/modules/access` | `requireOwnerActor`, the hard owner rule of the endpoint | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-admin/src/features/content-types` | Client of the validate, save and schema file endpoints | [content-types.md](../../modules/cms-admin/content-types.md) |
 | `apps/cms-admin/src/components` | Side menu item (owner only) | [components.md](../../modules/cms-admin/components.md) |
-| `apps/cms-admin/src/views/schema-builder` | The `/schema-builder` page: canvas, property panel, live check, JSON export, open from the schema folder and save (SB-1..SB-21) | [schema-builder.md](../../modules/cms-admin/schema-builder.md) |
+| `apps/cms-admin/src/views/schema-builder` | The `/schema-builder` page: canvas, field properties popup, live check, JSON export, open from the schema folder, save and delete (SB-1..SB-25) | [schema-builder.md](../../modules/cms-admin/schema-builder.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

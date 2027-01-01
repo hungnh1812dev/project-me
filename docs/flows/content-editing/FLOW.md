@@ -33,12 +33,12 @@ sequenceDiagram
   UI->>G: PUT /documents/collection/:slug/:documentId (version)
   G->>DC: update allowed on this type
   DC->>AP: row filter + writable fields
-  DC->>R: lock draft row
+  DC->>R: UPDATE version + 1 WHERE version matches (locks the row)
   alt version differs
     DC-->>UI: 409 DOCUMENT_VERSION_CONFLICT (masked server, submitted, diff)
     UI->>UI: ConflictMergeModal: merge and resubmit
   else same version
-    DC->>R: replace tree, bump version
+    DC->>R: replace tree
     DC-->>UI: 200 new version
   end
   E->>UI: Publish
@@ -82,7 +82,7 @@ sequenceDiagram
   else draft version differs
     API-->>E: 409 version conflict
   else nothing published, or not modified
-    API-->>E: refused, not modified
+    API-->>E: 409 DOCUMENT_NOT_MODIFIED
   else accepted
     API->>API: replace the draft tree with the published tree, both rows get version + 1
     API-->>E: 200 documentId + version
@@ -104,6 +104,8 @@ flowchart TD
   more -- yes --> item
   more -- no --> done([200: succeeded, failed, per-item results])
 ```
+
+A non-atomic `create` checks every item first and inserts the valid ones in one batch, so a database error in that batch fails the whole request.
 
 ### Presence
 

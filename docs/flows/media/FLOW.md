@@ -82,7 +82,7 @@ sequenceDiagram
   alt referenced
     L-->>C: 409 MEDIA_IN_USE
   else free
-    L->>R: soft delete + audit (one transaction)
+    L->>R: soft delete + audit (same transaction as the check, row locked)
     L-->>C: 204
   end
   loop every hour

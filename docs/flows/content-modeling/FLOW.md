@@ -16,15 +16,15 @@ Part of the [project spec](../../../SPEC.md). Flow `content-modeling`: [SPEC.md]
 ## Steps
 
 1. Write or change `content/schemas/<slug>/schema.json` (CM-15) (root + up to 3 component levels), by hand or with the cms-admin schema builder ([schema-builder](../schema-builder/FLOW.md)); the builder's save (SB-18) also does step 2.
-2. `content:generate` validates it, diffs against `snapshot.json` and writes `content/migrations/000N_*.sql`; `graphql:print-schema` writes the SDL.
-3. Review and commit; destructive changes need `--allow-destructive` and a data-migration note.
+2. `content:generate` validates it, diffs against `snapshot.json`, updates the snapshot and, only when there is SQL or a data step (CM-17), writes `content/migrations/000N_*.sql`; `graphql:print-schema` writes the SDL.
+3. Review and commit; destructive changes need a data step that declares them (CM-12) or `--allow-destructive`, and a data-migration note.
 4. CI checks both outputs; the cms-api image is built.
 5. The init container runs `deploy:migrate`; `content:migrate` applies the migration under an advisory lock and records it in `content._migrations`.
 6. At runtime the registry (`content._content_types`) resolves each slug before any SQL.
 
 ```mermaid
 flowchart LR
-  s["content/schemas/*/schema.json<br/>cv-page, resume, header ..."] --> g["content:generate<br/>validate, diff vs snapshot.json"]
+  s["content/schemas/*/schema.json<br/>page-cv-b, header, footer ..."] --> g["content:generate<br/>validate, diff vs snapshot.json"]
   g --> m["content/migrations/000N_*.sql<br/>+ snapshot.json"]
   g --> sdl["graphql:print-schema<br/>content/schema.graphql"]
   m --> rev["review + commit"] --> ci["CI checks<br/>generate --check, print-schema --check"]
@@ -57,7 +57,7 @@ flowchart TD
 | Module | Role in this flow | Doc |
 |---|---|---|
 | `apps/cms-api/src/modules/content-engine` | Schema validation, migration generator, content storage, field-type registry, `content:generate` / `content:migrate` | [content-engine.md](../../modules/cms-api/content-engine.md) |
-| `apps/cms-api/src/modules/content-types` | Read-only catalog of registered types | [content-types.md](../../modules/cms-api/content-types.md) |
+| `apps/cms-api/src/modules/content-types` | Catalog of registered types; the schema builder's validate and save endpoints | [content-types.md](../../modules/cms-api/content-types.md) |
 | `apps/cms-api/src/modules/graphql` | Schema generated from the definitions; printed SDL `content/schema.graphql` | [graphql.md](../../modules/graphql.md) |
 | `apps/cms-api/src/infrastructure/database` | Database connection used by the migration commands | [database.md](../../modules/cms-api/database.md) |
 
