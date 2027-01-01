@@ -57,38 +57,38 @@ Tests: 17 files (not listed).
 
 | File | Description |
 |---|---|
-| `SchemaBuilderPage.tsx` | `/schema-builder` page: owner gate, start (Open schema when saving is on, Import, New), the work origin and its mode, restart confirm, leave guard, live check (exports `SchemaBuilderPage`) |
-| `useSchemaBuilderNavItems.ts` | The System settings menu item, shown to the owner only (exports `useSchemaBuilderNavItems`) |
-| `canvas/AllowedKindsCheckboxes.tsx` | The Allowed file types group of a media field's popup: one checkbox per file kind, all checked while the key is absent, checking all removes the key, the last checked box disabled with a hint (exports `AllowedKindsCheckboxes`) |
-| `canvas/FieldRow.tsx` | One canvas row: name, type, markers, error marker, and the Edit (properties), move up, move down, move to, duplicate and delete controls and the drag handle it is given (exports `MoveTarget`, `FieldRow`) |
-| `canvas/ItemTitleSelects.tsx` | The "Item title field" and "Item subtitle field" selects of a repeatable component (None plus the direct text-like children from `titleFieldCandidates`; subtitle disabled until a title is set and without the title child; a stale reference stays as the current value; each change applies at once) (exports `ItemTitleSelects`) |
-| `canvas/SchemaCanvas.tsx` | The field tree as rows and component boxes with per-list Add field, move, duplicate, delete with confirm, focus kept on a moved row, and each list as a sortable drop zone (exports `SchemaCanvas`) |
-| `canvas/SchemaDragContext.tsx` | The one `@dnd-kit` context around canvas and palette: pointer and keyboard sensors (the keyboard one listens from pick-up, so keys pressed at once are not lost), the lists a dragged item may enter (`moveTargetsOf`, depth rule), drop to add or move (a move selects nothing), screen-reader announcements; the drop rules are in `SchemaDrop.rules.ts` and the sensors in `SchemaDragKeyboard.sensors.ts` (exports `SchemaDragContext`, `useIsListOffered`) |
-| `canvas/SchemaDragKeyboard.sensors.ts` | Pointer-over-closest-centre collision, the arrow-key coordinate getter that steps to the nearest place (also out of an empty list) and the keyboard sensor that listens from pick-up (exports `innermostCollision`, `builderKeyboardCoordinates`, `ImmediateKeyboardSensor`) |
-| `canvas/SchemaDrop.rules.ts` | Pure drop rules: the list drop ids, the lists a dragged item may enter and the place (list and index) a drop lands on (exports `LIST_ID_PREFIX`, `listDropId`, `isPaletteId`, `DropPlace` +2) |
-| `canvas/SchemaTree.model.ts` | Editor tree types, the depth and import limits, the optional key rules and `createNewSchemaTree`; `SchemaTree.reducer.ts` re-exports all of it |
-| `canvas/SchemaTree.reducer.ts` | The one reducer entry the page imports: start, load, snapshot and type keys, then hands the field actions to `SchemaTreeFields.reducer.ts`; re-exports the model and the tree rules (exports `MAX_COMPONENT_DEPTH`, `OptionalFieldKey`, `SchemaField`, `OptionalTypeKey` +9) |
-| `canvas/SchemaTree.rules.ts` | Pure tree lookups and edits the reducers share: find a field or its list, update a list or field, depth limit, move targets, refusal to retype a field (exports `isComponent`, `findField`, `updateList`, `updateField` +10) |
-| `canvas/SchemaTreeFields.reducer.ts` | The field actions of the tree reducer: add, move, duplicate, delete, set a key (with title references), change type or variant; `SchemaTree.reducer.ts` delegates to it (exports `addField`, `schemaFieldsReducer`) |
-| `dialogs/DefaultValueControl.tsx` | The Default value control of the field dialog: a select for boolean and enumeration, the content value input for other types (exports `DefaultValueControl`) |
-| `dialogs/DestructiveSaveDialog.tsx` | "This save deletes data" confirmation (SB-22): lists the changes, the warning and two hints; Cancel (first focus), "Delete from schema only" (disabled with its reason tied by `aria-describedby` when not allowed), "Delete now" (destructive, primary position); both actions busy and Cancel, Esc and outside clicks held while the call runs (exports `DestructiveSaveDialog`) |
-| `dialogs/EnumOptionsEditor.tsx` | The enumeration options editor: one input per option with remove, move up, move down and Add option (exports `EnumOptionsEditor`) |
-| `dialogs/FieldPropertiesDialog.tsx` | The selected field's properties in a popup (Done, Esc and overlay close it; each change applies at once): name, display name, type, Number or Date type select, enum options editor, the Allowed file types group on media fields (`AllowedKindsCheckboxes.tsx`), Default value control (the document editor's `FieldValueInput`; selects for yes / no and enum), required, sensitive, width or component, repeatable and (on a repeatable component) the item title and subtitle selects, with the errors of each key and the reason a type change is refused (exports `FieldPropertiesDialog`) |
-| `dialogs/ImportSchemaDialog.tsx` | Pick a `.json` file or paste text (in a `JsonCodeEditor`, the code editor), refuse with one message or hand the parsed tree to the page (exports `ImportSchemaDialog`, `useImportRefusalMessage`) |
-| `dialogs/OpenSchemaDialog.tsx` | Lists the schema folder's types (display name and slug, order received; loading, empty, unavailable with retry), loads the chosen file and refuses it with the import message or hands the parsed tree to the page (exports `OpenSchemaDialog`) |
-| `dialogs/RestartDialog.tsx` | Asks before other work replaces unsaved work (SB-13) (exports `RestartDialog`) |
-| `dialogs/SaveSchemaDialog.tsx` | Confirmation before a save: names `content/schemas/<slug>/schema.json`, whether it is created or replaced and that a migration is generated; Cancel left, Save files right, both held while the call runs, Esc closed only when idle (exports `SaveSchemaDialog`) |
-| `panels/DeleteTypePanel.tsx` | Delete an opened type (SB-23): the first call lists the tables, the dialog sends the choice, refusals stay on the page (exports `DeleteTypePanel`) |
-| `panels/ExportPanel.tsx` | Copy JSON and Download (`<slug>.json`) enabled only for a current, error-free check; `onSaved(savedSlug)` after a successful save (the page then calls `refreshContentTypeSchema`, ADM-14); the reason when off; "Save to schema folder" beside them while the save status is on (same enabling, same reason), its refusal message, a destructive 409 with at least one change opening `DestructiveSaveDialog` and re-sending the refused request with `destructive` `{ action, targets }` (a second destructive answer replaces the list, another refusal closes it, Cancel sends nothing), the written files, migration and after-save steps; next steps after an export, the first naming `apps/cms-api/content/schemas/<slug>/schema.json` (exports `ExportPanel`) |
-| `panels/FieldPalette.tsx` | Field type palette (one button per palette item, a group standing in for its member types; adds the item's default type at the end of the top level, plus a drag handle per item) and the same list as the per-list "Add field" menu; Component left out past the depth limit (exports `FieldPalette`, `AddFieldMenu`) |
-| `panels/StartActions.tsx` | The Open schema, Import and New buttons that start work; New is primary only before work starts (exports `StartKind`, `StartActions`) |
-| `panels/StartCard.tsx` | The page before any work is started, with the result of a delete (exports `StartCard`) |
-| `panels/TypeKeysForm.tsx` | The type keys card: slug (read only on an opened type, with its hint), display name, kind, draft and publish, and their key errors (exports `TypeKeysForm`) |
-| `panels/ValidationPanel.tsx` | Error count and list of the cms-api check, checking mark, unavailable with retry, error to field selection (exports `ValidationPanel`) |
-| `panels/WrittenFiles.tsx` | The files, the migration and the next steps after a save or a delete (exports `WrittenFiles`) |
-| `rules/FieldTypes.registry.ts` | Field types, the Text input, Number and Datetime picker groups with their variants, and the palette order (exports `FIELD_TYPES`, `FIELD_TYPE_GROUPS`, `paletteItems`, `variantOf`, `findVariant`, `FieldTypeName`, `COMPONENT_FIELD_TYPE`, `findFieldType`, `titleFieldCandidates`) |
-| `rules/SchemaErrorPath.rules.ts` | Maps a validator error path to the field and key it points at, and formats a path as text (exports `ErrorPathPart`, `ErrorPathTarget`, `LocatedError`, `fieldIdOfErrorPath` +1) |
-| `rules/SchemaJson.rules.ts` | Import and export of the schema JSON: parse text into an editor tree or refuse with one reason, serialize in content-schema.md key order (exports `ImportRefusal`, `ImportResult`, `parseSchemaJson`, `SerializedSchema` +5) |
+| `SchemaBuilderPage.tsx` | The page |
+| `useSchemaBuilderNavItems.ts` | Owner menu item |
+| `canvas/AllowedKindsCheckboxes.tsx` | Allowed media kinds |
+| `canvas/FieldRow.tsx` | One field in the canvas |
+| `canvas/ItemTitleSelects.tsx` | Item title and subtitle fields |
+| `canvas/SchemaCanvas.tsx` | The field canvas |
+| `canvas/SchemaDragContext.tsx` | Drag and drop context |
+| `canvas/SchemaDragKeyboard.sensors.ts` | Keyboard dragging |
+| `canvas/SchemaDrop.rules.ts` | Where a field may drop |
+| `canvas/SchemaTree.model.ts` | Editor tree model and import limit |
+| `canvas/SchemaTree.reducer.ts` | Tree actions |
+| `canvas/SchemaTree.rules.ts` | Tree queries |
+| `canvas/SchemaTreeFields.reducer.ts` | Field actions |
+| `dialogs/DefaultValueControl.tsx` | Default value input |
+| `dialogs/DestructiveSaveDialog.tsx` | Confirm a destructive change |
+| `dialogs/EnumOptionsEditor.tsx` | Enumeration options |
+| `dialogs/FieldPropertiesDialog.tsx` | Field properties |
+| `dialogs/ImportSchemaDialog.tsx` | Import JSON |
+| `dialogs/OpenSchemaDialog.tsx` | Open an existing type |
+| `dialogs/RestartDialog.tsx` | Confirm start over |
+| `dialogs/SaveSchemaDialog.tsx` | Confirm save |
+| `panels/DeleteTypePanel.tsx` | Delete a type |
+| `panels/ExportPanel.tsx` | Export and save |
+| `panels/FieldPalette.tsx` | Field types to add |
+| `panels/StartActions.tsx` | Start over actions |
+| `panels/StartCard.tsx` | First choice of a new design |
+| `panels/TypeKeysForm.tsx` | Slug, name and type flags |
+| `panels/ValidationPanel.tsx` | Errors from cms-api |
+| `panels/WrittenFiles.tsx` | Files written by a save |
+| `rules/FieldTypes.registry.ts` | Field types of the editor |
+| `rules/SchemaErrorPath.rules.ts` | Server error path to a field |
+| `rules/SchemaJson.rules.ts` | Tree to JSON and back |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
