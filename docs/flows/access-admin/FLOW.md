@@ -86,7 +86,7 @@ sequenceDiagram
   C->>API: request with the token
   API-->>C: allowed only within the scope and the creator's current permissions
   U->>API: POST /api-tokens/:id/revoke
-  C->>API: same token
+  C->>API: same token, or its creator is no longer active
   API-->>C: 401
 ```
 
