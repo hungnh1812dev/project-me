@@ -9,7 +9,7 @@ Part of the [project spec](../../../SPEC.md). Reference: definitions and values 
 
 ### 8.1 Core (`public`, Prisma)
 
-Every table has `id` (int identity PK), `created_at`, `updated_at`. User-facing tables also have `document_id` (UUIDv7, unique). `audit_logs` is append-only and has no `updated_at`. `created_by`/`updated_by` reference `accounts(id)` **ON DELETE SET NULL**.
+Every table has `id` (int identity PK, `bigint` on `audit_logs`), `created_at`, `updated_at`. User-facing tables also have `document_id` (UUIDv7, unique). `audit_logs` is append-only and has no `updated_at`. `created_by`/`updated_by` reference `accounts(id)` **ON DELETE SET NULL**.
 
 | Table                                                 | Key columns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -27,10 +27,11 @@ Every table has `id` (int identity PK), `created_at`, `updated_at`. User-facing 
 
 ### 8.2 Content (`content` schema, generated)
 
-- **Root table** `<slug>`: system columns + `document_id`, `version int`, `published_at timestamptz null`, `locale` (reserved, nullable).
+- **Root table** `<slug>` (the slug in snake_case): system columns + `document_id`, `version int`, `published_at timestamptz null`, `locale` (reserved, nullable).
   - `UNIQUE (document_id) WHERE published_at IS NULL`
   - `UNIQUE (document_id) WHERE published_at IS NOT NULL`
   - `INDEX (published_at, created_at DESC)`
+  - two partial indexes on `(updated_at DESC NULLS LAST, id)`, for draft rows and for published rows (the list's default order)
 - **Component table** `<slug>__<path>`, `<path>` = the snake_case `component` values from the root joined by `__` (never the field names; ADR 0019, CM-4), e.g. `cv_page__experience__role` for fields `experiences` (`component: "experience"`) and `roles` (`component: "role"`):
   - columns: `id`, `component_uid uuid`, `parent_id int NOT NULL REFERENCES <parent>(id) ON DELETE CASCADE`, `order_index int`, then the fields
   - `INDEX (parent_id, order_index)`
@@ -42,4 +43,4 @@ Every table has `id` (int identity PK), `created_at`, `updated_at`. User-facing 
 
 JSON, whitelisted and compiled to parameterized SQL only:
 `{ "all": [ { "field": "createdBy", "op": "eq", "value": "$actor.id" }, { "field": "<readable field>", "op": "in", "value": [..] } ] }`.
-Operators: `eq`, `ne`, `in`. The only variables are `$actor.id` and `$actor.roleRank`. Anything else is rejected when the permission is saved.
+Operators: `eq`, `ne`, `in`; `all` holds at most 20 clauses. The only variables are `$actor.id` and `$actor.roleRank`. Anything else is rejected when the permission is saved.
