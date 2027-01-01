@@ -13,7 +13,7 @@ The user does not want to create the owner with `kubectl exec` or a one-shot Job
 3. **One owner, one code path:** the route is the only path and calls `OwnerBootstrapService.bootstrap()` (advisory lock, owner-exists check, email-taken check, system role check, Argon2id). The partial unique index `accounts_single_owner_uq` stays the last line of defence. A request that loses a race to another request gets the closed answer (404).
 4. **The token gates everything else:** the route checks the token before it parses the body or hashes a password, so a wrong token costs no Argon2 time and reveals no validation rules.
 5. **No session from setup:** a successful setup returns `201 { email }` and no tokens or cookies. The owner then signs in on the normal login page (normal throttles, `auth.login_succeeded` audit, then 2FA setup).
-6. **Every attempt is audited** (D15), with no token, password or email value in metadata beyond what existing rows already allow. Not implemented for attempts refused by the rate limit or the human check: criterion 29 allows no audit row for a human check refusal, and a row per rate-limited request would let a flood fill the log.
+6. **Every attempt that passes the rate limit and the human check is audited** (D15), with no token, password or email value in metadata beyond what existing rows already allow; a closed submit is audited only when it carries a token. An attempt refused by the rate limit or the human check leaves no row (user decision 2027-01-01): criterion 29 allows none for a human check refusal, and a row per rate-limited request would let a flood fill the log.
 
 ## API (under `/api/v1`, cms-api `identity` module)
 
