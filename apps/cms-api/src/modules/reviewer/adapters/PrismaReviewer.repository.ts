@@ -90,10 +90,17 @@ export class PrismaReviewerRepository implements ReviewerRepository {
       Prisma.sql`AND sessions.id IN (${Prisma.join([...sessionIds])})`,
     );
     await tx.reviewerSession.updateMany({
-      where: { id: { in: [...sessionIds] } },
+      where: { id: { in: [...sessionIds] }, endedAt: null },
       data: { endedAt },
     });
     return open;
+  }
+
+  async releaseSeats(unit: UnitOfWork, sessionIds: readonly number[], at: Date): Promise<void> {
+    await prismaTxOf(unit).reviewerSession.updateMany({
+      where: { id: { in: [...sessionIds] }, seatReleasedAt: null },
+      data: { seatReleasedAt: at },
+    });
   }
 
   async releaseAllSeats(unit: UnitOfWork, at: Date): Promise<readonly EndedReviewerSession[]> {

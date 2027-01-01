@@ -115,7 +115,7 @@ export const REVIEWER_RATE_LIMIT_POLICIES = {
   ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
 
-/** Answers `404 REVIEWER_FEATURE_OFF` before the human check, so a switched-off server calls nobody. */
+/** Answers `404 REVIEWER_FEATURE_OFF` before the human check and authentication, so a switched-off server calls nobody and reads nothing (D2a). */
 @Injectable()
 export class ReviewerFeatureGuard implements CanActivate {
   constructor(private readonly reviewer: ReviewerAccessService) {}
@@ -174,7 +174,7 @@ export class ReviewerController {
 
   @Get(REVIEWER_ROUTES.SESSIONS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
-  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @UseGuards(ReviewerFeatureGuard, JwtAuthGuard, PermissionGuard)
   @RequirePermission({
     action: PermissionAction.read,
     subject: REVIEWER_SETTINGS_SUBJECT,
@@ -190,7 +190,7 @@ export class ReviewerController {
   @Put(REVIEWER_ROUTES.SETTINGS)
   @HttpCode(HttpStatus.OK)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
-  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @UseGuards(ReviewerFeatureGuard, JwtAuthGuard, PermissionGuard)
   @RequirePermission({
     action: PermissionAction.update,
     subject: REVIEWER_SETTINGS_SUBJECT,

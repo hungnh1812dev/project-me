@@ -16,11 +16,13 @@ const REQUEST = {
 
 function setup(admit: jest.Mock = jest.fn()) {
   const createOwner = jest.fn(() => Promise.resolve({ email: 'o@example.test' }));
+  const recordInvalidBody = jest.fn(() => Promise.resolve());
   const controller = new OwnerSetupController({
     admit,
     createOwner,
+    recordInvalidBody,
   } as unknown as OwnerSetupService);
-  return { controller, admit, createOwner };
+  return { controller, admit, createOwner, recordInvalidBody };
 }
 
 describe('OwnerSetupController.createOwner', () => {
@@ -53,14 +55,15 @@ describe('OwnerSetupController.createOwner', () => {
     expect(createOwner).not.toHaveBeenCalled();
   });
 
-  it('answers 400 naming fields only for a right token and a bad body', async () => {
-    const { controller, createOwner } = setup();
+  it('answers 400 naming fields only for a right token and a bad body, and audits it', async () => {
+    const { controller, createOwner, recordInvalidBody } = setup();
     const error: unknown = await controller
       .createOwner({ setupToken: 'tok', email: 'o@example.test', password: 'short' }, REQUEST)
       .catch((e: unknown) => e);
     const text = JSON.stringify((error as BadRequestException).getResponse());
     expect(text).toContain('password');
     expect(text).not.toContain('short');
+    expect(recordInvalidBody).toHaveBeenCalledWith();
     expect(createOwner).not.toHaveBeenCalled();
   });
 

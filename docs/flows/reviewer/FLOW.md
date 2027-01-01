@@ -58,7 +58,7 @@ flowchart TD
   on -- no --> off([refused])
   on -- yes --> lock[advisory lock on session creation]
   lock --> same{holds a seat already, same reviewer key?}
-  same -- yes --> create[end replaced sessions, create account + session, audit]
+  same -- yes --> create[end replaced sessions and free their seats, create account + session, audit]
   same -- no --> ip{fewer than 2 seats held from this IP?}
   ip -- no --> ipl([429 REVIEWER_IP_LIMITED + Retry-After])
   ip -- yes --> cap{fewer than 5 seats held?}

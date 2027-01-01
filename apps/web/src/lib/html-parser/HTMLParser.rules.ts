@@ -130,7 +130,7 @@ function isAllowedExternalImageSrc(src: string): boolean {
   }
 }
 
-/** An img with a `data-media-id` follows the library rule (one exact image origin, scheme and port included, no credentials); one without follows the external rule (RT-4). */
+/** An img with a `data-media-id` follows the library rule (one exact image origin, scheme and port included, no credentials, within the URL cap); one without follows the external rule (RT-4). */
 function isAllowedImage(element: Element, imageOrigins: readonly string[]): boolean {
   const mediaId = element.getAttribute('data-media-id');
   if (mediaId === null) {
@@ -139,6 +139,7 @@ function isAllowedImage(element: Element, imageOrigins: readonly string[]): bool
   if (!mediaId || !UUID.test(mediaId)) return false;
   try {
     const src = (element.getAttribute('src') ?? '').trim();
+    if (src.length > RICHTEXT_URL_MAX_LENGTH) return false;
     const url = new URL(src);
     // The prefix check rejects `https:host/x` and `https:/host/x`, which parse as
     // absolute here but resolve against the page in a browser.

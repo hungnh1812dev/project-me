@@ -8,7 +8,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 1. Change the cms-api write allowlist (`RichtextSanitizer`) and the web render allowlist (`HTMLParser`) together, with the same test cases on both sides (D13, D38; acceptance case 2).
 2. Keep `target` only as `_blank`, and always with `rel="noopener noreferrer"`, in the editor output and in both sanitizers (RT-2, D38 point 3).
-3. Accept a link address only with the D13 schemes (`http`, `https`, `mailto`, `tel`) or none (then `https://` is added), refuse protocol-relative addresses, and bound every stored URL by the link cap, in the editor dialogs and in both sanitizers (RT-1, RT-4). Not implemented for a library image's `src`, which the sanitizers bound by origin only.
+3. Accept a link address only with the D13 schemes (`http`, `https`, `mailto`, `tel`) or none (then `https://` is added), refuse protocol-relative addresses, and bound every stored URL by the link cap, in the editor dialogs and in both sanitizers (RT-1, RT-4).
 4. Accept an external image only as an absolute `https:` URL with no credentials and no `data-media-id`; a library image keeps its origin and UUID rule (RT-4, media MU-15).
 5. Keep a gallery to `div[data-gallery]` with library `img` children only, at most the gallery cap, and show it with fewer than 2 images as a plain image or nothing (RT-6, RT-7).
 6. Show a gallery on the web only through `HTMLParser`, and type `parserOptions` with the `html-parser` module's own exported type (D34, RT-9).
