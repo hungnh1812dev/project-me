@@ -66,6 +66,10 @@ Part of the [project spec](../../../SPEC.md). Reference: definitions and values 
 | `BACKUP_STORAGE_ENDPOINT`, `BACKUP_STORAGE_BUCKET`, `BACKUP_STORAGE_ACCESS_KEY_ID`, `BACKUP_STORAGE_SECRET_ACCESS_KEY` | Read-only backup bucket (all four or none)                                                                                             | no (none: Backups off)                 | -                        | runtime      |
 | `BACKUP_STORAGE_REGION`                                                                                                | Bucket region                                                                                                                          | no                                     | `auto`                   | runtime      |
 | `BACKUP_STORAGE_PREFIX`                                                                                                | Key prefix of the dumps                                                                                                                | no                                     | `postgres/`              | runtime      |
+| `TURNSTILE_SECRET_KEY`                                                                                                 | Turnstile server secret; the public test secret is refused in production                                                               | in production                          | -                        | runtime      |
+| `TURNSTILE_EXPECTED_HOSTNAME`                                                                                          | Hostnames a Turnstile answer may come from                                                                                             | in production with a real secret       | -                        | runtime      |
+| `ALLOW_TURNSTILE_TEST_SECRET`                                                                                          | Value `smoke` allows the test secret in production (smoke stack only)                                                                  | no                                     | -                        | runtime      |
+| `SCHEMA_SAVE_ENABLED`                                                                                                  | The schema builder may write content files; refused in production                                                                      | no                                     | `false`                  | runtime      |
 
 ## cms-admin
 
@@ -74,6 +78,7 @@ Part of the [project spec](../../../SPEC.md). Reference: definitions and values 
 | `VITE_API_BASE_URL`       | cms-api URL the bundle calls                                                     | yes               | -                    | build   |
 | `VITE_TURNSTILE_SITE_KEY` | Turnstile site key of the human check (same key as web, widget lists both hosts) | yes (build fails) | -                    | build   |
 | `CSP_MEDIA_IMG_SRC`       | Extra `img-src` origin of the nginx CSP (S3 media, one `https:` origin; MU-15)   | no                | -                    | runtime |
+| `APP_API_ORIGIN`          | cms-api origin the nginx container forwards the health routes to                 | yes (container)   | -                    | runtime |
 | `DEV_SERVER_PORT`         | Dev server port                                                                  | no                | `5173`               | dev     |
 | `DEV_API_PROXY_TARGET`    | Where the dev server forwards `/api`                                             | no                | - (empty = no proxy) | dev     |
 
