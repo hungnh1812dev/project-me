@@ -99,8 +99,8 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| forms | `packages/form-commons/src/components/forms` | `docs/modules/form-commons/forms.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md), [`media`](../flows/media/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md), [`richtext`](../flows/richtext/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md) | react-hook-form inputs (text, number, select, switch, json, date, media, richtext) and table helpers |
-| ui | `packages/form-commons/src/components/ui` | `docs/modules/form-commons/ui.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md) | Base controls on Radix: button, icon button, inputs, dialog, dropdown, popover, tooltip, switch |
+| forms | `packages/form-commons/src/components/forms` | `docs/modules/form-commons/forms.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md), [`media`](../flows/media/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md), [`richtext`](../flows/richtext/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md) | Form fields, media and richtext inputs, sortable table, pagination and bulk bar |
+| ui | `packages/form-commons/src/components/ui` | `docs/modules/form-commons/ui.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md) | Base UI primitives: buttons, inputs, dialog, menus, toast, tooltip and the JSON editor |
 | human-check | `packages/form-commons/src/human-check` | `docs/modules/form-commons/human-check.md` | complete | [`reviewer`](../flows/reviewer/FLOW.md) | Turnstile widget registry, hook and slot |
 
 ## base-config

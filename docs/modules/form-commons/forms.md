@@ -1,7 +1,7 @@
 ---
 module: packages/form-commons/src/components/forms
 app: form-commons
-summary: react-hook-form inputs (text, number, select, switch, json, date, media, richtext) and table helpers
+summary: Form fields, media and richtext inputs, sortable table, pagination and bulk bar
 ---
 
 # Form components (form-commons)
@@ -14,23 +14,23 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md), [`media`](../..
 
 ## Purpose
 
-Form-bound inputs and list helpers shared by the apps: every input wires itself to react-hook-form with label, description and error; plus the media input with preview and details, the Tiptap richtext input with its toolbar, the sortable sheet, bulk action bar and table pagination.
-
-## Techniques
-
-`FieldWiring.setup.ts` gives ids, registration and the required form context to every input. Texts come in through `*Labels` props (the package holds no app copy). Richtext: Tiptap extensions in `Richtext.setup.ts` (its styles take the CSP nonce of `readCspNonce` in `Security.constants.ts`, palette colours, HTML normalizing, the link mark that stores `target` only as `_blank` with `rel="noopener noreferrer"`); `RichtextAddress.rules.ts` holds `checkLinkAddress`, the one link address rule (accepted schemes, `https://` added to a bare address, error kinds) both richtext dialogs use; `checkExternalImageAddress` is the external image address rule (https only, host, no credentials) and returns the browser's form of the address (lower-case scheme and host, ASCII host, no `:443`, `/` for an empty path), which the dialog and the image node store; `dialogs/RichtextLinkDialog.tsx` is the link tool's dialog (address, text, new-tab option, remove; opened by the toolbar's `onRequestLink`, labels in `RichtextLabels.linkDialog`); `dialogs/RichtextExternalImageDialog.tsx` is the external image dialog (address, alt text, preview; opened through `RichtextInput`'s internal state, which the "Insert media" menu's external item calls; labels in `RichtextLabels.externalImageDialog`; the image node stores no `data-media-id` for it); toolbar built from data (`buildRichtextToolbar`); the `image` tool is the "Insert media" menu (RT-3), a toolbar menu with an icon trigger: `imageSources` (`{ upload?, library? }`, each a `RequestImage`) adds "Upload new image" and "Choose from library" when given, "External image link" is always there and opens the dialog; labels in `RichtextLabels.insertMedia`; the `gallery` tool (RT-5..RT-8) is the "Image gallery" button, shown only with `RichtextInput`'s `gallerySource` prop (`(current, save) => void`: the host opens its dialog with the gallery's images and calls `save` with the chosen ones, in order); `RichtextGallery.tsx` is its Tiptap atom node for `div[data-gallery]` with library `img` children (`images` attribute; external images are dropped on parse), kept at the top level by `GalleryDocument` (`doc` content `(block | gallery)+`, so it lands after a list or quote), with a node view that shows the `renderGallery` prop's output (or a row of thumbnails) and, when selected, "Edit gallery" and "Remove gallery" (labels in `RichtextLabels.gallery`); insert, edit and remove are one transaction each; `RICHTEXT_GALLERY_MIN_IMAGES` / `RICHTEXT_GALLERY_MAX_IMAGES` are exported from the `richtext-input` entry; `RichtextView` takes `renderGallery` too; the optional `tools` prop narrows the toolbar and, through `buildRichtextExtensions`, the extensions (a tool left out drops its pasted content). One folder per component with an `index.ts`. Class props (global RULES "Form inputs"): `className` is merged with `cn` onto the control itself and `fieldClassName` onto the field around it (label, description, error); every input follows it (the rule: `docs/global/RULES.md` "Form inputs (form-commons)"); `JsonInput` takes `editor` (`'text'` default: `CodeTextarea`; `'code'`: `JsonCodeEditor`, CodeMirror loaded on demand, same validation on blur and submit); `JsonInput` and `TextAreaInput` pass `className` to the `CodeTextarea` frame, `RichtextInput` merges it onto its editor frame. Heights: `JsonInput` ignores `rows` and grows with its text between the JSON height tokens; `RichtextInput` grows between the richtext tokens, scrolls inside its frame past the max and keeps the toolbar sticky at the top.
-
-## Technologies
-
-React 19, react-hook-form, Tiptap 3 (starter kit, image, text align, text style; pinned 3.32.0), Radix UI, Tailwind v4, `lucide-react`.
+Form and table components shared by the apps.
 
 ## Entry points
 
-Exported through the package `index.ts` (public API snapshot); used by cms-admin and apps/web.
+Imported from `@abyss/form-commons`; richtext also from `@abyss/form-commons/richtext-input`.
+
+## Behaviour
+
+- Inputs work inside a react-hook-form `FormProvider`.
+- `Field` links label, description and error to the control.
+- Number input keeps large values as the typed string.
+- Richtext offers a fixed toolbar, a colour palette, links, images and galleries; `RichtextView` shows stored HTML read only.
+- The sortable sheet supports sorting and row selection, with a bulk action bar.
 
 ## Where to change what
 
-A new input: a folder `<name>-input/` with the component and `index.ts`, use `useRegisteredField`/`useFieldIds`, take texts as `labels` props, export it from the package `index.ts`, update the public API snapshot.
+One folder per component. Richtext tools: `richtext-input/RichtextToolbar.ts` (keep in step with the sanitisers).
 
 ## Files
 
@@ -61,58 +61,58 @@ Tests: 21 files (not listed).
 
 | File | Description |
 |---|---|
-| `FieldWiring.setup.ts` | `useRequiredFormContext`, `useFieldIds`, `useRegisteredField`: shared wiring of inputs to the form |
-| `bulk-action-bar/BulkActionBar.tsx` | `BulkActionBar`: actions for the selected rows, one 48 px line that slides in and out |
-| `bulk-action-bar/index.ts` | Re-exports the folder's component and types |
-| `checkbox-input/CheckboxInput.tsx` | `CheckboxInput`: form-bound checkbox |
-| `checkbox-input/index.ts` | Re-exports the folder's component and types |
-| `date-picker/DatePicker.tsx` | `DatePicker`, `DateTimePicker`, `TimePicker`: form-bound date, date-time and time (`HH:MM`) inputs |
-| `date-picker/index.ts` | Re-exports the folder's component and types |
-| `field/Field.tsx` | `Field`: label, description, error and control layout |
-| `field/index.ts` | Re-exports the folder's component and types |
-| `form-alert/FormAlert.tsx` | `FormAlert`: form-level message by tone |
-| `form-alert/index.ts` | Re-exports the folder's component and types |
-| `json-input/JsonInput.tsx` | `JsonInput`, `isValidJsonText`: JSON text input with validation, on `CodeTextarea` or (`editor="code"`) `JsonCodeEditor` |
-| `json-input/index.ts` | Re-exports the folder's component and types |
-| `media-input/FileName.tsx` | `FileName`: file name with a shrinking head and a fixed `_<hash8>.<ext>` tail |
-| `media-input/MediaDetails.tsx` | `MediaDetails`, `formatFileSize`: stored file name (via `FileName`), size and dimensions |
-| `media-input/MediaInput.tsx` | `MediaInput`: media value with preview and pick/upload/replace/clear actions |
-| `media-input/MediaPreview.tsx` | `MediaPreview`: image, video, audio, PDF or file preview at a set height; one kind table (`KIND_PRESENTATION`) gives the icon and the badge (video, audio, PDF; a badge only when its label is given) |
-| `media-input/index.ts` | Re-exports the folder's component and types |
-| `number-input/NumberInput.tsx` | `NumberInput`: integer or decimal input |
-| `number-input/index.ts` | Re-exports the folder's component and types |
-| `richtext-input/Richtext.fixture.ts` | `LABELS`: the label set every richtext test passes to the editor |
-| `richtext-input/Richtext.setup.ts` | `richtextExtensions`, `buildRichtextExtensions`, `RichtextTool`, `normalizeRichtextHtml`, `paletteHexOf`: Tiptap setup; the link mark keeps `target` only as `_blank` with `rel` (RT-2) |
-| `richtext-input/Richtext.styles.ts` | `RICHTEXT_CONTENT_CLASS`: content styles of the editor |
-| `richtext-input/RichtextAddress.rules.ts` | `checkLinkAddress`: the one link address rule (RT-1): accepted schemes as written, `https://` added to a bare address, error kinds `empty`, `too-long`, `not-accepted`; `checkExternalImageAddress`: the external image address rule (RT-4), returns the browser's form of the address |
-| `richtext-input/RichtextGallery.tsx` | `RichtextGallery`: gallery Tiptap node (RT-6) and its node view (actions "Edit gallery" and "Remove gallery"); `GalleryDocument` (top-level-only document); `insertGallery`, `useGalleryHost`, `RichtextGalleryLabels`, `GallerySource`, `RenderGallery` |
-| `richtext-input/RichtextInput.tsx` | `RichtextInput`: form-bound Tiptap editor with toolbar, the `imageSources` menu and the `gallerySource` / `renderGallery` props; loading, focusing or undoing back keeps the stored HTML, so a form is dirty only after a real edit |
-| `richtext-input/RichtextTextColor.ts` | `buildColorControl`: text colour toolbar control |
-| `richtext-input/RichtextToolbar.ts` | `buildRichtextToolbar`: toolbar groups, buttons and menus as data, filtered by `tools`; `RichtextImageSources`, `RequestImage` |
-| `richtext-input/RichtextToolbarControlView.tsx` | `ToolbarControl`: renders one toolbar control (button, block type menu, colour popover) |
-| `richtext-input/RichtextToolbarControls.ts` | Mark, block, alignment, block type and "Insert media" menu builders of the toolbar |
-| `richtext-input/RichtextView.tsx` | `RichtextView`: read-only rich text from sanitised HTML (non-editable Tiptap, no toolbar) |
-| `richtext-input/index.ts` | Re-exports the folder's component and types |
-| `richtext-input/useStoredHtml.ts` | `useStoredHtml`: keeps the form value equal to the stored HTML until the editor's content really changes |
-| `richtext-input/dialogs/RichtextExternalImageDialog.tsx` | `RichtextExternalImageDialog`: external image dialog (RT-4) over `checkExternalImageAddress`; address, alt text, preview with a failure warning; inserts `<img src alt>` with no media id and returns focus to the editor |
-| `richtext-input/dialogs/RichtextLinkDialog.tsx` | `RichtextLinkDialog`: link dialog (RT-1) over `checkLinkAddress`; applies, replaces or removes the link and returns focus to the editor |
-| `select-input/SelectInput.tsx` | `SelectInput`: form-bound select |
-| `select-input/index.ts` | Re-exports the folder's component and types |
-| `sortable-sheet/SheetFrame.tsx` | `SheetFrame`, `SHEET_HEADER_CELL_CLASSES`, `SHEET_CELL_CLASSES`: the box of a sheet's table (sticky header when it fits, sideways scroll when not) and the shared cell look |
-| `sortable-sheet/SheetHeaderCell.tsx` | `SheetHeaderCell`: sortable column header |
-| `sortable-sheet/SheetRow.tsx` | `SheetRow`: one selectable row |
-| `sortable-sheet/SheetSkeleton.tsx` | `SheetSkeleton`: placeholder rows under a sheet's real columns while it loads |
-| `sortable-sheet/SortableSheet.tsx` | `SortableSheet`: table with sorting and row selection; its header sticks below `--table-header-top` while the table fits its frame |
-| `sortable-sheet/index.ts` | Re-exports the folder's component and types |
-| `sortable-sheet/useRowSelection.ts` | `useRowSelection`, `getCheckedState`: row selection state |
-| `switch-input/SwitchInput.tsx` | `SwitchInput`: form-bound switch |
-| `switch-input/index.ts` | Re-exports the folder's component and types |
-| `table-pagination/TablePagination.tsx` | `TablePagination`: rows-per-page select, range, page select and icon previous / next |
-| `table-pagination/index.ts` | Re-exports the folder's component and types |
-| `text-area-input/TextAreaInput.tsx` | `TextAreaInput`: form-bound textarea |
-| `text-area-input/index.ts` | Re-exports the folder's component and types |
-| `text-input/TextInput.tsx` | `TextInput`: form-bound text input |
-| `text-input/index.ts` | Re-exports the folder's component and types |
+| `FieldWiring.setup.ts` | Shared react-hook-form wiring |
+| `bulk-action-bar/BulkActionBar.tsx` | Bar of bulk actions |
+| `bulk-action-bar/index.ts` | Exports |
+| `checkbox-input/CheckboxInput.tsx` | Checkbox field |
+| `checkbox-input/index.ts` | Exports |
+| `date-picker/DatePicker.tsx` | Date and date-time fields |
+| `date-picker/index.ts` | Exports |
+| `field/Field.tsx` | Label, description and error wiring |
+| `field/index.ts` | Exports |
+| `form-alert/FormAlert.tsx` | Alert by tone |
+| `form-alert/index.ts` | Exports |
+| `json-input/JsonInput.tsx` | JSON field |
+| `json-input/index.ts` | Exports |
+| `media-input/FileName.tsx` | File name that keeps its tail |
+| `media-input/MediaDetails.tsx` | File details |
+| `media-input/MediaInput.tsx` | File field |
+| `media-input/MediaPreview.tsx` | File preview |
+| `media-input/index.ts` | Exports |
+| `number-input/NumberInput.tsx` | Integer and decimal field |
+| `number-input/index.ts` | Exports |
+| `richtext-input/Richtext.fixture.ts` | Test helper |
+| `richtext-input/Richtext.setup.ts` | Editor setup |
+| `richtext-input/Richtext.styles.ts` | Editor styles |
+| `richtext-input/RichtextAddress.rules.ts` | Link and image address checks |
+| `richtext-input/RichtextGallery.tsx` | Gallery node |
+| `richtext-input/RichtextInput.tsx` | Richtext field |
+| `richtext-input/RichtextTextColor.ts` | Text colour mark |
+| `richtext-input/RichtextToolbar.ts` | Toolbar definition |
+| `richtext-input/RichtextToolbarControlView.tsx` | Toolbar controls view |
+| `richtext-input/RichtextToolbarControls.ts` | Toolbar controls |
+| `richtext-input/RichtextView.tsx` | Read only richtext |
+| `richtext-input/index.ts` | Exports |
+| `richtext-input/useStoredHtml.ts` | Stored HTML handling |
+| `richtext-input/dialogs/RichtextExternalImageDialog.tsx` | Image by address |
+| `richtext-input/dialogs/RichtextLinkDialog.tsx` | Link dialog |
+| `select-input/SelectInput.tsx` | Select field |
+| `select-input/index.ts` | Exports |
+| `sortable-sheet/SheetFrame.tsx` | Table frame and cell styles |
+| `sortable-sheet/SheetHeaderCell.tsx` | Sortable header |
+| `sortable-sheet/SheetRow.tsx` | Table row |
+| `sortable-sheet/SheetSkeleton.tsx` | Loading rows |
+| `sortable-sheet/SortableSheet.tsx` | Sortable table |
+| `sortable-sheet/index.ts` | Exports |
+| `sortable-sheet/useRowSelection.ts` | Row selection |
+| `switch-input/SwitchInput.tsx` | Switch field |
+| `switch-input/index.ts` | Exports |
+| `table-pagination/TablePagination.tsx` | Table paging |
+| `table-pagination/index.ts` | Exports |
+| `text-area-input/TextAreaInput.tsx` | Text area field |
+| `text-area-input/index.ts` | Exports |
+| `text-input/TextInput.tsx` | Text field |
+| `text-input/index.ts` | Exports |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
