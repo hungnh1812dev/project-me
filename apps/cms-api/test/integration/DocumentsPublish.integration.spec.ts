@@ -566,6 +566,32 @@ describe('document publish, unpublish and delete (T22; Postgres 17 via Testconta
     });
   });
 
+  it('still reads, publishes, discards and unpublishes values stored before the caps (D28 point 2)', async () => {
+    const created = await createArticle();
+    const title = 'x'.repeat(20_001);
+    await content
+      .withSchema('content')
+      .updateTable('article')
+      .set({ title })
+      .where('document_id', '=', created.documentId)
+      .execute();
+    const url = `${DOCUMENTS}/article/${created.documentId}?status=draft`;
+    const read = async () => (await http().get(url).set(bearer(editor))).body as Doc;
+
+    const first = await publish(created.documentId, editor, created.version);
+    expect(first.status).toBe(200);
+    expect((await published(created.documentId))[0]?.title).toBe(title);
+
+    const edited = await put('article', created.documentId, editor, {
+      version: (await read()).version,
+      values: { priority: 7 },
+    });
+    expect(edited.status).toBe(200);
+    expect((await discard(created.documentId, editor, (await read()).version)).status).toBe(200);
+    expect((await read()).values.title).toBe(title);
+    expect((await unpublish(created.documentId, editor)).status).toBe(204);
+  });
+
   describe('delete', () => {
     it('removes both rows and the whole tree', async () => {
       const doc = await createArticle(owner);

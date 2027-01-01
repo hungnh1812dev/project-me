@@ -60,7 +60,9 @@ const COLLECTION = COLLECTION_DOCUMENTS;
 const STALE_VERSION = 99;
 const OCTET_RANGE = 250;
 const BULK_MAX_ITEMS = 50;
-const BULK_LARGE_ITEM_CHARS = 200 * 1024;
+/** Together over the 100 KB of the global parser, each under the cap of a `string` value. */
+const BULK_LARGE_ITEMS = 20;
+const BULK_LARGE_ITEM_CHARS = 15_000;
 const PAGE = PAGE_DEFINITION.slug;
 const REVIEWER_READ_ONLY = 'REVIEWER_READ_ONLY';
 const verifier = {
@@ -356,10 +358,12 @@ describe('collection writes and bulk by kind (CE-16; Postgres 17 via Testcontain
     it('accepts a body between 100 KB and 1 MB on the kind path (the bulk limit covers it)', async () => {
       const res = await bulk('create', owner, {
         atomic: false,
-        items: [{ values: { title: 'y'.repeat(BULK_LARGE_ITEM_CHARS) } }],
+        items: Array.from({ length: BULK_LARGE_ITEMS }, () => ({
+          values: { title: 'y'.repeat(BULK_LARGE_ITEM_CHARS) },
+        })),
       });
       expect(res.status).toBe(200);
-      expect((res.body as { succeeded: number }).succeeded).toBe(1);
+      expect((res.body as { succeeded: number }).succeeded).toBe(BULK_LARGE_ITEMS);
     });
   });
 });

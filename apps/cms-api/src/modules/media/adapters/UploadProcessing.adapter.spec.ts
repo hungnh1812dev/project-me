@@ -255,7 +255,7 @@ describe('UploadProcessingAdapter (SPEC D12, §12-13)', () => {
     const destroy = jest.spyOn(Readable.prototype, 'destroy');
     expect((await statusOf(pipeline.receive(requestOf(parts)))).status).toBe(400);
     const listeners = destroy.mock.calls.flatMap(([error], call) =>
-      error === undefined ? [] : [destroy.mock.contexts[call]?.listenerCount('error')],
+      error === undefined ? [] : [(destroy.mock.contexts[call] as Readable).listenerCount('error')],
     );
     destroy.mockRestore();
     expect(listeners.length).toBeGreaterThan(0);

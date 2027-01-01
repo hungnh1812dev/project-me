@@ -120,12 +120,12 @@ export function normalizedDefaultOf(field: FieldDefinition): unknown {
 
 function defaultIssueOf(field: ScalarFieldDefinition): string | undefined {
   if (field.default === undefined) return undefined;
-  if (!fieldTypeOf(field.type)?.acceptsDefault) {
-    return `A ${field.type} field cannot have a "default".`;
-  }
+  const fieldType = fieldTypeOf(field.type);
+  if (!fieldType?.acceptsDefault) return `A ${field.type} field cannot have a "default".`;
   if (field.default === null) return 'The "default" cannot be null.';
-  const isOptionListMissing = field.type === ENUMERATION_TYPE && field.options === undefined;
-  if (isOptionListMissing) return undefined;
+  if (field.type === ENUMERATION_TYPE && field.options === undefined) return undefined;
+  const capIssue = fieldType.findCapIssue?.(field.default);
+  if (capIssue !== undefined) return `The "default" ${capIssue}.`;
   const normalized = normalizedDefaultOf(field);
   if (normalized === undefined) {
     return `The "default" is not a value a ${field.type} field accepts.`;

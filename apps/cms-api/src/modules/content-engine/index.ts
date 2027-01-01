@@ -54,6 +54,7 @@ export {
 } from './domain/DefinitionSchema.rules';
 export {
   FIELD_TYPE_SPECS,
+  VALUE_CAPS,
   fieldTypeOf,
   INT4_MAX,
   allowedMediaKindsByTable,
