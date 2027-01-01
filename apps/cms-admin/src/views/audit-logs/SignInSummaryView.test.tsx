@@ -123,7 +123,7 @@ describe('SignInSummaryView', () => {
     await screen.findByRole('table', { name: copy.signIns.tableLabel });
     expect(api.callsTo(SIGN_INS).at(-1)?.params).toEqual({
       page: 1,
-      pageSize: 20,
+      pageSize: 10,
       from: new Date('2026-12-01T00:00').toISOString(),
     });
   });

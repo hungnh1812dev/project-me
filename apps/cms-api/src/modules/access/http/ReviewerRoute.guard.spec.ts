@@ -5,7 +5,7 @@ import type { ActorContext } from '../domain/ActorContext.entity';
 import { RequirePermission } from './Permission.guard';
 import {
   assertReviewerMayRead,
-  markReviewerRouteSubject,
+  markReviewerRoute,
   ReviewerReadable,
   reviewerRouteSubjectOf,
   type ReviewerReadableOptions,
@@ -154,7 +154,7 @@ describe('reviewer route subject mark (SA-4)', () => {
 
   function markedSubject(handler: () => void, params: Record<string, unknown> = {}) {
     const context = contextOf(handler, { params } as never);
-    markReviewerRouteSubject(reflector, context);
+    markReviewerRoute(reflector, context);
     return reviewerRouteSubjectOf(context.switchToHttp().getRequest());
   }
 

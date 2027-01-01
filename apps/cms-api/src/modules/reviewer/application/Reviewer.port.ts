@@ -65,7 +65,7 @@ export interface CreatedReviewerAccount {
 }
 
 /** A session the idle end just closed, with the account whose tokens must die. */
-export interface EndedIdleSession {
+export interface EndedReviewerSession {
   /** The audit rows name a session by its account's document id, like `reviewer.request` (SA-4). */
   readonly accountDocumentId: string;
   readonly accountId: number;
@@ -81,10 +81,17 @@ export interface ReviewerRepository {
   lockSessionCreation(unit: UnitOfWork): Promise<void>;
   /** Sessions that may still hold a seat at `nowMs` (the rules decide exactly). */
   findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]>;
-  /** Sets `ended_at` of one session: its seat frees after the release delay. */
-  endSessions(unit: UnitOfWork, sessionIds: readonly number[], endedAt: Date): Promise<void>;
-  /** Owner switch-off: ends the open sessions at `at` (real end times stay) and frees every seat at `at`. */
-  releaseAllSeats(unit: UnitOfWork, at: Date): Promise<void>;
+  /**
+   * Sets `ended_at` of the sessions: their seats free after the release delay. Returns the
+   * ones that were still open, so each end is audited once (SA-16).
+   */
+  endSessions(
+    unit: UnitOfWork,
+    sessionIds: readonly number[],
+    endedAt: Date,
+  ): Promise<readonly EndedReviewerSession[]>;
+  /** Owner switch-off: ends the open sessions at `at` (real end times stay) and frees every seat at `at`. Returns the sessions it ended. */
+  releaseAllSeats(unit: UnitOfWork, at: Date): Promise<readonly EndedReviewerSession[]>;
   addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void>;
   findSessionByPassHash(passHash: string): Promise<ReviewerPassRecord | null>;
   /**
@@ -102,7 +109,7 @@ export interface ReviewerRepository {
     unit: UnitOfWork,
     sessionId: number,
     nowMs: number,
-  ): Promise<EndedIdleSession | null>;
+  ): Promise<EndedReviewerSession | null>;
   /** Ids of open sessions past their idle moment at `nowMs`, oldest activity first. */
   findIdleSessionIds(nowMs: number, limit: number): Promise<number[]>;
   /** Newest first, with the seat candidates at `nowMs`. */

@@ -55,6 +55,7 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 | D37 | cms-admin BoardUI look | [apps/cms-admin/SPEC.md](../apps/cms-admin/SPEC.md) |
 | D38 | Richtext links, external images and galleries | [flows/richtext/SPEC.md](../flows/richtext/SPEC.md) |
 | D39 | Audit request context, sign-in summary and changes | [flows/security-audit/SPEC.md](../flows/security-audit/SPEC.md) |
+| D40 | Audit log corrections | [flows/security-audit/SPEC.md](../flows/security-audit/SPEC.md) |
 <!-- prettier-ignore-end -->
 <!-- decision-index:end -->
 

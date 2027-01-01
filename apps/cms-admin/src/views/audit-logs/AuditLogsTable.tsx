@@ -5,10 +5,14 @@ import { formatDateTime } from '@lib/DateFormat.rules';
 
 export type AuditLogsCopy = ScreenText<'auditLogs'>['auditLogs'];
 
+const SESSION_ID_PREFIX_LENGTH = 8;
+
 export function actorTextOf(actor: AuditLogActor, copy: AuditLogsCopy): string {
   switch (actor.type) {
     case 'account':
       return copy.actor.account(actor.displayName, actor.roleName);
+    case 'reviewer_session':
+      return copy.actor.reviewer(actor.sessionId.slice(0, SESSION_ID_PREFIX_LENGTH));
     case 'deleted_account':
       return copy.actor.deletedAccount;
     case 'unknown_email':
@@ -39,9 +43,38 @@ export function reasonTextOf(reason: string, copy: AuditLogsCopy): string {
   return copy.reasons[reason] ?? reason;
 }
 
-/** The failure reason, or Success; a failure row without a reason says Failed. */
+const REVIEWER_REQUEST_ACTION = 'reviewer.request';
+const FIRST_REFUSED_STATUS = 400;
+
+interface ReviewerRequest {
+  readonly method: string;
+  readonly routePattern: string;
+  readonly status: number;
+}
+
+/** The request a `reviewer.request` row holds in its metadata (SA-4); null on every other row. */
+function reviewerRequestOf(row: AuditLogRow): ReviewerRequest | null {
+  if (row.action !== REVIEWER_REQUEST_ACTION) return null;
+  if (typeof row.metadata !== 'object' || row.metadata === null) return null;
+  const { method, routePattern, status } = row.metadata as Record<string, unknown>;
+  return typeof method === 'string' &&
+    typeof routePattern === 'string' &&
+    typeof status === 'number'
+    ? { method, routePattern, status }
+    : null;
+}
+
+export function requestTextOf(row: AuditLogRow, copy: AuditLogsCopy): string | null {
+  const request = reviewerRequestOf(row);
+  return request === null
+    ? null
+    : copy.request(request.method, request.routePattern, request.status);
+}
+
+/** The failure reason, Refused for a refused reviewer request, or Success; a failure row without a reason says Failed. */
 export function resultTextOf(row: AuditLogRow, copy: AuditLogsCopy): string {
   if (row.failureReason !== null) return reasonTextOf(row.failureReason, copy);
+  if ((reviewerRequestOf(row)?.status ?? 0) >= FIRST_REFUSED_STATUS) return copy.result.refused;
   return FAILURE_ACTION_PATTERN.test(row.action) ? copy.result.failed : copy.result.success;
 }
 
@@ -85,22 +118,16 @@ export function columnsOf(
       renderCell: (row) => <span className="break-words">{valueOf(row.subject)}</span>,
     },
     {
-      key: 'target',
-      header: copy.columns.target,
+      key: 'request',
+      header: copy.columns.request,
       renderCell: (row) => (
-        <span className="block min-w-40 break-all">{valueOf(row.targetId)}</span>
+        <span className="block min-w-40 break-words">{valueOf(requestTextOf(row, copy))}</span>
       ),
     },
     {
       key: 'origin',
       header: copy.columns.origin,
       renderCell: (row) => (row.origin === null ? copy.noValue : originTextOf(row.origin, copy)),
-    },
-    {
-      key: 'method',
-      header: copy.columns.method,
-      renderCell: (row) =>
-        row.authMethod === null ? copy.noValue : methodTextOf(row.authMethod, copy),
     },
     {
       key: 'browser',
@@ -111,11 +138,6 @@ export function columnsOf(
       key: 'result',
       header: copy.columns.result,
       renderCell: (row) => resultTextOf(row, copy),
-    },
-    {
-      key: 'ip',
-      header: copy.columns.ip,
-      renderCell: (row) => <span className="block min-w-28 break-all">{valueOf(row.ip)}</span>,
     },
     {
       key: 'details',

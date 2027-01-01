@@ -48,7 +48,7 @@ export class GraphqlController {
   constructor(private readonly executor: GraphqlExecutor) {}
 
   @Post()
-  @ReviewerReadable({ methods: [HTTP_METHODS.POST] })
+  @ReviewerReadable({ methods: [HTTP_METHODS.POST], isDocumentRead: true })
   @HttpCode(HttpStatus.OK)
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)

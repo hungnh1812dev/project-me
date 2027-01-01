@@ -3,12 +3,14 @@ import type { AxiosInstance } from 'axios';
 
 const { AUDIT_LOGS } = API_ENDPOINTS;
 
-/** Rows per page of the owner's log (API default 20, max 100). */
-export const AUDIT_LOGS_PAGE_SIZE = 20;
+/** Default rows per page of the owner's log (SA-3; API max 100). */
+export const AUDIT_LOGS_PAGE_SIZE = 10;
 
 /** Who did it, as `GET /audit-logs` words it (SA-2). */
 export type AuditLogActor =
   | { type: 'account'; displayName: string; roleName: string }
+  /** A reviewer whose account is gone (SA-16). */
+  | { type: 'reviewer_session'; sessionId: string }
   | { type: 'deleted_account' }
   | { type: 'unknown_email'; emailHashPrefix?: string }
   | { type: 'anonymous' }
@@ -43,7 +45,6 @@ export interface AuditLogRow {
   actor: AuditLogActor;
   subject: string | null;
   targetId: string | null;
-  ip: string | null;
   requestId: string | null;
   origin: string | null;
   authMethod: string | null;

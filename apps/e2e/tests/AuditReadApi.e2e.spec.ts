@@ -26,7 +26,6 @@ interface AuditRow {
   action: string;
   actor: { type: string; displayName?: string };
   targetId: string | null;
-  ip: string | null;
   requestId: string | null;
   origin: string | null;
   authMethod: string | null;
@@ -153,9 +152,9 @@ test.describe.serial(
         failureReason: 'bad_password',
         userAgent: WINDOWS_CHROME_AGENT,
         browser: { name: 'Chrome', os: 'Windows' },
-        ip: null,
         changes: null,
       });
+      expect(row).not.toHaveProperty('ip');
       expect(row?.ipHash).toMatch(SHA256_HEX);
 
       const everything = await readRows(PAGE_ALL);

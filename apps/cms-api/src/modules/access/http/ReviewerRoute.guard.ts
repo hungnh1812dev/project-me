@@ -25,6 +25,8 @@ export interface ReviewerReadableOptions {
   readonly methods?: readonly string[];
   /** Query keys starting with one of these may repeat (a list the route declares). */
   readonly listKeyPrefixes?: readonly string[];
+  /** True on a handler that reads documents: its successful answers are recorded too (SA-4). */
+  readonly isDocumentRead?: boolean;
 }
 
 /**
@@ -91,7 +93,12 @@ export function assertReviewerMayRead(
   assertNormalisedQuery(req, options);
 }
 
-const routeSubjects = new WeakMap<object, string | null>();
+interface ReviewerRouteFacts {
+  readonly subject: string | null;
+  readonly isDocumentRead: boolean;
+}
+
+const routeFacts = new WeakMap<object, ReviewerRouteFacts>();
 
 function routeSubjectOf(reflector: Reflector, context: ExecutionContext): string | null {
   const requirement = reflector.getAllAndOverride<PermissionRequirement | undefined>(
@@ -110,18 +117,27 @@ function routeSubjectOf(reflector: Reflector, context: ExecutionContext): string
 }
 
 /**
- * Marks a request with the subject its handler reads (SA-4). `JwtAuthGuard` sets it for
+ * Marks a request with the subject its handler reads and whether it reads documents (SA-4). `JwtAuthGuard` sets it for
  * every request it handles, before authentication, so a request refused with 401 keeps
  * it; only the reviewer recorder reads it.
  */
-export function markReviewerRouteSubject(reflector: Reflector, context: ExecutionContext): void {
-  routeSubjects.set(
-    context.switchToHttp().getRequest<Request>(),
-    routeSubjectOf(reflector, context),
+export function markReviewerRoute(reflector: Reflector, context: ExecutionContext): void {
+  const options = reflector.get<ReviewerReadableOptions | undefined>(
+    REVIEWER_READABLE_METADATA_KEY,
+    context.getHandler(),
   );
+  routeFacts.set(context.switchToHttp().getRequest<Request>(), {
+    subject: routeSubjectOf(reflector, context),
+    isDocumentRead: options?.isDocumentRead === true,
+  });
 }
 
 /** The subject `JwtAuthGuard` marked on the request; null when none (or the guard never ran). */
 export function reviewerRouteSubjectOf(req: Request): string | null {
-  return routeSubjects.get(req) ?? null;
+  return routeFacts.get(req)?.subject ?? null;
+}
+
+/** True when the matched handler reads documents; false when the guard never ran. */
+export function isReviewerDocumentRead(req: Request): boolean {
+  return routeFacts.get(req)?.isDocumentRead ?? false;
 }

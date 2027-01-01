@@ -28,7 +28,6 @@ interface AuditRow {
   action: string;
   actor: { type: string; displayName?: string; roleName?: string };
   subject: string | null;
-  ip: string | null;
   metadata: Record<string, unknown> | null;
 }
 
@@ -130,8 +129,8 @@ test.describe(
         status: HTTP.FORBIDDEN,
       });
       for (const row of rows) {
-        // ALR-3: the raw `ip` column is no longer written; the row keeps only `ip_hash` (SA-10).
-        expect(row.ip).toBeNull();
+        // The raw `ip` is neither stored nor answered (SA-10, SA-14).
+        expect(row).not.toHaveProperty('ip');
         const text = JSON.stringify(row);
         expect(text).not.toMatch(IPV4_LITERAL);
         expect(text).not.toContain(QUERY_MARKER);
@@ -218,19 +217,20 @@ test.describe(
       await expect
         .poll(async () => (await rowsOf(UNMATCHED_PATTERN)).length, { timeout: POLL_TIMEOUT_MS })
         .toBeGreaterThan(0);
+      const documentPattern = API_PATHS.collectionDocuments(':slug');
       await expect
-        .poll(async () => (await rowsOf(API_PATHS.REVIEWER.STATUS)).length, {
-          timeout: POLL_TIMEOUT_MS,
-        })
+        .poll(async () => (await rowsOf(documentPattern)).length, { timeout: POLL_TIMEOUT_MS })
         .toBeGreaterThan(0);
+      // A successful call that reads no document leaves no row (SA-4).
+      expect(await rowsOf(API_PATHS.REVIEWER.STATUS)).toEqual([]);
       const unmatched = (await rowsOf(UNMATCHED_PATTERN))[0];
       expect(unmatched?.metadata?.status).toBe(HTTP.NOT_FOUND);
-      for (const row of [unmatched, (await rowsOf(API_PATHS.REVIEWER.STATUS))[0]]) {
+      const documentRows = await rowsOf(documentPattern);
+      for (const row of [unmatched, documentRows[0]]) {
         expect(row?.actor.type).toBe('account');
         expect(row?.actor.displayName).toEqual(expect.any(String));
         expect(row?.actor.roleName).toEqual(expect.any(String));
       }
-      const documentRows = await rowsOf(API_PATHS.collectionDocuments(':slug'));
       expect(documentRows.some((row) => row.subject === READABLE_SLUG)).toBe(true);
     });
   },

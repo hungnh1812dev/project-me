@@ -67,7 +67,7 @@ export class CollectionDocumentsController {
   ) {}
 
   @Get(DOCUMENTS_ROUTES.SLUG)
-  @ReviewerReadable({ listKeyPrefixes: [FILTER_KEY_PREFIX] })
+  @ReviewerReadable({ listKeyPrefixes: [FILTER_KEY_PREFIX], isDocumentRead: true })
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({ action: PermissionAction.read, subjectParam: SLUG_PARAM })
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
@@ -80,7 +80,7 @@ export class CollectionDocumentsController {
   }
 
   @Get(DOCUMENTS_ROUTES.SLUG_DOCUMENT)
-  @ReviewerReadable()
+  @ReviewerReadable({ isDocumentRead: true })
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({ action: PermissionAction.read, subjectParam: SLUG_PARAM })
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)

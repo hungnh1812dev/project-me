@@ -10,7 +10,7 @@ import type { AuthenticatedAccount } from '../../access';
 import type { AccessSessionService, AccessTokenService } from '../../identity';
 import type { AuditRequestContext } from '../../security-audit';
 import type { ReviewerActivityService } from '../application/ReviewerActivity.service';
-import { markValidReviewerPass, ReviewerActivityMiddleware } from './ReviewerActivity.middleware';
+import { ReviewerActivityMiddleware } from './ReviewerActivity.middleware';
 
 const SESSION_ID = '11111111-1111-4111-8111-111111111111';
 const NOW_MS = 1_700_000_000_000;
@@ -73,7 +73,7 @@ function account(kind: 'reviewer' | 'account'): AuthenticatedAccount {
   return { accountId: SESSION_ID, tokenVersion: 1, policyVersion: 1, actor } as never;
 }
 
-function finish(middleware: ReviewerActivityMiddleware, req: Request, statusCode = 200): void {
+function finish(middleware: ReviewerActivityMiddleware, req: Request, statusCode = 403): void {
   const res = Object.assign(new EventEmitter(), { statusCode }) as unknown as Response;
   const next = jest.fn();
   middleware.use(req, res, next);
@@ -186,17 +186,6 @@ describe('ReviewerActivityMiddleware', () => {
       expect(recordRequest).toHaveBeenCalledTimes(REFUSED_ROWS_PER_MINUTE + 5);
     });
 
-    it('counts valid-pass rows on the valid counter', async () => {
-      const { middleware, recordRequest } = setup();
-      for (let i = 0; i < VALID_ROWS_PER_MINUTE + 5; i += 1) {
-        const req = requestOf({ route: { path: '/api/v1/reviewer/pass/token' } });
-        markValidReviewerPass(req, { sessionId: SESSION_ID, accountId: 5 });
-        finish(middleware, req);
-      }
-      await settle();
-      expect(recordRequest).toHaveBeenCalledTimes(VALID_ROWS_PER_MINUTE);
-    });
-
     it('shares one valid counter between the guard actor and a current token of the session', async () => {
       const { middleware, recordRequest } = setup({
         refusedTokenExpiresAtMs: NOW_MS + MINUTE_MS,
@@ -225,15 +214,11 @@ describe('ReviewerActivityMiddleware', () => {
     warn.mockRestore();
   });
 
-  it('records a request marked with a valid pass', async () => {
+  it('records nothing for a successful request that reads no document', async () => {
     const { middleware, recordRequest } = setup();
-    const req = requestOf({ method: 'POST', route: { path: '/api/v1/reviewer/pass/token' } });
-    markValidReviewerPass(req, { sessionId: SESSION_ID, accountId: 5 });
-    finish(middleware, req);
+    finish(middleware, requestOf({ user: account('reviewer') }), 200);
     await settle();
-    expect(recordRequest).toHaveBeenCalledWith(
-      expect.objectContaining({ method: 'POST', routePattern: '/reviewer/pass/token' }),
-    );
+    expect(recordRequest).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -261,7 +246,7 @@ describe('ReviewerActivityMiddleware', () => {
       isAdminOriginHeader: false,
     });
     const started = ['request-a', 'request-b'].map((requestId) => {
-      const res = Object.assign(new EventEmitter(), { statusCode: 200 }) as unknown as Response;
+      const res = Object.assign(new EventEmitter(), { statusCode: 403 }) as unknown as Response;
       const req = requestOf({ user: account('reviewer'), route: { path: '/api/v1/pages' } });
       auditContext.run(snapshotOf(requestId), () => middleware.use(req, res, jest.fn()));
       return res;

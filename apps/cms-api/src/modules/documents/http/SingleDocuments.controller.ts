@@ -56,7 +56,7 @@ export class SingleDocumentsController {
 
   /** `{ data }`: the type's one document in `status`, masked like an item read, or `null`. */
   @Get(DOCUMENTS_ROUTES.SLUG)
-  @ReviewerReadable()
+  @ReviewerReadable({ isDocumentRead: true })
   @Throttle(DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS)
   @RequirePermission({ action: PermissionAction.read, subjectParam: SLUG_PARAM })
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)

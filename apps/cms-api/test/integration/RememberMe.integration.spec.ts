@@ -261,6 +261,23 @@ describe('remember me: lifetime and cookie mode (Postgres 17 via Testcontainers)
     }
   });
 
+  it('each rotation leaves one auth.refreshed row; a reuse in the grace window and a refused token leave none (SA-17)', async () => {
+    const { account, setCookie } = await signIn(true);
+    const refreshedRows = () =>
+      db.prisma.auditLog.findMany({
+        where: { action: 'auth.refreshed', targetId: account.documentId },
+      });
+
+    expect((await refresh(tokenOf(setCookie))).status).toBe(200);
+    expect((await refresh(tokenOf(setCookie))).status).toBe(200);
+    expect((await refresh('not-a-token')).status).toBe(401);
+
+    const rows = await refreshedRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ actorId: account.id, origin: 'admin', ip: null });
+    expect(rows[0]?.requestId).not.toBeNull();
+  });
+
   it('a not-remembered token is refused after 12 h + 1 s and the cookie is cleared', async () => {
     const { setCookie } = await signIn(false);
     now += SESSION_REFRESH_TOKEN_TTL_MS + ONE_SECOND_MS;

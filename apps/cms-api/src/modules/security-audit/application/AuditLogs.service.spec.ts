@@ -28,7 +28,6 @@ function record(overrides: Partial<AuditLogRecord>): AuditLogRecord {
     tokenName: null,
     subject: null,
     targetId: null,
-    ip: null,
     requestId: null,
     origin: null,
     authMethod: null,
@@ -118,6 +117,12 @@ describe('AuditLogsService.listPage (SA-2)', () => {
       }),
       record({ action: 'owner.setup_rejected', account: null }),
       record({ action: 'x.deleted', account: null }),
+      record({
+        action: 'reviewer.request',
+        account: null,
+        metadata: { reviewerSessionId: 'doc-9' },
+      }),
+      record({ action: 'reviewer.session_created', account: null, targetId: 'doc-9' }),
     ]);
     const { data } = await service.listPage(FILTER);
     expect(data.map((row) => row.actor)).toEqual([
@@ -130,6 +135,8 @@ describe('AuditLogsService.listPage (SA-2)', () => {
       { type: 'deleted_account' },
       { type: 'anonymous' },
       { type: 'deleted_account' },
+      { type: 'reviewer_session', sessionId: 'doc-9' },
+      { type: 'reviewer_session', sessionId: 'doc-9' },
     ]);
   });
 });
@@ -155,14 +162,14 @@ describe('AuditLogsService.listPage read model (SA-14)', () => {
       browser: { name: 'Chrome', version: '126.0.0.0', os: 'Windows' },
       ipHash: 'a'.repeat(64),
       changes,
-      ip: null,
     });
+    expect(row).not.toHaveProperty('ip');
   });
 
-  it('answers a null browser without a user agent and keeps an older row ip', async () => {
-    const { service } = setup([record({ ip: '10.0.0.1' })]);
+  it('answers a null browser without a user agent', async () => {
+    const { service } = setup([record({})]);
     const [row] = (await service.listPage(FILTER)).data;
-    expect(row).toMatchObject({ browser: null, userAgent: null, ip: '10.0.0.1' });
+    expect(row).toMatchObject({ browser: null, userAgent: null });
   });
 
   it.each([
