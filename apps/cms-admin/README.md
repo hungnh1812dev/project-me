@@ -11,11 +11,11 @@ Features (`src/features/`):
 - `media`: media library and the media picker for document fields.
 - `content`: dynamic document form, collection list with bulk actions, conflict merge, presence.
 - `reviewer`: reviewer switch, sessions log and the read-only reviewer mode.
-- `backups`: owner-only list of the nightly database backups and a download behind password + 2FA code (ADR 0013). The nav item always shows for the owner; the page reads the list only when the owner presses "Check backups" (the server throttles it per actor), and then shows the not-configured state when the storage keys are unset.
+- `backups`: list of the nightly database backups and, for the owner only, a download behind password + 2FA code (ADR 0013). A caller with only `backups: read` (a reviewer) sees kind, date and size. The nav item always shows for the owner; the page reads the list when it opens and again on "Refresh" (the server throttles it per actor), and shows the not-configured state when the storage keys are unset.
 - `views/schema-builder`: owner-only schema builder page (`/schema-builder`): a drag-and-drop field canvas, field properties popup and live check through `POST /content-types/validate`. It exports the schema JSON, and where cms-api has `SCHEMA_SAVE_ENABLED` on (never in production) it also saves or deletes content types (flow schema-builder).
 - `audit-logs`: owner-only audit log, sign-in summary and purge (`/audit-logs`).
 - Account pages: profile with avatar (`/settings/profile`), change password (`/settings/password`) and two-factor settings (`/settings/security`).
-- `status`: status page that calls `GET /health` (cms-api's public health path) on the cms-api origin.
+- `status`: the home page `/` (`views/status`): quick-action links, sign-in security (owner), document status counts and activity charts (`activity_stats: read`), and the API status card that calls `GET /health` (cms-api's public health path) on the cms-api origin.
 
 ## Auth (D14)
 
@@ -63,7 +63,7 @@ Features (`src/features/`):
   `/login`. Requests flagged `shouldSkipAuthRefresh` (login, refresh, logout) are
   never retried.
 - **Login errors** are generic (`Login.errors.ts`): incorrect credentials (any
-  4xx), rate limited (429; uses `Retry-After` when cms-api exposes it via CORS,
+  4xx but 429 and the human check), human check failed or unavailable, rate limited (429; uses `Retry-After` when cms-api exposes it via CORS,
   otherwise a generic wait message), network, unexpected.
 - **2FA**: a `requires2FA` login answer opens `TwoFactorModal` (kit
   `Dialog` via `src/components/Modal.tsx`: focus trap, Esc closes, an outside
@@ -76,9 +76,10 @@ Features (`src/features/`):
   linked as "Security settings" in the top bar's user menu): 2FA status, TOTP setup (QR drawn
   client-side with `qrcode.react` from the `otpauth://` URI, plus the
   grouped manual key), email codes, turn off, all confirmed with code +
-  current password in dialogs; change password, which ends every session:
-  `session.expire('password-changed')` and the sign-in page shows why
-  (`auth.endNotice`). Re-auth failures come back as 403, so the interceptor
+  current password in dialogs. Change password is its own page
+  (`/settings/password`, `views/change-password`, on the same feature) and ends
+  every session: `session.expire('password-changed')` and the sign-in page shows
+  why (`auth.endNotice`). Re-auth failures come back as 403, so the interceptor
   never treats them as an expired session.
 - **Access** (`src/features/access`): `/accounts` (paged list, invite
   dialog, disable with a named confirmation, Enable and Resend invite without
@@ -89,12 +90,12 @@ Features (`src/features/`):
   flagged, and a collapsed "Advanced: row conditions" JSON textarea that the
   server validates). Saving sends the whole permission set (`PUT
 /roles/:id/permissions`); 400 issues and `PERMISSION_NOT_HELD` indexes are
-  mapped back to matrix rows. Actions are hidden from the caller's own role
-  rows in `GET /roles` (`useCallerAccess.ts`; owner = all; Users / Roles and permissions nav
+  mapped back to matrix rows. Actions are hidden according to the caller's own
+  role rows (`rolePermissions` of `GET /auth/me`, `useCallerAccess.ts`; owner = all; Users / Roles and permissions nav
   links hidden when not readable). This is only a hint: cms-api enforces
   every rule and its answers (403, 404, 409) are handled in the UI. Dialogs
-  use the form-commons Radix `Dialog`; `components/Modal.tsx` (2FA) wraps it
-  and ignores outside clicks and focus. A lint rule forbids `<dialog`.
+  use the form-commons Radix `Dialog`; `components/Modal.tsx` wraps it and, by
+  default, ignores outside clicks and focus. A lint rule forbids `<dialog`.
 - **API tokens** (`/api-tokens`, `ApiTokensPage.tsx`): paged list
   (name + token prefix, access summary, derived status, expiry, last used;
   "Created by" appears when the list holds other accounts' tokens). Create
@@ -116,9 +117,12 @@ Features (`src/features/`):
   `/content/:slug/new` and `/content/:slug/:documentId` (`DocumentEditPage`). The form is built from
   `GET /content-types/:slug` (`FieldTree.rules.ts` rebuilds the tree from the flat
   path list) and the draft from `GET /documents/collection/:slug/:id?status=draft`.
+  A single type's page is `/content/:slug`, reading and writing
+  `/documents/single/:slug`.
   `DynamicFormRenderer` maps each field type to a form-commons input through
   `Field.registry.tsx` (string, text, integer, decimal, boolean, date,
-  datetime, json). `ComponentList` handles component fields (a dashed
+  datetime, biginteger, float, double, time, enumeration, json, richtext,
+  media, metadata). `ComponentList` handles component fields (a dashed
   add box, a corner remove button, up/down buttons; a non-repeatable component holds one item) and nests to the API's
   depth limit; each item keeps its `componentUid` in form state
   (`ITEM_UID_KEY`). Masked fields (`_maskedFields`) show "Protected (***)",
@@ -143,7 +147,7 @@ Features (`src/features/`):
 - **Conflict merge** (`ConflictMergeModal`, `Merge.reducer.ts`,
   `MergeTree.rules.ts`, `MergeDescribe.rules.ts`): a 409 `DOCUMENT_VERSION_CONFLICT` on
   a draft save opens a modal listing the server's `diff` as `DiffViewerBlock` cards (local to
-  `features/content`; saved vs your version; default = keep yours; "Keep
+  `views/document-edit/merge`; saved vs your version; default = keep yours; "Keep
   all of mine" / "Take all saved"). Entries of masked fields (the 409's and
   the form's `_maskedFields`) are dropped before display and never sent. Save
   PUTs only the client choices (changed values; a touched component list is
@@ -152,11 +156,12 @@ Features (`src/features/`):
   modal. If the role cannot read the row, or only masked fields differ, the
   page keeps the reload alert only.
 - **Presence** (`PresenceBanner`): on an existing document, a React Query
-  heartbeat `POST /documents/collection/:slug/:id/presence` every 60 s
+  heartbeat `POST /documents/collection/:slug/:id/presence` (single types:
+  `/documents/single/:slug/presence`) every 60 s
   (`PRESENCE_HEARTBEAT_MS`) while the page is open; it stops on unmount. The
   response includes the caller, who is filtered out by account id. Other
-  editors show as an info banner; a failed heartbeat (403, 404, network)
-  hides the banner.
+  editors show as an info banner. A failed heartbeat (403, 404, network) shows
+  no error: nothing appears if none has succeeded, else the last list stays.
 - **Collection list and bulk** (`CollectionListPage`, `BulkCreateDialog`,
   `BulkDeleteDialog`, `bulk/`): `/content/:slug` lists a collection (drafts
   for draft-and-publish types, `GET /documents/collection/:slug?status=draft`, 10 per
@@ -170,19 +175,21 @@ Features (`src/features/`):
 /documents/collection/:slug/bulk/<action>`, publish sends each row's `version` as
   `expectedVersion`); the page shows "Published 4 of 5" with a reason per failed
   document and keeps those rows selected. Selection covers the current page only
-  and resets on page or sort change. "Import
+  and resets on page, page size, sort or filter change. "Import
   documents" (needs `create`) takes a JSON array of up to 50 document trees
   (`{ values, components }`), checked client-side (valid JSON, array, 1-50
   objects) and then per item by the server. Default is non-atomic: created
   items are removed from the text so a retry cannot duplicate them, and each
   failed item is listed by position; "All or nothing" sends `atomic: true` and
-  shows the one failing item. A single type has no list: the route redirects
-  to its one document.
+  shows the one failing item. A single type has no list: `/content/:slug` is its
+  one document page (an empty form while none exists), and its `/new` and
+  `/:documentId` addresses redirect there.
 - **Owner setup** (`/setup`): public page, reachable only while
-  `GET /setup/status` says `open` (else it redirects to `/login`). Fields: setup
+  `GET /setup/status` says `open` (else it redirects to `/login`; a failed status
+  call shows a retry). Fields: setup
   token (`OWNER_SETUP_TOKEN` of cms-api, password type, kept in form state only,
   never in the URL, storage or store), email, optional display name, password and
-  a client-side repeat. 401 marks the token field, 400 the named fields, 409 the
+  a client-side repeat, plus the human check. 401 marks the token field, 400 the named fields, 409 the
   email, 404 returns to `/login` ("Setup is already complete"), 429 shows the wait
   time. Success clears the form and goes to `/login` with a notice and the email
   prefilled. The login page shows a "no owner yet" notice with a link to `/setup`
@@ -193,7 +200,7 @@ Features (`src/features/`):
   `/roles/:roleId`, `/api-tokens`, `/content/:slug`, `/content/:slug/new`,
   `/content/:slug/:documentId` behind `ProtectedRoute` + `AppShell` (side menu from `md` up, top bar on every
   width with the user menu (initials avatar: Profile, Change password, Security settings, Sign out; reviewers
-  see Profile and Sign out) and, below `md`, the Menu button with its sheet; sections from
+  see only "End review") and, below `md`, the Menu button with its sheet; sections from
   `config/NavSections.constants.ts`, empty sections hidden;
   `components/layouts/`).
 - **Folders** (`code-standards` §4.6): `app/` wires store, providers and routes;
@@ -201,7 +208,9 @@ Features (`src/features/`):
   holds a feature's API, queries, state, hooks and parts shared by several pages;
   `components/` shared UI (`layouts/` for the shells); `lib/` the HTTP
   client, API service wiring, library setup and helpers; `config/` the constants and locale text.
-  Imports go down only: app → views → features → components / lib / config.
+  Imports go down only: app → views → features → components / lib / config,
+  except `components/layouts/`, which reads session and caller state from
+  features and mounts the reviewer banner.
   A view folder imports no other view (ESLint).
 - **View registry** (`src/views/Views.registry.ts`): every page with its `path`,
   optional `navItems` (label, path, permission subject and action) and optional
@@ -209,9 +218,10 @@ Features (`src/features/`):
   menu can show skeleton rows or a retry line (the content list view uses
   `useContentNavItems`: one link per content type the caller may read, under
   `singleTypes` or `collectionTypes` by kind; `/content/:slug` of a single type
-  redirects to its one document, or to the create form when none exists).
+  shows its one document, or the create form when none exists).
   `app/AppRoutes.setup.tsx` builds the routes from it and hands `APP_NAV` to
-  `AppShell`; nav order is registry order. Routes are protected unless listed in
+  `AppShell`. Within a menu section the fixed `navItems` come first, then the
+  `useNavItems` ones, each in registry order. Routes are protected unless listed in
   `PUBLIC_ROUTE_PATHS` (same file, the four auth pages). A new page is one
   `views/<page>/` folder plus one entry in the registry.
 - **Feature registry** (`src/features/Features.registry.ts`): each feature folder
@@ -227,8 +237,10 @@ End-to-end coverage lives in [`apps/e2e`](../e2e/README.md).
 - `/reviewer` (nav "Reviewers", owner only by default): the on/off switch
   (`PUT /reviewer/settings`; switching off asks first because it ends every live
   reviewer session) and the log of sessions (`GET /reviewer/sessions`: visitor
-  role, note, browser, start, active/ended; rows of the old entry form also show
-  purposes and notes). The note is sanitised HTML shown through `RichtextView`;
+  role, note, browser, start, active/ended, seat held or released, with the
+  seats in use of the maximum; rows of the old entry form also show purposes
+  and notes). The switch is disabled without the `reviewer_settings` update
+  permission. The note is sanitised HTML shown through `RichtextView`;
   every other visitor string is text; the IP is never shown.
 - While the server's `REVIEWER_FEATURE_ENABLED` switch is off, cms-api answers
   `404 REVIEWER_FEATURE_OFF` to the status and sessions calls. The page then
@@ -237,7 +249,7 @@ End-to-end coverage lives in [`apps/e2e`](../e2e/README.md).
 - Entry: while `GET /reviewer/status` says open, the login page offers the
   reviewer entry dialog (`views/login/ReviewerEntryDialog.tsx`: visitor role,
   optional note, Turnstile). cms-api sets the reviewer pass cookie.
-- Reviewer mode: an account whose role is `reviewer` sees a read-only banner
+- Reviewer mode: a reviewer session (not an account) sees a read-only banner
   with "End review", no write controls and none of the pages in
   `REVIEWER_BLOCKED_PATHS` (`App.routes.ts`). This is a hint only; cms-api
   refuses every write.
@@ -249,8 +261,9 @@ cp .env.example .env.local     # then adjust
 pnpm --filter @abyss/cms-admin dev       # http://localhost:5173 (DEV_SERVER_PORT)
 ```
 
-`@abyss/form-commons` is consumed from its `dist/`, so build it once first
-(`pnpm build` at the root does this through Turborepo's `^build`).
+`@abyss/form-commons` and `@abyss/ab-slider` are consumed from their `dist/`, so
+build them once first (`pnpm build` at the root does this through Turborepo's
+`^build`).
 
 ## Config
 
@@ -272,7 +285,7 @@ pnpm --filter @abyss/cms-admin dev       # http://localhost:5173 (DEV_SERVER_POR
 - `src/lib/Api.client.ts` is the Axios instance. It strips trailing slashes
   from every request path (`src/config/StripTrailingSlashes.rules.ts`, SPEC §6), so no proxy can answer with a redirect.
 
-Styling: Tailwind v4 with the form-commons theme. `src/main.tsx` imports only `src/styles/global.css`, which pulls in the theme, `base.css` (element styles) and `app.css` (app styles).
+Styling: Tailwind v4 with the form-commons theme. `src/main.tsx` imports only `src/styles/global.css`, which pulls in the theme, the slider styles, `fonts.css`, `base.css` (element styles) and `app.css` (app styles).
 Components use semantic tokens only (`bg-card`, `text-muted-foreground`).
 
 ## Docker
@@ -341,4 +354,4 @@ and adds `<meta name="csp-nonce">` to the HTML shell (`sub_filter`);
 The CSP has no `'unsafe-eval'`, so the bundle must not use `eval` or
 `new Function`. Zod runs with `jitless` for that reason: its eval probe would
 log a CSP violation on every page (`src/lib/Zod.setup.ts`, imported first in
-`src/main.tsx`, ADR 0015).
+`src/main.tsx`).

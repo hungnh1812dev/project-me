@@ -11,8 +11,9 @@ SMOKE_E2E=1 pnpm smoke
 ```
 
 `scripts/smoke.sh` builds the production images, runs `db:migrate`, and
-creates the owner through `POST /setup/owner`, then runs `pnpm --filter @abyss/e2e test` with the `E2E_*`
-values below. It sets them from the stack, including the generated owner
+creates the owner through `POST /setup/owner`, then runs the suite through `scripts/e2e-spec.sh`
+(`pnpm --filter @abyss/e2e test`) with the `E2E_*`
+values of [`.env.example`](.env.example). It sets them from the stack, including the generated owner
 password and the Mailpit URL (`mail.<SMOKE_DOMAIN>`, the SMTP sink the stack
 sends OTP emails to). Then it tears the stack down.
 
@@ -22,26 +23,21 @@ email 2FA on), passed as `E2E_READER_*` and `E2E_READER_2FA_*`.
 
 The 2FA spec uses its own account (`e2e-2fa@<SMOKE_DOMAIN>`, seeded by
 `scripts/smoke.sh` as an active admin with a generated password), because
-the owner already spends 4 of the 5 logins per email per 15 minutes (smoke +
-owner specs). It reads the setup key from the dialog and computes codes with
+it turns two-factor sign-in on and changes the password, and it must not spend
+the owner's login budget (5 per email per 15 minutes in production; the test
+stacks raise it). It reads the setup key from the dialog and computes codes with
 `otplib`; since cms-api rejects a reused time step, it waits for the next
 30 s step between codes, so it runs for up to about a minute.
 
 ## One worker, file order
 
-Every spec file runs in order on one worker. A spec that declares its setup with `declareSpecSetup({ limited })` (`src/SpecSetup.fixture.ts`) starts from the baseline snapshot: the database and the local media folder, taken once right after the stack is seeded (`scripts/e2e-snapshot.sh`). `limited: true` also resets the API's rate-limit counters, role and account versions and 2FA challenge counters (`POST /test-support/rate-limits/reset`, test stacks only). Data a test creates is registered with `ownData` and removed when its scope ends. `src/SpecSetup.contract.test.ts` checks that every spec declares it exactly once with a literal `limited` flag and imports no other spec, so a new or edited spec fails `pnpm test:unit` until it does. `test.describe.serial` keeps the order of dependent steps inside one file. `pnpm e2e:affected` runs only the specs a change needs.
+Every spec file runs in order on one worker. A spec that declares its setup with `declareSpecSetup({ limited })` (`src/SpecSetup.fixture.ts`) starts from the baseline snapshot: the database and, on the dev stack, the local media folder, taken once right after the stack is seeded (`scripts/e2e-snapshot.sh`). `limited: true` also resets the API's rate-limit counters, role and account versions, 2FA challenge counters, cached statistics and blocked sign-in counts (`POST /test-support/rate-limits/reset`, test stacks only). Data a test creates is registered with `ownData` and removed when its scope ends. `src/SpecSetup.contract.test.ts` checks that every spec declares it exactly once with a literal `limited` flag and imports no other spec, so a new or edited spec fails `pnpm test:unit` until it does. `test.describe.serial` keeps the order of dependent steps inside one file. `pnpm e2e:affected` runs only the specs a change needs.
 
 ## Run the full suite by hand
 
 Nothing runs the full suite automatically: not the agents, not a feature close. Run it yourself when you need it. It is one worker in file order and takes a long time, so start it in the background and read the log afterwards.
 
-1. **Count first** (the run note: spec files and test cases):
-
-   ```bash
-   E2E_STACK=dev pnpm e2e:spec --list | tail -1   # Total: <tests> tests in <files> files
-   ```
-
-2. **Dev stack** (tier 2, the dev servers on the host):
+1. **Dev stack** (tier 2, the dev servers on the host):
 
    ```bash
    pnpm dev:stack                          # start Postgres, Mailpit and the apps
@@ -49,13 +45,15 @@ Nothing runs the full suite automatically: not the agents, not a feature close. 
    pnpm dev:stack:stop                     # when done
    ```
 
-3. **Smoke stack** (tier 3, the production images):
+2. **Smoke stack** (tier 3, the production images):
 
    ```bash
    SMOKE_KEEP=1 pnpm smoke                 # builds the images and keeps the stack
    E2E_STACK=smoke pnpm e2e:spec > e2e-full.log 2>&1
    docker compose -p abyss-smoke down -v   # when done
    ```
+
+Before it runs, the script prints the number of spec files and test cases (the run note). To count without running, on a running stack: `E2E_STACK=dev pnpm e2e:spec --list | tail -1` (`Total: <tests> tests in <files> files`).
 
 Without `E2E_STACK` the script stops when both stacks are present, so set it. Read the result with `tail -n 40 e2e-full.log` or search it for `failed`. To rerun only the failing specs, pass their paths: `E2E_STACK=dev pnpm e2e:spec tests/<Spec>.e2e.spec.ts`.
 
@@ -86,7 +84,8 @@ pnpm e2e:spec --grep @smoke
 
 `SMOKE_KEEP=1` writes the generated `E2E_*` values to `.smoke/e2e-vars.sh`
 (gitignored, mode 600); `pnpm e2e:spec` reads it and checks the stack still
-answers. The kept stack keeps its data and rate-limit counters between runs.
+answers. A spec that declares its setup starts from the baseline again; the
+rate-limit counters stay until a `limited` spec resets them.
 `SMOKE_NO_BUILD=1` reuses the last built images when only tests changed.
 
 ## Run single specs against the dev stack (tier 2)
@@ -107,7 +106,7 @@ pnpm dev:stack:stop                                  # apps stopped, containers 
   exists is used, and with both present `e2e:spec` asks for `E2E_STACK`.
 - Env comes only from the git-ignored `.localEnv.agent` (created with generated
   dev-only values; key names in [`.env.example`](.env.example)). Logs: `.dev-stack/*.log`.
-- The account logins (owner, 2FA, reader, reader 2FA) are the `STACK_*` keys of
+- The account logins (owner, 2FA, reader, reader 2FA, editor) are the `STACK_*` keys of
   `.localEnv.agent`, passed to the specs through the stack's vars file; every stack
   start seeds them. A spec that changes a stored account puts it back before it
   ends (`PasswordReset` the owner's password, `TwoFactor` the 2FA account's
@@ -131,7 +130,7 @@ Set the keys from [`.env.example`](.env.example) in the shell, then
 `src/E2e.env.ts` is the only reader of `process.env`. `pnpm --filter @abyss/e2e
 test:unit` checks (no stack needed) that `.env.example`, `E2E_VARS` in
 `scripts/lib/stack-seed.sh` and `E2e.env.ts` list the same `E2E_*` names, and
-that every file name under `src/` and `tests/` follows the naming rule.
+that every spec declares its setup. Lint checks the file names.
 
 ## Module rules
 

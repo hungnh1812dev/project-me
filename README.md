@@ -93,7 +93,7 @@ The admin console, with sample data. Click an image to see it full size.
 - **Hybrid RBAC with field-level permissions.** Roles have ranks, so an admin can only manage what is strictly below them. Fields a caller may not read come back masked, over both REST and GraphQL, and cannot be used to filter or sort. ([access control](docs/modules/access-control.md))
 - **Authentication.** Argon2 password hashing, refresh token rotation with session revocation, TOTP or email-code two-factor with encrypted secrets, invitation and password reset flows. ([sign-in](docs/flows/sign-in/SPEC.md), [two-factor](docs/flows/two-factor-setup/SPEC.md))
 - **Abuse protection.** Cloudflare Turnstile on public auth forms, rate limits per IP and per account, and a test that compares response timing for known and unknown emails.
-- **Append-only audit log** of sign-ins and sensitive actions, with retention. ([security audit](docs/flows/security-audit/SPEC.md))
+- **Audit log** of sign-ins and sensitive actions: rows are never edited and leave only by retention or by the owner's re-authenticated purge, which is itself recorded. ([security audit](docs/flows/security-audit/SPEC.md))
 - **Read-only reviewer mode** for visitors: time-limited pass, limited seats, idle timeout, and no internal ids, emails or storage keys in any answer. ([reviewer](docs/flows/reviewer/SPEC.md), [ADR 0032](docs/adr/0032-reviewer-console-access.md))
 - **Hardened delivery.** Content Security Policy and security headers, separate database roles for migrations and runtime ([ADR 0012](docs/adr/0012-database-role-separation.md)), and a configuration schema that stops the API from starting on unsafe production values.
 
@@ -108,7 +108,7 @@ The admin console, with sample data. Click an image to see it full size.
 ### Engineering practice
 
 - **Clean architecture layers in the API,** enforced by architecture tests instead of convention. ([ADR 0006](docs/adr/0006-cms-api-clean-architecture-layers.md))
-- **Backend-for-frontend** on the public site: the browser only talks to the Next.js server, and API tokens never reach it. ([ADR 0018](docs/adr/0018-web-bff.md))
+- **Backend-for-frontend** on the public site: the browser makes its API calls to the Next.js server only, and API tokens never reach it. ([ADR 0018](docs/adr/0018-web-bff.md))
 - **Contracts checked in CI:** the build fails when committed content migrations, the GraphQL schema or the shared public constants drift from the code.
 - **Written decisions:** requirements, rules and trade-offs are recorded before and during the build.
 
@@ -148,7 +148,7 @@ flowchart LR
 | Need                     | Notes                                                                             |
 | ------------------------ | --------------------------------------------------------------------------------- |
 | Docker, running          | Runs PostgreSQL and a local mail catcher                                          |
-| Node.js 24 or newer      | The exact version used by CI is in [.nvmrc](.nvmrc)                               |
+| Node.js 24 or newer      | The major version CI uses is in [.nvmrc](.nvmrc)                                  |
 | pnpm 11                  | `corepack enable` picks the version pinned in `package.json`                      |
 | A Chromium-based browser | Chrome, Edge or Brave resolve `*.localhost` names without editing your hosts file |
 | Internet access          | The Turnstile widget on sign-in forms loads from Cloudflare                       |
@@ -274,7 +274,7 @@ SMOKE_E2E=1 pnpm smoke               # the same, plus the Playwright suite
 
 Before the first Playwright run: `pnpm --filter @abyss/e2e browsers:install`.
 
-CI runs type checks, lint, unit tests, formatting and contract drift checks, builds images for release tags, and audits production dependencies on `develop`, `main` and tags. API integration tests run on release tags. Playwright runs locally, not in CI. Details: [CI/CD](docs/deployments/ci-cd.md).
+CI runs type checks, lint, unit tests, formatting and contract drift checks, builds images on `main` and for release tags (only a tag pushes them), and audits production dependencies on `develop`, `main` and tags. API integration tests run on release tags. Playwright runs locally, not in CI. Details: [CI/CD](docs/deployments/ci-cd.md).
 
 A pre-commit hook formats staged files. Use `git commit --no-verify` to skip it once.
 

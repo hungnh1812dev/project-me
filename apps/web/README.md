@@ -10,7 +10,7 @@ Routes:
   `/about-me/personal` are the About me pages (`views/about-me`,
   `views/projects`, `views/project`, `views/project-personal`; flow
   [about-me](../../docs/flows/about-me/SPEC.md)).
-- `/cv` and `/cv/<anything>` but `b` are the not-found page inside the `/cv` layout (`app/cv/page.tsx`,
+- `/cv` and `/cv/<documentId>` (any one segment but `b`) are the not-found page inside the `/cv` layout (`app/cv/page.tsx`,
   `app/cv/[documentId]/page.tsx`: one answer for every miss, public-site PS-5). `GET /api/v1/cv/<id>` is
   not a route: it answers 404 with `X-Robots-Tag`.
 - `/cv/b/<documentId>` is the CV-B page of the signed-in owner (public-site PS-9, PS-10). `app/cv/b/[documentId]/page.tsx`
@@ -31,7 +31,8 @@ Routes:
   `/status` is not linked from the header.
 - `/robots.txt` and `/sitemap.xml` are built per request by
   `features/crawler-files` (PS-4): only `APP_ENV=production` allows crawling,
-  the sitemap lists the public pages, and `proxy.ts` skips both (no CSP nonce).
+  the sitemap lists the public pages that answer now and are not hidden from
+  search, and `proxy.ts` skips both (no CSP nonce).
 
 ## Run
 
@@ -45,8 +46,9 @@ The dev port is `DEV_SERVER_PORT` from the shell environment (default 5174; a
 cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
 `/api` proxy. The Next server reaches cms-api through `APP_API_URL`.
 
-`@abyss/form-commons` is consumed from its `dist/`, so build it once first
-(`pnpm build` at the root does this through Turborepo's `^build`).
+`@abyss/form-commons` and `@abyss/ab-slider` are consumed from their `dist/`, so
+build them once first (`pnpm build` at the root does this through Turborepo's
+`^build`).
 
 ## Server and client code
 
@@ -59,8 +61,9 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
   for 180 s by default (`WEB_REVALIDATE_SECONDS` overrides).
 - Richtext renders through `src/lib/html-parser/`
   ([module doc](../../docs/modules/web/html-parser.md)).
-- Code-driven scrolls go through `src/lib/page/PageScroll.ts`; `lenis` loads
-  only on a back-to-top press.
+- Code-driven scrolls go through `src/lib/page/PageScroll.ts`; `lenis` is loaded
+  on demand, for the smooth wheel scroll of the About me pages (none under
+  reduced motion) and for a back-to-top press.
 - Icons are `public/favicon.ico`, `icon.png` and `apple-touch-icon.png` (D27);
   replace them here and in `apps/cms-admin/public/` together.
 - Styling: Tailwind v4 with the form-commons theme
@@ -94,17 +97,18 @@ cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
 ## Docker
 
 ```bash
-docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key> -t abyss-web .
-docker run -e APP_API_URL=http://cms-api:3000/api/v1 -e APP_API_TOKEN=<token> -p 8080:8080 abyss-web
+docker build -f apps/web/Dockerfile --build-arg APP_ENV=production --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key> -t abyss-web .
+docker run -e APP_ENV=production -e APP_API_URL=http://cms-api:3000/api/v1 -e APP_API_TOKEN=<token> \
+  -e WEB_ORIGIN=https://<domain> -e WEB_SESSION_SECRET=<32+ bytes> -p 8080:8080 abyss-web
 ```
 
 Multi-stage: `turbo prune`, a frozen install, `turbo run build`, then the
 standalone server (`.next/standalone`, `.next/static`, `public/`) on Node as
 the non-root `node` user. The build fails without `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and without a valid `APP_ENV` build arg.
 Runtime env: `APP_ENV` (must equal the build value), `APP_API_URL`, `APP_API_TOKEN` (required in production), `WEB_REVALIDATE_SECONDS` (optional),
-`WEB_ORIGIN`, `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`, `CLIENT_IP_HEADER`
-(smoke and dev stacks only, never deploy config: `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`)
-`WEB_PORT` (default 8080). `HEALTHCHECK` requests `/health`. The server also answers `/health/live` (this server alone) and `/health/ready` (also cms-api's live check, 503 when it fails or takes over 2 s), both `no-store` and outside the CSP. Telemetry is off (`NEXT_TELEMETRY_DISABLED=1`).
+`WEB_ORIGIN`, `WEB_SESSION_SECRET`, `WEB_BFF_PROOF_SECRET` (optional), `TRUST_PROXY_HOPS`, `CLIENT_IP_HEADER`,
+`WEB_MEDIA_ORIGIN`, `WEB_GTM_ID`, `WEB_PORT` (default 8080); smoke and dev stacks only, never deploy config:
+`BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`, `ALLOW_HTTP_MEDIA_ORIGIN`. `HEALTHCHECK` requests `/health`. The server also answers `/health/live` (this server alone) and `/health/ready` (also cms-api's live check, 503 when it fails or takes over 2 s), both `no-store` and outside the CSP. Telemetry is off (`NEXT_TELEMETRY_DISABLED=1`).
 
 ## Scripts
 
@@ -127,7 +131,7 @@ The `abyss/file-names` ESLint rule (ADR 0008, run by `pnpm lint`) fails on a fil
   `src/lib/security/ContentSecurityPolicy.rules.ts`: `script-src 'self' 'nonce-<n>'
 'strict-dynamic'` + the Turnstile origin (`TURNSTILE_ORIGIN` of form-commons), `style-src 'self' 'nonce-<n>'` with
   `style-src-attr 'unsafe-inline'`, `connect-src 'self'` (plus
-  `ws:` in dev), `img-src` with `https:` (external richtext images, D38) and Cloudinary,
+  `ws:` in dev), `img-src` with `https:` (external richtext images, D38), `data:`, `blob:`, Cloudinary and `WEB_MEDIA_ORIGIN` when set,
   `frame-src` Turnstile, `frame-ancestors 'none'`. Dev adds `'unsafe-eval'` and
   `ws:`. Origins and header values are constants in `src/config/security/`.
 - Where `WEB_GTM_ID` is set and the path is outside `/cv`, the proxy adds the tag manager
@@ -137,9 +141,10 @@ The `abyss/file-names` ESLint rule (ADR 0008, run by `pnpm lint`) fails on a fil
 - Radix dialogs inject a scroll-lock `<style>` through react-remove-scroll-bar;
   `components/layouts/shell/CspNonce.tsx` passes it the request nonce (`get-nonce` `setNonce`) so
   `style-src` stays nonce-only.
-- `next.config.ts` adds HSTS, `nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy: same-origin`, a deny-all `Permissions-Policy` and `X-Frame-Options: DENY` to every route.
-- The proxy matcher skips `/api/`, `/_next/static`, `/_next/image` and
-  prefetches. The root layout awaits `connection()`, so every page renders per
+- `next.config.ts` adds HSTS, `nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy: same-origin`, a `Permissions-Policy` that turns off camera, microphone, geolocation and payment, and `X-Frame-Options: DENY` to every route.
+- The proxy matcher skips `/api/`, `/_next/static`, `/_next/image`, the app
+  icons, `robots.txt`, `sitemap.xml` and the `/health` routes; prefetches run
+  it too. The root layout awaits `connection()`, so every page renders per
   request (the server data cache still applies).
 - `scripts/smoke.sh` asserts the headers, the nonce match and a fresh nonce
   per response.
