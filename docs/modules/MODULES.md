@@ -101,29 +101,29 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 |---|---|---|---|---|---|
 | forms | `packages/form-commons/src/components/forms` | `docs/modules/form-commons/forms.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md), [`media`](../flows/media/FLOW.md), [`reviewer`](../flows/reviewer/FLOW.md), [`richtext`](../flows/richtext/FLOW.md), [`sign-in`](../flows/sign-in/FLOW.md) | react-hook-form inputs (text, number, select, switch, json, date, media, richtext) and table helpers |
 | ui | `packages/form-commons/src/components/ui` | `docs/modules/form-commons/ui.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md) | Base controls on Radix: button, icon button, inputs, dialog, dropdown, popover, tooltip, switch |
-| human-check | `packages/form-commons/src/human-check` | `docs/modules/form-commons/human-check.md` | complete | [`reviewer`](../flows/reviewer/FLOW.md) | Cloudflare Turnstile for public forms: one script per page, one widget per form id, its token, reset and state texts |
+| human-check | `packages/form-commons/src/human-check` | `docs/modules/form-commons/human-check.md` | complete | [`reviewer`](../flows/reviewer/FLOW.md) | Turnstile widget registry, hook and slot |
 
 ## base-config
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| src | `packages/base-config/src` | `docs/modules/base-config/src.md` | complete | - | Shared Prettier, ESLint (with the file-name and html-rendering rules), Oxlint configs and the structure check command for every package |
+| src | `packages/base-config/src` | `docs/modules/base-config/src.md` | complete | - | Shared lint and format configs and the structure check |
 
 ## e2e
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| src | `apps/e2e/src` | `docs/modules/e2e/src.md` | complete | [`affected-e2e`](../flows/affected-e2e/FLOW.md) | Shared Playwright fixtures, env, constants and clients (Mailpit, smoke DB) for the e2e specs |
+| src | `apps/e2e/src` | `docs/modules/e2e/src.md` | complete | [`affected-e2e`](../flows/affected-e2e/FLOW.md) | Shared fixtures and clients of the Playwright tests |
 
 ## ab-slider
 
 | Module | Folder | Doc | Doc status | Flows | Summary |
 |---|---|---|---|---|---|
-| engine | `packages/ab-slider/src/engine` | `docs/modules/ab-slider/engine.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md), [`richtext`](../flows/richtext/FLOW.md) | Framework-free slider engine: measures, moves, reads drag, wheel and keys, keeps state and cleans up |
-| plugins | `packages/ab-slider/src/plugins` | `docs/modules/ab-slider/plugins.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Slide effect plugins (coverflow, focus, spring, stack, top card, virtual slides) that draw through the engine hooks |
-| react | `packages/ab-slider/src/react` | `docs/modules/ab-slider/react.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md), [`about-me`](../flows/about-me/FLOW.md), [`richtext`](../flows/richtext/FLOW.md) | React component and state hook for the slider |
-| controls | `packages/ab-slider/src/controls` | `docs/modules/ab-slider/controls.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md), [`about-me`](../flows/about-me/FLOW.md) | Slider controls: dots, counter, progress rings, autoplay and its indicator |
-| gallery | `packages/ab-slider/src/gallery` | `docs/modules/ab-slider/gallery.md` | complete | [`richtext`](../flows/richtext/FLOW.md) | Image gallery for richtext: one image, two columns, or a main image over a thumbnail strip (RT-7) |
+| engine | `packages/ab-slider/src/engine` | `docs/modules/ab-slider/engine.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md), [`richtext`](../flows/richtext/FLOW.md) | Framework free slider core: layout, position, motion, drag, wheel and keyboard |
+| plugins | `packages/ab-slider/src/plugins` | `docs/modules/ab-slider/plugins.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md) | Visual effects and virtual slides for the slider |
+| react | `packages/ab-slider/src/react` | `docs/modules/ab-slider/react.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md), [`about-me`](../flows/about-me/FLOW.md), [`richtext`](../flows/richtext/FLOW.md) | React component and state hook of the slider |
+| controls | `packages/ab-slider/src/controls` | `docs/modules/ab-slider/controls.md` | complete | [`ab-slider`](../flows/ab-slider/FLOW.md), [`about-me`](../flows/about-me/FLOW.md) | Autoplay, dots, counter and progress rings |
+| gallery | `packages/ab-slider/src/gallery` | `docs/modules/ab-slider/gallery.md` | complete | [`richtext`](../flows/richtext/FLOW.md) | Image gallery built on the slider |
 
 ## Topic docs
 
