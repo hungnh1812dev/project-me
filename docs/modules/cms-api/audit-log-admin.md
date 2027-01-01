@@ -54,15 +54,15 @@ The order is fixed:
 
 ## Sign-in statistics
 
-The answer holds `range`, `bucket` (`hour` for `24h`, otherwise `day`), `storedFrom` (time of the oldest stored row when it falls inside the range, else null), `buckets` (`succeeded`, `failed`, `blocked` each, empty ones filled with zero, the running one included), `totals`, `signals` (`failedSources`, `unknownEmails`, `wrongCodes`) and `alerts`.
+The answer holds `range`, `bucket` (`hour` for `24h`, otherwise `day`), `storedFrom` (time of the oldest stored row when it falls inside the range, else null), `buckets` (`start`, `succeeded`, `failed`, `blocked` each, empty ones filled with zero, the running one included), `totals`, `signals` (`failedSources`, `unknownEmails`, `wrongCodes`) and `alerts`.
 
 Alerts look at the last 24 hours whatever the range: `many_unsuccessful` for 10 or more failed and blocked attempts within 60 minutes, `wrong_codes` for 3 or more wrong 2FA codes within 60 minutes. An answer is kept in the process for 1 minute per range.
 
 ## Activity statistics
 
-Counts of whole UTC days before today. The answer holds `days`, `from`, `to`, `dataFrom` (first day whose rows are all still stored, null when there is none), `daily` (`reviewerVisits`, `reviewerReads`) and `groups` (`reviewer`, `media`). It carries no row, actor or sign-in data.
+Counts of whole UTC days before today. The answer holds `days`, `from`, `to`, `dataFrom` (first day whose rows are all still stored, null when there is none), `daily` (`date`, `reviewerVisits`, `reviewerReads`, from `dataFrom` on) and `groups` (`reviewer`, `media`). It carries no row, actor or sign-in data.
 
-Only the actions listed in `ACTIVITY_STATS_ACTIONS_BY_GROUP` are counted: reviewer session created, reviewer request, media deleted, media replaced. An answer is kept in the process for 10 minutes per `days` value and day.
+Only the actions listed in `ACTIVITY_STATS_ACTIONS_BY_GROUP` are counted: reviewer session created, reviewer request (a refused one is left out), media deleted, media replaced. An answer is kept in the process for 10 minutes per `days` value and day.
 
 ## Technologies
 
@@ -72,7 +72,7 @@ NestJS, zod.
 
 | Change                             | Where                                                                                                                                              |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A new list filter                  | `security-audit/domain/AuditLogQuery.rules.ts`                                                                                                     |
+| A new list filter                  | `security-audit/domain/AuditLogQuery.rules.ts` and `adapters/PrismaAuditLog.repository.ts`                                                         |
 | A new owner route                  | `http/AuditLogs.controller.ts`, with its own throttle policy                                                                                       |
 | Purge order or input               | `application/AuditLogPurge.service.ts` and `purgeSchema`                                                                                           |
 | A new activity count               | `ACTIVITY_STATS_ACTIONS_BY_GROUP` in `security-audit`; every granted role can read it, so never add sign-ins, failures, refusals or access changes |

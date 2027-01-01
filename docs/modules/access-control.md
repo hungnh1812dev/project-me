@@ -32,11 +32,11 @@ Custom roles rank 11 to 39, at most 50 of them with 500 permissions each.
 ## Permissions
 
 - Subjects are content type slugs, `*`, or `accounts`, `roles`, `api_tokens`, `media`, `reviewer_settings`, `backups`, `activity_stats`. Actions: `read`, `create`, `update`, `delete`, `publish`, `unpublish`.
-- A row for a type replaces the `*` row for it. The types `page-cv-b` and `cv-profile` are never covered by `*`.
+- A row for a type replaces the `*` row for it, action by action. The types `page-cv-b` and `cv-profile` are never covered by `*`.
 - A grant may limit readable and writable fields, and may hold conditions (`eq`, `ne`, `in`, up to 20 clauses, with `$actor.id` and `$actor.roleRank`). Several grants combine with OR; conditions do not apply to `create`.
 - Reading drafts needs both `read` and `update`.
 - `public`, `guest` and reviewers without a field list see no `sensitive` fields; anonymous, reviewers and guests also do not see who created or updated a document.
-- Anonymous and reviewer actors are read-only whatever the rows say, and see only media marked as reviewer preset.
+- Anonymous and reviewer actors are read-only whatever the rows say. Anonymous callers see only media marked as reviewer preset; a reviewer's media rows follow its grant.
 - A write of a field outside the list is refused; an unchanged masked value is ignored.
 
 ## API tokens
@@ -53,13 +53,13 @@ Role and account versions are cached for 5 s and dropped after a change.
 
 ## Management routes
 
-| Route                                                                 | Actions                                         |
-| --------------------------------------------------------------------- | ----------------------------------------------- |
-| `GET /accounts`                                                       | list; reviewers get names, role and status only |
-| `POST /accounts`, `/:id/invite/resend`                                | invite (20 per hour per IP, 10 per actor)       |
-| `PATCH /accounts/:id`, `/disable`, `/enable`, `/sessions/revoke`      | change an account                               |
-| `GET`, `POST`, `PATCH`, `DELETE /roles`, `PUT /roles/:id/permissions` | roles                                           |
-| `GET`, `POST`, `PATCH /api-tokens`, `/:id/revoke`                     | tokens; non-owners see their own                |
+| Route                                                                        | Actions                                                        |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `GET /accounts`                                                              | list; reviewers get names, role, status and creation date only |
+| `POST /accounts`, `/:id/invite/resend`                                       | invite (20 per hour per IP, 10 per actor)                      |
+| `PATCH /accounts/:id`, `POST /accounts/:id/{disable,enable,sessions/revoke}` | change an account                                              |
+| `GET`, `POST`, `PATCH`, `DELETE /roles`, `PUT /roles/:id/permissions`        | roles                                                          |
+| `GET`, `POST`, `PATCH /api-tokens`, `/:id/revoke`                            | tokens; non-owners see their own                               |
 
 - Only accounts and roles ranked below one's own can be managed.
 - System permissions one does not hold cannot be granted.
@@ -71,13 +71,13 @@ NestJS guards, Prisma, Kysely conditions, zod.
 
 ## Where to change what
 
-| Change                         | Where                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| A permission subject or action | `domain/Access.constants.ts`                                             |
-| Default role permissions       | `domain/SystemRoles.entity.ts`, then `db:seed` (fills only missing ones) |
-| Decision logic                 | `domain/policy/`                                                         |
-| Field masking                  | `domain/field-access/`                                                   |
-| Reviewer limits                | `http/ReviewerRoute.guard.ts`                                            |
+| Change                         | Where                                                            |
+| ------------------------------ | ---------------------------------------------------------------- |
+| A permission subject or action | `domain/Access.constants.ts`                                     |
+| Default role permissions       | `domain/SystemRoles.entity.ts`; `db:seed` seeds a role only once |
+| Decision logic                 | `domain/policy/`                                                 |
+| Field masking                  | `domain/field-access/`                                           |
+| Reviewer limits                | `domain/Access.constants.ts`, `http/AccessHttp.constants.ts`     |
 
 ## Files
 

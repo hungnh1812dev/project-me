@@ -33,7 +33,7 @@ Commands in `apps/cms-api`:
 `content/schemas/<slug>/` holds one JSON definition: `slug`, `displayName`, `kind` (`single` or `collection`), `draftAndPublish`, `linkOnly` (collections only) and `fields`.
 
 - Scalar types: `string`, `text`, `richtext`, `integer`, `biginteger`, `float`, `double`, `decimal`, `boolean`, `date`, `datetime`, `time`, `enumeration`, `json`, `media`, `metadata`; plus `component`, nested at most 3 deep, `repeatable` or not.
-- Field keys: `name`, `required`, `sensitive`, `displayName`, `width` (`1/3`, `1/2`, `full`), `default`; `unsigned` on integers, `options` on enumerations (at most 50), `allowedKinds` on media, `titleField` and `subtitleField` on repeatable components.
+- Field keys: `name`, `required`, `sensitive`, `displayName`, `width` (`1/3`, `1/2`, `full`), `default`; `unsigned` on `integer`, `options` on enumerations (at most 50), `allowedKinds` on media, `titleField` and `subtitleField` on repeatable components.
 - `metadata` is page-level: once per type, top level, never `required` or `sensitive`.
 - Names must be valid, unreserved SQL identifiers of at most 63 bytes that do not collide.
 

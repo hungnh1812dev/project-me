@@ -18,7 +18,7 @@ Read published and draft content with GraphQL. The schema comes from the content
 
 ## Entry points
 
-`POST /api/graphql` with JSON `{ query, variables?, operationName? }`. Other media types answer 415. Anonymous callers are limited to 120 per minute per IP. Exports: `GraphqlModule`, `graphqlBodyLimit`, `renderContentSdl`.
+`POST /api/v1/graphql` with JSON `{ query, variables?, operationName? }`. Other media types answer 415. Anonymous callers are limited to 120 per minute per IP. Exports: `GraphqlModule`, `graphqlBodyLimit` with its mount path, `renderContentSdl`, `CONTENT_SDL_FILE`.
 
 Command: `graphql:print-schema` writes `content/schema.graphql`; `--check` fails when it is missing or stale.
 
@@ -37,7 +37,7 @@ Command: `graphql:print-schema` writes `content/schema.graphql`; `--check` fails
 4. A hidden root field answers as unknown, so its existence is not revealed.
 5. Execute through `DocumentsQueryService`.
 
-The body limit is 32 KiB. Parse and validation failures answer 400. In production, "Did you mean" hints are removed; server errors answer a generic message and are logged. The stored definitions are loaded once per process.
+The body limit is 32 KiB. Parse and validation failures answer 400. "Did you mean" hints are removed in production, and on unknown root fields everywhere; server errors answer a generic message and are logged. The stored definitions are loaded once per process.
 
 ## Technologies
 

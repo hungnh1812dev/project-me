@@ -18,7 +18,7 @@ Lets a visitor enter the admin without an account, read what the reviewer role a
 
 ## Entry points
 
-The module exports `ReviewerModule`. It also registers its idle check as the reviewer session gate of `identity` and runs `ReviewerActivityMiddleware` on every route.
+The module exports `ReviewerModule`, plus the error codes, note limits and visitor roles that the constants contract prints. It also registers its idle check as the reviewer session gate of `identity` and runs `ReviewerActivityMiddleware` on every route.
 
 | Route                       | Who                                | Per IP limit      | Answer                                                                      |
 | --------------------------- | ---------------------------------- | ----------------- | --------------------------------------------------------------------------- |
@@ -39,9 +39,9 @@ With `REVIEWER_FEATURE_ENABLED` off, the routes answer 404 `REVIEWER_FEATURE_OFF
 
 ## Seats
 
-At most 5 sessions hold a seat, at most 2 per IP. Entering again with a live pass replaces the old session. A seat is freed 5 minutes after a session is ended, at once after an idle end. A refusal is 429 with `REVIEWER_IP_LIMITED` or `REVIEWER_CAPACITY_REACHED` and a retry time. Admission is serialised by a database lock.
+At most 5 sessions hold a seat, at most 2 per IP. Entering again with a live pass replaces the old session; the replaced session still holds its seat for the release delay, so it counts beside the new one. A seat is freed 5 minutes after a session is ended, at once after an idle end or when the owner switches access off. A refusal is 429 with `REVIEWER_IP_LIMITED` or `REVIEWER_CAPACITY_REACHED` and a retry time. Admission is serialised by a database lock.
 
-Other refusals: `REVIEWER_DISABLED` (owner switch off), `REVIEWER_UNAVAILABLE` (no Turnstile secret or pepper), `REVIEWER_PASS_INVALID`.
+Other refusals: `REVIEWER_DISABLED` (owner switch off), `REVIEWER_UNAVAILABLE` (no `OTP_PEPPER`; without a Turnstile secret the human check answers 503 `HUMAN_CHECK_UNAVAILABLE` first), `REVIEWER_PASS_INVALID`, and `REVIEWER_SESSION_IDLE` when a renewal finds the session idle.
 
 ## Ending
 
@@ -59,13 +59,13 @@ NestJS, Prisma, `sanitize-html`, zod, Node `crypto`.
 
 ## Where to change what
 
-| Change                             | Where                                                                |
-| ---------------------------------- | -------------------------------------------------------------------- |
-| Seats, timeouts, lifetimes, limits | `domain/Reviewer.constants.ts`                                       |
-| Who gets a seat                    | `domain/ReviewerAdmission.rules.ts`                                  |
-| Note markup                        | `domain/ReviewerNote.rules.ts`, then `contract:print` for the limits |
-| What gets logged                   | `http/ReviewerActivity.middleware.ts`                                |
-| What a reviewer may read           | the reviewer role's permissions (`access`)                           |
+| Change                             | Where                                                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| Seats, timeouts, lifetimes, limits | `domain/Reviewer.constants.ts`; the per-IP route limits in `http/Reviewer.controller.ts` |
+| Who gets a seat                    | `domain/ReviewerAdmission.rules.ts`                                                      |
+| Note markup                        | `domain/ReviewerNote.rules.ts`, then `contract:print` for the limits                     |
+| What gets logged                   | `http/ReviewerActivity.middleware.ts`                                                    |
+| What a reviewer may read           | the reviewer role's permissions (`access`)                                               |
 
 ## Files
 

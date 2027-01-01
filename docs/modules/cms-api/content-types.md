@@ -34,11 +34,11 @@ The module exports `ContentTypesModule` only. Every route needs a session and an
 
 - With `roles: update`, every type with all fields.
 - Otherwise only types the caller may `read`, with the readable fields and system fields only.
-- A field view carries its dotted path, type, width, options, allowed media kinds, default, component flags, condition kind and `sensitive`.
+- A field view carries its dotted path, display name, type, width, options, allowed media kinds, default, component flags, item title and subtitle fields, condition kind and `sensitive`.
 
 ## Schema save
 
-Enabled by `SCHEMA_SAVE_ENABLED`, which production refuses. When off, these routes answer 404 `SCHEMA_SAVE_OFF`. One save runs at a time (`SCHEMA_SAVE_BUSY`).
+Enabled by `SCHEMA_SAVE_ENABLED`, which production refuses. When off, the file, save and delete routes answer 404 `SCHEMA_SAVE_OFF`, and `GET /content-types/schema-save` answers `enabled: false`. One save runs at a time (`SCHEMA_SAVE_BUSY`).
 
 A change that deletes data is refused with 409 `SCHEMA_SAVE_DESTRUCTIVE` and the list of changes. The owner resends with `destructive: { action, targets }`, where `action` applies the change or saves the schema only. The decision is recorded with the account and date.
 

@@ -14,7 +14,7 @@ Flows: [`schema-builder`](../../flows/schema-builder/FLOW.md), [`security-audit`
 
 ## Purpose
 
-The only place that reads the environment. The raw variables are parsed once into a frozen `IAppConfig`; a bad value stops the start with a `ConfigValidationError` listing every issue by key.
+The only place that parses the environment into settings. The raw variables are parsed once into a frozen `IAppConfig`; a bad value stops the start with a `ConfigValidationError` listing every issue by key. The one other read is the `seed:account` command's own gate (`NODE_ENV`, `ALLOW_ACCOUNT_SEED`, in `identity`).
 
 ## Entry points
 

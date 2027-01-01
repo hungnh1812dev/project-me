@@ -52,11 +52,11 @@ Anonymous reads are limited to 120 per minute per IP where the public role allow
 - Update takes `version`. A stale one answers 409 `DOCUMENT_VERSION_CONFLICT` with the current version and, if the caller may read it, the server copy, the submitted copy and their differences.
 - A row condition is checked before and after an update, so a write cannot move a document out of the caller's scope.
 - Publish takes `expectedVersion` and copies the draft over the published row. Unpublish removes the published row; delete removes both.
-- Discard restores the draft from the published copy and needs write access to every field. An unchanged draft answers `DOCUMENT_NOT_MODIFIED`.
+- Discard takes `expectedVersion` too, restores the draft from the published copy and needs write access to every field. An unchanged draft answers `DOCUMENT_NOT_MODIFIED`.
 
 ## Bulk
 
-Body `{ atomic, items }`, at most 50 distinct items and 1 MiB, each item at most 200 component rows. With `atomic` the first failure cancels all; otherwise each item succeeds or fails on its own (savepoints for publish, unpublish and delete). Bulk create validates per item, then inserts the valid ones together.
+Body `{ atomic, items }`, at most 50 items (no document twice) and 1 MiB, each create item at most 200 component rows. With `atomic` the first failure cancels all; otherwise each item succeeds or fails on its own (savepoints for publish, unpublish and delete). Bulk create validates per item, then inserts the valid ones together, so a failure at the insert itself fails the whole request.
 
 ## Presence
 

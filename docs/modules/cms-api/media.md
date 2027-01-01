@@ -80,13 +80,13 @@ NestJS, busboy, `file-type`, sharp, Prisma, `@aws-sdk/client-s3`, Cloudinary SDK
 
 ## Where to change what
 
-| Change                             | Where                                                                         |
-| ---------------------------------- | ----------------------------------------------------------------------------- |
-| Accepted types and size limits     | `domain/MediaUpload.rules.ts`, `MEDIA_FILE_EXTENSIONS`, then `contract:print` |
-| A new storage provider             | `MediaStorage` adapter, `MEDIA_STORAGE_FACTORIES`, `config`                   |
-| Another place that can hold a file | register a source on `MediaReferenceSources`                                  |
-| Reviewer view of a file            | key lists in `domain/Media.entity.ts`, `domain/MediaPlaceholders.rules.ts`    |
-| Purge delay or batch               | `domain/Media.constants.ts`, `jobs/MediaPurge.job.ts`                         |
+| Change                             | Where                                                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Accepted types and size limits     | `domain/MediaUpload.rules.ts`, `MEDIA_FILE_EXTENSIONS`, then `contract:print`                                         |
+| A new storage provider             | `MediaStorage` adapter, `MEDIA_STORAGE_FACTORIES`, `config`, the `MediaProvider` enum (Prisma schema and a migration) |
+| Another place that can hold a file | register a source on `MediaReferenceSources`                                                                          |
+| Reviewer view of a file            | key lists in `domain/Media.entity.ts`, `domain/MediaPlaceholders.rules.ts`                                            |
+| Purge delay or batch               | `domain/Media.constants.ts`, `jobs/MediaPurge.job.ts`                                                                 |
 
 ## Files
 

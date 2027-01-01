@@ -18,30 +18,30 @@ Who the caller is: sign-in, token issue and checking, passwords, two-factor auth
 
 ## Entry points
 
-| Route                                                                  | Who                                          | Answer                                                     |
-| ---------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
-| `POST /auth/login`                                                     | anyone, human check                          | access token and cookie, or `requires2FA` with `tempToken` |
-| `POST /auth/refresh`, `/logout`                                        | cookie, allowed `Origin`                     | new access token; 204                                      |
-| `GET /auth/me`                                                         | account or reviewer                          | profile; accounts also get permissions                     |
-| `PATCH /auth/me`                                                       | account with `media` read                    | sets or clears the avatar                                  |
-| `POST /auth/password/request-otp`                                      | anyone, human check                          | 202, whether or not the account exists                     |
-| `POST /auth/password/reset`, `/set`                                    | anyone with a code; `reset` also human check | 204                                                        |
-| `POST /auth/password/change`                                           | signed-in account                            | 204                                                        |
-| `POST /auth/2fa/totp/setup`, `/enable`, `/disable`, `/email/send-code` | signed-in account                            | secret or 204/202                                          |
-| `POST /auth/2fa/verify`, `/email-challenge`                            | `tempToken`, human check                     | session; 202                                               |
-| `GET /setup/status`, `POST /setup/owner`                               | anyone with the setup token for `owner`      | `open`; the owner's email                                  |
+| Route                                                                  | Who                                                     | Answer                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `POST /auth/login`                                                     | anyone, human check                                     | access token and cookie, or `requires2FA` with `tempToken` |
+| `POST /auth/refresh`, `/logout`                                        | cookie, allowed `Origin`                                | new access token; 204                                      |
+| `GET /auth/me`                                                         | account or reviewer                                     | profile; accounts also get permissions                     |
+| `PATCH /auth/me`                                                       | account with `media` read                               | sets or clears the avatar                                  |
+| `POST /auth/password/request-otp`                                      | anyone, human check                                     | 202, whether or not the account exists                     |
+| `POST /auth/password/reset`, `/set`                                    | anyone with a code; `reset` also human check            | 204                                                        |
+| `POST /auth/password/change`                                           | signed-in account                                       | 204                                                        |
+| `POST /auth/2fa/totp/setup`, `/enable`, `/disable`, `/email/send-code` | signed-in account                                       | secret or 204/202                                          |
+| `POST /auth/2fa/verify`, `/email-challenge`                            | `tempToken`, human check                                | session; 202                                               |
+| `GET /setup/status`, `POST /setup/owner`                               | anyone; `owner` needs the setup token and a human check | `open`; the owner's email                                  |
 
-The login, refresh, password, two-factor and setup routes are rate limited per IP; login and code requests also per email.
+The login, refresh, password, two-factor and setup routes are rate limited per IP; login and password code requests also per email.
 
-Other modules use `JwtAuthGuard`, `AccessSessionService`, `AccessTokenService`, `SessionRevocationService`, `OtpService`, `ReauthenticationService` and `TwoFactorChallengeStore`.
+Other modules use `JwtAuthGuard`, `AccessSessionService`, `AccessTokenService`, `SessionRevocationService`, `OtpService`, `ReauthenticationService`, `TwoFactorChallengeStore`, `AllowedOriginGuard` and `buildOtpMail`.
 
-Commands: `db:seed` (system roles and default permissions, also run by `db:migrate`), `owner:reset-2fa --email <address> [--yes]`, and `seed:account` for smoke accounts, which refuses unless `ALLOW_ACCOUNT_SEED=smoke`.
+Commands: `db:seed` (system roles and default permissions, also run by `db:migrate`), `owner:reset-2fa --email <address> [--yes]`, and `seed:account` for smoke accounts, which in production refuses unless `ALLOW_ACCOUNT_SEED=smoke`.
 
 ## Sessions
 
-- Access token: HS256 JWT, 15 minutes, carrying the account's token version and role policy version. It is refused if the version changed or the account is not active. Reviewer tokens are accepted only with the reviewer feature on and an open reviewer session.
-- Refresh token: random value in the `__Secure-abyss_rt` cookie (http-only, secure, strict, path `/api/auth`), stored as a hash. It lasts 30 days with "remember me", else 12 hours with a browser-session cookie.
-- Each refresh rotates the token. Reuse within 10 s gets an access token only; later reuse revokes the whole family and bumps the token version.
+- Access token: HS256 JWT, 15 minutes, carrying the account's token version and role policy version. It is refused if the token version changed or the account is not active; a newer role policy version refuses nothing, the request is judged with the role's current permissions. Reviewer tokens are accepted only with the reviewer feature on and an open reviewer session.
+- Refresh token: random value in the `__Secure-abyss_rt` cookie (http-only, secure, strict, path `/api/v1/auth`), stored as a hash. It lasts 30 days with "remember me", else 12 hours with a browser-session cookie, both counted from the last rotation.
+- Each refresh rotates the token. A replaced token used again within 10 s, while its successor is still unused, gets an access token only; any other reuse revokes the whole family and bumps the token version.
 - Password set, reset or change and an operator 2FA reset end all sessions.
 
 ## Passwords and codes
@@ -49,7 +49,7 @@ Commands: `db:seed` (system roles and default permissions, also run by `db:migra
 - Argon2id; 12 to 128 characters. An unknown email is verified against a dummy hash.
 - Email codes: 6 digits, 5 minutes, 5 attempts, single use, at most 5 issued per hour per account, stored as an HMAC with `OTP_PEPPER`.
 - A reset of an account with an authenticator app also needs its code.
-- Codes are mailed with a link to the first allowed CORS origin.
+- Codes are mailed as plain text with no link; an invitation or reset mail also writes out the admin page to enter the code on, under the first allowed CORS origin.
 
 ## Two-factor
 
@@ -64,7 +64,7 @@ The setup page is open only while `OWNER_SETUP_TOKEN` is set and no owner exists
 
 ## Technologies
 
-Passport JWT, `jsonwebtoken`, `argon2`, Prisma, zod.
+Passport JWT, `jsonwebtoken`, `argon2`, `otplib`, Prisma, zod.
 
 ## Where to change what
 

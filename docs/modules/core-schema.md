@@ -46,8 +46,8 @@ Choices made in the schema:
   `api_tokens.created_by_id` is `NOT NULL ON DELETE CASCADE` (D5). System-
   written tables (`refresh_tokens`, `otp_codes`, `reviewer_sessions`,
   `audit_logs`) have none.
-- **audit_logs**: bigint identity, `created_at` only (append-only), no
-  `updated_at`.
+- **audit_logs**: bigint identity, `created_at` only, no `updated_at`: rows
+  are never edited, only removed by the purge and retention deletes.
 - **Enums** are PG enums: `account_status`, `two_fa_method`,
   `permission_action`, `otp_purpose`, `media_provider` (`cloudinary`, `preset`, `local`, `s3`), `audit_actor_type`.
 - **accounts**: `password_hash` nullable (invited accounts set it later);
@@ -66,7 +66,7 @@ Choices made in the schema:
   conditions are ORed, see [access-control.md](access-control.md)). Indexed
   on (role_id, subject).
 - **Other text columns** (`ip`, `user_agent`, `subject`, `target_id`) are
-  plain `text`; `reviewer_sessions.notes` is `varchar(500)`;
+  plain `text`, except `audit_logs.user_agent` (`varchar(512)`); `reviewer_sessions.notes` is `varchar(500)`;
   `file_library.size` is `int` bytes (max upload 100 MB).
 - **Content FKs**: `content.<type>.created_by/updated_by` stay without an FK
   to `public.accounts`.
@@ -106,6 +106,6 @@ npm run owner:reset-2fa -- --email someone@example.com --yes
 - One transaction on `accounts`: `is_2fa_enabled = false`, `two_fa_method`,
   `totp_secret_enc`, `totp_secret_kid` and `totp_last_step` set to null,
   `token_version + 1`; every live `refresh_tokens` row of the account gets
-  `revoked_at`. Code: `src/modules/identity/application/two-factor/TwoFactorReset.service.ts`.
+  `revoked_at`; one audit row is written (actor `system`). Code: `src/modules/identity/application/two-factor/TwoFactorReset.service.ts`.
 - Exit 1 with nothing changed for an unknown or deleted email, or when 2FA
   is already off. Details: cms-api README, "Break-glass 2FA reset".

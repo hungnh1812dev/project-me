@@ -39,11 +39,11 @@ Also exported: `AuditRequestContextMiddleware`, `PrismaAuditLogRepository`, the 
 
 ## Field changes
 
-`auditChangesOf(action, before, after)` lists the changed fields. Only fields in `AUDIT_CHANGE_VALUE_FIELDS` for that action keep their values; every other one is stored as `redacted`. Permissions and scopes are compared as `subject:action` pairs.
+`auditChangesOf(action, before, after)` lists the changed fields. Only fields in `AUDIT_CHANGE_VALUE_FIELDS` for that action keep their values; every other one is stored as `redacted`. Permissions and scopes are compared as `subject:action` pairs; a change only in their conditions or field lists is listed as `<field>.conditions`, redacted.
 
 ## Blocked sign-ins
 
-Requests refused by a rate limit or the human check are counted in memory by reason. A job writes one `auth.sign_in_blocked` row per reason, with the count, every minute and on shutdown. A failed write keeps the count for the next run.
+Sign-in requests (the login and the second-step code check) refused by a rate limit or a failed human check are counted in memory by reason. A job writes one `auth.sign_in_blocked` row per reason, with the count, every minute and on shutdown. A failed write keeps the count for the next run.
 
 ## Reading
 

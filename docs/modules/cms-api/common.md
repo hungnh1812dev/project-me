@@ -32,12 +32,12 @@ HTTP plumbing and small helpers that every feature module shares. No feature rul
 
 ## Middleware
 
-| Middleware                      | Effect                                                                  |
-| ------------------------------- | ----------------------------------------------------------------------- |
-| `requestIdMiddleware`           | accepts a well formed `x-request-id` or creates one, and returns it     |
-| `securityHeadersMiddleware`     | CSP `default-src 'none'`, HSTS, `nosniff`, referrer policy              |
-| `createRequestTimingMiddleware` | one log line per request; `warn` over 1 s; chosen path prefixes skipped |
-| `jsonParser`                    | JSON body with a fixed message for bad syntax                           |
+| Middleware                      | Effect                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `requestIdMiddleware`           | accepts a well formed `x-request-id` or creates one, and returns it                |
+| `securityHeadersMiddleware`     | CSP `default-src 'none'; frame-ancestors 'none'`, HSTS, `nosniff`, referrer policy |
+| `createRequestTimingMiddleware` | one log line per finished request; `warn` over 1 s; chosen path prefixes skipped   |
+| `jsonParser`                    | JSON body with a fixed message for bad syntax                                      |
 
 ## Other helpers
 
