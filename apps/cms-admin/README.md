@@ -1,6 +1,6 @@
 # @abyss/cms-admin
 
-Admin console. React 19 + Vite, served by nginx at `admin.<domain>`; it calls the API cross-origin (CORS with credentials, `ADMIN_ORIGIN` in cms-api).
+Admin console. React 19 + Vite, served by nginx at `admin.<domain>`; `VITE_API_BASE_URL` points it at the API, which production serves on the same host under `/api` (`https://admin.<domain>/api/v1`, [traefik.md](../../docs/deployments/traefik.md)).
 
 Features (`src/features/`):
 
