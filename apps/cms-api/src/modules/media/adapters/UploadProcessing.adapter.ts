@@ -168,15 +168,16 @@ export class UploadProcessingAdapter implements UploadProcessor {
       });
 
       parser.on('file', (name, stream, info) => {
+        // First of all: a refusal ends every open file with an error, and an unhandled one stops the process.
+        let streamError: unknown;
+        stream.on('error', (error) => {
+          streamError = error;
+        });
         if (name !== UPLOAD_FIELDS.FILE || spooling !== undefined) {
           stream.resume();
           fail(invalidUpload(MEDIA_ERROR_MESSAGES.UNEXPECTED_PART));
           return;
         }
-        let streamError: unknown;
-        stream.on('error', (error) => {
-          streamError = error;
-        });
         fileName = sanitizeFileName(info.filename ?? '');
         spooling = this.spool(stream, directory);
         // The parser's error, or the spool's own refusal, which also ends the stream with an error.

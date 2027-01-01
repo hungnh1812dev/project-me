@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - BugFixed(cms-api): a body over its limit is refused at once instead of after the client has sent all of it, and a form body with too many or too deeply nested fields answers 413 or 400, not 500 (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): U+0000 or a lone surrogate in a path, query, body, GraphQL query or upload alt text answers 400 naming the field, before any guard or database call (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): a cut off or malformed multipart upload answers 400, not 500 (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): an upload with a second file or a file in a wrong field no longer stops the API process - branch: fixed/input-hardening
 - BugFixed(base-config): `pnpm lint` refuses `dangerouslySetInnerHTML` in every file, web's `src/lib/html-parser/` included (D34) - branch: fixed/security-access-gaps
 - BugFixed(cms-api): a reviewer who enters again with a live pass holds one seat, not two, and the end time of an already ended session no longer changes (docs/flows/reviewer/SPEC.md RV-4, RV-5) - branch: fixed/security-access-gaps
 - BugFixed(cms-api): `GET /reviewer/sessions` and `PUT /reviewer/settings` answer `404 REVIEWER_FEATURE_OFF` before authentication while the reviewer feature is off (D2a) - branch: fixed/security-access-gaps

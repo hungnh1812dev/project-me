@@ -5,7 +5,12 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { BODY_LIMITS, NO_STORE_HEADER } from '../constants/Http.constants';
 import { describeError, INVALID_JSON_BODY_MESSAGE } from '../http/DescribeHttpException.rules';
-import { createByteCounter, declaresBodyOver, discardBodyAfterAnswer } from './ByteLimit.rules';
+import {
+  createByteCounter,
+  declaresBodyOver,
+  detachBodyReader,
+  discardBodyAfterAnswer,
+} from './ByteLimit.rules';
 import type { RequestWithId } from './RequestId.middleware';
 
 /**
@@ -30,15 +35,12 @@ const parsePublicForm = nestExpress.urlencoded({
 
 /** Body types the parsers below read; any other body is left to its own reader (uploads). */
 const PARSED_BODY_TYPES = ['json', 'urlencoded'];
-/** Events a parser waits on to finish or abort a request body. */
-const STREAM_EVENTS = ['data', 'end', 'close', 'aborted'] as const;
 
 /** 413 in the shared error shape while the client may still be sending. */
 function answerTooLarge(req: RequestWithId, res: Response): void {
   if (res.headersSent) return;
   const { statusCode, errorCode, message } = describeError(new PayloadTooLargeException());
-  // The parser behind must not finish and call next() for an answered request.
-  for (const event of STREAM_EVENTS) req.removeAllListeners(event);
+  detachBodyReader(req);
   discardBodyAfterAnswer(req, res);
   res
     .status(statusCode)
@@ -64,6 +66,13 @@ function isRefusedAsTooLarge(req: RequestWithId, res: Response, maxBytes: number
   return false;
 }
 
+/** The parser still gets the chunk that broke the limit and may fail on it: nothing goes on after the answer. */
+function unlessAnswered(res: Response, next: NextFunction): NextFunction {
+  return (error?: unknown) => {
+    if (!res.headersSent) next(error);
+  };
+}
+
 /** Passes a parse failure on as a fixed message; other errors, such as 413, as they are. */
 function withFixedSyntaxError(next: NextFunction): NextFunction {
   return (error?: unknown) =>
@@ -78,12 +87,12 @@ function withFixedSyntaxError(next: NextFunction): NextFunction {
  */
 export function jsonParser(req: Request, res: Response, next: NextFunction): void {
   if (isRefusedAsTooLarge(req, res, BODY_LIMITS.SIGNED_IN_MAX_BYTES)) return;
-  parseJson(req, res, withFixedSyntaxError(next));
+  parseJson(req, res, unlessAnswered(res, withFixedSyntaxError(next)));
 }
 
 /** Stands in for Nest's form parser the same way (the name makes Nest skip its own), so its limit is set here too. `jsonParser` runs first and refuses an over-long form body at once. */
 export function urlencodedParser(req: Request, res: Response, next: NextFunction): void {
-  parseForm(req, res, next);
+  parseForm(req, res, unlessAnswered(res, next));
 }
 
 /**
@@ -92,12 +101,13 @@ export function urlencodedParser(req: Request, res: Response, next: NextFunction
  */
 export function publicBodyParser(req: Request, res: Response, next: NextFunction): void {
   if (isRefusedAsTooLarge(req, res, BODY_LIMITS.PUBLIC_MAX_BYTES)) return;
+  const goOn = unlessAnswered(res, next);
   parsePublicJson(
     req,
     res,
     withFixedSyntaxError((error?: unknown) => {
-      if (error === undefined) parsePublicForm(req, res, next);
-      else next(error);
+      if (error === undefined) parsePublicForm(req, res, goOn);
+      else goOn(error);
     }),
   );
 }

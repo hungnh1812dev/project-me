@@ -50,17 +50,23 @@ export class HttpExceptionFilter implements ExceptionFilter {
       requestId: req.requestId,
     };
     if (described.details !== undefined) body.details = described.details;
-    // Guards and throttles reject before a handler's @Header applies, so every error answer sets it here.
-    res.setHeader(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE);
-    if (described.retryAfterSeconds !== undefined) {
-      res.setHeader(RETRY_AFTER_HEADER, String(described.retryAfterSeconds));
-    }
-
     if (isServerErrorStatus(body.statusCode)) {
       this.logger.error(
         `requestId=${body.requestId ?? 'none'} ${req.method} ${req.path}`,
         exception instanceof Error ? exception.stack : undefined,
       );
+    }
+
+    // Too late for an error answer: one under way is cut off, so the client does not take it as complete.
+    if (res.headersSent) {
+      if (!res.writableEnded) res.destroy();
+      return;
+    }
+
+    // Guards and throttles reject before a handler's @Header applies, so every error answer sets it here.
+    res.setHeader(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE);
+    if (described.retryAfterSeconds !== undefined) {
+      res.setHeader(RETRY_AFTER_HEADER, String(described.retryAfterSeconds));
     }
 
     if (hasUnreadUploadBody(req)) {

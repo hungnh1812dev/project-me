@@ -6,6 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { PUBLIC_BODY_LIMIT_MOUNT_PATHS } from '../../src/App.setup';
 import { BODY_LIMITS } from '../../src/common/constants/Http.constants';
+import { HttpExceptionFilter } from '../../src/common/filters/HttpException.filter';
 import { sendContinueWhenBodyIsRead } from '../../src/common/middleware/ByteLimit.rules';
 import { dbEnvOf, devEnv } from '../fixtures/Env.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
@@ -35,8 +36,11 @@ describe('request body limits (D28 point 2; Postgres 17 via Testcontainers)', ()
   let postgres: TestPostgres;
   let app: NestExpressApplication;
   let port: number;
+  let handled: jest.SpyInstance;
 
   beforeAll(async () => {
+    // Nest binds the filter when the app starts.
+    handled = jest.spyOn(HttpExceptionFilter.prototype, 'catch');
     postgres = await startPostgres();
     app = await createTestApp(devEnv({ ...dbEnvOf(postgres.getConnectionUri()) }));
     // As `Bootstrap.setup.ts` does.
@@ -46,6 +50,7 @@ describe('request body limits (D28 point 2; Postgres 17 via Testcontainers)', ()
   });
 
   afterAll(async () => {
+    handled.mockRestore();
     await app?.close();
     await postgres?.stop();
   });
@@ -182,6 +187,25 @@ describe('request body limits (D28 point 2; Postgres 17 via Testcontainers)', ()
       expect(answer).toMatch(/^HTTP\/1\.1 413 /);
     });
   });
+
+  it.each([
+    ['public', LOGIN, BODY_LIMITS.PUBLIC_MAX_BYTES],
+    ['signed-in', SIGNED_IN_ROUTE, BODY_LIMITS.SIGNED_IN_MAX_BYTES],
+    ['GraphQL', '/api/v1/graphql', 32 * 1024],
+  ])(
+    'handles nothing twice when the client of a %s route leaves after the 413',
+    async (_name, path, limit) => {
+      handled.mockClear();
+      const part = 'a'.repeat(limit + 1);
+      const answer = await answerToUnfinished(
+        [`POST ${path} HTTP/1.1`, 'Transfer-Encoding: chunked'],
+        `${part.length.toString(16)}\r\n${part}\r\n`,
+      );
+      expect(answer).toMatch(/^HTTP\/1\.1 413 /);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(handled).not.toHaveBeenCalled();
+    },
+  );
 
   it('leaves a kept-alive connection usable after a refused body', async () => {
     const agent = new Agent({ keepAlive: true, maxSockets: 1 });

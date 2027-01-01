@@ -248,6 +248,21 @@ describe('UploadProcessingAdapter (SPEC D12, §12-13)', () => {
   });
 
   it.each([
+    ['two files', [fileOf(MINIMAL_PDF, 'a.pdf'), fileOf(MINIMAL_PDF, 'b.pdf')]],
+    ['a file in the wrong field', [fileOf(MINIMAL_PDF, 'a.pdf', 'upload')]],
+  ])('leaves no stream error unhandled after refusing %s', async (_name, parts) => {
+    // A refused file stream ends with an error; without a listener that error stops the process (jest hides it).
+    const destroy = jest.spyOn(Readable.prototype, 'destroy');
+    expect((await statusOf(pipeline.receive(requestOf(parts)))).status).toBe(400);
+    const listeners = destroy.mock.calls.flatMap(([error], call) =>
+      error === undefined ? [] : [destroy.mock.contexts[call]?.listenerCount('error')],
+    );
+    destroy.mockRestore();
+    expect(listeners.length).toBeGreaterThan(0);
+    expect(listeners).not.toContain(0);
+  });
+
+  it.each([
     ['cut inside the file', (body: Buffer) => body.subarray(0, body.length - 60)],
     ['cut after the first boundary', (body: Buffer) => body.subarray(0, 20)],
     ['without any part', () => Buffer.from('garbage')],
