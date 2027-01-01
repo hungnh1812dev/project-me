@@ -6,7 +6,8 @@ The checks CI runs ([ci-cd.md](../deployments/ci-cd.md)), on your machine. Needs
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm turbo run typecheck lint test --filter=@abyss/<cms-api|cms-admin|web>
+pnpm turbo run typecheck lint --filter=@abyss/<cms-api|cms-admin|web>
+pnpm --filter @abyss/cms-api test:unit                # cms-admin and web: test
 pnpm --filter @abyss/cms-api test:integration         # Docker must be running
 pnpm --filter @abyss/cms-api content:generate -- --check
 pnpm --filter @abyss/cms-api graphql:print-schema -- --check
@@ -23,11 +24,13 @@ bash .github/scripts/pipeline-target.test.sh
 bash .github/scripts/release-apps.test.sh
 ```
 
+CI does not run the `.github/scripts/*.test.sh` lines; they test the CI scripts, so run them after changing one.
+
 `content:generate --check` exits non-zero when the content type schemas changed without a committed migration: run `pnpm --filter @abyss/cms-api content:generate` and commit the result.
 
 ## Before a release
 
-The dependency audit before a release (`pnpm audit --prod --audit-level high`, [release.md](../deployments/release.md) section 3, step 1) is not part of the per-push checks.
+CI runs the dependency audit on pushes to `develop` and `main` and on app tags, not on `staging`. Run it before a release too ([release.md](../deployments/release.md) section 3, step 1).
 
 ```sh
 pnpm audit --prod --audit-level high
@@ -51,7 +54,11 @@ Details: [apps/e2e/README.md](../../apps/e2e/README.md).
 The publish job's guards, against an image you built:
 
 ```sh
-docker build -f apps/cms-admin/Dockerfile --build-arg VITE_API_BASE_URL=https://domain.com/api/v1 -t cms-admin:ci .
+docker build -f apps/cms-admin/Dockerfile --build-arg VITE_API_BASE_URL=https://domain.com/api/v1 \
+  --build-arg VITE_TURNSTILE_SITE_KEY=<site key> -t cms-admin:ci .
 bash .github/scripts/image-user.sh cms-admin:ci
 bash .github/scripts/bundle-check.sh cms-admin:ci https://domain.com/api/v1
+docker build -f apps/cms-api/Dockerfile -t cms-api:ci .
+bash .github/scripts/image-user.sh cms-api:ci
+bash .github/scripts/backup-tools.sh cms-api:ci
 ```

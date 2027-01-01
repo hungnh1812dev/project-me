@@ -115,9 +115,9 @@ Record the date, the dump used and the time it took. The decrypted dump holds th
 
 The owner can list and download the encrypted dumps from the Backups page in cms-admin. cms-api never runs `pg_dump` and never proxies the bytes: it lists the bucket and hands out a presigned URL valid for 60 seconds.
 
-- Keys: all six `BACKUP_STORAGE_*` keys or none. `BACKUP_STORAGE_ENDPOINT`, `BACKUP_STORAGE_REGION`, `BACKUP_STORAGE_BUCKET` and `BACKUP_STORAGE_PREFIX` go in `cms-api-config`; `BACKUP_STORAGE_ACCESS_KEY_ID` and `BACKUP_STORAGE_SECRET_ACCESS_KEY` go in `cms-api-secrets`. With none set the page is off and the endpoints answer `404 BACKUPS_NOT_CONFIGURED`.
+- Keys: the endpoint, the bucket and the two key secrets are all set or none (region defaults to `auto`, prefix to `postgres/`; the endpoint must be `https:` in production). `BACKUP_STORAGE_ENDPOINT`, `BACKUP_STORAGE_REGION`, `BACKUP_STORAGE_BUCKET` and `BACKUP_STORAGE_PREFIX` go in `cms-api-config`; `BACKUP_STORAGE_ACCESS_KEY_ID` and `BACKUP_STORAGE_SECRET_ACCESS_KEY` go in `cms-api-secrets`. With none set the page is off and the endpoints answer `404 BACKUPS_NOT_CONFIGURED`.
 - The key pair is the read-only bucket token (list and get, this bucket only), never the job's write token.
-- Only the owner can use the page, and every link needs the owner's password plus a 2FA code; the owner must have 2FA on. Each link is audited (`backup.download_link_created`); the URL is never logged.
+- Only the owner can download; another account that may read backups, or a reviewer session, gets a list with only kind, date and size. Every link needs the owner's password plus a 2FA code; the owner must have 2FA on. Each link is audited (`backup.download_link_created`); the URL is never logged.
 - The file is ciphertext: decrypt it locally with `age -d -i <key file>`. The bucket needs no CORS rule (the browser navigates to the URL).
 
 ## 6. First proof

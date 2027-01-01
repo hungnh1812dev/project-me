@@ -8,7 +8,7 @@ A Next.js server (standalone output) run by Node, as uid 1000, with no nginx in 
 
 ## 2. Build and image
 
-- Image: `ghcr.io/hungnh1812dev/project-me/web:<app version>`, built from `apps/web/Dockerfile` (build context is the repo root) by CI on a repo tag; tags are immutable ([ci-cd.md](ci-cd.md) sections 3 and 4).
+- Image: `ghcr.io/hungnh1812dev/project-me/web:<app version>`, built from `apps/web/Dockerfile` (build context is the repo root) by CI on an app tag `web@<x.y.z>`; image tags are immutable ([ci-cd.md](ci-cd.md) sections 3 and 4).
 - Build args, baked into the browser bundle, so a change needs a new release image, never a restart ([ci-cd.md](ci-cd.md) section 3, [configmaps.md](configmaps.md) section 4):
   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: required, public Cloudflare Turnstile site key; the build fails without it.
   - `APP_ENV`: required, `production` for every CI image (`staging` only for a locally built image: smoke stack, local registry); the build fails without it and in the `production` Environment with any other value; the same value goes in `web-secrets` and web refuses to start when the two differ.
@@ -25,19 +25,21 @@ A Next.js server (standalone output) run by Node, as uid 1000, with no nginx in 
 
 Names and meaning only. Values for production: [configmaps.md](configmaps.md) section 4. Secrets: [secrets.md](secrets.md). Source of truth: `apps/web/.env.example`.
 
-| Key                    | Where                   | Meaning                                                                                                                                                                                                                              |
-| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `APP_API_URL`          | env, required           | cms-api base URL as the web pod reaches it inside the cluster (server only); replaces `API_INTERNAL_URL`                                                                                                                             |
-| `WEB_ORIGIN`           | env, required           | exact origin of the site, no path; the BFF accepts state-changing requests only from this `Origin`                                                                                                                                   |
-| `WEB_SESSION_SECRET`   | `web-secrets`, required | key material sealing the session cookies; at least 32 bytes in production, else start fails                                                                                                                                          |
-| `WEB_BFF_PROOF_SECRET` | `web-secrets`, optional | proof sent to cms-api on every call; the same value as cms-api `WEB_BFF_PROOF_SECRET`; at least 32 bytes (`openssl rand -base64 48`); unset or different: cms-api records web sign-ins as `api` ([secrets.md](secrets.md) section 4) |
-| `TRUST_PROXY_HOPS`     | env, default 1          | proxies in front of web; the visitor IP is the Nth address from the right of `X-Forwarded-For` ([traefik.md](traefik.md) section 3)                                                                                                  |
-| `CLIENT_IP_HEADER`     | env, optional           | header a trusted CDN sets to the visitor IP; wins over `X-Forwarded-For` when set                                                                                                                                                    |
-| `APP_API_TOKEN`        | `web-secrets`, required | cms-api API token (`ak_live_...`) that web sends as Bearer for page content; create it with a read-only account so its reads are the `public` profile                                                                                |
-| `APP_ENV`              | `web-secrets`, required | `production` for every CI image (`staging` only for a locally built image); must equal the build value (GitHub variable `APP_ENV`); not `production` turns the mock fallback on                                                      |
-| `WEB_PORT`             | env, default 8080       | port the server listens on                                                                                                                                                                                                           |
+| Key                    | Where                   | Meaning                                                                                                                                                                                                                                                        |
+| ---------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_API_URL`          | env, required           | cms-api base URL as the web pod reaches it inside the cluster (server only); replaces `API_INTERNAL_URL`                                                                                                                                                       |
+| `WEB_ORIGIN`           | env, required           | exact origin of the site, no path; the BFF accepts state-changing requests only from this `Origin`                                                                                                                                                             |
+| `WEB_SESSION_SECRET`   | `web-secrets`, required | key material sealing the session cookies; at least 32 bytes in production, else start fails                                                                                                                                                                    |
+| `WEB_BFF_PROOF_SECRET` | `web-secrets`, optional | proof sent to cms-api on the calls the BFF makes for visitors; the same value as cms-api `WEB_BFF_PROOF_SECRET`; at least 32 bytes (`openssl rand -base64 48`); unset or different: cms-api records web sign-ins as `api` ([secrets.md](secrets.md) section 4) |
+| `TRUST_PROXY_HOPS`     | env, default 1          | proxies in front of web; the visitor IP is the Nth address from the right of `X-Forwarded-For` ([traefik.md](traefik.md) section 3)                                                                                                                            |
+| `CLIENT_IP_HEADER`     | env, optional           | header a trusted CDN sets to the visitor IP; wins over `X-Forwarded-For` when set                                                                                                                                                                              |
+| `APP_API_TOKEN`        | `web-secrets`, required | cms-api API token (`ak_live_...`) that web sends as Bearer for page content; create it with a dedicated `guest`-role account and a read-only scope, so the `public` masks apply                                                                                |
+| `APP_ENV`              | `web-secrets`, required | `production` for every CI image (`staging` only for a locally built image); must equal the build value (GitHub variable `APP_ENV`); not `production` turns the mock fallback on                                                                                |
+| `WEB_MEDIA_ORIGIN`     | env, optional           | `https:` origin of the S3 media URL; unset: Cloudinary images only ([media-storage.md](media-storage.md))                                                                                                                                                      |
+| `WEB_GTM_ID`           | env, optional           | Google Tag Manager container ID (`GTM-...`); unset: no tag manager and no consent banner; any other form stops the start                                                                                                                                       |
+| `WEB_PORT`             | env, default 8080       | port the server listens on                                                                                                                                                                                                                                     |
 
-Never set in deploy config (smoke and dev stacks only; production web refuses or ignores them): `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`, `ALLOW_HTTP_MEDIA_ORIGIN` (the `http:` media origin of the test stacks), `WEB_REVALIDATE_SECONDS` (the cache is 180 s per call without it). Removed keys to delete from the deploy repo: `TURNSTILE_SECRET_KEY`, `TURNSTILE_EXPECTED_HOSTNAME`, `ALLOW_TURNSTILE_TEST_SECRET` (cms-api verifies the human check, D25), the admin-URL build variable ([patch-web-0.3.0.md](../apps/web/patch-web-0.3.0.md)), `NEXT_PUBLIC_API_BASE_URL`, `WEB_STATUS_PAGE_ENABLED`, `API_INTERNAL_URL`, `WEB_REVALIDATE_SECONDS` ([configmaps.md](configmaps.md) section 4).
+Never set in deploy config (smoke and dev stacks only; production web refuses the rate-limit override without its `smoke` opt-in, but it does honour `WEB_REVALIDATE_SECONDS` if set): `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`, `ALLOW_HTTP_MEDIA_ORIGIN` (the `http:` media origin of the test stacks), `WEB_REVALIDATE_SECONDS` (the cache is 180 s per call without it). Removed keys to delete from the deploy repo: `TURNSTILE_SECRET_KEY`, `TURNSTILE_EXPECTED_HOSTNAME`, `ALLOW_TURNSTILE_TEST_SECRET` (cms-api verifies the human check, D25), the admin-URL build variable ([patch-web-0.3.0.md](../apps/web/patch-web-0.3.0.md)), `NEXT_PUBLIC_API_BASE_URL`, `WEB_STATUS_PAGE_ENABLED`, `API_INTERNAL_URL` ([configmaps.md](configmaps.md) section 4).
 
 ## 5. Routing (Traefik)
 
@@ -53,7 +55,7 @@ The whole `<domain>` host goes to the web Service on 8080; there is no cms-api r
 - Release: [release.md](release.md) section 3. A web release is a new `<app version>` image, tagged by CI, with `APP_IMAGE_TAG` bumped in `web-sync-overlay.yaml` of the deploy repo ([ci-cd.md](ci-cd.md) section 4). Rolling update, `maxUnavailable: 0`.
 - A change to a build arg or to `web-secrets`/env: build args need a new release; env and Secret changes need a pod restart ([release.md](release.md) section 2, step 3).
 - Rollback: set `APP_IMAGE_TAG` for web back to the previous version in the deploy repo, or `git revert` the bump commit; do not use `kubectl rollout undo` ([release.md](release.md) section 5). Web holds no data, so a rollback has no schema effect.
-- Rotating `WEB_SESSION_SECRET`: [secrets.md](secrets.md) section 7.
+- Rotating `WEB_SESSION_SECRET` signs every visitor out ([secrets.md](secrets.md) section 6).
 
 ## 8. Checks after a deploy
 
@@ -73,7 +75,7 @@ This repo gives the image, the contract and example manifests; the deploy repo o
 
 - `web-sync-overlay.yaml` in `DEPLOYMENT_CLUSTER_PATH` with an `APP_IMAGE_TAG:` line ([ci-cd.md](ci-cd.md) section 4).
 - The web Deployment and Service: env, probes, resources, `securityContext` ([kubernetes.md](kubernetes.md) section 4).
-- Secret `web-secrets` with `WEB_SESSION_SECRET` ([secrets.md](secrets.md)).
+- Secret `web-secrets` with `WEB_SESSION_SECRET`, `APP_API_TOKEN`, `APP_ENV` and optionally `WEB_BFF_PROOF_SECRET` ([secrets.md](secrets.md)).
 - The Traefik IngressRoute for `<domain>` to web:8080 and the HTTPS redirect ([traefik.md](traefik.md)).
 - The cms-api NetworkPolicy that admits the web pods.
 - GitHub Environment variable `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (the same site key as cms-admin's `VITE_TURNSTILE_SITE_KEY`) lives in this repo's GitHub settings, not the deploy repo.
