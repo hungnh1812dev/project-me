@@ -14,8 +14,8 @@ Checkpoints: CIH-A passed 2027-01-01 (checklists/CIH-A.md)
 | IH-2 | One check for characters the database cannot hold | core-builder | done | 61181e46 |
 
 ## Phase 2: Content value caps
-Base: 1fbefeb2 · Phase checks: qc pending · security pending · Checkpoint: pending
-Checkpoints: CIH-B pending (checklists/CIH-B.md)
+Base: 1fbefeb2 · Phase checks: qc pass · security pass · Checkpoint: passed 2027-01-02
+Checkpoints: CIH-B passed 2027-01-02 (checklists/CIH-B.md)
 
 | ID | Title | Scope | Status | Commit |
 |---|---|---|---|---|
@@ -23,10 +23,10 @@ Checkpoints: CIH-B pending (checklists/CIH-B.md)
 | IH-4 | The document form shows the caps | ui-builder | done | 8651ab3d |
 
 ## Phase 3: Probe set and inventory
-Base: 8651ab3d · Phase checks: qc pending · security pending · Checkpoint: pending
-Checkpoints: CIH-C pending (checklists/CIH-C.md)
+Base: 8651ab3d · Phase checks: qc pass · security pass · Checkpoint: passed 2027-01-02
+Checkpoints: CIH-C passed 2027-01-02 (checklists/CIH-C.md)
 
 | ID | Title | Scope | Status | Commit |
 |---|---|---|---|---|
 | IH-5 | The probe set | core-builder | done | 69211cb5 |
-| IH-6 | Fill the input inventory | core-builder | done | - |
+| IH-6 | Fill the input inventory | core-builder | done | 7ac34ea4 |

@@ -16,6 +16,9 @@ const valueCaps = copy.valueCaps;
 
 const TEXT_CAP = 1_000;
 const JSON_CAP_BYTES = 64 * 1024;
+const RICHTEXT_CAP = 200_000;
+/** Under the richtext cap, over the 100 KB body limit of one document write. */
+const OVER_BODY_LIMIT = 150_000;
 const PHONE_WIDTH = 375;
 const PHONE_HEIGHT = 800;
 const EMOJI = '\u{1F600}';
@@ -120,6 +123,23 @@ test.describe.serial(
       await tech.blur();
       await expect(page.getByText(copy.invalidJson)).toBeVisible();
       await tech.fill('');
+    });
+
+    test('a richtext over its cap names its error to the editor; one over the body limit names the size', async () => {
+      const summary = page.getByRole('textbox', { name: 'Summary', exact: true }).first();
+      await summary.fill('r'.repeat(RICHTEXT_CAP + 1));
+      await summary.blur();
+      await expect(summary).toHaveAttribute('aria-invalid', 'true');
+      await expect(summary).toHaveAccessibleDescription(/Use at most 200,000 characters/);
+
+      await summary.fill('r'.repeat(OVER_BODY_LIMIT));
+      await summary.blur();
+      await expect(summary).not.toHaveAttribute('aria-invalid', 'true');
+      await contentSaveButton(page).click();
+      await expect(page.getByText(copy.errors.tooLarge)).toBeVisible();
+      expect(writes).toHaveLength(1);
+      writes.length = 0;
+      await summary.fill('Short');
     });
 
     test('at 375 px the message shows and the page does not scroll sideways', async () => {

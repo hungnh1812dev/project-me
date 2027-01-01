@@ -223,11 +223,13 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
     expect(info.shadow).not.toBe('none');
   });
 
-  test('status home lays its cards in a flex column with 16 px gaps at every width', async () => {
+  test('status home lays the system status card in a flex column with 16 px gaps at every width', async () => {
     const gapOf = async (width: number) => {
       await page.setViewportSize({ width, height: 800 });
       await openScreen(page, '/');
-      const card = page.locator('[data-slot="card"]').first();
+      const card = page
+        .locator('section[aria-labelledby="system-status-heading"] [data-slot="card"]')
+        .first();
       await expect(card).toBeVisible();
       return card.evaluate((el) => {
         const cs = getComputedStyle(el.parentElement as HTMLElement);
