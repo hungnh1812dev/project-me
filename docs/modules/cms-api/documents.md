@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/documents
 app: cms-api
-summary: Document REST API: list/filter/sort, read, create, draft save with version check, publish, bulk, presence
+summary: Content documents over REST: list, read, write with optimistic locking, draft and publish, bulk actions, presence and status counts
 ---
 
 # Documents (cms-api)
@@ -14,23 +14,70 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md), [`public-site`]
 
 ## Purpose
 
-The REST API for content documents of every content type: paged lists with filters and sorting, reads of drafts or published versions, create, draft save with optimistic version check (409 with a diff), publish, unpublish, discard, delete, bulk create/publish/unpublish/delete, and editing presence (SPEC §9).
-
-## Techniques
-
-Each kind has its own controller, registered after the bulk controller, so `bulk` is never read as a document id; `DocumentsOfKind(kind)` applies `DocumentAuthGuard`, `PermissionGuard`, then `TypeKindGuard`, which answers a type of the other kind with the `404` of an unknown type (CE-17; after the permission check, so a caller who cannot read the type sees one refusal on both kinds). `DocumentsQueryService.getSingle` reads a single type's most recently updated document in a status like `get`, or `null`. Use cases split into query, command, publish, discard, bulk and presence services behind ports. Access from the access module on every call: field projection (never select unreadable columns), masks, write allowlist, row filters as Kysely expressions. Filters are typed per field kind; an unknown kind is refused. Version conflicts return the server and submitted records with a diff (`Diff.rules`). Bulk bodies have their own size limit middleware; bulk is atomic or per item by rule. Media fields and richtext images go through `DocumentMediaService`; reads pass the actor so a reviewer gets placeholder media and richtext images (RV-12). `publishState` (`draft`, `modified`, `published`; SPEC §16.2) is derived, never stored: the repository reads the other copy's version in the same statement (`includePublishState`), `DocumentsQueryService` adds the root field only for actors who can read drafts of a draft-and-publish type; it is not in GraphQL's schema. Filters (CE-21): `OPERATORS_BY_KIND` is the REST set; `ncontains` (string; `is null or not ilike`, wildcards escaped) and `between` / `nbetween` (integer, decimal, date, datetime; two values, the key given twice; `between` is `>= a and <= b`, `nbetween` keeps NULL rows). `GRAPHQL_OPERATORS_BY_KIND` is the unchanged older set that feeds the GraphQL filter inputs. A `FilterClause` carries `join: 'and' | 'or'`. `parseListQuery` reads either `filter[<path>][<op>]` (every clause `and`) or `where[<i>][<path>][<op>]` with `join[<i>]` (ordered by `<i>`, indexes 0..n-1 with no gap, one condition per index, a missing join is `and`); `join[0]`, a join other than `and` / `or`, a join with no condition, and `filter` with `where` are `400`; `normalizeListQuery` refuses more than `MAX_FILTERS` conditions and a range operator without exactly two values (messages name the part, never a value). `filterGroupsExpression` (adapter) starts a new group at each `or` and ORs the groups (`A and B or C` is `(A and B) or (C)`); the repository ANDs that single expression with `status` and the actor's row conditions, so an OR group never returns a row those exclude. List-only keys (CE-19, CE-20, `LIST_ONLY_KEYS` in `domain/Documents.constants.ts`) belong to the REST list and read only: `id` (integer) is the draft row's id, answered on `listRows`, the collection item read and `getSingle` to every actor but an anonymous one (the repository selects it with `draftIdSql`, added after serialization like `publishState`, so `RecordSerializer` and access are unchanged), and both keys are sortable and filterable: `id` as an integer, `publishState` as the lifecycle position draft 0, modified 1, published 2 (`eq`, `ne`, `in` with the names). `DocumentsQueryService.guardedPaths` checks them before `QueryGuard` and hands the guard only the other paths: `id` for an anonymous actor, `publishState` unless the actor gets it and `status=draft` → `400 FIELD_NOT_READABLE`; the GraphQL list leaves them in the paths, so the guard answers `FIELD_UNKNOWN`. A body with `id` stays an unknown key. A list of a link-only type (CM-13) needs a write action (`canWriteAny`): `list()` checks it right after the read check and before `QueryGuard` or any SQL, and refuses with `403 DOCUMENT_LIST_NOT_ALLOWED` (fixed message, no type, count or id); `canList(actor, slug)` is the one answer the graphql module reuses; read by `documentId` is unchanged. Discard (SPEC §16.3, `DiscardService`) needs `update` plus write access to every root field (`writesEveryField`), locks the draft (row conditions, `expectedVersion` or 409) then the published row (none or equal version: `409 DOCUMENT_NOT_MODIFIED`; outside the conditions: 404), copies the published tree over the draft with component uids restored (`restoreComponentUids`), and gives both rows draft version + 1; it records a `discard` activity after commit and no audit row.
-
-## Technologies
-
-NestJS 11, Kysely 0.28 (content schema), Prisma 7 (presence accounts), zod (request parsing).
+Create, read, update, publish and delete the documents of every content type. Storage of the content tables and field rules come from `content-engine`, permissions from `access`, media references from `media`.
 
 ## Entry points
 
-Kind routes (CE-10..CE-12, D36): `GET /api/v1/documents/single/:slug` (`{ data }`, `status` only), `GET /api/v1/documents/collection/:slug` and `GET /api/v1/documents/collection/:slug/:documentId`, `POST /api/v1/documents/single/:slug` (create, CE-15), and the collection writes (CE-16): `POST /api/v1/documents/collection/:slug`, `PUT` and `DELETE .../:documentId`, `POST .../:documentId/{publish,unpublish,discard,presence}` and `POST /api/v1/documents/collection/:slug/bulk/{create,publish,unpublish,delete}`; wrong-kind types answer the unknown-type `404`. The routes without a kind segment answer the unknown-route `404` (CE-13, CR-12); the publish, unpublish and discard writes answer `{ documentId, version }` (body `{ expectedVersion }`). `parseListQuery` and limits exported for graphql.
+Exports: `DocumentsModule`, `DocumentsQueryService` and `DocumentStatsService`, the list query types and limits used by `graphql`, and `bulkBodyLimit`.
+
+Collection routes are under `/documents/collection/:slug`, single types under `/documents/single/:slug`. A slug of the other kind answers 404.
+
+| Action                | Collection                                          | Single                             | Permission             |
+| --------------------- | --------------------------------------------------- | ---------------------------------- | ---------------------- |
+| list / read           | `GET :slug`, `GET :slug/:documentId`                | `GET :slug` (`data` or null)       | `read`                 |
+| create                | `POST :slug`                                        | `POST :slug`                       | `create`               |
+| update                | `PUT :slug/:documentId`                             | `PUT :slug`                        | `update`               |
+| delete                | `DELETE :slug/:documentId`                          | `DELETE :slug`                     | `delete`               |
+| publish / unpublish   | `POST :slug/:documentId/publish`, `/unpublish`      | `POST :slug/publish`, `/unpublish` | `publish`, `unpublish` |
+| discard draft changes | `.../discard`                                       | `:slug/discard`                    | `update`               |
+| presence heartbeat    | `.../presence`                                      | `:slug/presence`                   | `update`, account only |
+| bulk                  | `POST :slug/bulk/{create,publish,unpublish,delete}` | none                               | the matching one       |
+
+Anonymous reads are limited to 120 per minute per IP where the public role allows them. Anonymous and reviewer callers cannot write.
+
+`GET /document-stats` (with `activity_stats: read`, 30 per minute) counts draft, modified and published documents of types with draft and publish. The answer is kept 30 minutes.
+
+## Reading
+
+- `status` is `published` (default) or `draft`; drafts need the right to read them.
+- List query: `page` (up to 10,000), `pageSize` (default 20, at most 100), `sort` (up to 3 keys, `-` for descending, default `-updatedAt`), and either `filter[path][op]` (up to 10) or `where[n][path][op]` with `join[n]` = `and` or `or`.
+- Operators: `eq`, `ne`, `in`, `gt`, `gte`, `lt`, `lte`, `contains`, `ncontains`, `between`, `nbetween`, as the field kind allows. Only top level scalar and system fields; filtering or sorting on an unreadable field is refused.
+- REST lists also take `publishState` (on drafts, for draft readers) and `id` (signed-in callers).
+- A link-only type can be listed only by a caller who may write it.
+- Records are cut to the readable fields and carry `publishState` for draft readers.
+
+## Writing
+
+- Input passes the write allowlist, tree shape and value checks, then media ids are resolved.
+- Update takes `version`. A stale one answers 409 `DOCUMENT_VERSION_CONFLICT` with the current version and, if the caller may read it, the server copy, the submitted copy and their differences.
+- A row condition is checked before and after an update, so a write cannot move a document out of the caller's scope.
+- Publish takes `expectedVersion` and copies the draft over the published row. Unpublish removes the published row; delete removes both.
+- Discard restores the draft from the published copy and needs write access to every field. An unchanged draft answers `DOCUMENT_NOT_MODIFIED`.
+
+## Bulk
+
+Body `{ atomic, items }`, at most 50 distinct items and 1 MiB, each item at most 200 component rows. With `atomic` the first failure cancels all; otherwise each item succeeds or fails on its own (savepoints for publish, unpublish and delete). Bulk create validates per item, then inserts the valid ones together.
+
+## Presence
+
+Kept in this process: an entry lives 150 s, at most 5,000 in total. The answer lists everyone on the document.
+
+## Activity
+
+`PublishService` reports publish, unpublish, delete and discard to `ACTIVITY_RECORDER`; the bound recorder does nothing.
+
+## Technologies
+
+NestJS, Kysely, zod.
 
 ## Where to change what
 
-A new filter operator: `FILTER_OPERATORS` and `OPERATORS_BY_KIND` in `domain/Documents.constants.ts` (add it to `GRAPHQL_OPERATORS_BY_KIND` only when the GraphQL schema should offer it) + `filterExpression` in `adapters/DocumentFilterSql.adapter.ts`; a range operator is also in `RANGE_OPERATORS` (two values). A new list-only key: one `LIST_ONLY_KEYS` entry, its SQL in `LIST_ONLY_EXPRESSIONS` (adapter), and its rule of who may use it in `DocumentsQueryService.guardedPaths`. A new document route of one kind: a handler on `SingleDocuments.controller.ts` or `CollectionDocuments.controller.ts` (the `DocumentsOfKind` decorator adds authentication, permission and the kind check); a third kind is one `DOCUMENT_KINDS` entry and one controller. A new route: the controller, its request parser in `http/*.requests.ts`, the use case, and the route snapshot test. Field-level rules stay in the access module.
+| Change                         | Where                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| Limits, operators, error codes | `domain/Documents.constants.ts`                                         |
+| Query string syntax            | `http/Documents.requests.ts`                                            |
+| Value checks                   | `domain/ValueValidator.rules.ts`                                        |
+| SQL                            | `adapters/KyselyDocument.repository.ts`, `DocumentFilterSql.adapter.ts` |
 
 ## Files
 
@@ -49,39 +96,39 @@ Tests: 17 files (not listed).
 
 | File | Description |
 |---|---|
-| `Documents.module.ts` | `DocumentsModule`: wiring; `CollectionBulkController` registered first so bulk routes match, then the single and collection controllers |
-| `index.ts` | Public exports: list query parsing, bulk body limit, document constants (used by graphql and the app) |
-| `adapters/DocumentFilterSql.adapter.ts` | `filterExpression`, `filterGroupsExpression`, `sortTarget`, `queryColumnOf` (a column or a derived expression: `id`, `publishState`): list filters and sorts to SQL; `counterpartVersionSql`, `draftIdSql`: the correlated subqueries the repository selects |
-| `adapters/KyselyDocument.repository.ts` | `KyselyDocumentRepository`: list, read, write and delete documents with projections and row filters |
-| `adapters/KyselyPublishState.counter.ts` | One grouped count over the tables of all given types |
-| `adapters/PrismaPresenceAccount.adapter.ts` | `PrismaPresenceAccountAdapter`: account names for presence |
-| `application/Bulk.service.ts` | `BulkService`: bulk create, publish, unpublish, delete with per-item results |
-| `application/BulkItem.errors.ts` | `itemError`, `asItemError`, `atomicFailure`: bulk item errors |
-| `application/Discard.service.ts` | `DiscardService`: restores the published tree into the draft (discard); takes a `DocumentTarget` |
-| `application/DocumentStats.service.ts` | `DocumentStatsService`: totals by publish state, kept for 30 minutes; its `PublishStateCounter` port can count but load no record (CE-25) |
-| `application/Documents.port.ts` | Ports and tokens: document repository, presence account lookup, content activity |
-| `application/DocumentsCommand.service.ts` | `DocumentsCommandService`: create, draft save with version check (the save takes a `DocumentTarget`) |
-| `application/DocumentsQuery.service.ts` | `DocumentsQueryService`: list and read with access rules applied, the link-only list rule (`canList`), plus `publishState` for draft readers; `getSingle` reads a single type's one document. `list` (GraphQL) keeps components; `listRows` (REST list) skips the component queries and the `components` key |
-| `application/Presence.service.ts` | `PresenceService`: in-memory editing presence per document; takes a `DocumentTarget` |
-| `application/Publish.service.ts` | `PublishService`: publish, unpublish and delete one document; take a `DocumentTarget` |
-| `application/SingleDocument.service.ts` | `SingleDocumentService.idWithin`: turns a `DocumentTarget` (`{ documentId }` or `SINGLE_DOCUMENT`) into the document id inside the caller's transaction (the type's most recently updated document, row locked, else 404) |
-| `domain/Diff.rules.ts` | `diffRecords`, `overlaySubmitted`: diff of a version conflict (masked parts stay masked) |
-| `domain/DocumentFilter.rules.ts` | `coerceFilterValue`, `typedFilterValues`: filter values typed per field kind |
-| `domain/Documents.constants.ts` | Error codes and messages, filter operators per kind (REST and GraphQL sets), joins, sort default, query limits, system fields, publish states, `LIST_ONLY_KEYS` (`id`, `publishState`) |
-| `domain/Documents.errors.ts` | Document domain errors (not found, forbidden, version conflict, ...), `mapContentErrors` |
-| `domain/ListQuery.rules.ts` | `normalizeListQuery`: list query model (filters, sort, paging) |
-| `domain/PublishState.rules.ts` | `publishStateOf`, `writesEveryField`: draft, modified or published from the two row versions; whether a field selection covers every root field |
-| `domain/TreeCloner.rules.ts` | `copyDocumentTree`: copies a document tree for publish |
-| `domain/ValueValidator.rules.ts` | `validateTreeValues`, `countComponentRows`: values against field types and limits; each `DOCUMENT_INVALID` carries `details.path`, the refused input path (never a value) |
-| `http/Bulk.controller.ts` | `BulkHandlers` (the four bulk handlers) and `CollectionBulkController` (`documents/collection/:slug/bulk`, kind guard) |
-| `http/Bulk.requests.ts` | Bulk request body parsers |
-| `http/BulkBodyLimit.middleware.ts` | `bulkBodyLimit`: byte limit for bulk bodies before the JSON parser; mounted on the kind and the old bulk path (`BULK_BODY_LIMIT_MOUNT_PATHS`) |
-| `http/CollectionDocuments.controller.ts` | `CollectionDocumentsController`: collection list, item read and writes (`documents/collection/:slug...`) |
-| `http/DocumentStats.controller.ts` | `GET /document-stats`: guards and throttle; same answer for every caller |
-| `http/Documents.requests.ts` | Request parsers: list query, status query, create, update, publish, presence bodies |
-| `http/DocumentsHttp.constants.ts` | Routes (kind roots included), `DOCUMENT_KINDS`, query keys, filter/sort syntax, body keys |
-| `http/SingleDocuments.controller.ts` | `SingleDocumentsController`: single type read (`documents/single/:slug`, `{ data }` or `null`) and create (`POST`, `409 DOCUMENT_SINGLE_EXISTS` when the type has a document), and save, delete, publish, unpublish, discard and presence with no document id (CE-15; `SINGLE_DOCUMENT` target) (create: the check is in `DocumentsCommandService.create`, under the `lockTypeIsEmpty` advisory lock) |
-| `http/TypeKind.guard.ts` | `TypeKindGuard`, `DocumentsOfKind(kind)`: auth, permission, then the kind check; a type of the other kind answers the unknown-type 404 |
+| `Documents.module.ts` | Wiring; binds a no-op activity recorder |
+| `index.ts` | Public exports |
+| `adapters/DocumentFilterSql.adapter.ts` | Filter, where and sort to SQL |
+| `adapters/KyselyDocument.repository.ts` | Document rows and component trees |
+| `adapters/KyselyPublishState.counter.ts` | Counts per publish state |
+| `adapters/PrismaPresenceAccount.adapter.ts` | Account name for presence |
+| `application/Bulk.service.ts` | Bulk create, publish, unpublish, delete |
+| `application/BulkItem.errors.ts` | Which errors are per item |
+| `application/Discard.service.ts` | Restore the draft from the published copy |
+| `application/DocumentStats.service.ts` | Cached publish state counts |
+| `application/Documents.port.ts` | Repository and activity ports |
+| `application/DocumentsCommand.service.ts` | Create and update with version conflicts |
+| `application/DocumentsQuery.service.ts` | List, get and single reads by permission |
+| `application/Presence.service.ts` | In-memory presence |
+| `application/Publish.service.ts` | Publish, unpublish, delete |
+| `application/SingleDocument.service.ts` | Finds the document of a single type |
+| `domain/Diff.rules.ts` | Differences between two records |
+| `domain/DocumentFilter.rules.ts` | Filter value parsing |
+| `domain/Documents.constants.ts` | Error codes, operators, limits |
+| `domain/Documents.errors.ts` | Domain errors |
+| `domain/ListQuery.rules.ts` | Normalised list query |
+| `domain/PublishState.rules.ts` | Draft, modified, published |
+| `domain/TreeCloner.rules.ts` | Copy of a document tree |
+| `domain/ValueValidator.rules.ts` | Value validation on write |
+| `http/Bulk.controller.ts` | Bulk routes and response shape |
+| `http/Bulk.requests.ts` | Bulk body parsing |
+| `http/BulkBodyLimit.middleware.ts` | 1 MiB body limit for bulk |
+| `http/CollectionDocuments.controller.ts` | Collection routes |
+| `http/DocumentStats.controller.ts` | `GET /document-stats` |
+| `http/Documents.requests.ts` | Query and body parsing |
+| `http/DocumentsHttp.constants.ts` | Paths, query keys and rate limits |
+| `http/SingleDocuments.controller.ts` | Single type routes |
+| `http/TypeKind.guard.ts` | Kind check and guard chain |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
