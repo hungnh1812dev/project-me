@@ -19,14 +19,14 @@ Checkpoints: CIH-B pending (checklists/CIH-B.md)
 
 | ID | Title | Scope | Status | Commit |
 |---|---|---|---|---|
-| IH-3 | Value caps in the field type registry | core-builder | done | - |
-| IH-4 | The document form shows the caps | ui-builder | done | - |
+| IH-3 | Value caps in the field type registry | core-builder | done | deb2e985 |
+| IH-4 | The document form shows the caps | ui-builder | done | 8651ab3d |
 
 ## Phase 3: Probe set and inventory
-Base: - · Phase checks: qc pending · security pending · Checkpoint: pending
+Base: 8651ab3d · Phase checks: qc pending · security pending · Checkpoint: pending
 Checkpoints: CIH-C pending (checklists/CIH-C.md)
 
 | ID | Title | Scope | Status | Commit |
 |---|---|---|---|---|
-| IH-5 | The probe set | core-builder | todo | - |
-| IH-6 | see tasks/todo.md | core-builder | todo | - |
+| IH-5 | The probe set | core-builder | done | 69211cb5 |
+| IH-6 | Fill the input inventory | core-builder | done | - |
