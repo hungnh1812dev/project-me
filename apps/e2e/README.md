@@ -66,8 +66,8 @@ stack once and run specs against it:
 
 ```sh
 SMOKE_KEEP=1 SMOKE_E2E=1 pnpm smoke             # once: build, seed, full suite
-pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts            # seconds, no rebuild
-pnpm e2e:spec tests/ReviewerSession.e2e.spec.ts -g "starts" # one test
+pnpm e2e:spec tests/ReviewerConsole.e2e.spec.ts            # seconds, no rebuild
+pnpm e2e:spec tests/ReviewerConsole.e2e.spec.ts -g "<title>" # one test
 docker compose -p abyss-smoke down -v           # when done
 ```
 
@@ -174,7 +174,6 @@ XHR to the API. On any other plain-http host, the browser drops the cookie.
 | `tests/ContentBulk.e2e.spec.ts`     | Collection list and bulk actions on `page-cv-b`: import (invalid, partial, all-or-nothing), select 5 then publish, unpublish failures, stale list conflict, delete asks first, focus return, role without content permissions                                                                                                       |
 | `tests/MediaLibrary.e2e.spec.ts`    | Media library: upload, unsupported type, alt text limit and save, in-use delete message, delete                                                                                                                                                                                                                                     |
 | `tests/MediaAttach.e2e.spec.ts`     | Media field in a document: pick, replace, remove, attached file cannot be deleted, upload in the field attaches (POST stubbed)                                                                                                                                                                                                      |
-| `tests/ReviewerSession.e2e.spec.ts` | Reviewer access: web dialog, Turnstile states, memory-only token, published-only reads and refused writes, one session per connection, owner log and switch-off                                                                                                                                                                     |
 | `tests/WebSession.e2e.spec.ts`      | Web sign-in: dialog validation, generic wrong-password message, reader session shared with the admin, owner refused, email-code step. Self-contained: own seeded accounts, no state from other specs                                                                                                                                |
 | `tests/EdgeRouting.e2e.spec.ts`     | SPEC §12-2 and §12-17 through Traefik: login with a trailing slash is never redirected, `/auth/register` is 404                                                                                                                                                                                                                     |
 

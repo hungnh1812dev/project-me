@@ -282,7 +282,7 @@ email.`), 2FA already off, invalid email, missing `--email`, unknown
   dummy HMAC keeps the work similar). Emails are plain text: the code, its
   lifetime and the admin page URL (`ADMIN_ORIGIN` + `/reset-password` or
   `/set-password`), no links.
-- `OtpService` (`application/Otp.service.ts`): 6 digits, 300 s, stored as
+- `OtpService` (`application/two-factor/Otp.service.ts`): 6 digits, 300 s, stored as
   HMAC-SHA256(`OTP_PEPPER`, `accountId:purpose:code`). 5 checks per code
   (the 6th fails even when right), 5 codes per account per hour across all
   purposes (6th -> 429), a new code invalidates older unused ones of the same
@@ -325,7 +325,7 @@ as the content-types pilot used it:
 
 File names follow ADR 0008 (`<PascalName>.<function>.ts`, tests add
 `.spec.ts` and an optional lower-case scenario variant such as
-`Auth.service.refresh.spec.ts`); folders are kebab-case.
+`RefreshToken.service.spec.ts`); folders are kebab-case.
 The `abyss/file-names` ESLint rule (`pnpm lint`, options in `eslint.config.mjs`)
 checks every file and folder in `src/` and `test/`: a function word is
 required, `index.ts` and `main.ts` are the framework names, and the test
@@ -717,7 +717,7 @@ Order of every write: allowlist (D4: resent `"***"` dropped, `FIELD_UNKNOWN` / `
 - Purge (`jobs/MediaPurge.job.ts` on `infrastructure/scheduling/IntervalJob.adapter.ts`, use case `application/PurgeDeletedMedia.service.ts`): an in-process job, hourly (`MEDIA_PURGE_INTERVAL_MS`), removes the stored object and then the row of files soft-deleted over 24 h ago (`MEDIA_PURGE_GRACE_MS`), walking all eligible rows in id order in batches of 100 (rows that stay never block later ones). A file a document points at again is skipped. Every replica runs it (harmless). A failed storage delete is logged and retried next run. Known limit: a document can attach the file between the reference check and the row delete; the object is then gone while the document still points at the (deleted) row.
 - `PATCH /media/:id` (`MediaLibraryService.updateAlt`): strict body `{ alt: string | null }` (trimmed; blank or `null` clears; max 500 characters, else 400 `ACCESS_INVALID_REQUEST`). Needs `media` `update` (row filter applied; JWT sessions only). 200 returns the same view as upload. 404 `MEDIA_NOT_FOUND` for an unknown, deleted or out-of-scope file; 400 for a non-UUID id. Not audited (SPEC §7 audits media delete only). The row filter is applied in the update statement itself, so a row that leaves the actor's scope between check and write is not changed.
 - Media views (upload, list, PATCH) include `provider`.
-- Media in documents (`application/DocumentMedia.service.ts`): a `media` field is written as the file's uuid (`id` of the media views) or `null`; an integer, unknown, deleted or (by the `media` read row filter) unreadable file is 400 `DOCUMENT_INVALID`. Richtext `data-media-id` values (after sanitizing, every table, root and components) follow the same rule in the same batched lookup: a missing, deleted or unreadable file, or a denied `media` read, is 400 `DOCUMENT_INVALID` with the richtext field path, single and bulk; the richtext is stored unchanged. The column stores `file_library.id`, so `MEDIA_IN_USE` keeps working. Every document read (list, detail, write response, 409 `server` and `submitted`) returns the file instead: `{ id, fileName, url, thumbnailUrl, provider, alt, size, createdAt }` (`null` when empty, masked or gone). The embed follows the field's read permission, not `media` read. Richtext images follow the file too: on every read (REST and GraphQL) each `img[data-media-id]` gets the file's current `url`, and is removed when the file is gone or not an `image/*` file (`domain/RichtextImages.rules.ts`). The internal id is never returned; `media` fields cannot be used in list `filter` or `sort` (400). Test type `content/schemas/profile/schema.json` (`name`, `photo` media; migration `0002_content.sql`).
+- Media in documents (`application/DocumentMedia.service.ts`): a `media` field is written as the file's uuid (`id` of the media views) or `null`; an integer, unknown, deleted or (by the `media` read row filter) unreadable file is 400 `DOCUMENT_INVALID`. Richtext `data-media-id` values (after sanitizing, every table, root and components) follow the same rule in the same batched lookup: a missing, deleted or unreadable file, or a denied `media` read, is 400 `DOCUMENT_INVALID` with the richtext field path, single and bulk; the richtext is stored unchanged. The column stores `file_library.id`, so `MEDIA_IN_USE` keeps working. Every document read (list, detail, write response, 409 `server` and `submitted`) returns the file instead: `{ id, fileName, url, thumbnailUrl, provider, alt, size, createdAt }` (`null` when empty, masked or gone). The embed follows the field's read permission, not `media` read. Richtext images follow the file too: on every read (REST and GraphQL) each `img[data-media-id]` gets the file's current `url`, and is removed when the file is gone or not an `image/*` file (`domain/RichtextImages.rules.ts`). The internal id is never returned; `media` fields cannot be used in list `filter` or `sort` (400).
 
 ### Human check (D25, ADR 0027, `src/modules/human-check`)
 
@@ -816,7 +816,7 @@ and repository behaviour:
 
 ## GraphQL schema (D18)
 
-`src/modules/graphql/schema/schema.builder.ts` builds the GraphQL schema from
+`src/modules/graphql/http/schema/SchemaBuilder.rules.ts` builds the GraphQL schema from
 the content definitions with a pure function (`buildGraphqlSchema`: no Nest,
 no database). The generated SDL is committed as `content/schema.graphql`
 (never hand-edit it): run `pnpm --filter @abyss/cms-api graphql:print-schema`

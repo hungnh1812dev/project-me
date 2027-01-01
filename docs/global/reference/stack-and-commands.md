@@ -34,7 +34,7 @@ pnpm dev:stack:seed             # on a running dev stack: one media file and one
 pnpm turbo run build            # builds @abyss/form-commons dist/ first, then apps
 pnpm turbo run lint typecheck
 pnpm turbo run test             # unit + integration (Testcontainers needs Docker)
-pnpm --filter @abyss/cms-api test:e2e
+pnpm --filter @abyss/cms-api test:integration
 pnpm --filter @abyss/cms-api db:migrate         # Prisma core migrations (public schema)
 pnpm --filter @abyss/cms-api content:generate   # content/schemas/*/schema.json -> content migrations (+ dry-run diff)
 pnpm --filter @abyss/cms-api content:migrate    # apply content migrations

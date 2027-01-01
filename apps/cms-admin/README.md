@@ -156,7 +156,7 @@ Features (`src/features/`):
   editors show as an info banner; a failed heartbeat (403, 404, network)
   hides the banner.
 - **Collection list and bulk** (`CollectionListPage`, `BulkCreateDialog`,
-  `BulkDeleteDialog`, `bulk.ts`): `/content/:slug` lists a collection (drafts
+  `BulkDeleteDialog`, `bulk/`): `/content/:slug` lists a collection (drafts
   for draft-and-publish types, `GET /documents/collection/:slug?status=draft`, 20 per
   page) in a form-commons `SortableSheet`: up to three root scalar columns of
   the type plus Updated, server-side sort (default `-updatedAt`), paging.
