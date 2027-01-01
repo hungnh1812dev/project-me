@@ -102,7 +102,7 @@ type, or a value kind such as `uuid` for system fields) and its
 `conditionKind` are open string unions: a new field type or condition kind
 adds a value. Clients must handle an unknown value with a fallback, not an
 exhaustive switch. New keys on a view are additive; removing or renaming a
-key is breaking and fails `content-types.contract.spec.ts`.
+key is breaking and fails `ContentTypeView.contract.spec.ts`.
 
 `media` holds a single file. For a list of files, use a repeatable component
 with a `media` field.
@@ -591,10 +591,10 @@ and `--check` print the full file with the data step.
 | `metadata`                                  | `jsonb`                                                                            |
 
 All field columns are nullable: `required` is enforced by the API (drafts may
-be incomplete), not by `NOT NULL`. Not generated yet: the `media` FK to
-`public.file_library` and the `created_by`/`updated_by` FKs to
-`public.accounts`, because those tables arrive with Prisma. The
-names are already reserved in `naming.ts`.
+be incomplete), not by `NOT NULL`. Not generated: a `media` FK to
+`public.file_library` and `created_by`/`updated_by` FKs to `public.accounts`
+(the columns are plain integers; the media constraint names are reserved in
+`domain/Naming.rules.ts`).
 
 System columns: root `id integer GENERATED ALWAYS AS IDENTITY`,
 `document_id uuid NOT NULL`, `version integer NOT NULL DEFAULT 1`,
@@ -663,6 +663,7 @@ parsed); serialization and masking belong to the API layer.
 | Method                                                   | Behaviour                                                                                                                                           |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `insertTree(unit, slug, input)`                          | Inserts the root row (`documentId`, `publishedAt` null = draft) and the whole tree. A sent `componentUid` is kept (publish clones), else a new one. |
+| `insertTrees(unit, slug, inputs)`                        | The same for several documents in one call; returns the new root ids.                                                                               |
 | `loadTrees(unit, slug, { status, documentIds? })`        | 1 query for the roots, then 1 per component table whose parents have rows (`parent_id = ANY($1::int[])`), ordered by `order_index`.                 |
 | `replaceTree(unit, slug, { documentId, status }, input)` | Locks the root row, updates it in place, then syncs each component list that is present in the input (see below).                                   |
 
