@@ -18,7 +18,7 @@ Part of the [project spec](../../../SPEC.md). Flow `backups`: [SPEC.md](SPEC.md)
 
 1. The job streams `pg_dump -Fc`, encrypts it and, in production, uploads it under `daily/` or `monthly/` (elsewhere it only measures the dump, BK-6); bucket lifecycle rules keep 14 and 92 days.
 2. The owner opens the backups page; the page sends `GET /backups` at once (BK-8), which lists dumps with `isStale`; the page shows them 10 per page (BK-9).
-3. The owner asks for a link with password and code; `POST /backups/download-links` checks the key, re-authenticates (failure writes `auth.reauth_failed`) and answers `404` for an object that is gone, else returns a presigned GET URL valid 60 s, writing `backup.download_link_created`.
+3. The owner asks for a link with password and code; `POST /backups/download-links` checks the key, re-authenticates (2FA off is refused; a wrong password or code is refused and writes `auth.reauth_failed`) and answers `404` for an object that is gone, else returns a presigned GET URL valid 60 s, writing `backup.download_link_created`.
 4. The browser downloads straight from the R2 S3 API host.
 
 ### Nightly job
@@ -62,7 +62,7 @@ sequenceDiagram
   API->>API: owner only, valid key?
   API->>ID: re-authenticate
   alt refused
-    API-->>UI: refused, audit auth.reauth_failed
+    API-->>UI: 403 refused (wrong password or code is audited auth.reauth_failed, 2FA off is not)
   else ok
     API->>R2: object still there?
     alt gone
@@ -82,7 +82,7 @@ sequenceDiagram
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/backups` | Owner-only list of dumps and presigned download links (read-only R2 client) | [backups.md](../../modules/backups.md) |
+| `apps/cms-api/src/modules/backups` | List of dumps (full for the owner, reduced for a `backups: read` reader) and owner-only presigned download links (read-only R2 client) | [backups.md](../../modules/backups.md) |
 | `apps/cms-api/src/modules/identity` | `ReauthenticationService`: password plus a 2FA code | [identity.md](../../modules/cms-api/identity.md) |
 | `apps/cms-api/src/modules/security-audit` | `auth.reauth_failed`, `backup.download_link_created` | [security-audit.md](../../modules/cms-api/security-audit.md) |
 | `apps/cms-admin/src/features/backups` | Backups API client | [backups.md](../../modules/cms-admin/backups.md) |

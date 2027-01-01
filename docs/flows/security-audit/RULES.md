@@ -6,7 +6,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Write every event of the D15 list in the same transaction as the change; always on, even when activity tracking is `none` (D15, criterion 18). Only `reviewer.request`, `audit_log.retention_purged` and `auth.sign_in_blocked` are written outside a transaction (SA-4, SA-5, SA-22).
+1. Write every event of the D15 list in the same transaction as the change; always on, even when activity tracking is `none` (D15, criterion 18). Written outside a transaction: `reviewer.request`, `audit_log.retention_purged` and `auth.sign_in_blocked` (SA-4, SA-5, SA-22), and the events with no change of their own (a failed sign-in, 2FA step, password change or re-authentication, a rejected owner setup, a backup download link).
 2. Store field names only in metadata, never values (D15); the fixed values each action names are the only exception.
 3. Check the owner as a hard rule on every audit-log route, never through a role grant (SA-1).
 4. Leave one row for every deletion of audit rows: `audit_log.purged` in the purge's transaction, `audit_log.retention_purged` after a retention run that deleted rows (SA-5, SA-6).

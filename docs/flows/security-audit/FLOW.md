@@ -10,7 +10,7 @@ Part of the [project spec](../../../SPEC.md). Flow `security-audit`: [SPEC.md](S
 ## Actors
 
 - **Any module with a security event**: writes the row in its own transaction.
-- **Reviewer**: each of its requests leaves an activity row (SA-4).
+- **Reviewer**: each of its document reads and refused requests leaves an activity row (SA-4).
 - **Retention job**: deletes rows past the retention period (SA-5).
 - **Owner**: reads and purges the log on `/audit-logs` and reads the sign-in summary and statistics (SA-1..SA-3, SA-6, SA-12, SA-23); no other role can.
 - **Any role holding `activity_stats: read`**, a reviewer included: reads the activity counts on the home page, never the log (SA-18, SA-19).
@@ -21,7 +21,7 @@ Part of the [project spec](../../../SPEC.md). Flow `security-audit`: [SPEC.md](S
 1. A request reaches cms-api (from cms-admin, from the web BFF with its proof and the visitor's user agent, SA-15, or from any other caller). After the request id is given, the security-audit context middleware keeps the request id, the origin (SA-9), the capped user agent and the IP hash (SA-10) in the request-scoped context (SA-8).
 2. A use case changes security state (for example a role's permissions).
 3. In the same transaction it calls `SecurityAuditService` with the action, subject, target, metadata (field names only, never values; emails as HMAC), for a sign-in the method and the failure reason (SA-11), for a security change its `changes` (SA-13); the service adds the request context itself.
-4. The row commits or rolls back with the change. A login failure writes a standalone row.
+4. The row commits or rolls back with the change. An event with no change of its own (a failed sign-in or re-authentication, a backup download link) writes a standalone row.
 5. A reviewer request that reads documents or is refused: once the answer is sent, the reviewer module's activity recorder (`ReviewerActivity.middleware.ts`) writes one `reviewer.request` row outside any transaction, with the context of that request; a failed write is logged and changes nothing (SA-4).
 6. Every hour the retention job deletes the rows older than `AUDIT_LOG_RETENTION_DAYS` in batches and, when it deleted any, writes `audit_log.retention_purged` with origin `system` (SA-5).
 7. The owner opens `/audit-logs`; cms-admin calls `GET /audit-logs` with the chosen filters and page (SA-2, SA-3, SA-14), or `GET /audit-logs/sign-ins` for the "Sign-ins" view (SA-12).
@@ -37,7 +37,7 @@ sequenceDiagram
   participant DB as PostgreSQL
   UC->>DB: begin transaction
   UC->>DB: change (role, token, password, ...)
-  UC->>SA: write(action, subject, targetId, metadata: field names only)
+  UC->>SA: record(unit, { actor, action, subject, targetId, metadata: field names only })
   SA->>DB: insert audit_logs row
   UC->>DB: commit (both or neither)
 ```
@@ -50,10 +50,10 @@ sequenceDiagram
   participant API as cms-api
   participant MW as reviewer activity middleware
   participant DB as audit_logs
-  R->>API: read request
+  R->>API: document read, or a request that is refused
   API-->>R: answer (allowed or refused)
   API->>MW: answer sent
-  MW->>DB: one reviewer.request row, outside any transaction
+  MW->>DB: one reviewer.request row up to the per-session limit, outside any transaction
   Note over MW,DB: a failed write is logged and changes nothing
 ```
 
@@ -105,17 +105,17 @@ flowchart LR
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/security-audit` | `SecurityAuditService`, `writeAuditLog`, audit actions and reasons, email and IP HMAC, the request context middleware and origin rule, the `changes` allow-list, the user agent rule table; owner read, sign-in summary and purge of the log, retention use case; the blocked sign-in counts and their job, the sign-in statistics (SA-2, SA-5, SA-6, SA-8..SA-14, SA-22, SA-23) | [security-audit.md](../../modules/cms-api/security-audit.md) |
+| `apps/cms-api/src/modules/security-audit` | `SecurityAuditService`, `writeAuditLog`, audit actions and reasons, email and IP HMAC, the request context middleware and origin rule, the `changes` allow-list, the user agent rule table; owner read, sign-in summary and purge of the log, retention use case; the blocked sign-in counts and their job, the activity and sign-in statistics with their caches (SA-2, SA-5, SA-6, SA-8..SA-14, SA-18..SA-20, SA-22, SA-23) | [security-audit.md](../../modules/cms-api/security-audit.md) |
 | `apps/cms-api/src/modules/identity` | Writes login, 2FA, password, owner, seed and re-authentication events with their sign-in method and failure reason (SA-11); counts refused sign-in requests (SA-22); re-authenticates the owner purge (SA-6) | [identity.md](../../modules/cms-api/identity.md) |
 | `apps/cms-api/src/modules/access` | Writes role, permission, account and token events with their `changes` (SA-13); `audit_logs` is no grantable subject (SA-1) | [access-control.md](../../modules/access-control.md) |
-| `apps/cms-api/src/modules/media` | Writes media delete events | [media.md](../../modules/cms-api/media.md) |
-| `apps/cms-api/src/modules/reviewer` | Writes reviewer toggle and session end events (SA-16); records each reviewer request through `SecurityAuditService` (SA-4) | [reviewer.md](../../modules/cms-api/reviewer.md) |
+| `apps/cms-api/src/modules/media` | Writes media delete and replace events | [media.md](../../modules/cms-api/media.md) |
+| `apps/cms-api/src/modules/reviewer` | Writes reviewer toggle and session end events (SA-16); records reviewer document reads and refused requests through `SecurityAuditService` (SA-4) | [reviewer.md](../../modules/cms-api/reviewer.md) |
 | `apps/cms-api/src/modules/backups` | Writes backup link events | [backups.md](../../modules/backups.md) |
 | `apps/cms-api/src/modules/audit-log-admin` | Owner routes `GET /audit-logs`, `GET /audit-logs/sign-ins`, `GET /audit-logs/sign-in-stats`, `POST /audit-logs/purge`; re-authenticates the purge (SA-1, SA-2, SA-6, SA-12); the shared counts route `GET /activity-stats` (SA-18) | [audit-log-admin.md](../../modules/cms-api/audit-log-admin.md) |
 | `apps/cms-api/src/infrastructure/scheduling` | Runs the hourly retention job (SA-5) | [scheduling.md](../../modules/cms-api/scheduling.md) |
 | `apps/cms-api/src/config` | Reads and checks `AUDIT_LOG_RETENTION_DAYS` (SA-5) and `WEB_BFF_PROOF_SECRET` (SA-15) | [config.md](../../modules/cms-api/config.md) |
 | `apps/cms-admin/src/features/access` | Permission matrix without the `audit_logs` row (SA-1) | [access.md](../../modules/cms-admin/access.md) |
-| `apps/cms-admin/src/features/audit-logs` | Reads the audit log and the sign-in summary for the owner and gives the owner-only menu item (SA-2, SA-3, SA-12, SA-14) | [audit-logs.md](../../modules/cms-admin/audit-logs.md) |
+| `apps/cms-admin/src/features/audit-logs` | Client of the audit log, sign-in summary, purge and sign-in statistics for the owner and of the activity statistics; gives the owner-only menu item (SA-2, SA-3, SA-6, SA-12, SA-14, SA-21, SA-24) | [audit-logs.md](../../modules/cms-admin/audit-logs.md) |
 | `apps/cms-admin/src/views/audit-logs` | The `/audit-logs` page: filters, paging, row detail and the Sign-ins view (SA-3, SA-14) | [views-audit-logs.md](../../modules/cms-admin/views-audit-logs.md) |
 | `apps/cms-admin/src/views/status` | Shows the activity charts on the home page to a caller holding `activity_stats: read` (SA-21) and the sign-in security section to the owner (SA-24) | [views-status.md](../../modules/cms-admin/views-status.md) |
 | `apps/web/src/apis/server` | Adds the BFF proof and the visitor's user agent to each cms-api call it makes for a visitor (SA-15) | [apis-server.md](../../modules/web/apis-server.md) |
