@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/status
 app: cms-admin
-summary: Health API client for the service status card on the admin home
+summary: Health client for the service status card
 ---
 
 # Status (cms-admin)
@@ -14,23 +14,23 @@ Flows: none yet.
 
 ## Purpose
 
-Reads `GET /health` (cms-api's public health path) on the cms-api origin (outside `/api/v1`, API-3) for the status card of the admin home page.
-
-## Techniques
-
-A feature module: an API factory registered through `Features.registry.ts` (`apiServices`), provided to pages by a React context; TanStack Query hooks for server data. It imports no other feature.
-
-## Technologies
-
-Axios, TanStack Query.
+Tells the admin home whether cms-api answers.
 
 ## Entry points
 
-`createHealthApi`, `HEALTH_QUERY_KEYS`, `HealthApiProvider` / `useHealthApi`.
+`statusFeature` and `useHealthApi().fetchLive()`, which gets the health address on the API origin.
+
+## Behaviour
+
+Returns the response body, whose `status` is a text.
+
+## Technologies
+
+axios, React context.
 
 ## Where to change what
 
-Another health check: `Health.api.ts` and its query key; the card is in `views/status`.
+The card is in `views/status`; the call is here.
 
 ## Files
 
@@ -45,8 +45,8 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `Health.api.ts` | Health call, response type and query keys (exports `HealthResponse`, `HEALTH_QUERY_KEYS`, `createHealthApi`, `HealthApi`) |
-| `HealthApi.context.tsx` | API provider and hook of the feature, and its `statusFeature` entry (registers the API service) |
+| `Health.api.ts` | Health call and query key |
+| `HealthApi.context.tsx` | API provider and feature |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/accounts
 app: cms-admin
-summary: Accounts page (`/accounts`): list, invite, enable, disable and resend invite
+summary: Accounts page (`/accounts`): list, invite and disable, with row actions
 ---
 
 # Accounts (cms-admin)
@@ -14,23 +14,26 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md).
 
 ## Purpose
 
-Who can sign in to the admin console ([access-admin flow](../../flows/access-admin/FLOW.md)). Admins and the owner invite accounts and manage those below their rank.
-
-## Techniques
-
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). Row actions show only for actors who may use them; the invite dialog offers only roles below the actor's rank, never `public`, `reviewer` or `owner` (D6). Enable and Resend invite need no confirmation; Disable is a dialog that names the account (Q13).
-
-## Technologies
-
-React, TanStack Table through `@abyss/form-commons`, react-hook-form with Zod.
+Manage admin accounts.
 
 ## Entry points
 
-Route `/accounts`, page `AccountsPage`.
+Route `/accounts`.
+
+## Behaviour
+
+- Paged table. Invite and resend invite need `accounts: create`; disable and enable need `accounts: update`.
+- A row that the caller cannot manage has no actions.
+- Invite opens a dialog that uses the role list; disable asks for confirmation.
+- A read-only (reviewer) session sees only name, role, status and date, without actions.
+
+## Technologies
+
+React, TanStack Query.
 
 ## Where to change what
 
-A new column: `Account.columns.tsx`. A new row action: `AccountRowActions.tsx` (and its permission check). Role choice in the invite: `assignableRoles` in `InviteDialog.tsx`.
+Columns: `Account.columns.tsx`. Actions: `AccountRowActions.tsx`.
 
 ## Files
 
@@ -45,11 +48,11 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `Account.columns.tsx` | Table columns, with the actions column only for allowed actors (exports `accountColumns`, and `reviewerAccountColumns` for the reviewer view: no e-mail, two-factor or actions) |
-| `AccountRowActions.tsx` | Enable and Resend invite of one row, outcomes as toasts (exports `AccountRowActions`) |
-| `AccountsPage.tsx` | The page: list, paging with rows per page (`useTablePaging`), dialogs, outcome toasts; a reviewer session gets the reviewer rows, no dialogs and no roles request (exports `AccountsPage`) |
-| `DisableAccountDialog.tsx` | Confirmation for disabling an account (exports `DisableOutcome`, `DisableAccountDialog`) |
-| `InviteDialog.tsx` | Invite form and the roles the caller may assign (exports `assignableRoles`, `InviteDialog`) |
+| `Account.columns.tsx` | Table columns |
+| `AccountRowActions.tsx` | Actions of one account |
+| `AccountsPage.tsx` | The page |
+| `DisableAccountDialog.tsx` | Confirm disable |
+| `InviteDialog.tsx` | Invite form |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

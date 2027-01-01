@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/home
 app: web
-summary: The / page, which renders the module status
+summary: The `/` page
 ---
 
 # Home (web)
@@ -14,23 +14,19 @@ Flows: none yet.
 
 ## Purpose
 
-The homepage (`/`): it loads the module status text and renders `ModuleStatus` ([`features/status`](status.md)). It loads no CV data; the CV lives on `/cv`. Its `generateMetadata` (re-exported by `app/page.tsx`) calls `pageMetadataOf` with `header.metadata` as the stored value, the PS-20 home defaults (app name as title, canonical `/`) and `hasOwnShareImage: false` ([`features/page-metadata`](page-metadata.md)).
-
-## Techniques
-
-Server Component (web RULES "Page layout"); `app/page.tsx` renders only it.
-
-## Technologies
-
-React.
+The home page.
 
 ## Entry points
 
-`PageHome` and `generateMetadata` (both from `app/page.tsx`); `generateMetadata` passes `header.metadata` as `stored` and `header.hideSearchEngine` (PS-20); `livePathsOfHome` is its sitemap source: `/` unless `header.hideSearchEngine` is on (a failed header read leaves it listed; PS-4, PS-20).
+Route `/`.
+
+## Behaviour
+
+Renders the module status; its metadata comes from the site header.
 
 ## Where to change what
 
-The status text, card and check live in `features/status`; change what `/` shows here.
+`PageHome.tsx`.
 
 ## Files
 
@@ -45,7 +41,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `PageHome.tsx` | The `/` page: loads the module status text and renders `ModuleStatus` and sets its page metadata (exports default `PageHome`, `generateMetadata` and `livePathsOfHome`) |
+| `PageHome.tsx` | Page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

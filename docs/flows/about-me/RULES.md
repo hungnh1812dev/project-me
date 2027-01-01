@@ -6,7 +6,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Everything these pages show comes from the four types of AM-2; the header and footer keep their own types.
+1. Everything these pages show comes from the four types of AM-2; the header and footer keep their own types. Not met by the `roles` block (AM-15): its headings "Sample document", "Role" and "What the API answers", and the "to" a screen reader hears in a sequence diagram, are words in web source.
 2. The types, their mocks, seeds and views have no field or place for a figure of a company project (users, traffic, growth, performance), a team size or a company name. Free text cannot be checked by the system: the owner keeps such facts, and infrastructure details, out of it (Q-AM8).
 3. Texts in `string` and `text` fields and in block `data` show as plain text, never as HTML; every `richtext` field renders only through `HTMLParser` (WEB-15); links from content pass the web's safe-link check (AM-5, AM-7).
 4. Sample content in the repo is fictional: no real name, employer, product, address or photo.

@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/content-engine
 app: cms-api
-summary: Content type definitions, generated SQL migrations, content storage and the field-type registry
+summary: Content types defined in JSON: definition validation, generated SQL migrations, the type registry, field types and document tree rules
 ---
 
 # Content engine (cms-api)
@@ -14,25 +14,59 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md), [`content-editing`](../../flo
 
 ## Purpose
 
-Turns the content type definitions (JSON) into database tables in the `content` schema and stores document trees (root rows plus nested component tables): definition validation (also of one candidate against the registered types, `validateCandidateDefinition`), saving one definition into the schema folder, or deleting one from it, with its migration, snapshot and derived files, all or nothing (`ContentTypeFilesService`, SB-18; the route and the switch belong to content-types), migration generation (with data steps that carry data across a restructure) and running (`content:generate`, `content:migrate`), the content type registry, the content repository and the field-type rules (value parsing, media columns, richtext sanitizing). Format: `docs/modules/content-schema.md`.
-
-## Techniques
-
-Definitions (the required type `displayName`, optional field `displayName` and `width`, the optional collection-only `linkOnly` option (metadata, no SQL), and the `component` value that names each component table) validated by zod + `DefinitionValidator.rules`; SQL planned from a definition snapshot (`SqlGenerator.rules`, `Naming.rules`) and written as checked migration files; destructive changes refused unless a data step (`DataStep.rules`, `--data-step`) declares each one or `--allow-destructive` is passed; statements run additive first, then the data step, then the destructive ones. A component table whose `component` value changed (same content type and `apiPath`) is renamed with its data, constraints and indexes (`pairRenamedTables`), not dropped; renames are listed as `-- Renamed <old> -> <new>` lines and are not destructive. Kysely for content rows with its own transaction runner and after-commit callbacks. Each field type is one `FieldTypeSpec` in `FIELD_TYPE_SPECS`. A repeatable component may name a direct child as `titleField` / `subtitleField` (CM-14): metadata only, checked in `DefinitionSchema.rules.ts` against the type's `canTitleItem`, no SQL. Richtext is always sanitized (`sanitize-html`) before it is stored.
-
-## Technologies
-
-NestJS 11, Kysely 0.28, PostgreSQL 17, zod, sanitize-html, Node.js `crypto`.
+Turns JSON definitions into database tables and into the rules that every read and write of content follows.
 
 ## Entry points
 
-`pnpm content:generate` (`--check` in CI, `--dry-run`, `--data-step <file>`), `pnpm content:migrate` (part of `deploy:migrate`); `ContentRegistry`, `ContentTypeFilesService` (`saveDefinition`: a plan that deletes data is written only with `SaveDefinitionInput.destructive`, a `DestructiveDecision` the plan's change targets match exactly (`confirmsPlan`); `apply` writes the drops, `schema-only` keeps the dropped targets in `snapshot.kept` when `isSchemaOnlyAllowed`; each change gets a `-- Discards` / `-- Kept` line in the migration, when one is written (`hasSqlStatements`, CM-17); otherwise the outcome is `destructive` with `schemaOnlyAllowed` and nothing is written; `deleteDefinition` removes a type's folder under the same plan and decision rules, SB-24; `listSchemaFiles` and `readSchemaFile` read the schema folder, no route yet), `ContentRepository`, `ContentDbProvider` and the field-type exports in `index.ts` for documents, graphql and media.
+`ContentEngineModule` provides `ContentRegistry` (the types in the database), `ContentTypeFilesService` (schema files), `ContentDbProvider` (Kysely) and `CONTENT_TRANSACTION_RUNNER` with savepoints.
+
+Commands in `apps/cms-api`:
+
+| Command                              | Effect                                                                                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content:generate -- --name <label>` | builds the next migration from `content/schemas` into `content/migrations`; flags `--dry-run`, `--check`, `--data-step <file>`, `--allow-destructive` |
+| `content:migrate`                    | applies pending migrations and syncs the type table; needs only `DB_*`                                                                                |
+| `deploy:migrate`                     | `db:migrate`, then `content:migrate`                                                                                                                  |
+
+## Definition
+
+`content/schemas/<slug>/` holds one JSON definition: `slug`, `displayName`, `kind` (`single` or `collection`), `draftAndPublish`, `linkOnly` (collections only) and `fields`.
+
+- Scalar types: `string`, `text`, `richtext`, `integer`, `biginteger`, `float`, `double`, `decimal`, `boolean`, `date`, `datetime`, `time`, `enumeration`, `json`, `media`, `metadata`; plus `component`, nested at most 3 deep, `repeatable` or not.
+- Field keys: `name`, `required`, `sensitive`, `displayName`, `width` (`1/3`, `1/2`, `full`), `default`; `unsigned` on `integer`, `options` on enumerations (at most 50), `allowedKinds` on media, `titleField` and `subtitleField` on repeatable components.
+- `metadata` is page-level: once per type, top level, never `required` or `sensitive`.
+- Names must be valid, unreserved SQL identifiers of at most 63 bytes that do not collide.
+
+## Tables
+
+Tables live in the `content` schema. A type gets a root table (`document_id`, `version`, `published_at`, audit columns) and one table per component, named `parent__field`, holding `component_uid`, `parent_id` and `order_index`.
+
+## Migrations
+
+- The plan is the difference between the last snapshot and the definitions. A change that can lose data is refused unless confirmed, declared in a data step (`-- carries` or `-- discards` comments; only data statements and `DO` blocks), or, from the schema builder, applied as "schema only" so the dropped data stays.
+- `content:migrate` runs in one transaction under an advisory lock, and refuses a missing, edited or out-of-order migration file.
+- The registry is loaded once per process from `content._content_types`; before the first migration it is empty.
+
+## Values
+
+Each field type defines its column, filter kind, masked value, GraphQL type and value coercion.
+
+- Richtext is sanitised to a fixed tag list; text colours come from a palette, alignment from a fixed set, `target="_blank"` gets `rel="noopener noreferrer"`, and images only from the allowed storage origins.
+- Page metadata has fixed keys and length limits (title 70, description 160, 20 keywords, 4 images).
+- A document tree accepts only known fields and components, with unique UUID `componentUid` values.
+
+## Technologies
+
+Kysely, `pg`, zod, `sanitize-html`.
 
 ## Where to change what
 
-A new media kind: one value in `MEDIA_FIELD_KINDS` (`ContentEngine.constants.ts`; media's `MEDIA_KINDS` takes the list from it) plus the media tables that name the kind; `allowedMediaKindsByTable` (`MediaColumns.rules.ts`) gives the per-field `allowedKinds` of the definition, for the write check.
-
-A page-level type (one that stands once at the top of a content type, like `metadata`, CM-18): one spec with `isPageLevel: true`; `DefinitionSchema.rules.ts` refuses it in a component, twice in a type or with `required`, `sensitive` or `default`, by the property and never by the name; its GraphQL output is the `JSON` scalar (`graphqlOutput: 'Json'`), no object type; its value rules live in their own file (`domain/field-types/PageMetadata.rules.ts`, caps `PAGE_METADATA_LIMITS` and `SITE_PATH_PATTERN` in `ContentEngine.constants.ts`). A new field type: one spec in `domain/field-types/FieldTypeRegistry.rules.ts` (and its constant in `ContentEngine.constants.ts`); a type an editor gives a value sets `acceptsDefault: true`, and a field's `default` is then checked with the type's `coerceValue` (`DefinitionSchema.rules.ts`); a type with a one-line text form sets `canTitleItem: true` so a repeatable component may use a field of it as its item title; the documents and graphql modules pick it up. A link-only type (documents reached only by `documentId`, CM-13): set `"linkOnly": true` in its definition file and run `content:generate` (only `snapshot.json` changes, CM-17); the lists are refused by the documents and graphql modules, not here. A new reserved slug (one that names a route): one entry in `RESERVED_CONTENT_TYPE_SLUGS` (`ContentEngine.constants.ts`; the validator refuses it as `schema.invalid`); `schema-save` names a `/content-types` route, `single` and `collection` name the kind segment of the document routes (`/documents/single/:slug`, `/documents/collection/:slug`; CE-13, D36 point 4), so no type may take them, in the schema builder check and in `content:generate`. A new file generated from the definitions (such as the GraphQL SDL): one `DerivedContentFile` handed to `saveDefinition` by the caller; content-engine knows nothing of its format. A new read of the schema folder: one method on `ContentFolder` (its adapter checks slug, inside-folder and links) and one on `ContentTypeFilesService`. A new refusal of the save: one `SaveDefinitionOutcome` kind. Rules about kept targets (columns and tables left in the database, `kept` in `snapshot.json`, CM-16): `domain/KeptTargets.rules.ts` (`planKeptTargets` called from `planMigration`, `isSchemaOnlyAllowed`, `keepDroppedTargets`); a new destructive change kind is one `DESTRUCTIVE_CHANGE_KINDS` entry (`ContentEngine.constants.ts`) where `planMigration` finds it. The architecture test lists `documents` next to `graphql` for `content-types` because it follows the graphql facade's re-exports (the module imports only `../graphql`). A change to what richtext keeps (tags, styles, image sources, the new-tab link rule `withNewTabRule`, RT-2; the external image rule `isAllowedExternalImageSrc`, RT-4; the gallery rule `rebuildGalleries` and its cap `RICHTEXT_GALLERY_MAX_IMAGES`, RT-6): `domain/field-types/RichtextSanitizer.rules.ts` with its spec, and the web `HTMLParser` allowlist with the same cases (richtext RULES "Must" 1). A new content type: a folder `content/schemas/<slug>/schema.json` plus `content:generate`. The migration CLIs are a tier 3 area.
+| Change                     | Where                                                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| A new field type           | `domain/field-types/`, the type list in `ContentEngine.constants.ts`, then `contract:print` and the admin field |
+| Definition rules           | `domain/DefinitionSchema.rules.ts`, `domain/validation/`                                                        |
+| SQL that a change produces | `domain/SqlGenerator.rules.ts`, `domain/migration/`                                                             |
+| Richtext or metadata rules | `domain/field-types/`                                                                                           |
 
 ## Files
 
@@ -54,50 +88,50 @@ Tests: 17 files (not listed).
 
 | File | Description |
 |---|---|
-| `ContentEngine.module.ts` | `ContentEngineModule`: wiring (content DB, registry, repositories) |
-| `index.ts` | Public exports for documents, graphql and media |
-| `adapters/ComponentTableSync.adapter.ts` | `syncChildren`: insert, update and delete component rows of a tree (`restore` mode keeps unknown uids on discard) |
-| `adapters/ContentDatabase.adapter.ts` | Content DB connection and migration constants (lock key, file names) |
-| `adapters/ContentFolder.adapter.ts` | `FsContentFolder`: reads the schema folder, lists the real type folders and returns one `schema.json` as stored (`lstat`, no link followed), reads the snapshot and last migration sequence; writes one save all or nothing (type folder by a non-recursive `mkdir`, migration with the exclusive flag, every replaced file kept for the rollback); each path checked to lie inside its folder, and none of them or their folders a symbolic link |
-| `adapters/KyselyContent.repository.ts` | `KyselyContentRepository`: insert, replace and load document trees |
-| `adapters/KyselyContentTransactionRunner.adapter.ts` | `KyselyContentTransactionRunner`, `contentTrxOf`: content transactions with after-commit callbacks |
-| `adapters/MigrationFiles.adapter.ts` | Load definitions from `<slug>/schema.json` folders (`schemaFilePath`), list and write migration files, snapshot (old snapshots get `component = name`; `kept` read strictly, written only when not empty), checksums |
-| `adapters/MigrationRunner.adapter.ts` | `runContentMigrations`: applies pending content migrations under a lock |
-| `adapters/PgContentType.repository.ts` | `PgContentTypeRepository`: stored content types |
-| `adapters/TreeLoader.adapter.ts` | `loadComponentTrees`: loads the nested component rows of documents |
-| `application/ContentEngine.port.ts` | Ports: `ContentRepository`, `ContentTypeRepository`, `ContentFolder` (token `CONTENT_FOLDER`), `DerivedContentFile` and their inputs and errors |
-| `application/ContentRegistry.service.ts` | `ContentRegistry`: the loaded content types |
-| `application/ContentTypeFiles.service.ts` | `ContentTypeFilesService`: `listSchemaFiles` / `readSchemaFile` (SB-21, the folder's files as stored); `saveDefinition`: SB-18 steps 1-5 (validate, folder in step, file, destructive plan, write) through the `ContentFolder` port; returns a `SaveDefinitionOutcome`; with the owner's `destructive` decision it writes the plan (`apply`) or keeps the dropped targets (`schema-only`), else answers `destructive` with `schemaOnlyAllowed`; `deleteDefinition` (SB-24) shares the plan and write steps |
-| `cli/ContentEngineCli.setup.ts` | `createMigrationDb` for the CLIs |
-| `cli/ContentGenerate.command.ts` | `content:generate`: writes or checks migrations; `--data-step`; refuses destructive changes the data step does not declare |
-| `cli/ContentMigrate.command.ts` | `content:migrate`: runs pending content migrations |
-| `domain/ContentDocument.entity.ts` | `ContentDocument`, `ContentStatus`, `DocumentRef`, engine errors |
-| `domain/ContentEngine.constants.ts` | Schema name, depth and identifier limits, patterns, field type names, `FIELD_WIDTHS`, `DESTRUCTIVE_CHANGE_KINDS`, `DESTRUCTIVE_SAVE_ACTIONS`, `CHANGE_TARGET_PATTERN` |
-| `domain/ContentRowMapping.rules.ts` | `toColumnValues`, `toDocument`: values <-> rows |
-| `domain/ContentTree.entity.ts` | `ContentRow`, `ComponentNode`, `ComponentTrees` |
-| `domain/ContentTypeRegistry.entity.ts` | `ContentTypeRegistry` (`definitions()` lists the registered ones), table nodes, `UnknownContentTypeError` |
-| `domain/DataStep.rules.ts` | Data step: `parseDataStep` (declarations, forbidden statements), `undeclaredDestructiveChanges`, `assertDeclarationsMatchPlan`, `DataStepError` (target pattern from the constants) |
-| `domain/DefinitionSchema.rules.ts` | `contentTypeDefinitionSchema`: zod shape of a definition (`component`, `displayName`, `width`, `linkOnly`, `unsigned`, `options`, `default`) and `normalizedDefaultOf` |
-| `domain/DefinitionValidator.rules.ts` | Entry; the checks are in `validation/`. `validateDefinition(s)`: rules beyond the schema (names, `component` values, field `displayName`, depth, relations); `validateCandidateDefinition`: one candidate against the registered types, only its own errors, a clash names the other type by slug |
-| `domain/KeptTargets.rules.ts` | Kept targets (CM-16): `planKeptTargets` (renames carried; name reuse and dropped parents give `drop-kept` drops, children first), `isSchemaOnlyAllowed`, `keepDroppedTargets` |
-| `domain/Naming.rules.ts` | `planTables` (tables named by `component`, with `apiPath`), `toSqlIdentifier`, table and relation names |
-| `domain/SqlGenerator.rules.ts` | Entry of the migration planner: `planMigration` (renames first, then create and column diff; destructive statements kept apart, a `kind` per destructive change, `kept` in the snapshot), `planContentMigration` and `migrationFileName` (the plan step `content:generate` and the schema save share); re-exports the `migration/` pieces callers import (snapshots, `renderMigrationSql`, `confirmsPlan`, `pairRenamedTables`, `quoteIdentifier`, `columnType`) |
-| `domain/TreeInput.rules.ts` | `assertTreeInput`: checks a submitted document tree |
-| `domain/field-types/FieldType.entity.ts` | `FieldTypeSpec` (incl. `acceptsDefault`), `FieldValueKind`, `CoerceContext` |
-| `domain/field-types/FieldTypeRegistry.rules.ts` | `FIELD_TYPE_SPECS`, `fieldTypeOf`: one spec per field type (`metadata` is page-level, `isPageLevel`) |
-| `domain/field-types/MediaColumns.rules.ts` | `mediaColumnsOf`, `richtextColumnsOf`: media and richtext columns per table; `allowedMediaKindsByTable`: `allowedKinds` per media field per table |
-| `domain/field-types/PageMetadata.rules.ts` | `coercePageMetadata`: the value rules of a `metadata` field (CM-18): strict Next.js-shaped whitelist (`pageMetadataSchema`, held equal to `PAGE_METADATA_KEY_PATHS` by its spec), trimmed texts, caps, control characters, `https:` image address or site path, site-path canonical; empty is absent |
-| `domain/field-types/RichtextSanitizer.rules.ts` | `sanitizeRichtext`: allowed tags, styles, image sources and new-tab links (D13; `target` only as `_blank`, always with `rel="noopener noreferrer"`, RT-2; an `img` without `data-media-id` is kept only as an external image: absolute `https:` URL with a host, no credentials, within `RICHTEXT_URL_MAX_LENGTH`, `alt` cut at `RICHTEXT_IMAGE_ALT_MAX_LENGTH`, RT-4; an `img` with `data-media-id` keeps the library origin and UUID rule; a `div` is kept only with `data-gallery` (value emptied) and rebuilt from its direct library `img` children only, the first `RICHTEXT_GALLERY_MAX_IMAGES`, dropped when none is left, any other `div` unwrapped, RT-6; a link `href` over the URL cap is dropped) |
-| `domain/field-types/ValueParsers.rules.ts` | `parseBigInteger`, `parseDate`, `parseDatetime`, `parseTime`, `parseUuid`, value patterns |
-| `domain/field-types/index.ts` | Re-exports of the field-type rules |
-| `domain/migration/MigrationPlan.entity.ts` | `MigrationPlan`, `DestructiveChange`, `DefinitionSnapshot`, `SnapshotEntry`, `DestructiveDecision`: the shapes of a migration plan and its snapshot |
-| `domain/migration/MigrationRender.rules.ts` | `renderMigrationSql` (file body: kept drops, additive, data step, destructive), `hasSqlStatements` (false: no migration file, CM-17), `confirmsPlan`, the `-- Discards` / `-- Kept` lines |
-| `domain/migration/MigrationSnapshot.rules.ts` | `hashDefinition`, `emptySnapshot`, `buildSnapshot` (stable hash, sort indexes), `rootTableNameOfDefinition`, `tablesOf` |
-| `domain/migration/RenamedTables.rules.ts` | `pairRenamedTables` (component tables renamed in place) and `renameTableSql` |
-| `domain/migration/TableDdl.rules.ts` | DDL text: `quoteIdentifier`, `qualified`, `columnType`, `createTableSql`, `dropColumnSql`, `keptDropSql`, `sortIndexPlans`, the system column DDL |
-| `domain/validation/DefinitionFields.rules.ts` | `checkFields` (field names, display names, component depth), `findTooDeepComponent` (raw input, before the schema parse) |
-| `domain/validation/DefinitionNames.rules.ts` | Validation result types, `checkSlug`, `checkDisplayName`, `checkIdentifier` (SQL and engine reserved names) |
-| `domain/validation/SchemaNames.rules.ts` | `formatDefinitionPath`, `checkLengths` (Postgres identifier bytes), `schemaNames` and `checkSchemaCollisions` (one namespace in the content schema) |
+| `ContentEngine.module.ts` | Wiring of registry, files service, database and runner |
+| `index.ts` | Public exports |
+| `adapters/ComponentTableSync.adapter.ts` | Writes component rows to match a submitted tree |
+| `adapters/ContentDatabase.adapter.ts` | Kysely instances and provider |
+| `adapters/ContentFolder.adapter.ts` | Reads and writes schema and migration files, with undo |
+| `adapters/KyselyContent.repository.ts` | Insert and replace of document trees |
+| `adapters/KyselyContentTransactionRunner.adapter.ts` | Content transactions and savepoints |
+| `adapters/MigrationFiles.adapter.ts` | Definition, snapshot and migration file handling |
+| `adapters/MigrationRunner.adapter.ts` | Applies migrations and syncs the type table |
+| `adapters/PgContentType.repository.ts` | Loads the stored definitions |
+| `adapters/TreeLoader.adapter.ts` | Loads component trees |
+| `application/ContentEngine.port.ts` | Ports for folder and type repository |
+| `application/ContentRegistry.service.ts` | Cached registry of types |
+| `application/ContentTypeFiles.service.ts` | Save and delete of a definition with its migration |
+| `cli/ContentEngineCli.setup.ts` | Shared CLI paths |
+| `cli/ContentGenerate.command.ts` | `content:generate` |
+| `cli/ContentMigrate.command.ts` | `content:migrate` |
+| `domain/ContentDocument.entity.ts` | Document shape |
+| `domain/ContentEngine.constants.ts` | Field types, limits, system columns, names |
+| `domain/ContentRowMapping.rules.ts` | Columns to field values |
+| `domain/ContentTree.entity.ts` | Table tree of a type |
+| `domain/ContentTypeRegistry.entity.ts` | Resolved types by slug |
+| `domain/DataStep.rules.ts` | Parses and checks a data step |
+| `domain/DefinitionSchema.rules.ts` | Definition schema |
+| `domain/DefinitionValidator.rules.ts` | Validation of a candidate definition |
+| `domain/KeptTargets.rules.ts` | "Schema only" changes that keep data |
+| `domain/Naming.rules.ts` | Table, column and relation names |
+| `domain/SqlGenerator.rules.ts` | SQL of a change |
+| `domain/TreeInput.rules.ts` | Shape check of a submitted tree |
+| `domain/field-types/FieldType.entity.ts` | Field type contract |
+| `domain/field-types/FieldTypeRegistry.rules.ts` | One specification per scalar type |
+| `domain/field-types/MediaColumns.rules.ts` | Media and richtext columns of the types |
+| `domain/field-types/PageMetadata.rules.ts` | Page metadata shape and limits |
+| `domain/field-types/RichtextSanitizer.rules.ts` | Richtext sanitiser |
+| `domain/field-types/ValueParsers.rules.ts` | Date, time, number and id parsing |
+| `domain/field-types/index.ts` | Public field type exports |
+| `domain/migration/MigrationPlan.entity.ts` | Plan and change types |
+| `domain/migration/MigrationRender.rules.ts` | Migration file text |
+| `domain/migration/MigrationSnapshot.rules.ts` | Snapshot format and hash |
+| `domain/migration/RenamedTables.rules.ts` | Component table renames |
+| `domain/migration/TableDdl.rules.ts` | Create table statements |
+| `domain/validation/DefinitionFields.rules.ts` | Field checks |
+| `domain/validation/DefinitionNames.rules.ts` | Name and collision checks |
+| `domain/validation/SchemaNames.rules.ts` | Names across all types |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

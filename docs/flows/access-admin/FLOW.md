@@ -9,7 +9,7 @@ Part of the [project spec](../../../SPEC.md). Flow `access-admin`: [SPEC.md](SPE
 
 ## Actors
 
-- **Admin** (rank 40): manages accounts, roles and tokens strictly below rank 40, and only the tokens they created.
+- **Admin** (rank 40): manages accounts and roles ranked strictly below 40, and only the API tokens they created.
 - **Owner** (rank 100): everything; manages all tokens.
 - **cms-api access**: rank rule, policy versions, token checks.
 
@@ -29,14 +29,69 @@ sequenceDiagram
   participant DB as PostgreSQL
   A->>UI: edit a role's permissions
   UI->>API: PUT /roles/:id/permissions
-  API->>API: target rank < actor rank? conditions DSL valid?
-  alt not allowed
-    API-->>UI: 403
+  API->>API: role ranked below the actor? permission set valid? system subject grants held by the actor?
+  alt role not ranked below the actor
+    API-->>UI: 403 ACCESS_RANK_FORBIDDEN
+  else invalid row (subject, action, field, condition)
+    API-->>UI: 400
+  else system subject grant the actor lacks
+    API-->>UI: 403 PERMISSION_NOT_HELD
   else allowed
     API->>DB: replace permission rows, bump policy_version, audit (one transaction)
     API-->>UI: 200
   end
-  Note over API: tokens carrying the old pv are re-checked on the next request
+  Note over API: the next request, also with an already issued access token, is checked against the new rows
+```
+
+### Invite an account
+
+```mermaid
+sequenceDiagram
+  actor A as Admin
+  participant API as cms-api access
+  participant M as Mail
+  actor I as Invitee
+  A->>API: POST /accounts (email, displayName, roleId)
+  alt role not below the actor's rank, or email taken
+    API-->>A: refused
+  else accepted
+    API->>API: create account (invited), audit account.invited, issue code (one transaction)
+    API->>M: invitation code
+    API-->>A: account + invitationSent (false when the mail failed)
+    I->>API: POST /auth/password/set (see the password flow)
+  end
+```
+
+### Account status
+
+```mermaid
+stateDiagram-v2
+  [*] --> invited: POST /accounts
+  invited --> invited: invite/resend (new code)
+  invited --> active: password set
+  invited --> disabled: disable
+  active --> disabled: disable (ends every session)
+  disabled --> active: enable, has a password
+  disabled --> invited: enable, no password yet
+```
+
+Every action needs a target ranked below the actor. `sessions/revoke` ends every session and leaves the status.
+
+### API token
+
+```mermaid
+sequenceDiagram
+  actor U as Signed-in account
+  participant API as cms-api access
+  actor C as Client
+  U->>API: POST /api-tokens (name, scope, expiresAt?)
+  API->>API: scope within the creator's permissions?
+  API-->>U: raw token, shown once
+  C->>API: request with the token
+  API-->>C: allowed only within the scope and the creator's current permissions
+  U->>API: POST /api-tokens/:id/revoke
+  C->>API: same token, or its creator is no longer active
+  API-->>C: 401
 ```
 
 ## Modules in this flow

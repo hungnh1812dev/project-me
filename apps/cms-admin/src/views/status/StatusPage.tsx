@@ -9,6 +9,8 @@ import { ArrowUpRight, FileText, Image as ImageIcon, Shield } from 'lucide-react
 import { Link } from 'react-router';
 
 import { ActivitySection } from './ActivitySection';
+import { DocumentStatusSection } from './DocumentStatusSection';
+import { SignInSecuritySection } from './SignInSecuritySection';
 import { StatusCard } from './StatusCard';
 
 export function StatusPage() {
@@ -99,6 +101,8 @@ export function StatusPage() {
         </div>
       </section>
 
+      <SignInSecuritySection />
+      <DocumentStatusSection />
       <ActivitySection />
 
       {/* Health & Status Monitoring */}

@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/audit-logs
 app: cms-admin
-summary: The owner's /audit-logs page: filtered, paged table of audit events with a row detail and the Clean audit logs dialog.
+summary: The owner's `/audit-logs` page: filtered events, sign-in summary, row detail and log cleaning
 ---
 
 # Audit logs (cms-admin)
@@ -14,23 +14,26 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 ## Purpose
 
-The `/audit-logs` page (SA-3), owner only. A table of time, action, actor, subject, request, origin, browser and result, newest first (the target and the sign-in method are in the row detail), with a time range, an action select and a Reviewer activity switch, paging of 10 with a rows-per-page select (`useTablePaging`; a new size goes back to page 1), and a row detail dialog showing the stored metadata. A Events / Sign-ins switch (URL `view=sign-ins`) shows the sign-in summary (SA-12, SA-14) for the page's time range: per account the successes, failures with reasons, methods and last times; an account entry opens the log filtered by its `accountId`, its failure count adds Failures only, and an entry with a null `accountId` has no link. A destructive "Clean audit logs" button in the page header (disabled while `meta.oldestAt` is null) opens the purge dialog.
-
-## Techniques
-
-Filters and page live in the URL query (`from`, `to`, `action`, `reviewer`, `page`), so a reload keeps them; a change of filter goes back to page 1. Another account sees the not-allowed notice and sends no request. Metadata is rendered as text in a `pre`, never as HTML. The reviewer-log link of a row with `metadata.reviewerSessionId` shows only while the caller may read `reviewer_settings` (the permission of the `/reviewer` menu item).
-
-## Technologies
-
-react-router (search params, link), react-hook-form (for the form-commons `DateTimePicker`), form-commons.
+Read and clean the security audit log.
 
 ## Entry points
 
-Route `/audit-logs` (`APP_ROUTES.AUDIT_LOGS`), screen text `auditLogs`, registered in `views/Views.registry.ts`.
+Route `/audit-logs`, owner only.
+
+## Behaviour
+
+- Filters and the chosen view (events or sign-ins) live in the URL.
+- A row opens its detail with the changed values and metadata.
+- The detail can lead to the reviewer session log for callers who may read it.
+- Cleaning the log opens a dialog that asks for password and code.
+
+## Technologies
+
+React, TanStack Query.
 
 ## Where to change what
 
-A new column: add it to `columnsOf` and the copy. Origin, method and reason labels come from `origins`, `methods` and `reasons` in the locale (a value missing there shows as stored, and the maps feed the selects); `changes` values pass through `changeValueTextOf` in `AuditLogDetail.tsx`, the one place that turns `redacted` into the locale's hidden text. Every audit value is rendered as React text. A new action label: add it to `actions` in `config/locales/en/AuditLogs.ts`; that map also feeds the action select. The Clean audit logs dialog (SA-6) is `PurgeAuditLogsDialog.tsx`: it reuses `ConfirmWithCodeForm` (destructive confirm named with the row count) and keeps the range in its own nested form; its count query and purge mutation live in `features/audit-logs`.
+Filters: `AuditLogFilters.tsx`. Table: `AuditLogsTable.tsx`. Cleaning: `PurgeAuditLogsDialog.tsx`.
 
 ## Files
 
@@ -45,12 +48,12 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogDetail.tsx` | Row detail dialog: stored fields, request id with a copy button, IP hash, user agent, `changes` as a field / before / after sheet, metadata, reviewer session link (exports `AuditLogDetail`) |
-| `AuditLogFilters.tsx` | Filter bar (selects, the Failures only switch, exact-match request id and IP hash fields that apply on Enter or blur and only when well formed) and the URL read and write rules for the filters (exports `readFilter`, `writeFilter`, `writeChangedFilter`, `isFiltered` +1) |
-| `AuditLogsPage.tsx` | Page, Events / Sign-ins switch, filter bar, table columns, row detail dialog and the Clean audit logs button (exports `AuditLogsPage`) |
-| `AuditLogsTable.tsx` | Table columns (Request reads the method, route pattern and status of a `reviewer.request` row; Result says Refused from status 400) and the actor, action, request, origin, method, reason and result text (exports `AuditLogsCopy`, `actorTextOf`, `actionTextOf`, `requestTextOf`, `columnsOf` +5) |
-| `PurgeAuditLogsDialog.tsx` | Owner purge dialog (SA-6): editable range, row count of the range, password and 2FA code, inline 400 field errors, toast with the deleted count (exports `PurgeAuditLogsDialog`) |
-| `SignInSummaryView.tsx` | Sign-ins view (SA-14): time range, per-identity table, links to the filtered log (by `accountId` only), empty, loading and error states (exports `SignInSummaryView`) |
+| `AuditLogDetail.tsx` | Detail of one event |
+| `AuditLogFilters.tsx` | Filter form |
+| `AuditLogsPage.tsx` | The page |
+| `AuditLogsTable.tsx` | Events table |
+| `PurgeAuditLogsDialog.tsx` | Clean the log |
+| `SignInSummaryView.tsx` | Sign-ins view |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

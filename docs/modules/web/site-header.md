@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/site-header
 app: web
-summary: The SiteHeader content query and its loader: the header content and the nav and account-menu text
+summary: Header content query
 ---
 
 # Site header (web)
@@ -14,33 +14,19 @@ Flows: [`media`](../../flows/media/FLOW.md), [`public-site`](../../flows/public-
 
 ## Purpose
 
-Owns the `SiteHeader` query (`SITE_HEADER_QUERY`, the one root field `header`, with `appName`, `appIcon { url thumbnailUrl }`, `navs` and their `subNavs`, no `requiresRole`: every entry shows to every visitor; the CV link is not built in, and the mock has no `/cv` entry because the CV is reached only by its private link, PS-5; its entries are Home `/`, About me `/about-me`, Blog `/blog`, Knowledge `/knowledge` and Status `/status`, flat, so the dev bar shows the main sections; the four section links answer the not-found page until their pages ship, PS-12) and its loader for `components/layouts/header/SiteHeader.tsx` and the layout metadata ([public-site flow](../../flows/public-site/FLOW.md), PS-1). `chooseHeaderIconSrc` (server file) picks the header bar image (PS-11): the `appIcon` `thumbnailUrl`, else its `url`, only when it is an `https:` URL on an origin of `allowedImageOrigins()` (`CLOUDINARY_IMAGE_ORIGIN` plus the optional `WEB_MEDIA_ORIGIN`); otherwise `APP_ICON_PATHS.ICON` (also with no header). The mock has `appIcon: null`, so it shows the static icon. It fails on its own: `null` never affects the sign-in or page queries.
-
-## Techniques
-
-The query also selects `PAGE_METADATA_SELECTION` (`metadata hideSearchEngine`, PS-20): the site metadata (WEB-16 layer 3) and the home page's own values, read by `siteMetadataOf()` for the root layout and by `PageHome` for `/`; the mock has none. `SiteHeader.graphql.ts` is client-safe; `SiteHeader.server.ts` is `server-only` and calls `executeGraphql` with the mock key `site-header`. The account menu text (`signedInAs`, `signOutFailed`) comes from the sign-in query, not from here. `loadSiteHeader` keeps one result per request (ADR 0023): React `cache` outside, and inside it a module-level `WeakMap` keyed on the request's `await headers()` object holds the promise, so a 404 (which renders the layout twice) reads the header once and the mock or failure is reused; a new request has a new headers object, so nothing is shared across requests. It returns `null` when the read failed or the root field answered null (`executeGraphql` logged it; no second line). Same split as `features/status`.
-
-A sub list is state-driven in `SiteNav` `NavItem` (`aria-expanded`, `aria-controls` on the entry): it opens on hover, on focus entering the entry and on a click or tap, and closes on Escape (focus returns to the entry), on focus or the pointer leaving, and on a pointer-down outside. An entry with sub entries and no safe link is `NavLabel`, a `button`. On a touch pointer the first tap on a linked entry opens its list without following the link; the second follows it; a mouse or keyboard click follows at once.
-
-`MobileNavDrawer` (`components/layouts`, PS-6) is the menu button and the right side panel (form-commons `Dialog`) with the same entries: one list through `isNavEntryShown` and `NavLink` (both exported by `SiteNav`), sub entries always listed and indented, a link-less parent a plain heading. It closes on a link click, a `usePathname` change and the `DESKTOP_NAV_MEDIA_QUERY` (equal to Tailwind `md`) matching; the button and close names are `MOBILE_NAV_TEXT` (built-in, WEB-3). `SiteHeader` mounts it below `md` (wrapper `md:hidden`) and `SiteNav` from `md` up (wrapper `hidden md:flex`), so exactly one is in the accessibility tree at every width; both take the `SiteHeader` answer already loaded, and with no header text neither is mounted. The bar is `sticky top-0 z-40` with a `max-w-5xl` container (PS-12). The current page is marked in the bar and in the drawer by `findActiveNavLink` (`lib/page/NavActive.rules.ts`, pure: the longest same-origin path link equal to the path or a parent of it, `/` only for `/`, never an external link or one with a query or fragment): `NavLink` gets `isActive` and sets `aria-current="page"` with the filled pill look below, so it never rests on colour alone. The brand truncates (`min-w-0 truncate`) so the bar does not overflow at 320 px.
-
-Look and order (PS-16, ADR 0030 decision 6): the bar is `h-16` with `bg-card` solid, `bg-header` plus `backdrop-blur-md` under `supports-[backdrop-filter]`, and solid again under the `reduced-transparency` custom variant (`app.css`, `prefers-reduced-transparency`), with a `border-b border-border`. `SiteBrand` (`components/layouts`, no `'use client'`) is the home link: the PS-11 icon in a 36 px `rounded-control` square and the name in `font-display`, truncated; `SITE_HOME_LINK_ID` goes on the header's brand only (the footer reuses `SiteBrand` without the id). The brand sits left in a `flex-1` group, `SiteNav` is centred from `md` (the brand group and the actions group are both `md:flex-1`, so the nav stays at the bar's centre whatever their widths), and the actions run right in the order `ThemeButton` (`features/site-theme`, shown at every width and with no header text loaded), `AccountMenu`, then `MobileNavDrawer` below `md`. `AccountMenu`'s sign-in button is the outlined `secondary` button with a decorative `SiteIcon` `user` before the text (hidden from the accessible name). `SiteIcon` (`components/SiteIcon.tsx`) is the decorative icon set.
-
-Account menu (AP-6): signed in, `AccountMenu` shows a 36 px round `Avatar` button (`thumbnailUrl ?? url`, initials fallback) that opens a form-commons `DropdownMenu`: a label with the display name, the email and the role badge, a separator, and one Sign out item (`btnLogoutText` or `LAST_RESORT_TEXT.signOut`, busy while signing out). No link and no other item (WEB-12). The button is named by `signedInAs` with the name filled in, or `LAST_RESORT_TEXT.accountMenu` when the sign-in text did not load; a failed sign-out shows `signOutFailed` as an alert next to the button. The anonymous branch and the `unknown` placeholder are unchanged.
-
-Nav look (PS-16, ADR 0030 decision 6): `SiteNav` is one `bg-muted border-border rounded-full` group of `rounded-full` pills; the current page is the pill `bg-nav-active text-nav-active-foreground font-semibold shadow-card` (fill, weight and shadow, never colour alone); the sub list panel is `bg-card border-border rounded-surface shadow-raised`. `MobileNavDrawer` uses the same group fill, pills and active look, and `SiteIcon` `menu` and `close` for its buttons.
-
-## Technologies
-
-React (`cache`); `next/headers`; `graphql` (dev, in specs).
+Header content, navigation and account menu text.
 
 ## Entry points
 
-`loadSiteHeader`, `chooseHeaderIconSrc`, `SITE_HEADER_QUERY` (server file), the types (`SiteHeader.graphql.ts`).
+`loadSiteHeader`.
+
+## Behaviour
+
+Read once per request; a CMS error gives no header content instead of a failed page.
 
 ## Where to change what
 
-A new section of the site is a new `header.navs` entry in cms-admin, no code change (PS-12); the current-page match rule: `lib/page/NavActive.rules.ts`. A new entry kind: change `SiteNav.tsx` once (`isNavEntryShown`, `NavLink`); the drawer follows. The image rule of the bar icon (accepted origin, thumbnail first): `chooseHeaderIconSrc` in `SiteHeader.server.ts`. A new header text: add it to `SITE_HEADER_QUERY`, the type and `SiteHeader.mock.ts` together; `SiteHeader.graphql.test.ts` fails when they differ. Keep the D18 limits. The header has no role filter (`SiteNav` `isNavEntryShown` decides by title and safe link); the WEB-7 role rule (`useCanSee`) comes back in `NavItem` with the later role feature.
+`SiteHeader.graphql.ts`.
 
 ## Files
 
@@ -55,8 +41,8 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `SiteHeader.graphql.ts` | Client-safe `SiteHeader` query: header content types (with the `appIcon` and `metadata` selections) and the query string (exports `HeaderNavLink`, `HeaderNav`, `HeaderContent` +3) |
-| `SiteHeader.server.ts` | `server-only` `loadSiteHeader`, one result per request (React `cache` + `WeakMap` on the request headers): `executeGraphql` with the mock key `site-header`, `null` when the read failed; `chooseHeaderIconSrc` picks the bar icon (exports `loadSiteHeader`, `chooseHeaderIconSrc`) |
+| `SiteHeader.graphql.ts` | Query |
+| `SiteHeader.server.ts` | Loader |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

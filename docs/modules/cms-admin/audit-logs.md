@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/audit-logs
 app: cms-admin
-summary: Owner-only read of the security audit log: the API client, the list query with its filter and the owner-only menu item.
+summary: Client of the audit log, sign-in summary, activity statistics and log cleaning
 ---
 
 # Audit logs (cms-admin)
@@ -14,23 +14,25 @@ Flows: [`security-audit`](../../flows/security-audit/FLOW.md).
 
 ## Purpose
 
-Reads `GET /audit-logs` and purges a range with `POST /audit-logs/purge` for the owner (SA-2, SA-3, SA-6) and gives the System settings menu item to the owner only. The page that shows it is [views-audit-logs](views-audit-logs.md).
-
-## Techniques
-
-The filter keeps `from` and `to` as local date-time text; `auditLogParamsOf` turns them into ISO instants with the browser's offset and leaves unset filters out. The query is disabled for any account but the owner, so no request is sent for them. Keeps the previous page while the next one loads.
-
-## Technologies
-
-TanStack Query, axios (through the shared API client).
+Data access for the audit log page and the charts of the admin home.
 
 ## Entry points
 
-`auditLogsFeature` (registered in `Features.registry.ts`), `useAuditLogs(filter)`, `useSignInSummary(filter, pageSize)` (owner only, the range alone), `useAuditLogRangeCount(range)`, `usePurgeAuditLogs()` (invalidates every audit-log query), `useAuditLogsNavItems()` (wired in `views/Views.registry.ts`), `auditLogParamsOf`.
+`auditLogsFeature` provides the API client: list, sign-in summary, sign-in statistics (`24h`, `7d`, `30d`), activity statistics (7 or 30 days) and purge. Hooks: `useAuditLogs`, `useSignInSummary`, `useSignInStats`, `useActivityStats`, `useCanReadActivityStats`, `useAuditLogRangeCount`, `usePurgeAuditLogs` and `useAuditLogsNavItems`.
+
+## Behaviour
+
+- The list, sign-in summary and sign-in statistics queries run only for the owner; activity statistics need `activity_stats: read`. The default page size of the list is 10.
+- The filter is turned into API parameters by `auditLogParamsOf`.
+- Purge takes password and second factor; the server checks both.
+
+## Technologies
+
+TanStack Query, axios.
 
 ## Where to change what
 
-A new filter: add it to `AuditLogFilter`, `EMPTY_AUDIT_LOG_FILTER` and `auditLogParamsOf` (the six SA-14 filters `origin`, `authMethod`, `failuresOnly`, `requestId`, `ipHash` and `accountId` are there; an empty one sends no parameter), then to the page's URL reader and filter bar. The purge call and its mutation are `purge` in `AuditLogs.api.ts` and `usePurgeAuditLogs`.
+A new filter: `AuditLogs.queries.ts`, then the page in `views/audit-logs`.
 
 ## Files
 
@@ -45,9 +47,9 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `AuditLogs.api.ts` | Row (with the SA-14 request context, browser and `changes`), actor and page types of `GET /audit-logs`, the request id and IP hash patterns, the sign-in summary entry and page types, and the `list`, `signIns`, `activityStats` and `purge` calls (default page size 10) (exports `AUDIT_LOGS_PAGE_SIZE`, `AuditLogActor`, `AuditLogRow`, `AuditLogsPage` +3) |
-| `AuditLogs.queries.ts` | The filter with its empty value, its request parameters, the owner-only list query, the owner-only sign-in summary query, the range count, the purge mutation, the owner-only menu item, and the activity counts query with its `activity_stats: read` check (SA-18) (exports `AUDIT_LOGS_QUERY_KEY`, `AuditLogFilter`, `auditLogParamsOf`, `useAuditLogs` +1) |
-| `AuditLogsApi.context.tsx` | API provider and hook of the feature, and its `auditLogsFeature` entry (registers the API service) |
+| `AuditLogs.api.ts` | Types and calls |
+| `AuditLogs.queries.ts` | Filter, parameters and hooks |
+| `AuditLogsApi.context.tsx` | API provider and feature |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

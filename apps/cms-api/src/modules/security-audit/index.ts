@@ -18,6 +18,14 @@ export {
   ActivityStatsService,
   type ActivityStats,
 } from './application/ActivityStats.service';
+export { BlockedSignInsService } from './application/BlockedSignIns.service';
+export {
+  DEFAULT_SIGN_IN_STATS_RANGE,
+  SIGN_IN_STATS_RANGES,
+  SignInStatsService,
+  type SignInStats,
+  type SignInStatsRange,
+} from './application/SignInStats.service';
 export type {
   AuditLogPage,
   AuditLogView,

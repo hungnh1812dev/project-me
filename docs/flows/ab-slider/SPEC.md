@@ -1,6 +1,6 @@
 ---
 flow: ab-slider
-replaces: 
+replaces:
 summary: AbSlider, a shared slider package rebuilt from the untracked reference in packages/referrence - a framework-agnostic GSAP engine (loop, align, direction, drag and throw, wheel, keys, fill edges, inactive when not filled), effect plugins (coverflow, focus, spring, stack, top card), virtual slides for long lists, and a React layer with dots, counter, progress rings and autoplay; GSAP from the public npm package only
 ---
 
@@ -20,7 +20,7 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 ### Package
 
-- **AS-1 Package (Q-AS1, Q-AS2).** Workspace package `@abyss/ab-slider` in `packages/ab-slider`, private, ESM with `.d.ts`, built with tsup like form-commons. Entry points: `.` the engine and the plugins, with no React import; `./react` the React component, hooks and controls; `./styles.css` the styles (AS-37). React and react-dom `^19` are peer dependencies used only by `./react`.
+- **AS-1 Package (Q-AS1, Q-AS2).** Workspace package `@abyss/ab-slider` in `packages/ab-slider`, private, ESM with `.d.ts`, built with tsup like form-commons. Entry points: `.` the engine and the plugins, with no React import; `./react` the React component, hooks and controls; `./styles.css` the styles (AS-37). React and react-dom `^19` are peer dependencies used only by `./react`, which also exports the controls and `ImageGallery` (module `gallery`, richtext RT-7).
 - **AS-2 GSAP, public package only (Q-AS4, Q-AS5).** The only runtime dependency is `gsap` from the public npm registry (3.15.x, the standard no-charge license), as a peer dependency, and a dev dependency for the package's tests and playground; the first app that uses the slider adds it as its own dependency. The package uses only what that package ships: the core, `Draggable`, `InertiaPlugin` (release throw) and `CustomEase` (spring curve). Nothing needs a GSAP account, a private registry or an auth token. No `lodash`, `classnames`, `sass` or `@webfac/*` package.
 - **AS-3 Safe to import on the server.** Importing any entry point in a Next.js server component or Node process touches no `window` or `document` and registers nothing. GSAP plugins are registered once, when the first slider is created in a browser. The `./react` entry is a client module.
 - **AS-4 Own version.** The package starts at `0.1.0` and keeps its own version (`docs/global/FLOW.md` "Versions and change log" point 1).
@@ -36,27 +36,27 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 - **AS-9 Options and defaults.** Every option is optional:
 
-  | Option (old name) | Default | Meaning |
-  |---|---|---|
-  | `initialIndex` (`initialSlide`) | `0` | Slide selected at start; a value outside `0..count-1` is clamped |
-  | `loop` | `true` | Endless loop; `false` stops at the first and last slide |
-  | `fillEdges` (`alwaysFill`) | `false` | Bounded mode only: the first and last slide never leave empty space at the edge |
-  | `align` | `"start"` | Where the selected slide sits: `start`, `center`, `end` |
-  | `direction` | `"horizontal"` | `horizontal` or `vertical` |
-  | `draggable` (`dragable`) | `true` | Drag and swipe on |
-  | `dragArea` | the root | Element that starts a drag |
-  | `wheel` (`wheelControl`) | `true` | Wheel and trackpad move one slide per gesture |
-  | `wheelGapMs` (`wheelScrollDelay`) | `40` | Quiet time that separates two wheel gestures |
-  | `keyboard` | `true` | Arrow, Home and End keys (AS-14) |
-  | `fillMarginPx` (`checkOffset`) | `80` | Margin of AS-7 |
-  | `throwResistance` (`velocityRatio`, `deceleration`) | the reference feel | How far a release throws; one number for the InertiaPlugin resistance |
-  | `maxThrowSlides` (`maxSlideThrow`) | none | Most slides one throw may travel |
-  | `snapEase` | `"power2.out"` | Ease of the snap to a slide |
-  | `settle` | `"ease"` | How a move settles on a slide. `ease` tweens with `snapEase` and, after a release, throws by InertiaPlugin. `spring` moves like a critically damped spring: it starts from the present place and speed, never overshoots, is at rest within 1.2 s for one slide, and two quick `slideNext` calls end two slides on; a release settles at most one slide from where the drag began, and in bounded mode the ends give and ease back; reduced motion jumps (AS-15) |
-  | `plugins` | `[]` | Plugin instances (AS-20) |
-  | `labels` | English defaults | Accessible texts (AS-36) |
+  | Option (old name)                                   | Default            | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+  | --------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `initialIndex` (`initialSlide`)                     | `0`                | Slide selected at start; a value outside `0..count-1` is clamped                                                                                                                                                                                                                                                                                                                                                                                                 |
+  | `loop`                                              | `true`             | Endless loop; `false` stops at the first and last slide                                                                                                                                                                                                                                                                                                                                                                                                          |
+  | `fillEdges` (`alwaysFill`)                          | `false`            | Bounded mode only: the first and last slide never leave empty space at the edge                                                                                                                                                                                                                                                                                                                                                                                  |
+  | `align`                                             | `"start"`          | Where the selected slide sits: `start`, `center`, `end`                                                                                                                                                                                                                                                                                                                                                                                                          |
+  | `direction`                                         | `"horizontal"`     | `horizontal` or `vertical`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+  | `draggable` (`dragable`)                            | `true`             | Drag and swipe on                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+  | `dragArea`                                          | the root           | Element that starts a drag                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+  | `wheel` (`wheelControl`)                            | `true`             | Wheel and trackpad move one slide per gesture                                                                                                                                                                                                                                                                                                                                                                                                                    |
+  | `wheelGapMs` (`wheelScrollDelay`)                   | `40`               | Quiet time that separates two wheel gestures                                                                                                                                                                                                                                                                                                                                                                                                                     |
+  | `keyboard`                                          | `true`             | Arrow, Home and End keys (AS-14)                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+  | `fillMarginPx` (`checkOffset`)                      | `80`               | Margin of AS-7                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+  | `throwResistance` (`velocityRatio`, `deceleration`) | the reference feel | How far a release throws; one number for the InertiaPlugin resistance                                                                                                                                                                                                                                                                                                                                                                                            |
+  | `maxThrowSlides` (`maxSlideThrow`)                  | none               | Most slides one throw may travel                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+  | `snapEase`                                          | `"power2.out"`     | Ease of the snap to a slide                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+  | `settle`                                            | `"ease"`           | How a move settles on a slide. `ease` tweens with `snapEase` and, after a release, throws by InertiaPlugin. `spring` moves like a critically damped spring: it starts from the present place and speed, never overshoots, is at rest within 1.2 s for one slide, and two quick `slideNext` calls end two slides on; a release settles at most one slide from where the drag began, and in bounded mode the ends give and ease back; reduced motion jumps (AS-15) |
+  | `plugins`                                           | `[]`               | Plugin instances (AS-20)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+  | `labels`                                            | English defaults   | Accessible texts (AS-36)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
-  `dragOptions` and `offsetMod` are dropped: drag tuning lives in named constants, and the loop swap point is computed. The type rejects `loop: true` with `fillEdges: true`; a JavaScript caller that passes both gets bounded mode and one console warning.
+  `dragOptions` and `offsetMod` are dropped: drag tuning lives in named constants, and the loop swap point is computed. The type rejects `loop: true` with `fillEdges: true`; a JavaScript caller that passes both (or `fillEdges: true` with `loop` left at its default) gets bounded mode and one console warning.
 
 ### Movement
 
@@ -65,15 +65,15 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
   - **Track at least root plus one slide** (for example 3 slides at 50 %, 5 slides at 30 %, 10 slides): no blank strip at either edge in any frame, at rest and while moving (drag, throw, `slideTo`, `slideNext`, `slidePrev`, wheel, keys, controls), at every align and in both directions. A seam of at most 1 px from sub-pixel rounding does not count.
   - **Track shorter than that** (few slides that are large against the root, for example 2 slides at 70 %; still active by AS-7): one slide element cannot be at both edges at once, so a blank strip may show; it is never wider than half of (root + one slide − track) at either edge (2 slides at 70 % of an 870 px root: 130 px), and it is 0 at rest whenever the align leaves room for it (align start and end with 2 slides at 70 % rest with no strip; align center cannot, and rests with the same bound). Loop and the shortest way round (AS-11) stay on; the slider does not switch to bounded mode or go inactive.
   - Each slide's `offset` (AS-16) is its placed distance from the selected slot in slides, so plugins draw a slide where it is placed.
-- **AS-11 Go to a slide.** `slideTo(index, { durationS })` (default 1 s, `0` jumps), `slideNext()`, `slidePrev()`. In loop mode it takes the shortest way round, also with two or three slides; in bounded mode it clamps to `0..lastIndex`.
+- **AS-11 Go to a slide.** `slideTo(index, { durationS })` (default 1 s, `0` jumps), `slideNext()`, `slidePrev()`. In loop mode it takes the shortest way round, also with two or three slides; in bounded mode it clamps to `0..lastIndex`. With `settle: "spring"` a `durationS` above 0 does not set the length of the move (AS-9).
 - **AS-12 Drag and throw.** Mouse, touch and pen drag the slides after 8 px of movement. Releasing throws by the speed at release time (InertiaPlugin) in both directions, capped by `maxThrowSlides`, and snaps to the nearest slide position (with `fillEdges`, to the edge position at the ends). Bounded mode resists past the ends and bounces back on release. A drag past the 8 px threshold does not also fire a click on a link or button inside the slide; a click without a drag does.
 - **AS-13 Wheel.** A horizontal slider reacts when the horizontal delta is the larger one, a vertical slider when the vertical delta is; one gesture moves one slide; the page does not scroll along the slider's axis while the pointer is over an active slider, and scrolls normally along the other axis.
-- **AS-14 Keys.** While focus is inside an active slider and came from the keyboard: ArrowLeft and ArrowRight (horizontal) or ArrowUp and ArrowDown (vertical) go to the previous and next slide; Home and End go to the first slide and to `lastIndex`. Pointer focus does not turn keys on (keeps the reference behaviour).
-- **AS-15 Reduced motion.** With `prefers-reduced-motion: reduce`, slide changes from the API, keys, wheel and controls jump with no animation, and autoplay does not start unless the caller starts it (AS-33).
+- **AS-14 Keys.** While focus is inside an active slider and came from the keyboard: ArrowLeft and ArrowRight (horizontal) or ArrowUp and ArrowDown (vertical) go to the previous and next slide; Home and End go to the first slide and to `lastIndex`. Keys pressed with Ctrl, Alt or Meta, or typed in a field inside a slide, are left alone. Pointer focus does not turn keys on (keeps the reference behaviour).
+- **AS-15 Reduced motion.** With `prefers-reduced-motion: reduce`, slide changes from the API, keys, wheel and controls jump with no animation, and autoplay does not start unless the caller starts it (AS-33). Not implemented for the progress rings (AS-32): they still advance the slider under reduced motion, each move a jump.
 
 ### State, events and methods
 
-- **AS-16 State.** Read-only: `index` (selected slide), `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd`, `isKeyboardFocused`, and per slide `offset`: its signed distance from the selected position, in slides, two decimals (old `progress`).
+- **AS-16 State.** Read-only: `index` (selected slide), `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd`, `isKeyboardFocused`, and `offsets`, one `offset` per slide: its signed distance from the selected position, in slides, two decimals (old `progress`). `isAtStart` and `isAtEnd` are always `false` in loop mode.
 - **AS-17 Events.** `on(event, listener)` returns a function that removes it; `off(event, listener)` too. Events: `change` (selected index changed), `move` (each frame of motion, with the state `dragging`, `moving` or `idle`; `idle` fires once when motion ends), `activeChange`, `resize`, `keyboardFocusChange`. Old names in AS-41.
 - **AS-18 Methods.** `createSlider(root, options)` returns a ready slider (no separate `init()` call). `refresh()` re-reads the slides after the content changed and keeps the selected slide when it still exists. `setDraggable(on)`. `destroy()`.
 - **AS-19 Destroy.** `destroy()` removes every listener the slider added, cancels a pending resize, kills its tweens, timeline and Draggable, removes the inline styles, attributes and classes it set, and calls each plugin's `destroy`. A second call does nothing. A new slider can be created on the same root afterwards and behaves like the first.
@@ -81,28 +81,28 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 ### Plugins
 
 - **AS-20 Plugin interface.** A plugin is an object with optional hooks: `setup`, `afterSetup`, `update` (each frame), `resize`, `dragStart`, `drag`, `release`, `slideTo`, `snapTo`, `destroy`. `drag`, `release`, `slideTo` and `snapTo` return `true` to take over that movement. Each plugin gets its own options through its constructor (`new CoverflowPlugin({ depth: 300 })`); options are never shared between plugins. A plugin never changes the slider's options: when they do not suit it (for example `StackPlugin` with `align: "center"`), it does nothing and logs one console warning naming the option.
-- **AS-21 Effect drawing.** Effects work in both directions and set slide styles per frame through reused setters, never by creating a tween per slide per frame.
-- **AS-22 Coverflow** (`depth` 200, `stretchX` 50, `stretchY` 0, `rotate` 0, `scale` 0, `opacity` 0; numbers in px, strings with `%`): depth, offset, rotation, scale and fade by each slide's offset; sets `--ab-coverflow-weight`.
+- **AS-21 Effect drawing.** Effects work in both directions and set slide styles per frame through reused setters, never by creating a tween per slide per frame. They draw on the slide's first child element, because the engine owns the slide's own transform; a slide without an element child is not drawn.
+- **AS-22 Coverflow** (`depth` 200, `stretchX` 50, `stretchY` 0, `rotate` 0, `scale` 0, `opacity` 0; `depth`, `stretchX` and `stretchY` are px as numbers or `%` of the slide length as strings, `rotate` is degrees, `scale` and `opacity` are 0 to 1): depth, offset, rotation, scale and fade by each slide's offset; sets `--ab-coverflow-weight`.
 - **AS-23 Focus** (`scale` 0.8, `offset` 0.4, `threshold` 0.5): full size inside `offset`, scales down across `threshold`, `scale` beyond; sets `--ab-focus-weight`; resets when inactive.
-- **AS-24 Spring** (`delay` 0.15 s, `durationS` 1.3): each slide follows with a stagger from the leading edge and a short tilt, in both directions; one drag moves one slide; the duration is an option, not a fixed value.
+- **AS-24 Spring** (`delay` 0.15 s, `durationS` 1.3, `tiltDeg` 6): each slide follows with a stagger from the leading edge and a short tilt, in both directions; one drag moves at most one slide (0.15 slide dragged, or a flick) and the slides do not follow the pointer meanwhile; the duration is an option, not a fixed value.
 - **AS-25 Stack** (the reference defaults: `maxStack` 5, `depth` 150, `opacity` 0.15, `stretchX` 0.5, top card `topStretchX` 0.4, `topRotateZ` 10, `topProgress` 0.5, the others 0): cards stacked behind the selected one, the top card leaves with its own offset and rotation; `align` start or end only.
-- **AS-26 Top card** (old `TopStackPlugin`; `topStretchX`, `topStretchY`, `topRotateX`, `topRotateY`, `topRotateZ`, `topScale` 0, `topProgress` 1): only the card on top moves and fades; the next card waits under it. Exported like the other plugins.
-- **AS-27 Virtual slides (Q-AS6).** For long lists only `windowSize` slide elements (default 10) exist; the slider shows `itemCount` items through them. The caller fills a slide through a render callback (core: `renderItem(slideElement, itemIndex)`; React: `renderItem(itemIndex)`), so the engine never removes, moves or swaps DOM nodes. On when `itemCount >= minItems` (default `windowSize + 4`), otherwise all items render as normal slides. Bounded and loop modes both work. `itemIndex` (selected item) and `slideToItem(itemIndex)`.
+- **AS-26 Top card** (old `TopStackPlugin`; `topStretchX`, `topStretchY`, `topRotateX`, `topRotateY`, `topRotateZ`, `topScale`, all 0, and `topProgress` 1): only the card on top moves and fades; the next card waits under it. Exported like the other plugins.
+- **AS-27 Virtual slides (Q-AS6).** For long lists only `windowSize` slide elements (default 10) exist; the slider shows `itemCount` items through them. The caller fills a slide through a render callback (core: `renderItem(slideElement, itemIndex)`; React: `renderItem(itemIndex)`), so the engine never removes, moves or swaps DOM nodes. On when `itemCount >= minItems` (default `windowSize + 4`) and `itemCount > windowSize`, otherwise all items render as normal slides. Bounded and loop modes both work. `itemIndex` (selected item) and `slideToItem(itemIndex)`.
 
 ### React
 
-- **AS-28 `AbSlider` component.** Props: `options` (AS-9), `label` (accessible name, AS-42), `rows` (groups children into columns of `rows` items, default 1), `classNames` (`root`, `track`, `slide`, `column`, `inactive`), `onReady(slider)`, `onChange`, `onActiveChange`, `onMove`, `enabled` (default `true`; `false` renders the children in a plain wrapper with the `inactive` class and no slider). Children keep their own keys. A changed handler prop is used from the next event on, without recreating the slider. A change of the children count calls `refresh()`; a change of an option value recreates the slider, keeping the selected index.
-- **AS-29 `useSliderState(slider)`.** Returns `index`, `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd`, updated on `change`, `activeChange` and `resize`; `undefined` slider gives the empty state. Every control reads state through it.
+- **AS-28 `AbSlider` component.** Props: `options` (AS-9), `label` (accessible name, AS-42), `rows` (groups children into columns of `rows` items, default 1), `classNames` (`root`, `track`, `slide`, `column`, `inactive`), `onReady(slider, virtual?)`, `onChange`, `onActiveChange`, `onMove`, `itemCount`, `renderItem`, `windowSize`, `minItems` (virtual slides, AS-27), `enabled` (default `true`; `false` renders the children in a plain wrapper with the `inactive` class and no slider). Children keep their own keys. A changed handler prop is used from the next event on, without recreating the slider. A change of the slide count (children, or columns with `rows` above 1) calls `refresh()`; a change of an option value, `itemCount`, `windowSize` or `minItems` recreates the slider, keeping the selected index (the selected item with virtual slides).
+- **AS-29 `useSliderState(slider)`.** Returns `index`, `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd`, updated on `change`, `activeChange` and `resize`; `undefined` slider gives the empty state. The dots, counter and rings read state through it.
 
 ### Controls
 
-- **AS-30 Dots (old `PaginationDot`).** One button per reachable position `0..lastIndex`; the current one has `aria-current="true"`; click or Enter or Space goes there. Hidden while the slider is inactive.
+- **AS-30 Dots (old `PaginationDot`).** One button per reachable position `0..lastIndex`; the current one has `aria-current="true"`; click or Enter or Space goes there. Hidden while the slider is inactive (the counter of AS-31 stays shown).
 - **AS-31 Counter (old `PaginationNumber`).** Previous and next buttons and `01 / 05` (two-digit padding) between them; `renderCount(index, count)` replaces the text; `arrowIcon` replaces the icon, `arrowStyle` `line` (default) or `chevron`. In bounded mode previous is disabled at the start and next at the end, updated live. The count is `lastIndex + 1`, the same as the dots.
-- **AS-32 Progress rings (old `PaginationCircle`).** One ring per slide (`radius` 20, `strokeWidth` 3); the selected ring fills over exactly `intervalS` (default 5), then the slider moves next; `fillTwice` (old `playTwice`) fills then empties in the same time. Pauses while `paused`, while hovered (`pauseOnHover`), while pressed (`pauseOnPress`), while the tab is hidden and while the slider is inactive; resumes `resumeDelayMs` (default 2000) after the last pause cause ends. `renderRingContent(index, radius, innerRadius)` replaces the default number. Mounting does not move the slider.
-- **AS-33 Autoplay (old `PaginationAutoPlay`).** Hook `useAutoplay(slider, { intervalS, playing, pauseOnHover, pauseOnFocus })` returns `isPlaying`, `play`, `pause`, `toggle`. It moves next every `intervalS`; any slide change restarts the full interval; a pause keeps the exact remaining milliseconds and the next run uses them once, then full intervals again. In bounded mode it stops at `lastIndex`. Pauses while the tab is hidden or the slider is inactive.
-- **AS-34 Autoplay indicator (old `AutoPlayStatus`).** Shown while the slider has keyboard focus; Space toggles autoplay only while focus is inside that slider; the icon is a render prop `(isPlaying) => ReactNode`; no fixed element id, so several sliders on one page work.
+- **AS-32 Progress rings (old `PaginationCircle`).** One ring per reachable position `0..lastIndex` (`radius` 20, `strokeWidth` 3); the selected ring fills over exactly `intervalS` (default 5), then the slider moves next; `fillTwice` (old `playTwice`) fills then empties in the same time. Pauses while `paused`, while hovered (`pauseOnHover`), while pressed (`pauseOnPress`; both off by default), while the tab is hidden and while the slider is inactive; resumes `resumeDelayMs` (default 2000) after the last pause cause ends. `renderRingContent(index, radius, innerRadius)` replaces the default number. Mounting does not move the slider. In bounded mode they stop at `lastIndex`; they are hidden while the slider is inactive.
+- **AS-33 Autoplay (old `PaginationAutoPlay`).** Hook `useAutoplay(slider, { intervalS, playing, pauseOnHover, pauseOnFocus })` returns `isPlaying`, `play`, `pause`, `toggle`. It moves next every `intervalS`; any slide change restarts the full interval; a pause keeps the exact remaining milliseconds and the next run uses them once, then full intervals again (built for the hover, focus, hidden-tab and inactive pauses; not implemented for `pause()` and `toggle()`, after which `play()` starts a full interval). Defaults: `intervalS` 5, `playing` `true`, `pauseOnHover` and `pauseOnFocus` `false`. In bounded mode it stops at `lastIndex`. Pauses while the tab is hidden or the slider is inactive.
+- **AS-34 Autoplay indicator (old `AutoPlayStatus`).** Shown while the slider has keyboard focus; Space toggles autoplay only while focus is inside that slider (Space on a button, link or field stays theirs); the icon is a render prop `(isPlaying) => ReactNode`; no fixed element id, so several sliders on one page work.
 - **AS-35 Control markup.** Every control is a `<button type="button">` with an accessible label; one tab stop per button and no focusable wrapper.
-- **AS-36 Labels.** Every visible or accessible text (slider and slide role descriptions, `"{n} of {count}"`, go to slide, previous, next, play, pause) comes from a `labels` option or prop; the English defaults live in one constants module of the package. Apps pass their own copy.
+- **AS-36 Labels.** Every visible or accessible text (slider and slide role descriptions, `"{n} of {count}"`, go to slide, previous, next, play, pause) comes from a `labels` option or prop; the English defaults live in one constants module of the package. Apps pass their own copy (web's more-projects slider passes only `previous` and `next`, when it has them).
 
 ### Accessibility
 
@@ -110,7 +110,7 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 ### Styles
 
-- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D) and the controls. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal, not even as a last fallback. The host loads `tokens.css` (or defines those semantic tokens) before `styles.css`; without it a colour falls back to the browser default, by design. Two size properties have fixed defaults: `--ab-slider-height`, the height of the slider root in both directions (default 200 px; a vertical slider needs it to have a length to slide along), and `--ab-slider-slide-size`, the length of one slide along the direction, its width when horizontal and its height when vertical (default 100 % of the root).
+- **AS-37 One stylesheet.** `@abyss/ab-slider/styles.css`, plain CSS, built from the package source: layout (track, slides, vertical, 3D), the controls and the image gallery. Colours, radii and durations go through `--ab-slider-*` custom properties whose fallbacks are semantic tokens of form-commons `tokens.css` (D23); no colour literal, not even as a last fallback. The host loads `tokens.css` (or defines those semantic tokens) before `styles.css`; without it a colour falls back to the browser default, by design. The two layout size properties have fixed defaults: `--ab-slider-height`, the height of the slider root in both directions (default 200 px; a vertical slider needs it to have a length to slide along), and `--ab-slider-slide-size`, the length of one slide along the direction, its width when horizontal and its height when vertical (default 100 % of the root).
 
 ### Checking it
 
@@ -121,47 +121,47 @@ New requirements of this flow go here with ids `AS-<n>`. Retired ids are never r
 
 - **AS-40 Defects of the reference fixed.** Each one has a test or an acceptance criterion:
 
-  | Id | Reference defect | Fixed by |
-  |---|---|---|
-  | B1 | `destroy` removes a newly bound wheel handler, so the real one stays and doubles after a re-create | AS-19 |
-  | B2 | the debounced resize is never cancelled and can run after `destroy` | AS-19 |
-  | B3 | `destroy` keeps the Draggable, the bounce tween, inline styles, classes, `data-id` and the debug `root.gslider` | AS-19 |
-  | B4 | `initialSlide` past the last slide throws | AS-9 |
-  | B5 | only ArrowLeft and ArrowRight, also on a vertical slider; no Home or End | AS-14 |
-  | B6 | throw speed is averaged from drag start to release (slow drag then flick does not throw); release check reads `pointerX` on a vertical slider | AS-12 |
-  | B7 | Coverflow, Stack and Top stack set only `xPercent`, so they break vertically | AS-21 |
-  | B8 | effects create a new tween per slide on every frame | AS-21 |
-  | B9 | one `pluginOptions` object is passed to every plugin, so options clash | AS-20 |
-  | B10 | `TopStackPlugin` is not exported | AS-26 |
-  | B11 | Spring move is horizontal only and forces 1.3 s | AS-24 |
-  | B12 | Virtual slides remove and swap DOM nodes React owns (unmount errors), and compare nodes with `isEqualNode` | AS-27 |
-  | B13 | Stack silently changes `align`; `alwaysFill` silently turns `loop` off | AS-9, AS-20 |
-  | B14 | counter prev/next disabled state is read at render only (FIXME); counter counts `totalSlide`, dots `endIndex` | AS-29, AS-31 |
-  | B15 | controls subscribe once per slider id, so a slide count change is not shown | AS-29 |
-  | B16 | progress ring finishes at 2/3 of `autoplayTime`; `pauseWhenHover` and `pauseWhenPress` do nothing; 2 s resume delay hard-coded; mount calls `slideTo` | AS-32 |
-  | B17 | autoplay rounds the remaining time to whole seconds, can go to 0 or below, and keeps the remainder as the period | AS-33 |
-  | B18 | autoplay indicator uses a fixed element id; its `icon` type is wrong | AS-34 |
-  | B19 | controls are `span` and `svg` with `tabIndex` inside a focusable wrapper; `aria-current="false"` on every other item; English texts hard-coded | AS-35, AS-36, AS-42 |
-  | B20 | the React wrapper binds `on` listeners once, needs `@webfac/react-hooks`, keys slides by index, and remounts on every children change | AS-28 |
-  | B21 | the 5-character random id can collide and is used in a document-wide selector | AS-5 |
-  | B22 | no reduced-motion support | AS-15 |
-  | B23 | a private Draggable field (`_startPoint`) is patched through module augmentation | AS-12 |
+  | Id  | Reference defect                                                                                                                                      | Fixed by            |
+  | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+  | B1  | `destroy` removes a newly bound wheel handler, so the real one stays and doubles after a re-create                                                    | AS-19               |
+  | B2  | the debounced resize is never cancelled and can run after `destroy`                                                                                   | AS-19               |
+  | B3  | `destroy` keeps the Draggable, the bounce tween, inline styles, classes, `data-id` and the debug `root.gslider`                                       | AS-19               |
+  | B4  | `initialSlide` past the last slide throws                                                                                                             | AS-9                |
+  | B5  | only ArrowLeft and ArrowRight, also on a vertical slider; no Home or End                                                                              | AS-14               |
+  | B6  | throw speed is averaged from drag start to release (slow drag then flick does not throw); release check reads `pointerX` on a vertical slider         | AS-12               |
+  | B7  | Coverflow, Stack and Top stack set only `xPercent`, so they break vertically                                                                          | AS-21               |
+  | B8  | effects create a new tween per slide on every frame                                                                                                   | AS-21               |
+  | B9  | one `pluginOptions` object is passed to every plugin, so options clash                                                                                | AS-20               |
+  | B10 | `TopStackPlugin` is not exported                                                                                                                      | AS-26               |
+  | B11 | Spring move is horizontal only and forces 1.3 s                                                                                                       | AS-24               |
+  | B12 | Virtual slides remove and swap DOM nodes React owns (unmount errors), and compare nodes with `isEqualNode`                                            | AS-27               |
+  | B13 | Stack silently changes `align`; `alwaysFill` silently turns `loop` off                                                                                | AS-9, AS-20         |
+  | B14 | counter prev/next disabled state is read at render only (FIXME); counter counts `totalSlide`, dots `endIndex`                                         | AS-29, AS-31        |
+  | B15 | controls subscribe once per slider id, so a slide count change is not shown                                                                           | AS-29               |
+  | B16 | progress ring finishes at 2/3 of `autoplayTime`; `pauseWhenHover` and `pauseWhenPress` do nothing; 2 s resume delay hard-coded; mount calls `slideTo` | AS-32               |
+  | B17 | autoplay rounds the remaining time to whole seconds, can go to 0 or below, and keeps the remainder as the period                                      | AS-33               |
+  | B18 | autoplay indicator uses a fixed element id; its `icon` type is wrong                                                                                  | AS-34               |
+  | B19 | controls are `span` and `svg` with `tabIndex` inside a focusable wrapper; `aria-current="false"` on every other item; English texts hard-coded        | AS-35, AS-36, AS-42 |
+  | B20 | the React wrapper binds `on` listeners once, needs `@webfac/react-hooks`, keys slides by index, and remounts on every children change                 | AS-28               |
+  | B21 | the 5-character random id can collide and is used in a document-wide selector                                                                         | AS-5                |
+  | B22 | no reduced-motion support                                                                                                                             | AS-15               |
+  | B23 | a private Draggable field (`_startPoint`) is patched through module augmentation                                                                      | AS-12               |
 
 - **AS-41 Names.** Old to new (files and folders follow the naming rule, `docs/global/RULES.md` "Naming"; the file map is the plan's):
 
-  | Old | New |
-  |---|---|
-  | `GsapSlider` class, `init()` | `Slider` from `createSlider()` (AS-18) |
-  | `GSlider` component, `GSliderProps` | `AbSlider`, `AbSliderProps` |
-  | `gslider`, `gslider__container`, `gslider__slide`, `gslider__slide-column` | `ab-slider`, `ab-slider__track`, `ab-slider__slide`, `ab-slider__column` |
-  | `--disable`, `--drag-disabled`, `--start`, `--end`, `-3d`, `-vertical` | `--inactive`, `--drag-off`, `--at-start`, `--at-end`, `--3d`, `--vertical` |
-  | `selectedSlide`, `totalSlide`, `endIndex`, `enable`, `isStart`, `isEnd`, `visibleFocused`, slide `progress` | `index`, `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd`, `isKeyboardFocused`, slide `offset` |
-  | events `slideChange`, `movingUpdate` (`settle`), `resized`, `focusChange` | `change`, `move` (`idle`), `resize`, `keyboardFocusChange` |
-  | plugin hooks `preInit`, `init`, `postInit`, `dragMove`, `dragEnd` | `setup`, `setup` (merged), `afterSetup`, `drag`, `release` |
+  | Old                                                                                                         | New                                                                                                     |
+  | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+  | `GsapSlider` class, `init()`                                                                                | `Slider` from `createSlider()` (AS-18)                                                                  |
+  | `GSlider` component, `GSliderProps`                                                                         | `AbSlider`, `AbSliderProps`                                                                             |
+  | `gslider`, `gslider__container`, `gslider__slide`, `gslider__slide-column`                                  | `ab-slider`, `ab-slider__track`, `ab-slider__slide`, `ab-slider__column`                                |
+  | `--disable`, `--drag-disabled`, `--start`, `--end`, `-3d`, `-vertical`                                      | `--inactive`, `--drag-off`, `--at-start`, `--at-end`, `--3d`, `--vertical`                              |
+  | `selectedSlide`, `totalSlide`, `endIndex`, `enable`, `isStart`, `isEnd`, `visibleFocused`, slide `progress` | `index`, `count`, `lastIndex`, `isActive`, `isAtStart`, `isAtEnd`, `isKeyboardFocused`, slide `offset`  |
+  | events `slideChange`, `movingUpdate` (`settle`), `resized`, `focusChange`                                   | `change`, `move` (`idle`), `resize`, `keyboardFocusChange`                                              |
+  | plugin hooks `preInit`, `init`, `postInit`, `dragMove`, `dragEnd`                                           | `setup`, `setup` (merged), `afterSetup`, `drag`, `release`                                              |
   | `CoverflowPlugin`, `FocusPlugin`, `SpringMovePlugin`, `StackPlugin`, `TopStackPlugin`, `VirtualSlidePlugin` | `CoverflowPlugin`, `FocusPlugin`, `SpringPlugin`, `StackPlugin`, `TopCardPlugin`, `VirtualSlidesPlugin` |
-  | `slideToVSlide`, `selectedVSlide` | `slideToItem`, `itemIndex` |
-  | `PaginationDot`, `PaginationNumber`, `PaginationCircle`, `PaginationAutoPlay`, `AutoPlayStatus` | `SliderDots`, `SliderCounter`, `SliderProgressRings`, `useAutoplay`, `AutoplayIndicator` |
-  | `paginations/`, `extensions/paginations/auto-play/`, `plugins/` | modules `engine`, `plugins`, `react`, `controls` ([FLOW.md](FLOW.md) "Modules in this flow") |
+  | `slideToVSlide`, `selectedVSlide`                                                                           | `slideToItem`, `itemIndex`                                                                              |
+  | `PaginationDot`, `PaginationNumber`, `PaginationCircle`, `PaginationAutoPlay`, `AutoPlayStatus`             | `SliderDots`, `SliderCounter`, `SliderProgressRings`, `useAutoplay`, `AutoplayIndicator`                |
+  | `paginations/`, `extensions/paginations/auto-play/`, `plugins/`                                             | modules `engine`, `plugins`, `react`, `controls` ([FLOW.md](FLOW.md) "Modules in this flow")            |
 
 ## Acceptance
 
@@ -173,7 +173,7 @@ Criteria marked **(unit)** run in the package's Vitest suite. Criteria marked **
 4. **(browser)** Loop, horizontal, each align: drag, throw and wheel through every slide both ways with no visible jump at the wrap; `slideTo` takes the shortest way with 2, 3 and 10 slides.
 5. **(browser)** Bounded and `fillEdges`, both directions: the ends resist and bounce back; with `fillEdges` no empty space shows at either end; `isAtStart` and `isAtEnd` and the counter buttons follow.
 6. **(browser)** Vertical: drag, throw, wheel, ArrowUp and ArrowDown, Home and End work; each plugin draws correctly.
-7. **(browser)** Shrinking the playground section until the slides fit makes the slider inactive (no drag, controls hidden, class on); widening it makes it active again with the same selected slide.
+7. **(browser)** Shrinking the playground section until the slides fit makes the slider inactive (no drag, controls hidden, class on; not implemented for the counter, which stays shown); widening it makes it active again with the same selected slide.
 8. **(unit)** `destroy()` leaves the root with no listener, class, inline style or attribute the slider added; a second `destroy()` does nothing; a new `createSlider` on the same root fires `change` once per slide change (not twice).
 9. **(unit)** `initialIndex` 99 on 5 slides selects slide 4; `loop: true` with `fillEdges: true` from JavaScript gives bounded mode and one warning.
 10. **(browser)** A link inside a slide opens on a plain click and does not open after a drag.
@@ -202,7 +202,7 @@ Criteria marked **(unit)** run in the package's Vitest suite. Criteria marked **
 ## Out of scope
 
 - Slides of different sizes along the direction, right-to-left layout, more than one selected slide.
-- Using AbSlider in cms-admin or web (a later feature names the page); e2e specs in `apps/e2e` (no app renders it yet).
+- In the feature that built the package: using AbSlider in an app, and e2e specs. Since then web uses it (about-me AM-4, richtext galleries) and cms-admin uses `ImageGallery` (richtext RT-8).
 - Publishing to the npm registry.
 - Keeping the reference's public names for old callers (nothing in the repo imports the reference).
 

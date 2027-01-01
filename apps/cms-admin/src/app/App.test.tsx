@@ -12,6 +12,19 @@ import { AppProviders } from './AppProviders';
 const { REFRESH, LOGOUT, ME } = API_ENDPOINTS.AUTH;
 const HEALTH_REQUEST = `GET ${healthUrl}`;
 
+const NO_SIGN_INS = {
+  range: '24h',
+  bucket: 'hour',
+  storedFrom: null,
+  buckets: [],
+  totals: { succeeded: 0, failed: 0, blocked: 0 },
+  signals: { failedSources: 0, unknownEmails: 0, wrongCodes: 0 },
+  alerts: [],
+};
+const NO_DOCUMENTS = {
+  counts: { draft: 0, modified: 0, published: 0 },
+  countedAt: '2027-01-08T00:00:00.000Z',
+};
 const NO_ACTIVITY = {
   days: 7,
   from: '2027-01-01',
@@ -27,6 +40,8 @@ function signedInServices(extraHandlers: Record<string, FakeHandler> = {}) {
     [`GET ${ME}`]: () => ({ status: 200, data: TEST_USER }),
     [`POST ${LOGOUT}`]: () => ({ status: 204 }),
     [`GET ${API_ENDPOINTS.ACTIVITY_STATS}`]: () => ({ status: 200, data: NO_ACTIVITY }),
+    [`GET ${API_ENDPOINTS.AUDIT_LOGS.SIGN_IN_STATS}`]: () => ({ status: 200, data: NO_SIGN_INS }),
+    [`GET ${API_ENDPOINTS.DOCUMENT_STATS}`]: () => ({ status: 200, data: NO_DOCUMENTS }),
     ...extraHandlers,
   });
 }

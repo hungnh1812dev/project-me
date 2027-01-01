@@ -14,23 +14,30 @@ Flows: [`owner-setup`](../../flows/owner-setup/FLOW.md), [`password`](../../flow
 
 ## Purpose
 
-Owns "did a person pass the check for this form" (D25, ADR 0027). cms-api is the only verifier: it holds `TURNSTILE_SECRET_KEY`, calls Cloudflare siteverify and refuses with `400 HUMAN_CHECK_FAILED` or `503 HUMAN_CHECK_UNAVAILABLE` (fail closed). Routes opt in with `@RequireHumanCheck(<form id>)`; `identity` puts the decorator on its six public auth routes (HC-3) and `reviewer` on `POST /reviewer/sessions` (form `reviewer-enter`); `reviewer` also reads `TURNSTILE_VERIFIER.isConfigured` for its status. Depends on `platform` only.
-
-## Techniques
-
-Layers `domain/application/adapters/http`. The outcome rules are pure (`judgeSiteverifyAnswer`: action compared only when one is expected, hostname must be in the expected list when it is not empty, `internal-error` is unavailable). `TurnstileClient` skips the action comparison only with Cloudflare's always-pass test secret (`TURNSTILE_ALWAYS_PASS_TEST_SECRET` in `config/Config.constants.ts`, shared with the production config guard). `HumanCheckGuard` reads `turnstileToken` from the parsed JSON body and the form id from route metadata, resolves the client IP with `ClientIpResolver` (D7) and logs a refusal with route and error code only, never the token. It must run after the IP rate-limit rules and before the email-keyed ones (`@ThrottleAccount`, `@RequireHumanCheck`, `@ThrottleIp` from top to bottom, or `@RequireHumanCheck` above `@Throttle` when the policy is IP-only) and before the request schema and any credential or database work.
-
-## Technologies
-
-NestJS guards and `Reflector`; zod (`turnstileTokenSchema`, the siteverify reply); Cloudflare Turnstile siteverify over `fetch` with a 5 s timeout.
+Verifies the Cloudflare Turnstile token of public forms on the server. It fails closed: without a secret, or when Cloudflare cannot be asked, the request is refused.
 
 ## Entry points
 
-No route of its own. `index.ts` exports `HumanCheckModule`, the decorator `RequireHumanCheck(formId)`, `HUMAN_CHECK_FORMS`, `HUMAN_CHECK_ERROR_CODES`, `TURNSTILE_TOKEN_FIELD`, `turnstileTokenSchema`, `withoutTurnstileToken` (drops the token before a use case), `TURNSTILE_VERIFIER` and the `TurnstileVerifier` type. The module exports `HumanCheckService` and `HumanCheckGuard` for the importing module's routes. Config group `humanCheck` (`expectedHostnames`, `isTestSecretAllowed`) from `TURNSTILE_EXPECTED_HOSTNAME` (comma-separated) and `ALLOW_TURNSTILE_TEST_SECRET`; form ids, token field and codes are published in `content/public-constants.json`.
+`@RequireHumanCheck(formId)` on a route applies `HumanCheckGuard`. Form ids: `login`, `two-factor`, `owner-setup`, `password-reset`, `reviewer-enter`. The client sends the token in the body field `turnstileToken` (at most 2048 characters); request schemas use `turnstileTokenSchema` and `withoutTurnstileToken`.
+
+| Outcome                                                                             | Status | Error code                |
+| ----------------------------------------------------------------------------------- | ------ | ------------------------- |
+| Token missing, too long or rejected                                                 | 400    | `HUMAN_CHECK_FAILED`      |
+| No secret configured, Cloudflare unreachable, unreadable answer or `internal-error` | 503    | `HUMAN_CHECK_UNAVAILABLE` |
+
+A refusal is logged with method, route and error code, never the token.
+
+## How it works
+
+`TurnstileClient` posts the secret, token and client IP to `siteverify` with a 5 s timeout. A successful answer passes only when its `action` equals the form id and, if `TURNSTILE_EXPECTED_HOSTNAME` is set, its hostname is in that list. With Cloudflare's always-pass test secret the action is not compared.
+
+## Technologies
+
+NestJS, zod, Cloudflare Turnstile.
 
 ## Where to change what
 
-To protect another form: add the id to `HUMAN_CHECK_FORMS` (and the form-commons kit; the contract tests keep both equal), put `@RequireHumanCheck(<form>)` and `turnstileTokenSchema` on the route. Another provider is a second adapter behind `TurnstileVerifier`. Keep the secret inside `adapters/Turnstile.client.ts` and the token out of logs.
+A new protected form: add its id to `HUMAN_CHECK_FORMS`, put `@RequireHumanCheck` on the route, run `contract:print`, and use the same id as the widget action in the client.
 
 ## Files
 

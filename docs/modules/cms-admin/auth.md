@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/auth
 app: cms-admin
-summary: Sign-in session, access token handling, refresh interceptor, password and first-owner setup flows
+summary: Sign-in session: tokens, refresh across tabs, route protection, password and first-owner flows, reviewer session
 ---
 
 # Auth (cms-admin)
@@ -14,35 +14,32 @@ Flows: [`account-profile`](../../flows/account-profile/FLOW.md), [`media`](../..
 
 ## Purpose
 
-Keeps the admin session: sign-in with optional 2FA, in-memory access token, silent refresh, password reset and first-owner setup. Used by every protected screen.
-
-## Techniques
-
-Redux auth slice; Bearer header and 401 refresh-and-retry in one axios interceptor; single-flight and cross-tab refresh. Calls flagged `shouldRefreshExpiringToken` (uploads) refresh first when the token expires within 60 s or its expiry is unreadable.
-
-## Technologies
-
-axios, Redux Toolkit, React Query, react-hook-form.
+Holds who is signed in and keeps requests authenticated. The sign-in and password screens are in `views/`.
 
 ## Entry points
 
-`index.ts` (hooks, form shapes), `SessionProvider`, `ProtectedRoute`, `installAuthInterceptor`.
+`authFeature`, `createSession`, `ProtectedRoute`, `useSession`, `useCurrentUser`, `useReviewerSession`, `useEmailCode`, the auth, password and setup API clients, and the password form rules.
 
-## Reviewer session
+## Behaviour
 
-A reviewer session (`sessionKind: 'reviewer'`) has a token and `readableSubjects` but no account profile (`user` is null; `/auth/me` is not called). `app/` injects the reviewer client as `getReviewerPass` (`ReviewerPassPort`: `renewPass`, `leave`), because `reviewer` comes after `auth` in the feature order. A reviewer token is renewed by `renewPass` (single flight; before expiry on every call, and on the first 401), never by `/auth/refresh`; `restore()` tries the account refresh first, then `renewPass`; `signOut` calls `leave()` only; a refused renewal ends the session with the `reviewer-session-ended` notice. `/auth/refresh` and `/auth/logout` are never called for a reviewer.
+- The access token lives in the Redux store; the refresh token is the server's cookie.
+- The interceptor adds the bearer token, retries once after a 401, and signs out when refresh fails. A network failure does not sign out.
+- Renewal before expiry (60 s margin) happens for requests that ask for it and for reviewer sessions.
+- One refresh at a time: in the tab by single flight; account sessions also across tabs with a Web Lock and a broadcast of the new token.
+- A reviewer session renews through the reviewer pass, not the cookie refresh, has an idle timer and ends with its own notice.
+- After an account token renewal the current user is read again.
 
-**Idle end (RV-16, D32).** The grant keeps `idleTimeoutSeconds`. `ReviewerIdleTimer` counts that length from the console's last cms-api request (the interceptor's `onRequestSent`; the entry, the pass renewal and leave are not requests); when it passes, the session checks the pass with one renewal: a valid pass keeps the console and counts a full length again (another tab is active), `401 REVIEWER_SESSION_IDLE` ends the session with the `reviewer-session-idle` notice, any other refusal with `reviewer-session-ended`, no answer keeps it. `401 REVIEWER_SESSION_IDLE` from any call, from the renewal, or from the restore on reload ends it the same way. The sign-in page reads the minutes from `endNoticeIdleSeconds` (null after a reload: the text then names no minutes).
+## Technologies
 
-**Read cache (RV-17, D33).** `followReviewerReadCache` (wired once in `app/AppServices.setup.ts`) sets the query client's default query options to `staleTime` and `gcTime` of `REVIEWER_READ_CACHE_MS` (5 minutes) while the session kind is `reviewer`, and puts the client's own defaults back for any other kind; `onSessionEnded` clears every kept answer. No screen sets its own cache time, so a new screen a reviewer may read is covered; a query with `staleTime: 0` or `refetchOnMount: 'always'` on a reviewer screen would defeat it.
-
-## Own role rows (ADM-15, AA-2)
-
-`CurrentUser.rolePermissions` holds the rows of the caller's own role from `GET /auth/me` (`[]` for the owner and for an older server; a reviewer has no user). They live in memory with the user and are never stored. `/me` is read at each session start and once after each successful account token renewal (`renewAccountToken` in `Session.ts`: single flight, never awaited by the renewal, no retry; a failed re-read keeps the held rows). A reviewer session never reads it. `session.refreshCurrentUser()` re-reads on demand (settings change, own role saved); `currentUserReplaced` drops an answer when the user is gone or another account, so a sign-out or account change leaves no rows.
+Redux Toolkit, axios interceptors, Web Locks, BroadcastChannel.
 
 ## Where to change what
 
-Token header or refresh rules: `session/refresh/Auth.interceptor.ts` only. A new call that must not expire mid-flight sets `shouldRefreshExpiringToken: true`.
+| Change                  | Where                                           |
+| ----------------------- | ----------------------------------------------- |
+| Token handling          | `session/refresh/`, `session/Session.ts`        |
+| Sign-in messages        | `login/Login.errors.ts`, `LoginNotice.rules.ts` |
+| Password rules in forms | `password/Password.form.ts`                     |
 
 ## Files
 
@@ -64,36 +61,36 @@ Tests: 14 files (not listed).
 
 | File | Description |
 |---|---|
-| `Auth.feature.ts` | Feature registration (reducer and wiring) |
-| `AuthWiring.setup.ts` | Builds the auth API, reducer and cross-tab options; hands `app/` the `ReviewerPassPort` type, `sessionKindOf` and `followReviewerReadCache` |
+| `Auth.feature.ts` | Feature registration |
+| `AuthWiring.setup.ts` | Exports the app wiring needs |
 | `index.ts` | Public exports |
-| `login/Auth.api.ts` | Login, 2FA, refresh, logout, current-user read and `setAvatar` (`PATCH /auth/me`, a media public id or null) calls; an answer without `avatar` reads as `null`; login, verify and email challenge bodies carry `turnstileToken` |
+| `login/Auth.api.ts` | Login, 2FA, email code, refresh, logout, me, avatar |
 | `login/BackToSignIn.tsx` | Link back to sign-in |
-| `login/Login.errors.ts` | Maps login failures to kinds (human check refusals have their own); takes the `login` screen text as its last parameter |
-| `login/LoginNotice.rules.ts` | Notice shown on the login screen (includes `reviewer-session-ended` and `reviewer-session-idle`) and `idleMinutesOf` |
-| `login/useEmailCode.ts` | Email code request hook |
-| `password/Password.api.ts` | Code request, reset and set-password calls; the code request and reset bodies carry `turnstileToken` |
-| `password/Password.errors.ts` | Maps password failures to kinds (human check refusals have their own) |
-| `password/Password.form.ts` | Password form field shapes |
-| `password/PasswordApi.context.tsx` | Context for the password API |
-| `reviewer-session/ReviewerIdleTimer.ts` | Reviewer idle countdown (armed by a grant, restarted by each request, off without `idleTimeoutSeconds`) and `isReviewerSessionIdle` (a `401 REVIEWER_SESSION_IDLE` answer) |
-| `reviewer-session/ReviewerReadCache.rules.ts` | Query defaults of a reviewer session (`readCacheDefaultsFor`: reads kept for `REVIEWER_READ_CACHE_MS`) and `followReviewerReadCache`, which applies them on each session kind change |
-| `reviewer-session/useReviewerSession.ts` | Whether the session is a reviewer's and its readable subjects (exports `useReviewerSession`) |
-| `session/ProtectedRoute.tsx` | Route guard: sign-in, and the reviewer's blocked routes go home |
-| `session/Session.context.tsx` | Session provider and hook |
-| `session/Session.ts` | Session lifecycle (restore, refresh, logout, set or remove the avatar); `startReviewerSession`, reviewer renewal through the injected `ReviewerPassPort`, reviewer leave, idle timer and pass check |
-| `session/SessionLoading.tsx` | Loading state while the session restores |
-| `session/useCurrentUser.ts` | Current user hook |
-| `session/refresh/Auth.interceptor.ts` | Bearer header, 401 refresh-and-retry, fresh token before flagged uploads and, while `shouldRenewEveryCall` says so (reviewer), before every call; `onRequestSent` per call, and `401 REVIEWER_SESSION_IDLE` ends the session with the idle notice |
-| `session/refresh/CrossTabRefresh.ts` | Cross-tab single refresh via locks and channel; a reviewer tab (`isReviewerSession`) neither adopts nor broadcasts tokens |
-| `session/refresh/SingleFlight.rules.ts` | Shares one in-flight promise between callers |
-| `session/store/Auth.slice.ts` | Session state and current user (with `avatar`); `currentUserReplaced` swaps in the answer of a profile change; `sessionKind` (`account` or `reviewer`) and `readableSubjects` (reviewer only, reset on sign-out) with `reviewerGrantReceived`; `reviewerIdleEnded` and `endNoticeIdleSeconds` for the idle end |
+| `login/Login.errors.ts` | Login errors to messages |
+| `login/LoginNotice.rules.ts` | Notices shown on the sign-in page |
+| `login/useEmailCode.ts` | Send the email second factor |
+| `password/Password.api.ts` | Code request, reset, set |
+| `password/Password.errors.ts` | Password errors to cases |
+| `password/Password.form.ts` | Form field rules |
+| `password/PasswordApi.context.tsx` | API provider |
+| `reviewer-session/ReviewerIdleTimer.ts` | Idle timer of a review session |
+| `reviewer-session/ReviewerReadCache.rules.ts` | Query cache times for reviewers |
+| `reviewer-session/useReviewerSession.ts` | Reviewer state |
+| `session/ProtectedRoute.tsx` | Redirects when signed out |
+| `session/Session.context.tsx` | Session provider |
+| `session/Session.ts` | Session actions and renewal |
+| `session/SessionLoading.tsx` | Loading state |
+| `session/useCurrentUser.ts` | The signed-in user |
+| `session/refresh/Auth.interceptor.ts` | Token on requests, retry after 401 |
+| `session/refresh/CrossTabRefresh.ts` | Shares one refresh between tabs |
+| `session/refresh/SingleFlight.rules.ts` | One run at a time |
+| `session/store/Auth.slice.ts` | Auth state |
 | `session/store/AuthStore.fixture.ts` | Test store |
-| `session/store/useAuthSelector.ts` | Typed selector hook |
-| `setup/Setup.api.ts` | First-owner setup calls; the owner body carries `turnstileToken` |
-| `setup/Setup.errors.ts` | Maps setup failures (human check refusals become alerts); takes the `setup` screen text as its last parameter |
-| `setup/SetupApi.context.tsx` | Context for the setup API |
-| `setup/useSetupStatus.ts` | Setup status query |
+| `session/store/useAuthSelector.ts` | Typed selector |
+| `setup/Setup.api.ts` | Setup status and owner creation |
+| `setup/Setup.errors.ts` | Setup errors |
+| `setup/SetupApi.context.tsx` | API provider |
+| `setup/useSetupStatus.ts` | Status query |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

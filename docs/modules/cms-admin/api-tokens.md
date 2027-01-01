@@ -14,23 +14,26 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md).
 
 ## Purpose
 
-Who may call the API with a key and what each key may do (D5, [access-admin flow](../../flows/access-admin/FLOW.md)). Admins see and manage their own tokens; the owner sees all.
-
-## Techniques
-
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). The scope is edited as a grid (content subject x action, with field pickers per type) and must stay a subset of the creator's permissions. The raw token is shown once after creation and the only way out is Done. Expiry is a local date turned into the end of that day.
-
-## Technologies
-
-React, TanStack Query, react-hook-form with Zod, `@abyss/form-commons`.
+Manage API tokens.
 
 ## Entry points
 
-Route `/api-tokens`, page `ApiTokensPage`.
+Route `/api-tokens`.
+
+## Behaviour
+
+- Paged table. Create needs `api_tokens: create`, edit and revoke need `api_tokens: update`. Only an active token can be edited; a revoked one has no actions.
+- In the scope editor the caller can tick only what it holds, directly or through the `*` row (the owner holds everything); a grant already there can still be removed.
+- The token value is shown once after creation.
+- Revoke asks for confirmation.
+
+## Technologies
+
+React, TanStack Query.
 
 ## Where to change what
 
-Scope model rules: `rules/TokenScope.rules.ts`; expiry dates: `rules/TokenExpiry.rules.ts`; API error mapping of the form: `useTokenSubmit.ts`.
+Scope rules: `rules/TokenScope.rules.ts`. Expiry: `rules/TokenExpiry.rules.ts`. Dialogs: `dialogs/`.
 
 ## Files
 
@@ -47,15 +50,15 @@ Tests: 5 files (not listed).
 
 | File | Description |
 |---|---|
-| `ApiToken.columns.tsx` | Table columns; the creator column only when someone else made a token (exports `apiTokenColumns`) |
-| `ApiTokensPage.tsx` | The page: list with rows per page (`useTablePaging`), create, edit, revoke (exports `ApiTokensPage`) |
-| `useTokenSubmit.ts` | Create and update mutation with the API error mapping (exports `TokenDialogOutcome`, `TokenFormValues`, `useTokenSubmit`) |
-| `dialogs/RevokeTokenDialog.tsx` | Confirmation for revoking a token (exports `RevokeOutcome`, `RevokeTokenDialog`) |
-| `dialogs/TokenFormDialog.tsx` | Create or edit dialog; switches to the reveal after creation (exports `TokenDialogTarget`, `TokenFormDialog`, `TokenDialogOutcome`) |
-| `dialogs/TokenReveal.tsx` | Shows the raw token once (exports `TokenReveal`) |
-| `dialogs/TokenScopeEditor.tsx` | Permission grid of a token with field pickers (exports `TokenScopeEditorProps`, `TokenScopeEditor`) |
-| `rules/TokenExpiry.rules.ts` | Expiry date conversions for the form and the API (exports `endOfDay`, `expiryIso`, `localDateOf`) |
-| `rules/TokenScope.rules.ts` | Editing model of a token scope and its order (exports `ScopeCell`, `ScopeState`, `scopeFromEntries`, `scopeSubjectOrder` +7) |
+| `ApiToken.columns.tsx` | Table columns |
+| `ApiTokensPage.tsx` | The page |
+| `useTokenSubmit.ts` | Create and update submit |
+| `dialogs/RevokeTokenDialog.tsx` | Confirm revoke |
+| `dialogs/TokenFormDialog.tsx` | Name, expiry and scope form |
+| `dialogs/TokenReveal.tsx` | Shows the token once |
+| `dialogs/TokenScopeEditor.tsx` | Scope editor |
+| `rules/TokenExpiry.rules.ts` | Expiry dates |
+| `rules/TokenScope.rules.ts` | Form state to scope |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

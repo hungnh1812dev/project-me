@@ -6,7 +6,7 @@ import {
   DOCUMENT_STATUS,
   type DocumentReadMode,
 } from '../Content.constants';
-import type { ListCondition } from './Content.api';
+import type { DocumentStats, ListCondition } from './Content.api';
 import { useContentApi } from './ContentApi.context';
 
 /** A stable empty list, so an unfiltered list keeps one query key. */
@@ -21,6 +21,7 @@ export const CONTENT_QUERY_KEYS = {
     ['content', 'document', slug, documentId] as const,
   presence: (slug: string, documentId: string) =>
     ['content', 'presence', slug, documentId] as const,
+  documentStats: ['content', 'document-stats'] as const,
   presenceSingle: (slug: string) => ['content', 'presence', slug] as const,
 } as const;
 
@@ -40,6 +41,30 @@ export async function invalidateDocumentQueries(
       ? undefined
       : queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.document(slug, documentId) }),
   ]);
+}
+
+const DOCUMENT_STATS_INTERVAL_MS = 30 * 60_000;
+const DOCUMENT_STATS_MIN_WAIT_MS = 60_000;
+
+/** Waits for the next count of cms-api, so a shown number is not two intervals old. */
+function untilNextCount(stats: DocumentStats | undefined): number {
+  if (stats === undefined) return DOCUMENT_STATS_INTERVAL_MS;
+  const wait = Date.parse(stats.countedAt) + DOCUMENT_STATS_INTERVAL_MS - Date.now();
+  return Math.min(Math.max(wait, DOCUMENT_STATS_MIN_WAIT_MS), DOCUMENT_STATS_INTERVAL_MS);
+}
+
+/** Totals by state (CE-25), for a caller granted the home page charts; asked again every 30 minutes. */
+export function useDocumentStats() {
+  const api = useContentApi();
+  const caller = useCallerAccess();
+  return useQuery({
+    queryKey: CONTENT_QUERY_KEYS.documentStats,
+    queryFn: () => api.documentStats(),
+    enabled: caller.isReady && caller.can('activity_stats', 'read'),
+    staleTime: DOCUMENT_STATS_INTERVAL_MS,
+    refetchInterval: ({ state }) => untilNextCount(state.data),
+    refetchOnWindowFocus: false,
+  });
 }
 
 /** A reviewer only reads what is published; everyone else works on the draft. */

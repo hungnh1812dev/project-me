@@ -19,7 +19,7 @@ Part of the [project spec](../../../SPEC.md). Flow `richtext`: [SPEC.md](SPEC.md
 2. Link: the link button opens the link dialog; Apply writes `<a>` with or without `target="_blank"` and its `rel` (RT-1, RT-2).
 3. Media: the "Insert media" menu hands the upload or library source to cms-admin media (dialogs, media API) or opens the external image dialog in form-commons; the image is inserted at the cursor (RT-3, RT-4).
 4. Gallery: the gallery button opens the cms-admin gallery dialog; the chosen 2 or more images come back as one gallery block, shown in the editor by `ImageGallery` (RT-5, RT-8).
-5. Save: cms-api `content-engine` sanitizes the HTML (D13, RT-2, RT-4, RT-6) and `media` records the references of every `img[data-media-id]`, gallery images included.
+5. Save: cms-api `content-engine` sanitizes the HTML (D13, RT-2, RT-4, RT-6), then `media` checks that every `img[data-media-id]`, gallery images included, names a file the caller may read. No reference record is written: a delete finds references by searching the richtext columns.
 6. Read: cms-api `media` rewrites library image URLs (placeholders for a reviewer); the web loader passes the value on unchanged.
 7. Render: `HTMLParser` sanitizes again, then parses with its default options (galleries to `ImageGallery`) merged with the caller's `parserOptions` (RT-9).
 
@@ -40,10 +40,21 @@ sequenceDiagram
   end
   RI->>G: render gallery block (renderer prop)
   E->>API: save document (richtext HTML)
-  API->>API: sanitize (D13, D38), record media references
+  API->>API: sanitize (D13, D38), check the referenced media files
   HP->>API: read (through the web loaders)
   HP->>HP: sanitize, parse with default + caller options
   HP->>G: div[data-gallery] to ImageGallery
+```
+
+### Save and read one image
+
+```mermaid
+flowchart LR
+  save[save document] --> clean[sanitize the HTML] --> refs["check each img[data-media-id] names a readable file"]
+  refs --> stored[(stored HTML)]
+  stored --> read[read] --> who{reader}
+  who -- account, token or web --> urls[library image URLs rewritten to the current file]
+  who -- reviewer --> ph[placeholder images]
 ```
 
 ## Modules in this flow

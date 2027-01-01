@@ -91,7 +91,7 @@ A second owner is refused. Lost owner (no live owner row, for example deleted in
 
 ### 5.2 Reviewer switch off or on
 
-Design: D2a, ADR 0014. The switch is the cms-api key `REVIEWER_FEATURE_ENABLED`, a runtime env: a config change plus a restart, never a new image. Web has no reviewer button and no `/status` page any more (ADR 0018); the owner manages reviewer access on the cms-admin Reviewer page. Production runs with `false`.
+Design: D2a, ADR 0014. The switch is the cms-api key `REVIEWER_FEATURE_ENABLED`, a runtime env: a config change plus a restart, never a new image. Web has no reviewer button (ADR 0018) and its `/status` page shows the module status only; the owner manages reviewer access on the cms-admin Reviewer page. Production runs with `false`.
 
 Off:
 
@@ -103,16 +103,16 @@ On:
 
 1. Set `REVIEWER_FEATURE_ENABLED: "true"` and restart cms-api.
 2. Owner, in cms-admin: switch reviewer access on (the toggle stayed off).
-3. Check: `GET https://admin.<domain>/api/v1/reviewer/status` answers `200 { "enabled": true }`.
+3. Check: `GET https://admin.<domain>/api/v1/reviewer/status` answers `200 { "enabled": true, "isOpen": true }` (`isOpen` is `false` while Turnstile or `OTP_PEPPER` is not configured).
 
 Reviewer access is open only when the switch is `true`, the owner toggle is on, and Turnstile plus `OTP_PEPPER` are configured.
 
 Reviewer pass and seats (D30, ADR 0032; no env key and no deploy repo change, so no patch file):
 
 - A reviewer pass lasts 48 h from the entry and never slides.
-- 5 reviewers at once, 2 per IP. A seat frees 5 min after the session ends, or about 20 min after the last renewal when the tab was closed.
+- 5 reviewers at once, 2 per IP. A seat frees 5 min after a session is left or replaced. A session with no request for 5 min ends as idle and frees its seat at that moment (a closed tab included).
 - Switching the owner toggle off ends every reviewer session and frees every seat at once.
-- The reviewer role starts empty after the release (migration `20261212090000_reviewer_role_empty`). The owner grants read rows (content, media, roles, accounts, backups) in cms-admin Roles after deploy; until then a reviewer sees no screen.
+- The reviewer role starts empty after the release (migration `20261212090000_reviewer_role_empty`). The owner grants read rows (content, media, roles, accounts, backups, activity stats) in cms-admin Roles after deploy; until then a reviewer sees no screen.
 
 ## 6. Not proven yet
 

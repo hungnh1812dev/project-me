@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/media
 app: cms-admin
-summary: Media API client, upload queue and dialog, grid, filters, picker, MediaField, richtext image insert and gallery dialog
+summary: File Library client: upload queue and dialog, grid, filters, pickers, media form field
 ---
 
 # Media feature (cms-admin)
@@ -14,25 +14,33 @@ Flows: [`account-profile`](../../flows/account-profile/FLOW.md), [`media`](../..
 
 ## Purpose
 
-The media pieces shared by the File Library page and the document editor: the media API client and query, the upload dialog with a parallel upload queue and progress, the grid and filters, the picker dialog, the `MediaField` form field, the image insert dialog and the gallery dialog for richtext (SPEC §15.2, §15.3, §15.6).
-
-## Techniques
-
-The picker's library part (search, image filter, grid, paging) is `PickerLibrary`, used by `MediaPickerDialog` and `ImageGalleryDialog`; `MediaGrid` `pick` mode takes `selectedIds` for a multi-select (check and position number per card). `ImageGalleryDialog` (RT-5) keeps the chosen images in selection order (2 to `RICHTEXT_GALLERY_MAX_IMAGES`, one more is refused with a message), starts with the images of a gallery being edited, and with `canUpload` appends images uploaded through `UploadDialog` mode `many` in upload order.
-
-Upload queue as pure rules (`upload/UploadQueue.rules.ts`: file checks by kind and size, state transitions, honest progress: sent bytes fill `UPLOAD_SENT_SHARE` of a file, the server answer the rest) driven by `useUploadQueue` with a parallel limit; the library refreshes when a batch settles. Allowed MIME types and size limits per kind in `Media.constants.ts`, with the browser-type aliases and the extension table `checkFile` uses through `allowedTypeOf` (an empty browser type falls back to the extension; cms-api still decides by the bytes). A media field's picker: `MediaField` turns the field's `allowedKinds` into kinds with `allowedKindsOf` (unknown values dropped, none left means every kind) and hands them to `MediaPickerDialog`; on "All" the picker sends `kind` once per allowed kind (`MediaListFilters.kinds`, repeated parameters without brackets), offers only the type values of those kinds (`mimeFilterValuesOf`, the `values` prop of `MediaFilters`) and hides the type filter with one kind; a field without `allowedKinds` sends no `kind`. The same field's upload: `MediaField` gives `UploadDialog` `accept` = `mimeTypesOfKinds(kinds)` and `isKindLimited`, so the file input lists only those types and `checkFile` refuses an allowlisted file of another kind with `kind-not-allowed` (message `kindNotAllowed` naming the kinds; a type outside the allowlist stays `type-not-allowed`); the File Library, replace and image insert dialogs keep `type-not-allowed`. API errors mapped by `toMediaError`. Actions shown by caller permissions (`MEDIA_SUBJECT`). For a reviewer session (`isReadOnly`) `MediaField` is read-only: the placeholder file the API returns, the note "Preview hidden for reviewers" and no pick, upload, replace or remove.
-
-## Technologies
-
-React 19, TanStack Query, react-hook-form (`useController`), axios, `@abyss/form-commons` (`MediaInput`, `MediaPreview`, `MediaDetails`), `lucide-react`.
+Everything the admin uses to list, upload and choose files.
 
 ## Entry points
 
-`index.ts` exports `MEDIA_KINDS`, `MediaKind`, `MediaField`, `UploadDialog`, `ImageInsertDialog`, `ImageGalleryDialog`, `mediaToForm`/`mediaToApi`, `MEDIA_SUBJECT`; `mediaFeature` in `MediaApi.context.tsx` registers the feature; `views/media-library` uses the grid and filters.
+`mediaFeature`, `MediaField` with `mediaToForm` and `mediaToApi`, `MediaPickerDialog`, `UploadDialog`, `ImageInsertDialog`, `ImageGalleryDialog`, `MEDIA_KINDS`, `MEDIA_SUBJECT`.
+
+API: list, upload, replace file, change alt text, delete.
+
+## Behaviour
+
+- Kinds: image, video, audio, pdf; each has its own size limit.
+- A batch holds at most 20 files, 2 upload at a time; type, kind, size and batch are checked before sending.
+- The list pages by 10; search waits 300 ms. Alt text has at most 500 characters.
+- Controls depend on `media` read and create; a reviewer cannot choose files.
+- "In use", "gone" and "canceled" errors are handled separately.
+
+## Technologies
+
+React, TanStack Query, axios upload with progress.
 
 ## Where to change what
 
-A new allowed file kind or limit: `Media.constants.ts` (and the cms-api media rules; the shared constants contract checks both). A new media API call: `api/Media.api.ts` + `api/Media.queries.ts`.
+| Change           | Where                                            |
+| ---------------- | ------------------------------------------------ |
+| Types and limits | `Media.constants.ts` (keep in step with cms-api) |
+| Upload behaviour | `upload/`                                        |
+| Choosing files   | `picker/`, `field/`                              |
 
 ## Files
 
@@ -51,23 +59,23 @@ Tests: 10 files (not listed).
 
 | File | Description |
 |---|---|
-| `Media.constants.ts` | Default page size, search debounce, upload timeout, alt max length, `MEDIA_KINDS`, allowed MIME types per kind, size limits, `allowedKindsOf`, `mimeTypesOfKinds`, `mimeFilterValuesOf`, browser-type aliases, extension table, picker `accept` |
-| `Media.errors.ts` | `toMediaError`: API failures to media error kinds and messages (timeout copy, silent `canceled`) |
-| `index.ts` | Public exports of the feature |
-| `api/Media.api.ts` | `createMediaApi`: list, upload and replace with the 4 min upload timeout and a fresh access token before sending, progress, alt text, delete; list sends `kind` once per entry of `kinds`; `MediaFile` and filter types |
-| `api/Media.queries.ts` | `MEDIA_QUERY_KEY`, `useMediaQuery`: the paged media list query |
-| `api/MediaApi.context.tsx` | API provider and hook of the feature, and its `mediaFeature` entry (registers the API service) |
-| `field/MediaField.tsx` | `MediaField`: form field for a media reference (pick, upload, replace, clear; read-only with a note for a reviewer); `allowedKinds` limits the picker and the upload |
-| `field/MediaFieldValue.rules.ts` | `mediaToForm`, `mediaToApi`, `libraryFileToInput`: value conversions |
-| `picker/ImageGalleryDialog.tsx` | `ImageGalleryDialog`: pick 2 to 20 library images in order for a richtext gallery (edit starts from the gallery's images; "Upload new images" with `canUpload` appends uploads) |
-| `picker/ImageInsertDialog.tsx` | `ImageInsertDialog`: opens the one-image upload dialog or the image-only picker by `source` for the richtext editor |
-| `picker/MediaFilters.tsx` | `MediaFilters`: debounced search and MIME filter, no page size (it lives in the pagination) (`values` limits the options; one option per file format: the families, PDF, then each type an extension names, so one "M4A" option) |
-| `picker/MediaGrid.tsx` | `MediaGrid`: card grid with per-file actions (`isPreviewHidden` drops the original link for a reviewer; `pick` mode with `selectedIds` is the multi-select) |
-| `picker/MediaPickerDialog.tsx` | `MediaPickerDialog` and `PickerLibrary` (search, filter, grid, paging shared with the gallery dialog): choose a file from the library, with paging and rows per page (`useTablePaging`); `allowedKinds` limits the listing and the type filter; `selectedId` marks the file already attached (ring and check) |
-| `upload/UploadDialog.tsx` | `UploadDialog`: select files, confirm, upload with a determinate or indeterminate per-file bar, retry and errors; row names through `FileName` (local name, then the stored name once done) |
-| `upload/UploadQueue.rules.ts` | Upload queue state: `MAX_PARALLEL_UPLOADS`, `MAX_FILES_PER_BATCH`, `allowedTypeOf`, `mediaKindOf`, `checkFile` (`kind-not-allowed` for a field's kind limit), `addFiles`, `nextToStart`, `markProgress`/`markDone`/`markFailed`, `batchPercentOf`, `UPLOAD_SENT_SHARE`, `hasDeterminateProgress` |
-| `upload/UploadRow.tsx` | One upload row (name, status, progress bar, preview, retry and remove) and the helpers the dialog shares: accepted kinds, limits text, row status text (exports `UploadRow`, `ProgressBar`, `acceptedKindsOf`, `acceptedKindNamesOf`, `limitsTextOf`, `UploadCopy`) |
-| `upload/useUploadQueue.ts` | `useUploadQueue`: runs the queue (starts the next items the rules allow, reports progress) |
+| `Media.constants.ts` | Kinds, types, size and batch limits |
+| `Media.errors.ts` | Errors to messages |
+| `index.ts` | Public exports |
+| `api/Media.api.ts` | Calls |
+| `api/Media.queries.ts` | List query |
+| `api/MediaApi.context.tsx` | API provider and feature |
+| `field/MediaField.tsx` | Form field for one file |
+| `field/MediaFieldValue.rules.ts` | API value to form value and back |
+| `picker/ImageGalleryDialog.tsx` | Choose images for a gallery |
+| `picker/ImageInsertDialog.tsx` | Insert an image into richtext |
+| `picker/MediaFilters.tsx` | Search and type filters |
+| `picker/MediaGrid.tsx` | File grid |
+| `picker/MediaPickerDialog.tsx` | Library picker |
+| `upload/UploadDialog.tsx` | Upload dialog |
+| `upload/UploadQueue.rules.ts` | Checks and queue states |
+| `upload/UploadRow.tsx` | One file in the queue |
+| `upload/useUploadQueue.ts` | Runs the queue |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

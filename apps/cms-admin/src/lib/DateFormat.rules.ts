@@ -8,6 +8,7 @@ const utcDayFormat = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   timeZone: 'UTC',
 });
+const hourFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
 
 /** The viewer's locale, e.g. "Oct 24, 2026". */
@@ -20,6 +21,10 @@ export const formatDateTime = (value: Date | string | number): string =>
 
 /** A UTC day (`YYYY-MM-DD`) as day and month, never shifted by the viewer's time zone. */
 export const formatUtcDay = (day: string): string => utcDayFormat.format(new Date(day));
+
+/** Hour and minute in the viewer's locale and time zone. */
+export const formatHour = (value: Date | string | number): string =>
+  hourFormat.format(new Date(value));
 
 /** Time with seconds in the viewer's locale. */
 export const formatTime = (value: Date | string | number): string =>

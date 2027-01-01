@@ -14,23 +14,21 @@ Flows: none yet.
 
 ## Purpose
 
-What a use case may log (`info`, `warn`, `error`) without depending on Nest. The module is global, so any provider can inject `APP_LOGGER`.
-
-## Techniques
-
-Port plus one adapter on the Nest `Logger`, so output keeps the Nest format. Callers log names and codes, never secrets or values ([global rules](../../global/RULES.md)).
-
-## Technologies
-
-NestJS `Logger`.
+A logger that use cases and adapters depend on through a port, not through the Nest `Logger`.
 
 ## Entry points
 
-`APP_LOGGER`, `AppLogger`, `LoggingModule` (global).
+`APP_LOGGER` (DI token) with `AppLogger`: `info`, `warn` and `error`, each taking a message and an optional `context` naming the caller. `LoggingModule` is `@Global`, so `App.module.ts` imports it once and any provider can inject the token.
+
+`NestAppLogger` writes through the Nest `Logger`, so lines keep the Nest format; `info` maps to `log`.
+
+## Technologies
+
+NestJS.
 
 ## Where to change what
 
-Another log level or sink: extend `AppLogger.port.ts` and the adapter together; keep the port free of Nest types.
+Another log sink or format: a new adapter for `AppLogger`, bound in `Logging.module.ts`.
 
 ## Files
 

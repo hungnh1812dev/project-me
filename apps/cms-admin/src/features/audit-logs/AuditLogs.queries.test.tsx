@@ -37,6 +37,7 @@ function wrapperOf(api: Partial<AuditLogsApi>) {
           signIns: vi.fn<AuditLogsApi['signIns']>(),
           purge: vi.fn<AuditLogsApi['purge']>(),
           activityStats: vi.fn<AuditLogsApi['activityStats']>(),
+          signInStats: vi.fn<AuditLogsApi['signInStats']>(),
           ...api,
         }}
       >
@@ -56,6 +57,7 @@ function setup(list: AuditLogsApi['list'], filter: AuditLogFilter = NO_FILTER) {
           signIns: vi.fn<AuditLogsApi['signIns']>(),
           purge: vi.fn<AuditLogsApi['purge']>(),
           activityStats: vi.fn<AuditLogsApi['activityStats']>(),
+          signInStats: vi.fn<AuditLogsApi['signInStats']>(),
         }}
       >
         {children}

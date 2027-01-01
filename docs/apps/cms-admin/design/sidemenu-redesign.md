@@ -72,8 +72,8 @@ Left edges are measured from the content edge of the panel (inside its 8 px padd
 ## Ownership, names, extension
 
 - **Owner:** `components/layouts/SideMenu.tsx` renders every level; `MobileMenu.tsx` and `AppShell.tsx` only host it. No new module.
-- **Names:** `SectionTitle` (was the `h2` in `MenuSection`), `NAV_SECTION_TITLE_CLASS`, `FIRST_LEVEL_LINK_CLASS`, `SECOND_LEVEL_LINK_CLASS` (replace `LINK_CLASS`), `GROUP_TOGGLE_CLASS` kept; `hasActiveItem` on a sub-group (drives the toggle dot).
-- **Tokens:** new primitives `--abyss-blue-150` (#cce2ff) and `--abyss-neutral-250` (#e0e0e0); new semantic `--sidebar-heading` (neutral-250), with a value in every theme block (`docs/global/RULES.md`). In the `boardui` theme `--nav-active` becomes blue-150, `--nav-active-foreground` blue-700; `--gradient-nav-active` is removed (no user left); `--nav-indicator` stays transparent and `--sidebar-hover` stays neutral-200.
+- **Names:** `SubGroup` and `MenuSection` (its `h2` is the section title), `FIRST_LEVEL_ROW_CLASS`, `SECOND_LEVEL_ROW_CLASS`, `CURRENT_LINK_CLASS` and `LINK_CLASS_BY_LEVEL`; `isHidingCurrentPage` on a sub-group drives the toggle dot.
+- **Tokens:** new primitives `--abyss-blue-150` (#cce2ff) and `--abyss-neutral-250` (#e0e0e0); new semantic `--sidebar-heading` (neutral-250 in `boardui`; the `:root` default is `--muted`, which the site themes inherit). In the `boardui` theme `--nav-active` becomes blue-150, `--nav-active-foreground` blue-700; `--gradient-nav-active` is removed (no user left); `--nav-indicator` stays transparent and `--sidebar-hover` stays neutral-200.
 - **Icons:** File Library `Image`, Backups `DatabaseBackup`, Schema builder `Blocks`, Users `Users`, Roles and permissions `ShieldCheck`, API tokens `KeyRound`, Reviewers `UserCheck`, Audit log `ScrollText` (all lucide). An item without an icon keeps the empty slot, so labels stay aligned.
 - **Extension:** a new first-level page adds one `navItems` entry with its `icon` in its own view or feature file; a new section is one `NAV_SECTIONS` entry plus one copy label. Nothing in `SideMenu.tsx` changes for either.
 

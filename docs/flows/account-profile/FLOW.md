@@ -18,7 +18,7 @@ Part of the [project spec](../../../SPEC.md). Flow `account-profile`: [SPEC.md](
 1. The account opens `/settings/profile` and chooses "Change avatar"; the File Library picker lists images (and can upload one) (AP-3).
 2. cms-admin sends `PATCH /auth/me` `{ avatarMediaId }`; cms-api checks the caller may read media, is not a reviewer session and the id is a live image, stores the reference and answers the profile with `avatar` (AP-1).
 3. cms-admin updates the current user, so the profile page and the user menu button show the image (AP-4).
-4. On web, the session read (`GET /api/v1/session`) carries `avatar` from `GET /auth/me`; the header shows the avatar button and its dropdown (AP-6).
+4. On web, the session read (`GET /api/v1/session`) carries `avatar` from `GET /auth/me` (`null` when its URLs are off the allowed image origins); the header shows the avatar button and its dropdown (AP-6).
 5. "Remove avatar" sends `avatarMediaId: null`; both menus fall back to the initials (AP-5).
 6. Deleting the image in the File Library while it is an avatar is refused with `409 MEDIA_IN_USE` (AP-2).
 
@@ -42,6 +42,26 @@ sequenceDiagram
   W->>API: GET /auth/me
   API-->>W: avatar
   W-->>U: header avatar button and dropdown
+```
+
+### Remove the avatar, and delete an image in use
+
+```mermaid
+sequenceDiagram
+  actor U as Account
+  participant A as cms-admin
+  participant API as cms-api identity
+  participant M as cms-api media
+  U->>A: Remove avatar
+  A->>API: PATCH /auth/me { avatarMediaId: null }
+  API-->>A: 200 profile, avatar null (menus show initials)
+  U->>A: delete an image in the File Library
+  A->>M: DELETE /media/:id
+  alt the image is someone's avatar
+    M-->>A: 409 MEDIA_IN_USE
+  else unused
+    M-->>A: 204
+  end
 ```
 
 ## Modules in this flow

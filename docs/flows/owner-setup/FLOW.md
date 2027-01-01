@@ -11,14 +11,14 @@ Part of the [project spec](../../../SPEC.md). Flow `owner-setup`: [SPEC.md](SPEC
 
 - **Operator**: holds the setup token (Kubernetes Secret `OWNER_SETUP_TOKEN`); on a test stack the seeding script plays this part (OS-2).
 - **cms-admin `/setup`**: shown only while `GET /setup/status` says `open`.
-- **cms-api identity**: `bootstrapOwner`, behind the setup route.
+- **cms-api identity**: `OwnerBootstrapService.bootstrap`, behind the setup route.
 
 ## Steps
 
 1. cms-admin asks `GET /setup/status` (no token); open = token configured and no live owner.
 2. The operator enters the setup token, email and password; `POST /setup/owner`.
-3. cms-api checks the token first (SHA-256 digests, `timingSafeEqual`); closed → 404, wrong → 401 `SETUP_TOKEN_INVALID` with an `owner.setup_rejected` audit row.
-4. `bootstrapOwner` creates the owner in one transaction with `pg_advisory_xact_lock` and writes `owner.created` (channel `setup_page`); answer `201 { email }`, no session.
+3. The per-IP rate limit (5 submits per 15 minutes) and the human check (D25) run first; then cms-api checks the token before it reads the rest of the body (SHA-256 digests, `timingSafeEqual`): closed → 404, wrong → 401 `SETUP_TOKEN_INVALID`. A wrong token, and a closed submit that names a token, write an `owner.setup_rejected` audit row.
+4. `OwnerBootstrapService.bootstrap` creates the owner in one transaction with `pg_advisory_xact_lock` and writes `owner.created` (channel `setup_page`); answer `201 { email }`, no session.
 5. The owner signs in on the login page (email prefilled, Q-OS1); the operator removes `OWNER_SETUP_TOKEN`.
 
 ```mermaid
@@ -27,26 +27,37 @@ sequenceDiagram
   participant UI as cms-admin /setup
   participant C as OwnerSetupController
   participant S as OwnerSetupService
-  participant B as bootstrapOwner()
+  participant B as OwnerBootstrapService
   participant DB as PostgreSQL
   UI->>C: GET /setup/status
   C->>S: isOpen = token configured and no live owner
   C-->>UI: open true or false
   O->>UI: setup token, email, password
   UI->>C: POST /setup/owner
+  Note over C: rate limit, then human check (a refusal ends the request here)
   C->>S: admit(token): SHA-256 + timingSafeEqual, before body parsing
   alt setup closed
+    S->>DB: audit owner.setup_rejected (only when the body names a token)
     C-->>UI: 404, same as an unknown route
   else wrong token
     S->>DB: audit owner.setup_rejected
     C-->>UI: 401 SETUP_TOKEN_INVALID
   else token ok
-    C->>B: create owner
-    B->>DB: transaction + pg_advisory_xact_lock, owner exists? email taken?
-    B->>DB: insert owner + audit owner.created (channel setup_page)
-    C-->>UI: 201 email
+    C->>S: createOwner(parsed body)
+    S->>B: bootstrap
+    B->>DB: transaction + pg_advisory_xact_lock
+    alt an owner appeared meanwhile
+      C-->>UI: 404
+    else email taken by another account
+      C-->>UI: refused, no account is promoted
+    else system owner role missing
+      C-->>UI: setup unavailable (run db:migrate)
+    else created
+      B->>DB: insert owner + audit owner.created (channel setup_page)
+      C-->>UI: 201 email
+    end
   end
-  Note over UI,C: no session is issued, the owner signs in on /auth/login
+  Note over UI,C: no session is issued, the owner signs in on the login page (/login)
 ```
 
 ## Modules in this flow
@@ -56,7 +67,7 @@ sequenceDiagram
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/identity` | `bootstrapOwner`, setup route, `seed:account` CLI | [identity.md](../../modules/cms-api/identity.md) |
+| `apps/cms-api/src/modules/identity` | `OwnerBootstrapService`, setup route, `seed:account` CLI | [identity.md](../../modules/cms-api/identity.md) |
 | `apps/cms-api/src/modules/security-audit` | `owner.created`, `owner.setup_rejected`, `account.seeded` (D15) | [security-audit.md](../../modules/cms-api/security-audit.md) |
 | `apps/cms-admin/src/features/auth` | Setup status check and the setup request | [auth.md](../../modules/cms-admin/auth.md) |
 | `apps/cms-admin/src/views/owner-setup` | The one-time setup page | [owner-setup.md](../../modules/cms-admin/owner-setup.md) |

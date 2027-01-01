@@ -14,23 +14,19 @@ Flows: [`media`](../../flows/media/FLOW.md), [`security-audit`](../../flows/secu
 
 ## Purpose
 
-The one job runner of cms-api: modules start their jobs (media purge, reviewer cleanup) through it from their `jobs/` folder.
-
-## Techniques
-
-`setInterval` with an unref'd timer, so a job never keeps the process alive; errors go to the job's `onError`. With several replicas every one runs the job, so a job must be safe to overlap.
-
-## Technologies
-
-Node timers.
+Recurring jobs inside the API process.
 
 ## Entry points
 
-`startIntervalJob`, `IntervalJobOptions`.
+`startIntervalJob({ intervalMs, run, onError })` starts the job and returns the function that stops it. A rejected run goes to `onError` and the next tick still happens. The timer is unref'd, so it does not keep the process alive.
+
+Overlapping runs are not prevented here, and with several replicas every one runs the job, so a job must be safe to repeat.
+
+Users: `MediaPurge` (`media`), `ReviewerCleanup` and `ReviewerIdle` (`reviewer`), `AuditLogRetention` and `BlockedSignIns` (`security-audit`).
 
 ## Where to change what
 
-A new job: a `jobs/<Name>.job.ts` in the owning module that calls `startIntervalJob` and only calls use cases (layer rules, [cms-api rules](../../apps/cms-api/RULES.md)).
+A new job: a `jobs/*.job.ts` in the owning module that calls `startIntervalJob` and stops it on shutdown.
 
 ## Files
 

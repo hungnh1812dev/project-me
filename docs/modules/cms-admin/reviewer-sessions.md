@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/reviewer-sessions
 app: cms-admin
-summary: Reviewer switch and reviewer session log and the reviewer session log (`/reviewer`)
+summary: Reviewer switch and reviewer session log (`/reviewer`)
 ---
 
 # Reviewer sessions page (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md).
 
 ## Purpose
 
-Lets an account with the reviewer settings permission switch the reviewer feature on or off and read the paged log of reviewer sessions: the visitor's note, visitor role, browser, start, end, whether the session holds a seat, and the seats in use out of the maximum.
-
-## Techniques
-
-Server state through the reviewer feature's API context and query keys (`Reviewer.queries`); switching off ends sessions, so the mutation invalidates the log. The note is sanitised HTML shown only through the form-commons `RichtextView` (read-only, lazy-loaded, never raw HTML); sessions from before the rich text note show their plain purposes and notes as text. The role column shows the label of a `REVIEWER_VISITOR_ROLES` value, or the text an old session holds. Paging with `Pagination` + `useTablePaging` (rows per page) + `useClampedPage`; access from `useCallerAccess`.
-
-## Technologies
-
-React 19, TanStack Query (`@tanstack/react-query`), react-hook-form + zod where there is a form, `@abyss/form-commons` components; text from `config/locales` (`useScreenText`).
+Turn reviewer access on or off and see who entered.
 
 ## Entry points
 
-Route `APP_ROUTES.REVIEWER_SESSIONS` (`/reviewer`); menu item from the views registry, shown for `REVIEWER_SETTINGS_SUBJECT`.
+Route `/reviewer`.
+
+## Behaviour
+
+Paged session list with the seats in use. Changing the switch needs `reviewer_settings: update`. While the feature is off on the server the page shows only that.
+
+## Technologies
+
+React, TanStack Query.
 
 ## Where to change what
 
-The route is in `config/App.routes.ts` and the page is registered in `views/Views.registry.ts`. Text goes in `config/locales/en/<Screen>.ts`, never inline; the page lists the screens it reads in `textScreens` of its `Views.registry.ts` entry. A component a second page needs moves to `features/` or `components/` (code-standards §4.6).
+Switch: `ReviewerAccessSwitch.tsx`. Log: `ReviewerSessionsPage.tsx`.
 
 ## Files
 
@@ -45,8 +45,8 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `ReviewerAccessSwitch.tsx` | Owner on and off switch with its confirm dialog (exports `ReviewerAccessSwitch`) |
-| `ReviewerSessionsPage.tsx` | `ReviewerSessionsPage`: reviewer on/off switch, seats in use, session log (read-only note, seat state) with paging, loading/empty/error states |
+| `ReviewerAccessSwitch.tsx` | On and off switch |
+| `ReviewerSessionsPage.tsx` | The page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -166,7 +166,7 @@ describe('ActivitySection charts', () => {
     expect(await screen.findByText(copy.error, {}, { timeout: FAILURE_WAIT_MS })).toBeVisible();
     expect(screen.getByRole('heading', { name: EN_TEXT.status.cardTitle })).toBeVisible();
     isDown = false;
-    await userEvent.click(screen.getByRole('button', { name: copy.retry }));
+    await userEvent.click(within(await findSection()).getByRole('button', { name: copy.retry }));
     expect(await screen.findByRole('list', { name: copy.charts.visits.title })).toBeInTheDocument();
   }, 15_000);
 });

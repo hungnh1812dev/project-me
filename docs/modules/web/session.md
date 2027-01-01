@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/session
 app: web
-summary: Who is signed in on the web: the session context and the auth API
+summary: Who is signed in on the web: sealed session cookie, BFF sign-in and refresh, context
 ---
 
 # Session (web)
@@ -14,23 +14,22 @@ Flows: [`account-profile`](../../flows/account-profile/FLOW.md), [`public-site`]
 
 ## Purpose
 
-Holds the visitor's session (anonymous or a signed-in reader account) for the whole site, and the auth calls behind it ([sign-in flow](../../flows/sign-in/FLOW.md)). The browser calls only the BFF under `/api/v1` (D21) and holds no token: the BFF keeps the tokens in a sealed HttpOnly cookie ([web rules](../../apps/web/RULES.md)).
-
-## Techniques
-
-A client context: one `GET /api/v1/session` on mount settles `unknown` into `anonymous` or `authenticated`; sign-in, 2FA and sign-out go through the BFF login, verify, email-code and logout routes (the last two send a JSON body). The BFF refuses accounts with any permission other than `read`, except the owner (role slug `OWNER_ROLE_SLUG`, PS-10), with `BFF_PRIVILEGED_ACCOUNT`; `Auth.api.ts` turns that into `PrivilegedAccessError`. The sign-in calls (login, verify, email code) take a required `turnstileToken` from the dialog's Turnstile slot; the BFF forwards it to cms-api, which verifies it.
-
-## Technologies
-
-React context, Axios (base `/api/v1`).
+The browser never holds tokens.
 
 ## Entry points
 
-Facade `index.ts`: `WebSessionProvider`, `useWebSession`, `useCanSee` (role display rule, WEB-7: add `requiresRole` to anything shown and gate it with the hook), `PrivilegedAccessError` and the session types.
+`WebSessionProvider`, `useWebSession` and `useCanSee` (from `index.ts`), the browser calls in `sign-in/Auth.api.ts`, the sign-in handlers in `sign-in/SignIn.server.ts`, the session read in `state/WebSession.server.ts` and `readTwoFactorCookie` in `cookie/`. BFF routes: `/api/v1/session` and `/api/v1/auth/{login,logout,two-factor/*}`.
+
+## Behaviour
+
+- Tokens are kept in an AES-256-GCM sealed cookie.
+- Refresh happens on the server; concurrent refreshes of one token share a result for 10 s.
+- Accounts with management permissions other than the owner are refused on the web.
+- `isVisibleTo` hides items that require a role.
 
 ## Where to change what
 
-Server side (BFF, D21, ADR 0018 section 4): `SealedCookie.server.ts` is the only place that seals cookies and sets their attributes; `WebSession.server.ts` reads the session (`readWebSession(request)` returns `setCookies` the answer must carry; `isRefusedOnWeb(account)` (privileged and not `isOwnerAccount`) throws `BFF_PRIVILEGED_ACCOUNT` with both cookies cleared, at login, 2FA verify and every session read). The sealed session carries the account's `role` (written at login and 2FA verify, rewritten by a session read whose sealed role differs from `GET /auth/me`, an old cookie without it included); `readSealedSessionRole(cookieValue)` in `SealedCookie.server.ts` reads it with no cms-api call, no expiry check and no cookie write, a display gate for server renders and never access control. `SignIn.server.ts` holds one handler per sign-in route (`logInVisitor`, `sendTwoFactorEmailCode`, `verifyTwoFactorCode`, `logOutVisitor`) and their body schemas; the route files under `app/api/v1/` only bind them with `defineBffRoute`; a new route adds a handler here and a route file. Server files are not in `index.ts`. A new auth call: `Auth.api.ts` plus its entry in `BFF_ENDPOINTS`; session state: `WebSession.context.tsx`. Other features import only the facade.
+Cookie: `cookie/`. Rules: `state/`, `sign-in/`.
 
 ## Files
 
@@ -48,14 +47,14 @@ Tests: 6 files (not listed).
 
 | File | Description |
 |---|---|
-| `Session.fixture.tsx` | Test user (with an avatar), one without, and a fake auth API for tests (exports `TEST_USER`, `FakeApi`, `fakeApi` +2) |
-| `index.ts` | Public facade of the feature (exports `PrivilegedAccessError`, `CurrentUser`, `LoginCredentials`, `LoginOutcome` +5) |
-| `cookie/SealedCookie.server.ts` | TODO (exports `SealedWebSession`, `SealedTwoFactorChallenge`, `sealCookieValue`, `openCookieValue` +8) |
-| `sign-in/Auth.api.ts` | TODO (exports `CurrentUser`, `HumanCheckInput`, `LoginCredentials`, `TwoFactorChallenge` +5) |
-| `sign-in/SignIn.server.ts` | TODO (exports `loginBodySchema`, `emailCodeBodySchema`, `verifyBodySchema`, `logInVisitor` +3) |
-| `state/RoleDisplay.rules.ts` | TODO (exports `RoleViewer`, `isVisibleTo`) |
-| `state/WebSession.context.tsx` | TODO (exports `SessionStatus`, `WebSession`, `WebSessionProvider`, `useWebSession` +1) |
-| `state/WebSession.server.ts` | TODO (exports `WebSessionRead`, `accessExpiryOf`, `isPrivilegedAccount`, `isOwnerAccount` +4) |
+| `Session.fixture.tsx` | Test helper |
+| `index.ts` | Public exports |
+| `cookie/SealedCookie.server.ts` | Sealed cookies |
+| `sign-in/Auth.api.ts` | Browser calls |
+| `sign-in/SignIn.server.ts` | BFF sign-in handlers |
+| `state/RoleDisplay.rules.ts` | Role visibility |
+| `state/WebSession.context.tsx` | Client session |
+| `state/WebSession.server.ts` | Server session and refresh |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

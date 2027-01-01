@@ -1,4 +1,4 @@
-import { MS_PER_HOUR } from '../../../common/constants/Time.constants';
+import { MS_PER_HOUR, MS_PER_MINUTE } from '../../../common/constants/Time.constants';
 
 /**
  * D15 security audit. Action names are `<domain>.<event>` in lower
@@ -8,6 +8,12 @@ import { MS_PER_HOUR } from '../../../common/constants/Time.constants';
 export const AUDIT_ACTIONS = {
   AUTH_LOGIN_SUCCEEDED: 'auth.login_succeeded',
   AUTH_LOGIN_FAILED: 'auth.login_failed',
+  /**
+   * Sign-in requests refused before the password or code was looked at, counted
+   * per minute and reason (SA-22; actor type system, written outside a
+   * transaction). `metadata`: `count`.
+   */
+  AUTH_SIGN_IN_BLOCKED: 'auth.sign_in_blocked',
   AUTH_LOGOUT: 'auth.logout',
   /** A refresh token was rotated: the session is in use (SA-17); not a sign-in. */
   AUTH_REFRESHED: 'auth.refreshed',
@@ -130,9 +136,17 @@ export const AUDIT_FAILURE_REASONS = {
   BAD_CODE: 'bad_code',
   BAD_TOKEN: 'bad_token',
   CLOSED: 'closed',
+  /** A rate limit refused the sign-in (SA-22). */
+  RATE_LIMITED: 'rate_limited',
+  /** The human check refused the sign-in (SA-22, D25). */
+  HUMAN_CHECK_FAILED: 'human_check_failed',
 } as const;
 
 export type AuditFailureReason = (typeof AUDIT_FAILURE_REASONS)[keyof typeof AUDIT_FAILURE_REASONS];
+
+/** `failure_reason` of `auth.sign_in_blocked`. */
+export type SignInBlockReason =
+  typeof AUDIT_FAILURE_REASONS.RATE_LIMITED | typeof AUDIT_FAILURE_REASONS.HUMAN_CHECK_FAILED;
 
 /** Request header the web BFF sets with `WEB_BFF_PROOF_SECRET` on its cms-api calls (SA-15). */
 export const WEB_BFF_PROOF_HEADER = 'x-web-bff-proof';
@@ -195,6 +209,9 @@ export const AUDIT_LOG_PAGE = {
 /** Retention sweep (SA-5): rows deleted per statement, and how often the sweep runs. */
 export const AUDIT_LOG_RETENTION_BATCH_SIZE = 500;
 export const AUDIT_LOG_RETENTION_INTERVAL_MS = MS_PER_HOUR;
+
+/** How often the blocked sign-in counts are stored: at most one row per reason each time (SA-22). */
+export const BLOCKED_SIGN_INS_INTERVAL_MS = MS_PER_MINUTE;
 
 /** `operation` of `two_factor.manage_failed`. */
 export const TWO_FACTOR_OPERATIONS = {

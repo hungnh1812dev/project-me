@@ -9,7 +9,8 @@ Part of the [project spec](../../../SPEC.md). Flow `backups`: [SPEC.md](SPEC.md)
 
 ## Actors
 
-- **Owner**: the only actor; no role grant opens this flow.
+- **Owner**: the only actor that sees file names and gets download links.
+- **An account or reviewer with `backups: read`**: sees only kind, date and size (RV-11).
 - **Nightly job** (CronJob in the deploy repo, running the cms-api image, BK-6): dumps as `abyss_backup`, encrypts with `age`, uploads to R2 in production only (BK-6).
 - **Cloudflare R2**: holds the dumps; cms-api holds a read-only token.
 
@@ -17,8 +18,30 @@ Part of the [project spec](../../../SPEC.md). Flow `backups`: [SPEC.md](SPEC.md)
 
 1. The job streams `pg_dump -Fc`, encrypts it and, in production, uploads it under `daily/` or `monthly/` (elsewhere it only measures the dump, BK-6); bucket lifecycle rules keep 14 and 92 days.
 2. The owner opens the backups page; the page sends `GET /backups` at once (BK-8), which lists dumps with `isStale`; the page shows them 10 per page (BK-9).
-3. The owner asks for a link with password and code; `POST /backups/download-links` re-authenticates (failure writes `auth.reauth_failed`) and returns a presigned GET URL valid 60 s, writing `backup.download_link_created`.
+3. The owner asks for a link with password and code; `POST /backups/download-links` checks the key, re-authenticates (2FA off is refused; a wrong password or code is refused and writes `auth.reauth_failed`) and answers `404` for an object that is gone, else returns a presigned GET URL valid 60 s, writing `backup.download_link_created`.
 4. The browser downloads straight from the R2 S3 API host.
+
+### Nightly job
+
+```mermaid
+flowchart TD
+  start([CronJob]) --> keys{required keys set?}
+  keys -- no --> missing([exit 2])
+  keys -- yes --> size[measure database size]
+  size --> mode{NODE_ENV = production?}
+  mode -- no --> measure["pg_dump | age | count bytes (no upload)"]
+  mode -- yes --> upload["pg_dump | age | rclone to daily/"]
+  upload --> stored[read the stored size]
+  stored --> first{day 01 UTC?}
+  first -- yes --> monthly[copy to monthly/]
+  first -- no --> limit
+  monthly --> limit
+  measure --> limit{database or dump over its limit?}
+  limit -- yes --> warn([WARN, exit 1, the dump is kept])
+  limit -- no --> ok([exit 0])
+```
+
+### List and download
 
 ```mermaid
 sequenceDiagram
@@ -28,17 +51,27 @@ sequenceDiagram
   participant ID as identity ReauthenticationService
   participant R2 as Cloudflare R2
   UI->>API: GET /backups
-  API->>R2: list (read-only token)
-  API-->>UI: dumps + isStale
+  alt storage keys unset
+    API-->>UI: 404 BACKUPS_NOT_CONFIGURED
+  else configured
+    API->>R2: list daily/ and monthly/ (read-only token)
+    API-->>UI: owner: keys, sizes, isStale. Others with backups read: kind, date, size
+  end
   O->>UI: password + 2FA code
   UI->>API: POST /backups/download-links (key, password, code)
+  API->>API: owner only, valid key?
   API->>ID: re-authenticate
   alt refused
-    API-->>UI: refused, audit auth.reauth_failed
+    API-->>UI: 403 refused (wrong password or code is audited auth.reauth_failed, 2FA off is not)
   else ok
-    API->>R2: presign GET, 60 s
-    API-->>UI: 201 url, fileName, expiresAt (audit backup.download_link_created)
-    UI->>R2: download
+    API->>R2: object still there?
+    alt gone
+      API-->>UI: 404
+    else found
+      API->>R2: presign GET, 60 s
+      API-->>UI: 201 url, fileName, expiresAt (audit backup.download_link_created)
+      UI->>R2: download
+    end
   end
 ```
 
@@ -49,7 +82,7 @@ sequenceDiagram
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/cms-api/src/modules/backups` | Owner-only list of dumps and presigned download links (read-only R2 client) | [backups.md](../../modules/backups.md) |
+| `apps/cms-api/src/modules/backups` | List of dumps (full for the owner, reduced for a `backups: read` reader) and owner-only presigned download links (read-only R2 client) | [backups.md](../../modules/backups.md) |
 | `apps/cms-api/src/modules/identity` | `ReauthenticationService`: password plus a 2FA code | [identity.md](../../modules/cms-api/identity.md) |
 | `apps/cms-api/src/modules/security-audit` | `auth.reauth_failed`, `backup.download_link_created` | [security-audit.md](../../modules/cms-api/security-audit.md) |
 | `apps/cms-admin/src/features/backups` | Backups API client | [backups.md](../../modules/cms-admin/backups.md) |

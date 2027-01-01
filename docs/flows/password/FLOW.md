@@ -16,10 +16,14 @@ Part of the [project spec](../../../SPEC.md). Flow `password`: [SPEC.md](SPEC.md
 ## Steps
 
 1. Set password: the invitee opens the invitation, enters the emailed code and a new password; `POST /auth/password/set` checks the code (purpose `INVITE_SET_PASSWORD`) and activates the account.
-2. Forgot: the user asks for a code; `POST /auth/password/request-otp` answers 202 whether or not the email exists, and mails a code (purpose `RESET_PASSWORD`) only to a known account, within the issue limit.
-3. Reset: `POST /auth/password/reset` with the code, the new password and, when TOTP is on, a TOTP code; success bumps `token_version`.
-4. Change: a signed-in user sends the current and the new password to `POST /auth/password/change`; success bumps `token_version` and ends every session.
-5. Each change writes an audit row (D15).
+2. Forgot: the user asks for a code; `POST /auth/password/request-otp` answers 202 whether or not the email exists, and mails a code only to a known account, within the issue limit: purpose `RESET_PASSWORD` for an active account, `INVITE_SET_PASSWORD` for an invited one.
+3. Reset: `POST /auth/password/reset` with the code, the new password and, when TOTP is on, a TOTP code.
+4. Change: a signed-in user sends the current and the new password to `POST /auth/password/change`.
+5. Set, reset and change each bump `token_version`, end every session of the account and write an audit row (D15), in one transaction.
+
+A code has 6 digits, lives 300 seconds, works once and allows 5 checks; at most 5 codes are issued per account per hour, across all purposes. A new password is checked for length (12 to 128 characters) before any account or code is looked up.
+
+### Ask for a code
 
 ```mermaid
 sequenceDiagram
@@ -27,15 +31,79 @@ sequenceDiagram
   participant A as cms-admin
   participant API as cms-api identity
   participant M as Mail
-  U->>A: email (forgot password)
-  A->>API: POST /auth/password/request-otp
-  API-->>A: 202 (same answer for unknown emails)
-  API->>M: one-time code (RESET_PASSWORD), known account only
-  U->>A: code + new password (+ TOTP code when TOTP is on)
-  A->>API: POST /auth/password/reset
-  API->>API: check code (5 attempts, 300 s, single use), Argon2id hash
-  API->>API: bump token_version, audit
-  API-->>A: success, sign in again
+  U->>A: email
+  A->>API: POST /auth/password/request-otp (with turnstileToken)
+  API-->>A: 202 (same answer for every email)
+  Note over API: the rest runs after the answer
+  alt active or invited account, under 5 codes this hour
+    API->>API: expire the live code of that purpose, store the new one, audit
+    API->>M: code (RESET_PASSWORD or INVITE_SET_PASSWORD)
+  else unknown, disabled or deleted account, or over the limit
+    API->>API: nothing is mailed
+  end
+```
+
+### Set the first password (invitation)
+
+```mermaid
+sequenceDiagram
+  actor U as Invitee
+  participant A as cms-admin
+  participant API as cms-api identity
+  U->>A: email, emailed code, new password
+  A->>API: POST /auth/password/set
+  alt weak password
+    API-->>A: refused, the code is not used
+  else account not invited, or code wrong or expired
+    API-->>A: invalid code
+  else accepted
+    API->>API: Argon2id hash, consume code, activate account
+    API->>API: bump token_version, end all sessions, audit
+    API-->>A: 204, sign in
+  end
+```
+
+### Reset a forgotten password
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant A as cms-admin
+  participant API as cms-api identity
+  U->>A: email, code, new password (and TOTP code when TOTP is on)
+  A->>API: POST /auth/password/reset (with turnstileToken)
+  alt weak password
+    API-->>A: refused, the code is not used
+  else account not active, or code wrong or expired
+    API-->>A: invalid code
+  else TOTP on, and TOTP code missing or wrong
+    API-->>A: TOTP code required, the emailed code is not used
+  else accepted
+    API->>API: Argon2id hash, consume code
+    API->>API: bump token_version, end all sessions, audit
+    API-->>A: 204, sign in again
+  end
+```
+
+### Change the password while signed in
+
+```mermaid
+sequenceDiagram
+  actor U as Signed-in user
+  participant A as cms-admin
+  participant API as cms-api identity
+  U->>A: current password, new password
+  A->>API: POST /auth/password/change
+  alt weak new password
+    API-->>A: refused
+  else current password wrong
+    API->>API: audit password.change_failed
+    API-->>A: wrong current password
+  else accepted
+    API->>API: Argon2id hash
+    API->>API: bump token_version, end all sessions (this one too), audit
+    API-->>A: 204, sign in again
+  end
 ```
 
 ## Modules in this flow

@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/config
 app: cms-api
-summary: Typed app config: env schema, cross-key rules, production guards, safe boot summary
+summary: Typed app config: env schema, cross-key rules, production guards, secret-free boot summary
 ---
 
 # Config (cms-api)
@@ -14,23 +14,45 @@ Flows: [`schema-builder`](../../flows/schema-builder/FLOW.md), [`security-audit`
 
 ## Purpose
 
-Loads and validates every environment key once at boot and hands the typed `IAppConfig` to the app through `APP_CONFIG`. Boot fails closed on a missing or invalid key; production-only guards (for example the local media provider opt-in, the `MEDIA_PROVIDER=s3` keys (required keys, https: public URL in production, a real region without an endpoint) and the Turnstile secret rules, D25, and the refusal of `SCHEMA_SAVE_ENABLED=true`, SB-15) live here. `SCHEMA_SAVE_ENABLED` (default false) is the schema-save switch, read as `config.schemaSave.isEnabled`. `AUDIT_LOG_RETENTION_DAYS` (whole days 1-3650, default 30; bounds in `Config.constants.ts`) is read as `config.auditLog.retentionDays`, used by the security-audit retention sweep (SA-5).
-
-## Techniques
-
-Zod schemas (`Env.schema.ts`) plus cross-key rules (`ENV_RULES`), small reusable validators; error messages carry paths only, never input values. `summarizeConfig` logs the loaded config with every secret shown only as set/unset; a new field stays out of the log until added on purpose.
-
-## Technologies
-
-NestJS 11 (`ConfigModule`), zod, Node.js `fs` (root certificate for `verify-full` TLS).
+The only place that parses the environment into settings. The raw variables are parsed once into a frozen `IAppConfig`; a bad value stops the start with a `ConfigValidationError` listing every issue by key. The one other read is the `seed:account` command's own gate (`NODE_ENV`, `ALLOW_ACCOUNT_SEED`, in `identity`).
 
 ## Entry points
 
-`loadAppConfig` / `loadDatabaseConfig` (`AppConfig.setup.ts`), the `APP_CONFIG` token, `ConfigModule`.
+- `loadAppConfig(env)`: the whole application config.
+- `loadDatabaseConfig(env)`: the `DB_*` keys only, for migration commands that run without app secrets.
+- `ConfigModule.forRoot(config)`: global provider of `APP_CONFIG`.
+- `summarizeConfig(config)`: the boot log, with secrets shown only as set or unset.
+
+## Rules in every environment
+
+- `DB_SSL_MODE=verify-full` needs `DB_SSL_ROOT_CERT_PATH`, a readable PEM file.
+- A provider needs its settings: `smtp` mail, and `cloudinary`, `local` or `s3` media. S3 without an endpoint needs a real region, not `auto`.
+- `SMTP_USER` with `SMTP_PASSWORD`, the four `BACKUP_STORAGE_*` credentials, and the previous TOTP key with its kid are set together or not at all; the previous kid differs from the current one.
+- `WEB_BFF_PROOF_SECRET`, when set, is at least 32 bytes.
+
+## Production guards
+
+- Required: `ADMIN_ORIGIN`, `WEB_ORIGIN`, `JWT_ACCESS_KID`, `TOTP_ENC_KID`, `TURNSTILE_SECRET_KEY`, and `JWT_ACCESS_SECRET`, `OTP_PEPPER`, `TOTP_ENC_KEY` of at least 32 bytes (the same floor for `OWNER_SETUP_TOKEN` and `TOTP_ENC_PREVIOUS_KEY` when set).
+- Refused: `MEDIA_PROVIDER=fake`, `MAIL_PROVIDER=console`, `SCHEMA_SAVE_ENABLED=true`.
+- Refused without an explicit `smoke` opt-in: the `local` media provider, rate limit overrides, the Turnstile test secret.
+- A real Turnstile secret needs `TURNSTILE_EXPECTED_HOSTNAME`.
+- Backup and S3 endpoints and the S3 public URL use `https`.
+
+## Derived values
+
+CORS allows `ADMIN_ORIGIN` only; cookie origin checks accept `WEB_ORIGIN` and `ADMIN_ORIGIN`. The rate limit reset is on only outside production with the `smoke` opt-in. Defaults are in `CONFIG_DEFAULTS`.
+
+## Technologies
+
+zod.
 
 ## Where to change what
 
-A new env key: add it to `Env.schema.ts` (and a rule in `Env.rules.ts` if it depends on another key), map it in `AppConfig.setup.ts`, add defaults or names to `Config.constants.ts`, add the name to `apps/cms-api/.env.example` and to the summary if it is safe to log. This folder is a tier 3 area (`project.md`).
+| Change                                   | Where                                                                                                                                          |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new variable                           | `Env.schema.ts`, `IAppConfig` and `loadAppConfig` in `AppConfig.setup.ts`, `summarizeConfig`, and `.env.example` (a contract test compares it) |
+| A rule across keys or a production guard | `Env.rules.ts`                                                                                                                                 |
+| A default or allowed value               | `Config.constants.ts`                                                                                                                          |
 
 ## Files
 

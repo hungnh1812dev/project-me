@@ -1,16 +1,20 @@
 # @abyss/web
 
 Public site. Next.js 16 (App Router) with React 19, run by Node in its own
-container behind Traefik at `<domain>`; the API lives on the same origin under
-`/api`. Decisions: [ADR 0004](../../docs/adr/0004-web-nextjs-app-router.md).
+container behind Traefik at `<domain>`. The browser calls only this origin (the
+BFF under `/api/v1`); cms-api is on `admin.<domain>`. Decisions: [ADR 0004](../../docs/adr/0004-web-nextjs-app-router.md).
 
 Routes:
 
-- `/cv` and `/cv/<anything>` but `b` are the not-found page inside the `/cv` layout (`app/cv/page.tsx`,
+- `/about-me`, `/about-me/projects`, `/about-me/projects/<documentId>` and
+  `/about-me/personal` are the About me pages (`views/about-me`,
+  `views/projects`, `views/project`, `views/project-personal`; flow
+  [about-me](../../docs/flows/about-me/SPEC.md)).
+- `/cv` and `/cv/<documentId>` (any one segment but `b`) are the not-found page inside the `/cv` layout (`app/cv/page.tsx`,
   `app/cv/[documentId]/page.tsx`: one answer for every miss, public-site PS-5). `GET /api/v1/cv/<id>` is
   not a route: it answers 404 with `X-Robots-Tag`.
 - `/cv/b/<documentId>` is the CV-B page of the signed-in owner (public-site PS-9, PS-10). `app/cv/b/[documentId]/page.tsx`
-  renders `views/cv-b/PageCvB`: not-found for a malformed id or a session that is not the owner's,
+  renders `views/cv-type-b/PageCvB`: not-found for a malformed id or a session that is not the owner's,
   else the client shell `PageCvBClient`, which reads `GET /api/v1/cv/b/{documentId}` (BFF,
   `answerCvBRead`, owner only) and shows the CV-B; `/cv/b` alone is not-found. It carries the
   same no-index and private cache headers as the rest of `/cv`.
@@ -27,7 +31,8 @@ Routes:
   `/status` is not linked from the header.
 - `/robots.txt` and `/sitemap.xml` are built per request by
   `features/crawler-files` (PS-4): only `APP_ENV=production` allows crawling,
-  the sitemap lists the public pages, and `proxy.ts` skips both (no CSP nonce).
+  the sitemap lists the public pages that answer now and are not hidden from
+  search, and `proxy.ts` skips both (no CSP nonce).
 
 ## Run
 
@@ -41,140 +46,69 @@ The dev port is `DEV_SERVER_PORT` from the shell environment (default 5174; a
 cms-api: it talks only to this origin (`/api/v1/*`), so the dev server has no
 `/api` proxy. The Next server reaches cms-api through `APP_API_URL`.
 
-`@abyss/form-commons` is consumed from its `dist/`, so build it once first
-(`pnpm build` at the root does this through Turborepo's `^build`).
+`@abyss/form-commons` and `@abyss/ab-slider` are consumed from their `dist/`, so
+build them once first (`pnpm build` at the root does this through Turborepo's
+`^build`).
 
 ## Server and client code
 
-- Server Components are the default. A file gets `'use client'` only for state,
-  effects, handlers, browser APIs, TanStack Query, react-hook-form or any
-  `@abyss/form-commons` import (form-commons has no `'use client'` directive,
-  so import it only from client components).
-- Code that reads server env or calls `APP_API_URL` imports `server-only`.
-- The Next server never sends, receives or stores a user token. No Server
-  Actions, Route Handlers or `cookies()` for auth: the browser calls the API
-  with a Bearer token held in memory.
-- `lenis` (MIT, no dependencies, pinned) is loaded only on a back-to-top press: `src/libs/PageScroll.ts` (`scrollPageToTop`) imports it on demand, so it is a separate chunk and never loads under `prefers-reduced-motion`. Code-driven scrolls go through that file (ADR 0030 decision 5).
-- The app icon set (D27) is three files in `public/`, served as-is: `favicon.ico` (PNG images of 16, 32 and 48 px), `icon.png` (128 px, the source bytes) and `apple-touch-icon.png` (180 px). The root layout links all three (`metadata.icons`, paths in `APP_ICON_PATHS`) and `proxy.ts` skips the two PNGs, so they carry no nonce CSP.
-- A new icon is made once from a new source PNG into the same file names and sizes, here and in `apps/cms-admin/public/` (no code change, no dependency): `cp <source> icon.png`; `sips -z 180 180 <source> --out apple-touch-icon.png`; `sips -z <n> <n> <source> --out f<n>.png` for 16, 32 and 48, then pack the three PNGs into `favicon.ico` (a 6-byte ICONDIR header, one 16-byte entry per image, then the PNG bytes) with a throwaway script, not committed.
+- Server Components are the default; `'use client'` only where state, effects or
+  browser APIs need it (and for any `@abyss/form-commons` import).
+- The browser calls only this origin (`/api/v1/auth/*`, `/api/v1/session`,
+  `/api/v1/cv/b/{documentId}`, `/api/v1/health`). `src/apis/server/` is the only
+  code that talks to cms-api ([module doc](../../docs/modules/web/apis-server.md)).
+- Server reads use GraphQL with the server-only token `APP_API_TOKEN`, cached
+  for 180 s by default (`WEB_REVALIDATE_SECONDS` overrides).
+- Richtext renders through `src/lib/html-parser/`
+  ([module doc](../../docs/modules/web/html-parser.md)).
+- Code-driven scrolls go through `src/lib/page/PageScroll.ts`; `lenis` is loaded
+  on demand, for the smooth wheel scroll of the About me pages (none under
+  reduced motion) and for a back-to-top press.
+- Icons are `public/favicon.ico`, `icon.png` and `apple-touch-icon.png` (D27);
+  replace them here and in `apps/cms-admin/public/` together.
+- Styling: Tailwind v4 with the form-commons theme
+  (`src/assets/styles/global.css`); semantic tokens only.
+- Module docs: [docs/modules/web/](../../docs/modules/web/).
 
 ## Config
 
-- `src/configs/Browser.env.ts` reads `NEXT_PUBLIC_*` keys. They are inlined into
-  the browser bundle at build time (so they are public, never secrets) and a
-  missing `NEXT_PUBLIC_TURNSTILE_SITE_KEY` fails the build. No cms-api URL is
-  ever baked into the bundle. The Turnstile secret key and the token check
-  belong to cms-api; the BFF only forwards `turnstileToken` (shared human-check
-  feature, D25).
-- `src/configs/AppEnv.rules.ts` holds the `APP_ENV` value list (`development`,
-  `staging`, `production`). `next.config.ts` fails `next build` / `next dev` when
-  `APP_ENV` is missing or not in the list and inlines it as the build constant
-  `APP_ENV_BUILD`; the runtime key `APP_ENV` (web Secret) stays live and must
-  equal it, else start fails.
-- `src/configs/Server.env.ts` (`server-only`) reads `APP_ENV` (it alone turns the mock
-  fallback on, where not `production`), `APP_API_URL`,
-  `APP_API_TOKEN` (required in production, `ak_live_...`, never logged or sent to the
-  browser), `WEB_REVALIDATE_SECONDS` (optional override of every call's cache lifetime),
-  `WEB_STATUS_PAGE_ENABLED` and the BFF keys (`WEB_ORIGIN`,
-  `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`,
-  `CLIENT_IP_HEADER`, `WEB_GTM_ID` (optional Google Tag Manager container ID; unset = no tag and no banner; never on `/cv`; needs the published `module-consent` text; the root layout renders `ConsentGate` only when the request carries the matching `x-tag-manager-id` and a nonce; `@next/third-parties` is pinned to the same version as `next`), `WEB_MEDIA_ORIGIN` (optional, one `https://host[:port]` media origin
-  added to the CSP `img-src`, the richtext image check and the header icon check), and the test-stack-only `BFF_AUTH_RATE_LIMIT_IP` and
-  `ALLOW_BFF_RATE_LIMIT_OVERRIDE`) at runtime. An invalid value stops the server at
-  start (`src/instrumentation.ts`). It is not run during `next build`.
-- Every key is documented in [`.env.example`](.env.example).
-- `src/configs/endpoints.ts` is the single map of API paths.
-- User-facing text comes from the cms-api content types (`moduleAuth`, `pageStatus`,
-  `author`, `cvCommonText`) through the content features, never from literals.
-- `configs/**` may use pure helpers (`StripTrailingSlashes`,
-  `SafeLinkTarget`) but never `apis/client/Api.client` or a feature (ESLint). Error
-  codes live with their feature constants (`Auth.constants`,
-  `Reviewer.constants`); third-party origins in `Security.constants`.
-- `src/utils/SafeLinkTarget.rules.ts` decides what may be an `href` (http(s) URL or
-  same-origin path); `optionalLinkTarget` in `RequireEnv.rules.ts` uses it.
-- `features/reviewer/Reviewer.queries.ts` owns the reviewer API instance, the
-  query key and `useReviewerEnabled()` (anonymous visitor plus Turnstile site
-  key only).
-- `src/apis/server/graphql/Graphql.server.ts` (`server-only`) is the one way a Server Component
-  reads content: `fetchGraphql(document, variables)` posts to
-  `${APP_API_URL}/graphql` with JSON headers only (no `Authorization`, no
-  cookie, no client IP), so the page holds what the `public` role may read.
-  Caching uses the fetch data cache, `next: { revalidate }` (the default, or the `WEB_REVALIDATE_SECONDS` override)
-  (Next 16 without Cache Components; 0 turns it off). Any failure of a visitor-token read throws one
-  `WebApiError` (`GraphqlResponse.rules.ts`, source `cms-api-graphql`, `operation` the operation name),
-  never the server message or the variables.
-- `src/apis/client/Graphql.client.ts`: `requestGraphql(document, variables, accessToken)`
-  for the browser, over the Axios instance, with the Bearer token from
-  `useWebSession`. Same error type.
-- `src/libs/html-parser/`: the new HTML renderer (WEB-15, D34): `HTMLParser` component (`content`, `component`, `className`), `HTMLParserProvider` (image origins from the root layout), `hasHtmlText` (server) and `sanitizeHtml`, over `isomorphic-dompurify` and `html-react-parser`. Every richtext field renders through it.
-- `src/apis/client/Api.client.ts` exports `clientApi` (`get`, `post`, `put`, `patch`,
-  `delete`), the browser's only API: base fixed to the BFF path, paths from
-  `BFF_ENDPOINTS`, no token, no mock. It strips trailing slashes from every
-  request path (SPEC §6), so no proxy can answer with a redirect.
-
-Styling: Tailwind v4 through `@tailwindcss/postcss` with the form-commons theme
-(`src/assets/styles/global.css`, the only stylesheet `src/app/layout.tsx` imports; it pulls in `base.css` and `app.css`). Components use semantic
-tokens only (`bg-card`, `text-muted-foreground`).
+- `src/config/env/Browser.env.ts`: `NEXT_PUBLIC_*` keys, inlined at build time
+  (public). A missing `NEXT_PUBLIC_TURNSTILE_SITE_KEY` fails the build.
+- `src/config/env/AppEnv.rules.ts`: the `APP_ENV` values (`development`,
+  `staging`, `production`). The build inlines it as `APP_ENV_BUILD`; the runtime
+  value must match.
+- `src/config/env/Server.env.ts`: runtime keys, checked at server start.
+- Every key is listed in [`.env.example`](.env.example) and
+  [env-vars.md](../../docs/global/reference/env-vars.md).
+- `src/config/http/Api.endpoints.ts` is the map of API paths.
+- Page text comes from cms-api content types.
 
 ## Sign-in and session
 
-- The header "Sign in" opens `WebLoginDialog` (email + password, then the 2FA
-  code when the account has it). Calls go from the browser to this origin's
-  BFF (`/api/v1/auth/*`); the BFF talks to cms-api and keeps the tokens in
-  sealed cookies.
-- `features/session` owns the session: `useWebSession` and `WebSessionProvider`
-  (mounted in `src/components/layouts/AppProviders.tsx`), the auth API and the one
-  `PrivilegedAccessError`. `features/auth` (sign-in dialog) and
-  `features/reviewer` build on it and never import each other; `components/layouts/AccountMenu`
-  composes them. Lint bans deep imports between features and test fixtures in
-  production code; `src/FeatureTiers.architecture.test.ts` fails on a directory cycle. The
-  provider keeps the access token in memory only, tries one silent refresh on mount,
-  and exposes `status`, `user`, `getAccessToken()`, sign-in, 2FA and sign-out.
-- Reader roles only: after each sign-in or refresh, `/auth/me` `permissions`
-  (`subject:action`) is checked. Any action other than `read` (editor, admin,
-  owner) is privileged: the token is dropped, the web stays anonymous and the
-  dialog points to the admin console. A missing list counts as privileged.
-  A failed sign-out keeps the session and shows an error to retry.
-- The CV page (`useCvContent`) refetches its GraphQL document with the
-  account's Bearer token after sign-in; a reviewer session does the same.
-
-## Reviewer access
-
-- The header shows "Reviewer access" to anonymous visitors when cms-api's
-  public `GET /reviewer/status` says the owner switched it on **and**
-  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set (build-time, public, optional). While
-  cms-api's `REVIEWER_FEATURE_ENABLED` is off, that call answers
-  `404 REVIEWER_FEATURE_OFF`, which reads as "not enabled" (button hidden).
-- `ReviewerAccessDialog` (client component, form-commons + react-hook-form) has
-  three steps: role (Recruiter, Peer / colleague, Other), purposes (Hiring,
-  Project scoping, Networking, Other) and notes + Turnstile. No personal data
-  is asked. `POST /reviewer/sessions` goes from the browser; the 24 h access
-  token is held by `useWebSession` in memory (`kind: 'reviewer'`), never in
-  storage and never sent to the Next server. There is no refresh cookie, so a
-  reload ends the review; "End review" drops the token locally. The dialog
-  only handles step navigation and submit; each step is its own component
-  (`RoleStep`, `PurposesStep`, `NotesStep`), form values and `toSessionInput`
-  live in `Reviewer.form.ts`.
-- Turnstile loads through `next/script` only while the dialog's last step is
-  open (`challenges.cloudflare.com`, constant `TURNSTILE` in
-  `src/configs/Security.constants.ts`). The CSP allows that origin in
-  `script-src` and `frame-src`; `next/script` stamps the request nonce on it.
-- The CV page refetches with the reviewer token (`useCvContent`), so the
-  reviewer sees the reviewer profile's masking.
+- "Sign in" opens `WebLoginDialog` (email and password, then the second factor
+  when the account has it), protected by Turnstile.
+- The BFF keeps the tokens in an AES-256-GCM sealed cookie and refreshes them on
+  the server; the browser never holds a token.
+- Accounts with management permissions other than the owner are refused.
+- `/cv/b/<documentId>` is readable by the signed-in owner only.
+- Details: [session](../../docs/modules/web/session.md),
+  [auth](../../docs/modules/web/auth.md).
 
 ## Docker
 
 ```bash
-docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key> -t abyss-web .
-docker run -e APP_API_URL=http://cms-api:3000/api/v1 -e APP_API_TOKEN=<token> -p 8080:8080 abyss-web
+docker build -f apps/web/Dockerfile --build-arg APP_ENV=production --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key> -t abyss-web .
+docker run -e APP_ENV=production -e APP_API_URL=http://cms-api:3000/api/v1 -e APP_API_TOKEN=<token> \
+  -e WEB_ORIGIN=https://<domain> -e WEB_SESSION_SECRET=<32+ bytes> -p 8080:8080 abyss-web
 ```
 
 Multi-stage: `turbo prune`, a frozen install, `turbo run build`, then the
 standalone server (`.next/standalone`, `.next/static`, `public/`) on Node as
 the non-root `node` user. The build fails without `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and without a valid `APP_ENV` build arg.
-Runtime env: `APP_ENV` (must equal the build value), `APP_API_URL`, `APP_API_TOKEN` (required in production), `WEB_REVALIDATE_SECONDS` (optional), `WEB_STATUS_PAGE_ENABLED`,
-`WEB_ORIGIN`, `WEB_SESSION_SECRET`, `TRUST_PROXY_HOPS`, `CLIENT_IP_HEADER`
-(smoke and dev stacks only, never deploy config: `BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`)
-(`/status` is served only when `true`), `WEB_PORT` (default 8080). `HEALTHCHECK` requests `/health`. The server also answers `/health/live` (this server alone) and `/health/ready` (also cms-api's live check, 503 when it fails or takes over 2 s), both `no-store` and outside the CSP. Telemetry is off (`NEXT_TELEMETRY_DISABLED=1`).
+Runtime env: `APP_ENV` (must equal the build value), `APP_API_URL`, `APP_API_TOKEN` (required in production), `WEB_REVALIDATE_SECONDS` (optional),
+`WEB_ORIGIN`, `WEB_SESSION_SECRET`, `WEB_BFF_PROOF_SECRET` (optional), `TRUST_PROXY_HOPS`, `CLIENT_IP_HEADER`,
+`WEB_MEDIA_ORIGIN`, `WEB_GTM_ID`, `WEB_PORT` (default 8080); smoke and dev stacks only, never deploy config:
+`BFF_AUTH_RATE_LIMIT_IP`, `ALLOW_BFF_RATE_LIMIT_OVERRIDE`, `ALLOW_HTTP_MEDIA_ORIGIN`. `HEALTHCHECK` requests `/health`. The server also answers `/health/live` (this server alone) and `/health/ready` (also cms-api's live check, 503 when it fails or takes over 2 s), both `no-store` and outside the CSP. Telemetry is off (`NEXT_TELEMETRY_DISABLED=1`).
 
 ## Scripts
 
@@ -194,22 +128,23 @@ The `abyss/file-names` ESLint rule (ADR 0008, run by `pnpm lint`) fails on a fil
 - `src/proxy.ts` makes a fresh nonce per request and sets
   `Content-Security-Policy` on the forwarded request (Next.js stamps the nonce
   on its scripts) and on the response. The policy is built in
-  `src/utils/ContentSecurityPolicy.rules.ts`: `script-src 'self' 'nonce-<n>'
+  `src/lib/security/ContentSecurityPolicy.rules.ts`: `script-src 'self' 'nonce-<n>'
 'strict-dynamic'` + the Turnstile origin (`TURNSTILE_ORIGIN` of form-commons), `style-src 'self' 'nonce-<n>'` with
   `style-src-attr 'unsafe-inline'`, `connect-src 'self'` (plus
-  `ws:` in dev), `img-src` with `https:` (external richtext images, D38) and Cloudinary,
+  `ws:` in dev), `img-src` with `https:` (external richtext images, D38), `data:`, `blob:`, Cloudinary and `WEB_MEDIA_ORIGIN` when set,
   `frame-src` Turnstile, `frame-ancestors 'none'`. Dev adds `'unsafe-eval'` and
-  `ws:`. Origins and header values are constants in `src/configs/security*.ts`.
+  `ws:`. Origins and header values are constants in `src/config/security/`.
 - Where `WEB_GTM_ID` is set and the path is outside `/cv`, the proxy adds the tag manager
   sources (`TAG_MANAGER_CSP_SOURCES`: `googletagmanager.com` to `script-src`, `img-src` and
   `connect-src`, Google Analytics hosts to `img-src` and `connect-src`) after each directive's
   own sources; every other request keeps the policy unchanged.
 - Radix dialogs inject a scroll-lock `<style>` through react-remove-scroll-bar;
-  `components/layouts/CspNonce.tsx` passes it the request nonce (`get-nonce` `setNonce`) so
+  `components/layouts/shell/CspNonce.tsx` passes it the request nonce (`get-nonce` `setNonce`) so
   `style-src` stays nonce-only.
-- `next.config.ts` adds HSTS, `nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy: same-origin`, a deny-all `Permissions-Policy` and `X-Frame-Options: DENY` to every route.
-- The proxy matcher skips `/api/`, `/_next/static`, `/_next/image` and
-  prefetches. The root layout awaits `connection()`, so every page renders per
+- `next.config.ts` adds HSTS, `nosniff`, `Referrer-Policy`, `Cross-Origin-Opener-Policy: same-origin`, a `Permissions-Policy` that turns off camera, microphone, geolocation and payment, and `X-Frame-Options: DENY` to every route.
+- The proxy matcher skips `/api/`, `/_next/static`, `/_next/image`, the app
+  icons, `robots.txt`, `sitemap.xml` and the `/health` routes; prefetches run
+  it too. The root layout awaits `connection()`, so every page renders per
   request (the server data cache still applies).
 - `scripts/smoke.sh` asserts the headers, the nonce match and a fresh nonce
   per response.

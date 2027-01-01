@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/cv
 app: web
-summary: What both CV pages share: the label and profile queries, the id check, robots metadata and the sheet parts
+summary: What the CV pages share: text query, id check, robots metadata, owner read and the sheet parts
 ---
 
 # Cv (web)
@@ -14,23 +14,22 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-What the CV page (`views/cv-type-b`) and `app/cv/layout.tsx` take from one place (ADR 0028 decision 4, web RULES "Page layout" 6): the `CvCommonText` query and label record, the `cvProfile` selection and type, the `documentId` check, the `/cv` robots metadata, and the sheet parts (richtext block, safe external link, profile photo, contact link targets, print button, text helpers). Used by the CV-B view and `app/cv/layout.tsx`.
-
-## Techniques
-
-Client-safe files (`Cv.graphql.ts`, `CvSheet.tsx`) are re-exported by `index.ts`; the server file `Cv.server.ts` is imported by its path (web RULES "Layers"). `loadCvPageText` is React `cache`d and never throws: the labels and the not-found text each fail alone (`null`), so one failure never fails the page (public-site PS-2). `noCvText` is kept as stored and dropped with `hasHtmlText` when it has no text; `HTMLParser` sanitizes it when it renders (D34). Imports no view.
-
-## Technologies
-
-React, `@abyss/form-commons` (`Button`).
+The CV is private: only the signed-in owner sees it.
 
 ## Entry points
 
-`@/features/cv` (index): `CV_COMMON_TEXT_QUERY`, `CV_PROFILE_FIELD`, `isMaskedField`, `ExternalLink` (`className` required: the caller's look), `ProfilePhoto`, `hasProfilePhoto` (the safe-photo check), `CvPrintButton` (optional `variant` `'primary' | 'secondary'`, default `'secondary'`, and `icon`), `contactLinkTargetOf`, `teamSizeText`, and `hasText` and `techNamesOf` re-exported from `lib/text/TextTemplate.rules.ts` (`hasText`, `namesOf`); `@/features/cv/Cv.server`: `parseCvDocumentId`, `CV_ROBOTS_METADATA`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`.
+`Cv.server.ts` (owner check, id check, page text), `useOwnerCvRead`, `CvSheet`, `CvSessionReload`.
+
+## Behaviour
+
+- The server renders for the owner only, judged from the sealed session cookie; others get 404.
+- CV pages are marked noindex and noarchive.
+- The data is read in the browser through the BFF and not cached.
+- If the browser session disagrees with what the server rendered, the page reloads once.
 
 ## Where to change what
 
-A new shared CV label: one key in the `text` object of the `cv-common-text` document; `CvCommonText` is a key-to-text record read from `cvCommonText.text`, with `noCvText` (richtext) added to it by `loadCvCommonText`, so no query or type line changes. A new shared sheet part: `CvSheet.tsx` plus one export in `index.ts`. A part only one CV layout uses stays in that view's folder. The owner checks, `useOwnerCvRead`, `CvReadFallback` and `CvSessionReload` are here: the owner's BFF read with its states and document title (`useOwnerCvRead.ts`), the busy, not-found and no-CV-live states (`CvReadFallback` in `CvSheet.tsx`), and the reload when the session differs from the render (`CvSessionReload.tsx`, rendered by `app/cv/layout.tsx`).
+`useOwnerCvRead.ts` for states, `Cv.server.ts` for access.
 
 ## Files
 
@@ -45,12 +44,12 @@ Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `Cv.graphql.ts` | `CvCommonText` and `CvProfile` types, the label query and the profile selection, `isMaskedField`, `sanitizedOrNull` (CV B only until HP-4); client-safe (exports `CvCommonText`, `CvProfile`, `CV_PROFILE_FIELD` +3) |
-| `Cv.server.ts` | Server-only: the UUID check, the `/cv` robots metadata, the owner check of a render (`isOwnerViewingCv`, the sealed role), the cached label and not-found text load and the BFF owner answer (exports `CV_ROBOTS_METADATA`, `parseCvDocumentId`, `isOwnerViewingCv`, `loadCvPageText`, `answerOwnerCvRead`) |
-| `CvSessionReload.tsx` | Client: loads the page again, once per pair of values, when the settled session is not the one the server rendered for, and drops every CV read (exports `CvSessionReload`) |
-| `CvSheet.tsx` | Shared sheet parts: the busy, not-found and no-CV-live states of a read, richtext block, safe external link, profile photo and its safe-URL check, print button, contact link targets and text helpers (exports `ContactField`, `contactLinkTargetOf`, `hasText`, `teamSizeText` +5) |
-| `index.ts` | The client-safe public interface; re-exports no server file (exports `CV_COMMON_TEXT_QUERY`, `isMaskedField`, `CV_PROFILE_FIELD`, `PROFILE_QUERY` +13) |
-| `useOwnerCvRead.ts` | Client: the owner's BFF read of one CV per account, its four states, the document title and the refresh on an ended session (exports `CV_QUERY_KEY`, `OwnerCvRead`, `useOwnerCvRead`) |
+| `Cv.graphql.ts` | Shared query |
+| `Cv.server.ts` | Owner check and text |
+| `CvSessionReload.tsx` | Reload on session change |
+| `CvSheet.tsx` | Sheet parts |
+| `index.ts` | Public exports |
+| `useOwnerCvRead.ts` | Owner read states |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/crawler-files
 app: web
-summary: Per-request robots.txt and sitemap.xml of the public site
+summary: Per request `robots.txt` and `sitemap.xml`
 ---
 
 # Crawler files (web)
@@ -14,26 +14,21 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md), [`public-site`](../../flows/p
 
 ## Purpose
 
-Builds `/robots.txt` and `/sitemap.xml` for the public site ([public-site flow](../../flows/public-site/FLOW.md), PS-4). Crawlers read them; `app/robots.ts` and `app/sitemap.ts` only bind the default export to `readRobots` / `readSitemap`. Only the `production` stack is indexable; every other `APP_ENV` disallows the whole site. Production also disallows `CV_PAGE_PATH` (`/cv`) next to the BFF prefix, and the sitemap drops any path under it (PS-5); the headers of the CV pages are set in `next.config.ts` from `CV_RESPONSE_HEADERS`, and the no-index header alone (`CV_ROBOTS_HEADER`) also on the CV BFF answers under `/api/v1/cv`.
-
-## Techniques
-
-Next.js metadata routes, built per request: `connection()` is awaited first, so the files are never prerendered and read the runtime `getServerEnv()` (`appEnv`, `webOrigin`). The metadata route sends `max-age=0`, so `next.config.ts` `headers()` has one entry per `CRAWLER_FILE_PATHS` value that sets `CRAWLER_FILES_CACHE_CONTROL` (`public, max-age=3600`) and wins over it. `proxy.ts` skips the two exact paths in its matcher, so they carry no nonce CSP (D17, PS-4). `readSitemap(livePageSources)` lists the paths of each source in the order `app/sitemap.ts` gives them (the home and status pages first, then the About me pages); a source is a view's `livePathsOf<View>` (its path while the page answers 200 and has no `hideSearchEngine` on, `isHiddenFromSearch` of [page-metadata](page-metadata.md); PS-20). A source that rejects leaves only its paths out and the sitemap still answers (AM-11). `readRobots` makes no cms-api call; no `index.ts`.
-
-## Technologies
-
-Next.js (`MetadataRoute`, `connection`), `server-only`.
+Tell crawlers what to index.
 
 ## Entry points
 
-`GET /robots.txt`, `GET /sitemap.xml`; `readRobots`, `readSitemap`, `buildRobots`, `buildSitemap`, `LivePathsSource`.
+`readRobots` and `readSitemap`, used by `app/robots.ts` and `app/sitemap.ts`.
+
+## Behaviour
+
+- Production allows the site except `/api/` and `/cv`; staging and development disallow everything.
+- The sitemap lists the live page paths, never anything under `/cv`.
+- Values are read from the environment on each request.
 
 ## Where to change what
 
-- A new public page: a `livePathsOf<View>()` beside its loader (its path unless `isHiddenFromSearch(hideSearchEngine)` is true, and nothing while unpublished) and one entry in the list `app/sitemap.ts` passes; public pages only.
-- A new rule (another disallowed prefix): the named constants in `CrawlerFiles.server.ts`.
-- A new crawler file: one `CRAWLER_FILE_PATHS` entry, its route file in `app/`, and the proxy matcher entry; the `headers()` entry follows from the map.
-- `CRAWLER_FILE_PATHS` and `CRAWLER_FILES_CACHE_CONTROL` live in files `next.config.ts` loads, so they keep no `@/` import.
+`CrawlerFiles.server.ts`.
 
 ## Files
 
@@ -48,7 +43,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `CrawlerFiles.server.ts` | Builds `MetadataRoute.Robots` and `MetadataRoute.Sitemap` and reads them per request; the sitemap adds each live page source (exports `buildRobots`, `buildSitemap`, `readRobots`, `readSitemap`, `LivePathsSource`) |
+| `CrawlerFiles.server.ts` | Robots and sitemap |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

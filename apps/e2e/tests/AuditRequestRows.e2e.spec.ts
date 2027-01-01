@@ -12,7 +12,6 @@ import {
   withHumanCheck,
 } from '../src/Session.fixture';
 import {
-  countAuditRows,
   newestAuditRowId,
   readAuditRowsAfter,
   type AuditRowRecord,
@@ -24,6 +23,7 @@ declareSpecSetup({ limited: true });
 
 const LOGIN_SUCCEEDED = 'auth.login_succeeded';
 const LOGIN_FAILED = 'auth.login_failed';
+const SIGN_IN_BLOCKED = 'auth.sign_in_blocked';
 const VERIFY_FAILED = 'two_factor.verify_failed';
 const ACCOUNT_ROLE_CHANGED = 'account.role_changed';
 const ACCOUNT_UPDATED = 'account.updated';
@@ -114,9 +114,9 @@ test.describe.serial(
       expectNoLegacyMetadata([...succeeded, ...failed]);
     });
 
-    test('a refused sign-in (no body, malformed body, no human check) adds no row', async () => {
+    test('a refused sign-in (no body, malformed body, no human check) adds no sign-in row', async () => {
       await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-      const before = countAuditRows();
+      const before = newestAuditRowId();
       const url = apiUrl(API_PATHS.AUTH.LOGIN);
       const noBody = await request.post(url);
       const malformed = await request.post(url, {
@@ -130,7 +130,9 @@ test.describe.serial(
         expect(response.status()).toBeGreaterThanOrEqual(HTTP.BAD_REQUEST);
       }
       await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-      expect(countAuditRows()).toBe(before);
+      // The count of blocked sign-ins (SA-22) is stored once a minute, maybe just now.
+      const added = readAuditRowsAfter(before).filter(({ action }) => action !== SIGN_IN_BLOCKED);
+      expect(added).toEqual([]);
     });
 
     test('a TOTP sign-in, a wrong code and a wrong password on a 2FA account', async () => {

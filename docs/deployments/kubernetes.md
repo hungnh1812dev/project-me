@@ -153,7 +153,7 @@ containers:
       - { name: WEB_ORIGIN, value: 'https://<domain>' }
       - { name: TRUST_PROXY_HOPS, value: '1' }
     envFrom:
-      - secretRef: { name: web-secrets } # WEB_SESSION_SECRET, APP_API_TOKEN
+      - secretRef: { name: web-secrets } # WEB_SESSION_SECRET, APP_API_TOKEN, APP_ENV, WEB_BFF_PROOF_SECRET (secrets.md)
     livenessProbe:
       httpGet: { path: /health/live, port: http }
       initialDelaySeconds: 10

@@ -19,17 +19,20 @@ The steps below are one selection run (a phase checkpoint or a re-test round). T
 
 ## Steps
 
-1. The selector collects F0 (AE-3): the paths of `--files`, or the diff against `--base <ref>`, or the diff against `HEAD`, plus untracked files.
-2. Each F0 file is looked up in `answers.json` (AE-20): an answered file adds what its answer names; an ignored file adds nothing (AE-6 points 1 and 2).
+1. The selector collects F0 (AE-3): the paths of `--files`, or the commits since `--base <ref>`, or the diff against `HEAD` plus untracked files.
+2. Each F0 file is looked up in `answers.json` (AE-20): an answered file adds what its answer names; an ignored file adds nothing (AE-6 points 1 and 2). With `--base` or `--files`, a source file instead selects the specs that ran it (`spec-source-files.json`); one the map does not know and with no answer stops the script (exit 2, nothing written), so steps 3 to 5 then cover only the other files.
 3. Each remaining file is classified by the first matching rule (AE-6 points 3 to 11): spec file, e2e fixtures or runner config (full suite), unit tests (nothing), module file (its flows; a module no flow names selects the full suite), package manifest and config files (the packages' users), other source file (the walk), shell (`admin-shell`, `web-shell`), unknown (full suite, listed for the user).
 4. The walk (AE-5) follows importers of each file outside a module until it reaches a module file, stopping after 2000 files; each module the classification selects adds, transitively, the modules that import it.
 5. The specs are the changed specs plus every spec whose `spec-flows.json` entry (AE-21) names a selected flow or shell. A spec not in the map is an error, and the map is checked against the spec files on disk.
-6. The selector prints the summary (AE-8) and writes `apps/e2e/affected/selected.txt` (AE-2). Without `--run` it stops here.
+6. The selector prints the summary (AE-8) and writes `apps/e2e/affected/selected.txt` (AE-2). Without `--run` it stops here. With `--run`, a selection of every spec runs every spec.
 7. With `--run` it runs `bash scripts/e2e-spec.sh <specs>` (AE-22). Failed tests are reported as they are; there is no flaky pass (AE-13 to AE-17 retired).
 
 ```mermaid
 flowchart TD
-  F0[F0: --files, --base or HEAD + untracked] --> ANS[answers.json: answered or ignored]
+  F0[F0: --files, commits since --base, or HEAD diff + untracked] --> MODE{--files or --base, and a source file?}
+  MODE -->|yes, in the coverage map| SPECS
+  MODE -->|yes, unknown and unanswered| STOP[UNMEASURED: exit 2, nothing written]
+  MODE -->|no, or answered| ANS[answers.json: answered or ignored]
   ANS --> CLS[classify each file, first match decides AE-6]
   CLS -->|full suite or unknown| FULL[every spec on disk]
   CLS -->|module file| MOD[module flows]
@@ -70,15 +73,13 @@ flowchart TD
 
 ## Full-suite run
 
-The feature-close run, the only full-suite run, on the developer machine's local full stack (AE-11, AE-18).
+Started only by the user, by hand, on the developer machine's local full stack (AE-11, AE-18). No agent, feature close, release or periodic run starts it.
 
-1. The trigger: the user starts it by hand (AE-18). No agent, no feature close and no release or periodic run starts it.
-2. The manager dispatches qc with the feature's `HEAD`, clean tree (AE-18 point 3).
-3. qc checks the machine (AE-18 point 4), stops any kept stack, and starts a fresh full stack of that commit (`SMOKE_KEEP=1 pnpm smoke`).
-4. qc runs `pnpm e2e:spec` with no argument: one run, one worker, file order (AE-22). The baseline snapshot is taken once after the stack is seeded and the runner only checks it exists (AE-23).
-5. A failure is fixed and re-tested by running the failed specs again with `pnpm e2e:spec <specs>` (AE-18 point 5), until every spec has passed in some round; the feature checks wait for it.
-   5b. An infrastructure failure (stack dies, Docker stops, log silent 10 min) is not a failure: start a fresh stack of the same commit and run only the specs not yet reached (AE-18 point 6).
-6. The manager writes `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md` once the run has reached every spec.
+1. The user takes the commit under test with a clean tree, stops any kept stack of another commit and starts a fresh full stack (`SMOKE_KEEP=1 pnpm smoke`) (AE-18 points 3 and 4).
+2. The user runs `pnpm e2e:spec` with no argument: one run, one worker, file order (AE-22). The baseline snapshot is taken once after the stack is seeded and the runner only takes it when missing (AE-23).
+3. A failure is fixed and re-tested with `pnpm e2e:spec <specs>` until every spec has passed in some round (AE-18 point 5).
+4. An infrastructure failure (stack dies, Docker stops) is not a spec failure: start a fresh stack of the same commit and run only the specs not yet reached (AE-18 point 6).
+5. The user may record `Last full e2e run: <date> <hash> <passed>/<total>` in `project.md`; the record triggers nothing (AE-18 point 2).
 
 ## Modules in this flow
 
@@ -87,7 +88,7 @@ The feature-close run, the only full-suite run, on the developer machine's local
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/e2e/src` | Holds the e2e helpers and the affected-spec data (`apps/e2e/affected/`: answers, spec-flow map, selection, AE-20, AE-21); the selector and list scripts live in `scripts/e2e-affected/` (AE-19) | [src.md](../../modules/e2e/src.md) |
+| `apps/e2e/src` | Holds the e2e helpers; the affected-spec data is in `apps/e2e/affected/` (answers, spec-flow map, selection, AE-20, AE-21) and the selector and list scripts in `scripts/e2e-affected/` (AE-19) | [src.md](../../modules/e2e/src.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

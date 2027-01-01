@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/media-library
 app: cms-admin
-summary: The File Library (`/media`): search, filter, grid, upload, replace, alt text, delete
+summary: The File Library (`/media`): search, filter, upload, replace, alt text, delete
 ---
 
 # File Library page (cms-admin)
@@ -14,23 +14,25 @@ Flows: [`media`](../../flows/media/FLOW.md).
 
 ## Purpose
 
-The File Library for accounts with `media` permissions: a searchable, filterable grid of uploaded files with upload, replace in place, alt-text edit and delete (SPEC §15.3).
-
-## Techniques
-
-Server state through the media feature (`Media.api`, `Media.queries`, `MediaApi.context`); filters and grid from `features/media`; actions shown by caller permissions (`useCallerAccess`); focus restored after dialogs (`useRestoreFocus`); paging with `Pagination` (rows per page kept in the URL `pageSize`).
-
-## Technologies
-
-React 19, TanStack Query (`@tanstack/react-query`), react-hook-form + zod where there is a form, `@abyss/form-commons` components; text from `config/locales` (`useScreenText`).
+Manage uploaded files.
 
 ## Entry points
 
-Route `APP_ROUTES.MEDIA` (`/media`); menu item from the views registry, shown for the `media` subject.
+Route `/media`.
+
+## Behaviour
+
+- Search, type filter, page and page size live in the URL.
+- Upload (button or drag and drop) needs `media: create`, alt text and replace need `media: update`, delete needs `media: delete`.
+- A reviewer sees placeholders instead of previews, no link to the original and no actions.
+
+## Technologies
+
+React, TanStack Query.
 
 ## Where to change what
 
-The route is in `config/App.routes.ts` and the page is registered in `views/Views.registry.ts`. Text goes in `config/locales/en/<Screen>.ts`, never inline; the page lists the screens it reads in `textScreens` of its `Views.registry.ts` entry. A component a second page needs moves to `features/` or `components/` (code-standards §4.6). Grid, filters, upload and picker live in `features/media`; this folder holds only the page and its dialogs.
+URL state: `useMediaLibraryQuery.ts`. Grid and upload parts are in `features/media`.
 
 ## Files
 
@@ -45,10 +47,10 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `DeleteMediaDialog.tsx` | `DeleteMediaDialog`: confirm and delete one file, refresh the list |
-| `EditAltDialog.tsx` | `EditAltDialog`: edit a file's alt text |
-| `MediaLibraryPage.tsx` | `MediaLibraryPage`: filters, grid, paging, upload/replace/alt/delete actions (none for a reviewer session, which sees placeholders and the hidden-preview note), loading/empty/error states |
-| `useMediaLibraryQuery.ts` | `useMediaLibraryQuery`: page, page size and filters read from and written to the URL, the media query for them, and the move back from a page past the last one |
+| `DeleteMediaDialog.tsx` | Confirm delete |
+| `EditAltDialog.tsx` | Edit alt text |
+| `MediaLibraryPage.tsx` | The page |
+| `useMediaLibraryQuery.ts` | Query from the URL |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

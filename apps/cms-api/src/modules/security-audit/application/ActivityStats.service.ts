@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import { SharedAnswerCache } from '../../../common/cache/SharedAnswer.cache';
 import { MS_PER_DAY, MS_PER_MINUTE } from '../../../common/constants/Time.constants';
 import { Clock } from '../../../common/time/Clock.service';
 import { AUDIT_ACTIONS, type AuditAction } from '../domain/SecurityAudit.constants';
@@ -64,11 +65,6 @@ export interface ActivityStats {
   readonly groups: readonly { readonly group: ActivityStatsGroup; readonly count: number }[];
 }
 
-interface CacheEntry {
-  readonly stats: Promise<ActivityStats>;
-  readonly expiresAt: number;
-}
-
 function startOfUtcDay(timeMs: number): number {
   return Math.floor(timeMs / MS_PER_DAY) * MS_PER_DAY;
 }
@@ -91,8 +87,7 @@ function firstWholeDay(oldestAt: Date | null, from: number, before: number): num
  */
 @Injectable()
 export class ActivityStatsService {
-  /** Holds running computations too, so callers that arrive together share one. */
-  private readonly cache = new Map<string, CacheEntry>();
+  private readonly cache = new SharedAnswerCache<ActivityStats>(ACTIVITY_STATS_CACHE_TTL_MS);
 
   constructor(
     @Inject(ACTIVITY_STATS_STORE) private readonly store: ActivityStatsStore,
@@ -102,31 +97,12 @@ export class ActivityStatsService {
   statsOf(days: ActivityStatsDays): Promise<ActivityStats> {
     const now = this.clock.now();
     const today = startOfUtcDay(now);
-    const key = `${days}:${today}`;
-    const cached = this.cache.get(key);
-    if (cached !== undefined && cached.expiresAt > now) return cached.stats;
-
-    this.dropExpired(now);
-    const entry: CacheEntry = {
-      stats: this.compute(days, today),
-      expiresAt: now + ACTIVITY_STATS_CACHE_TTL_MS,
-    };
-    this.cache.set(key, entry);
-    entry.stats.catch(() => {
-      if (this.cache.get(key) === entry) this.cache.delete(key);
-    });
-    return entry.stats;
+    return this.cache.answerOf(`${days}:${today}`, now, () => this.compute(days, today));
   }
 
   /** Call after audit rows were deleted; a computation still running is forgotten with the rest. */
   dropCached(): void {
     this.cache.clear();
-  }
-
-  private dropExpired(now: number): void {
-    for (const [key, { expiresAt }] of this.cache) {
-      if (expiresAt <= now) this.cache.delete(key);
-    }
   }
 
   private async compute(days: ActivityStatsDays, today: number): Promise<ActivityStats> {

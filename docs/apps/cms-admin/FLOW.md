@@ -10,7 +10,7 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 ## API request and token refresh
 
 1. A feature calls cms-api through its `*.api.ts` on the shared API client.
-2. The auth interceptor adds the Bearer header. A call flagged `shouldRefreshExpiringToken` (uploads) refreshes first when the token is about to expire (MU-2).
+2. The auth interceptor adds the Bearer header. A call flagged `shouldRefreshExpiringToken` (uploads) refreshes first when the token is about to expire (MU-2); a reviewer session does so before every call.
 3. On `401` the interceptor runs one refresh shared by all tabs (Web Lock + BroadcastChannel), then retries the call once; a refused refresh ends the session.
 4. The feature's errors file maps the failure to its copy.
 

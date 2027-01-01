@@ -10,10 +10,14 @@ import {
   type ActivityStatsDays,
   type AuditLogListParams,
   type PurgeAuditLogsInput,
+  type SignInStatsRange,
 } from './AuditLogs.api';
 import { useAuditLogsApi } from './AuditLogsApi.context';
 
 export const AUDIT_LOGS_QUERY_KEY = ['audit-logs'] as const;
+
+/** As long as cms-api keeps one answer (SA-23). */
+const SIGN_IN_STATS_STALE_MS = 60_000;
 
 /** What the page filters by. `from` and `to` are local `YYYY-MM-DDTHH:mm` values, empty when unset. */
 export interface AuditLogFilter {
@@ -110,6 +114,19 @@ export function useSignInSummary(filter: AuditLogFilter, pageSize: number) {
     queryFn: () => api.signIns(params),
     placeholderData: keepPreviousData,
     enabled: caller.isOwner,
+  });
+}
+
+/** Owner only (SA-23). Asked again on window focus, as the owner looks here for an attack going on now. */
+export function useSignInStats(range: SignInStatsRange) {
+  const api = useAuditLogsApi();
+  const caller = useCallerAccess();
+  return useQuery({
+    queryKey: [...AUDIT_LOGS_QUERY_KEY, 'sign-in-stats', range],
+    queryFn: () => api.signInStats(range),
+    placeholderData: keepPreviousData,
+    enabled: caller.isOwner,
+    staleTime: SIGN_IN_STATS_STALE_MS,
   });
 }
 

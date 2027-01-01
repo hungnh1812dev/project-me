@@ -50,6 +50,7 @@ export const AUDIT_LOGS_COPY = {
     success: 'Success',
     failed: 'Failed',
     refused: 'Refused',
+    blocked: (reason: string, count: number) => `${reason} (${count})`,
   },
   /** Where a request came from (SA-9); a value missing here shows as stored. */
   origins: {
@@ -74,6 +75,8 @@ export const AUDIT_LOGS_COPY = {
     bad_code: 'Wrong code',
     bad_token: 'Invalid token',
     closed: 'Sign-in closed',
+    rate_limited: 'Too many tries',
+    human_check_failed: 'Human check failed',
     unknown: 'Unknown',
   } as Readonly<Record<string, string>>,
   actor: {
@@ -188,6 +191,7 @@ export const AUDIT_LOGS_COPY = {
     'auth.logout': 'Signed out',
     'auth.refreshed': 'Session refreshed',
     'auth.refresh_reuse_detected': 'Reused refresh token',
+    'auth.sign_in_blocked': 'Sign-ins blocked',
     'auth.otp_issued': 'One-time code sent',
     'auth.reauth_failed': 'Re-authentication failed',
     'password.reset': 'Password reset',

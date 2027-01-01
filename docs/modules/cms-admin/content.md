@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/content
 app: cms-admin
-summary: Content API client, queries, dynamic document form (field registry, components, richtext) and menu items
+summary: Content API client, dynamic document form with components and richtext, lifecycle actions and menu items
 ---
 
 # Content feature (cms-admin)
@@ -14,33 +14,33 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md), [`content-editing`](../../flo
 
 ## Purpose
 
-Everything cms-admin needs to list and edit content documents: the content API client and query keys, the form model, the dynamic form renderer with one adapter per field type, repeatable components, the lazy richtext field and the content menu items per content type.
-
-## Techniques
-
-`FIELD_REGISTRY` maps each field type to an adapter (render, to-form, to-api), so a new type is one entry. `Document.form` converts between the API tree and form values. Components use `useFieldArray` with up/down reorder that keeps focus. Items of a repeatable component collapse (CE-6): the open keys live in `ItemOpenState.context` (the page owns the provider, above the keyed form), keyed by `componentUid` or by the row id while an item has no uid; after a write the page re-keys the open new items to the uids of the refetched draft. Richtext (Tiptap) loads lazily; `RichtextField` passes the upload source only with media create and the library source only with media read (RT-3). The gallery button (`gallerySource`, opening `ImageGalleryDialog`) shows only with media read, and `renderGallery` shows `ImageGallery` from `@abyss/ab-slider/react`, loaded lazily with its styles imported in `styles/global.css` (RT-5, RT-8). Masked fields stay masked (`MASKED_VALUE`).
-
-## Technologies
-
-React 19, react-hook-form, TanStack Query, axios (API client), `@abyss/form-commons` (incl. `richtext-input`), `lucide-react`.
+Builds screens for any content type from its definition and talks to `/documents`.
 
 ## Entry points
 
-`contentFeature` in `ContentApi.context.tsx` (registered in `features/Features.registry.ts`), `useContentNavItems` (menu), `DynamicFormRenderer`, `createContentApi`.
+`contentFeature` (the API client), the query hooks (list, document, single document, content type, document statistics), `DynamicFormRenderer`, the field registry, lifecycle rules, `useContentNavItems`, and from `index.ts` `FieldValueInput` and the item open state.
 
-## Display name
+## Behaviour
 
-`ContentType.displayName` (from the content-type API) is the only name shown to people: the menu label (`useContentNavItems`), the list page title and table caption, and the new/edit titles. The slug stays in routes and API calls. While the type loads, the title is a `TitleSkeleton`; if it cannot be loaded, the title is `Content`.
+- A field type maps to an input and a list format through `FIELD_REGISTRY`; masked fields are shown locked.
+- The form is converted to the document tree (`values` and `components`) and back; new items carry a local key.
+- Which of edit, publish, unpublish, discard and delete is offered depends on rights and publish state.
+- A save error is shown above the form; a refused value also opens the component items that hold the field, and a refused page metadata field is marked.
+- Drafts are read, except by a reviewer, who reads the published version; a type without draft and publish is read as published.
+- Document counts refresh about every 30 minutes, for callers with `activity_stats: read`.
+- The menu lists types the caller can read.
 
-## Labels, inputs and widths
+## Technologies
 
-A field label is the definition's `displayName`, else `labelOf(name)` (`techStack` -> `Tech Stack`); `fields/FieldTree.rules.ts` is the only place labels are made (component group headings and item titles reuse the node label). `text` is a one-line input, `string` a multi-line text area. `biginteger` keeps its digit string end to end (never `Number`), `float` and `double` are sent as numbers, `time` uses `TimePicker`, and `enumeration` is a select of the field's `options` (a stored value no longer listed stays as an extra "not allowed" choice until another is picked). Each field level is a 6-column grid: `FIELD_COLUMN_SPAN` (`Content.constants.ts`) maps the field `width` (`1/3` -> 2, `1/2` -> 3, `full` -> 6; absent = `full`) to a column span from `sm` up; below `sm` every field takes the row, and a component group always spans the row. A field's `default` (API value form, `FieldNode.defaultValue`) fills a new document and a new component entry through the same adapter `toForm` as a stored value; a stored document is never filled. A `media` field's `allowedKinds` (from `ContentTypeField`) rides on `FieldNode` and `FieldRenderProps.allowedKinds`; only the `media` adapter uses it (it limits the picker). A masked field is shown as a locked field (CE-9): the type view omits a path the role cannot read, so the document form builds its tree with `withMaskedFields(fields, record.maskedFields)` (locked node at the end of its level, nested path inside its parent's items) and `ProtectedField` renders it read-only with a lock icon and `Protected (***)`; it is never sent on a save. `FieldValueInput` (exported from `index.ts`) is the one input of a field in API value form for other screens.
-
-The header text of an item of a repeatable component (CE-7) is made by `itemHeaderTextOf` in `items/ItemHeader.rules.ts` from the component's `titleField` and `subtitleField` (carried on `FieldNode`): `{position}: {title} - {subtitle}`, the subtitle alone when the title is empty, today's `{label} {position}` when both are empty or no `titleField` is set. Values go through the field adapter's `toApi` and `oneLineTextOf`; an absent child, a masked path, `MASKED_VALUE` or an unreadable number (letters in a number type) counts as empty. All header text is copy (`content.list`).
+React, react-hook-form, TanStack Query, axios, richtext from `form-commons`.
 
 ## Where to change what
 
-The `metadata` adapter (CE-24, CM-18) uses the `json` converters and shows the form-commons `JsonInput` with the keys and the spread note under it; `fields/PageMetadata.rules.ts` (`pageMetadataProblemOf`) checks the value as cms-api does and names the path of the first failing value. Its caps, `PAGE_METADATA_TWITTER_CARDS`, `PAGE_METADATA_KEY_PATHS` and the site path pattern are in `Content.constants.ts`, copies of the cms-api public constants kept equal by `config/PublicConstants.contract.test.ts`. A save the API refuses with `values.<metadata field>` shows its message on the field (`DocumentForm.tsx` sets a `server` error that the next edit clears). `hideSearchEngine` is an ordinary boolean field. A new field type: one adapter in `fields/Field.registry.tsx` (plus value converters in `fields/FieldValues.rules.ts`). A new content API call: `api/Content.api.ts` + a key in `api/Content.queries.ts`. A screen needing a content type's schema calls `useContentTypeQuery(slug)`, never its own query (ADM-14). The open or closed state of items: `items/ItemOpenState.context.tsx` (hooks and re-key); the toggle and header are in `items/ComponentList.tsx`, which also owns the one-line header layout (single bounded `grid-cols-1` columns, `truncate` text, `shrink-0` remove and move controls; a new header control joins the right-hand `shrink-0` group); the page wires reset and re-key in `DocumentEditPage.tsx`. The form's own refusals (a value an input rejects before sending): `invalidItemChainsOf` in `Content.errors.ts` gives the chains; the page's invalid handler opens them and focuses the first refused field (`shouldFocusError` is off, the page owns focus). A new document write (create, update, merge, lifecycle) calls `invalidateDocumentQueries(queryClient, slug, documentId?)` from `api/Content.queries.ts`, the one place that says which cached answers a write makes stale (the type's lists, its single read and, with an id, that document). Reads go through `useDocumentReadMode()`: a reviewer session reads published rows and never sends `status=draft`; `Content.api.getDocument(slug, id, readMode)` sends the status only for `draft`. Documents are reached by kind: `Content.api.ts` calls `/documents/collection/...` (list, item, writes, bulk) and `/documents/single/:slug` (`getSingle`, `createSingle`, `updateSingle`, `deleteSingle`, `publishSingle`, `unpublishSingle`, `discardSingle`, `presenceSingle`; no document id); `list` leaves out the page, page size and sort that hold their defaults, so a first page is `?status=draft` (`published` for a reader). `DocumentListQuery.conditions` (`ListCondition`: join, path, op, values) go out as `where[<i>][<path>][<op>]` (a range sends its key twice) and `join[<i>]` from the second on, never with `filter[...]`; `useDocumentListQuery` takes them last and keeps them in its key. `id` (the draft row's number, CE-19) is an optional field of `DocumentListItem` and `DocumentRecord`.
+| Change               | Where                                                  |
+| -------------------- | ------------------------------------------------------ |
+| A new field type     | `fields/Field.registry.tsx` and `FieldValues.rules.ts` |
+| Components and items | `items/`                                               |
+| Lifecycle actions    | `DocumentLifecycle.rules.ts`                           |
 
 ## Files
 
@@ -58,27 +58,27 @@ Tests: 18 files (not listed).
 
 | File | Description |
 |---|---|
-| `Content.constants.ts` | Field types, field column spans, document status, publish states, single-component item limit, mask keys, presence timing, page size, `CONTENT_TYPE_SCHEMA_CACHE_MS`, the list keys `LIST_ID_KEY` / `LIST_PUBLISH_STATE_KEY` / `LIST_ACTIONS_KEY` (the row actions column, never sent as a sort), the list filter limits (`LIST_FILTER_DEBOUNCE_MS`, `MAX_LIST_FILTERS`, `LIST_FILTER_VALUE_MAX_LENGTH`) and `LIST_FILTER_METHODS` (per kind text, number, date, datetime, choice: method id, copy key, API operator, value count) |
-| `Content.errors.ts` | `toSaveError`, `SaveError` (with the items of a refused save), `refusedItemPathOf` (the items on `details.path`), `refusedRootFieldOf` (the top-level field a refused value names), `invalidItemChainsOf` (the items holding each field the form itself refused, from the react-hook-form error tree), `serverMessage`, `isMissing`: API errors to form errors (incl. `DOCUMENT_NOT_MODIFIED` and `DOCUMENT_SINGLE_EXISTS`) |
-| `DocumentLifecycle.rules.ts` | `lifecycleActionsOf`: the one rule for which of edit, publish, unpublish, discard and delete a document shows and enables, from the caller's rights, the `publishState`, draft-and-publish and whether every root field is writable (CE-18, CE-22); read by `DocumentActions` and the collection list row menu |
-| `index.ts` | public exports of the feature: `FieldValueInput` |
-| `useContentNavItems.ts` | `useContentNavItems`, `contentNavItemsOf`: content menu items per readable content type |
-| `api/Content.api.ts` | `createContentApi` and the collection document, list, presence, bulk, delete, publish, unpublish and discard calls, the single-type calls, and their types |
-| `api/Content.queries.ts` | `CONTENT_QUERY_KEYS`, `useDocumentReadMode` (`published` for a read-only caller, else `draft`), `useDocumentListQuery`, `useDocumentQuery`, `useSingleDocumentQuery` (key `CONTENT_QUERY_KEYS.single(slug)`), `useContentTypeQuery(slug)` (one type's schema kept `CONTENT_TYPE_SCHEMA_CACHE_MS`, ADM-14; the one reader of `GET /content-types/:slug`), `refreshContentTypeSchema(queryClient, slug)` (after a schema save); the list, document and single keys hold the read mode |
-| `api/ContentApi.context.tsx` | API provider and hook of the feature, and its `contentFeature` entry (registers the API service) |
-| `fields/Document.form.ts` | `toFormValues`, `toDocumentTree`, `emptyItem`: API tree <-> form values; a new document and a new entry start at the fields' defaults (CE-5) |
-| `fields/DynamicFormRenderer.tsx` | `DynamicFormRenderer`: renders a content type's fields from the registry in a 6-column grid sized by field width |
-| `fields/Field.registry.tsx` | `FIELD_REGISTRY`, `adapterFor`: one adapter per field type (incl. `EnumerationField`); list formatting helpers |
-| `fields/FieldTree.rules.ts` | `buildFieldTree`, `labelOf`, `withMaskedFields`: field tree of a content type; label is `displayName` or the generated name, with the field width; `withMaskedFields` adds a locked node (`MASKED_FIELD_TYPE`) for each masked path the type view lacks (CE-9) |
-| `fields/FieldValueInput.tsx` | `FieldValueInput`: the editor input of one field node, controlled in API value form (an empty input gives `undefined`), for reuse by other screens |
-| `fields/FieldValues.rules.ts` | Value converters per field type (text, number text, number, boolean, datetime, json; `metadata` uses the json ones) |
-| `fields/PageMetadata.rules.ts` | `pageMetadataProblemOf`: zod check of a `metadata` JSON text with the cms-admin constants, returning the path and kind of the first failing value (CM-18) |
-| `fields/PageMetadataInput.tsx` | `PageMetadataInput`: the `metadata` field as the form-commons `JsonInput` with the allowed keys and the spread note under it, blur and submit checks, and the API refusal shown on the field (CE-24) |
-| `fields/RichtextField.tsx` | `RichtextField`: lazily loaded Tiptap editor with media image and gallery picking |
-| `items/ComponentList.tsx` | `ComponentList`: repeatable component items with add, remove, up/down reorder and a collapse toggle |
-| `items/ItemHeader.rules.ts` | Item header text from the title and subtitle keys, with fallback and masked rules (exports `oneLineTextOf`, `itemHeaderTextOf`) |
-| `items/ItemOpenState.context.tsx` | Page-level open state of collapsible items, tracking of new items, `openChain` (opens the items of a refused save) and the re-key after a write (exports `rekeyOpenItems`, `ItemOpenStateProvider`, `useItemOpenControls`, `useItemOpenState`) |
-| `items/PublishStateBadge.tsx` | `PublishStateBadge`: Draft / Modified / Published chip, shared by the edit header and the collection list Status column |
+| `Content.constants.ts` | Statuses, publish states, field types |
+| `Content.errors.ts` | Save errors and refused fields |
+| `DocumentLifecycle.rules.ts` | Which actions are offered |
+| `index.ts` | Public exports |
+| `useContentNavItems.ts` | Menu items of content types |
+| `api/Content.api.ts` | Document calls |
+| `api/Content.queries.ts` | Query and mutation hooks |
+| `api/ContentApi.context.tsx` | API provider and feature |
+| `fields/Document.form.ts` | Form values and document tree |
+| `fields/DynamicFormRenderer.tsx` | Renders a type's fields |
+| `fields/Field.registry.tsx` | Input and list format per type |
+| `fields/FieldTree.rules.ts` | Field tree and masked fields |
+| `fields/FieldValueInput.tsx` | One value input, used in filters |
+| `fields/FieldValues.rules.ts` | Value conversions |
+| `fields/PageMetadata.rules.ts` | Checks the metadata JSON |
+| `fields/PageMetadataInput.tsx` | Metadata input |
+| `fields/RichtextField.tsx` | Richtext input with media |
+| `items/ComponentList.tsx` | Component items |
+| `items/ItemHeader.rules.ts` | Item title text |
+| `items/ItemOpenState.context.tsx` | Open and closed items |
+| `items/PublishStateBadge.tsx` | Draft, modified, published badge |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

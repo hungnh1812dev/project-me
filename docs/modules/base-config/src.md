@@ -1,7 +1,7 @@
 ---
 module: packages/base-config/src
 app: base-config
-summary: Shared Prettier, ESLint (with the file-name and html-rendering rules), Oxlint configs and the structure check command for every package
+summary: Shared lint and format configs and the structure check
 ---
 
 # Src (base-config)
@@ -14,25 +14,21 @@ Flows: none yet.
 
 ## Purpose
 
-`@abyss/base-config`: the one source of the formatting and lint rules. Each app and package extends it with its own plugins ([global rules](../../global/RULES.md) "Shared tooling", "Naming").
-
-## Techniques
-
-Built with `tsc` to `dist/` (ESM plus `.d.ts`); exports point at `dist/`, so it must be built before any consumer task (turbo does it). The ESLint rule `abyss/file-names` checks the naming rule of ADR 0008: shape, kebab-case folders, the `use` prefix against one exported hook, a repeated word, the required word, test suffixes. The rule `abyss/html-rendering` (always on) keeps `dangerouslySetInnerHTML` and the `dompurify`, `isomorphic-dompurify` and `html-react-parser` packages inside the renderer files (D34; option `htmlRendererFiles`).
-
-The structure check (`StructureCheck.command.ts`, run from `dist/`) applies the five rules of [global rules](../../global/RULES.md) "Structure checks" to a package and compares them with its `structure-check.json` baseline; the rules themselves are in `StructureCheck.rules.ts`.
-
-## Technologies
-
-Prettier, ESLint flat config, Oxlint.
+One place for the tooling rules of the workspace.
 
 ## Entry points
 
-Package exports `./prettier`, `./eslint`, `./oxlint`; `baseEslint({ fileNames })`; `dist/StructureCheck.command.js <package root> | --all <repo root> | --init <package root>`.
+Package exports `./prettier`, `./eslint` and `./oxlint`; the structure check command (`dist/StructureCheck.command.js`) runs through the root `structure:check` script.
+
+## Behaviour
+
+- Prettier: width 100, 2 spaces, single quotes, trailing commas, with import sorting and Tailwind class sorting.
+- ESLint adds file name rules and forbids raw HTML rendering outside the renderer files.
+- The structure check reports import cycles, duplicate exports, files over 300 or under 30 lines (`index`, `module`, `setup`, component and framework files may be short) and folders with more than 12 files. A package needs `structure-check.json`, whose `debt` and `accepted` entries are the baseline.
 
 ## Where to change what
 
-A shared rule: the matching `*.setup.ts`; a project-only rule stays in that project's config. File-name checks: `FileNames.eslint.ts` (options per package). HTML rendering check: `HtmlRendering.eslint.ts`. A structure rule or limit: `StructureCheck.rules.ts`; baseline, `--all`, `--init`: `StructureCheck.command.ts`.
+The matching `*.setup.ts` or `StructureCheck.rules.ts`.
 
 ## Files
 
@@ -47,13 +43,13 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `Eslint.setup.ts` | Base ESLint config and its options (exports `sharedIgnores`, `BaseEslintOptions`, `baseEslint`, `FileNameRuleOptions`) |
-| `FileNames.eslint.ts` | The `abyss/file-names` rule (exports `FileNameRuleOptions`, `DEFAULT_SCANNED_FOLDERS`, `CHECKED_EXTENSIONS`, `fileNamesRule`) |
-| `HtmlRendering.eslint.ts` | The `abyss/html-rendering` rule (exports `HtmlRenderingRuleOptions`, `DEFAULT_RENDERER_FILES`, `htmlRenderingRule`) |
-| `Oxlint.setup.ts` | Shared Oxlint rules |
-| `Prettier.setup.ts` | Shared Prettier options (exports `PrettierBaseConfig`) |
-| `StructureCheck.command.ts` | Structure check CLI: baseline comparison, `--all`, `--init` (exports `STRUCTURE_CONFIG_FILE`, `PackageResult`, `checkPackage`, `runStructureCheck`) |
-| `StructureCheck.rules.ts` | The five structure rules and their limits over one package (counts `*.fixture.*` files only under `countedFixtureFolders`; exports `MAX_FILE_LINES`, `MIN_FILE_LINES`, `MAX_FILES_PER_FOLDER`, `RuleId` +5) |
+| `Eslint.setup.ts` | ESLint config |
+| `FileNames.eslint.ts` | File and folder naming rule |
+| `HtmlRendering.eslint.ts` | Raw HTML rule |
+| `Oxlint.setup.ts` | Oxlint config |
+| `Prettier.setup.ts` | Prettier config |
+| `StructureCheck.command.ts` | Structure check command |
+| `StructureCheck.rules.ts` | Structure rules |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

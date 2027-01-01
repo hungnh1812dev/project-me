@@ -108,11 +108,6 @@ export function newestAuditRowId(): number {
   return Number(querySql('SELECT coalesce(max(id), 0) FROM audit_logs;').trim());
 }
 
-/** The row count of `audit_logs`. */
-export function countAuditRows(): number {
-  return Number(querySql('SELECT count(*) FROM audit_logs;').trim());
-}
-
 /** Audit rows written after `afterId` (oldest first), with the request-context columns, `changes` and metadata; `action` narrows them. */
 export function readAuditRowsAfter(afterId: number, action?: string): AuditRowRecord[] {
   if (!Number.isInteger(afterId)) throw new Error(`unsafe id: ${afterId}`);
