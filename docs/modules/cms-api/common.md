@@ -14,23 +14,49 @@ Flows: none yet.
 
 ## Purpose
 
-Cross-cutting building blocks every cms-api module uses: the unified error response, request id and security headers, throttling, client IP, time and shared validation schemas.
+HTTP plumbing and small helpers that every feature module shares. No feature rules live here.
 
-## Techniques
+## Errors
 
-One global exception filter shapes every error. Any error answer to a multipart upload whose body was not read to the end (401/403 before reading, 413/415/400 mid-body) reads and drops the rest after the answer (`discardBodyAfterAnswer`, 16 MiB / 5 s cap, then the socket is destroyed), so the proxy's kept-alive connection is never left mid-body and the next request on it is answered. `Expect: 100-continue` is answered only when the app starts reading the body (`sendContinueWhenBodyIsRead`, wired in `Bootstrap.setup.ts`), so a request refused before reading gets its final status without inviting the body.
+- Domain code throws `DomainError` with a `kind`; `DOMAIN_ERROR_HTTP_STATUS` maps it to a status.
+- `HttpExceptionFilter` answers `{ statusCode, errorCode, message, details?, requestId }` with `no-store`, and `Retry-After` for rate limits.
+- A 5xx answer shows only `Internal server error`; the stack goes to the log.
+- Body parser and zlib errors become 400, 413 or 415. After an unfinished multipart upload, up to 16 MiB of the rest is discarded for at most 5 s.
+- `parseRequest(schema, input)` answers 400 `ACCESS_INVALID_REQUEST` with the failing paths.
+
+## Rate limits
+
+`@Throttle(policy)` on a route counts each rule by `ip`, `email` (hashed, from the body), `actor` or `anonymous-ip`; a rule with no key for the request is skipped. `@ThrottleIp` and `@ThrottleAccount` split the two groups around other guards. Over the limit: 429 with `Retry-After`. A rule may name an environment override.
+
+`InMemoryRateLimitStore` is per process, holds at most 50,000 keys, and refuses new keys when full. `RateLimitModule.forRoot` takes the `ThrottleSubjectResolver` that knows who the caller is (`access` supplies it).
+
+## Middleware
+
+| Middleware                      | Effect                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `requestIdMiddleware`           | accepts a well formed `x-request-id` or creates one, and returns it     |
+| `securityHeadersMiddleware`     | CSP `default-src 'none'`, HSTS, `nosniff`, referrer policy              |
+| `createRequestTimingMiddleware` | one log line per request; `warn` over 1 s; chosen path prefixes skipped |
+| `jsonParser`                    | JSON body with a fixed message for bad syntax                           |
+
+## Other helpers
+
+- `ClientIpResolver`: the configured header when it holds an IP, else `req.ip`.
+- `SharedAnswerCache`: one computation per key for a TTL; a failed one is not kept.
+- `Clock`, paging and document id schemas, API prefix `api/v1`, CORS and time constants.
 
 ## Technologies
 
-NestJS 11, Express.
-
-## Entry points
-
-Imported by feature modules; wired in `App.setup.ts`.
+NestJS, Express, zod.
 
 ## Where to change what
 
-New error kind: `DescribeHttpException.rules.ts`. New shared limit or header: the matching `constants/` file. A path without a request-duration line: `skippedPathPrefixes` in `App.setup.ts`; the slow-request threshold: `SLOW_REQUEST_THRESHOLD_MS` in `RequestTiming.middleware.ts`.
+| Change                     | Where                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| A new error kind           | `errors/Domain.errors.ts` and the two maps in `http/DescribeHttpException.rules.ts` |
+| A header on every response | `constants/Http.constants.ts`                                                       |
+| Rate limit behaviour       | `guards/Throttle.guard.ts`, `rate-limit/RateLimit.store.ts`                         |
+| Paging limits              | `validation/SharedSchemas.rules.ts`                                                 |
 
 ## Files
 
@@ -56,31 +82,31 @@ Tests: 11 files (not listed).
 
 | File | Description |
 |---|---|
-| `cache/SharedAnswer.cache.ts` | `SharedAnswerCache`: keeps one answer per key for a fixed time; callers of one key share one computation, a failure is not kept |
-| `constants/Api.constants.ts` | Holds (exports `API_PREFIX`, `ID_PARAM`, `SLUG_PARAM`) |
-| `constants/Error.constants.ts` | Holds (exports `ERROR_CODES`, `ErrorCode`, `INTERNAL_ERROR_MESSAGE`, `INVALID_REQUEST_ERROR`) |
-| `constants/Http.constants.ts` | Holds (exports `REQUEST_ID_HEADER`, `REQUEST_ID_PATTERN`, `EXPRESS_SETTINGS`, `CORS_ALLOWED_METHODS` +9) |
-| `constants/Limits.constants.ts` | Holds (exports `FIFTEEN_MINUTES_MS`, `ONE_MINUTE_MS`, `ONE_HOUR_MS`, `TEN_MINUTES_MS` +13) |
-| `constants/Time.constants.ts` | Holds (exports `MS_PER_SECOND`, `MS_PER_MINUTE`, `MS_PER_HOUR`, `SECONDS_PER_MINUTE` +2) |
-| `errors/Domain.errors.ts` | Holds (exports `DOMAIN_ERROR_KINDS`, `DomainErrorKind`, `DomainErrorInit`, `DomainError`) |
-| `filters/HttpException.filter.ts` | Unified error body; discards the unread body of a multipart upload answered with any error (401/403/413/415/...) |
-| `guards/Throttle.guard.ts` | Fixed-window throttle: `Throttle` counts every rule; `ThrottleIp` / `ThrottleAccount` count the IP-keyed or the other rules, so a guard (the human check) can sit between them |
-| `http/ClientIp.module.ts` | Holds (exports `ClientIpModule`) |
-| `http/ClientIp.resolver.ts` | Holds (exports `ClientIpResolver`, `clientMetaOf`) |
-| `http/DescribeHttpException.rules.ts` | Holds (exports `DOMAIN_ERROR_HTTP_STATUS`, `DOMAIN_ERROR_DEFAULT_MESSAGE`, `ERROR_CODE_BY_STATUS`, `HttpExceptionDescription` +4) |
-| `http/RequestParsing.rules.ts` | Holds (exports `invalidRequest`, `parseRequest`) |
-| `middleware/ByteLimit.rules.ts` | Body-size checks (`declaresBodyOver`, `createByteCounter`) and connection endings after an early answer: `closeAfterAnswer` (destroy) and `discardBodyAfterAnswer` (read and drop the rest, 16 MiB / 5 s cap); `sendContinueWhenBodyIsRead` (100 Continue only once the body is read) |
-| `middleware/JsonBodyParser.middleware.ts` | The global JSON body parser (Nest skips its own by the name `jsonParser`); a malformed body answers a fixed 400 `Invalid JSON body`, never the parser's message that quotes the body (exports `jsonParser`) |
-| `middleware/RequestId.middleware.ts` | Holds (exports `RequestWithId`, `requestIdMiddleware`) |
-| `middleware/RequestTiming.middleware.ts` | Logs one line per finished request (method, path without query, status, duration ms), warn above the threshold, skipping given path prefixes (API-1) (exports `SLOW_REQUEST_THRESHOLD_MS`, `REQUEST_LOG_CONTEXT`, `RequestTimingOptions`, `createRequestTimingMiddleware`) |
-| `middleware/SecurityHeaders.middleware.ts` | Holds (exports `securityHeadersMiddleware`) |
-| `rate-limit/RateLimit.module.ts` | Holds (exports `RateLimitModuleOptions`, `RateLimitModule`) |
-| `rate-limit/RateLimit.store.ts` | Holds (exports `RateLimitHit`, `RateLimitStore`, `RATE_LIMIT_STORE`, `RATE_LIMIT_STORE_MAX_KEYS` +1) |
-| `rate-limit/ThrottleSubject.port.ts` | Holds (exports `THROTTLE_SUBJECT_RESOLVER`, `ThrottleSubjectResolver`) |
-| `time/Clock.module.ts` | Holds (exports `ClockModule`) |
-| `time/Clock.service.ts` | Holds (exports `Clock`) |
-| `types/ClientMeta.entity.ts` | Holds (exports `ClientMeta`) |
-| `validation/SharedSchemas.rules.ts` | Holds (exports `PAGINATION`, `documentIdSchema`, `queryInt`, `pageQuerySchema` +3) |
+| `cache/SharedAnswer.cache.ts` | Per-key TTL cache of a computed answer |
+| `constants/Api.constants.ts` | API prefix and route parameter names |
+| `constants/Error.constants.ts` | Error codes and fixed messages |
+| `constants/Http.constants.ts` | Header names, CORS and security header values |
+| `constants/Limits.constants.ts` | Rate limit types and limits of the store |
+| `constants/Time.constants.ts` | Time units |
+| `errors/Domain.errors.ts` | `DomainError` and its kinds |
+| `filters/HttpException.filter.ts` | Turns any error into the error response |
+| `guards/Throttle.guard.ts` | Rate limit guards and decorators |
+| `http/ClientIp.module.ts` | Global provider of the IP resolver |
+| `http/ClientIp.resolver.ts` | Client IP and user agent of a request |
+| `http/DescribeHttpException.rules.ts` | Error to status, code and message |
+| `http/RequestParsing.rules.ts` | Schema parsing with a uniform 400 |
+| `middleware/ByteLimit.rules.ts` | Body size checks, discard and `100-continue` |
+| `middleware/JsonBodyParser.middleware.ts` | JSON body parser |
+| `middleware/RequestId.middleware.ts` | Request id |
+| `middleware/RequestTiming.middleware.ts` | Request log line with duration |
+| `middleware/SecurityHeaders.middleware.ts` | Security response headers |
+| `rate-limit/RateLimit.module.ts` | Global rate limit providers |
+| `rate-limit/RateLimit.store.ts` | Store port and the in-memory store |
+| `rate-limit/ThrottleSubject.port.ts` | Who is calling, for the limiter |
+| `time/Clock.module.ts` | Global clock provider |
+| `time/Clock.service.ts` | `now()`, replaceable in tests |
+| `types/ClientMeta.entity.ts` | User agent and IP of a caller |
+| `validation/SharedSchemas.rules.ts` | Paging, document id and shared types |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
