@@ -57,12 +57,13 @@ flowchart TD
   req([POST /reviewer/sessions]) --> on{feature on, configured and switched on?}
   on -- no --> off([refused])
   on -- yes --> lock[advisory lock on session creation]
-  lock --> same[sessions of the same reviewer key are replaced, not counted]
-  same --> ip{fewer than 2 seats held from this IP?}
+  lock --> same{holds a seat already, same reviewer key?}
+  same -- yes --> create[end replaced sessions, create account + session, audit]
+  same -- no --> ip{fewer than 2 seats held from this IP?}
   ip -- no --> ipl([429 REVIEWER_IP_LIMITED + Retry-After])
   ip -- yes --> cap{fewer than 5 seats held?}
   cap -- no --> full([429 REVIEWER_CAPACITY_REACHED + Retry-After])
-  cap -- yes --> create[end replaced sessions, create account + session, audit]
+  cap -- yes --> create
   create --> ok([201 token + pass cookie])
 ```
 
