@@ -20,8 +20,8 @@ Part of the [project spec](../../../SPEC.md). Flow `public-site`: [SPEC.md](SPEC
 3. Next.js caches each answer for its own revalidate seconds (default 180 s, WEB-4); where WEB-5 allows, a failed query (a null single type included) comes from the mocks; an empty list never does.
 4. Richtext is sanitized again with DOMPurify when rendering (D13).
 5. The homepage `/` and `/status` show only the module status card, which polls `GET /api/v1/health` and loads no CV data (D21, Q-BFF2, Q-PS5).
-6. A crawler reads `/robots.txt`, follows its `Sitemap:` line to `/sitemap.xml` and reads the pages listed there (`/`, `/status` and the published About me pages); a crawler that keeps to `robots.txt` never fetches `/cv` in production (`Disallow: /cv`); a browser fetches `/favicon.ico`. The web server answers all three itself; only the sitemap reads cms-api, to know which About me pages are published (PS-4). On the admin host, cms-admin's `/robots.txt` disallows everything (PS-4).
-7. On a CV, the visitor presses the print button; the browser opens its print dialog and prints, or saves as PDF, the CV as shown, in the print layout of the reference; the site header and every control stay off the paper (PS-7). Nothing is sent to the server. On a CV-B the owner may first switch the photo, the dark header and the black-and-white screen preview in the page toolbar; the choices last for that page view only and the print follows the photo and header choices, never the grayscale preview (PS-13). A CV-B prints in its own layout by the print rules of PS-9.
+6. A crawler reads `/robots.txt`, follows its `Sitemap:` line to `/sitemap.xml` and reads the pages listed there (`/`, `/status` and the published About me pages); a crawler that keeps to `robots.txt` never fetches `/cv` in production (`Disallow: /cv`); a browser fetches `/favicon.ico`. The web server answers all three itself; only the sitemap reads cms-api, to know which About me pages are published and which pages ask to stay out of search (PS-4). On the admin host, cms-admin's `/robots.txt` disallows everything (PS-4).
+7. On a CV, the visitor presses the print button; the browser opens its print dialog and prints, or saves as PDF, the CV as shown, in the print layout of the reference; the site header and every control stay off the paper (PS-7). Nothing is sent to the server. On a CV-B the owner may first switch the photo, the dark header, the featured-project-first order and the black-and-white screen preview in the page toolbar; the choices last for that page view only and the print follows the photo, header and order choices, never the grayscale preview (PS-13). A CV-B prints in its own layout by the print rules of PS-9.
 8. The hosting's OneShield sends `GET /health` to `<domain>` every 10 s; the web server answers 200 `{"status":"ok"}` itself, without a cms-api call; the image health check uses the same route and the pod probes `/health/live`; `/health/live` and `/health/ready` are reached in the cluster only (the proxy answers them with 403) and `/health/ready` asks cms-api (PS-8, global RULES "Health routes").
 9. With `WEB_GTM_ID` set, the proxy turns the tag manager on for a page outside `/cv` (its CSP gets the Google sources) and the server render reads the consent text (PS-14). In the browser, a visitor without a valid stored choice sees the consent banner; Accept stores the choice and loads Google Tag Manager with the request nonce, Reject stores it and loads nothing of Google; the settings button at the page bottom reopens the banner, and Reject after Accept deletes the analytics cookies and reloads (PS-15). On `/cv`, with the key unset or without the text, none of this happens.
 
@@ -77,6 +77,8 @@ sequenceDiagram
 stateDiagram-v2
   [*] --> NoTag: WEB_GTM_ID unset, no consent text, or a /cv page
   [*] --> Banner: no valid stored choice
+  [*] --> Granted: stored Accept
+  [*] --> Denied: stored Reject
   Banner --> Granted: Accept, tag manager loads
   Banner --> Denied: Reject, nothing of Google loads
   Granted --> Banner: settings button
@@ -97,8 +99,8 @@ stateDiagram-v2
 | `apps/cms-api/src/modules/access` | Document auth guard, public field profile, masking | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-api/src/modules/health` | Health endpoints behind the status card | [health.md](../../modules/cms-api/health.md) |
 | `apps/web/src/views/cv-type-b` | CV-B page: owner toolbar, sheet and sections (PS-9, PS-13) | [cv-type-b.md](../../modules/web/cv-type-b.md) |
-| `apps/web/src/features/cv` | What both CV pages share: labels, profile, id check, owner render and read | [cv.md](../../modules/web/cv.md) |
-| `apps/web/src/features/status` | Service status card (`GET /api/v1/health`) | [status.md](../../modules/web/status.md) |
+| `apps/web/src/features/cv` | What the CV page is built from: labels, profile, id check, owner render and read | [cv.md](../../modules/web/cv.md) |
+| `apps/web/src/features/status` | Service status card (`GET /api/v1/health`) and the web's `/health` routes (PS-8) | [status.md](../../modules/web/status.md) |
 | `apps/web/src/views/status` | Status view | [views-status.md](../../modules/web/views-status.md) |
 | `apps/web/src/features/session` | Who is signed in, for `GET /api/v1/cv/b/{documentId}` | [session.md](../../modules/web/session.md) |
 | `apps/web/src/features/crawler-files` | `robots.txt` and `sitemap.xml`, per request (PS-4) | [crawler-files.md](../../modules/web/crawler-files.md) |

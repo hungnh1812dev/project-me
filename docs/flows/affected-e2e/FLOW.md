@@ -19,17 +19,20 @@ The steps below are one selection run (a phase checkpoint or a re-test round). T
 
 ## Steps
 
-1. The selector collects F0 (AE-3): the paths of `--files`, or the diff against `--base <ref>`, or the diff against `HEAD`, plus untracked files.
-2. Each F0 file is looked up in `answers.json` (AE-20): an answered file adds what its answer names; an ignored file adds nothing (AE-6 points 1 and 2).
+1. The selector collects F0 (AE-3): the paths of `--files`, or the commits since `--base <ref>`, or the diff against `HEAD` plus untracked files.
+2. Each F0 file is looked up in `answers.json` (AE-20): an answered file adds what its answer names; an ignored file adds nothing (AE-6 points 1 and 2). With `--base` or `--files`, a source file instead selects the specs that ran it (`spec-source-files.json`); one the map does not know and with no answer stops the script (exit 2, nothing written), so steps 3 to 5 then cover only the other files.
 3. Each remaining file is classified by the first matching rule (AE-6 points 3 to 11): spec file, e2e fixtures or runner config (full suite), unit tests (nothing), module file (its flows; a module no flow names selects the full suite), package manifest and config files (the packages' users), other source file (the walk), shell (`admin-shell`, `web-shell`), unknown (full suite, listed for the user).
 4. The walk (AE-5) follows importers of each file outside a module until it reaches a module file, stopping after 2000 files; each module the classification selects adds, transitively, the modules that import it.
 5. The specs are the changed specs plus every spec whose `spec-flows.json` entry (AE-21) names a selected flow or shell. A spec not in the map is an error, and the map is checked against the spec files on disk.
-6. The selector prints the summary (AE-8) and writes `apps/e2e/affected/selected.txt` (AE-2). Without `--run` it stops here.
+6. The selector prints the summary (AE-8) and writes `apps/e2e/affected/selected.txt` (AE-2). Without `--run` it stops here. With `--run`, a selection of every spec runs every spec.
 7. With `--run` it runs `bash scripts/e2e-spec.sh <specs>` (AE-22). Failed tests are reported as they are; there is no flaky pass (AE-13 to AE-17 retired).
 
 ```mermaid
 flowchart TD
-  F0[F0: --files, --base or HEAD + untracked] --> ANS[answers.json: answered or ignored]
+  F0[F0: --files, commits since --base, or HEAD diff + untracked] --> MODE{--files or --base, and a source file?}
+  MODE -->|yes, in the coverage map| SPECS
+  MODE -->|yes, unknown and unanswered| STOP[UNMEASURED: exit 2, nothing written]
+  MODE -->|no, or answered| ANS[answers.json: answered or ignored]
   ANS --> CLS[classify each file, first match decides AE-6]
   CLS -->|full suite or unknown| FULL[every spec on disk]
   CLS -->|module file| MOD[module flows]
@@ -85,7 +88,7 @@ Started only by the user, by hand, on the developer machine's local full stack (
 
 | Module | Role in this flow | Doc |
 |---|---|---|
-| `apps/e2e/src` | Holds the e2e helpers and the affected-spec data (`apps/e2e/affected/`: answers, spec-flow map, selection, AE-20, AE-21); the selector and list scripts live in `scripts/e2e-affected/` (AE-19) | [src.md](../../modules/e2e/src.md) |
+| `apps/e2e/src` | Holds the e2e helpers; the affected-spec data is in `apps/e2e/affected/` (answers, spec-flow map, selection, AE-20, AE-21) and the selector and list scripts in `scripts/e2e-affected/` (AE-19) | [src.md](../../modules/e2e/src.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

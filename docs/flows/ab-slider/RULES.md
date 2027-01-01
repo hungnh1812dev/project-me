@@ -6,8 +6,8 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must
 
-1. Keep dependencies one way: `plugins` and `react` use `engine`; `controls` uses `react` and `engine`; `gallery` (`ImageGallery`, richtext RT-7, D38) uses `react` and `engine`, never `controls` or `plugins`; `engine` imports none of them. `engine` and `plugins` never import React (AS-1, D35).
-2. Use the engine only through its public interface: plugins through the hooks of AS-20, the React layer and controls through `Slider`'s methods, state and events, and controls read state through `useSliderState` (AS-29).
+1. Keep dependencies one way: `plugins` uses `engine`; `react` uses `engine` and, for virtual slides, `VirtualSlidesPlugin` of `plugins` (AS-27); `controls` uses `react` and `engine`; `gallery` (`ImageGallery`, richtext RT-7, D38) uses `react` and `engine`, never `controls` or `plugins`; `engine` imports none of them. `engine` and `plugins` never import React (AS-1, D35).
+2. Use the engine only through its public interface: plugins through the hooks of AS-20, the React layer and controls through `Slider`'s methods, state and events, and the dots, counter and rings read the slider state through `useSliderState` (AS-29); keyboard focus and the autoplay pause checks come from `slider.state` and the events.
 3. Take GSAP and its plugins only from the public `gsap` package, and register them once, in the browser, when the first slider is created (AS-2, AS-3).
 4. Undo in `destroy()` everything the slider or a plugin added: listeners, pending timers, tweens, the Draggable, inline styles, attributes and classes (AS-19).
 5. Make every effect work in both directions and draw it through reused setters (AS-21).

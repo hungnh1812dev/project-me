@@ -13,25 +13,25 @@ Part of the [project spec](../../../SPEC.md). Flow `ab-slider`: [SPEC.md](SPEC.m
 - **Visitor**: drags or swipes, uses the wheel or trackpad, the keys after keyboard focus, or the controls.
 - **Engine** (`engine` module): measures, moves, reads input, keeps state, fires events, calls plugin hooks.
 - **Plugins** (`plugins` module): draw effects each frame or take over a movement (AS-20).
-- **React layer** (`react` module) and **controls** (`controls` module): bind the engine to React and draw dots, counter, progress rings and the autoplay indicator through `useSliderState` (AS-29).
+- **React layer** (`react` module) and **controls** (`controls` module): bind the engine to React and draw dots, counter, progress rings and the autoplay indicator; dots, counter and rings read the slider state through `useSliderState` (AS-29).
 
 ## Steps
 
-1. **Create.** `createSlider(root, options)` (or `AbSlider` on mount): finds the track and slides under the root (AS-5), clamps `initialIndex` (AS-9), registers the GSAP plugins once in the browser (AS-3), calls each plugin's `setup`, builds the move timeline, sets the roles and labels (AS-42), creates the Draggable, adds the wheel, focus and key listeners, starts the resize watch, measures (step 2), calls `afterSetup`.
+1. **Create.** `createSlider(root, options)` (or `AbSlider` on mount): finds the track and slides under the root (AS-5), sets the classes, roles and slide labels (AS-42), clamps `initialIndex` (AS-9), registers the GSAP plugins once in the browser (AS-3), builds the move timeline, creates the Draggable, adds the wheel, focus and key listeners, calls each plugin's `setup`, measures (step 2), starts the resize watch, calls `afterSetup`.
 2. **Measure.** On create, on a resize along the direction (debounced, AS-8) and on `refresh()`: reads the slide and root sizes; inactive when the slides do not fill the root (AS-7), else computes the bounds for loop, bounded or `fillEdges` (AS-10); places the selected slide; fires `activeChange` when it changed and `resize`; calls each plugin's `resize`.
-3. **Move.** A drag (AS-12), a wheel gesture (AS-13), a key (AS-14), `slideTo` / `slideNext` / `slidePrev` (AS-11) or a control sets a target. A plugin hook may take it over (`drag`, `release`, `slideTo`, `snapTo` returning `true`); otherwise the engine throws and snaps with GSAP (no animation under reduced motion, AS-15).
-4. **Each frame.** The engine maps the position to the timeline, updates `index`, `isAtStart`, `isAtEnd` and each slide's `offset` (AS-16), toggles the edge classes, fires `change` when the index changed and `move` with the motion state (AS-17), then calls each plugin's `update`.
-5. **Autoplay** (optional, AS-33): `useAutoplay` or the progress rings call `slideNext` after each interval; any `change` restarts it; hover, focus, hidden tab or an inactive slider pause it.
+3. **Move.** A drag (AS-12), a wheel gesture (AS-13), a key (AS-14), `slideTo` / `slideNext` / `slidePrev` (AS-11) or a control sets a target. A plugin hook may take it over (`drag`, `release`, `slideTo`, `snapTo` returning `true`); otherwise the engine throws and snaps with GSAP (API, key, wheel and control moves jump under reduced motion, AS-15; a release throw of the `ease` settle still animates).
+4. **Each frame.** The engine maps the position to the timeline, updates `index`, `isAtStart`, `isAtEnd` and each slide's `offset` (AS-16), toggles the edge classes, fires `change` when the index changed, calls each plugin's `update`, then fires `move` with the motion state (AS-17).
+5. **Autoplay** (optional, AS-33): `useAutoplay` or the progress rings call `slideNext` after each interval; any `change` restarts it; a hidden tab or an inactive slider pause it, and so do, when their options are on, hover and focus (`useAutoplay`) or hover and press (rings).
 6. **Destroy.** `destroy()` (or `AbSlider` on unmount or recreate) undoes everything step 1 added (AS-19) and calls each plugin's `destroy`.
 
 ```mermaid
 flowchart TD
   A[createSlider / AbSlider mount] --> B[Measure]
-  B -->|slides do not fill| I[Inactive: no input, controls hidden]
+  B -->|slides do not fill| I[Inactive: no input, dots and rings hidden]
   B -->|slides fill| C[Active]
   I -->|resize| B
   C -->|drag, wheel, key, control, autoplay| M[Move: plugin hook or throw and snap]
-  M --> F[Each frame: state, change, move, plugin update]
+  M --> F[Each frame: state, change, plugin update, move]
   F --> C
   C -->|resize or refresh| B
   C -->|destroy| D[Remove listeners, tweens, styles; plugin destroy]

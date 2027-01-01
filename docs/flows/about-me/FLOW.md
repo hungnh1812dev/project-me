@@ -33,6 +33,7 @@ flowchart LR
   L -->|row| D
   D -->|PageProject query, cached| A
   D -->|next project| D
+  D -->|all projects| L
   P -->|personal project| B["/about-me/personal"]
   B -->|PageProjectPersonal query, cached| A
 ```
@@ -45,7 +46,7 @@ flowchart LR
 | Module | Role in this flow | Doc |
 |---|---|---|
 | `apps/web/src/apis/server` | Runs the four page queries with their revalidate seconds and mock keys (AM-2) | [apis-server.md](../../modules/web/apis-server.md) |
-| `apps/web/src/features/about-me` | Shared types, has-data and safe-link rules, project cover | [about-me.md](../../modules/web/about-me.md) |
+| `apps/web/src/features/about-me` | Shared types, has-data and safe-link rules, project cover, share picture, structured data, skip link and page scroll | [about-me.md](../../modules/web/about-me.md) |
 | `apps/web/src/features/page-metadata` | The one owner of the head tags of a public page: merges the stored metadata, the page defaults and the site metadata (WEB-16) | [page-metadata.md](../../modules/web/page-metadata.md) |
 | `apps/web/src/views/about-me` | The `/about-me` page and its sections | [views-about-me.md](../../modules/web/views-about-me.md) |
 | `apps/web/src/views/projects` | The `/about-me/projects` list | [projects.md](../../modules/web/projects.md) |
