@@ -30,7 +30,7 @@ Route `/schema-builder`, owner only.
 
 ## Technologies
 
-React, dnd-kit style drag and drop, TanStack Query.
+React, dnd-kit drag and drop, TanStack Query.
 
 ## Where to change what
 
