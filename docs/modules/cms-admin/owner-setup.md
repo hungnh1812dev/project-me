@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/owner-setup
 app: cms-admin
-summary: One-time owner setup page (`/setup`), shown only while the setup is open
+summary: One-time owner setup page (`/setup`)
 ---
 
 # Owner setup (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`owner-setup`](../../flows/owner-setup/FLOW.md).
 
 ## Purpose
 
-Creates the single owner with the setup token while no owner exists (D1, [owner-setup flow](../../flows/owner-setup/FLOW.md)); then sends the owner to the login page.
-
-## Techniques
-
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). Reachable only while `GET /setup/status` says open. The token and passwords live in form state only (never in the URL, storage or the store) and are cleared on success; field errors the API names in a 400 mark their field, anything else becomes a form alert.
-
-## Technologies
-
-React, react-hook-form with Zod, TanStack Query. The submit sends `turnstileToken` from the `owner-setup` human check (`useTurnstile`, `HumanCheckField`; D25); an empty token sends nothing and every request resets the widget.
+Create the first owner.
 
 ## Entry points
 
-Route `/setup`, page `OwnerSetupPage`.
+Route `/setup`.
+
+## Behaviour
+
+Shown only while the server says setup is open; otherwise it goes to sign-in. It sends the setup token with the account data, then returns to sign-in.
+
+## Technologies
+
+React, react-hook-form.
 
 ## Where to change what
 
-Fields and their errors: `OwnerSetupPage.tsx`; the setup calls: `features/auth` (`features/auth/setup/Setup.api.ts`, `features/auth/setup/useSetupStatus.ts`).
+The page; calls are in `features/auth/setup`.
 
 ## Files
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `OwnerSetupPage.tsx` | The setup form, its human check slot and its error mapping (exports `OwnerSetupPage`) |
+| `OwnerSetupPage.tsx` | The page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/schema-builder
 app: cms-admin
-summary: Owner page to design a content type: start or import, type keys, field canvas with palette, the field properties popup, live cms-api check, export as JSON; editor tree model and field type registry.
+summary: Owner page to design a content type: field canvas, live check, export, save and delete
 ---
 
 # Schema builder (cms-admin)
@@ -14,23 +14,31 @@ Flows: [`media`](../../flows/media/FLOW.md), [`schema-builder`](../../flows/sche
 
 ## Purpose
 
-The owner builds a content type definition as a field tree and exports it as JSON (flow schema-builder). The page (`/schema-builder`, owner only) starts or imports a definition, edits the type keys, shows the cms-api check live, exports the JSON and, while the save switch is on, saves it into the schema folder (SB-17). The canvas lists the fields (component boxes hold their own lists); every add, move, duplicate and delete has a plain control, choosing a field opens its properties in a popup, and rows with validator errors carry a marker.
-
-## Techniques
-
-One pure reducer owns the tree: ids are client-only, depth (3 levels) and the per-type key set (SB-8) are kept here; `default` is dropped on a type change except between `text` and `string` (SB-9); every other rule is left to the cms-api validator (D24). `titleField` and `subtitleField` (CM-14) are held only by a component: a retype drops them, turning `repeatable` off drops both, setting `titleField` to none drops `subtitleField`, and renaming a direct child renames its parent's reference; deleting, moving or retyping the child keeps the reference for the live check to report. Refused actions return the same state object. An import above `MAX_IMPORT_FIELDS` fields (all levels) is refused with `tooManyFields`, so a huge file cannot freeze the tab.
-
-## Technologies
-
-lucide-react (palette icons); the check runs through `useDefinitionValidation` of the content-types feature; copy in the `schemaBuilder` screen.
+Design content types without writing JSON by hand.
 
 ## Entry points
 
-`SchemaBuilderPage` (route `SCHEMA_BUILDER`), `SchemaCanvas`, `SchemaDragContext`, `FieldPropertiesDialog`, `FieldPalette`, `useSchemaBuilderNavItems`, `schemaTreeReducer`, `addField`, `moveTargetsOf`, `FIELD_TYPES`.
+Route `/schema-builder`, owner only.
+
+## Behaviour
+
+- Start new, open an existing type or import JSON (at most 500 fields).
+- Fields are added from a palette and ordered by drag, with keyboard support; each has a properties dialog.
+- The definition is checked by cms-api while editing.
+- Export as JSON is always offered; saving and deleting files only when the server allows it, with a confirmation for destructive changes.
+- Leaving with unsaved work asks first.
+
+## Technologies
+
+React, dnd-kit style drag and drop, TanStack Query.
 
 ## Where to change what
 
-A new field type: one entry in `FIELD_TYPES` plus one copy label (`fieldTypes`); "Page metadata" (`metadata`, SB-25) is such an entry, listed in `PALETTE_ORDER` and in `TYPES_WITHOUT_DEFAULT` (`canvas/SchemaTree.model.ts`, no default control); where it may stand is the cms-api validator's check, shown in the error list. A new kind of text, number or date (the Text input, Number and Datetime picker groups): one variant entry in `FIELD_TYPE_GROUPS` (`rules/FieldTypes.registry.ts`) plus one label under `fieldVariants`; a new palette item or group: `PALETTE_ORDER` there, with a label under `fieldGroups`. A type that may title a repeatable component's items: `canTitleItem` on its `FIELD_TYPES` entry (the item title and subtitle select lists come from `titleFieldCandidates`). The item title and subtitle selects: `canvas/ItemTitleSelects.tsx`. A new key that only some types hold (like `unsigned`, `options`, `default`, `allowedKinds` on `media`, written only when set; a type change drops it; imported as given, so an empty list stays for the validator to report): one entry in `KEY_TYPE_RULES` of `canvas/SchemaTree.reducer.ts` plus the key in the order and shape lists of `rules/SchemaJson.rules.ts`. A type-level key held as given with no control (like `linkOnly`, CM-13): the key in `OptionalTypeKey` and `SchemaTree` (`canvas/SchemaTree.reducer.ts`) plus `TYPE_KEY_ORDER`, `TYPE_OPTIONAL_KEYS` and `TYPE_BOOLEAN_KEYS` in `rules/SchemaJson.rules.ts`. A new tree action: one case in `canvas/SchemaTree.reducer.ts`. A new row control: `canvas/FieldRow.tsx` plus the handler in `canvas/SchemaCanvas.tsx`. Drag rules (offered lists, drop place, announcements): `canvas/SchemaDragContext.tsx` with its copy under `dnd`. A new field key control: `dialogs/FieldPropertiesDialog.tsx` (a new list-valued control sits beside `EnumOptionsEditor` there). Export and save rules (when each is enabled, the save status, results and refusals, the after-save steps): `panels/ExportPanel.tsx`; the save confirmation (file, create or update, migration, busy state): `dialogs/SaveSchemaDialog.tsx`; the destructive confirmation (changes, the two actions, the blocked reason): `dialogs/DestructiveSaveDialog.tsx` with its copy under `export.save.destructive`; the refused-save errors shown in place of the check's: `SchemaBuilderPage.tsx`. The work origin (`new`, `imported`, `opened`, `workOrigin` in `SchemaBuilderPage.tsx`) gives the mode: `create` for `new`, `update` otherwise; the delete of an opened type: `panels/DeleteTypePanel.tsx`, words in the `schemaDelete` section (loaded with the `schemaBuilder` screen); a successful save (`ExportPanel` `onSaved`) sets `opened`, so the next confirmation says replaced and the slug is read only (`panels/TypeKeysForm.tsx`, SB-17). A new import refusal: `rules/SchemaJson.rules.ts` plus its copy line under `import.refusal`. The task file list named `views-schema-builder.md`; this existing doc of the same folder was filled instead.
+| Change                      | Where                          |
+| --------------------------- | ------------------------------ |
+| A field type in the palette | `rules/FieldTypes.registry.ts` |
+| Tree editing                | `canvas/`                      |
+| Save and delete             | `panels/`, `dialogs/`          |
 
 ## Files
 

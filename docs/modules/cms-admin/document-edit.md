@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/document-edit
 app: cms-admin
-summary: Create and edit a content document; presence banner and the version-conflict merge
+summary: Create and edit a content document, with presence banner and version conflict merge
 ---
 
 # Document edit page (cms-admin)
@@ -14,23 +14,31 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md).
 
 ## Purpose
 
-The editor page for one document of a content type (`/content/:slug/new`, `/content/:slug/:documentId`; for a single type, `/content/:slug` through `SingleDocumentPage`, with no document id: one `GET /documents/single/:slug`, the create form when it has none, and every write and presence call on the single routes; a create refused with `DOCUMENT_SINGLE_EXISTS` shows its message as a toast and reloads the page's document; a reader with no published document sees that nothing is published; the old single addresses go to `/content/:slug` through `renderSingleTypeAddress`): renders the type's form, saves drafts, publishes, unpublishes and discards draft changes (status badge in the header), shows who else is editing, and resolves a `409 DOCUMENT_VERSION_CONFLICT` with a field-by-field merge.
-
-## Techniques
-
-The form comes from `features/content` (`DynamicFormRenderer`, `Document.form`). Conflict merge: `conflictDetailsOf` reads the 409 body, `mergeReducer` holds the per-field choice (server or mine), `buildResolvedTree` builds the tree to resend; masked fields never take a side. `changedWordsOf` (`merge/ChangedWords.rules.ts`, CE-23) splits both shown texts into words and returns the segments each side marks (null for added, removed, moved, masked entries and past `MERGE_WORD_DIFF_MAX_WORDS`); `ConflictMergeModal` passes them to `DiffViewerBlock`, which renders each changed segment as a `mark` with a hidden prefix and ends the side with a hidden count (copy in `content.conflict`). A new conflict during the merge starts the choices over. Saved, Published, Unpublished and Discarded show a success toast (`useToast`, one key per action); form and conflict errors stay inline (`FormAlert`). Lifecycle actions (`DocumentActions`) show and enable per `lifecycleActionsOf` (`features/content`, the one rule, also read by the list row menu) from the caller's permissions (`useCallerAccess`, `canWriteEveryField` for Discard) and the document's `publishState`; Publish needs a clean form, Unpublish and Discard sit in the "More actions" menu and confirm; a 409 version conflict keeps the inline error and offers Reload (no refetch, which would drop it), `DOCUMENT_NOT_MODIFIED` refetches. Every write (create, update, merge resolve, lifecycle action) calls `invalidateDocumentQueries`, so the type's list and the document's draft refetch. The form key is `<slug>:<documentId | new>:<version>`: a new type, document or saved version starts the form from its own data, a background refetch of the same version does not remount it. From a save or lifecycle action until its new draft is loaded, the fields are locked (`documentWriteKey`; `disabled` plus `inert` for the rich text editor), so no edit is lost in that restart. Presence polls with a heartbeat (`PRESENCE_HEARTBEAT_MS`). Every state of the page (loading, failed, no access, nothing published, no fields, the form) shows `DocumentPanelHeader` (CE-18) then `PageDescription`: the heading is always the type's display name (`content.collection.title`), with no New or Edit word; in the form state the header is the `<form>`'s first child, holding the publish badge and `DocumentActions`, sticky just below the top bar (`--top-bar-height`), and the old sticky bottom bar is gone; while mounted the header sets `TOAST_TOP_VARIABLE` on the root so toasts show below it. A reviewer session (`useCallerAccess().isReadOnly`) reads the published document through `useDocumentQuery`: no presence call, no action row, disabled inputs (masked fields included; a masked field the type view omits shows as a locked field, CE-9), a never-published document answers 404 and shows the not-found view, and `/new` shows it too.
-
-## Technologies
-
-React 19, TanStack Query, react-hook-form, `@abyss/form-commons`; text from `config/locales` (`useScreenText`).
+The editing screen of one document.
 
 ## Entry points
 
-Routes `APP_ROUTES.CONTENT_NEW` and `APP_ROUTES.CONTENT_EDIT`; `SingleDocumentPage` (shown by `CollectionListPage` for a single type). Both are wired in `views/ContentRoutes.tsx`.
+Routes `/content/:slug/new` and `/content/:slug/:documentId`; a single type edits its one document.
+
+## Behaviour
+
+- The draft is loaded for types with draft and publish.
+- Actions (save, publish, unpublish, discard, delete) depend on permissions, publish state and write access to fields.
+- The banner sends a presence heartbeat and shows who else is on the document.
+- A version conflict opens a merge dialog that shows the differences field by field, with word differences up to 2,000 words.
+- A reviewer reads only.
+
+## Technologies
+
+React, react-hook-form, TanStack Query.
 
 ## Where to change what
 
-Field types and their inputs live in `features/content` (`features/content/fields/Field.registry.tsx`); merge rules in `merge/Merge.reducer.ts` / `merge/MergeTree.rules.ts`; merge labels in `merge/MergeDescribe.rules.ts`; which words are marked in `merge/ChangedWords.rules.ts`, how a mark looks in `merge/DiffViewerBlock.tsx`.
+| Change         | Where                 |
+| -------------- | --------------------- |
+| Actions        | `DocumentActions.tsx` |
+| Saving         | `DocumentForm.tsx`    |
+| Conflict merge | `merge/`              |
 
 ## Files
 
@@ -46,18 +54,18 @@ Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
-| `DocumentActions.tsx` | `DocumentActions`: the header actions (shown and enabled by `lifecycleActionsOf`) in order Save (primary, "Save"), Publish (success), then `MoreActionsMenu` ("More actions", Unpublish then Discard changes as destructive menu items, hidden when it has none); one confirm dialog (shared `components/ConfirmDialog`, SPEC §16.4) whose close returns focus to the menu button |
-| `DocumentEditPage.tsx` | `DocumentEditPage`, `SingleDocumentPage`: loads the document (collection by id, single type with none) and the type, renders the form, save/publish, conflict and error states |
-| `DocumentForm.tsx` | `DocumentForm`: the form of one loaded draft or the create form: save and merge mutations, conflict modal, error alert, document actions |
-| `DocumentPanelHeader.tsx` | `DocumentPanelHeader`: sticky header row, name (one line, ellipsis) and badge at the left, actions at the right (CE-18); keeps toasts below it |
-| `PresenceBanner.tsx` | `PresenceBanner`: who else has this document open (presence query; the single route when no document id) |
-| `merge/ChangedWords.rules.ts` | Changed-words rule of a merge entry (CE-23): splits shown text into words, compares both sides by longest common run, returns marked segments; null for unmarked cases and past the word limit |
-| `merge/Conflict.rules.ts` | `conflictDetailsOf` and the 409 conflict types (server and submitted records, diff entries) |
-| `merge/ConflictMergeModal.tsx` | `ConflictMergeModal`: field-by-field merge dialog, resends the resolved tree; passes the changed words of each entry to its block |
-| `merge/DiffViewerBlock.tsx` | `DiffViewerBlock`: one changed field shown server vs mine with a side choice; marks changed words (`mark`, side look, hidden prefix and count) when given segments |
-| `merge/Merge.reducer.ts` | `mergeReducer` and helpers: chosen side per entry path, masked paths, visible entries |
-| `merge/MergeDescribe.rules.ts` | `entryTitle`, `changeLabel`, `formatValue`, `sideContent`: text shown for each merge entry |
-| `merge/MergeTree.rules.ts` | `buildResolvedTree`: the document tree to resend from the choices |
+| `DocumentActions.tsx` | Action buttons |
+| `DocumentEditPage.tsx` | The page |
+| `DocumentForm.tsx` | Form and save |
+| `DocumentPanelHeader.tsx` | Panel header |
+| `PresenceBanner.tsx` | Who else is here |
+| `merge/ChangedWords.rules.ts` | Word differences |
+| `merge/Conflict.rules.ts` | Conflict details from the error |
+| `merge/ConflictMergeModal.tsx` | Merge dialog |
+| `merge/DiffViewerBlock.tsx` | One difference |
+| `merge/Merge.reducer.ts` | Merge choices |
+| `merge/MergeDescribe.rules.ts` | Text of a difference |
+| `merge/MergeTree.rules.ts` | Builds the merged tree |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

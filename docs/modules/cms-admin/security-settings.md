@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/security-settings
 app: cms-admin
-summary: Two-factor setup and removal for the signed-in account (`/settings/security`)
+summary: Two-factor setup and removal (`/settings/security`)
 ---
 
 # Security settings page (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`two-factor-setup`](../../flows/two-factor-setup/FLOW.md).
 
 ## Purpose
 
-Lets the signed-in user turn on TOTP (QR code) or email two-factor, and turn two-factor off after confirming with a code.
-
-## Techniques
-
-One dialog per action; each confirms with a code (`ConfirmWithCodeForm`) and calls the security feature's API; errors mapped by `Security.errors`. A gone session is handled by the HTTP interceptor (sign-out).
-
-## Technologies
-
-React 19, TanStack Query (`@tanstack/react-query`), react-hook-form + zod where there is a form, `@abyss/form-commons` components; text from `config/locales` (`useScreenText`). `qrcode.react` for the TOTP QR code.
+Turn the second factor on or off.
 
 ## Entry points
 
-Route `APP_ROUTES.SECURITY_SETTINGS` (`/settings/security`).
+Route `/settings/security`.
+
+## Behaviour
+
+Dialogs for authenticator app setup, email method and disable; each asks for password and code.
+
+## Technologies
+
+React, TanStack Query.
 
 ## Where to change what
 
-The route is in `config/App.routes.ts` and the page is registered in `views/Views.registry.ts`. Text goes in `config/locales/en/<Screen>.ts`, never inline; the page lists the screens it reads in `textScreens` of its `Views.registry.ts` entry. A component a second page needs moves to `features/` or `components/` (code-standards §4.6). Two-factor rules live in `features/security` (high-risk path).
+`TwoFactorDialogs.tsx`; calls in `features/security`.
 
 ## Files
 
@@ -45,9 +45,9 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `SecuritySettingsPage.tsx` | `SecuritySettingsPage`: page frame around the two-factor section |
-| `TwoFactorDialogs.tsx` | `TotpSetupDialog`, `EmailTwoFactorDialog`, `DisableTwoFactorDialog`: the three two-factor dialogs |
-| `TwoFactorSection.tsx` | `TwoFactorSection`: current two-factor state and the buttons that open each dialog |
+| `SecuritySettingsPage.tsx` | The page |
+| `TwoFactorDialogs.tsx` | Setup and disable dialogs |
+| `TwoFactorSection.tsx` | Current state and actions |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

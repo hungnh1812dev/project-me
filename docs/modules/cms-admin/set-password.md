@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/set-password
 app: cms-admin
-summary: Invitation page (`/set-password`): enter the emailed code and choose a password
+summary: Invitation page (`/set-password`)
 ---
 
 # Set password (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`password`](../../flows/password/FLOW.md).
 
 ## Purpose
 
-The invited person activates the account by entering the code from the invitation and a new password ([password flow](../../flows/password/FLOW.md)).
-
-## Techniques
-
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). A fresh code can be requested here, since one lasts only a few minutes; that request carries a `password-reset` human check token (D25), the set itself does not.
-
-## Technologies
-
-React, react-hook-form with Zod.
+An invited account sets its first password.
 
 ## Entry points
 
-Route `/set-password`, page `SetPasswordPage`.
+Route `/set-password`.
+
+## Behaviour
+
+Email, emailed code and password; success goes to sign-in.
+
+## Technologies
+
+React, react-hook-form.
 
 ## Where to change what
 
-Form fields and rules: the schema in `SetPasswordPage.tsx`; the calls: `features/auth`.
+`SetPasswordPage.tsx`.
 
 ## Files
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `SetPasswordPage.tsx` | The invitation form (exports `SetPasswordPage`) |
+| `SetPasswordPage.tsx` | The page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

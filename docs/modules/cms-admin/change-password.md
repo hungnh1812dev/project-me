@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/change-password
 app: cms-admin
-summary: Signed-in password change (`/settings/password`); ends every session after success
+summary: Signed-in password change (`/settings/password`)
 ---
 
 # Change password page (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`password`](../../flows/password/FLOW.md).
 
 ## Purpose
 
-Lets the signed-in user change their password. The server ends every session after a change, so the page signs the user out locally too.
-
-## Techniques
-
-react-hook-form + zod schema; mutation through the security feature's API context; errors mapped by `Security.errors`.
-
-## Technologies
-
-React 19, TanStack Query (`@tanstack/react-query`), react-hook-form + zod where there is a form, `@abyss/form-commons` components; text from `config/locales` (`useScreenText`).
+Let the signed-in account change its password.
 
 ## Entry points
 
-Route `APP_ROUTES.CHANGE_PASSWORD` (`/settings/password`).
+Route `/settings/password`.
+
+## Behaviour
+
+Asks for the current and the new password. The server ends every session after success.
+
+## Technologies
+
+React, react-hook-form.
 
 ## Where to change what
 
-The route is in `config/App.routes.ts` and the page is registered in `views/Views.registry.ts`. Text goes in `config/locales/en/<Screen>.ts`, never inline; the page lists the screens it reads in `textScreens` of its `Views.registry.ts` entry. A component a second page needs moves to `features/` or `components/` (code-standards §4.6).
+The form: `ChangePasswordSection.tsx`.
 
 ## Files
 
@@ -45,8 +45,8 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `ChangePasswordPage.tsx` | `ChangePasswordPage`: page frame around the section |
-| `ChangePasswordSection.tsx` | `ChangePasswordSection`: current/new password form, submit, sign-out after success |
+| `ChangePasswordPage.tsx` | The page |
+| `ChangePasswordSection.tsx` | Form |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/status
 app: cms-admin
-summary: Admin home: sign-in security, document status and activity charts, and the service status card
+summary: Admin home (`/`): sign-in security, document status, activity and service status
 ---
 
 # Status (cms-admin)
@@ -14,23 +14,26 @@ Flows: [`content-editing`](../../flows/content-editing/FLOW.md), [`security-audi
 
 ## Purpose
 
-The landing page after sign-in, with a card that shows whether cms-api answers its liveness probe. A caller holding `activity_stats: read` also sees the "Activity" section: three charts of safe counts made from the audit log (SA-21); anyone else sees no section and sends no request. The same callers see the "Document status" ring (CE-25). The owner alone sees "Sign-in security" (SA-24).
+The first page after sign-in.
 
-## Techniques
+## Entry points
 
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). `useLiveHealth` checks once on load (checking, ok, error), and the card offers a manual re-check.
+Route `/`.
+
+## Behaviour
+
+- Sign-in security charts: owner only.
+- Document status ring and activity charts: callers with `activity_stats: read`; some activity charts only for the owner.
+- Service status card shows whether cms-api answers.
+- Quick links are shown by read permission.
 
 ## Technologies
 
 React, TanStack Query.
 
-## Entry points
-
-The index route `/`, page `StatusPage`.
-
 ## Where to change what
 
-Charts: `ActivityCharts.tsx` (SVG, one tab stop per chart through a range input); their data, states and access: `ActivitySection.tsx`. Card text and states: `StatusCard.tsx`; the check: `useLiveHealth.ts`; the call: `features/status`.
+One section per file.
 
 ## Files
 
@@ -45,13 +48,13 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `ActivityCharts.tsx` | `ColumnsChart` (stacked columns, picked by hover, touch or arrow keys), `DailyColumnsChart` (one count per day), `GroupBarsChart`, `RingChart` (shares of a whole) and `ChartCard` |
-| `ActivitySection.tsx` | `ActivitySection`: access check, 7 / 30 days switch, loading, empty and error states (SA-21) |
-| `DocumentStatusSection.tsx` | `DocumentStatusSection`: access check, ring with its text list, loading, empty and error states (CE-25) |
-| `SignInSecuritySection.tsx` | `SignInSecuritySection`: owner check, alerts, range switch, columns and signals (SA-24) |
-| `StatusCard.tsx` | `StatusCard`: the service status with its endpoint and last check on neutral tiles |
-| `StatusPage.tsx` | `StatusPage`: the home page, page header and quick action tiles |
-| `useLiveHealth.ts` | Liveness state of cms-api for the card (exports `LiveHealthState`, `useLiveHealth`) |
+| `ActivityCharts.tsx` | Chart components |
+| `ActivitySection.tsx` | Activity statistics |
+| `DocumentStatusSection.tsx` | Draft, modified, published |
+| `SignInSecuritySection.tsx` | Sign-in statistics |
+| `StatusCard.tsx` | Service status card |
+| `StatusPage.tsx` | The page |
+| `useLiveHealth.ts` | Polls health |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->
