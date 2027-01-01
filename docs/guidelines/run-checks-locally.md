@@ -11,6 +11,7 @@ pnpm --filter @abyss/cms-api test:integration         # Docker must be running
 pnpm --filter @abyss/cms-api content:generate -- --check
 pnpm --filter @abyss/cms-api graphql:print-schema -- --check
 pnpm --filter @abyss/cms-api contract:print -- --check
+bash apps/cms-api/backup/nightly-backup.test.sh
 pnpm turbo run build --filter=@abyss/<app>
 pnpm format:check
 bash .github/scripts/affected.test.sh
@@ -18,6 +19,8 @@ bash .github/scripts/pins-check.sh
 bash .github/scripts/pins-check.test.sh
 bash .github/scripts/build-args.test.sh
 bash .github/scripts/publish-gate.test.sh
+bash .github/scripts/pipeline-target.test.sh
+bash .github/scripts/release-apps.test.sh
 ```
 
 `content:generate --check` exits non-zero when the content type schemas changed without a committed migration: run `pnpm --filter @abyss/cms-api content:generate` and commit the result.
