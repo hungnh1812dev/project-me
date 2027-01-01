@@ -9,9 +9,9 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 
 ## Layers and feature order
 
-- **cms-admin layers** (higher imports lower, never the reverse): `main.tsx` → `app/` (composition root: store, providers, shell, routes) → `features/*` → `components/`, `lib/` → `config/`. `lib/` and `components/` import no feature and no `app/`; features import no `app/`. Only `app/` imports `features/auth/app-wiring.ts`.
+- **cms-admin layers** (higher imports lower, never the reverse): `main.tsx` → `app/` (composition root: store, providers, shell, routes) → `views/` (pages, which import no other view) → `features/*` → `components/`, `lib/` → `config/`. `lib/` and `components/` import no feature and no `app/`; features import no `app/`. Only `app/` reads `views/` (through `views/Views.registry`) and imports `features/auth/AuthWiring.setup.ts`. **Not implemented** in `components/layouts/` (the app shell), which imports `features/auth`, `features/access` and `features/reviewer`.
 
-- **cms-admin feature order** (a feature imports only features to its left, via their `index.ts`): `auth` < `security` < `content-types` < `access` < `media` < `content`, `reviewer`, `backups`. `status` imports no other feature. `audit-logs` is outside the lint tiers and imports `access`. `content-types` owns the `ContentType` / `ContentTypeField` model and `getContentTypes`, read by `access`, `media`, `content` and `reviewer`.
+- **cms-admin feature order** (a feature imports only features to its left, via their `index.ts`): `auth` < `security` < `content-types` < `access` < `media` < `content`, `reviewer`, `backups`. `status` imports no other feature. `audit-logs` is outside the lint tiers and imports `access`. `content-types` owns the `ContentType` / `ContentTypeField` model and `getContentTypes`, read by `access`, `media` and `content`.
 
 ## Tokens and requests
 
@@ -21,7 +21,7 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 
 ## CSP (D17)
 
-- The CSP comes from the nginx config: `script-src 'self'`, `connect-src` from env, `img-src` including Cloudinary. No `'unsafe-eval'`: the bundle never calls `eval` or `new Function`, so Zod runs `jitless` (D17, ADR 0015).
+- The CSP comes from the nginx config: `script-src 'self'` plus the Turnstile origin `https://challenges.cloudflare.com` (also the only `frame-src`, D25), `connect-src` from env, `img-src` including Cloudinary. No `'unsafe-eval'`: the bundle never calls `eval` or `new Function`, so Zod runs `jitless` (D17, ADR 0015).
 - `img-src` also allows `https:`, so an external richtext image shows in the editor (D38, richtext RT-4; Q-RTE1).
 
 ## Look and tokens (D23, D37)

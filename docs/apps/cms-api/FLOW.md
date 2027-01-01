@@ -29,7 +29,7 @@ flowchart TB
   anon --> pg{"PermissionGuard: can(action, subject)?"}
   tok --> pg
   jwt --> pg
-  pg -->|"unknown content type"| e404["404"]
+  pg -->|"unknown content type, or a reviewer without the grant"| e404["404"]
   pg -->|"no"| e403["403"]
   pg -->|"yes"| uc["use case"]
   uc --> rf["row filter from conditions"]
