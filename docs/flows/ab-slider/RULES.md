@@ -25,4 +25,4 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 ## Also follows
 
 - [global/RULES.md](../../global/RULES.md): naming (ADR 0008), constants and literals, design tokens (D23), versions (point 2).
-- [apps/web/RULES.md](../../apps/web/RULES.md) and [apps/cms-admin/RULES.md](../../apps/cms-admin/RULES.md) only when a later feature uses AbSlider in that app.
+- [apps/web/RULES.md](../../apps/web/RULES.md) and [apps/cms-admin/RULES.md](../../apps/cms-admin/RULES.md) for the parts that use AbSlider in that app (about-me AM-4, richtext RT-8, RT-9).
