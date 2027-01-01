@@ -58,7 +58,7 @@ Features (`src/features/`):
   On a 401 from a protected call it refreshes once, and concurrent 401s wait
   for that same refresh. It then retries each call once. If the refresh fails,
   or a retried call gets 401 again, the session ends and the router shows
-  `/login`. Requests flagged `skipAuthRefresh` (login, refresh, logout) are
+  `/login`. Requests flagged `shouldSkipAuthRefresh` (login, refresh, logout) are
   never retried.
 - **Login errors** are generic (`Login.errors.ts`): incorrect credentials (any
   4xx), rate limited (429; uses `Retry-After` when cms-api exposes it via CORS,
@@ -322,7 +322,7 @@ value (path, `;`, quote, `*`, keyword) makes the container exit non-zero.
 
 `CSP_MEDIA_IMG_SRC` (runtime env, optional) adds the S3 media origin to
 `img-src`, right after `https://res.cloudinary.com`. It takes exactly one
-`https://host[:port]` origin (the `MEDIA_S3_PUBLIC_BASE_URL` origin); unset, the
+`https://host[:port]` origin (the `MEDIA_S3_PUBLIC_URL` origin); unset, the
 header is unchanged. Anything else (`http:`, path, `;`, quote, `*`, keyword, two
 origins) makes the container exit non-zero, naming the key.
 
