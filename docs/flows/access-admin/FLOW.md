@@ -9,7 +9,7 @@ Part of the [project spec](../../../SPEC.md). Flow `access-admin`: [SPEC.md](SPE
 
 ## Actors
 
-- **Admin** (rank 40): manages accounts, roles and tokens strictly below rank 40, and only the tokens they created.
+- **Admin** (rank 40): manages accounts and roles ranked strictly below 40, and only the API tokens they created.
 - **Owner** (rank 100): everything; manages all tokens.
 - **cms-api access**: rank rule, policy versions, token checks.
 
@@ -29,14 +29,18 @@ sequenceDiagram
   participant DB as PostgreSQL
   A->>UI: edit a role's permissions
   UI->>API: PUT /roles/:id/permissions
-  API->>API: target rank < actor rank? conditions DSL valid?
-  alt not allowed
-    API-->>UI: 403
+  API->>API: role ranked below the actor? permission set valid? system subject grants held by the actor?
+  alt role not ranked below the actor
+    API-->>UI: 403 ACCESS_RANK_FORBIDDEN
+  else invalid row (subject, action, field, condition)
+    API-->>UI: 400
+  else system subject grant the actor lacks
+    API-->>UI: 403 PERMISSION_NOT_HELD
   else allowed
     API->>DB: replace permission rows, bump policy_version, audit (one transaction)
     API-->>UI: 200
   end
-  Note over API: tokens carrying the old pv are re-checked on the next request
+  Note over API: the next request, also with an already issued access token, is checked against the new rows
 ```
 
 ### Invite an account

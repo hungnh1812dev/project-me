@@ -14,7 +14,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 
 ## Must never
 
-1. Store the email or the remember-me choice in the browser, or pre-tick "Keep me signed in" (Q-RM3, Q-RM4).
+1. Store the email or the remember-me choice in the browser where page scripts can read it (only the web's sealed `HttpOnly` cookies carry the choice, RM-6), or pre-tick "Keep me signed in" (Q-RM3, Q-RM4).
 2. Learn the cookie mode in the BFF by parsing cms-api's `Set-Cookie` (RM-3).
 3. Change cookie names, flags or paths, or the rotation and reuse rules, as part of a sign-in change (D22).
 

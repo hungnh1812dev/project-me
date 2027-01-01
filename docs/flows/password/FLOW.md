@@ -21,7 +21,7 @@ Part of the [project spec](../../../SPEC.md). Flow `password`: [SPEC.md](SPEC.md
 4. Change: a signed-in user sends the current and the new password to `POST /auth/password/change`.
 5. Set, reset and change each bump `token_version`, end every session of the account and write an audit row (D15), in one transaction.
 
-A code has 6 digits, lives 300 seconds, works once and allows 5 checks; at most 5 codes are issued per account per hour, across all purposes. A new password is checked for strength before anything else.
+A code has 6 digits, lives 300 seconds, works once and allows 5 checks; at most 5 codes are issued per account per hour, across all purposes. A new password is checked for length (12 to 128 characters) before any account or code is looked up.
 
 ### Ask for a code
 
