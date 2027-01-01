@@ -42,9 +42,17 @@ sequenceDiagram
     C-->>UI: 401 SETUP_TOKEN_INVALID
   else token ok
     C->>B: create owner
-    B->>DB: transaction + pg_advisory_xact_lock, owner exists? email taken?
-    B->>DB: insert owner + audit owner.created (channel setup_page)
-    C-->>UI: 201 email
+    B->>DB: transaction + pg_advisory_xact_lock
+    alt an owner appeared meanwhile
+      C-->>UI: 404
+    else email taken by another account
+      C-->>UI: refused, no account is promoted
+    else system owner role missing
+      C-->>UI: setup unavailable (run db:migrate)
+    else created
+      B->>DB: insert owner + audit owner.created (channel setup_page)
+      C-->>UI: 201 email
+    end
   end
   Note over UI,C: no session is issued, the owner signs in on /auth/login
 ```
