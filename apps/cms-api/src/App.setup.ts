@@ -19,10 +19,15 @@ import {
 import { requestIdMiddleware } from './common/middleware/RequestId.middleware';
 import { createRequestTimingMiddleware } from './common/middleware/RequestTiming.middleware';
 import { securityHeadersMiddleware } from './common/middleware/SecurityHeaders.middleware';
+import { refuseUnstorableText } from './common/middleware/StorableText.middleware';
 import { type IAppConfig } from './config/AppConfig.setup';
 import { APP_LOGGER, type AppLogger } from './infrastructure/logging/AppLogger.port';
 import { BULK_BODY_LIMIT_MOUNT_PATHS, bulkBodyLimit } from './modules/documents';
-import { GRAPHQL_BODY_LIMIT_MOUNT_PATH, graphqlBodyLimit } from './modules/graphql';
+import {
+  GRAPHQL_BODY_LIMIT_MOUNT_PATH,
+  graphqlBodyLimit,
+  refuseUnstorableGraphqlText,
+} from './modules/graphql';
 import { HEALTH_ROUTES } from './modules/health';
 import { IDENTITY_PUBLIC_WRITE_PATHS } from './modules/identity';
 import { REVIEWER_PUBLIC_WRITE_PATHS } from './modules/reviewer';
@@ -76,6 +81,9 @@ export function configureApp(app: NestExpressApplication, config: IAppConfig): v
       maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
     });
   }
+  // D28 point 3: after the parsers and CORS (so the admin app can read the 400), before every guard.
+  app.use(GRAPHQL_BODY_LIMIT_MOUNT_PATH, refuseUnstorableGraphqlText);
+  app.use(refuseUnstorableText);
   // API-3: the health routes are the one exception to the /api/v1 prefix: /health and every path below it.
   app.setGlobalPrefix(API_PREFIX, {
     exclude: [{ path: `${HEALTH_ROUTES.ROOT}{/*path}`, method: RequestMethod.ALL }],

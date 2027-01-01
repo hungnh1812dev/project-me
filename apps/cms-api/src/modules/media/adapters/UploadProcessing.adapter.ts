@@ -10,6 +10,7 @@ import busboy from 'busboy';
 import { fileTypeFromBuffer } from 'file-type';
 
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
+import { hasUnstorableCharacters } from '../../../common/validation/StorableText.rules';
 import type {
   PreparedUpload,
   ReceivedUpload,
@@ -141,6 +142,9 @@ export class UploadProcessingAdapter implements UploadProcessor {
         );
       };
 
+      /** The parser's own errors are about the body sent, on itself or on the file it was reading. */
+      const failMalformed = (): void => fail(invalidUpload(MEDIA_ERROR_MESSAGES.MALFORMED));
+
       parser.on('field', (name, value, info) => {
         if (name !== UPLOAD_FIELDS.ALT || !options.acceptsAlt) {
           fail(
@@ -156,6 +160,10 @@ export class UploadProcessingAdapter implements UploadProcessor {
           fail(invalidUpload(MEDIA_ERROR_MESSAGES.ALT_TOO_LONG));
           return;
         }
+        if (hasUnstorableCharacters(value)) {
+          fail(invalidUpload(MEDIA_ERROR_MESSAGES.ALT_UNSTORABLE));
+          return;
+        }
         alt = normalizeAlt(value);
       });
 
@@ -165,15 +173,20 @@ export class UploadProcessingAdapter implements UploadProcessor {
           fail(invalidUpload(MEDIA_ERROR_MESSAGES.UNEXPECTED_PART));
           return;
         }
+        let streamError: unknown;
+        stream.on('error', (error) => {
+          streamError = error;
+        });
         fileName = sanitizeFileName(info.filename ?? '');
         spooling = this.spool(stream, directory);
-        spooling.catch(fail);
+        // The parser's error, or the spool's own refusal, which also ends the stream with an error.
+        spooling.catch((error: unknown) => (error === streamError ? failMalformed() : fail(error)));
       });
 
       for (const event of ['filesLimit', 'fieldsLimit', 'partsLimit']) {
         parser.on(event, () => fail(invalidUpload(MEDIA_ERROR_MESSAGES.UNEXPECTED_PART)));
       }
-      parser.on('error', fail);
+      parser.on('error', failMalformed);
       body.on('error', fail);
       body.on('aborted', () => fail(invalidUpload(MEDIA_ERROR_MESSAGES.NO_FILE)));
 

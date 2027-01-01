@@ -1,22 +1,18 @@
 import { z } from 'zod';
 
+import {
+  hasUnstorableCharacters,
+  UNSTORABLE_TEXT_MESSAGES,
+} from '../../../common/validation/StorableText.rules';
 import { turnstileTokenSchema } from '../../human-check';
 import { REVIEWER_NOTE_LIMITS, REVIEWER_VISITOR_ROLES } from '../domain/Reviewer.constants';
 import { sanitizeReviewerNote } from '../domain/ReviewerNote.rules';
-
-/* eslint-disable no-control-regex -- NUL is exactly what is refused */
-const UNSTORABLE_CHARACTERS =
-  /\u0000|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-/* eslint-enable no-control-regex */
 
 /** The optional entry note: capped before sanitising, then stored only as sanitised HTML; no text is null. */
 const reviewerNoteSchema = z
   .string()
   .max(REVIEWER_NOTE_LIMITS.HTML_MAX_LENGTH)
-  // Postgres text cannot hold NUL and a lone surrogate is not valid UTF-8: both would fail the insert.
-  .refine((raw) => !UNSTORABLE_CHARACTERS.test(raw), {
-    message: 'The note holds characters that cannot be stored.',
-  })
+  .refine((raw) => !hasUnstorableCharacters(raw), { message: UNSTORABLE_TEXT_MESSAGES.VALUE })
   .transform((raw, ctx) => {
     const note = sanitizeReviewerNote(raw);
     if (note.isValid) return note.html;
