@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/test-support
 app: cms-api
-summary: Test-only routes (rate-limit and in-process state reset) that exist only on the e2e stacks
+summary: Test-only reset of rate limits and in-process state, mounted only when the reset opt-in is on outside production
 ---
 
 # Test support (cms-api)
@@ -14,23 +14,21 @@ Flows: none yet.
 
 ## Purpose
 
-Lets the e2e specs clear the in-process state a database restore leaves stale: the rate-limit counters, the cached account and role versions (`VersionCache`), the 2FA challenge counters the kept activity, sign-in and document statistics (SA-20, SA-23, CE-25) and the blocked sign-ins not stored yet (SA-22). Called by `resetRateLimits()` in `apps/e2e/src/SpecState.client.ts` before a spec with `limited: true`. It is registered only when `rateLimit.resetEnabled` is set (a non-production stack with `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`).
-
-## Techniques
-
-Conditional module import in `AppModule` (`...(config.rateLimit.resetEnabled ? [TestSupportModule] : [])`), so the route does not exist in other environments. No login by design: the config flag is the gate; the route is listed as `config-gated-test-only` in `test/architecture/PublicHandlers.constants.ts`.
-
-## Technologies
-
-NestJS. Uses the rate-limit store (`RATE_LIMIT_STORE`), `VersionCache` (access), `TwoFactorChallengeStore` (identity) `ActivityStatsService`, `SignInStatsService` and `BlockedSignInsService` (security-audit) and `DocumentStatsService` (documents).
+Lets the e2e suite start each test from clean in-process state.
 
 ## Entry points
 
-`POST /api/v1/test-support/rate-limits/reset` answers 204 and clears the state above. Any other method answers 404.
+`POST /test-support/rate-limits/reset` answers 204. It clears the rate limit store, the role and account version cache, pending two-factor challenges, the cached activity, sign-in and document statistics, and the collected blocked sign-ins.
+
+The route has no authentication. `App.module.ts` imports `TestSupportModule` only when `config.rateLimit.resetEnabled` is true: `NODE_ENV` is not `production` and `ALLOW_LOGIN_RATE_LIMIT_OVERRIDE=smoke`. Otherwise the route does not exist.
+
+## Technologies
+
+NestJS.
 
 ## Where to change what
 
-To clear another in-process store on reset, inject it into `TestSupportController` and export it from its module. Keep the route behind `rateLimit.resetEnabled`; a change that exposes it in production is a bug.
+A new piece of in-process state that tests must reset: call its clear method in `TestSupport.controller.ts` and import its module.
 
 ## Files
 
@@ -46,7 +44,7 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `TestSupport.module.ts` | Imports `AccessModule`, `IdentityModule` and `SecurityAuditModule` and registers the controller |
+| `TestSupport.module.ts` | Imports `AccessModule`, `DocumentsModule`, `IdentityModule` and `SecurityAuditModule` and registers the controller |
 | `index.ts` | Exports `TestSupportModule` |
 | `http/TestSupport.controller.ts` | `TEST_SUPPORT_ROUTES`, `TestSupportController`: the reset route |
 

@@ -14,23 +14,26 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md), [`password`](../../fl
 
 ## Purpose
 
-Sends the one-time codes and invitations. `MAIL_PROVIDER` picks the adapter: `smtp` in production, `console` for development (rejected in production because it logs the codes, D17).
-
-## Techniques
-
-Port plus a factory table keyed by provider, so a new provider must add a factory. Plain text only, no HTML and no links. SMTP socket timeouts are bounded (nodemailer's defaults are minutes).
-
-## Technologies
-
-nodemailer (any SMTP submission server; Mailpit in dev and smoke).
+Outgoing mail. A message is plain text (`to`, `subject`, `text`): no HTML and no links. Used by `identity` (password and two-factor codes) and `access` management (invitations).
 
 ## Entry points
 
-`MAIL_SENDER`, `MailSender`, `MailMessage`, `MailModule`.
+`MailModule` provides `MAIL_SENDER` (a `MailSender`), built by the factory for `MAIL_PROVIDER` in `MAIL_SENDER_FACTORIES`.
+
+| `MAIL_PROVIDER` | Adapter             | Notes                                                                                      |
+| --------------- | ------------------- | ------------------------------------------------------------------------------------------ |
+| `console`       | `ConsoleMailSender` | Writes the whole message, codes included, to the log. Its constructor throws in production |
+| `smtp`          | `SmtpMailSender`    | nodemailer, any submission server; `SMTP_*` and `MAIL_FROM` settings                       |
+
+SMTP timeouts: 10 s to connect, 10 s for the greeting, 30 s on an idle socket, so a stuck send does not outlive the request by much.
+
+## Technologies
+
+NestJS, nodemailer.
 
 ## Where to change what
 
-A new provider: a value in the config's `MAIL_PROVIDERS`, an adapter here and an entry in `MAIL_SENDER_FACTORIES`. Timeouts: `Mail.constants.ts`.
+A new provider: add it to `MAIL_PROVIDERS` in `config`, then its adapter and its entry in `MAIL_SENDER_FACTORIES` (the type requires one).
 
 ## Files
 

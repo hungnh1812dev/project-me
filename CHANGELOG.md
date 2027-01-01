@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Chore: rewrite the module and project docs from the current source code - no branch
 - Feature(cms-api, cms-admin, e2e): the home page shows the owner successful, failed and blocked sign-ins with a warning when they look like an attack; requests stopped by the rate limit or the human check are now counted in the audit log (docs/flows/security-audit/SPEC.md SA-22 to SA-24, D42) - branch: feature/activity-stats
 - Feature(cms-api, cms-admin, e2e): the home page shows the share of published, modified and draft documents, counted at most every 30 minutes (`GET /document-stats`, docs/flows/content-editing/SPEC.md CE-25) - branch: feature/activity-stats
 

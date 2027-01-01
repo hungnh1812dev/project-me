@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/backups
 app: cms-api
-summary: Owner-only list of nightly database dumps and short download links
+summary: List of the database dumps in object storage and owner-only 60 s download links behind re-authentication
 ---
 
 # Backups module (cms-api)
@@ -12,61 +12,51 @@ Flows: [`backups`](../flows/backups/FLOW.md), [`reviewer`](../flows/reviewer/FLO
 
 <!-- module-flows:end -->
 
-Owner-only list of the nightly database dumps and short download links (SPEC §7 D20, §9 "Backups"; [ADR 0013](../adr/0013-backup-download.md)). The module reads the backup bucket and never writes to it. It holds no database credential and never dumps or streams bytes. The nightly job lives in the deploy repo (`docs/deployments/backups.md`).
+## Purpose
 
-## Switching it on
+Shows the database dumps kept in an S3-compatible bucket and hands out short download links. The module only lists, looks up and signs; it never writes or deletes objects.
 
-The feature is opt-in. It runs only when the `BACKUP_STORAGE_*` keys are set (all or none; see `apps/cms-api/.env.example`). With none set, both routes answer `404 BACKUPS_NOT_CONFIGURED` and the admin page shows a not-configured state after the owner presses "Check backups" (the menu item is always shown to the owner). There is no other enable flag.
+## Entry points
 
-## Endpoints
+The module exports `BackupsModule`, `BACKUPS_ERROR_CODES` and the storage port (`BACKUP_STORAGE`, `BackupStorage`, `BackupStorageError`, `StoredBackupObject`). Both routes need a session and answer with `Cache-Control: no-store`.
 
-`POST /backups/download-links` needs a signed-in owner (`JwtAuthGuard`, then `requireOwnerActor`); every other caller gets `403`. `GET /backups` goes through `PermissionGuard` (`backups: read`, `@ReviewerReadable()`): the owner gets the full list below, any other account or reviewer with the grant gets only `{ data: [{ kind, createdAt, sizeBytes }], meta: { count } }` (D20, RV-11), and a caller without the grant or an API token gets `403`. Every answer carries `Cache-Control: no-store`, errors included (the global `HttpExceptionFilter` sets it, so a guard 401 and a throttle 429 do too).
+| Route                          | Who                                                   | Limit                                  | Answer                                  |
+| ------------------------------ | ----------------------------------------------------- | -------------------------------------- | --------------------------------------- |
+| `GET /backups`                 | owner, or an account or reviewer with `backups: read` | 30 per minute per actor                | newest first; see [The list](#the-list) |
+| `POST /backups/download-links` | owner only                                            | per 10 minutes: 10 per IP, 5 per actor | 201 `{ url, fileName, expiresAt }`      |
 
-### `GET /api/v1/backups`
+## The list
 
-Throttle: 30 per minute per actor. Lists `<prefix>daily/` and `<prefix>monthly/` and skips keys that do not match `<prefix><kind>/abyss-<YYYYMMDDTHHMMSSZ>.dump.age`.
+- Dumps are objects `<prefix><kind>/abyss-<YYYYMMDDTHHMMSSZ>.dump.age`, with `kind` `daily` or `monthly`. Any other key is ignored. The date comes from the file name and must be a real UTC instant.
+- The owner gets `data` (`key`, `kind`, `fileName`, `createdAt`, `sizeBytes`) and `meta` (`count`, `totalBytes`, `latestAt`, `isStale`). `isStale` is true when no `daily` dump is newer than 26 hours.
+- Anyone else gets `kind`, `createdAt` and `sizeBytes` only, and `meta.count`.
 
-```json
-{
-  "data": [
-    {
-      "key": "postgres/daily/abyss-20261027T020000Z.dump.age",
-      "kind": "daily",
-      "fileName": "abyss-20261027T020000Z.dump.age",
-      "createdAt": "2026-10-27T02:00:00.000Z",
-      "sizeBytes": 2048
-    }
-  ],
-  "meta": {
-    "count": 1,
-    "totalBytes": 2048,
-    "latestAt": "2026-10-27T02:00:00.000Z",
-    "isStale": false
-  }
-}
-```
+## Download link
 
-`createdAt` comes from the file name (UTC). Newest first. `isStale` is true when no `daily` dump is newer than 26 hours, or none exists.
+The body is `{ key, password, code }`. The checks run in a fixed order:
 
-### `POST /api/v1/backups/download-links`
+1. The key matches the dump pattern under the prefix, else 400.
+2. Re-authentication (password and 2FA code), else 403.
+3. The object exists, else 404 `BACKUP_NOT_FOUND`.
+4. A presigned GET URL valid for 60 s.
+5. Audit row `BACKUP_DOWNLOAD_LINK_CREATED` with the file name, kind and size. The URL is not stored.
 
-Body `{ key, password, code }`. Throttle: 10 per 10 minutes per IP and 5 per 10 minutes per actor (counted for every request, valid or not). Order of checks:
+## Configuration
 
-1. Body shape and the key pattern under the configured prefix: `400`, before anything else.
-2. Re-authentication (`ReauthenticationService`, identity): the current password and a code of the active 2FA method. `403 AUTH_2FA_NOT_ENABLED` when 2FA is off; `403` for a wrong password or code, each with one `auth.reauth_failed` row (`purpose: backup_download`).
-3. `404 BACKUP_NOT_FOUND` when the object is missing.
-4. A presigned GET URL valid for a fixed 60 s (`DOWNLOAD_LINK_TTL_SECONDS`; never a request value).
-5. A standalone `backup.download_link_created` audit row (`targetId` = file name, metadata `{ kind, sizeBytes }`).
+Without the `BACKUP_STORAGE_*` settings the feature is off and both routes answer 404 `BACKUPS_NOT_CONFIGURED`. A failed bucket request answers a bare 503 with nothing about the bucket.
 
-Response `201 { url, fileName, expiresAt }`. The URL is never logged, audited or kept on the server. The download itself may run longer than 60 s: the provider checks the expiry only when the request starts. A bucket failure is a bare `503`.
+## Technologies
 
-## Errors
+NestJS, `@aws-sdk/client-s3` with its request presigner, zod. Path-style addressing; Cloudflare R2 is the stated production target.
 
-`BACKUPS_NOT_CONFIGURED` and `BACKUP_NOT_FOUND` (both `404`) are in `content/public-constants.json` under `errorCodes.backups`.
+## Where to change what
 
-## Layout
-
-`domain/` (constants, `BackupCatalog.rules.ts`: key parsing and the stale rule), `application/` (`Backups.port.ts`, `Backups.service.ts`), `adapters/S3BackupStorage.adapter.ts`, `http/Backups.controller.ts`, `Backups.module.ts`. Another storage provider is one more adapter and a change in `createBackupStorage`.
+| Change                                       | Where                                                     |
+| -------------------------------------------- | --------------------------------------------------------- |
+| Key pattern, kinds, staleness, link lifetime | `domain/Backups.constants.ts`                             |
+| What a non-owner sees                        | `toReviewerBackupView` in `domain/BackupCatalog.rules.ts` |
+| Rate limits                                  | `http/Backups.controller.ts`                              |
+| Storage behaviour                            | `adapters/S3BackupStorage.adapter.ts`                     |
 
 ## Files
 
@@ -85,14 +75,14 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `Backups.module.ts` | Nest wiring; builds the S3 storage from the `BACKUP_STORAGE_*` config (or none) (exports `createBackupStorage`, `BackupsModule`) |
-| `index.ts` | Public exports (exports `BackupsModule`, `BACKUPS_ERROR_CODES`, `BACKUP_STORAGE`, `BackupStorageError` +2) |
-| `adapters/S3BackupStorage.adapter.ts` | Read-only S3 client: list, find and presign a GET (exports `S3BackupStorageOptions`, `S3BackupStorage`) |
-| `application/Backups.port.ts` | The `BackupStorage` port, its DI token and the key prefix (exports `BACKUP_STORAGE`, `BACKUP_PREFIX`, `StoredBackupObject`, `BackupStorage` +1) |
-| `application/Backups.service.ts` | List (full and reduced view) and owner-only download-link use cases with re-authentication (exports `BackupListItem`, `BackupListing`, `DownloadLinkInput`, `DownloadLinkView` +2) |
-| `domain/BackupCatalog.rules.ts` | Parses dump keys, sorts them and builds the summary with `isStale` (exports `BackupEntry`, `BackupSummary`, `parseBackupKey`, `sortNewestFirst` +1) |
-| `domain/Backups.constants.ts` | Backup kinds, link TTL, staleness limit and error codes (exports `BACKUP_KINDS`, `BackupKind`, `NIGHTLY_BACKUP_KIND`, `DOWNLOAD_LINK_TTL_SECONDS` +5) |
-| `http/Backups.controller.ts` | The list route (owner full view, reduced for other readers) and the owner-only link route, with their rate limits (exports `BACKUPS_RATE_LIMIT_POLICIES`, `BackupsController`) |
+| `Backups.module.ts` | Wiring; builds the S3 storage and prefix from config, or `null` when unset |
+| `index.ts` | Public exports: module, error codes, storage port |
+| `adapters/S3BackupStorage.adapter.ts` | `BackupStorage` on the S3 API: paged list, head lookup, presigned GET |
+| `application/Backups.port.ts` | Storage port, its DI tokens and `BackupStorageError` |
+| `application/Backups.service.ts` | Owner and reader listings, the ordered download-link checks and audit row |
+| `domain/BackupCatalog.rules.ts` | Key parsing, sorting, summary and the reduced reader view |
+| `domain/Backups.constants.ts` | Kinds, link lifetime, staleness limit, file name pattern, error codes and messages |
+| `http/Backups.controller.ts` | The two routes, their rate limits and the body schema |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

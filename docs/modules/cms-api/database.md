@@ -14,23 +14,37 @@ Flows: [`content-modeling`](../../flows/content-modeling/FLOW.md).
 
 ## Purpose
 
-The shared persistence plumbing of cms-api: the Prisma client for schema `public`, the connection and TLS settings every pool uses, the transaction runner ports both databases implement, and the boot check that warns when the API role can run DDL (D19).
-
-## Techniques
-
-Ports and adapters: use cases depend on `TransactionRunner` / `UnitOfWork` only; the Prisma runner (`CORE_TRANSACTION_RUNNER`) and the content runner (in content-engine) share `AfterCommitCallbacks`, which runs callbacks once after commit, in order, never after a rollback. Connection fields stay separate (never a URL), so a password needs no encoding. The production role check runs once without delaying boot and only warns, naming problems, never values.
-
-## Technologies
-
-Prisma 7 with `@prisma/adapter-pg`; `pg`.
+Core database access on PostgreSQL: the Prisma client, connection settings, the unit-of-work ports and after-commit callbacks.
 
 ## Entry points
 
-`DatabaseModule` (`PrismaService`, `CORE_TRANSACTION_RUNNER`); `openPrisma` for CLIs and tests; the ports in `TransactionRunner.port.ts`.
+- `DatabaseModule` exports `PrismaService` and `CORE_TRANSACTION_RUNNER`.
+- `openPrisma(connection)` gives CLIs and tests a client with a `close` function.
+- `TransactionRunner.port.ts`: `run(work)` opens a unit of work; `ContentTransactionRunner` adds `runInSavepoint` (implemented in `content-engine`). `prismaTxOf(unit)` returns the Prisma transaction of an open unit and throws for a closed or foreign one.
+
+## Connection
+
+A connection is a string or a `DatabaseConfig` (`host`, `port`, `database`, `user`, `password`, `tls`). `poolOptionsOf` maps TLS: `require` encrypts without checking the certificate, `verify-full` checks it against the given root certificate. A `pg` pool error is swallowed, so an idle connection that drops does not crash the process.
+
+## After-commit callbacks
+
+Callbacks register only while the unit is open and run after the commit, in registration order, never after a rollback. They are not awaited: a throwing one is logged and the next still runs; one that returns a promise is logged as a misuse.
+
+## Role check
+
+In production, `PrismaService` checks at start whether the database role can change the `public` or `content` schema (superuser, `CREATE`, owned objects, role membership) and logs a warning. It never blocks the start ([ADR 0012](../../adr/0012-database-role-separation.md)).
+
+## Technologies
+
+Prisma with `@prisma/adapter-pg`, `pg`.
 
 ## Where to change what
 
-A new connection setting: `DatabaseConfig.rules.ts` (and the config schema). Transaction rules: `AfterCommitCallbacks.store.ts`, used by both runners. Only core adapters may use `prismaTxOf`; use cases never see Prisma types.
+| Change                      | Where                                                                 |
+| --------------------------- | --------------------------------------------------------------------- |
+| Connection or TLS options   | `DatabaseConfig.rules.ts`                                             |
+| What the role check reports | `ROLE_FACTS_QUERY` in `Prisma.service.ts` and `ddlRiskNamesOf`        |
+| Transaction behaviour       | `PrismaTransactionRunner.adapter.ts`, `AfterCommitCallbacks.store.ts` |
 
 ## Files
 
