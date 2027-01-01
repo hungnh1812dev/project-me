@@ -38,7 +38,7 @@ sequenceDiagram
   opt save switch on: open from the schema folder
     O->>UI: Open schema
     UI->>API: GET /content-types/schema-save/files, then /files/<slug>
-    API-->>UI: 200 schemas; 200 slug, json (file text)
+    API-->>UI: 200 schemas, 200 slug, json (file text)
     UI-->>O: tree loaded, mode update, slug read only
   end
   loop each edit (debounced)
@@ -65,7 +65,7 @@ sequenceDiagram
     API->>API: write <slug>/schema.json, migration + snapshot, schema.graphql (all or nothing)
     API-->>UI: 200 files, migration
     UI-->>O: files written, next steps
-    Note over O: dev stack: pnpm dev:stack; deploy: commit, build, init container
+    Note over O: dev stack: pnpm dev:stack, deploy: commit, build, init container
   end
 ```
 
