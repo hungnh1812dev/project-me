@@ -31,7 +31,7 @@ Who the caller is: sign-in, token issue and checking, passwords, two-factor auth
 | `POST /auth/2fa/verify`, `/email-challenge`                            | `tempToken`, human check                     | session; 202                                               |
 | `GET /setup/status`, `POST /setup/owner`                               | anyone with the setup token for `owner`      | `open`; the owner's email                                  |
 
-Every submitting route except logout is rate limited per IP; login and code requests also per email.
+The login, refresh, password, two-factor and setup routes are rate limited per IP; login and code requests also per email.
 
 Other modules use `JwtAuthGuard`, `AccessSessionService`, `AccessTokenService`, `SessionRevocationService`, `OtpService`, `ReauthenticationService` and `TwoFactorChallengeStore`.
 
