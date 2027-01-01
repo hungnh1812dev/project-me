@@ -18,13 +18,13 @@ One place for the tooling rules of the workspace.
 
 ## Entry points
 
-Package exports `./prettier`, `./eslint`, `./oxlint`, and the structure check command.
+Package exports `./prettier`, `./eslint` and `./oxlint`; the structure check command (`dist/StructureCheck.command.js`) runs through the root `structure:check` script.
 
 ## Behaviour
 
-- Prettier: width 100, 2 spaces, single quotes, trailing commas.
+- Prettier: width 100, 2 spaces, single quotes, trailing commas, with import sorting and Tailwind class sorting.
 - ESLint adds file name rules and forbids raw HTML rendering outside the renderer files.
-- The structure check reports import cycles, duplicate exports, files over 300 or under 30 lines and folders with more than 12 files, against an optional baseline.
+- The structure check reports import cycles, duplicate exports, files over 300 or under 30 lines (`index`, `module`, `setup`, component and framework files may be short) and folders with more than 12 files. A package needs `structure-check.json`, whose `debt` and `accepted` entries are the baseline.
 
 ## Where to change what
 

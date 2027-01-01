@@ -41,7 +41,7 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `Autoplay.rules.ts` | Autoplay defaults |
+| `Autoplay.rules.ts` | Autoplay defaults and timer |
 | `AutoplayIndicator.tsx` | Autoplay button |
 | `Controls.css` | Styles |
 | `SliderCounter.tsx` | Counter |

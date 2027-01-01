@@ -20,14 +20,15 @@ Shared access code of the admin app. The server decides; these hints only hide o
 
 - `useCallerAccess()`: `isReady`, `isOwner`, `isReadOnly`, `can(subject, action)`, `canWriteEveryField(subject, fields)`.
 - `accessFeature` provides the API client for `/accounts`, `/roles` and `/api-tokens`, with its query hooks.
-- `isForbidden`, `toAccessError` and the permission matrix used by the role and token pages.
+- `isForbidden` and `toAccessError`.
+- `matrix/`: the permission matrix of the role permissions page. The API token scope editor reuses its `FieldPicker` and types.
 
 ## Behaviour
 
 - The owner may do everything. Others are judged by the role rows returned by `/auth/me`.
 - A reviewer session is read-only and limited to the subjects it was given.
 - The matrix edits rows per subject and action, with readable fields for `read`, writable fields for `create` and `update`, and conditions as JSON text.
-- `public` and `reviewer` cannot be assigned to accounts.
+- `public` and `reviewer` cannot be assigned to accounts; the invite dialog also leaves out `owner` and roles the caller cannot manage.
 
 ## Technologies
 

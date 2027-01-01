@@ -23,7 +23,7 @@ Route `/`.
 ## Behaviour
 
 - Sign-in security charts: owner only.
-- Document status ring and activity charts: callers with `activity_stats: read`; some activity charts only for the owner.
+- Document status ring and activity charts: callers with `activity_stats: read`; only the owner gets the link to the audit log.
 - Service status card shows whether cms-api answers.
 - Quick links are shown by read permission.
 
@@ -54,7 +54,7 @@ Tests: 3 files (not listed).
 | `SignInSecuritySection.tsx` | Sign-in statistics |
 | `StatusCard.tsx` | Service status card |
 | `StatusPage.tsx` | The page |
-| `useLiveHealth.ts` | Polls health |
+| `useLiveHealth.ts` | Reads health on load, on window focus and on demand |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

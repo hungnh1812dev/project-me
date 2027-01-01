@@ -18,7 +18,7 @@ The admin side of `/content-types`: the catalog that content screens build forms
 
 ## Entry points
 
-`contentTypesFeature`, `getContentTypes`, `useContentTypesQuery`, `useDefinitionValidation`, `useSchemaSaveStatus`, `useSaveSchema`, `useDeleteSchema`.
+`contentTypesFeature`, `getContentTypes`, `useContentTypesQuery`, `useDefinitionValidation`, `useSchemaFiles`, `useLoadSchemaFile`, `useSchemaSaveStatus`, `useSaveSchema`, `useDeleteSchema`.
 
 ## Behaviour
 

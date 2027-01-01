@@ -24,7 +24,7 @@ The slider engine used by the React parts.
 
 - Move modes: loop, bounded and fill edges.
 - Loops by default and aligns to the start.
-- Plugins can take over drag and layout.
+- Plugins can take over drag, release, `slideTo` and snap moves.
 
 ## Where to change what
 

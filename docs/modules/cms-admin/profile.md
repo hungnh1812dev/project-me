@@ -22,7 +22,7 @@ Route `/settings/profile`.
 
 ## Behaviour
 
-The avatar is picked from the File Library or removed; a non-image is refused with its own message.
+Name, email and role are read-only. The avatar is picked from the File Library or removed; a non-image is refused with its own message. The avatar buttons need `media: read` and are never shown to a reviewer.
 
 ## Technologies
 

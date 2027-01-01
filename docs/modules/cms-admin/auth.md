@@ -25,9 +25,9 @@ Holds who is signed in and keeps requests authenticated. The sign-in and passwor
 - The access token lives in the Redux store; the refresh token is the server's cookie.
 - The interceptor adds the bearer token, retries once after a 401, and signs out when refresh fails. A network failure does not sign out.
 - Renewal before expiry (60 s margin) happens for requests that ask for it and for reviewer sessions.
-- One refresh at a time: in the tab by single flight, across tabs with a Web Lock and a broadcast of the new token.
+- One refresh at a time: in the tab by single flight; account sessions also across tabs with a Web Lock and a broadcast of the new token.
 - A reviewer session renews through the reviewer pass, not the cookie refresh, has an idle timer and ends with its own notice.
-- After a renewal the current user is read again.
+- After an account token renewal the current user is read again.
 
 ## Technologies
 
@@ -64,7 +64,7 @@ Tests: 14 files (not listed).
 | `Auth.feature.ts` | Feature registration |
 | `AuthWiring.setup.ts` | Exports the app wiring needs |
 | `index.ts` | Public exports |
-| `login/Auth.api.ts` | Login, refresh, logout, me |
+| `login/Auth.api.ts` | Login, 2FA, email code, refresh, logout, me, avatar |
 | `login/BackToSignIn.tsx` | Link back to sign-in |
 | `login/Login.errors.ts` | Login errors to messages |
 | `login/LoginNotice.rules.ts` | Notices shown on the sign-in page |

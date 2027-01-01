@@ -18,7 +18,7 @@ Browse and act on the documents of one collection.
 
 ## Entry points
 
-Route `/content/:slug`. A single type is redirected to its one page.
+Route `/content/:slug`. For a single type the same route shows its one page; its old `/content/:slug/new` and `/content/:slug/:documentId` addresses redirect there.
 
 ## Behaviour
 

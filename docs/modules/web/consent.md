@@ -23,7 +23,7 @@ Ask for consent before analytics runs.
 ## Behaviour
 
 - The choice is kept in `localStorage` (`abyss_consent`) for 365 days.
-- The tag manager is rendered only when accepted; `_ga` cookies are removed otherwise.
+- Nothing of this renders unless `WEB_GTM_ID` is set. The tag manager is rendered only when accepted. Withdrawing consent removes the `_ga` cookies and reloads the page; a stored rejection removes them again on load.
 - CV pages have no settings button (and get no tag manager).
 
 ## Where to change what

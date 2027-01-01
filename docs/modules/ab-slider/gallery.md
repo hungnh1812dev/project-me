@@ -22,7 +22,8 @@ Show images with thumbnails.
 
 ## Behaviour
 
-A main slider with a thumbnail strip; labels can be replaced.
+One image renders alone and two render side by side; three or more show a main
+image over a thumbnail strip, which is a slider. Labels can be replaced.
 
 ## Where to change what
 

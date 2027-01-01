@@ -22,8 +22,8 @@ Route `/api-tokens`.
 
 ## Behaviour
 
-- Paged table. Create needs `api_tokens: create`, changes need `api_tokens: update`.
-- The scope editor offers only what the caller holds (the owner holds everything).
+- Paged table. Create needs `api_tokens: create`, edit and revoke need `api_tokens: update`. Only an active token can be edited; a revoked one has no actions.
+- In the scope editor the caller can tick only what it holds, directly or through the `*` row (the owner holds everything); a grant already there can still be removed.
 - The token value is shown once after creation.
 - Revoke asks for confirmation.
 

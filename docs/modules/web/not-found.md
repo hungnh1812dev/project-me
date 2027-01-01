@@ -22,7 +22,7 @@ One not found message for the site.
 
 ## Behaviour
 
-The text comes from the CMS; if it cannot be read or is empty the built in message is used.
+The text comes from the CMS; if it cannot be read or its description has no text, the built in message is used.
 
 ## Where to change what
 

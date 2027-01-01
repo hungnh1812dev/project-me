@@ -18,11 +18,11 @@ Data access for the audit log page and the charts of the admin home.
 
 ## Entry points
 
-`auditLogsFeature` provides the API client: list, sign-in summary, sign-in statistics, activity statistics (7 or 30 days) and purge. Hooks: `useAuditLogs` and `useSignInSummary`.
+`auditLogsFeature` provides the API client: list, sign-in summary, sign-in statistics (`24h`, `7d`, `30d`), activity statistics (7 or 30 days) and purge. Hooks: `useAuditLogs`, `useSignInSummary`, `useSignInStats`, `useActivityStats`, `useCanReadActivityStats`, `useAuditLogRangeCount`, `usePurgeAuditLogs` and `useAuditLogsNavItems`.
 
 ## Behaviour
 
-- The list and summary queries run only for the owner; the page size is 10.
+- The list, sign-in summary and sign-in statistics queries run only for the owner; activity statistics need `activity_stats: read`. The default page size of the list is 10.
 - The filter is turned into API parameters by `auditLogParamsOf`.
 - Purge takes password and second factor; the server checks both.
 

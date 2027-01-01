@@ -18,7 +18,7 @@ The browser never holds tokens.
 
 ## Entry points
 
-`WebSessionProvider`/`useWebSession`, the auth API, `readTwoFactorCookie` and the server session read. BFF routes: `/api/v1/session` and `/api/v1/auth/{login,logout,two-factor/*}`.
+`WebSessionProvider`, `useWebSession` and `useCanSee` (from `index.ts`), the browser calls in `sign-in/Auth.api.ts`, the sign-in handlers in `sign-in/SignIn.server.ts`, the session read in `state/WebSession.server.ts` and `readTwoFactorCookie` in `cookie/`. BFF routes: `/api/v1/session` and `/api/v1/auth/{login,logout,two-factor/*}`.
 
 ## Behaviour
 

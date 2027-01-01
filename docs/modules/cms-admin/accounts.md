@@ -22,9 +22,10 @@ Route `/accounts`.
 
 ## Behaviour
 
-- Paged table. Invite needs `accounts: create`; disabling and the other changes need `accounts: update`.
+- Paged table. Invite and resend invite need `accounts: create`; disable and enable need `accounts: update`.
+- A row that the caller cannot manage has no actions.
 - Invite opens a dialog that uses the role list; disable asks for confirmation.
-- A read-only (reviewer) session sees the list without actions.
+- A read-only (reviewer) session sees only name, role, status and date, without actions.
 
 ## Technologies
 

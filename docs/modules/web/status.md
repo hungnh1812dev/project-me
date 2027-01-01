@@ -18,7 +18,7 @@ Show whether cms-api is alive.
 
 ## Entry points
 
-`ModuleStatus`, `useLiveHealth`, and the handlers of `/health`, `/health/live`, `/health/ready` and `/api/v1/health`.
+`ModuleStatus`, its text loaders in `ModuleStatus.server.ts`, `useLiveHealth`, and the handlers of `/health`, `/health/live`, `/health/ready` and `/api/v1/health`.
 
 ## Behaviour
 

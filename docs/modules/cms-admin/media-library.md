@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/media-library
 app: cms-admin
-summary: The File Library (`/media`): search, filter, upload, alt text, delete
+summary: The File Library (`/media`): search, filter, upload, replace, alt text, delete
 ---
 
 # File Library page (cms-admin)
@@ -23,8 +23,8 @@ Route `/media`.
 ## Behaviour
 
 - Search, type filter, page and page size live in the URL.
-- Upload, editing and delete are shown by `media` create, update and delete.
-- Reviewers see no previews of hidden files and no actions.
+- Upload (button or drag and drop) needs `media: create`, alt text and replace need `media: update`, delete needs `media: delete`.
+- A reviewer sees placeholders instead of previews, no link to the original and no actions.
 
 ## Technologies
 

@@ -18,7 +18,8 @@ Support code of the end to end tests in `apps/e2e/tests`.
 
 ## Entry points
 
-`pnpm smoke` runs the whole stack test, `pnpm e2e:spec` single specs and `pnpm e2e:affected` those selected by the change.
+`pnpm smoke` runs the whole stack test (with `SMOKE_E2E=1` also the Playwright suite),
+`pnpm e2e:spec` single specs against a kept stack and `pnpm e2e:affected` those selected by the change.
 
 ## Behaviour
 

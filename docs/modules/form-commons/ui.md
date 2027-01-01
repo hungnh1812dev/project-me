@@ -26,7 +26,7 @@ Styled with the package tokens and theme; control styles are shared.
 
 ## Where to change what
 
-One file per component; shared sizes in `Control.constants.ts`.
+One file per component; shared focus and invalid styles in `Control.constants.ts`.
 
 ## Files
 
@@ -46,7 +46,7 @@ Tests: 13 files (not listed).
 | `Card.tsx` | Card |
 | `Checkbox.tsx` | Checkbox |
 | `CodeTextarea.tsx` | Code text area |
-| `Control.constants.ts` | Shared control styles |
+| `Control.constants.ts` | Focus and invalid styles |
 | `Dialog.tsx` | Dialog |
 | `DropdownMenu.tsx` | Dropdown menu |
 | `IconButton.tsx` | Icon button |

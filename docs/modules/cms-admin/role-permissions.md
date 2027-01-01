@@ -22,7 +22,7 @@ Route `/roles/:roleId`.
 
 ## Behaviour
 
-Editable when the role is manageable and the caller has `roles: update`. Only permissions the caller holds can be granted (the owner can grant all).
+Editable when the role is manageable and the caller has `roles: update`. A permission on a system subject can be granted only when the caller holds it (the owner can grant all); content permissions are always offered, and the server checks every grant.
 
 ## Technologies
 

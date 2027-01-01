@@ -22,7 +22,8 @@ Imported from `@abyss/form-commons`; richtext also from `@abyss/form-commons/ric
 
 ## Behaviour
 
-- Inputs work inside a react-hook-form `FormProvider`.
+- Form inputs work inside a react-hook-form `FormProvider`; `MediaInput` is
+  presentational (its owner holds the value).
 - `Field` links label, description and error to the control.
 - Number input keeps large values as the typed string.
 - Richtext offers a fixed toolbar, a colour palette, links, images and galleries; `RichtextView` shows stored HTML read only.
@@ -30,7 +31,7 @@ Imported from `@abyss/form-commons`; richtext also from `@abyss/form-commons/ric
 
 ## Where to change what
 
-One folder per component. Richtext tools: `richtext-input/RichtextToolbar.ts` (keep in step with the sanitisers).
+One folder per component. Richtext tools: `richtext-input/RichtextToolbar.ts` and the extensions in `richtext-input/Richtext.setup.ts` (keep in step with the sanitisers).
 
 ## Files
 

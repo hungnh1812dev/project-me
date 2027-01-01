@@ -22,11 +22,11 @@ The only code that talks to cms-api. The browser calls `/api/v1/*` on the web ap
 
 ## Behaviour
 
-- A BFF route checks the method, origin (for POST), JSON content type, body size (8 KiB) and a rate limit per visitor IP: `auth` 20 and `read` 120 per minute.
+- A BFF route checks the method, for POST also the origin, JSON content type and body size (8 KiB), and a rate limit per visitor IP: `auth` 20 and `read` 120 per minute unless the environment overrides them.
 - Errors have fixed codes and messages; upstream details are not passed on.
-- The visitor IP and user agent are forwarded to cms-api.
+- `cmsApiClient` forwards the visitor IP and user agent to cms-api; GraphQL reads do not.
 - Server fetches are revalidated every 180 s by default and never follow redirects.
-- With the mock fallback on (never in a production build) a failed GraphQL read uses a mock.
+- With the mock fallback on (never in a production build) a failed GraphQL read that has a mock and no visitor token uses the mock.
 
 ## Where to change what
 

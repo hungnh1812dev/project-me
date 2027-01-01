@@ -22,7 +22,7 @@ Route `/reviewer`.
 
 ## Behaviour
 
-Paged session list. Changing the switch needs `reviewer_settings: update`.
+Paged session list with the seats in use. Changing the switch needs `reviewer_settings: update`. While the feature is off on the server the page shows only that.
 
 ## Technologies
 

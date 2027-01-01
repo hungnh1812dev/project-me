@@ -22,10 +22,10 @@ Route `/schema-builder`, owner only.
 
 ## Behaviour
 
-- Start new, open an existing type or import JSON (at most 500 fields).
+- Start new or import JSON (at most 500 fields); opening an existing type is offered only when the server allows saving.
 - Fields are added from a palette and ordered by drag, with keyboard support; each has a properties dialog.
 - The definition is checked by cms-api while editing.
-- Export as JSON is always offered; saving and deleting files only when the server allows it, with a confirmation for destructive changes.
+- Copy and download of the JSON are enabled once the current definition passed the check. Saving and deleting files is offered only when the server allows it, with a confirmation for destructive changes; delete is offered for an opened or saved type.
 - Leaving with unsaved work asks first.
 
 ## Technologies

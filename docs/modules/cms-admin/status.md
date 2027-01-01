@@ -22,7 +22,7 @@ Tells the admin home whether cms-api answers.
 
 ## Behaviour
 
-Returns the `status` text of the response.
+Returns the response body, whose `status` is a text.
 
 ## Technologies
 

@@ -18,15 +18,15 @@ Builds screens for any content type from its definition and talks to `/documents
 
 ## Entry points
 
-`contentFeature` with query hooks (list, document, single, presence, bulk, document statistics), `DynamicFormRenderer`, the field registry, lifecycle rules and `useContentNavItems`.
+`contentFeature` (the API client), the query hooks (list, document, single document, content type, document statistics), `DynamicFormRenderer`, the field registry, lifecycle rules, `useContentNavItems`, and from `index.ts` `FieldValueInput` and the item open state.
 
 ## Behaviour
 
 - A field type maps to an input and a list format through `FIELD_REGISTRY`; masked fields are shown locked.
 - The form is converted to the document tree (`values` and `components`) and back; new items carry a local key.
 - Which of edit, publish, unpublish, discard and delete is offered depends on rights and publish state.
-- Server errors are placed on the refused field or component item.
-- Drafts are read when the caller may, else published.
+- A save error is shown above the form; a refused value also opens the component items that hold the field, and a refused page metadata field is marked.
+- Drafts are read, except by a reviewer, who reads the published version; a type without draft and publish is read as published.
 - Document counts refresh about every 30 minutes, for callers with `activity_stats: read`.
 - The menu lists types the caller can read.
 

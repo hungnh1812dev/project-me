@@ -23,7 +23,7 @@ Data types, document id and safe-link checks, shown-projects ordering, `AboutMeP
 ## Behaviour
 
 - Projects without a name are left out; order is `sortOrder`.
-- The share image is 1200x630, cached 300 s; a portrait is fetched with a 3 s timeout and a 2 MB limit (PNG or JPEG).
+- The share image is 1200x630, cached 300 s; a portrait is fetched only from an allowed image origin, with a 3 s timeout and a 2 MB limit (PNG or JPEG).
 
 ## Where to change what
 

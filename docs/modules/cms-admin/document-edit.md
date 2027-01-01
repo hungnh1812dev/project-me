@@ -18,13 +18,13 @@ The editing screen of one document.
 
 ## Entry points
 
-Routes `/content/:slug/new` and `/content/:slug/:documentId`; a single type edits its one document.
+Routes `/content/:slug/new` and `/content/:slug/:documentId`. A single type edits its one document on `/content/:slug`.
 
 ## Behaviour
 
-- The draft is loaded for types with draft and publish.
-- Actions (save, publish, unpublish, discard, delete) depend on permissions, publish state and write access to fields.
-- The banner sends a presence heartbeat and shows who else is on the document.
+- The draft is loaded for types with draft and publish (a reviewer reads the published version).
+- The page's actions are save, publish, unpublish and discard; publish, unpublish and discard depend on permissions and publish state, discard also on write access to every root field. Delete is on the list page only.
+- On a saved document the banner sends a presence heartbeat every 60 s and shows who else is on it (not for a reviewer).
 - A version conflict opens a merge dialog that shows the differences field by field, with word differences up to 2,000 words.
 - A reviewer reads only.
 

@@ -22,7 +22,7 @@ One place that merges stored metadata, page defaults and site values.
 
 ## Behaviour
 
-- Title at most 70 characters and description at most 160, cut at a word.
+- Title at most 70 characters and description at most 160: a page default is cut at a word, a longer stored value is dropped.
 - Addresses are made absolute on the web origin.
 - A page can be hidden from search engines.
 

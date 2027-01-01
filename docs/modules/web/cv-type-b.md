@@ -18,7 +18,7 @@ The CV layout for HR and ATS.
 
 ## Entry points
 
-Route `/cv/b/:documentId`; data through `GET /api/v1/cv/b/:documentId`. `/cv`, `/cv/b` and other ids answer 404.
+Route `/cv/b/:documentId`; data through `GET /api/v1/cv/b/:documentId`. `/cv`, `/cv/b`, a malformed id and any visitor but the owner get the 404 page; for the owner an unknown or unpublished id shows the not-found state.
 
 ## Behaviour
 

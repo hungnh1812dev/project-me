@@ -18,11 +18,11 @@ Lets a visitor enter as a read-only reviewer and lets the owner switch the featu
 
 ## Entry points
 
-`reviewerFeature`: status, entry, pass (create and end), settings and session list calls. `ReviewerBanner` is shown during a review session, with a button to end it.
+`reviewerFeature`: status, entry, pass (renew and end), settings and session list calls. `ReviewerBanner` is shown during a review session, with a button to end it.
 
 ## Behaviour
 
-- The status gives `enabled` and `isOpen`; the entry offer depends on them.
+- The status gives `enabled` and `isOpen`; the entry offer depends on `isOpen`.
 - Pass calls send cookies and never trigger the token refresh.
 - A closed entry and rate limits have their own texts.
 - The session list pages by 20.
