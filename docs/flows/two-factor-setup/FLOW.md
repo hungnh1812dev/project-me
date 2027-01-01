@@ -16,7 +16,7 @@ Part of the [project spec](../../../SPEC.md). Flow `two-factor-setup`: [SPEC.md]
 
 1. TOTP: `POST /auth/2fa/totp/setup` returns the secret (QR) for the authenticator app.
 2. The user sends the current password and the first code to `POST /auth/2fa/enable`; cms-api checks both, stores the secret encrypted (AES-256-GCM, `TOTP_ENC_KEY` with a key id) and the method, and writes an audit row.
-3. Email method: codes are mailed with purpose `LOGIN_2FA_EMAIL`; the page shows the warning that email compromise means account takeover (Q3).
+3. Email method: `POST /auth/2fa/email/send-code` mails a code with purpose `LOGIN_2FA_EMAIL`, and that code confirms enable (with the password) and disable; the page shows the warning that email compromise means account takeover (Q3).
 4. Remove: `POST /auth/2fa/disable` with password and code; audit row.
 
 ```mermaid
