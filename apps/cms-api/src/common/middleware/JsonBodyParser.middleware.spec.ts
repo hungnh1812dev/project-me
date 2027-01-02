@@ -12,6 +12,7 @@ function jsonRequest(rawBody: string): Request {
     'content-type': 'application/json',
     'content-length': String(Buffer.byteLength(rawBody)),
   };
+  stream.is = () => 'json';
   return stream;
 }
 

@@ -7,6 +7,7 @@ import {
   PAGE_METADATA_LIMITS,
   PAGE_METADATA_TWITTER_CARDS,
   SITE_PATH_PATTERN,
+  VALUE_CAPS,
 } from '@features/content/Content.constants';
 
 import {
@@ -37,6 +38,7 @@ interface PublicConstants {
   permissionActions: string[];
   reviewerNoteLimits: { TEXT_MAX_LENGTH: number; HTML_MAX_LENGTH: number };
   reviewerVisitorRoles: string[];
+  valueCaps: Record<string, number>;
   pageMetadataLimits: Record<string, number>;
   pageMetadataTwitterCards: string[];
   pageMetadataKeyPaths: string[];
@@ -127,6 +129,10 @@ describe('admin constants against the cms-api public constants', () => {
 
   it('lists the permission actions in the published order', () => {
     expect([...PERMISSION_ACTIONS]).toEqual(published.permissionActions);
+  });
+
+  it('matches the caps of a content value', () => {
+    expect(VALUE_CAPS).toEqual(published.valueCaps);
   });
 
   it('matches the page metadata caps and the site path pattern', () => {

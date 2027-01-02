@@ -74,7 +74,7 @@ function checkFieldList(
         issue(
           ACCESS_ERROR_CODES.PERMISSION_INVALID_FIELDS,
           [...path, index],
-          seen.has(field) ? `duplicate field "${field}"` : `unknown field "${field}"`,
+          seen.has(field) ? 'duplicate field' : 'unknown field',
         ),
       );
     }

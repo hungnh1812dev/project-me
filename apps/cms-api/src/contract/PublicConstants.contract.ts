@@ -9,6 +9,7 @@ import {
   RICHTEXT_TEXT_ALIGNMENTS,
   RICHTEXT_TEXT_COLORS,
   SITE_PATH_PATTERN,
+  VALUE_CAPS,
 } from '../modules/content-engine';
 import {
   HUMAN_CHECK_ERROR_CODES,
@@ -74,6 +75,7 @@ export function buildPublicConstants() {
     richtextUrlSchemes: [...RICHTEXT_ALLOWED_URL_SCHEMES],
     richtextTextColors: RICHTEXT_TEXT_COLORS.map((color) => ({ ...color })),
     richtextTextAlignments: [...RICHTEXT_TEXT_ALIGNMENTS],
+    valueCaps: { ...VALUE_CAPS },
     pageMetadataLimits: { ...PAGE_METADATA_LIMITS },
     pageMetadataTwitterCards: [...PAGE_METADATA_TWITTER_CARDS],
     pageMetadataKeyPaths: [...PAGE_METADATA_KEY_PATHS],

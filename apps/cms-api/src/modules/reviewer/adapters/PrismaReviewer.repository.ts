@@ -90,10 +90,17 @@ export class PrismaReviewerRepository implements ReviewerRepository {
       Prisma.sql`AND sessions.id IN (${Prisma.join([...sessionIds])})`,
     );
     await tx.reviewerSession.updateMany({
-      where: { id: { in: [...sessionIds] } },
+      where: { id: { in: [...sessionIds] }, endedAt: null },
       data: { endedAt },
     });
     return open;
+  }
+
+  async releaseSeats(unit: UnitOfWork, sessionIds: readonly number[], at: Date): Promise<void> {
+    await prismaTxOf(unit).reviewerSession.updateMany({
+      where: { id: { in: [...sessionIds] }, seatReleasedAt: null },
+      data: { seatReleasedAt: at },
+    });
   }
 
   async releaseAllSeats(unit: UnitOfWork, at: Date): Promise<readonly EndedReviewerSession[]> {
@@ -246,21 +253,12 @@ export class PrismaReviewerRepository implements ReviewerRepository {
     return {
       total,
       seatCandidates,
-      rows: rows.map((row) => ({
-        visitorRole: row.visitorRole,
-        purposeTags: Array.isArray(row.purposeTags)
-          ? row.purposeTags.filter((tag): tag is string => typeof tag === 'string')
+      rows: rows.map(({ account, purposeTags, ...row }) => ({
+        ...row,
+        purposeTags: Array.isArray(purposeTags)
+          ? purposeTags.filter((tag): tag is string => typeof tag === 'string')
           : [],
-        notes: row.notes,
-        noteHtml: row.noteHtml,
-        userAgent: row.userAgent,
-        createdAt: row.createdAt,
-        expiresAt: row.expiresAt,
-        endedAt: row.endedAt,
-        endReason: row.endReason,
-        seatReleasedAt: row.seatReleasedAt,
-        lastActiveAt: row.lastActiveAt,
-        accountDocumentId: row.account.documentId,
+        accountDocumentId: account.documentId,
       })),
     };
   }

@@ -68,6 +68,17 @@ export class OwnerSetupService {
   }
 
   /**
+   * Runs before the human check, so it decides from memory only (D25 allows no
+   * database read there): no token configured, or an owner already seen.
+   * `admit` decides the rest.
+   */
+  async refuseWhenKnownClosed(submittedToken: unknown): Promise<void> {
+    if (this.token === undefined || this.closed) {
+      await this.refuseClosed(isNonEmptyText(submittedToken));
+    }
+  }
+
+  /**
    * Lets a submit through only while the setup is open and `submittedToken`
    * matches. Closed answers `SetupClosedError`; a wrong token is audited and
    * answers 401.
@@ -81,6 +92,11 @@ export class OwnerSetupService {
       await this.reject(SETUP_REJECTION_REASONS.BAD_TOKEN);
       throw setupTokenInvalid();
     }
+  }
+
+  /** Audits an admitted submit whose other values failed the body check. */
+  recordInvalidBody(): Promise<void> {
+    return this.reject(SETUP_REJECTION_REASONS.INVALID_BODY);
   }
 
   /** Creates the owner from values that passed `admit` and the body check. */
@@ -99,6 +115,7 @@ export class OwnerSetupService {
           this.closed = true;
           return this.refuseClosed(true);
         case OWNER_BOOTSTRAP_ERRORS.EMAIL_TAKEN:
+          await this.reject(SETUP_REJECTION_REASONS.EMAIL_TAKEN);
           throw ownerEmailTaken();
         case OWNER_BOOTSTRAP_ERRORS.ROLE_MISSING:
           throw setupUnavailable();

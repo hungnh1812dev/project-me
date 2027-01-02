@@ -9,11 +9,11 @@ The user does not want to create the owner with `kubectl exec` or a one-shot Job
 ## Rules (the contract)
 
 1. **Open only while all hold:** `OWNER_SETUP_TOKEN` is set, and no live owner exists (`accounts.role_slug = 'owner' AND deleted_at IS NULL`). Otherwise the setup is **closed**.
-2. **Closed means gone:** `POST /setup/owner` answers `404 NOT_FOUND` (the same body as an unknown route), with or without a token, once the request has passed the rate limit and the human check. `GET /setup/status` answers `{ "open": false }`.
+2. **Closed means gone:** `POST /setup/owner` answers `404 NOT_FOUND` (the same body as an unknown route), with or without a token, once the request has passed the rate limit. A process that has not seen the owner yet (database unreachable at boot, or another replica created it) runs the human check first, because D25 allows no database read before it. `GET /setup/status` answers `{ "open": false }`.
 3. **One owner, one code path:** the route is the only path and calls `OwnerBootstrapService.bootstrap()` (advisory lock, owner-exists check, email-taken check, system role check, Argon2id). The partial unique index `accounts_single_owner_uq` stays the last line of defence. A request that loses a race to another request gets the closed answer (404).
 4. **The token gates everything else:** the route checks the token before it parses the body or hashes a password, so a wrong token costs no Argon2 time and reveals no validation rules.
 5. **No session from setup:** a successful setup returns `201 { email }` and no tokens or cookies. The owner then signs in on the normal login page (normal throttles, `auth.login_succeeded` audit, then 2FA setup).
-6. **Every attempt is audited** (D15), with no token, password or email value in metadata beyond what existing rows already allow. Not implemented for attempts refused by the rate limit, the human check, body validation or a taken email: only a creation, a wrong token and a closed submit that carries a token leave a row.
+6. **Every attempt that passes the rate limit and the human check is audited** (D15), with no token, password or email value in metadata beyond what existing rows already allow; a closed submit is audited only when it carries a token. An attempt refused by the rate limit or the human check leaves no row (user decision 2027-01-01): criterion 29 allows none for a human check refusal, and a row per rate-limited request would let a flood fill the log.
 
 ## API (under `/api/v1`, cms-api `identity` module)
 
@@ -25,12 +25,13 @@ The user does not want to create the owner with `kubectl exec` or a one-shot Job
 Order of checks in `POST /setup/owner`:
 
 1. Throttle (`SETUP_SUBMIT` policy, below).
-2. Human check (`HumanCheckGuard`, form of the owner setup, on `turnstileToken`): `400 HUMAN_CHECK_FAILED` or `503 HUMAN_CHECK_UNAVAILABLE`, before anything below.
-3. Closed check: token unset, or the in-process `closed` latch is set, or an owner exists (cheap `SELECT` of the owner row) -> 404.
-4. `setupToken` is a string of at most `SETUP_TOKEN_MAX_LENGTH` (256) characters; anything else (missing, wrong type, too long) is treated as a wrong token -> 401. Compare: SHA-256 of the submitted value and of the configured value, then `crypto.timingSafeEqual` on the two digests (equal length, no early exit).
-5. Body schema (Zod, the same email and password rules as `parseOwnerInput` in `OwnerBootstrap.service.ts`: email normalised to lower case, password 12-128 characters, display name optional, defaults to the local part) -> 400 with field names only.
-6. `OwnerBootstrapService.bootstrap(input, { channel: 'setup_page' })` in one transaction with the audit row. `OWNER_EXISTS` -> set the latch, answer 404. `EMAIL_TAKEN` -> 409 `OWNER_EMAIL_TAKEN` (only reachable with a valid token; existing accounts are never promoted). `ROLE_MISSING` -> 503 (`SERVICE_UNAVAILABLE`, migrations not run).
-7. On success, set the latch and answer 201.
+2. Known closed (`OwnerSetupOpenGuard`): token unset or the in-process `closed` latch is set -> 404, from memory only.
+3. Human check (`HumanCheckGuard`, form of the owner setup, on `turnstileToken`): `400 HUMAN_CHECK_FAILED` or `503 HUMAN_CHECK_UNAVAILABLE`, before anything below.
+4. Closed check: an owner exists (cheap `SELECT` of the owner row) -> 404.
+5. `setupToken` is a string of at most `SETUP_TOKEN_MAX_LENGTH` (256) characters; anything else (missing, wrong type, too long) is treated as a wrong token -> 401. Compare: SHA-256 of the submitted value and of the configured value, then `crypto.timingSafeEqual` on the two digests (equal length, no early exit).
+6. Body schema (Zod, the same email and password rules as `parseOwnerInput` in `OwnerBootstrap.service.ts`: email normalised to lower case, password 12-128 characters, display name optional, defaults to the local part) -> 400 with field names only.
+7. `OwnerBootstrapService.bootstrap(input, { channel: 'setup_page' })` in one transaction with the audit row. `OWNER_EXISTS` -> set the latch, answer 404. `EMAIL_TAKEN` -> 409 `OWNER_EMAIL_TAKEN` (only reachable with a valid token; existing accounts are never promoted). `ROLE_MISSING` -> 503 (`SERVICE_UNAVAILABLE`, migrations not run).
+8. On success, set the latch and answer 201.
 
 `GET /setup/status` returns `open = tokenConfigured && !latch && !ownerExists`. It needs no token: the admin console must know whether to show the setup page. It reveals only "this instance has no owner yet and expects a setup", which the operator causes on purpose and which lasts minutes.
 
@@ -65,7 +66,7 @@ The token has 256 bits, so the submit limit is not what stops guessing; it bound
 New actions in `AUDIT_ACTIONS`:
 
 - `owner.created`: actor = the new owner account, metadata `{ channel: 'setup_page' }`. Written in the same transaction as the insert.
-- `owner.setup_rejected`: anonymous actor, client IP as on other anonymous rows, failure reason `bad_token` or `closed`. Written standalone (`recordStandalone`). `closed` is recorded only for submits that carry a non-empty token field; a submit to a closed route with no token field gets 404 and no row, so scanners do not fill the log.
+- `owner.setup_rejected`: anonymous actor, client IP as on other anonymous rows, failure reason `bad_token`, `closed`, `invalid_body` or `email_taken` (the last two only after a right token). Written standalone (`recordStandalone`). `closed` is recorded only for submits that carry a non-empty token field; a submit to a closed route with no token field gets 404 and no row, so scanners do not fill the log.
 
 No row ever holds the token, the password or (for rejected attempts) the email.
 

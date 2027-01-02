@@ -956,5 +956,62 @@
   "apps/cms-api/DynamicImportToRequire.transformer.cjs": {
     "ignore": true,
     "note": "Jest transformer, no runtime role (user 2026-12-31)"
+  },
+  "apps/cms-api/src/common/middleware/StorableText.middleware.ts": {
+    "full": true,
+    "note": "qc 2027-01-01: CIH-A; pipeline step registered in App.setup.ts before every route; every spec API call passes it"
+  },
+  "apps/cms-api/src/common/validation/StorableText.rules.ts": {
+    "full": true,
+    "note": "qc 2027-01-01: CIH-A; character check shared by the boot pipeline and the GraphQL executor; every spec API call runs it"
+  },
+  "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts": {
+    "full": true,
+    "note": "qc 2027-01-01: CIH-A; checks every GraphQL request; every admin and web spec sends GraphQL"
+  },
+  "apps/cms-api/src/modules/content-engine/domain/field-types/ValueCaps.rules.ts": {
+    "specs": [
+      "ComponentFields.e2e.spec.ts",
+      "ContentBulk.e2e.spec.ts",
+      "ContentConflict.e2e.spec.ts",
+      "ContentDefaults.e2e.spec.ts",
+      "ContentForm.e2e.spec.ts",
+      "ContentSingleType.e2e.spec.ts",
+      "ContentValueCaps.e2e.spec.ts",
+      "DocumentLifecycle.e2e.spec.ts",
+      "DocumentValues.e2e.spec.ts",
+      "PageMetadata.e2e.spec.ts",
+      "SchemaBuilder.e2e.spec.ts",
+      "SensitiveFieldDefault.e2e.spec.ts"
+    ],
+    "note": "qc 2027-01-01: CIH-B; cap rules run on every document write and on a schema default check; specs that write text, string, richtext or json values or save a schema"
+  },
+  "apps/cms-admin/src/features/content/fields/ValueCaps.rules.ts": {
+    "specs": [
+      "ComponentFields.e2e.spec.ts",
+      "ContentConflict.e2e.spec.ts",
+      "ContentDefaults.e2e.spec.ts",
+      "ContentForm.e2e.spec.ts",
+      "ContentValueCaps.e2e.spec.ts",
+      "DocumentLifecycle.e2e.spec.ts",
+      "DocumentValues.e2e.spec.ts",
+      "PageMetadata.e2e.spec.ts",
+      "RichtextToolbar.e2e.spec.ts"
+    ],
+    "note": "qc 2027-01-01: CIH-B; validation of the capped fields of the document form; specs that fill and save the form"
+  },
+  "apps/cms-admin/src/features/content/fields/useValueCapRules.ts": {
+    "specs": [
+      "ComponentFields.e2e.spec.ts",
+      "ContentConflict.e2e.spec.ts",
+      "ContentDefaults.e2e.spec.ts",
+      "ContentForm.e2e.spec.ts",
+      "ContentValueCaps.e2e.spec.ts",
+      "DocumentLifecycle.e2e.spec.ts",
+      "DocumentValues.e2e.spec.ts",
+      "PageMetadata.e2e.spec.ts",
+      "RichtextToolbar.e2e.spec.ts"
+    ],
+    "note": "qc 2027-01-01: CIH-B; validation of the capped fields of the document form; specs that fill and save the form"
   }
 }

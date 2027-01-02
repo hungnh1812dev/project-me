@@ -50,7 +50,7 @@ document-edit/ (5 files)
   merge/ (7 files)
 ```
 
-Tests: 13 files (not listed).
+Tests: 14 files (not listed).
 
 | File | Description |
 |---|---|

@@ -8,6 +8,7 @@ import {
   closeAfterAnswer,
   createByteCounter,
   declaresBodyOver,
+  detachBodyReader,
 } from '../../../common/middleware/ByteLimit.rules';
 import type { RequestWithId } from '../../../common/middleware/RequestId.middleware';
 import {
@@ -18,9 +19,6 @@ import {
 
 /** Where `App.setup.ts` mounts the limit: before Nest's JSON parser, so never via `configure(consumer)`. */
 export const GRAPHQL_BODY_LIMIT_MOUNT_PATH = `/${API_PREFIX}/${GRAPHQL_ROUTE}`;
-
-/** Events a body parser waits on to finish or abort a request body. */
-const STREAM_EVENTS = ['data', 'end', 'close', 'aborted'] as const;
 
 /** 413 in the GraphQL error shape (docs/modules/graphql.md "Errors"). */
 function tooLarge(req: RequestWithId, res: Response): void {
@@ -40,10 +38,7 @@ function tooLarge(req: RequestWithId, res: Response): void {
         },
       ],
     });
-  // The parser behind us must never finish and call next(): drop its stream
-  // listeners (ours is already past), stop reading, and close the socket once
-  // the answer is out.
-  for (const event of STREAM_EVENTS) req.removeAllListeners(event);
+  detachBodyReader(req);
   closeAfterAnswer(req, res);
 }
 

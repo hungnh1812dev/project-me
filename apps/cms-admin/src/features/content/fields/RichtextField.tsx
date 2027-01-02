@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import type { RichtextImage, RichtextLabels } from '@abyss/form-commons/richtext-input';
 import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { appEnv } from '@config/App.env';
+import type { RegisterOptions } from 'react-hook-form';
 
 import { useCallerAccess } from '../../access';
 import { ImageGalleryDialog, ImageInsertDialog, MEDIA_SUBJECT } from '../../media';
@@ -26,6 +27,7 @@ type GalleryViewLabels = NonNullable<ComponentProps<typeof ImageGallery>['labels
 interface RichtextFieldProps {
   name: string;
   label: string;
+  rules?: RegisterOptions;
   labels: RichtextLabels;
   galleryLabels: GalleryViewLabels;
   loadingLabel: string;
@@ -38,6 +40,7 @@ type SaveGallery = (images: readonly RichtextImage[]) => void;
 export function RichtextField({
   name,
   label,
+  rules,
   labels,
   galleryLabels,
   loadingLabel,
@@ -71,6 +74,7 @@ export function RichtextField({
       >
         <RichtextInput
           name={name}
+          {...(rules ? { rules } : {})}
           disabled={caller.isReadOnly}
           placeholderImageSrc={caller.isReadOnly ? REVIEWER_PLACEHOLDER_IMAGE_SRC : undefined}
           label={label}

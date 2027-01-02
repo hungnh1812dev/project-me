@@ -31,6 +31,7 @@ import {
   type FormattedGraphqlError,
   type GraphqlPhase,
 } from './GraphqlError.filter';
+import { findUnstorableLiterals } from './GraphqlStorableText.middleware';
 import { findLimitViolations } from './rules/Limits.rules';
 import { ContentTypeVisibilityRule } from './rules/Visibility.rules';
 import { buildGraphqlSchema } from './schema/SchemaBuilder.rules';
@@ -182,6 +183,8 @@ export class GraphqlExecutor {
       isIntrospectionRefused: actor.kind === 'reviewer',
     });
     if (overLimit.length > 0) return fail('validate', overLimit);
+    const unstorable = findUnstorableLiterals(document);
+    if (unstorable.length > 0) return fail('validate', unstorable);
 
     const { evaluator } = await this.access.policy();
     const canRead = (slug: string) =>

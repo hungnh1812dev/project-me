@@ -290,6 +290,74 @@ describe('document write API (T21; Postgres 17 via Testcontainers)', () => {
       expect((await post('article', editor, { version: 9, values: {} })).status).toBe(400);
     });
 
+    describe('value caps (D28 point 2)', () => {
+      /** One code point of two UTF-16 units: a cap counted in units would refuse half of these. */
+      const wide = (length: number) => '😀'.repeat(length);
+      const nested = (depth: number) => {
+        let value: unknown = 1;
+        for (let level = 0; level < depth; level += 1) value = [value];
+        return value;
+      };
+      const tooBig = { pad: 'x'.repeat(64 * 1024) };
+      const refusedAt = (path: string) => ({ errorCode: 'DOCUMENT_INVALID', details: { path } });
+
+      it('accepts text, string and json exactly at the cap', async () => {
+        const note = await post('note', editor, { values: { text: wide(1_000) } });
+        expect(note.status).toBe(201);
+        const body = { values: { title: wide(20_000), meta: nested(20) } };
+        const article = await post('article', editor, body);
+        expect(article.status).toBe(201);
+        expect((article.body as Doc).values.title).toBe(body.values.title);
+        expect((article.body as Doc).values.meta).toEqual(body.values.meta);
+      });
+
+      it.each([
+        ['text', 'note', { text: 'x'.repeat(1_001) }, 'values.text', 'longer than 1000 characters'],
+        ['string', 'article', { title: 'x'.repeat(20_001) }, 'values.title', 'longer than 20000'],
+        ['json size', 'article', { meta: tooBig }, 'values.meta', 'larger than 65536 bytes'],
+        ['json depth', 'article', { meta: nested(21) }, 'values.meta', 'deeper than 20 levels'],
+        ['json far too deep', 'article', { meta: nested(40_000) }, 'values.meta', 'deeper than 20'],
+      ])('refuses %s over the cap and names the rule', async (_name, slug, values, path, rule) => {
+        // Written by hand: JSON.stringify overflows on the deepest case.
+        const json = (value: unknown): string => {
+          let depth = 0;
+          let inner = value;
+          while (Array.isArray(inner)) {
+            inner = inner[0];
+            depth += 1;
+          }
+          return '['.repeat(depth) + JSON.stringify(inner) + ']'.repeat(depth);
+        };
+        const fields = Object.entries(values).map(([key, value]) => `"${key}":${json(value)}`);
+        const res = await request(app.getHttpServer())
+          .post(`${DOCUMENTS}/${slug}`)
+          .set(bearer(editor))
+          .set('Content-Type', 'application/json')
+          .send(`{"values":{${fields.join(',')}}}`);
+        expect(res.status).toBe(400);
+        expect(res.body).toMatchObject(refusedAt(path));
+        expect((res.body as { message: string }).message).toContain(rule);
+        expect(res.text.length).toBeLessThan(500);
+      });
+
+      it('refuses an over-cap value inside a component and on update', async () => {
+        const inside = await post('article', editor, {
+          values: { title: 'a' },
+          components: { reference: [{ values: { name: 'x'.repeat(20_001) } }] },
+        });
+        expect(inside.status).toBe(400);
+        expect(inside.body).toMatchObject(refusedAt('components.reference[0].values.name'));
+
+        const created = (await post('article', editor, { values: { title: 'a' } })).body as Doc;
+        const updated = await put('article', created.documentId, editor, {
+          version: created.version,
+          values: { title: 'x'.repeat(20_001) },
+        });
+        expect(updated.status).toBe(400);
+        expect(updated.body).toMatchObject(refusedAt('values.title'));
+      });
+    });
+
     it('stores a type without draft and publish as a live row', async () => {
       const res = await post('note', editor, { values: { text: 'live' } });
       expect(res.status).toBe(201);

@@ -452,7 +452,10 @@ describe('RichtextInput', () => {
     );
     await screen.findByRole('textbox', { name: 'Summary' });
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Summary is required.')).toBeInTheDocument();
+    const message = await screen.findByText('Summary is required.');
+    const textbox = screen.getByRole('textbox', { name: 'Summary' });
+    await waitFor(() => expect(textbox).toHaveAttribute('aria-describedby', message.id));
+    expect(textbox).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('is not editable when disabled', async () => {

@@ -6,6 +6,25 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(cms-api): a route that needs no session refuses a request body over 16 KiB with 413, form-encoded bodies included; the 100 KB limit of the other routes is set by cms-api itself (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): a body over its limit is refused at once instead of after the client has sent all of it, and a form body with too many or too deeply nested fields answers 413 or 400, not 500 (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): U+0000 or a lone surrogate in a path, query, body, GraphQL query or upload alt text answers 400 naming the field, before any guard or database call (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): a cut off or malformed multipart upload answers 400, not 500 (D28) - branch: fixed/input-hardening
+- BugFixed(cms-admin): saving a document over the body limit says that it is too large, not that something went wrong on the server - branch: fixed/input-hardening
+- BugFixed(form-commons): a screen reader reads the description and the error of a richtext field - branch: fixed/input-hardening
+- BugFixed(cms-api): a GraphQL variable with a wrong enum value is answered as `GRAPHQL_VALIDATION_FAILED`, not as an internal error, and its value is no longer written to the log (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): a refused role permission or API token scope no longer repeats the sent subject, action, field or variable in its message (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): owner setup refuses an email over 254 characters, as every other email input does (D28) - branch: fixed/input-hardening
+- Chore(cms-api,web): a probe set sends hostile values to every write route of cms-api and every BFF route of web; a new route without a probe fails the test (D28, criterion 32) - branch: fixed/input-hardening
+- BugFixed(cms-api): a document write refuses a `text` over 1,000, a `string` over 20,000 or a `richtext` over 200,000 characters and a `json` value over 64 KiB or nested deeper than 20 levels, naming the field and the rule; the caps are in `public-constants.json` (D28) - branch: fixed/input-hardening
+- BugFixed(cms-admin): the document form shows an error on a field whose text or JSON is over its cap, on blur and on save, and does not send it (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): an upload with a second file or a file in a wrong field no longer stops the API process - branch: fixed/input-hardening
+- BugFixed(base-config): `pnpm lint` refuses `dangerouslySetInnerHTML` in every file, web's `src/lib/html-parser/` included (D34) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): a reviewer who enters again with a live pass holds one seat, not two, and the end time of an already ended session no longer changes (docs/flows/reviewer/SPEC.md RV-4, RV-5) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): `GET /reviewer/sessions` and `PUT /reviewer/settings` answer `404 REVIEWER_FEATURE_OFF` before authentication while the reviewer feature is off (D2a) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): a closed `POST /setup/owner` answers 404 without a human check token, so the route no longer shows that it exists (D1) - branch: fixed/security-access-gaps
+- BugFixed(cms-api, cms-admin): an owner setup attempt with the right token but invalid values or a taken email is written to the audit log (`invalid_body`, `email_taken`; D15) - branch: fixed/security-access-gaps
+- BugFixed(cms-api, web): a library image in rich text is dropped when its address is over the 2048 character cap (docs/flows/richtext/RULES.md rule 3) - branch: fixed/security-access-gaps
 - Chore: rewrite the module and project docs from the current source code - no branch
 - Feature(cms-api, cms-admin, e2e): the home page shows the owner successful, failed and blocked sign-ins with a warning when they look like an attack; requests stopped by the rate limit or the human check are now counted in the audit log (docs/flows/security-audit/SPEC.md SA-22 to SA-24, D42) - branch: feature/activity-stats
 - Feature(cms-api, cms-admin, e2e): the home page shows the share of published, modified and draft documents, counted at most every 30 minutes (`GET /document-stats`, docs/flows/content-editing/SPEC.md CE-25) - branch: feature/activity-stats

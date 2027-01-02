@@ -29,6 +29,7 @@ import {
 } from './FieldValues.rules';
 import { PageMetadataInput } from './PageMetadataInput';
 import { RichtextField } from './RichtextField';
+import { useValueCapRules } from './useValueCapRules';
 
 type ContentCopy = ScreenText<'content'>['content'];
 
@@ -61,17 +62,46 @@ export interface FieldAdapter {
 
 const identity = (value: unknown): unknown => value ?? null;
 
+function CappedTextInput({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.TEXT, copy.valueCaps);
+  return <TextInput name={name} label={label} rules={rules} />;
+}
+
+function CappedTextArea({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.STRING, copy.valueCaps);
+  return <TextAreaInput name={name} label={label} rows={4} rules={rules} />;
+}
+
+function CappedJsonInput({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.JSON, copy.valueCaps);
+  return <JsonInput name={name} label={label} invalidMessage={copy.invalidJson} rules={rules} />;
+}
+
+function CappedRichtext({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.RICHTEXT, copy.valueCaps);
+  return (
+    <RichtextField
+      name={name}
+      label={label}
+      rules={rules}
+      labels={copy.richtext}
+      galleryLabels={copy.richtextGallery}
+      loadingLabel={copy.richtextLoading}
+    />
+  );
+}
+
 const text: FieldAdapter = {
   editable: true,
   isSortable: true,
   toForm: textToForm,
   toApi: textToApi,
-  render: ({ name, label }) => <TextInput name={name} label={label} />,
+  render: (props) => <CappedTextInput {...props} />,
 };
 
 const longText: FieldAdapter = {
   ...text,
-  render: ({ name, label }) => <TextAreaInput name={name} label={label} rows={4} />,
+  render: (props) => <CappedTextArea {...props} />,
 };
 
 const floatingPoint: FieldAdapter = {
@@ -204,23 +234,13 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
     editable: true,
     toForm: jsonToForm,
     toApi: jsonToApi,
-    render: ({ name, label, copy }) => (
-      <JsonInput name={name} label={label} invalidMessage={copy.invalidJson} />
-    ),
+    render: (props) => <CappedJsonInput {...props} />,
   },
   [FIELD_TYPE.RICHTEXT]: {
     editable: true,
     toForm: textToForm,
     toApi: textToApi,
-    render: ({ name, label, copy }) => (
-      <RichtextField
-        name={name}
-        label={label}
-        labels={copy.richtext}
-        galleryLabels={copy.richtextGallery}
-        loadingLabel={copy.richtextLoading}
-      />
-    ),
+    render: (props) => <CappedRichtext {...props} />,
   },
   [FIELD_TYPE.METADATA]: {
     editable: true,

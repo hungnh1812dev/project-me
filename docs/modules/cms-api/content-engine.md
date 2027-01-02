@@ -51,6 +51,7 @@ Tables live in the `content` schema. A type gets a root table (`document_id`, `v
 
 Each field type defines its column, filter kind, masked value, GraphQL type and value coercion.
 
+- `text`, `string`, `richtext` and `json` have a cap (`VALUE_CAPS`), asked before the value is sanitised or serialised, for written values and for a `default`; stored values are not checked again.
 - Richtext is sanitised to a fixed tag list; text colours come from a palette, alignment from a fixed set, `target="_blank"` gets `rel="noopener noreferrer"`, and images only from the allowed storage origins.
 - Page metadata has fixed keys and length limits (title 70, description 160, 20 keywords, 4 images).
 - A document tree accepts only known fields and components, with unique UUID `componentUid` values.
@@ -66,6 +67,7 @@ Kysely, `pg`, zod, `sanitize-html`.
 | A new field type           | `domain/field-types/`, the type list in `ContentEngine.constants.ts`, then `contract:print` and the admin field |
 | Definition rules           | `domain/DefinitionSchema.rules.ts`, `domain/validation/`                                                        |
 | SQL that a change produces | `domain/SqlGenerator.rules.ts`, `domain/migration/`                                                             |
+| Value caps                 | `domain/field-types/ValueCaps.rules.ts`, then `contract:print`                                                  |
 | Richtext or metadata rules | `domain/field-types/`                                                                                           |
 
 ## Files
@@ -79,12 +81,12 @@ content-engine/ (2 files)
   application/ (3 files)
   cli/ (3 files)
   domain/ (12 files)
-    field-types/ (7 files)
+    field-types/ (8 files)
     migration/ (5 files)
     validation/ (3 files)
 ```
 
-Tests: 17 files (not listed).
+Tests: 18 files (not listed).
 
 | File | Description |
 |---|---|
@@ -122,6 +124,7 @@ Tests: 17 files (not listed).
 | `domain/field-types/MediaColumns.rules.ts` | Media and richtext columns of the types |
 | `domain/field-types/PageMetadata.rules.ts` | Page metadata shape and limits |
 | `domain/field-types/RichtextSanitizer.rules.ts` | Richtext sanitiser |
+| `domain/field-types/ValueCaps.rules.ts` | Caps of text and JSON values |
 | `domain/field-types/ValueParsers.rules.ts` | Date, time, number and id parsing |
 | `domain/field-types/index.ts` | Public field type exports |
 | `domain/migration/MigrationPlan.entity.ts` | Plan and change types |

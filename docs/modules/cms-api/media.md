@@ -43,7 +43,7 @@ Upload and replace share a limit: 120 per hour per IP, 60 per hour per actor. A 
 
 ## Upload
 
-1. `multipart/form-data` with one `file` part and an optional `alt` (up to 500 characters); `replace` takes `file` only.
+1. `multipart/form-data` with one `file` part and an optional `alt` (up to 500 characters, none that the database cannot store); a cut off or malformed body answers 400; `replace` takes `file` only.
 2. The body streams to a temporary folder. The type comes from the first bytes of the content, not from the header or name.
 3. Images are decoded and re-encoded with `sharp`: rotated by orientation, ICC profile kept, other metadata dropped, at most 50 million pixels. An unreadable image is refused.
 4. The stored name is the cleaned original name plus `_` and 8 characters of the SHA-256, with an extension that matches the type.

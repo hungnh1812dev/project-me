@@ -75,6 +75,8 @@ export const AUDIT_LOGS_COPY = {
     bad_code: 'Wrong code',
     bad_token: 'Invalid token',
     closed: 'Sign-in closed',
+    invalid_body: 'Invalid values',
+    email_taken: 'Email already used',
     rate_limited: 'Too many tries',
     human_check_failed: 'Human check failed',
     unknown: 'Unknown',

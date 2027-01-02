@@ -32,12 +32,12 @@ Command: `graphql:print-schema` writes `content/schema.graphql`; `--check` fails
 ## Request flow
 
 1. Parse with a 2,000 token limit.
-2. Check depth 8, 5 root fields (aliases count) and 500 fields. Reviewers may not introspect, and nobody may in production.
+2. Check depth 8, 5 root fields (aliases count) and 500 fields. Reviewers may not introspect, and nobody may in production. Refuse a string that spells U+0000 as an escape.
 3. Build or reuse the schema for the types this caller can read and list (up to 64 cached).
 4. A hidden root field answers as unknown, so its existence is not revealed.
 5. Execute through `DocumentsQueryService`.
 
-The body limit is 32 KiB. Parse and validation failures answer 400. "Did you mean" hints are removed in production, and on unknown root fields everywhere; server errors answer a generic message and are logged. The stored definitions are loaded once per process.
+The body limit is 32 KiB. A body that holds U+0000 or a lone surrogate answers 400 `ACCESS_INVALID_REQUEST` in the GraphQL error shape before authentication. Parse and validation failures answer 400. "Did you mean" hints are removed in production, and on unknown root fields everywhere; server errors answer a generic message and are logged. The stored definitions are loaded once per process.
 
 ## Technologies
 
@@ -60,7 +60,7 @@ The body limit is 32 KiB. Parse and validation failures answer 400. "Did you mea
 graphql/ (2 files)
   application/ (1 file)
   cli/ (1 file)
-  http/ (6 files)
+  http/ (7 files)
     rules/ (2 files)
     schema/ (7 files)
 ```
@@ -78,6 +78,7 @@ Tests: 12 files (not listed).
 | `http/Graphql.executor.ts` | Schema cache, validation and execution |
 | `http/GraphqlBodyLimit.middleware.ts` | 32 KiB body limit |
 | `http/GraphqlError.filter.ts` | Error codes and messages |
+| `http/GraphqlStorableText.middleware.ts` | The same check in the GraphQL error shape, query literals included |
 | `http/ListArguments.rules.ts` | Arguments to the list query |
 | `http/rules/Limits.rules.ts` | Depth, field and introspection rules |
 | `http/rules/Visibility.rules.ts` | Hides unreadable types |

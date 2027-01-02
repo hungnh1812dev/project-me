@@ -218,6 +218,13 @@
     "right",
     "justify"
   ],
+  "valueCaps": {
+    "textMaxLength": 1000,
+    "stringMaxLength": 20000,
+    "richtextMaxLength": 200000,
+    "jsonMaxBytes": 65536,
+    "jsonMaxDepth": 20
+  },
   "pageMetadataLimits": {
     "titleMaxLength": 70,
     "descriptionMaxLength": 160,

@@ -1321,6 +1321,11 @@
       "notAllowed": "SAMPLE (not allowed)"
     },
     "invalidJson": "Enter valid JSON, for example [\"React\", \"Node\"].",
+    "valueCaps": {
+      "tooLong": "Use at most SAMPLE characters. This has undefined.",
+      "tooLarge": "This JSON is over the limit of SAMPLE KiB. Shorten it.",
+      "tooDeep": "Nest lists and objects at most SAMPLE levels deep."
+    },
     "pageMetadata": {
       "refusedByServer": "The server refused this value. Check each key, text, address and length.",
       "keysHelp": "Keys you can use:",
@@ -1353,6 +1358,7 @@
       "network": "Could not reach the server. Your changes are still here; try saving again.",
       "unexpected": "Something went wrong on our side. Try again in a moment.",
       "forbidden": "Your role is not allowed to save this document.",
+      "tooLarge": "This document is too large to save. Shorten its longest texts, then save again.",
       "invalid": "The server rejected the draft: SAMPLE",
       "invalidFallback": "The server rejected the draft. Check the fields.",
       "conflict": "Someone else saved this document first. Reload to see their version, then apply your changes again.",
@@ -1801,6 +1807,8 @@
       "bad_code": "Wrong code",
       "bad_token": "Invalid token",
       "closed": "Sign-in closed",
+      "invalid_body": "Invalid values",
+      "email_taken": "Email already used",
       "unknown": "Unknown",
       "rate_limited": "Too many tries",
       "human_check_failed": "Human check failed"

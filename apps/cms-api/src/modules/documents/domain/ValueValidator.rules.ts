@@ -52,7 +52,10 @@ function validateValues(
       continue;
     }
     // A type with no registry entry (a component) never reaches a value column.
-    const coerced = fieldTypeOf(column.field.type)?.coerceValue(value, {
+    const fieldType = fieldTypeOf(column.field.type);
+    const capIssue = fieldType?.findCapIssue?.(value);
+    if (capIssue !== undefined) throw invalid(path, capIssue);
+    const coerced = fieldType?.coerceValue(value, {
       richtextImageOrigins: options.richtextImageOrigins,
       field: isComponentField(column.field) ? undefined : column.field,
     });
@@ -131,7 +134,8 @@ function validateLevel(
 /**
  * Value rules of a write (SPEC §8: `required` is enforced here, the columns
  * are nullable). Runs on the tree the `WriteAllowlist` produced:
- * - every sent value must match its field type (400 `DOCUMENT_INVALID`);
+ * - every sent value must keep the cap of its field type, checked first, and
+ *   match the type (400 `DOCUMENT_INVALID`);
  * - a `required` field cannot be set to null; on create, and for new
  *   component items, a required field the actor may write must be sent;
  * - each value is coerced by its field type's registry rule (richtext is

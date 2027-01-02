@@ -239,8 +239,46 @@ describe('UploadProcessingAdapter (SPEC D12, §12-13)', () => {
       'an alt text over the limit',
       [{ field: 'alt', value: 'x'.repeat(501) }, fileOf(MINIMAL_PDF, 'a.pdf')],
     ],
+    ['U+0000 in the alt text', [{ field: 'alt', value: 'a\u0000b' }, fileOf(MINIMAL_PDF, 'a.pdf')]],
   ] as const)('refuses %s with 400', async (_name, parts) => {
     expect(await statusOf(pipeline.receive(requestOf(parts)))).toEqual({
+      status: 400,
+      code: MEDIA_ERROR_CODES.INVALID_UPLOAD,
+    });
+  });
+
+  it.each([
+    ['two files', [fileOf(MINIMAL_PDF, 'a.pdf'), fileOf(MINIMAL_PDF, 'b.pdf')]],
+    ['a file in the wrong field', [fileOf(MINIMAL_PDF, 'a.pdf', 'upload')]],
+  ])('leaves no stream error unhandled after refusing %s', async (_name, parts) => {
+    // A refused file stream ends with an error; without a listener that error stops the process (jest hides it).
+    const destroy = jest.spyOn(Readable.prototype, 'destroy');
+    expect((await statusOf(pipeline.receive(requestOf(parts)))).status).toBe(400);
+    const listeners = destroy.mock.calls.flatMap(([error], call) =>
+      error === undefined ? [] : [(destroy.mock.contexts[call] as Readable).listenerCount('error')],
+    );
+    destroy.mockRestore();
+    expect(listeners.length).toBeGreaterThan(0);
+    expect(listeners).not.toContain(0);
+  });
+
+  it.each([
+    ['cut inside the file', (body: Buffer) => body.subarray(0, body.length - 60)],
+    ['cut after the first boundary', (body: Buffer) => body.subarray(0, 20)],
+    ['without any part', () => Buffer.from('garbage')],
+    [
+      'with a NUL in a part header',
+      (body: Buffer) =>
+        Buffer.from(body.toString('latin1').replace('a.pdf', 'a\u0000.pdf'), 'latin1'),
+    ],
+  ])('refuses a multipart body %s with 400', async (_name, damage) => {
+    const { body, contentType } = multipart([fileOf(MINIMAL_PDF, 'a.pdf')]);
+    const upload: UploadStream = {
+      headers: { 'content-type': contentType },
+      declaredLength: null,
+      body: Readable.from([damage(body)]),
+    };
+    expect(await statusOf(pipeline.receive(upload))).toEqual({
       status: 400,
       code: MEDIA_ERROR_CODES.INVALID_UPLOAD,
     });

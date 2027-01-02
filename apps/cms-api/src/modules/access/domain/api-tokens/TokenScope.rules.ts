@@ -51,7 +51,7 @@ export function validateTokenScope(
         issue(
           ACCESS_ERROR_CODES.TOKEN_SCOPE_INVALID,
           [...entryPath, 'subject'],
-          `tokens can only reach content subjects, not "${entry.subject}"`,
+          'tokens can only reach content subjects',
         ),
       );
       return;

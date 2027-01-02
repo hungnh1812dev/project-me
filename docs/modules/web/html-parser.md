@@ -23,7 +23,7 @@ Render CMS richtext safely.
 ## Behaviour
 
 - A fixed tag and attribute list; links only `http`, `https`, `mailto`, `tel` or relative addresses; no protocol relative addresses.
-- A library image (`data-media-id`) only from the allowed origins; any other image needs an absolute `https` address without credentials.
+- A library image (`data-media-id`) only from the allowed origins; any other image needs an absolute `https` address without credentials. Both are dropped over the URL cap.
 - A `data-gallery` block keeps its library images only and becomes the slider gallery, loaded lazily; a single image is shown as a plain image.
 
 ## Where to change what

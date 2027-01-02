@@ -254,6 +254,16 @@ describe('single type create (CE-15; Postgres 17 via Testcontainers)', () => {
       expect(saved.status).toBe(200);
       expect((saved.body as { version: number }).version).toBe(2);
 
+      const overCap = await write('put', owner, '', {
+        version: 2,
+        values: { title: 'x'.repeat(20_001) },
+      });
+      expect(overCap.status).toBe(400);
+      expect(overCap.body).toMatchObject({
+        errorCode: 'DOCUMENT_INVALID',
+        details: { path: 'values.title' },
+      });
+
       const published = await write('post', owner, '/publish', { expectedVersion: 2 });
       expect(published.status).toBe(200);
       expect(published.body).toMatchObject({ version: 2 });

@@ -21,7 +21,7 @@ HTTP plumbing and small helpers that every feature module shares. No feature rul
 - Domain code throws `DomainError` with a `kind`; `DOMAIN_ERROR_HTTP_STATUS` maps it to a status.
 - `HttpExceptionFilter` answers `{ statusCode, errorCode, message, details?, requestId }` with `no-store`, and `Retry-After` for rate limits.
 - A 5xx answer shows only `Internal server error`; the stack goes to the log.
-- Body parser and zlib errors become 400, 413 or 415. After an unfinished multipart upload, up to 16 MiB of the rest is discarded for at most 5 s.
+- Body parser and zlib errors become 400, 413 or 415. A JSON or form body over its limit gets its 413 at once, before the client has sent all of it; at most 16 MiB or 5 s of the rest is discarded. After an unfinished multipart upload, up to 16 MiB of the rest is discarded for at most 5 s.
 - `parseRequest(schema, input)` answers 400 `ACCESS_INVALID_REQUEST` with the failing paths.
 
 ## Rate limits
@@ -32,12 +32,15 @@ HTTP plumbing and small helpers that every feature module shares. No feature rul
 
 ## Middleware
 
-| Middleware                      | Effect                                                                             |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| `requestIdMiddleware`           | accepts a well formed `x-request-id` or creates one, and returns it                |
-| `securityHeadersMiddleware`     | CSP `default-src 'none'; frame-ancestors 'none'`, HSTS, `nosniff`, referrer policy |
-| `createRequestTimingMiddleware` | one log line per finished request; `warn` over 1 s; chosen path prefixes skipped   |
-| `jsonParser`                    | JSON body with a fixed message for bad syntax                                      |
+| Middleware                      | Effect                                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `requestIdMiddleware`           | accepts a well formed `x-request-id` or creates one, and returns it                      |
+| `securityHeadersMiddleware`     | CSP `default-src 'none'; frame-ancestors 'none'`, HSTS, `nosniff`, referrer policy       |
+| `createRequestTimingMiddleware` | one log line per finished request; `warn` over 1 s; chosen path prefixes skipped         |
+| `jsonParser`                    | JSON body, at most 100 KB, with a fixed message for bad syntax                           |
+| `urlencodedParser`              | form body, at most 100 KB                                                                |
+| `publicBodyParser`              | both with 16 KiB, mounted on the write routes that need no session                       |
+| `refuseUnstorableText`          | 400 for U+0000 or a lone surrogate in the path, query or parsed body, before every guard |
 
 ## Other helpers
 
@@ -51,12 +54,14 @@ NestJS, Express, zod.
 
 ## Where to change what
 
-| Change                     | Where                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| A new error kind           | `errors/Domain.errors.ts` and the two maps in `http/DescribeHttpException.rules.ts` |
-| A header on every response | `constants/Http.constants.ts`                                                       |
-| Rate limit behaviour       | `guards/Throttle.guard.ts`, `rate-limit/RateLimit.store.ts`                         |
-| Paging limits              | `validation/SharedSchemas.rules.ts`                                                 |
+| Change                     | Where                                                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A new error kind           | `errors/Domain.errors.ts` and the two maps in `http/DescribeHttpException.rules.ts`                                         |
+| A header on every response | `constants/Http.constants.ts`                                                                                               |
+| Rate limit behaviour       | `guards/Throttle.guard.ts`, `rate-limit/RateLimit.store.ts`                                                                 |
+| Body limits                | `BODY_LIMITS` in `constants/Http.constants.ts`; the public paths come from `identity` and `reviewer` through `App.setup.ts` |
+| Characters refused in text | `validation/StorableText.rules.ts`; `graphql` and the `media` upload reader call it themselves                              |
+| Paging limits              | `validation/SharedSchemas.rules.ts`                                                                                         |
 
 ## Files
 
@@ -71,21 +76,21 @@ common/ (0 files)
   filters/ (1 file)
   guards/ (1 file)
   http/ (4 files)
-  middleware/ (5 files)
+  middleware/ (6 files)
   rate-limit/ (3 files)
   time/ (2 files)
   types/ (1 file)
-  validation/ (1 file)
+  validation/ (2 files)
 ```
 
-Tests: 11 files (not listed).
+Tests: 12 files (not listed).
 
 | File | Description |
 |---|---|
 | `cache/SharedAnswer.cache.ts` | Per-key TTL cache of a computed answer |
 | `constants/Api.constants.ts` | API prefix and route parameter names |
 | `constants/Error.constants.ts` | Error codes and fixed messages |
-| `constants/Http.constants.ts` | Header names, CORS and security header values |
+| `constants/Http.constants.ts` | Header names, CORS and security header values, body limits |
 | `constants/Limits.constants.ts` | Rate limit types and limits of the store |
 | `constants/Time.constants.ts` | Time units |
 | `errors/Domain.errors.ts` | `DomainError` and its kinds |
@@ -96,10 +101,11 @@ Tests: 11 files (not listed).
 | `http/DescribeHttpException.rules.ts` | Error to status, code and message |
 | `http/RequestParsing.rules.ts` | Schema parsing with a uniform 400 |
 | `middleware/ByteLimit.rules.ts` | Body size checks, discard and `100-continue` |
-| `middleware/JsonBodyParser.middleware.ts` | JSON body parser |
+| `middleware/JsonBodyParser.middleware.ts` | JSON and form body parsers and their limits |
 | `middleware/RequestId.middleware.ts` | Request id |
 | `middleware/RequestTiming.middleware.ts` | Request log line with duration |
 | `middleware/SecurityHeaders.middleware.ts` | Security response headers |
+| `middleware/StorableText.middleware.ts` | 400 for characters the database cannot hold, before every guard |
 | `rate-limit/RateLimit.module.ts` | Global rate limit providers |
 | `rate-limit/RateLimit.store.ts` | Store port and the in-memory store |
 | `rate-limit/ThrottleSubject.port.ts` | Who is calling, for the limiter |
@@ -107,6 +113,7 @@ Tests: 11 files (not listed).
 | `time/Clock.service.ts` | `now()`, replaceable in tests |
 | `types/ClientMeta.entity.ts` | User agent and IP of a caller |
 | `validation/SharedSchemas.rules.ts` | Paging, document id and shared types |
+| `validation/StorableText.rules.ts` | Finds U+0000 and lone surrogates in a parsed value |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

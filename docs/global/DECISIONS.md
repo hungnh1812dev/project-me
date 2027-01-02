@@ -95,7 +95,7 @@ Generated from each `**D<n> <Title>.**` paragraph; D1–D15 are the fixes for re
 - **Two ways to show text.** In cms-admin, web and form-commons, text reaches the screen only as a React expression `{...}` or through `<HTMLParser content={...} component="..." />` (`component`: the wrapping element, `div` by default). `dangerouslySetInnerHTML` is not used anywhere, for any value.
 - **One owner.** `HTMLParser` is the web's one HTML renderer, in the web lib folder (WEB-15). It sanitizes the content with DOMPurify and the D13 render allowlist, then turns the result into React elements with `html-react-parser`, wherever it renders (server render and browser). It is the only module that imports either library; its module also owns the empty-text check that loaders use to drop a field with no text. Nothing else sanitizes HTML for display: the per-loader and per-route sanitizing of the web goes. D13's write-side sanitizing in cms-api (`sanitize-html`) is unchanged and stays the first guard.
 - **Kept out of scope.** cms-admin and form-commons show no HTML today, so they get no renderer now; when one needs it, `HTMLParser` moves to a package both apps use, with no change to its props.
-- **Checked by lint.** `pnpm lint` fails on `dangerouslySetInnerHTML` in every TypeScript package and on any import of DOMPurify or `html-react-parser` outside the `HTMLParser` module. _Note:_ the lint rule exempts the renderer's folder (`src/lib/html-parser/`) from both checks.
+- **Checked by lint.** `pnpm lint` fails on `dangerouslySetInnerHTML` in every TypeScript package and on any import of DOMPurify or `html-react-parser` outside the `HTMLParser` module.
 
 ## Other decisions that cover several apps
 

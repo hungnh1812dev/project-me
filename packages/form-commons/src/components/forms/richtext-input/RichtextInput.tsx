@@ -10,7 +10,7 @@ import {
 } from 'react-hook-form';
 
 import { Field } from '@/components/forms/field';
-import { useRequiredFormContext } from '@/components/forms/FieldWiring.setup';
+import { useFieldIds, useRequiredFormContext } from '@/components/forms/FieldWiring.setup';
 import {
   CONTROL_FOCUS_WITHIN_CLASSES,
   CONTROL_INVALID_CLASSES,
@@ -93,6 +93,12 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
     ...(rules ? { rules } : {}),
   });
   const isRequired = required ?? Boolean(rules?.required);
+  const errorMessage = fieldState.error?.message;
+  const hasError = errorMessage !== undefined && errorMessage !== '';
+  const { controlId, describedBy } = useFieldIds(id, {
+    hasDescription: description !== undefined && description !== null,
+    hasError,
+  });
   const [isLinkDialogOpen, setIsLinkDialogOpen] = React.useState(false);
   const [isExternalImageDialogOpen, setIsExternalImageDialogOpen] = React.useState(false);
   const value = typeof field.value === 'string' ? field.value : '';
@@ -114,6 +120,9 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': label,
+        // On the editable element itself: its wrapper takes no focus.
+        ...(hasError && { 'aria-invalid': 'true' }),
+        ...(describedBy !== undefined && { 'aria-describedby': describedBy }),
       },
     },
     shouldRerenderOnTransaction: true,
@@ -136,10 +145,10 @@ function RichtextInput<TFieldValues extends FieldValues = FieldValues>({
     <Field
       label={label}
       description={description}
-      error={fieldState.error?.message}
+      error={errorMessage}
       required={isRequired}
       className={fieldClassName}
-      id={id}
+      id={controlId}
     >
       {(control) => (
         <div

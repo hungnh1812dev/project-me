@@ -235,6 +235,21 @@ describe('human check on the public routes (Postgres 17 via Testcontainers)', ()
     });
   });
 
+  it('answers a closed owner setup like an unknown route, without a human check token (D1)', async () => {
+    const path = `${API}/setup/owner`;
+    const passing = passFor(HUMAN_CHECK_FORMS.OWNER_SETUP);
+    await post(path, {
+      setupToken: SETUP_TOKEN,
+      email: nextEmail(),
+      password: 'a long enough owner password',
+      turnstileToken: passing,
+    });
+    for (const turnstileToken of [undefined, FAILING_TOKEN]) {
+      const res = await post(path, { setupToken: SETUP_TOKEN, turnstileToken });
+      expect(refusalOf(res)).toEqual({ status: 404, errorCode: 'NOT_FOUND' });
+    }
+  });
+
   describe('rate limits around the check', () => {
     it('still counts the IP limit on refusals', async () => {
       const ip = nextIp();
