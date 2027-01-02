@@ -41,6 +41,10 @@ export interface FieldRenderProps {
   options?: readonly string[] | undefined;
   /** Kinds a `media` field allows; other types ignore it. */
   allowedKinds?: readonly string[] | undefined;
+  /** A required `enumeration` offers no empty choice once it holds a value. */
+  isRequired?: boolean | undefined;
+  /** An `integer` with it refuses a value below 0. */
+  isUnsigned?: boolean | undefined;
   copy: ContentCopy;
 }
 
@@ -135,14 +139,22 @@ function plainForList(value: unknown): string | null {
 
 /**
  * Choices are the field's options. A stored value no longer listed stays as an
- * extra "not allowed" choice until another value is picked (CE-2).
+ * extra "not allowed" choice until another value is picked (CE-2). A required field
+ * shows the empty choice only until a value is picked.
  */
-function EnumerationField({ name, label, options = [], copy }: FieldRenderProps) {
+function EnumerationField({
+  name,
+  label,
+  options = [],
+  isRequired = false,
+  copy,
+}: FieldRenderProps) {
   const { formState } = useFormContext();
   const stored: unknown = get(formState.defaultValues, name);
   const current: unknown = useWatch({ name });
   const isStaleValue =
     typeof stored === 'string' && stored !== '' && !options.includes(stored) && current === stored;
+  const canBeEmpty = !isRequired || typeof current !== 'string' || current === '';
   const choices = options.map((option) => ({ value: option, label: option }));
   if (isStaleValue) {
     choices.push({ value: stored, label: copy.enumeration.notAllowed(stored) });
@@ -152,7 +164,7 @@ function EnumerationField({ name, label, options = [], copy }: FieldRenderProps)
       name={name}
       label={label}
       options={choices}
-      placeholder={copy.enumeration.emptyChoice}
+      placeholder={canBeEmpty ? copy.enumeration.emptyChoice : undefined}
     />
   );
 }
@@ -167,8 +179,14 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
     listAlignment: 'right',
     toForm: numberToForm,
     toApi: numberToApi,
-    render: ({ name, label, copy }) => (
-      <NumberInput name={name} label={label} mode="integer" invalidMessage={copy.invalidInteger} />
+    render: ({ name, label, isUnsigned = false, copy }) => (
+      <NumberInput
+        name={name}
+        label={label}
+        mode="integer"
+        invalidMessage={copy.invalidInteger}
+        rules={isUnsigned ? { min: { value: 0, message: copy.negativeInteger } } : {}}
+      />
     ),
   },
   [FIELD_TYPE.DECIMAL]: {

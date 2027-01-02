@@ -8,6 +8,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 - BugFixed(cms-api): a create or update of one document takes a body of up to 1 MB, so a `richtext` can reach its 200,000 character cap; the other signed-in routes keep 100 KB (D28) - branch: fixed/doc-review-defects
 - BugFixed(cms-api): an unknown route answers 404 with the message `Not Found`, no longer with the path and query string that were sent (D28) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the list filter bar offers Status only to who sees the Status column (CE-21) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): an `integer` field with `unsigned` shows an error on a negative number, and a required `enumeration` offers no empty choice once it has a value (CE-2); `GET /content-types` reports `required` and `unsigned` for this - branch: fixed/doc-review-defects
+- BugFixed(cms-api): rows that tie in a sorted document list follow the default order, last updated first (CE-20) - branch: fixed/doc-review-defects
+- BugFixed(cms-api,web): a published row keeps the creation time of its document, and two projects with the same `sortOrder` show the older one first (AM-4); a row published before this release takes its real creation time at the next publish - branch: fixed/doc-review-defects
 - BugFixed(cms-api): a document write refuses more than 200 component items, a definition more than 200 fields in one list, and a permission or token scope a name over 300 characters (D28) - branch: fixed/doc-review-defects
 - BugFixed(cms-api): a route that needs no session refuses a request body over 16 KiB with 413, form-encoded bodies included; the 100 KB limit of the other routes is set by cms-api itself (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): a body over its limit is refused at once instead of after the client has sent all of it, and a form body with too many or too deeply nested fields answers 413 or 400, not 500 (D28) - branch: fixed/input-hardening

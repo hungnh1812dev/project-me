@@ -219,6 +219,7 @@ export const CONTENT_COPY = {
   richtextGallery: RICHTEXT_GALLERY_VIEW_COPY,
   richtextLoading: 'Loading the text editor…',
   invalidInteger: 'Enter a whole number, for example 12.',
+  negativeInteger: 'Enter 0 or a higher number.',
   invalidDecimal: 'Enter a number, for example 12.5.',
   enumeration: {
     emptyChoice: 'Choose a value',

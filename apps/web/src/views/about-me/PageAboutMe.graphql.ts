@@ -67,7 +67,7 @@ export const PAGE_ABOUT_ME_QUERY = `query PageAboutMe {
       description
     }
   }
-  pageProjectList(pageSize: ${PAGE_ABOUT_ME_PROJECTS_MAX}, sort: [{ field: sortOrder, direction: ASC }]) {
+  pageProjectList(pageSize: ${PAGE_ABOUT_ME_PROJECTS_MAX}, sort: [{ field: sortOrder, direction: ASC }, { field: createdAt, direction: ASC }]) {
     data {
       documentId
       name

@@ -670,7 +670,7 @@ CONTENT_TYPE_NOT_FOUND` with the same message. The slug is only ever a
   not filter them (the draft permission rule still applies).
 - **Paging**: `page` (default 1, max 10000), `pageSize` (default 20, max 100),
   `meta.total` counts every matching row. Default order `-updatedAt`; ties
-  are broken by row id.
+  of another sort take that order too, then the row id.
 - **`sort`**: comma-separated, `-` prefix for descending, at most 3 keys:
   `sort=-priority,title`.
 - **`filter`** (flat keys, at most 10): `filter[title]=x` (same as
