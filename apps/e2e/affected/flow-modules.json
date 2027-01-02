@@ -40,7 +40,7 @@
     "apps/cms-admin/src/features/auth",
     "apps/cms-admin/src/features/media",
     "apps/cms-admin/src/views/profile",
-    "apps/cms-admin/src/components",
+    "apps/cms-admin/src/app/shell",
     "apps/web/src/features/session",
     "packages/form-commons/src/components/ui"
   ],
@@ -61,6 +61,7 @@
     "apps/cms-admin/src/features/content-types",
     "apps/cms-admin/src/views/collection-list",
     "apps/cms-admin/src/views/document-edit",
+    "apps/cms-admin/src/views/status",
     "packages/form-commons/src/components/forms"
   ],
   "content-modeling": [
@@ -156,7 +157,7 @@
     "apps/cms-api/src/config",
     "apps/cms-api/src/modules/access",
     "apps/cms-admin/src/features/content-types",
-    "apps/cms-admin/src/components",
+    "apps/cms-admin/src/app/shell",
     "apps/cms-admin/src/views/schema-builder"
   ],
   "security-audit": [
@@ -171,7 +172,9 @@
     "apps/cms-api/src/config",
     "apps/cms-admin/src/features/access",
     "apps/cms-admin/src/features/audit-logs",
-    "apps/cms-admin/src/views/audit-logs"
+    "apps/cms-admin/src/views/audit-logs",
+    "apps/cms-admin/src/views/status",
+    "apps/web/src/apis/server"
   ],
   "sign-in": [
     "apps/cms-api/src/modules/identity",

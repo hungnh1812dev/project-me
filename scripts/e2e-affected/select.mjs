@@ -447,7 +447,7 @@ if (acc.unmeasured.length && !flag('--json')) {
 }
 
 const selected = [...specs].sort().map((s) => `tests/${s}`);
-// --json: the machine form for build-spec-source.mjs. Writes nothing; full means every spec runs.
+// --json: the machine form. Writes nothing; full means every spec runs.
 if (flag('--json')) {
   const full = acc.full || acc.unknown.length > 0;
   console.log(JSON.stringify({ specs: full ? onDisk.sort() : [...specs].sort(), full }));

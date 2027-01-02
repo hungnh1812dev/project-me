@@ -38,9 +38,9 @@ Progress (branch `fixed/security-access-gaps`): S1, S3, S5, S6, S7 fixed (S7: ex
 
 > **Status 2027-01-02** (branch `fixed/doc-review-defects`, on top of `fixed/input-hardening`)
 >
-> - **Fixed:** B1–B6, B8–B11, B13–B16; B12 (focus between sections, 44 px controls in the content, the missing reveals); U1, U3, U4; U2 for the status tiles; L4, L5; T2, T3, T6 (the comment), T8 (`deleteSingle`, the menu comment). Later the same day: U2 (change password), L1–L3, T6 (`E2E_API_BASE_URL`: the admin origin is right, the example file was wrong), T9.
+> - **Fixed:** B1–B6, B8–B11, B13–B16; B12 (focus between sections, 44 px controls in the content, the missing reveals); U1, U3, U4; U2 for the status tiles; L4, L5; T2, T3, T6 (the comment), T8 (`deleteSingle`, the menu comment). Later the same day: U2 (change password), L1–L3, T6 (`E2E_API_BASE_URL`: the admin origin is right, the example file was wrong), T9, T1 (script deleted), T4 and T5 (branch `chore/skill-commands` of the `.claude` repo; the submodule pointer moves after that branch is merged).
 > - **Spec changed instead of code:** B7 (commit 77b0e20c of 2026-12-20 made the period chips plain and kept the print alignment on purpose).
-> - **Open, need a decision:** L6 (shared `metadata` check: needs a shared package), T1 (delete the script), T4 and T5 (agent config).
+> - **Open, need a decision:** L6 (shared `metadata` check: needs a shared package).
 > - **Not a defect:** T7 (`web.md` says production honours it, and deploy config never sets it), `BULK_NOT_COLLECTION` of T8 (a documented 400 of the bulk routes, kept as the service's own check), the 36 px theme button (PS-16 says 36 px).
 
 ## 4. Defects: behaviour

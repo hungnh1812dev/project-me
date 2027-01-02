@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - Chore(cms-admin): the app shell moved to `app/shell`, and `components/` may no longer import a feature - branch: fixed/doc-review-defects
 - Chore(web): the theme button moved next to the site header, and a feature may no longer import `components/` - branch: fixed/doc-review-defects
 - Chore(cms-api): module facades export no adapter except the four the CLIs build by hand, checked by a new architecture test - branch: fixed/doc-review-defects
+- Chore(root): the stale `scripts/e2e-affected/build-spec-source.mjs` is removed - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the audit log page filters by actor type and by one reviewer session (SA-3) - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the document header keeps the name and the actions on one row on a phone and has its blur (CE-18); a toast fades out in 200 ms (ADM-8) - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the nginx health routes write no access log line - branch: fixed/doc-review-defects

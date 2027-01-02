@@ -4,6 +4,18 @@
   "apps/cms-admin/src/app/AppProviders.tsx": ["apps/cms-admin/src/main.tsx"],
   "apps/cms-admin/src/app/AppRoutes.setup.tsx": ["apps/cms-admin/src/app/App.tsx"],
   "apps/cms-admin/src/app/AppServices.setup.ts": ["apps/cms-admin/src/main.tsx"],
+  "apps/cms-admin/src/app/shell/AppShell.tsx": ["apps/cms-admin/src/app/AppRoutes.setup.tsx"],
+  "apps/cms-admin/src/app/shell/MobileMenu.tsx": ["apps/cms-admin/src/app/shell/TopBar.tsx"],
+  "apps/cms-admin/src/app/shell/SideMenu.tsx": [
+    "apps/cms-admin/src/app/shell/AppShell.tsx",
+    "apps/cms-admin/src/app/shell/MobileMenu.tsx",
+    "apps/cms-admin/src/app/shell/TopBar.tsx"
+  ],
+  "apps/cms-admin/src/app/shell/TopBar.tsx": ["apps/cms-admin/src/app/shell/AppShell.tsx"],
+  "apps/cms-admin/src/app/shell/useNavGroupOpenState.ts": [
+    "apps/cms-admin/src/app/shell/SideMenu.tsx"
+  ],
+  "apps/cms-admin/src/app/shell/UserMenu.tsx": ["apps/cms-admin/src/app/shell/TopBar.tsx"],
   "apps/cms-admin/src/components/Chip.tsx": [
     "apps/cms-admin/src/features/content/items/PublishStateBadge.tsx",
     "apps/cms-admin/src/views/accounts/Account.columns.tsx",
@@ -29,10 +41,8 @@
     "apps/cms-admin/src/views/reset-password/ResetPasswordPage.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
   ],
-  "apps/cms-admin/src/components/layouts/AppShell.tsx": [
-    "apps/cms-admin/src/app/AppRoutes.setup.tsx"
-  ],
   "apps/cms-admin/src/components/layouts/AuthPageLayout.tsx": [
+    "apps/cms-admin/src/views/change-password/ChangePasswordPage.tsx",
     "apps/cms-admin/src/views/login/LoginPage.tsx",
     "apps/cms-admin/src/views/owner-setup/OwnerSetupPage.tsx",
     "apps/cms-admin/src/views/reset-password/ChoosePasswordStep.tsx",
@@ -40,27 +50,10 @@
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx"
   ],
   "apps/cms-admin/src/components/layouts/LeaveGuard.tsx": [
-    "apps/cms-admin/src/components/layouts/AppShell.tsx",
-    "apps/cms-admin/src/components/layouts/SideMenu.tsx",
-    "apps/cms-admin/src/components/layouts/UserMenu.tsx",
+    "apps/cms-admin/src/app/shell/AppShell.tsx",
+    "apps/cms-admin/src/app/shell/SideMenu.tsx",
+    "apps/cms-admin/src/app/shell/UserMenu.tsx",
     "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx"
-  ],
-  "apps/cms-admin/src/components/layouts/MobileMenu.tsx": [
-    "apps/cms-admin/src/components/layouts/TopBar.tsx"
-  ],
-  "apps/cms-admin/src/components/layouts/SideMenu.tsx": [
-    "apps/cms-admin/src/components/layouts/AppShell.tsx",
-    "apps/cms-admin/src/components/layouts/MobileMenu.tsx",
-    "apps/cms-admin/src/components/layouts/TopBar.tsx"
-  ],
-  "apps/cms-admin/src/components/layouts/TopBar.tsx": [
-    "apps/cms-admin/src/components/layouts/AppShell.tsx"
-  ],
-  "apps/cms-admin/src/components/layouts/useNavGroupOpenState.ts": [
-    "apps/cms-admin/src/components/layouts/SideMenu.tsx"
-  ],
-  "apps/cms-admin/src/components/layouts/UserMenu.tsx": [
-    "apps/cms-admin/src/components/layouts/TopBar.tsx"
   ],
   "apps/cms-admin/src/components/Modal.tsx": [
     "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx",
@@ -81,8 +74,8 @@
     "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
     "apps/cms-admin/src/views/api-tokens/dialogs/TokenFormDialog.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
-    "apps/cms-admin/src/views/change-password/ChangePasswordPage.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
@@ -103,6 +96,7 @@
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
     "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionTable.tsx",
     "apps/cms-admin/src/views/media-library/MediaLibraryPage.tsx",
@@ -168,9 +162,9 @@
   ],
   "apps/cms-admin/src/config/App.routes.ts": [
     "apps/cms-admin/src/app/AppRoutes.setup.tsx",
+    "apps/cms-admin/src/app/shell/SideMenu.tsx",
+    "apps/cms-admin/src/app/shell/UserMenu.tsx",
     "apps/cms-admin/src/components/layouts/AuthPageLayout.tsx",
-    "apps/cms-admin/src/components/layouts/SideMenu.tsx",
-    "apps/cms-admin/src/components/layouts/UserMenu.tsx",
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts",
     "apps/cms-admin/src/features/auth/login/BackToSignIn.tsx",
     "apps/cms-admin/src/features/auth/session/ProtectedRoute.tsx",
@@ -179,6 +173,7 @@
     "apps/cms-admin/src/views/Views.registry.ts",
     "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
     "apps/cms-admin/src/views/collection-list/Collection.columns.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionHeading.tsx",
@@ -192,6 +187,8 @@
     "apps/cms-admin/src/views/roles/RolesPage.tsx",
     "apps/cms-admin/src/views/schema-builder/useSchemaBuilderNavItems.ts",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx",
     "apps/cms-admin/src/views/status/StatusPage.tsx",
     "apps/e2e/src/Apps.contract.ts"
   ],
@@ -311,14 +308,14 @@
   ],
   "apps/cms-admin/src/config/locales/index.ts": [
     "apps/cms-admin/src/app/AppProviders.tsx",
+    "apps/cms-admin/src/app/shell/MobileMenu.tsx",
+    "apps/cms-admin/src/app/shell/SideMenu.tsx",
+    "apps/cms-admin/src/app/shell/UserMenu.tsx",
     "apps/cms-admin/src/components/PageStates.tsx",
     "apps/cms-admin/src/components/Pagination.tsx",
     "apps/cms-admin/src/components/ScreenTextBoundary.tsx",
     "apps/cms-admin/src/components/layouts/AuthPageLayout.tsx",
     "apps/cms-admin/src/components/layouts/LeaveGuard.tsx",
-    "apps/cms-admin/src/components/layouts/MobileMenu.tsx",
-    "apps/cms-admin/src/components/layouts/SideMenu.tsx",
-    "apps/cms-admin/src/components/layouts/UserMenu.tsx",
     "apps/cms-admin/src/config/NavSections.constants.ts",
     "apps/cms-admin/src/features/access/matrix/CellDetails.tsx",
     "apps/cms-admin/src/features/access/matrix/FieldPicker.tsx",
@@ -416,12 +413,15 @@
     "apps/cms-admin/src/views/security-settings/TwoFactorDialogs.tsx",
     "apps/cms-admin/src/views/security-settings/TwoFactorSection.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/DocumentStatusSection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx",
     "apps/cms-admin/src/views/status/StatusCard.tsx",
     "apps/cms-admin/src/views/status/StatusPage.tsx"
   ],
   "apps/cms-admin/src/config/NavSections.constants.ts": [
-    "apps/cms-admin/src/components/layouts/SideMenu.tsx",
-    "apps/cms-admin/src/components/layouts/useNavGroupOpenState.ts"
+    "apps/cms-admin/src/app/shell/SideMenu.tsx",
+    "apps/cms-admin/src/app/shell/useNavGroupOpenState.ts"
   ],
   "apps/cms-admin/src/config/PermissionAction.constants.ts": [
     "apps/cms-admin/src/features/access/Access.constants.ts"
@@ -497,6 +497,7 @@
     "apps/cms-admin/src/features/media/picker/MediaPickerDialog.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/collection-list/CollectionListPage.tsx",
     "apps/cms-admin/src/views/collection-list/useCollectionList.ts",
@@ -507,6 +508,9 @@
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
     "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx",
     "apps/cms-admin/src/views/schema-builder/useSchemaBuilderNavItems.ts",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/DocumentStatusSection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx",
     "apps/cms-admin/src/views/status/StatusPage.tsx"
   ],
   "apps/cms-admin/src/features/access/matrix/CellDetails.tsx": [
@@ -528,7 +532,7 @@
     "apps/cms-admin/src/views/role-permissions/RolePermissionsPage.tsx"
   ],
   "apps/cms-admin/src/features/access/useCallerAccess.ts": [
-    "apps/cms-admin/src/components/layouts/SideMenu.tsx",
+    "apps/cms-admin/src/app/shell/SideMenu.tsx",
     "apps/cms-admin/src/features/access/index.ts",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
     "apps/cms-admin/src/views/api-tokens/ApiTokensPage.tsx",
@@ -541,14 +545,22 @@
     "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts",
     "apps/cms-admin/src/features/audit-logs/AuditLogsApi.context.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilter.rules.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
-    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx"
+    "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx"
   ],
   "apps/cms-admin/src/features/audit-logs/AuditLogs.queries.ts": [
     "apps/cms-admin/src/views/Views.registry.ts",
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilter.rules.ts",
     "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
-    "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx"
+    "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx"
   ],
   "apps/cms-admin/src/features/audit-logs/AuditLogsApi.context.tsx": [
     "apps/cms-admin/src/features/Features.registry.ts",
@@ -562,8 +574,8 @@
     "apps/cms-admin/src/app/AppServices.setup.ts"
   ],
   "apps/cms-admin/src/features/auth/index.ts": [
-    "apps/cms-admin/src/components/layouts/AppShell.tsx",
-    "apps/cms-admin/src/components/layouts/UserMenu.tsx",
+    "apps/cms-admin/src/app/shell/AppShell.tsx",
+    "apps/cms-admin/src/app/shell/UserMenu.tsx",
     "apps/cms-admin/src/features/access/useCallerAccess.ts",
     "apps/cms-admin/src/features/reviewer/ReviewerBanner.tsx",
     "apps/cms-admin/src/views/accounts/AccountsPage.tsx",
@@ -750,7 +762,8 @@
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentForm.tsx",
     "apps/cms-admin/src/views/document-edit/PresenceBanner.tsx",
-    "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx"
+    "apps/cms-admin/src/views/schema-builder/SchemaBuilderPage.tsx",
+    "apps/cms-admin/src/views/status/DocumentStatusSection.tsx"
   ],
   "apps/cms-admin/src/features/content/api/ContentApi.context.tsx": [
     "apps/cms-admin/src/features/Features.registry.ts",
@@ -769,8 +782,9 @@
     "apps/cms-admin/src/features/content/fields/Document.form.ts",
     "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx",
     "apps/cms-admin/src/features/content/fields/Field.registry.tsx",
-    "apps/cms-admin/src/features/content/fields/FieldValues.rules.ts",
+    "apps/cms-admin/src/features/content/fields/PageMetadata.rules.ts",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
+    "apps/cms-admin/src/features/content/fields/ValueCaps.rules.ts",
     "apps/cms-admin/src/features/content/items/ComponentList.tsx",
     "apps/cms-admin/src/features/content/items/ItemHeader.rules.ts",
     "apps/cms-admin/src/features/content/items/ItemOpenState.context.tsx",
@@ -815,6 +829,9 @@
     "apps/cms-admin/src/features/content/items/ComponentList.tsx",
     "apps/cms-admin/src/views/document-edit/DocumentForm.tsx"
   ],
+  "apps/cms-admin/src/features/content/fields/EnumerationField.tsx": [
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx"
+  ],
   "apps/cms-admin/src/features/content/fields/Field.registry.tsx": [
     "apps/cms-admin/src/features/content/fields/Document.form.ts",
     "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx",
@@ -831,7 +848,9 @@
     "apps/cms-admin/src/features/content/index.ts"
   ],
   "apps/cms-admin/src/features/content/fields/FieldValues.rules.ts": [
-    "apps/cms-admin/src/features/content/fields/Field.registry.tsx",
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx"
+  ],
+  "apps/cms-admin/src/features/content/fields/PageMetadata.rules.ts": [
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx"
   ],
   "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx": [
@@ -839,6 +858,12 @@
   ],
   "apps/cms-admin/src/features/content/fields/RichtextField.tsx": [
     "apps/cms-admin/src/features/content/fields/Field.registry.tsx"
+  ],
+  "apps/cms-admin/src/features/content/fields/useValueCapRules.ts": [
+    "apps/cms-admin/src/features/content/fields/Field.registry.tsx"
+  ],
+  "apps/cms-admin/src/features/content/fields/ValueCaps.rules.ts": [
+    "apps/cms-admin/src/features/content/fields/useValueCapRules.ts"
   ],
   "apps/cms-admin/src/features/content/index.ts": [
     "apps/cms-admin/src/views/document-edit/DocumentEditPage.tsx",
@@ -985,7 +1010,7 @@
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerAccessSwitch.tsx"
   ],
   "apps/cms-admin/src/features/reviewer/ReviewerBanner.tsx": [
-    "apps/cms-admin/src/components/layouts/AppShell.tsx"
+    "apps/cms-admin/src/app/shell/AppShell.tsx"
   ],
   "apps/cms-admin/src/features/security/ConfirmWithCodeForm.tsx": [
     "apps/cms-admin/src/features/security/index.ts",
@@ -1070,9 +1095,14 @@
     "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/collection-list/Collection.columns.tsx",
     "apps/cms-admin/src/views/reviewer-sessions/ReviewerSessionsPage.tsx",
+    "apps/cms-admin/src/views/status/ActivityCharts.tsx",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/DocumentStatusSection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx",
     "apps/cms-admin/src/views/status/StatusCard.tsx"
   ],
   "apps/cms-admin/src/lib/QueryClient.setup.ts": [
@@ -1130,6 +1160,11 @@
   "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx": [
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx"
   ],
+  "apps/cms-admin/src/views/audit-logs/AuditLogFilter.rules.ts": [
+    "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
+    "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx"
+  ],
   "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx": [
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx"
   ],
@@ -1139,9 +1174,13 @@
   "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx": [
     "apps/cms-admin/src/views/audit-logs/AuditLogDetail.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogFilters.tsx",
-    "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx"
+    "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx"
   ],
   "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx": [
+    "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx"
+  ],
+  "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx": [
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx"
   ],
   "apps/cms-admin/src/views/backups/BackupsPage.tsx": [
@@ -1428,6 +1467,20 @@
   "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx": [
     "apps/cms-admin/src/views/Views.registry.ts"
   ],
+  "apps/cms-admin/src/views/status/ActivityCharts.tsx": [
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/DocumentStatusSection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx"
+  ],
+  "apps/cms-admin/src/views/status/ActivitySection.tsx": [
+    "apps/cms-admin/src/views/status/StatusPage.tsx"
+  ],
+  "apps/cms-admin/src/views/status/DocumentStatusSection.tsx": [
+    "apps/cms-admin/src/views/status/StatusPage.tsx"
+  ],
+  "apps/cms-admin/src/views/status/SignInSecuritySection.tsx": [
+    "apps/cms-admin/src/views/status/StatusPage.tsx"
+  ],
   "apps/cms-admin/src/views/status/StatusCard.tsx": [
     "apps/cms-admin/src/views/status/StatusPage.tsx"
   ],
@@ -1440,6 +1493,11 @@
   "apps/cms-api/src/App.module.ts": ["apps/cms-api/src/Bootstrap.setup.ts"],
   "apps/cms-api/src/App.setup.ts": ["apps/cms-api/src/Bootstrap.setup.ts"],
   "apps/cms-api/src/Bootstrap.setup.ts": ["apps/cms-api/src/main.ts"],
+  "apps/cms-api/src/common/cache/SharedAnswer.cache.ts": [
+    "apps/cms-api/src/modules/documents/application/DocumentStats.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/ActivityStats.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/SignInStats.service.ts"
+  ],
   "apps/cms-api/src/common/constants/Api.constants.ts": [
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/modules/access/management/http/Accounts.controller.ts",
@@ -1475,26 +1533,31 @@
     "apps/cms-api/src/modules/graphql/http/Graphql.controller.ts",
     "apps/cms-api/src/modules/graphql/http/GraphqlBodyLimit.middleware.ts",
     "apps/cms-api/src/modules/graphql/http/GraphqlError.filter.ts",
-    "apps/cms-api/src/modules/identity/domain/Identity.errors.ts"
+    "apps/cms-api/src/modules/identity/domain/Identity.errors.ts",
+    "apps/cms-api/src/modules/identity/http/BlockedSignIn.filter.ts"
   ],
   "apps/cms-api/src/common/constants/Http.constants.ts": [
     "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/common/filters/HttpException.filter.ts",
     "apps/cms-api/src/common/http/ClientIp.resolver.ts",
+    "apps/cms-api/src/common/middleware/JsonBodyParser.middleware.ts",
     "apps/cms-api/src/common/middleware/RequestId.middleware.ts",
     "apps/cms-api/src/common/middleware/SecurityHeaders.middleware.ts",
     "apps/cms-api/src/modules/access/http/ReviewerRoute.guard.ts",
     "apps/cms-api/src/modules/access/management/http/Accounts.controller.ts",
     "apps/cms-api/src/modules/access/management/http/ApiTokens.controller.ts",
     "apps/cms-api/src/modules/access/management/http/Roles.controller.ts",
+    "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts",
     "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts",
     "apps/cms-api/src/modules/backups/http/Backups.controller.ts",
     "apps/cms-api/src/modules/content-types/http/ContentTypes.controller.ts",
     "apps/cms-api/src/modules/documents/http/Bulk.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentStats.controller.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/graphql/http/Graphql.controller.ts",
     "apps/cms-api/src/modules/graphql/http/GraphqlBodyLimit.middleware.ts",
+    "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts",
     "apps/cms-api/src/modules/health/http/Health.controller.ts",
     "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
     "apps/cms-api/src/modules/identity/http/OwnerSetup.controller.ts",
@@ -1502,7 +1565,9 @@
     "apps/cms-api/src/modules/identity/http/TwoFactor.controller.ts",
     "apps/cms-api/src/modules/media/http/Media.controller.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts"
+    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditLogQuery.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "apps/cms-api/src/common/constants/Limits.constants.ts": [
     "apps/cms-api/src/common/constants/Http.constants.ts",
@@ -1513,6 +1578,7 @@
     "apps/cms-api/src/common/rate-limit/RateLimit.module.ts",
     "apps/cms-api/src/common/rate-limit/RateLimit.store.ts",
     "apps/cms-api/src/modules/access/http/AccessHttp.constants.ts",
+    "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts",
     "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts",
     "apps/cms-api/src/modules/backups/http/Backups.controller.ts",
     "apps/cms-api/src/modules/content-types/http/ContentTypes.controller.ts",
@@ -1521,13 +1587,15 @@
     "apps/cms-api/src/modules/identity/http/IdentityHttp.constants.ts",
     "apps/cms-api/src/modules/media/http/Media.controller.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
-    "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts"
+    "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "apps/cms-api/src/common/constants/Time.constants.ts": [
     "apps/cms-api/src/common/constants/Limits.constants.ts",
     "apps/cms-api/src/common/guards/Throttle.guard.ts",
     "apps/cms-api/src/modules/backups/application/Backups.service.ts",
     "apps/cms-api/src/modules/backups/domain/BackupCatalog.rules.ts",
+    "apps/cms-api/src/modules/documents/application/DocumentStats.service.ts",
     "apps/cms-api/src/modules/human-check/adapters/Turnstile.client.ts",
     "apps/cms-api/src/modules/identity/application/session/AccessToken.service.ts",
     "apps/cms-api/src/modules/identity/application/two-factor/Otp.service.ts",
@@ -1539,7 +1607,9 @@
     "apps/cms-api/src/modules/reviewer/domain/Reviewer.constants.ts",
     "apps/cms-api/src/modules/reviewer/domain/ReviewerAdmission.rules.ts",
     "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts",
+    "apps/cms-api/src/modules/security-audit/application/ActivityStats.service.ts",
     "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/SignInStats.service.ts",
     "apps/cms-api/src/modules/security-audit/domain/SecurityAudit.constants.ts"
   ],
   "apps/cms-api/src/common/errors/Domain.errors.ts": [
@@ -1570,15 +1640,20 @@
     "apps/cms-api/src/modules/reviewer/domain/ReviewerAdmission.rules.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts"
   ],
-  "apps/cms-api/src/common/filters/HttpException.filter.ts": ["apps/cms-api/src/App.setup.ts"],
+  "apps/cms-api/src/common/filters/HttpException.filter.ts": [
+    "apps/cms-api/src/App.setup.ts",
+    "apps/cms-api/src/modules/identity/http/BlockedSignIn.filter.ts"
+  ],
   "apps/cms-api/src/common/guards/Throttle.guard.ts": [
     "apps/cms-api/src/common/rate-limit/RateLimit.module.ts",
     "apps/cms-api/src/modules/access/http/JwtAuth.guard.ts",
     "apps/cms-api/src/modules/access/management/http/Accounts.controller.ts",
+    "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts",
     "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts",
     "apps/cms-api/src/modules/backups/http/Backups.controller.ts",
     "apps/cms-api/src/modules/content-types/http/ContentTypes.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentStats.controller.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/graphql/http/Graphql.controller.ts",
     "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
@@ -1593,41 +1668,39 @@
   "apps/cms-api/src/common/http/ClientIp.resolver.ts": [
     "apps/cms-api/src/common/guards/Throttle.guard.ts",
     "apps/cms-api/src/common/http/ClientIp.module.ts",
-    "apps/cms-api/src/modules/access/management/http/Accounts.controller.ts",
-    "apps/cms-api/src/modules/access/management/http/ApiTokens.controller.ts",
-    "apps/cms-api/src/modules/access/management/http/Roles.controller.ts",
-    "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts",
-    "apps/cms-api/src/modules/backups/http/Backups.controller.ts",
     "apps/cms-api/src/modules/human-check/http/HumanCheck.guard.ts",
     "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
-    "apps/cms-api/src/modules/identity/http/OwnerSetup.controller.ts",
     "apps/cms-api/src/modules/identity/http/Password.controller.ts",
     "apps/cms-api/src/modules/identity/http/TwoFactor.controller.ts",
-    "apps/cms-api/src/modules/media/http/Media.controller.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts"
+    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "apps/cms-api/src/common/http/DescribeHttpException.rules.ts": [
     "apps/cms-api/src/common/filters/HttpException.filter.ts",
     "apps/cms-api/src/common/middleware/JsonBodyParser.middleware.ts",
     "apps/cms-api/src/modules/documents/http/Bulk.controller.ts",
     "apps/cms-api/src/modules/graphql/http/Document.resolver.ts",
-    "apps/cms-api/src/modules/graphql/http/GraphqlError.filter.ts"
+    "apps/cms-api/src/modules/graphql/http/GraphqlError.filter.ts",
+    "apps/cms-api/src/modules/identity/http/BlockedSignIn.filter.ts"
   ],
   "apps/cms-api/src/common/http/RequestParsing.rules.ts": [
+    "apps/cms-api/src/common/middleware/StorableText.middleware.ts",
     "apps/cms-api/src/modules/access/http/ReviewerRoute.guard.ts",
     "apps/cms-api/src/modules/access/management/http/Accounts.controller.ts",
     "apps/cms-api/src/modules/access/management/http/ApiTokens.controller.ts",
     "apps/cms-api/src/modules/access/management/http/Roles.controller.ts",
+    "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts",
     "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts",
     "apps/cms-api/src/modules/backups/http/Backups.controller.ts",
     "apps/cms-api/src/modules/content-types/http/ContentTypes.controller.ts",
     "apps/cms-api/src/modules/documents/http/Bulk.requests.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentStats.controller.ts",
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
     "apps/cms-api/src/modules/graphql/http/Document.resolver.ts",
     "apps/cms-api/src/modules/graphql/http/Graphql.controller.ts",
+    "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts",
     "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
     "apps/cms-api/src/modules/identity/http/OwnerSetup.controller.ts",
     "apps/cms-api/src/modules/media/http/Media.controller.ts",
@@ -1636,11 +1709,13 @@
   "apps/cms-api/src/common/middleware/ByteLimit.rules.ts": [
     "apps/cms-api/src/Bootstrap.setup.ts",
     "apps/cms-api/src/common/filters/HttpException.filter.ts",
+    "apps/cms-api/src/common/middleware/JsonBodyParser.middleware.ts",
     "apps/cms-api/src/modules/documents/http/BulkBodyLimit.middleware.ts",
     "apps/cms-api/src/modules/graphql/http/GraphqlBodyLimit.middleware.ts"
   ],
   "apps/cms-api/src/common/middleware/JsonBodyParser.middleware.ts": [
-    "apps/cms-api/src/App.setup.ts"
+    "apps/cms-api/src/App.setup.ts",
+    "apps/cms-api/src/modules/documents/http/BulkBodyLimit.middleware.ts"
   ],
   "apps/cms-api/src/common/middleware/RequestId.middleware.ts": ["apps/cms-api/src/App.setup.ts"],
   "apps/cms-api/src/common/middleware/RequestTiming.middleware.ts": [
@@ -1648,6 +1723,10 @@
   ],
   "apps/cms-api/src/common/middleware/SecurityHeaders.middleware.ts": [
     "apps/cms-api/src/App.setup.ts"
+  ],
+  "apps/cms-api/src/common/middleware/StorableText.middleware.ts": [
+    "apps/cms-api/src/App.setup.ts",
+    "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts"
   ],
   "apps/cms-api/src/common/rate-limit/RateLimit.module.ts": ["apps/cms-api/src/App.module.ts"],
   "apps/cms-api/src/common/rate-limit/RateLimit.store.ts": [
@@ -1672,6 +1751,7 @@
     "apps/cms-api/src/modules/backups/application/Backups.service.ts",
     "apps/cms-api/src/modules/content-types/application/SchemaSave.service.ts",
     "apps/cms-api/src/modules/documents/application/Bulk.service.ts",
+    "apps/cms-api/src/modules/documents/application/DocumentStats.service.ts",
     "apps/cms-api/src/modules/documents/application/DocumentsCommand.service.ts",
     "apps/cms-api/src/modules/documents/application/Presence.service.ts",
     "apps/cms-api/src/modules/documents/application/Publish.service.ts",
@@ -1690,6 +1770,8 @@
     "apps/cms-api/src/modules/reviewer/application/ReviewerCleanup.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
+    "apps/cms-api/src/modules/security-audit/application/ActivityStats.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/SignInStats.service.ts",
     "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
   ],
   "apps/cms-api/src/common/types/ClientMeta.entity.ts": [
@@ -1710,6 +1792,12 @@
     "apps/cms-api/src/modules/media/http/Media.controller.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditLogQuery.rules.ts"
+  ],
+  "apps/cms-api/src/common/validation/StorableText.rules.ts": [
+    "apps/cms-api/src/common/middleware/StorableText.middleware.ts",
+    "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts",
+    "apps/cms-api/src/modules/media/adapters/UploadProcessing.adapter.ts",
+    "apps/cms-api/src/modules/reviewer/http/Reviewer.requests.ts"
   ],
   "apps/cms-api/src/config/AppConfig.setup.ts": [
     "apps/cms-api/src/App.module.ts",
@@ -1746,7 +1834,8 @@
     "apps/cms-api/src/modules/media/Media.module.ts",
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
     "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
-    "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts"
+    "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "apps/cms-api/src/config/Config.constants.ts": [
     "apps/cms-api/src/common/guards/Throttle.guard.ts",
@@ -1779,7 +1868,8 @@
     "apps/cms-api/src/modules/media/Media.module.ts",
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
     "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
-    "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts"
+    "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts"
   ],
   "apps/cms-api/src/config/Config.module.ts": ["apps/cms-api/src/App.module.ts"],
   "apps/cms-api/src/config/ConfigSummary.rules.ts": ["apps/cms-api/src/Bootstrap.setup.ts"],
@@ -1934,7 +2024,8 @@
     "apps/cms-api/src/modules/media/jobs/MediaPurge.job.ts",
     "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts",
     "apps/cms-api/src/modules/reviewer/jobs/ReviewerIdle.job.ts",
-    "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
+    "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts",
+    "apps/cms-api/src/modules/security-audit/jobs/BlockedSignIns.job.ts"
   ],
   "apps/cms-api/src/modules/access/Access.module.ts": [
     "apps/cms-api/src/modules/access/document-auth/DocumentAuth.module.ts",
@@ -2041,7 +2132,10 @@
     "apps/cms-api/src/modules/access/application/ApiTokenAuthentication.service.ts",
     "apps/cms-api/src/modules/access/document-auth/http/DocumentAuth.guard.ts",
     "apps/cms-api/src/modules/access/domain/api-tokens/TokenScope.rules.ts",
+    "apps/cms-api/src/modules/access/domain/field-access/FieldList.rules.ts",
+    "apps/cms-api/src/modules/access/domain/policy/Conditions.rules.ts",
     "apps/cms-api/src/modules/access/domain/policy/EffectivePolicy.rules.ts",
+    "apps/cms-api/src/modules/access/domain/policy/PermissionSet.rules.ts",
     "apps/cms-api/src/modules/access/domain/policy/PolicyEvaluator.rules.ts",
     "apps/cms-api/src/modules/access/domain/policy/Rank.rules.ts",
     "apps/cms-api/src/modules/access/index.ts",
@@ -2175,6 +2269,7 @@
     "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/contract/PublicConstants.contract.ts",
     "apps/cms-api/src/modules/audit-log-admin/AuditLogAdmin.module.ts",
+    "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts",
     "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts",
     "apps/cms-api/src/modules/backups/Backups.module.ts",
     "apps/cms-api/src/modules/backups/http/Backups.controller.ts",
@@ -2192,6 +2287,7 @@
     "apps/cms-api/src/modules/documents/domain/ValueValidator.rules.ts",
     "apps/cms-api/src/modules/documents/http/Bulk.controller.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentStats.controller.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/http/TypeKind.guard.ts",
     "apps/cms-api/src/modules/graphql/Graphql.module.ts",
@@ -2318,6 +2414,9 @@
   "apps/cms-api/src/modules/audit-log-admin/AuditLogAdmin.module.ts": [
     "apps/cms-api/src/modules/audit-log-admin/index.ts"
   ],
+  "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts": [
+    "apps/cms-api/src/modules/audit-log-admin/AuditLogAdmin.module.ts"
+  ],
   "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts": [
     "apps/cms-api/src/modules/audit-log-admin/AuditLogAdmin.module.ts"
   ],
@@ -2366,7 +2465,9 @@
     "apps/cms-api/src/modules/content-engine/adapters/PgContentType.repository.ts",
     "apps/cms-api/src/modules/content-engine/cli/ContentEngineCli.setup.ts",
     "apps/cms-api/src/modules/content-engine/cli/ContentGenerate.command.ts",
-    "apps/cms-api/src/modules/content-engine/index.ts"
+    "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts",
+    "apps/cms-api/src/modules/documents/adapters/KyselyPublishState.counter.ts",
+    "apps/cms-api/src/modules/media/adapters/PrismaMedia.repository.ts"
   ],
   "apps/cms-api/src/modules/content-engine/adapters/ContentFolder.adapter.ts": [
     "apps/cms-api/src/modules/content-engine/ContentEngine.module.ts"
@@ -2377,7 +2478,7 @@
   "apps/cms-api/src/modules/content-engine/adapters/KyselyContentTransactionRunner.adapter.ts": [
     "apps/cms-api/src/modules/content-engine/ContentEngine.module.ts",
     "apps/cms-api/src/modules/content-engine/adapters/KyselyContent.repository.ts",
-    "apps/cms-api/src/modules/content-engine/index.ts"
+    "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts"
   ],
   "apps/cms-api/src/modules/content-engine/adapters/MigrationFiles.adapter.ts": [
     "apps/cms-api/src/modules/content-engine/adapters/ContentFolder.adapter.ts",
@@ -2460,6 +2561,7 @@
     "apps/cms-api/src/modules/content-engine/domain/migration/TableDdl.rules.ts",
     "apps/cms-api/src/modules/content-engine/domain/validation/DefinitionFields.rules.ts",
     "apps/cms-api/src/modules/content-engine/domain/validation/DefinitionNames.rules.ts",
+    "apps/cms-api/src/modules/content-engine/domain/validation/FieldKeys.rules.ts",
     "apps/cms-api/src/modules/content-engine/domain/validation/SchemaNames.rules.ts",
     "apps/cms-api/src/modules/content-engine/index.ts"
   ],
@@ -2520,6 +2622,10 @@
   "apps/cms-api/src/modules/content-engine/domain/field-types/RichtextSanitizer.rules.ts": [
     "apps/cms-api/src/modules/content-engine/domain/field-types/FieldTypeRegistry.rules.ts"
   ],
+  "apps/cms-api/src/modules/content-engine/domain/field-types/ValueCaps.rules.ts": [
+    "apps/cms-api/src/modules/content-engine/domain/field-types/FieldTypeRegistry.rules.ts",
+    "apps/cms-api/src/modules/content-engine/domain/field-types/index.ts"
+  ],
   "apps/cms-api/src/modules/content-engine/domain/field-types/ValueParsers.rules.ts": [
     "apps/cms-api/src/modules/content-engine/domain/field-types/FieldTypeRegistry.rules.ts",
     "apps/cms-api/src/modules/content-engine/domain/field-types/index.ts"
@@ -2572,6 +2678,9 @@
     "apps/cms-api/src/modules/content-engine/domain/DefinitionValidator.rules.ts",
     "apps/cms-api/src/modules/content-engine/domain/validation/DefinitionFields.rules.ts"
   ],
+  "apps/cms-api/src/modules/content-engine/domain/validation/FieldKeys.rules.ts": [
+    "apps/cms-api/src/modules/content-engine/domain/DefinitionSchema.rules.ts"
+  ],
   "apps/cms-api/src/modules/content-engine/domain/validation/SchemaNames.rules.ts": [
     "apps/cms-api/src/modules/content-engine/domain/DefinitionValidator.rules.ts",
     "apps/cms-api/src/modules/content-engine/domain/validation/DefinitionFields.rules.ts"
@@ -2592,7 +2701,9 @@
     "apps/cms-api/src/modules/documents/Documents.module.ts",
     "apps/cms-api/src/modules/documents/adapters/DocumentFilterSql.adapter.ts",
     "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts",
+    "apps/cms-api/src/modules/documents/adapters/KyselyPublishState.counter.ts",
     "apps/cms-api/src/modules/documents/application/Bulk.service.ts",
+    "apps/cms-api/src/modules/documents/application/DocumentStats.service.ts",
     "apps/cms-api/src/modules/documents/application/DocumentsCommand.service.ts",
     "apps/cms-api/src/modules/documents/application/DocumentsQuery.service.ts",
     "apps/cms-api/src/modules/documents/application/Presence.service.ts",
@@ -2612,7 +2723,6 @@
     "apps/cms-api/src/modules/graphql/http/schema/SharedTypes.entity.ts",
     "apps/cms-api/src/modules/media/Media.module.ts",
     "apps/cms-api/src/modules/media/adapters/MediaReference.adapter.ts",
-    "apps/cms-api/src/modules/media/adapters/PrismaMedia.repository.ts",
     "apps/cms-api/src/modules/media/application/DocumentMedia.service.ts",
     "apps/cms-api/src/modules/media/domain/Media.constants.ts"
   ],
@@ -2642,9 +2752,13 @@
   ],
   "apps/cms-api/src/modules/content-types/index.ts": ["apps/cms-api/src/App.module.ts"],
   "apps/cms-api/src/modules/documents/adapters/DocumentFilterSql.adapter.ts": [
-    "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts"
+    "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts",
+    "apps/cms-api/src/modules/documents/adapters/KyselyPublishState.counter.ts"
   ],
   "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts": [
+    "apps/cms-api/src/modules/documents/Documents.module.ts"
+  ],
+  "apps/cms-api/src/modules/documents/adapters/KyselyPublishState.counter.ts": [
     "apps/cms-api/src/modules/documents/Documents.module.ts"
   ],
   "apps/cms-api/src/modules/documents/adapters/PrismaPresenceAccount.adapter.ts": [
@@ -2684,6 +2798,11 @@
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/index.ts"
   ],
+  "apps/cms-api/src/modules/documents/application/DocumentStats.service.ts": [
+    "apps/cms-api/src/modules/documents/Documents.module.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentStats.controller.ts",
+    "apps/cms-api/src/modules/documents/index.ts"
+  ],
   "apps/cms-api/src/modules/documents/application/Presence.service.ts": [
     "apps/cms-api/src/modules/documents/Documents.module.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
@@ -2715,6 +2834,8 @@
   ],
   "apps/cms-api/src/modules/documents/domain/Documents.constants.ts": [
     "apps/cms-api/src/modules/documents/adapters/DocumentFilterSql.adapter.ts",
+    "apps/cms-api/src/modules/documents/adapters/KyselyDocument.repository.ts",
+    "apps/cms-api/src/modules/documents/adapters/KyselyPublishState.counter.ts",
     "apps/cms-api/src/modules/documents/application/Bulk.service.ts",
     "apps/cms-api/src/modules/documents/application/BulkItem.errors.ts",
     "apps/cms-api/src/modules/documents/application/Discard.service.ts",
@@ -2782,9 +2903,13 @@
     "apps/cms-api/src/modules/documents/http/Bulk.requests.ts",
     "apps/cms-api/src/modules/documents/http/BulkBodyLimit.middleware.ts",
     "apps/cms-api/src/modules/documents/http/CollectionDocuments.controller.ts",
+    "apps/cms-api/src/modules/documents/http/DocumentStats.controller.ts",
     "apps/cms-api/src/modules/documents/http/Documents.requests.ts",
     "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts",
     "apps/cms-api/src/modules/documents/index.ts"
+  ],
+  "apps/cms-api/src/modules/documents/http/DocumentStats.controller.ts": [
+    "apps/cms-api/src/modules/documents/Documents.module.ts"
   ],
   "apps/cms-api/src/modules/documents/http/SingleDocuments.controller.ts": [
     "apps/cms-api/src/modules/documents/Documents.module.ts"
@@ -2804,7 +2929,9 @@
     "apps/cms-api/src/modules/graphql/http/Graphql.executor.ts",
     "apps/cms-api/src/modules/graphql/http/ListArguments.rules.ts",
     "apps/cms-api/src/modules/graphql/http/schema/ContentRoots.rules.ts",
-    "apps/cms-api/src/modules/graphql/http/schema/FilterInputs.rules.ts"
+    "apps/cms-api/src/modules/graphql/http/schema/FilterInputs.rules.ts",
+    "apps/cms-api/src/modules/test-support/TestSupport.module.ts",
+    "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts"
   ],
   "apps/cms-api/src/modules/graphql/application/Graphql.constants.ts": [
     "apps/cms-api/src/modules/graphql/cli/PrintSchema.command.ts",
@@ -2840,7 +2967,12 @@
     "apps/cms-api/src/modules/graphql/index.ts"
   ],
   "apps/cms-api/src/modules/graphql/http/GraphqlError.filter.ts": [
-    "apps/cms-api/src/modules/graphql/http/Graphql.executor.ts"
+    "apps/cms-api/src/modules/graphql/http/Graphql.executor.ts",
+    "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts"
+  ],
+  "apps/cms-api/src/modules/graphql/http/GraphqlStorableText.middleware.ts": [
+    "apps/cms-api/src/modules/graphql/http/Graphql.executor.ts",
+    "apps/cms-api/src/modules/graphql/index.ts"
   ],
   "apps/cms-api/src/modules/graphql/http/ListArguments.rules.ts": [
     "apps/cms-api/src/modules/graphql/http/Document.resolver.ts"
@@ -2935,6 +3067,7 @@
     "apps/cms-api/src/contract/PublicConstants.contract.ts",
     "apps/cms-api/src/modules/identity/Identity.module.ts",
     "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
+    "apps/cms-api/src/modules/identity/http/BlockedSignIn.filter.ts",
     "apps/cms-api/src/modules/identity/http/OwnerSetup.controller.ts",
     "apps/cms-api/src/modules/identity/http/Password.controller.ts",
     "apps/cms-api/src/modules/identity/http/Password.requests.ts",
@@ -3095,7 +3228,8 @@
   "apps/cms-api/src/modules/identity/domain/Authentication.rules.ts": [
     "apps/cms-api/src/modules/identity/application/Auth.service.ts",
     "apps/cms-api/src/modules/identity/application/account/Password.service.ts",
-    "apps/cms-api/src/modules/identity/application/session/RefreshToken.service.ts"
+    "apps/cms-api/src/modules/identity/application/session/RefreshToken.service.ts",
+    "apps/cms-api/src/modules/identity/application/two-factor/TwoFactorLogin.service.ts"
   ],
   "apps/cms-api/src/modules/identity/domain/Identity.constants.ts": [
     "apps/cms-api/src/modules/identity/adapters/PrismaAccount.repository.ts",
@@ -3155,6 +3289,10 @@
     "apps/cms-api/src/modules/identity/Identity.module.ts",
     "apps/cms-api/src/modules/identity/http/TwoFactor.controller.ts"
   ],
+  "apps/cms-api/src/modules/identity/http/BlockedSignIn.filter.ts": [
+    "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
+    "apps/cms-api/src/modules/identity/http/TwoFactor.controller.ts"
+  ],
   "apps/cms-api/src/modules/identity/http/IdentityHttp.constants.ts": [
     "apps/cms-api/src/modules/identity/http/AllowedOrigin.guard.ts",
     "apps/cms-api/src/modules/identity/http/Auth.controller.ts",
@@ -3189,6 +3327,7 @@
   ],
   "apps/cms-api/src/modules/identity/index.ts": [
     "apps/cms-api/src/App.module.ts",
+    "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/contract/PublicConstants.contract.ts",
     "apps/cms-api/src/modules/access/document-auth/DocumentAuth.module.ts",
     "apps/cms-api/src/modules/access/management/AccessManagement.module.ts",
@@ -3221,8 +3360,7 @@
     "apps/cms-api/src/modules/media/Media.module.ts"
   ],
   "apps/cms-api/src/modules/media/adapters/MediaReference.adapter.ts": [
-    "apps/cms-api/src/modules/media/Media.module.ts",
-    "apps/cms-api/src/modules/media/index.ts"
+    "apps/cms-api/src/modules/media/Media.module.ts"
   ],
   "apps/cms-api/src/modules/media/adapters/PrismaMedia.repository.ts": [
     "apps/cms-api/src/modules/media/Media.module.ts"
@@ -3258,6 +3396,11 @@
     "apps/cms-api/src/modules/media/application/ReplaceMediaFile.service.ts",
     "apps/cms-api/src/modules/media/http/Media.controller.ts",
     "apps/cms-api/src/modules/media/http/MediaFiles.controller.ts"
+  ],
+  "apps/cms-api/src/modules/media/application/MediaReferenceSources.service.ts": [
+    "apps/cms-api/src/modules/media/Media.module.ts",
+    "apps/cms-api/src/modules/media/adapters/MediaReference.adapter.ts",
+    "apps/cms-api/src/modules/media/index.ts"
   ],
   "apps/cms-api/src/modules/media/application/PurgeDeletedMedia.service.ts": [
     "apps/cms-api/src/modules/media/Media.module.ts",
@@ -3359,7 +3502,6 @@
   ],
   "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts": [
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
-    "apps/cms-api/src/modules/reviewer/application/ReviewerActivity.service.ts",
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts",
     "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts"
   ],
@@ -3398,20 +3540,21 @@
   ],
   "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts": [
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts"
+    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts",
+    "apps/cms-api/src/modules/reviewer/index.ts"
   ],
   "apps/cms-api/src/modules/reviewer/http/Reviewer.requests.ts": [
     "apps/cms-api/src/modules/reviewer/http/Reviewer.controller.ts"
   ],
   "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts": [
-    "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
-    "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts"
+    "apps/cms-api/src/modules/reviewer/Reviewer.module.ts"
   ],
   "apps/cms-api/src/modules/reviewer/http/ReviewerPass.controller.ts": [
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts"
   ],
   "apps/cms-api/src/modules/reviewer/index.ts": [
     "apps/cms-api/src/App.module.ts",
+    "apps/cms-api/src/App.setup.ts",
     "apps/cms-api/src/contract/PublicConstants.contract.ts"
   ],
   "apps/cms-api/src/modules/reviewer/jobs/ReviewerCleanup.job.ts": [
@@ -3423,8 +3566,25 @@
   "apps/cms-api/src/modules/reviewer/Reviewer.module.ts": [
     "apps/cms-api/src/modules/reviewer/index.ts"
   ],
+  "apps/cms-api/src/modules/security-audit/adapters/AuditRequestContext.store.ts": [
+    "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/adapters/PrismaActivityStats.query.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts"
+  ],
   "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts": [
     "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts",
+    "apps/cms-api/src/modules/security-audit/index.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/adapters/PrismaSignInStats.query.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/adapters/PrismaSignInSummary.query.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/application/ActivityStats.service.ts": [
+    "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts",
+    "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
     "apps/cms-api/src/modules/security-audit/index.ts"
   ],
   "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts": [
@@ -3432,7 +3592,22 @@
     "apps/cms-api/src/modules/security-audit/index.ts",
     "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
   ],
+  "apps/cms-api/src/modules/security-audit/application/AuditLogView.mapper.ts": [
+    "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/application/BlockedSignIns.service.ts": [
+    "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts",
+    "apps/cms-api/src/modules/security-audit/index.ts",
+    "apps/cms-api/src/modules/security-audit/jobs/BlockedSignIns.job.ts"
+  ],
   "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts": [
+    "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts",
+    "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/BlockedSignIns.service.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts",
+    "apps/cms-api/src/modules/security-audit/index.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/application/SignInStats.service.ts": [
     "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts",
     "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
     "apps/cms-api/src/modules/security-audit/index.ts"
@@ -3440,19 +3615,43 @@
   "apps/cms-api/src/modules/security-audit/domain/AuditActor.rules.ts": [
     "apps/cms-api/src/modules/security-audit/index.ts"
   ],
+  "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts": [
+    "apps/cms-api/src/modules/security-audit/index.ts"
+  ],
   "apps/cms-api/src/modules/security-audit/domain/AuditLogQuery.rules.ts": [
     "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts",
     "apps/cms-api/src/modules/security-audit/index.ts"
   ],
-  "apps/cms-api/src/modules/security-audit/domain/SecurityAudit.constants.ts": [
-    "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts",
-    "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
+  "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts": [
     "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts",
+    "apps/cms-api/src/modules/security-audit/index.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/domain/SecurityAudit.constants.ts": [
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaActivityStats.query.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaAuditLog.repository.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaSignInStats.query.ts",
+    "apps/cms-api/src/modules/security-audit/adapters/PrismaSignInSummary.query.ts",
+    "apps/cms-api/src/modules/security-audit/application/ActivityStats.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/AuditLogView.mapper.ts",
+    "apps/cms-api/src/modules/security-audit/application/AuditLogs.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/BlockedSignIns.service.ts",
+    "apps/cms-api/src/modules/security-audit/application/SecurityAudit.service.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditChanges.rules.ts",
     "apps/cms-api/src/modules/security-audit/domain/AuditLogQuery.rules.ts",
+    "apps/cms-api/src/modules/security-audit/domain/AuditOrigin.rules.ts",
+    "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts",
     "apps/cms-api/src/modules/security-audit/index.ts",
-    "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts"
+    "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts",
+    "apps/cms-api/src/modules/security-audit/jobs/BlockedSignIns.job.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/domain/UserAgent.rules.ts": [
+    "apps/cms-api/src/modules/security-audit/application/AuditLogView.mapper.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/http/AuditRequestContext.middleware.ts": [
+    "apps/cms-api/src/modules/security-audit/index.ts"
   ],
   "apps/cms-api/src/modules/security-audit/index.ts": [
+    "apps/cms-api/src/App.module.ts",
     "apps/cms-api/src/modules/access/management/AccessManagement.module.ts",
     "apps/cms-api/src/modules/access/management/application/Accounts.service.ts",
     "apps/cms-api/src/modules/access/management/application/ApiTokens.service.ts",
@@ -3460,6 +3659,7 @@
     "apps/cms-api/src/modules/access/management/application/Roles.service.ts",
     "apps/cms-api/src/modules/audit-log-admin/AuditLogAdmin.module.ts",
     "apps/cms-api/src/modules/audit-log-admin/application/AuditLogPurge.service.ts",
+    "apps/cms-api/src/modules/audit-log-admin/http/ActivityStats.controller.ts",
     "apps/cms-api/src/modules/audit-log-admin/http/AuditLogs.controller.ts",
     "apps/cms-api/src/modules/backups/Backups.module.ts",
     "apps/cms-api/src/modules/backups/application/Backups.service.ts",
@@ -3477,15 +3677,22 @@
     "apps/cms-api/src/modules/identity/application/two-factor/TwoFactorReset.service.ts",
     "apps/cms-api/src/modules/identity/cli/IdentityCli.setup.ts",
     "apps/cms-api/src/modules/identity/domain/Authentication.rules.ts",
+    "apps/cms-api/src/modules/identity/http/BlockedSignIn.filter.ts",
     "apps/cms-api/src/modules/media/Media.module.ts",
     "apps/cms-api/src/modules/media/application/MediaLibrary.service.ts",
     "apps/cms-api/src/modules/media/application/ReplaceMediaFile.service.ts",
     "apps/cms-api/src/modules/reviewer/Reviewer.module.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerAccess.service.ts",
     "apps/cms-api/src/modules/reviewer/application/ReviewerActivity.service.ts",
-    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts"
+    "apps/cms-api/src/modules/reviewer/application/ReviewerIdle.service.ts",
+    "apps/cms-api/src/modules/reviewer/http/ReviewerActivity.middleware.ts",
+    "apps/cms-api/src/modules/test-support/TestSupport.module.ts",
+    "apps/cms-api/src/modules/test-support/http/TestSupport.controller.ts"
   ],
   "apps/cms-api/src/modules/security-audit/jobs/AuditLogRetention.job.ts": [
+    "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts"
+  ],
+  "apps/cms-api/src/modules/security-audit/jobs/BlockedSignIns.job.ts": [
     "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts"
   ],
   "apps/cms-api/src/modules/security-audit/SecurityAudit.module.ts": [
@@ -3686,6 +3893,9 @@
     "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
     "apps/web/src/components/layouts/header/SiteHeader.tsx"
   ],
+  "apps/web/src/components/layouts/header/ThemeButton.tsx": [
+    "apps/web/src/components/layouts/header/SiteHeader.tsx"
+  ],
   "apps/web/src/components/layouts/shell/AppProviders.tsx": ["apps/web/src/app/layout.tsx"],
   "apps/web/src/components/layouts/shell/CspNonce.tsx": ["apps/web/src/app/layout.tsx"],
   "apps/web/src/components/motion/DrawSteps.tsx": [
@@ -3695,10 +3905,13 @@
     "apps/web/src/views/project-personal/blocks/SequenceDiagram.tsx"
   ],
   "apps/web/src/components/motion/Reveal.tsx": [
+    "apps/web/src/views/about-me/more-projects/MoreProjectsSection.tsx",
     "apps/web/src/views/about-me/personal-project/PersonalProjectSection.tsx",
     "apps/web/src/views/about-me/selected-work/SelectedWorkSection.tsx",
     "apps/web/src/views/about-me/skills/AboutSkillsSection.tsx",
     "apps/web/src/views/project-personal/PageProjectPersonal.tsx",
+    "apps/web/src/views/project/PageProject.tsx",
+    "apps/web/src/views/project/facts/ProjectFacts.tsx",
     "apps/web/src/views/project/story/ProjectStory.tsx",
     "apps/web/src/views/projects/PageProjects.tsx"
   ],
@@ -3711,7 +3924,7 @@
     "apps/web/src/components/layouts/footer/FloatingButtons.tsx",
     "apps/web/src/components/layouts/footer/SiteFooter.tsx",
     "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
-    "apps/web/src/features/site-theme/ThemeButton.tsx",
+    "apps/web/src/components/layouts/header/ThemeButton.tsx",
     "apps/web/src/views/about-me/personal-project/PersonalProjectSection.tsx",
     "apps/web/src/views/project-personal/section-menu/SectionMenu.tsx"
   ],
@@ -3764,13 +3977,15 @@
     "apps/web/src/components/layouts/footer/SiteFooter.tsx",
     "apps/web/src/components/layouts/header/MobileNavDrawer.tsx",
     "apps/web/src/components/layouts/header/SiteHeader.tsx",
+    "apps/web/src/components/layouts/header/ThemeButton.tsx",
     "apps/web/src/features/about-me/StructuredData.tsx",
     "apps/web/src/features/cv/CvSheet.tsx",
     "apps/web/src/features/not-found/NotFoundMessage.tsx",
     "apps/web/src/features/page-metadata/PageMetadata.server.ts",
-    "apps/web/src/features/site-theme/ThemeButton.tsx",
     "apps/web/src/features/status/ModuleStatus.tsx",
-    "apps/web/src/lib/html-parser/HTMLParser.tsx"
+    "apps/web/src/lib/html-parser/HTMLParser.tsx",
+    "apps/web/src/views/project-personal/blocks/RoleAnswers.tsx",
+    "apps/web/src/views/project-personal/blocks/SequenceDiagram.tsx"
   ],
   "apps/web/src/config/http/Api.endpoints.ts": [
     "apps/web/next.config.ts",
@@ -3837,6 +4052,7 @@
     "apps/web/src/app/layout.tsx",
     "apps/web/src/config/env/Server.env.ts",
     "apps/web/src/features/page-metadata/PageMetadata.graphql.ts",
+    "apps/web/src/features/page-metadata/PageMetadata.server.ts",
     "apps/web/src/lib/html-parser/HTMLParser.rules.ts",
     "apps/web/src/lib/security/ContentSecurityPolicy.rules.ts",
     "apps/web/src/proxy.ts"
@@ -4042,11 +4258,8 @@
     "apps/web/src/app/layout.tsx",
     "apps/web/src/features/site-theme/useSiteTheme.ts"
   ],
-  "apps/web/src/features/site-theme/ThemeButton.tsx": [
-    "apps/web/src/components/layouts/header/SiteHeader.tsx"
-  ],
   "apps/web/src/features/site-theme/useSiteTheme.ts": [
-    "apps/web/src/features/site-theme/ThemeButton.tsx"
+    "apps/web/src/components/layouts/header/ThemeButton.tsx"
   ],
   "apps/web/src/features/status/Health.api.ts": ["apps/web/src/features/status/useLiveHealth.ts"],
   "apps/web/src/features/status/Health.server.ts": [
@@ -4720,14 +4933,14 @@
   ],
   "packages/form-commons/src/index.ts": [
     "apps/cms-admin/src/app/AppProviders.tsx",
+    "apps/cms-admin/src/app/shell/MobileMenu.tsx",
+    "apps/cms-admin/src/app/shell/SideMenu.tsx",
+    "apps/cms-admin/src/app/shell/UserMenu.tsx",
     "apps/cms-admin/src/components/ConfirmDialog.tsx",
     "apps/cms-admin/src/components/Modal.tsx",
     "apps/cms-admin/src/components/PageStates.tsx",
     "apps/cms-admin/src/components/Pagination.tsx",
     "apps/cms-admin/src/components/layouts/AuthPageLayout.tsx",
-    "apps/cms-admin/src/components/layouts/MobileMenu.tsx",
-    "apps/cms-admin/src/components/layouts/SideMenu.tsx",
-    "apps/cms-admin/src/components/layouts/UserMenu.tsx",
     "apps/cms-admin/src/features/access/Access.errors.ts",
     "apps/cms-admin/src/features/access/matrix/CellDetails.tsx",
     "apps/cms-admin/src/features/access/matrix/FieldPicker.tsx",
@@ -4736,6 +4949,7 @@
     "apps/cms-admin/src/features/auth/password/Password.form.ts",
     "apps/cms-admin/src/features/content/Content.errors.ts",
     "apps/cms-admin/src/features/content/fields/DynamicFormRenderer.tsx",
+    "apps/cms-admin/src/features/content/fields/EnumerationField.tsx",
     "apps/cms-admin/src/features/content/fields/Field.registry.tsx",
     "apps/cms-admin/src/features/content/fields/PageMetadataInput.tsx",
     "apps/cms-admin/src/features/content/items/ComponentList.tsx",
@@ -4766,6 +4980,7 @@
     "apps/cms-admin/src/views/audit-logs/AuditLogsPage.tsx",
     "apps/cms-admin/src/views/audit-logs/AuditLogsTable.tsx",
     "apps/cms-admin/src/views/audit-logs/PurgeAuditLogsDialog.tsx",
+    "apps/cms-admin/src/views/audit-logs/SignInSummaryView.tsx",
     "apps/cms-admin/src/views/backups/BackupsPage.tsx",
     "apps/cms-admin/src/views/backups/DownloadBackupDialog.tsx",
     "apps/cms-admin/src/views/change-password/ChangePasswordSection.tsx",
@@ -4821,6 +5036,10 @@
     "apps/cms-admin/src/views/security-settings/TwoFactorDialogs.tsx",
     "apps/cms-admin/src/views/security-settings/TwoFactorSection.tsx",
     "apps/cms-admin/src/views/set-password/SetPasswordPage.tsx",
+    "apps/cms-admin/src/views/status/ActivityCharts.tsx",
+    "apps/cms-admin/src/views/status/ActivitySection.tsx",
+    "apps/cms-admin/src/views/status/DocumentStatusSection.tsx",
+    "apps/cms-admin/src/views/status/SignInSecuritySection.tsx",
     "apps/cms-admin/src/views/status/StatusCard.tsx",
     "apps/cms-admin/src/views/status/StatusPage.tsx",
     "apps/web/src/app/error.tsx",
