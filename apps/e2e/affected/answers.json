@@ -1013,5 +1013,36 @@
       "RichtextToolbar.e2e.spec.ts"
     ],
     "note": "qc 2027-01-01: CIH-B; validation of the capped fields of the document form; specs that fill and save the form"
+  },
+  "apps/cms-admin/src/features/content/fields/EnumerationField.tsx": {
+    "specs": [
+      "ComponentFields.e2e.spec.ts",
+      "ContentConflict.e2e.spec.ts",
+      "ContentDefaults.e2e.spec.ts",
+      "ContentForm.e2e.spec.ts",
+      "ContentValueCaps.e2e.spec.ts",
+      "DocumentLifecycle.e2e.spec.ts",
+      "DocumentValues.e2e.spec.ts",
+      "PageMetadata.e2e.spec.ts",
+      "RichtextToolbar.e2e.spec.ts"
+    ],
+    "note": "2027-01-02: split from Field.registry.tsx; the enumeration input of the document form; specs that fill and save the form"
+  },
+  "apps/cms-admin/src/views/audit-logs/AuditLogFilter.rules.ts": {
+    "specs": ["AuditLogsPage.e2e.spec.ts"],
+    "note": "2027-01-02: split from AuditLogFilters.tsx; the URL filters of the audit log page"
+  },
+  "apps/cms-api/src/modules/content-engine/domain/validation/FieldKeys.rules.ts": {
+    "specs": [
+      "DocumentValues.e2e.spec.ts",
+      "SchemaBuilderValidateApi.e2e.spec.ts",
+      "SchemaCreateDelete.e2e.spec.ts",
+      "SchemaOpenReopen.e2e.spec.ts"
+    ],
+    "note": "2027-01-02: split from DefinitionSchema.rules.ts; the key schemas of a field; specs that validate or save a schema"
+  },
+  "apps/web/src/app/cv/[...unknownPath]/page.tsx": {
+    "specs": ["CvPrivateLink.e2e.spec.ts"],
+    "note": "2027-01-02: the not-found page of deeper unknown paths under /cv"
   }
 }
