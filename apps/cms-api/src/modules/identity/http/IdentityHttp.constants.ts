@@ -46,6 +46,19 @@ export const TWO_FACTOR_ROUTES = {
   EMAIL_SEND_CODE: 'email/send-code',
 } as const;
 
+/** Write routes that need no session: `App.setup.ts` caps their bodies lower (D28 point 2). */
+export const IDENTITY_PUBLIC_WRITE_PATHS: readonly string[] = [
+  `${AUTH_ROUTES.ROOT}/${AUTH_ROUTES.LOGIN}`,
+  `${AUTH_ROUTES.ROOT}/${AUTH_ROUTES.REFRESH}`,
+  `${AUTH_ROUTES.ROOT}/${AUTH_ROUTES.LOGOUT}`,
+  `${SETUP_ROUTES.ROOT}/${SETUP_ROUTES.OWNER}`,
+  `${PASSWORD_ROUTES.ROOT}/${PASSWORD_ROUTES.REQUEST_OTP}`,
+  `${PASSWORD_ROUTES.ROOT}/${PASSWORD_ROUTES.RESET}`,
+  `${PASSWORD_ROUTES.ROOT}/${PASSWORD_ROUTES.SET}`,
+  `${TWO_FACTOR_ROUTES.ROOT}/${TWO_FACTOR_ROUTES.VERIFY}`,
+  `${TWO_FACTOR_ROUTES.ROOT}/${TWO_FACTOR_ROUTES.EMAIL_CHALLENGE}`,
+];
+
 /** SPEC §6 / D14: refresh cookie. Host-only: never set a Domain attribute. */
 export const REFRESH_COOKIE = {
   NAME: '__Secure-abyss_rt',

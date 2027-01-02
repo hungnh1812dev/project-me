@@ -14,7 +14,7 @@ const FORBIDDEN_IMPORTS: Record<string, readonly string[]> = {
   config: ['app', 'views', 'components', 'features', 'apis', 'lib'],
   lib: ['app', 'views', 'components', 'features', 'apis'],
   apis: ['app', 'views', 'components', 'features'],
-  features: ['app', 'views'],
+  features: ['app', 'views', 'components'],
   components: ['app', 'views'],
   views: ['app'],
 };

@@ -14,6 +14,11 @@ import type { AuditLogStore } from '../application/AuditLogs.service';
 import type { AuditLogRecord, SignInSummaryRecord } from '../application/AuditLogView.mapper';
 import type { AuditLogWriter } from '../application/SecurityAudit.service';
 import type {
+  SignInPeaks,
+  SignInSignals,
+  SignInStatsStore,
+} from '../application/SignInStats.service';
+import type {
   AuditActor,
   AuditEntry,
   AuditMetadataValue,
@@ -29,6 +34,7 @@ import {
 } from '../domain/AuditLogQuery.rules';
 import { AUDIT_ACTIONS } from '../domain/SecurityAudit.constants';
 import { findActivityCounts } from './PrismaActivityStats.query';
+import { findSignInBuckets, findSignInPeaks, findSignInSignals } from './PrismaSignInStats.query';
 import { findSignInSummaryPage } from './PrismaSignInSummary.query';
 
 /** Anything that can insert an audit row: a transaction or the client. */
@@ -104,7 +110,9 @@ function tokenIdOf(metadata: unknown): number | null {
  * the client for `writeStandalone`.
  */
 @Injectable()
-export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore, ActivityStatsStore {
+export class PrismaAuditLogRepository
+  implements AuditLogWriter, AuditLogStore, ActivityStatsStore, SignInStatsStore
+{
   constructor(@Inject(PrismaService) private readonly prisma: PrismaClient) {}
 
   write(unit: UnitOfWork, entry: AuditEntry, context: AuditRowContext): Promise<void> {
@@ -175,6 +183,18 @@ export class PrismaAuditLogRepository implements AuditLogWriter, AuditLogStore, 
 
   findActivityCounts(query: ActivityCountQuery): Promise<readonly ActivityCount[]> {
     return findActivityCounts(this.prisma, query);
+  }
+
+  findSignInBuckets(query: Parameters<SignInStatsStore['findSignInBuckets']>[0]) {
+    return findSignInBuckets(this.prisma, query);
+  }
+
+  findSignInSignals(from: Date): Promise<SignInSignals> {
+    return findSignInSignals(this.prisma, from);
+  }
+
+  findSignInPeaks(from: Date): Promise<SignInPeaks> {
+    return findSignInPeaks(this.prisma, from);
   }
 
   async oldestCreatedAt(): Promise<Date | null> {

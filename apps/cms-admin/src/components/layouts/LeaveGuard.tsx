@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { ConfirmDialog } from '@components/ConfirmDialog';
 import { COMMON_TEXT } from '@config/locales';
-import { useNavigate } from 'react-router';
+import { NavigationType, useBlocker, useNavigate, type BlockerFunction } from 'react-router';
 
 interface LeaveGuardContextValue {
   /** Registers one page with unsaved work; returns the function that withdraws it. */
@@ -35,8 +35,8 @@ interface PendingLeave {
 
 /**
  * Lets a page with unsaved work stop the shell's own links (menu, user menu,
- * app name) until the user confirms. The browser back and forward buttons are
- * not guarded: `BrowserRouter` offers no blocker.
+ * app name) and the browser's back and forward buttons until the user confirms.
+ * Needs a data router (`useBlocker`).
  */
 export function LeaveGuardProvider({ children }: { children: ReactNode }) {
   const guardCount = useRef(0);
@@ -44,10 +44,24 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
   const pendingRef = useRef<PendingLeave | null>(null);
   const text = COMMON_TEXT.common.leaveDialog;
 
-  const settle = useCallback((isConfirmed: boolean) => {
+  // Only back and forward: the shell's links ask first and then navigate, and a redirect is never held.
+  const isHeldByGuard = useCallback<BlockerFunction>(
+    ({ currentLocation, nextLocation, historyAction }) =>
+      guardCount.current > 0 &&
+      historyAction === NavigationType.Pop &&
+      currentLocation.pathname !== nextLocation.pathname,
+    [],
+  );
+  const blocker = useBlocker(isHeldByGuard);
+
+  const settle = (isConfirmed: boolean) => {
+    if (blocker.state === 'blocked') {
+      if (isConfirmed) blocker.proceed();
+      else blocker.reset();
+    }
     pendingRef.current?.resolve(isConfirmed);
     setPending(null);
-  }, []);
+  };
 
   const value = useMemo<LeaveGuardContextValue>(
     () => ({
@@ -78,7 +92,7 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
     <LeaveGuardContext.Provider value={value}>
       {children}
       <ConfirmDialog
-        open={pending !== null}
+        open={pending !== null || blocker.state === 'blocked'}
         title={text.title}
         description={text.description}
         cancelLabel={text.stay}

@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/content-types
 app: cms-api
-summary: Catalog of registered content types (slug, display name, kind, fields) filtered to what the caller may read, plus the owner-only validate and save routes of the schema builder.
+summary: Content type catalog filtered by permission, definition validation and the owner's development-only schema save and delete
 ---
 
 # Content types (cms-api)
@@ -14,23 +14,55 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md), [`content-modeling`](
 
 ## Purpose
 
-Serves `GET /api/v1/content-types` and `/:slug`. cms-admin uses it for the side menu, titles and the permission editor. `POST /content-types/validate` (SB-10, D24) checks a candidate definition for the owner's schema builder: the content-engine validator runs on it next to the registered definitions; nothing is written and no audit row is made. `GET` and `POST /content-types/schema-save` (SB-15, SB-16, SB-18) report the save switch and save a built type into the schema folder through content-engine `ContentTypeFilesService`, all or nothing, only while `SCHEMA_SAVE_ENABLED` is on; the body may carry `destructive: { action: "apply" | "schema-only", targets }` (SB-22; a strict object, no repeats, `400` otherwise), which the service completes with the owner's account id and the UTC date of the injected `Clock` before the engine sees it, and a plan that deletes data without an exact confirmation answers `409 SCHEMA_SAVE_DESTRUCTIVE` with `details.changes` (`{ target, description, kind }`) and `details.schemaOnlyAllowed`; no audit entry, database row or registry change. `POST /content-types/schema-save/delete` (SB-24, `{ slug, destructive? }`) takes a type out of the folder under the same switch, lock, confirmation and throttle. `GET /content-types/schema-save/files` and `/files/:slug` (SB-21) list and read the schema folder's types for the owner while the switch is on (no lock, no log line on success).
-
-## Techniques
-
-Pure view built in `domain/` from the registry, the access catalog and field visibility; an unknown or unreadable slug answers the same 404.
-
-## Technologies
-
-NestJS; the content-engine registry and the access module.
+Describes the content types to clients and lets the owner edit the schema files in development. Reading, checking and writing the files is done by `content-engine`.
 
 ## Entry points
 
-`GET /content-types`, `GET /content-types/:slug`, `POST /content-types/validate` (owner only through `requireOwnerActor`, `no-store`, `definition-validate:actor` 120 per minute), `GET /content-types/schema-save` (owner only, `{ enabled }`, declared before `:slug`), `POST /content-types/schema-save` (owner, then the switch (404 `SCHEMA_SAVE_OFF`), then the body, then the lock (409 `SCHEMA_SAVE_BUSY`); `schema-save:actor` 10 per minute; 200 `{ files, migration }`, 422 `SCHEMA_INVALID`, 409 `SCHEMA_FOLDER_PENDING` / `SCHEMA_FILE_EXISTS` / `SCHEMA_SAVE_DESTRUCTIVE`, 404 `SCHEMA_FILE_NOT_FOUND`, 500 `SCHEMA_SAVE_FAILED`); `POST /content-types/schema-save/delete` (the same order, answers and counter, no 422); `GET /content-types/schema-save/files` (`{ schemas: [{ slug, displayName }] }`) and `GET /content-types/schema-save/files/:slug` (`{ slug, json }`; owner, then the switch (404 `SCHEMA_SAVE_OFF`), then the `:slug` param by `SLUG_PATTERN` (400), then the read; one `schema-files:actor` counter of 60 per minute for both; 404 `SCHEMA_FILE_NOT_FOUND`, 500 `SCHEMA_READ_FAILED`), declared before `:slug`; export `ContentTypesModule`.
+The module exports `ContentTypesModule` only. Every route needs a session and answers with `no-store`.
+
+| Route                                          | Who                            | Limit per actor | Answer                                                                     |
+| ---------------------------------------------- | ------------------------------ | --------------- | -------------------------------------------------------------------------- |
+| `GET /content-types`                           | any account, reviewer included | none            | `data`: visible types by slug                                              |
+| `GET /content-types/:slug`                     | same                           | none            | one type, or 404 `CONTENT_TYPE_NOT_FOUND`                                  |
+| `POST /content-types/validate`                 | owner                          | 120 per minute  | `{ valid, errors }`; body `{ definition, mode }` with `create` or `update` |
+| `GET /content-types/schema-save`               | owner                          | none            | `{ enabled }`                                                              |
+| `GET /content-types/schema-save/files[/:slug]` | owner                          | 60 per minute   | schema files                                                               |
+| `POST /content-types/schema-save`              | owner                          | 10 per minute   | `{ files, migration }`                                                     |
+| `POST /content-types/schema-save/delete`       | owner                          | 10 per minute   | `{ files, migration }`                                                     |
+
+## What a caller sees
+
+- With `roles: update`, every type with all fields.
+- Otherwise only types the caller may `read`, with the readable fields and system fields only.
+- A field view carries its dotted path, display name, type, width, options, allowed media kinds, default, `required` and `unsigned` when set, component flags, item title and subtitle fields, condition kind and `sensitive`.
+
+## Schema save
+
+Enabled by `SCHEMA_SAVE_ENABLED`, which production refuses. When off, the file, save and delete routes answer 404 `SCHEMA_SAVE_OFF`, and `GET /content-types/schema-save` answers `enabled: false`. One save runs at a time (`SCHEMA_SAVE_BUSY`).
+
+A change that deletes data is refused with 409 `SCHEMA_SAVE_DESTRUCTIVE` and the list of changes. The owner resends with `destructive: { action, targets }`, where `action` applies the change or saves the schema only. The decision is recorded with the account and date.
+
+| Error code                                    | Status |
+| --------------------------------------------- | ------ |
+| `SCHEMA_INVALID`                              | 422    |
+| `SCHEMA_FOLDER_PENDING`, `SCHEMA_FILE_EXISTS` | 409    |
+| `SCHEMA_FILE_NOT_FOUND`                       | 404    |
+| `SCHEMA_SAVE_FAILED`, `SCHEMA_READ_FAILED`    | 500    |
+
+A successful save writes a log line with the actor, slug, mode and migration. The GraphQL SDL file is regenerated with it.
+
+## Technologies
+
+NestJS, zod.
 
 ## Where to change what
 
-A new schema-folder read route: `SchemaSave.service.ts` (`listFiles`, `readFile`) over `ContentTypeFilesService`, then the route in `ContentTypes.controller.ts`; keep the order throttle, owner, switch, param, read. A new view key: `ContentTypeView.rules.ts` and the key list in `ContentTypeView.contract.spec.ts`; changes stay additive (frontends read these keys). Content field views carry `width` (the schema value or the default; absent on components and system fields) and `displayName` only when the definition sets it (ADR 0019); `options` only on an `enumeration` field, `allowedKinds` only on a `media` field whose definition sets it (MU-10) (`unsigned` is not exposed, the API enforces it); `default` only on a field whose schema sets one, in the API's value form from `normalizedDefaultOf` (passed in `ViewVocabulary`, as a layer rule forbids the value import; CM-11); `titleField` and `subtitleField` only on a component view whose definition sets them, never on a scalar or system field (CM-14). The validate route: `DefinitionValidation.service.ts` (modes in `DEFINITION_VALIDATION_MODES`; calls `validateCandidateDefinition`; a registry load failure is rethrown and answered by the standard 5xx handling, never as valid) and the route's strict body schema and throttle policy in `ContentTypes.controller.ts`; the rules themselves stay in content-engine `DefinitionValidator.rules.ts`. The save route: `SchemaSave.service.ts` (switch, lock, log line; the SDL file comes from the `SCHEMA_SAVE_DERIVED_FILES` provider in `ContentTypes.module.ts`), `SchemaSave.rules.ts` (a new code or outcome), the planning and writing stay in content-engine `ContentTypeFiles.service.ts`. The `graphql` edge in `ModuleEdges.constants.ts` also lists `documents`, because the graphql facade reaches it.
+| Change                            | Where                             |
+| --------------------------------- | --------------------------------- |
+| A property in the field view      | `domain/ContentTypeView.rules.ts` |
+| Route, limit or body shape        | `http/ContentTypes.controller.ts` |
+| Save refusals                     | `domain/SchemaSave.rules.ts`      |
+| Validation or file writing itself | `content-engine`                  |
 
 ## Files
 
@@ -48,14 +80,14 @@ Tests: 4 files (not listed).
 
 | File | Description |
 |---|---|
-| `ContentTypes.module.ts` | Nest wiring of the module (exports `ContentTypesModule`) |
-| `index.ts` | Public export (exports `ContentTypesModule`) |
-| `application/ContentTypes.service.ts` | Lists and resolves types the caller may read (exports `ContentTypesService`) |
-| `application/DefinitionValidation.service.ts` | Runs the content-engine validator on a candidate next to the registered definitions (exports `DEFINITION_VALIDATION_MODES`, `DefinitionValidationMode`, `DefinitionValidationResult`, `DefinitionValidationService`) |
-| `application/SchemaSave.service.ts` | The save switch, the one-at-a-time lock, the derived files from the wiring, the owner's decision (account id, UTC date of `Clock`) and the info log line around `ContentTypeFilesService.saveDefinition`, plus the lock-free schema-folder reads `listFiles` / `readFile` (SB-21; read errors become `SCHEMA_READ_FAILED`) (exports `SCHEMA_SAVE_DERIVED_FILES`, `DestructiveConfirmation`, `SchemaSaveInput`, `SchemaSaveStatus`, `SchemaSaveResult`, `SchemaSaveService`) |
-| `domain/ContentTypeView.rules.ts` | Builds the type view (incl. `displayName`, `options`, `allowedKinds`, `default`, `titleField`, `subtitleField`) and the not-found error (exports `ContentFieldView`, `SystemFieldView`, `FieldView`, `ContentTypeView` +6) |
-| `domain/SchemaSave.rules.ts` | The `SCHEMA_*` error codes and messages and the outcome-to-`DomainError` mapping of a save and the read refusals (exports `SCHEMA_SAVE_ERROR_CODES`, `SCHEMA_SAVE_MESSAGES`, `SchemaSaveRefusal`, `schemaSaveOff` +3) |
-| `http/ContentTypes.controller.ts` | The two read routes, the owner-only validate, schema-save (status, save and delete) and schema-file (list and read) routes with their body schema and throttle policies (exports `CONTENT_TYPES_ROUTES`, `ContentTypesController`) |
+| `ContentTypes.module.ts` | Wiring; lists the SDL file as a derived file of a save |
+| `index.ts` | Public export |
+| `application/ContentTypes.service.ts` | Catalog list and detail filtered by permission |
+| `application/DefinitionValidation.service.ts` | Validates a candidate definition against the registered ones |
+| `application/SchemaSave.service.ts` | Owner save and delete, one at a time, with logging |
+| `domain/ContentTypeView.rules.ts` | Builds the type and field views |
+| `domain/SchemaSave.rules.ts` | Save error codes, messages and refusals |
+| `http/ContentTypes.controller.ts` | Routes, limits and body schemas |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

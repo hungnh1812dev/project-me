@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/backups
 app: cms-admin
-summary: Backups page (`/backups`, owner): the nightly dumps and a download behind password plus 2FA code
+summary: Backups page (`/backups`): the dumps and a download behind password and 2FA code
 ---
 
 # Backups (cms-admin)
@@ -14,23 +14,25 @@ Flows: [`backups`](../../flows/backups/FLOW.md).
 
 ## Purpose
 
-Lists the encrypted nightly dumps with size and age, warns when the newest daily dump is stale, and downloads one after re-authentication ([backups flow](../../flows/backups/FLOW.md)).
-
-## Techniques
-
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). The list loads when the page opens (BK-8) and again on each open; Refresh loads it on demand, and a non-reader sends no request. The table shows 10 rows per page by default (`BACKUPS_PAGE_SIZE`, BK-9; the rows-per-page select changes it with no request) cut in the page from the one answer with `useTablePaging`, with the shared `Pagination` under every non-empty list (owner and reduced reviewer list); the summary, stale warning and encrypted note cover the whole list, and a refresh keeps the page or shows the last one when it is gone. The download dialog sends the browser to the one-minute link held in a local variable only; without 2FA it points to the security settings instead.
-
-## Technologies
-
-React, `@abyss/form-commons`.
+List and download database backups.
 
 ## Entry points
 
-Route `/backups`, page `BackupsPage`.
+Route `/backups`.
+
+## Behaviour
+
+- For the owner and callers with `backups: read`; only the owner's list has download data.
+- The list is paged in the browser.
+- Download opens a dialog asking for password and code, then requests a short lived link.
+
+## Technologies
+
+React, TanStack Query.
 
 ## Where to change what
 
-Size and time formats: helpers at the top of `BackupsPage.tsx`. The calls: `features/backups`.
+Page: `BackupsPage.tsx`. Download: `DownloadBackupDialog.tsx`.
 
 ## Files
 
@@ -45,8 +47,8 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `BackupsPage.tsx` | The page: paged list (10 per page), stale warning, not-configured state; a non-owner reader with `backups: read` (a reviewer) gets kind, date, size and a count, no download (exports `BackupsPage`) |
-| `DownloadBackupDialog.tsx` | Password and code prompt, then the one-time download (exports `DownloadBackupDialog`) |
+| `BackupsPage.tsx` | The page |
+| `DownloadBackupDialog.tsx` | Confirm and download |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

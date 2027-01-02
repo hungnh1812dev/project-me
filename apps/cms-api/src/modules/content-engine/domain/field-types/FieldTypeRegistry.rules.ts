@@ -2,6 +2,7 @@ import { type SCALAR_FIELD_TYPES } from '../ContentEngine.constants';
 import { type FieldTypeSpec } from './FieldType.entity';
 import { coercePageMetadata } from './PageMetadata.rules';
 import { sanitizeRichtext } from './RichtextSanitizer.rules';
+import { jsonCap, textCap, VALUE_CAPS } from './ValueCaps.rules';
 import {
   FLOAT4_MAX,
   FLOAT4_MIN_NONZERO,
@@ -37,7 +38,7 @@ const TEXT_LIKE = {
   canTitleItem: true,
   graphqlOutput: 'String',
   coerceValue: coerceText,
-} as const satisfies FieldTypeSpec;
+} as const satisfies Omit<FieldTypeSpec, 'findCapIssue'>;
 
 const coerceFiniteNumber = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
@@ -53,12 +54,13 @@ const NUMBER_LIKE = {
 } as const;
 
 export const FIELD_TYPE_SPECS = {
-  string: TEXT_LIKE,
-  text: TEXT_LIKE,
+  string: { ...TEXT_LIKE, findCapIssue: textCap(VALUE_CAPS.stringMaxLength) },
+  text: { ...TEXT_LIKE, findCapIssue: textCap(VALUE_CAPS.textMaxLength) },
   // The only richtext rule: no path stores the string as it came.
   richtext: {
     ...TEXT_LIKE,
     canTitleItem: false,
+    findCapIssue: textCap(VALUE_CAPS.richtextMaxLength),
     coerceValue: (value, context) =>
       typeof value === 'string'
         ? sanitizeRichtext(value, { imageOrigins: context?.richtextImageOrigins })
@@ -73,6 +75,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: true,
     canTitleItem: true,
     graphqlOutput: 'Int',
+    findCapIssue: null,
     coerceValue: (value, context) =>
       Number.isInteger(value) &&
       Math.abs(value as number) <= INT4_MAX &&
@@ -83,12 +86,14 @@ export const FIELD_TYPE_SPECS = {
   biginteger: {
     ...NUMBER_LIKE,
     graphqlOutput: 'BigInt',
+    findCapIssue: null,
     // A digit string both ways: a JS number loses digits past 2^53.
     coerceValue: (value) => parseBigInteger(value),
   },
   float: {
     ...NUMBER_LIKE,
     graphqlOutput: 'Float',
+    findCapIssue: null,
     columnType: 'real',
     coerceValue: (value) =>
       typeof value === 'number' && isWithinFloat4Range(value) ? value : undefined,
@@ -96,6 +101,7 @@ export const FIELD_TYPE_SPECS = {
   double: {
     ...NUMBER_LIKE,
     graphqlOutput: 'Float',
+    findCapIssue: null,
     columnType: 'double precision',
     coerceValue: coerceFiniteNumber,
   },
@@ -108,6 +114,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: true,
     canTitleItem: true,
     graphqlOutput: 'Decimal',
+    findCapIssue: null,
     coerceValue: (value) => {
       if (typeof value === 'number') {
         return Number.isFinite(value) ? value : undefined;
@@ -124,6 +131,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: true,
     canTitleItem: false,
     graphqlOutput: 'Boolean',
+    findCapIssue: null,
     coerceValue: (value) => (typeof value === 'boolean' ? value : undefined),
   },
   date: {
@@ -135,6 +143,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: true,
     canTitleItem: true,
     graphqlOutput: 'Date',
+    findCapIssue: null,
     coerceValue: (value) => (typeof value === 'string' ? parseDate(value) : undefined),
   },
   datetime: {
@@ -146,6 +155,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: true,
     canTitleItem: true,
     graphqlOutput: 'DateTime',
+    findCapIssue: null,
     coerceValue: (value) => (typeof value === 'string' ? parseDatetime(value) : undefined),
   },
   time: {
@@ -157,10 +167,12 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: true,
     canTitleItem: true,
     graphqlOutput: 'Time',
+    findCapIssue: null,
     coerceValue: (value) => (typeof value === 'string' ? parseTime(value) : undefined),
   },
   enumeration: {
     ...TEXT_LIKE,
+    findCapIssue: null,
     // Without the field in the context no option list is known, so nothing is accepted.
     coerceValue: (value, context) =>
       typeof value === 'string' && context?.field?.options?.includes(value) === true
@@ -176,6 +188,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: true,
     canTitleItem: false,
     graphqlOutput: 'Json',
+    findCapIssue: jsonCap,
     // Any JSON value is valid; the column encode below only serializes it.
     coerceValue: (value) => value,
     // Sent as text so arrays stay JSON and are not read as PG arrays.
@@ -190,6 +203,7 @@ export const FIELD_TYPE_SPECS = {
     acceptsDefault: false,
     canTitleItem: false,
     graphqlOutput: 'Media',
+    findCapIssue: null,
     // The file's public `document_id`; the internal id never crosses the API.
     coerceValue: (value) => (typeof value === 'string' ? parseUuid(value) : undefined),
   },
@@ -203,6 +217,7 @@ export const FIELD_TYPE_SPECS = {
     canTitleItem: false,
     isPageLevel: true,
     graphqlOutput: 'Json',
+    findCapIssue: null,
     coerceValue: (value) => coercePageMetadata(value),
     // Sent as text, like `json`, so the driver does not read it as a PG array.
     encodeForColumn: (value) => JSON.stringify(value),

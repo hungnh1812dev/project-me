@@ -86,6 +86,33 @@ describe('formatGraphqlError', () => {
     expect(JSON.stringify([named, anonymous])).not.toContain('SECRET');
   });
 
+  it('treats a bad enum variable, which graphql-js wraps in an error of its own, as a client error', () => {
+    const cause = new GraphQLError('Value "SECRET" does not exist in "DocumentStatus" enum.');
+    const error = new GraphQLError(
+      'Variable "$status" got invalid value "SECRET"; no such value.',
+      {
+        originalError: cause,
+      },
+    );
+    const logged = jest.spyOn(Logger.prototype, 'error').mockClear();
+    const formatted = formatGraphqlError(error, options);
+    expect(formatted.extensions?.code).toBe('GRAPHQL_VALIDATION_FAILED');
+    expect(formatted.message).toBe('Variable "$status" is not valid.');
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it('hides and logs a GraphQLError a resolver throws', () => {
+    const logged = jest.spyOn(Logger.prototype, 'error').mockClear();
+    const error = new GraphQLError('SECRET detail', {
+      path: ['articleList'],
+      originalError: new GraphQLError('SECRET detail'),
+    });
+    const formatted = formatGraphqlError(error, options);
+    expect(formatted.extensions?.code).toBe('INTERNAL_ERROR');
+    expect(formatted.message).not.toContain('SECRET');
+    expect(logged).toHaveBeenCalledTimes(1);
+  });
+
   it('strips suggestions everywhere in production, and on the Query type always', () => {
     const typo = new GraphQLError(
       'Cannot query field "articleLis" on type "Query". Did you mean "articleList"?',

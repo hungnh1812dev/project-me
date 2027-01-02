@@ -4,15 +4,14 @@ import {
   COMPONENT_FIELD_TYPE,
   CONTENT_TYPE_KINDS,
   FIELD_WIDTHS,
-  MAX_ENUM_OPTION_LENGTH,
-  MAX_ENUM_OPTIONS,
-  MEDIA_FIELD_KINDS,
+  MAX_FIELDS_PER_LIST,
   MEDIA_FIELD_TYPE,
   RICHTEXT_FIELD_TYPE,
   SCALAR_FIELD_TYPES,
   type MediaFieldKind,
 } from './ContentEngine.constants';
 import { fieldTypeOf } from './field-types';
+import { allowedKindsSchema, optionsSchema } from './validation/FieldKeys.rules';
 
 /**
  * Shape of a content type definition (`content/schemas/<slug>/schema.json`).
@@ -84,30 +83,6 @@ const baseFieldShape = {
 const ENUMERATION_TYPE = 'enumeration';
 const UNSIGNED_TYPE = 'integer';
 
-const optionSchema = z
-  .string()
-  .refine((option) => option !== '' && option === option.trim(), {
-    message: 'An option must be a non-blank string without leading or trailing whitespace.',
-  })
-  .refine((option) => [...option].length <= MAX_ENUM_OPTION_LENGTH, {
-    message: `An option may have at most ${MAX_ENUM_OPTION_LENGTH} characters.`,
-  });
-
-const optionsSchema = z
-  .array(optionSchema)
-  .min(1)
-  .max(MAX_ENUM_OPTIONS)
-  .refine((options) => new Set(options).size === options.length, {
-    message: 'Options must be unique.',
-  });
-
-const allowedKindsSchema = z
-  .array(z.enum(MEDIA_FIELD_KINDS))
-  .min(1)
-  .refine((kinds) => new Set(kinds).size === kinds.length, {
-    message: 'Allowed kinds must be unique.',
-  });
-
 /** The `default` of a scalar field in the API's value form; `undefined` when unset or not a valid value. */
 export function normalizedDefaultOf(field: FieldDefinition): unknown {
   if (isComponentField(field) || field.default === undefined || field.default === null) {
@@ -120,12 +95,12 @@ export function normalizedDefaultOf(field: FieldDefinition): unknown {
 
 function defaultIssueOf(field: ScalarFieldDefinition): string | undefined {
   if (field.default === undefined) return undefined;
-  if (!fieldTypeOf(field.type)?.acceptsDefault) {
-    return `A ${field.type} field cannot have a "default".`;
-  }
+  const fieldType = fieldTypeOf(field.type);
+  if (!fieldType?.acceptsDefault) return `A ${field.type} field cannot have a "default".`;
   if (field.default === null) return 'The "default" cannot be null.';
-  const isOptionListMissing = field.type === ENUMERATION_TYPE && field.options === undefined;
-  if (isOptionListMissing) return undefined;
+  if (field.type === ENUMERATION_TYPE && field.options === undefined) return undefined;
+  const capIssue = fieldType.findCapIssue?.(field.default);
+  if (capIssue !== undefined) return `The "default" ${capIssue}.`;
   const normalized = normalizedDefaultOf(field);
   if (normalized === undefined) {
     return `The "default" is not a value a ${field.type} field accepts.`;
@@ -264,7 +239,10 @@ const fieldSchema: z.ZodType<FieldDefinition> = z.discriminatedUnion('type', [
   componentFieldSchema,
 ]);
 
-const fieldListSchema: z.ZodType<FieldDefinition[]> = z.array(fieldSchema).min(1);
+const fieldListSchema: z.ZodType<FieldDefinition[]> = z
+  .array(fieldSchema)
+  .min(1)
+  .max(MAX_FIELDS_PER_LIST);
 
 export const contentTypeDefinitionSchema: z.ZodType<ContentTypeDefinition> = z
   .strictObject({

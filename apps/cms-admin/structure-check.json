@@ -118,10 +118,6 @@
     },
     {
       "rule": "tiny-file",
-      "path": "src/lib/DateFormat.rules.ts"
-    },
-    {
-      "rule": "tiny-file",
       "path": "src/views/api-tokens/rules/TokenExpiry.rules.ts"
     },
     {

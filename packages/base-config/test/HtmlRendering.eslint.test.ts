@@ -53,11 +53,13 @@ const packageCases: [string, string][] = [
   ['re-export', "export { default } from 'dompurify';"],
 ];
 
-await test('reports raw HTML outside the renderer folder', () => {
-  for (const [label, code] of unsafeCases) {
-    const messages = lint(OTHER_FILE, code);
-    assert.equal(messages.length, 1, `${label}: ${messages.join(' | ')}`);
-    assert.match(messages[0] ?? '', /dangerouslySetInnerHTML.*D34/, label);
+await test('reports raw HTML in every file, the renderer folder included', () => {
+  for (const file of [OTHER_FILE, RENDERER_FILE]) {
+    for (const [label, code] of unsafeCases) {
+      const messages = lint(file, code);
+      assert.equal(messages.length, 1, `${file}, ${label}: ${messages.join(' | ')}`);
+      assert.match(messages[0] ?? '', /dangerouslySetInnerHTML.*D34/, label);
+    }
   }
 });
 
@@ -69,8 +71,8 @@ await test('reports the renderer packages outside the renderer folder', () => {
   }
 });
 
-await test('accepts both inside the renderer folder', () => {
-  for (const [label, code] of [...unsafeCases, ...packageCases]) {
+await test('accepts the renderer packages inside the renderer folder', () => {
+  for (const [label, code] of packageCases) {
     assert.deepEqual(lint(RENDERER_FILE, code), [], label);
   }
 });

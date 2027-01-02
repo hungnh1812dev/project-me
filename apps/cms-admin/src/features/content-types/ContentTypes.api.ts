@@ -19,6 +19,10 @@ export interface ContentTypeField {
   width?: FieldWidth;
   /** File kinds a `media` field accepts, as reported; absent when every kind is allowed. */
   allowedKinds?: string[];
+  /** Present on a field a document must fill. */
+  required?: true;
+  /** Present on an `integer` that takes no negative value. */
+  unsigned?: true;
   /** Allowed values of an `enumeration` field; absent on every other type. */
   options?: string[];
   /** Starting value of a new field input, in API value form; absent when none. */

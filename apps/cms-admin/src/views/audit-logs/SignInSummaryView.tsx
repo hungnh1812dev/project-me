@@ -13,7 +13,7 @@ import { formatDateTime } from '@lib/DateFormat.rules';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 
-import { writeFilter } from './AuditLogFilters';
+import { writeFilter } from './AuditLogFilter.rules';
 import {
   actorTextOf,
   methodTextOf,

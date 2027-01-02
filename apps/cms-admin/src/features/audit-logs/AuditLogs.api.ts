@@ -23,6 +23,13 @@ export const AUDIT_REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
 /** An IP hash is 64 lower-case hex characters; the API answers 400 for anything else (SA-14). */
 export const AUDIT_IP_HASH_PATTERN = /^[0-9a-f]{64}$/;
 
+/** Who did it, as `GET /audit-logs` names the actor types. */
+export const AUDIT_ACTOR_TYPES = ['account', 'api_token', 'system'] as const;
+export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
+
+/** The id of one reviewer session, as the event details show it. */
+export const AUDIT_REVIEWER_SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
+
 /** The browser read from the stored user agent; `Other` names a family the API does not know. */
 export interface AuditLogBrowser {
   name: string;
@@ -68,7 +75,9 @@ export interface AuditLogListParams {
   from?: string;
   to?: string;
   action?: string;
+  actorType?: AuditActorType;
   reviewerOnly?: true;
+  reviewerSessionId?: string;
   origin?: string;
   authMethod?: string;
   failuresOnly?: true;
@@ -121,6 +130,30 @@ export interface ActivityStats {
   groups: { group: 'reviewer' | 'media'; count: number }[];
 }
 
+/** The ranges `GET /audit-logs/sign-in-stats` takes; any other value answers 400 (SA-23). */
+export const SIGN_IN_STATS_RANGES = ['24h', '7d', '30d'] as const;
+export type SignInStatsRange = (typeof SIGN_IN_STATS_RANGES)[number];
+
+export interface SignInCounts {
+  succeeded: number;
+  failed: number;
+  /** Refused by a rate limit or the human check, before the password or code was looked at. */
+  blocked: number;
+}
+
+/** Owner only. The last bucket is the running hour or UTC day. */
+export interface SignInStats {
+  range: SignInStatsRange;
+  bucket: 'hour' | 'day';
+  /** Time of the oldest stored row when the range starts before it. */
+  storedFrom: string | null;
+  buckets: (SignInCounts & { start: string })[];
+  totals: SignInCounts;
+  signals: { failedSources: number; unknownEmails: number; wrongCodes: number };
+  /** About the last 24 hours, whatever the range. */
+  alerts: ('many_unsuccessful' | 'wrong_codes')[];
+}
+
 export function createAuditLogsApi(client: AxiosInstance) {
   return {
     list: async (params: AuditLogListParams): Promise<AuditLogsPage> => {
@@ -129,6 +162,12 @@ export function createAuditLogsApi(client: AxiosInstance) {
     },
     signIns: async (params: SignInSummaryParams): Promise<SignInSummaryPage> => {
       const { data } = await client.get<SignInSummaryPage>(AUDIT_LOGS.SIGN_INS, { params });
+      return data;
+    },
+    signInStats: async (range: SignInStatsRange): Promise<SignInStats> => {
+      const { data } = await client.get<SignInStats>(AUDIT_LOGS.SIGN_IN_STATS, {
+        params: { range },
+      });
       return data;
     },
     activityStats: async (days: ActivityStatsDays): Promise<ActivityStats> => {

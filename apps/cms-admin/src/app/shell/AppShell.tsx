@@ -1,9 +1,9 @@
+import { LeaveGuardProvider } from '@components/layouts/LeaveGuard';
 import type { NavSource } from '@config/NavSections.constants';
 import { useReviewerSession } from '@features/auth';
 import { ReviewerBanner } from '@features/reviewer/ReviewerBanner';
 import { Outlet } from 'react-router';
 
-import { LeaveGuardProvider } from './LeaveGuard';
 import { AppNameLink, SideMenu } from './SideMenu';
 import { TopBar } from './TopBar';
 

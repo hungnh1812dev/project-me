@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/role-permissions
 app: cms-admin
-summary: Role permissions page (`/roles/:roleId`): one role's permission matrix
+summary: Permission matrix of one role (`/roles/:roleId`)
 ---
 
 # Role permissions (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md).
 
 ## Purpose
 
-Edits which actions and fields one role has on each subject ([access-admin flow](../../flows/access-admin/FLOW.md)); read-only where the rank rule forbids the edit (D6).
+Edit what a role may do.
 
-## Techniques
+## Entry points
 
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). The matrix component and its rules come from `features/access`; saving replaces the role's permissions in one call.
+Route `/roles/:roleId`.
+
+## Behaviour
+
+Editable when the role is manageable and the caller has `roles: update`. A permission on a system subject can be granted only when the caller holds it (the owner can grant all); content permissions are always offered, and the server checks every grant.
 
 ## Technologies
 
 React, TanStack Query.
 
-## Entry points
-
-Route `/roles/:roleId`, page `RolePermissionsPage`.
-
 ## Where to change what
 
-The matrix and its rules: `features/access`.
+The matrix itself is in `features/access/matrix`.
 
 ## Files
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `RolePermissionsPage.tsx` | Loads the role, shows and saves its matrix; re-reads the session user after the caller saves its own role (exports `RolePermissionsPage`) |
+| `RolePermissionsPage.tsx` | The page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

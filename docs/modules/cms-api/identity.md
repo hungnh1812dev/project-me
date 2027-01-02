@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/identity
 app: cms-api
-summary: Sign-in, sessions, refresh tokens, passwords, OTP, two-factor (TOTP/email), owner setup (`owner:reset-2fa` and `seed:account` CLIs)
+summary: Accounts at sign-in: login, sessions and refresh tokens, passwords, two-factor, first owner setup and account commands
 ---
 
 # Identity (cms-api)
@@ -14,27 +14,66 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md), [`account-profile`](.
 
 ## Purpose
 
-Who the caller is: email/password login, short-lived JWT access tokens, rotating refresh tokens in a cookie, logout and session revocation, password reset/set/change with one-time codes, two-factor by TOTP or email code (setup, login step, disable, break-glass reset), re-authentication, the one-time owner setup page, and the owner and seed CLIs (SPEC §7 D1, D7-D9, D15).
-
-## Techniques
-
-Use cases behind ports with Prisma adapters. Passwords hashed with argon2id; TOTP secrets sealed with AES-256-GCM (`SecretBox`, HKDF-derived key). Refresh tokens are hashed, rotated under a row lock with a short grace window. The two-factor step uses a temp token and an in-process challenge store with attempt limits. Rate limits per IP and per email (`IDENTITY_RATE_LIMIT_POLICIES`); `AllowedOriginGuard` checks the `Origin` on cookie routes. Every security action is audited through `security-audit`. Sign-in rows carry `authMethod` (`authMethodOf`: `password`, `password_totp`, `password_email_otp`) and `failureReason` as entry fields, never in metadata (`rememberMe` and `emailHmac` stay there), and no `ip`: the row takes its request context from `security-audit` (SA-8, SA-11). The other failure rows (`auth.reauth_failed`, `password.change_failed`, `two_factor.manage_failed`, `owner.setup_rejected`) hold their reason in `failureReason` only and keep `purpose` / `operation` in metadata; `two_factor.enabled`, `.disabled`, `.reset_by_operator` write `changes` of `twoFactorMethod` and `password.set`, `.changed`, `.reset` write the redacted `password` change, all through `auditChangesOf` (SA-13). No identity audit entry passes `ip` (OTP and refresh-session IPs are not audit rows). CLIs run without Nest (`IdentityCli.setup.ts`).
-
-`GET /auth/me` is `@ReviewerReadable()` (the `GET` handler only); a reviewer actor gets `AuthService.reviewerMe`: exactly `{ displayName, role: { slug, name } }`. `GET /auth/me` answers `avatar` (`{ id, url, thumbnailUrl }`, `id` the public media id, or `null`). For an account, `GET /auth/me` and `PATCH /auth/me` also answer `rolePermissions` (AA-2): the rows `{ subject, action, writableFields }` of the caller's own role from `AccessPolicyService.ownRolePermissionsOf` (the role the guard loaded for the request), `[]` for the owner; a reviewer's view and an API token request are unchanged. It is a UI hint only; `permissions` keeps its list. The column `accounts.avatar_media_id` holds the internal `file_library.id`; identity registers `AccountAvatarReference` with `MediaReferenceSources`, so deleting the avatar file answers `409 MEDIA_IN_USE`.
-
-`PATCH /auth/me` (`AccountAvatarService`) sets or removes the caller's own avatar with `{ avatarMediaId: <public media uuid> | null }` (strict body, else `400`; the account is the session's). Guards: `JwtAuthGuard` and `PermissionGuard` (media read, else `403`); a reviewer session is refused (`requireAccountActor`, `403`). The uuid is resolved by `MediaImagesService.findReadableLiveImage`; a file that is unknown, deleted, unreadable or not an image answers `422 AVATAR_NOT_AN_IMAGE`. The answer is the `GET /auth/me` body.
-
-## Technologies
-
-NestJS 11, Passport (`passport-jwt`), Prisma 7, argon2, otplib, zod, Node.js `crypto`; mail through `infrastructure/mail`.
+Who the caller is: sign-in, token issue and checking, passwords, two-factor authentication and the first owner. What the caller may do comes from `access`.
 
 ## Entry points
 
-`/api/v1/auth/{login,refresh,logout,me}`, `/api/v1/auth/password/{request-otp,reset,set,change}`, `/api/v1/auth/2fa/{totp/setup,enable,disable,verify,email-challenge,email/send-code}`, `/api/v1/setup/{status,owner}`. Six of these routes require the human check (`@RequireHumanCheck`, D25, `human-check` module): `login` (form `login`), `2fa/verify` and `2fa/email-challenge` (`two-factor`), `setup/owner` (`owner-setup`), `password/request-otp` and `password/reset` (`password-reset`); each body carries `turnstileToken` and the use cases never receive it. The guard runs after the IP rate-limit rules and before the email-keyed rules (`@ThrottleIp` / `@ThrottleAccount`), so a refused request charges no email key and writes no audit row; `JwtAuthGuard`; CLIs `owner:reset-2fa`, `db:seed`, seed account.
+| Route                                                                  | Who                                                     | Answer                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `POST /auth/login`                                                     | anyone, human check                                     | access token and cookie, or `requires2FA` with `tempToken` |
+| `POST /auth/refresh`, `/logout`                                        | cookie, allowed `Origin`                                | new access token; 204                                      |
+| `GET /auth/me`                                                         | account or reviewer                                     | profile; accounts also get permissions                     |
+| `PATCH /auth/me`                                                       | account with `media` read                               | sets or clears the avatar                                  |
+| `POST /auth/password/request-otp`                                      | anyone, human check                                     | 202, whether or not the account exists                     |
+| `POST /auth/password/reset`, `/set`                                    | anyone with a code; `reset` also human check            | 204                                                        |
+| `POST /auth/password/change`                                           | signed-in account                                       | 204                                                        |
+| `POST /auth/2fa/totp/setup`, `/enable`, `/disable`, `/email/send-code` | signed-in account                                       | secret or 204/202                                          |
+| `POST /auth/2fa/verify`, `/email-challenge`                            | `tempToken`, human check                                | session; 202                                               |
+| `GET /setup/status`, `POST /setup/owner`                               | anyone; `owner` needs the setup token and a human check | `open`; the owner's email                                  |
+
+The login, refresh, password, two-factor and setup routes are rate limited per IP; login and password code requests also per email.
+
+Other modules use `JwtAuthGuard`, `AccessSessionService`, `AccessTokenService`, `SessionRevocationService`, `OtpService`, `ReauthenticationService`, `TwoFactorChallengeStore`, `AllowedOriginGuard` and `buildOtpMail`.
+
+Commands: `db:seed` (system roles and default permissions, also run by `db:migrate`), `owner:reset-2fa --email <address> [--yes]`, and `seed:account` for smoke accounts, which in production refuses unless `ALLOW_ACCOUNT_SEED=smoke`.
+
+## Sessions
+
+- Access token: HS256 JWT, 15 minutes, carrying the account's token version and role policy version. It is refused if the token version changed or the account is not active; a newer role policy version refuses nothing, the request is judged with the role's current permissions. Reviewer tokens are accepted only with the reviewer feature on and an open reviewer session.
+- Refresh token: random value in the `__Secure-abyss_rt` cookie (http-only, secure, strict, path `/api/v1/auth`), stored as a hash. It lasts 30 days with "remember me", else 12 hours with a browser-session cookie, both counted from the last rotation.
+- Each refresh rotates the token. A replaced token used again within 10 s, while its successor is still unused, gets an access token only; any other reuse revokes the whole family and bumps the token version.
+- Password set, reset or change and an operator 2FA reset end all sessions.
+
+## Passwords and codes
+
+- Argon2id; 12 to 128 characters. An unknown email is verified against a dummy hash.
+- Email codes: 6 digits, 5 minutes, 5 attempts, single use, at most 5 issued per hour per account, stored as an HMAC with `OTP_PEPPER`.
+- A reset of an account with an authenticator app also needs its code.
+- Codes are mailed as plain text with no link; an invitation or reset mail also writes out the admin page to enter the code on, under the first allowed CORS origin.
+
+## Two-factor
+
+- Methods: authenticator app (TOTP, SHA-1, 30 s, one step of drift) or email code.
+- The app secret is sealed with AES-256-GCM, keyed from the server's encryption secret.
+- The second step uses a 5 minute temporary token with 5 attempts, tracked in this process.
+- `ReauthenticationService` asks for password and second factor again before sensitive actions (audit log purge, backups); an account without 2FA cannot do them.
+
+## First owner
+
+The setup page is open only while `OWNER_SETUP_TOKEN` is set and no owner exists. Creation takes a database lock, never promotes an existing email, and warns if the token stays configured.
+
+## Technologies
+
+Passport JWT, `jsonwebtoken`, `argon2`, `otplib`, Prisma, zod.
 
 ## Where to change what
 
-High-risk path: any change gets a security review before commit. A new auth route: route constant and rate-limit policy in `http/IdentityHttp.constants.ts`, the controller, a zod request schema, the use case, an audit action, and the route snapshot test. Cookie flags are a tier 3 area.
+| Change                          | Where                                   |
+| ------------------------------- | --------------------------------------- |
+| Lifetimes, lengths, error codes | `domain/Identity.constants.ts`          |
+| Rate limits, cookie, routes     | `http/IdentityHttp.constants.ts`        |
+| Sign-in and profile             | `application/Auth.service.ts`           |
+| Mail text of codes              | `application/two-factor/Otp.service.ts` |
 
 ## Files
 
@@ -51,58 +90,59 @@ identity/ (2 files)
     two-factor/ (7 files)
   cli/ (5 files)
   domain/ (4 files)
-  http/ (9 files)
+  http/ (10 files)
 ```
 
 Tests: 25 files (not listed).
 
 | File | Description |
 |---|---|
-| `Identity.module.ts` | `IdentityModule`: wiring of controllers, use cases, ports and Passport |
-| `index.ts` | Public exports: auth error codes, password and OTP limits, setup constants (shared constants contract) |
-| `adapters/AccountAvatarReference.adapter.ts` | `AccountAvatarReference`: a media reference source; a file a live account holds as `avatar_media_id` counts as in use (registered in `IdentityModule`) |
-| `adapters/PrismaAccount.repository.ts` | `PrismaAccountRepository`: account reads and writes for login, password and two-factor; `accounts.avatar_media_id` (FK to `file_library`, `ON DELETE SET NULL`) and `hasLiveAccountWithAvatar` |
-| `adapters/PrismaOtpCode.repository.ts` | `PrismaOtpCodeRepository`: one-time code rows |
-| `adapters/PrismaRefreshToken.repository.ts` | `PrismaRefreshTokenRepository`: refresh token rows, rotation under a row lock |
-| `adapters/PrismaSessionRevocation.repository.ts` | `PrismaSessionRevocationRepository`: ends every session of an account |
-| `application/Auth.service.ts` | `AuthService`: login, refresh, logout, current account profile (with `avatar` from `MediaImagesService.findLiveImage`); `startSession` is the only session start and takes the remember-me choice |
-| `application/Identity.port.ts` | Ports, tokens and record types of the identity use cases; the `ReviewerSessionGate` port the reviewer module provides (RV-16) |
-| `application/account/AccountAvatar.service.ts` | `AccountAvatarService`: `setAvatar` for `PATCH /auth/me`; own account only, reviewer refused, image checked through media |
-| `application/account/Password.service.ts` | `PasswordService`, `hashPassword`, `verifyPassword`: reset, set and change |
-| `application/account/SecretBox.service.ts` | `SecretBox`: AES-256-GCM sealing of stored secrets (TOTP) |
-| `application/owner-setup/OwnerBootstrap.service.ts` | `OwnerBootstrapService`: creates the owner (called by the setup route) |
-| `application/owner-setup/OwnerSetup.service.ts` | `OwnerSetupService`: one-time `/setup` owner creation with the setup token |
-| `application/owner-setup/SeedAccount.service.ts` | `SeedAccountService`: seeds test accounts where allowed |
-| `application/session/AccessSession.service.ts` | `AccessSessionService`: access token claims to the authenticated actor (reviewer role is read-only); `isReviewerTokenCurrent(token, nowMs)` answers whether a signed reviewer token would still authenticate (same account checks as `authenticate` through one private helper, never throws, writes nothing, no reviewer session gate); `authenticate` asks the registered reviewer session gate for every reviewer token (RV-16): `open` counts the request as activity, `idle` answers `401 REVIEWER_SESSION_IDLE`, `closed` the plain 401, and no gate registered refuses every reviewer token; `registerReviewerSessionGate` is called once by the reviewer module |
-| `application/session/AccessToken.service.ts` | `AccessTokenService`: signs and verifies access (reviewer included, 15 min) and two-factor temp tokens (the temp token carries the remember-me choice as claim `rm`); `verifySignedReviewerToken` gives `sub`, `expiresAtMs` and the verified `claims` for activity rows; `keyFor` never throws on a malformed token |
-| `application/session/Reauthentication.service.ts` | `ReauthenticationService`: password (and code) check before a sensitive action |
-| `application/session/RefreshToken.service.ts` | `RefreshTokenService`: rotation (one `auth.refreshed` row in its transaction, SA-17), reuse detection, grace window; the remember_me mode and its TTL per family |
-| `application/session/SessionRevocation.service.ts` | `SessionRevocationService`: revokes all sessions of an account |
-| `application/two-factor/Otp.service.ts` | `OtpService`: issues, mails and checks one-time codes (HMAC-stored) |
-| `application/two-factor/Totp.service.ts` | `TotpService`: TOTP secrets, URIs and code checks |
-| `application/two-factor/TwoFactorChallenge.store.ts` | `TwoFactorChallengeStore`: in-process login challenges and attempt counts |
-| `application/two-factor/TwoFactorEmailCode.service.ts` | `TwoFactorEmailCodeService`: sends the email two-factor code |
-| `application/two-factor/TwoFactorLogin.service.ts` | `TwoFactorLoginService`: the two-factor step of login; starts the session with the temp token's `rm` claim |
-| `application/two-factor/TwoFactorManagement.service.ts` | `TwoFactorManagementService`: TOTP setup, enable and disable |
-| `application/two-factor/TwoFactorReset.service.ts` | `TwoFactorResetService`: break-glass two-factor reset (CLI) |
-| `cli/IdentityCli.setup.ts` | `openIdentityCli`: builds the identity use cases without Nest for the CLIs |
-| `cli/OwnerReset2fa.command.ts` | `owner:reset-2fa` CLI with confirmation prompt |
-| `cli/PasswordInput.client.ts` | `readPasswordFromStream`, `CliInputError`: password input for `seed:account` |
-| `cli/Seed.command.ts` | `db:seed`: idempotent system roles seed, then default permissions of roles that have none |
-| `cli/SeedAccount.command.ts` | Seed account CLI |
-| `domain/Authentication.rules.ts` | Login failure reasons, the sign-in method of an audit row, password acceptance, refresh grace rule, refresh TTL per remember_me mode |
-| `domain/Identity.constants.ts` | Password, OTP, TOTP, two-factor, setup token, refresh TTLs (30 days remembered, 12 hours not) and cipher settings; error lists (`REVIEWER_SESSION_IDLE` is shared with the reviewer pass) |
-| `domain/Identity.errors.ts` | Identity domain errors (invalid credentials, weak password, invalid OTP, avatar not an image, reviewer session idle, ...) |
-| `domain/SetupToken.rules.ts` | `isSetupTokenValid`: constant-time setup token check |
-| `http/AllowedOrigin.guard.ts` | `AllowedOriginGuard`: refuses cookie requests from other origins |
-| `http/Auth.controller.ts` | `AuthController` (login behind the human check): login, refresh, logout, me, update own avatar (`PATCH /auth/me`); sets the refresh cookie (persistent 30-day `Max-Age` when remembered, browser-session cookie otherwise) |
-| `http/IdentityHttp.constants.ts` | Routes, refresh cookie name and flags, rate-limit policies |
-| `http/Jwt.strategy.ts` | `JwtStrategy`: bearer access token authentication (the `jwt` strategy); re-exports `JwtAuthGuard` and `AuthenticatedRequest`, which access core owns |
-| `http/OwnerSetup.controller.ts` | `OwnerSetupController`: setup status and owner creation |
-| `http/Password.controller.ts` | `PasswordController`: request-otp, reset, set, change |
-| `http/Password.requests.ts` | zod schemas of the password requests |
-| `http/TwoFactor.controller.ts` | `TwoFactorController`: TOTP setup, enable, disable, verify, email codes |
-| `http/TwoFactor.requests.ts` | zod schemas of the two-factor requests |
+| `Identity.module.ts` | Wiring and start-up hooks |
+| `index.ts` | Public exports |
+| `adapters/AccountAvatarReference.adapter.ts` | Tells the File Library which files are avatars |
+| `adapters/PrismaAccount.repository.ts` | Accounts and roles |
+| `adapters/PrismaOtpCode.repository.ts` | Email codes |
+| `adapters/PrismaRefreshToken.repository.ts` | Refresh tokens |
+| `adapters/PrismaSessionRevocation.repository.ts` | Ends all sessions of an account |
+| `application/Auth.service.ts` | Login, refresh, logout, profile |
+| `application/Identity.port.ts` | Repository ports and records |
+| `application/account/AccountAvatar.service.ts` | Set the own avatar |
+| `application/account/Password.service.ts` | Hashing, code request, reset, set, change |
+| `application/account/SecretBox.service.ts` | Seals authenticator secrets |
+| `application/owner-setup/OwnerBootstrap.service.ts` | Creates the first owner |
+| `application/owner-setup/OwnerSetup.service.ts` | Setup token and page state |
+| `application/owner-setup/SeedAccount.service.ts` | Smoke test accounts |
+| `application/session/AccessSession.service.ts` | Turns token claims into an actor |
+| `application/session/AccessToken.service.ts` | Signs and verifies tokens |
+| `application/session/Reauthentication.service.ts` | Password and second factor before sensitive actions |
+| `application/session/RefreshToken.service.ts` | Rotation and reuse detection |
+| `application/session/SessionRevocation.service.ts` | Revoke all sessions |
+| `application/two-factor/Otp.service.ts` | Email codes and their mail |
+| `application/two-factor/Totp.service.ts` | Authenticator codes |
+| `application/two-factor/TwoFactorChallenge.store.ts` | Attempts per temporary token |
+| `application/two-factor/TwoFactorEmailCode.service.ts` | Sends a second factor code |
+| `application/two-factor/TwoFactorLogin.service.ts` | Second step of login |
+| `application/two-factor/TwoFactorManagement.service.ts` | Enable and disable |
+| `application/two-factor/TwoFactorReset.service.ts` | Operator reset |
+| `cli/IdentityCli.setup.ts` | Wiring for the commands |
+| `cli/OwnerReset2fa.command.ts` | `owner:reset-2fa` |
+| `cli/PasswordInput.client.ts` | Password from standard input |
+| `cli/Seed.command.ts` | `db:seed` |
+| `cli/SeedAccount.command.ts` | `seed:account` |
+| `domain/Authentication.rules.ts` | Password, login failure and refresh grace rules |
+| `domain/Identity.constants.ts` | Lifetimes, limits, error codes |
+| `domain/Identity.errors.ts` | Domain errors |
+| `domain/SetupToken.rules.ts` | Setup token comparison |
+| `http/AllowedOrigin.guard.ts` | Origin check for cookie routes |
+| `http/Auth.controller.ts` | Login, refresh, logout, me |
+| `http/BlockedSignIn.filter.ts` | Audits sign-ins blocked by a limit or check |
+| `http/IdentityHttp.constants.ts` | Routes, cookie, rate limits |
+| `http/Jwt.strategy.ts` | Passport JWT strategy |
+| `http/OwnerSetup.controller.ts` | Setup routes |
+| `http/Password.controller.ts` | Password routes |
+| `http/Password.requests.ts` | Password body schemas |
+| `http/TwoFactor.controller.ts` | Two-factor routes |
+| `http/TwoFactor.requests.ts` | Two-factor body schemas |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -213,3 +213,16 @@ describe('VirtualSlidesPlugin below minItems or with a wrong window', () => {
     expect(publicApi.itemsOfSlides).toBe(itemsOfSlides);
   });
 });
+
+describe('slide names (AS-42)', () => {
+  it.each([true, false])(
+    'count the items of the list, not the slide elements (loop %s)',
+    (isLoop) => {
+      const { slider, plugin } = build({ isLoop });
+      const nameOfSelected = () => slider.slides[slider.state.index]?.getAttribute('aria-label');
+      expect(nameOfSelected()).toBe(`1 of ${ITEM_COUNT}`);
+      plugin.slideToItem(500);
+      expect(nameOfSelected()).toBe(`501 of ${ITEM_COUNT}`);
+    },
+  );
+});

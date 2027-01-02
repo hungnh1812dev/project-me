@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/not-found
 app: web
-summary: The NotFoundPage content query, its loader and the shared not-found message
+summary: Not found page text and the shared message
 ---
 
 # Not found (web)
@@ -14,25 +14,19 @@ Flows: none yet.
 
 ## Purpose
 
-Owns the `NotFoundPage` content query (`notFoundText`) and its loader, used only by the catch-all route `app/[...unknownPath]/not-found.tsx` (a query in a `not-found.tsx` runs on every render under its segment, so only a segment that is all not-found renders may hold it; the root `app/not-found.tsx` loads no data and shows `LAST_RESORT_TEXT`). Both render `NotFoundMessage` ([public-site flow](../../flows/public-site/FLOW.md), PS-1, PS-2).
-
-## Techniques
-
-`NotFoundPage.graphql.ts` is client-safe; `NotFoundPage.server.ts` is `server-only`. `notFoundText` is a GraphQL alias of the cms-api root field `pageNotFound` (`title`, `description`). `loadNotFoundText` is in React `cache` and returns `null` when the read failed or the root field answered null (`executeGraphql` logged it; mock key `not-found-page`); the page then shows `LAST_RESORT_TEXT`.
-
-HTML text (D13, D34): `loadNotFoundText` passes `description` on as stored and uses `hasHtmlText` to return `null` when no text is left (last-resort text). `NotFoundMessage` renders the CMS description with `HTMLParser` (`lib/html-parser`); the last-resort text (`isPlainText`) stays a plain paragraph; no `SafeRichtext.server` or `components/Richtext` import is left in this feature.
-
-## Technologies
-
-React (`cache`); `graphql` (dev, in specs).
+One not found message for the site.
 
 ## Entry points
 
-`loadNotFoundText`, `NOT_FOUND_PAGE_QUERY` (server file), `NotFoundText`, `NotFoundMessage`.
+`loadNotFoundText` and `NotFoundMessage`.
+
+## Behaviour
+
+The text comes from the CMS; if it cannot be read or its description has no text, the built in message is used.
 
 ## Where to change what
 
-A new not-found text: add it to `NOT_FOUND_PAGE_QUERY`, the type and `NotFoundPage.mock.ts` together; the spec fails when they differ.
+`NotFoundMessage.tsx`.
 
 ## Files
 
@@ -47,10 +41,10 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `NotFoundMessage.tsx` | The not-found markup (heading and description) both not-found routes render, from a `NotFoundText`; also the last-resort `NotFoundText` the root route shows |
-| `NotFoundPage.graphql.ts` | Client-safe `NotFoundPage` query: text type and the query string (exports `NotFoundText`, `NotFoundPage`, `NOT_FOUND_PAGE_QUERY`) |
-| `NotFoundPage.server.ts` | `server-only` cached `loadNotFoundText`: `executeGraphql` with the mock key `not-found-page`, `null` when the read fails (exports `loadNotFoundText`) |
-| `index.ts` | Client-safe facade for other features (exports `LAST_RESORT_NOT_FOUND_TEXT`, `NotFoundMessage`, `NotFoundText`) |
+| `NotFoundMessage.tsx` | Message |
+| `NotFoundPage.graphql.ts` | Query |
+| `NotFoundPage.server.ts` | Loader |
+| `index.ts` | Public exports |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

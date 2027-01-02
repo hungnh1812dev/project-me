@@ -2,8 +2,7 @@
 
 import { SiteIcon } from '@/components/SiteIcon';
 import { SITE_CONTROL_TEXT } from '@/config/fallback/LastResort.constants';
-
-import { useSiteTheme } from './useSiteTheme';
+import { useSiteTheme } from '@/features/site-theme/useSiteTheme';
 
 /** Icon-only light/dark switch: moon in light, sun in dark; pressed in the dark theme. */
 export function ThemeButton() {

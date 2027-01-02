@@ -285,6 +285,29 @@ test.describe(
       await (await prompt).dismiss();
     });
 
+    test('leave guard: the browser back button asks too, stays or goes back (SB-13)', async ({
+      page,
+    }) => {
+      await signInAsOwner(page);
+      const menu = page.getByRole('navigation', { name: nav.label });
+      await menu.getByRole('link', { name: nav.accounts }).click();
+      await expect(page).toHaveURL(/\/accounts$/);
+      await menu.getByRole('link', { name: nav.schemaBuilder }).click();
+      await expect(page).toHaveURL(/\/schema-builder$/);
+      await importText(page, readSchema(PAGE_CV_B_FILE));
+      await slugInput(page).fill(EDITED_SLUG);
+
+      const dialog = page.getByRole('dialog', { name: leave.title });
+      await page.evaluate(() => history.back());
+      await dialog.getByRole('button', { name: leave.stay }).click();
+      await expect(page).toHaveURL(/\/schema-builder$/);
+      await expect(slugInput(page)).toHaveValue(EDITED_SLUG);
+
+      await page.evaluate(() => history.back());
+      await dialog.getByRole('button', { name: leave.leave }).click();
+      await expect(page).toHaveURL(/\/accounts$/);
+    });
+
     test('markup in imported names shows as text only', async ({ page }) => {
       await signInAsOwner(page);
       await openBuilder(page);

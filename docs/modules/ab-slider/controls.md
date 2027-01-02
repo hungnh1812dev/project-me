@@ -1,7 +1,7 @@
 ---
 module: packages/ab-slider/src/controls
 app: ab-slider
-summary: Slider controls: dots, counter, progress rings, autoplay and its indicator
+summary: Autoplay, dots, counter and progress rings
 ---
 
 # Controls (ab-slider)
@@ -14,23 +14,19 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md), [`about-me`](../../flows/ab
 
 ## Purpose
 
-Controls that read the slider state through `useSliderState`: dots and counter (SL-13), progress rings (SL-14), plus autoplay (SL-12: timer, `useAutoplay`, `AutoplayIndicator`). `Controls.css` styles every control and is joined into `dist/styles.css`.
-
-## Techniques
-
-Each control is one component that takes the slider and reads its state; the autoplay timing has one owner (`Autoplay.rules.ts`, time from an injected clock) shared by `useAutoplay` and the rings. `AutoplayIndicator` takes the `useAutoplay` result as a prop, so several sliders on one page stay independent and no element id is used.
-
-## Technologies
-
-React 19 (peer dependency); plain CSS (`Controls.css`) built into `styles.css`.
+Optional controls around a slider.
 
 ## Entry points
 
-The `./react` entry of the package (`src/React.entry.ts`). `SliderDots`, `SliderCounter`, `SliderProgressRings`, `useAutoplay`, `AutoplayIndicator` and `DEFAULT_AUTOPLAY_INTERVAL_S`, re-exported by `src/React.entry.ts`.
+`useAutoplay`, `AutoplayIndicator`, `SliderDots`, `SliderCounter`, `SliderProgressRings`.
+
+## Behaviour
+
+Autoplay can be played, paused and toggled, and can pause on hover.
 
 ## Where to change what
 
-A new control is one component here reading `useSliderState`. This module imports from `react` and `engine` through their `index.ts`.
+One file per control; styles in `Controls.css`.
 
 ## Files
 
@@ -45,14 +41,14 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `Autoplay.rules.ts` | The one pausable interval timer (start, pause with exact remainder, resume, restart, elapsed fraction) on an injected clock; the autoplay constants |
-| `AutoplayIndicator.tsx` | Play/pause button shown while the slider has keyboard focus; Space inside that slider toggles autoplay |
-| `Controls.css` | Styles of dots, counter, rings and the autoplay indicator through `--ab-slider-*` properties with semantic-token fallbacks; joined into `dist/styles.css` |
-| `SliderCounter.tsx` | Previous and next buttons around the two-digit `01 / 05` text; `renderCount`, `arrowIcon`, `arrowStyle`; ends disable in bounded mode (exports `ARROW_STYLES`, `ArrowStyle`, `SliderCounterProps`, `SliderCounter`) |
-| `SliderDots.tsx` | One button per position, `aria-current` on the current one, hidden while inactive (exports `SliderDotsProps`, `SliderDots`) |
-| `SliderProgressRings.tsx` | One ring per position; the selected one fills over `intervalS` on the shared timer, then moves next; `fillTwice`, pause on `paused`, hover, press, hidden tab, inactive, resume after `resumeDelayMs`, `renderRingContent` (exports `SliderProgressRingsProps`, `SliderProgressRings`) |
-| `index.ts` | Public exports of the module |
-| `useAutoplay.ts` | Hook that moves the slider next on the timer; pauses on hidden tab, inactive slider, hover or focus; stops at the end in bounded mode |
+| `Autoplay.rules.ts` | Autoplay defaults and timer |
+| `AutoplayIndicator.tsx` | Autoplay button |
+| `Controls.css` | Styles |
+| `SliderCounter.tsx` | Counter |
+| `SliderDots.tsx` | Dots |
+| `SliderProgressRings.tsx` | Progress rings |
+| `index.ts` | Exports |
+| `useAutoplay.ts` | Autoplay hook |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

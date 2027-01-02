@@ -16,6 +16,7 @@ import {
   CONDITION_VARIABLE_PREFIX,
   CONDITION_VARIABLES,
 } from '../Access.constants';
+import { accessNameSchema } from '../ActorContext.entity';
 
 /**
  * Conditions DSL (SPEC §8.3): a whitelisted JSON shape that is validated
@@ -87,7 +88,7 @@ const conditionSetSchema = z.strictObject({
   all: z
     .array(
       z.strictObject({
-        field: z.string(),
+        field: accessNameSchema,
         op: z.enum(CONDITION_OPERATORS),
         value: z.union([literalSchema, z.array(literalSchema)]),
       }),
@@ -113,7 +114,7 @@ const VARIABLE_NAMES: readonly string[] = Object.values(CONDITION_VARIABLES);
 function literalProblem(value: ConditionLiteral, kind: ConditionValueKind): string | undefined {
   if (typeof value === 'string' && value.startsWith(CONDITION_VARIABLE_PREFIX)) {
     if (!VARIABLE_NAMES.includes(value)) {
-      return `unknown variable "${value}" (allowed: ${VARIABLE_NAMES.join(', ')})`;
+      return `unknown variable (allowed: ${VARIABLE_NAMES.join(', ')})`;
     }
     // Both variables are integers.
     return NUMERIC_KINDS.includes(kind)
@@ -216,12 +217,7 @@ function clauseIssues(
   const clausePath = ['all', index];
   const field = catalog(clause.field);
   if (field === undefined) {
-    return [
-      conditionIssue(
-        [...clausePath, 'field'],
-        `field "${clause.field}" cannot be used in a condition`,
-      ),
-    ];
+    return [conditionIssue([...clausePath, 'field'], 'this field cannot be used in a condition')];
   }
   return clause.op === 'in'
     ? inClauseIssues(clause.value, field.kind, clausePath)

@@ -180,6 +180,7 @@
   --shadow-primary-hover: 0 0 #0000;
   --focus-edge: transparent;
   --duration-fast: 150ms;
+  --duration-toast-out: 200ms;
   --duration-base: 150ms;
   --duration-menu: var(--duration-base);
   --ease-enter: ease-out;
@@ -272,6 +273,7 @@
   --shadow-primary-hover: var(--shadow-primary);
 
   --duration-fast: 150ms;
+  --duration-toast-out: 200ms;
   --duration-base: 300ms;
   --duration-menu: var(--duration-fast);
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
@@ -326,6 +328,7 @@
   --radius-item: 0.5rem;
   --radius-surface: 0.75rem;
   --duration-fast: 150ms;
+  --duration-toast-out: 200ms;
   --duration-base: 200ms;
   --font-family-display: var(--font-face-display, ui-sans-serif), system-ui, sans-serif;
   --font-family-sans: var(--font-face-body, ui-sans-serif), system-ui, sans-serif;

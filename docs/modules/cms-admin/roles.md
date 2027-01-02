@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/roles
 app: cms-admin
-summary: Roles page (`/roles`): every role, highest rank first
+summary: Roles page (`/roles`)
 ---
 
 # Roles (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`access-admin`](../../flows/access-admin/FLOW.md).
 
 ## Purpose
 
-Lists the system and custom roles and opens a role's permission matrix (a reviewer session sees the rows without link or action; `/roles/:roleId` sends it home) ([access-admin flow](../../flows/access-admin/FLOW.md)).
+List roles and reach their permissions.
 
-## Techniques
+## Entry points
 
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)).
+Route `/roles`.
+
+## Behaviour
+
+Table of all roles. A read-only session gets no actions.
 
 ## Technologies
 
 React, TanStack Query.
 
-## Entry points
-
-Route `/roles`, page `RolesPage`.
-
 ## Where to change what
 
-Role data and hooks: `features/access`. The matrix: `views/role-permissions`.
+`RolesPage.tsx`.
 
 ## Files
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `RolesPage.tsx` | The roles list (exports `RolesPage`) |
+| `RolesPage.tsx` | The page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

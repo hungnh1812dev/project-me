@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/projects
 app: web
-summary: The /about-me/projects list: a way back, the title, the lead and every published project as one link row (AM-9, AM-20)
+summary: The `/about-me/projects` list
 ---
 
 # Projects (web)
@@ -14,23 +14,19 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md).
 
 ## Purpose
 
-The `/about-me/projects` page of the public site (flow `about-me`). A visitor sees a link back to `/about-me`, the title as `h1`, the lead and every published project by `sortOrder`, one row per project: cover, name, summary, role and technologies; the whole row is one link to its page. It is a plain list: no slider, filter or search. The route file `app/about-me/projects/page.tsx` renders `PageProjects` and nothing else.
-
-## Techniques
-
-`PageProjects.tsx` runs one query (`page-projects` and the first 100 projects by `sortOrder`) through `loadPageProjects` (React `cache`, mock key `page-projects`); the pure `projectsViewOf` of `PageProjects.graphql.ts` returns `null` while the type is not published or no project shows, and the page then calls `notFound()` (AM-9). A failed read throws to the error page. Projects shown are chosen by `shownProjectsOf` of the `about-me` feature; a blank title, lead or back label leaves that part out. The cover is the shared `ProjectCover`.
-
-## Technologies
-
-`next/link`, the `about-me` feature (`ProjectCover`, `shownProjectsOf`), the semantic theme tokens only.
+All published projects.
 
 ## Entry points
 
-Route `/about-me/projects` (`app/about-me/projects/page.tsx`); default export `PageProjects`; mock key `page-projects`. `livePathsOfProjects` is its sitemap source: the list path while `loadPageProjects` returns a page whose `hideSearchEngine` is not on, else nothing (AM-11, PS-20). The query selects `page-projects`' `PAGE_METADATA_SELECTION` (AM-21); `generateMetadata` passes `metadata` and `hideSearchEngine` as `stored` and `hideSearchEngine` to `pageMetadataOf` ([page-metadata](page-metadata.md)).
+Route `/about-me/projects`.
+
+## Behaviour
+
+A way back, title, lead and one link row per project with its technologies.
 
 ## Where to change what
 
-A new part of a row: `ProjectRow` in `PageProjects.tsx` and the field in `PAGE_PROJECTS_QUERY` (the mock contract test then names it). A project address is built by `ABOUT_ME_PAGE_PATHS.project` only.
+`PageProjects.tsx`.
 
 ## Files
 
@@ -45,8 +41,8 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `PageProjects.graphql.ts` | The list query, its result types and `projectsViewOf`, the view or `null` (exports `PAGE_PROJECTS_PAGE_SIZE`, `PAGE_PROJECTS_QUERY`, `PageProjectsRow`, `PageProjectsData` +2) |
-| `PageProjects.tsx` | The list page: back link, title, lead and one link row per project; 404 when there is no view (exports `PageProjects`) |
+| `PageProjects.graphql.ts` | Query |
+| `PageProjects.tsx` | Page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

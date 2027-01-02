@@ -361,7 +361,7 @@ print_demo_summary() {
   echo "  Admin:   $ADMIN_ORIGIN"
   echo "  Mailpit: $MAILPIT_URL"
   echo "Web reads cms-api through APP_API_URL with WEB_REVALIDATE_SECONDS=0; mock page text is on."
-  echo "Reviewer access is on: open the web and choose Reviewer access (needs internet for the Turnstile widget)."
+  echo "Reviewer access is on: open the admin sign-in page and choose Explore as a reviewer (needs internet for the Turnstile widget)."
   echo "Stop with: pnpm dev:stack:stop"
 }
 

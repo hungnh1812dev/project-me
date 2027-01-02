@@ -14,8 +14,8 @@ import {
 } from '../../src/modules/content-engine/domain/SqlGenerator.rules';
 import { hashPassword } from '../../src/modules/identity/application/account/Password.service';
 import { FakeMediaStorage } from '../../src/modules/media/adapters/Fake.adapter';
-import { MediaReferenceSources } from '../../src/modules/media/adapters/MediaReference.adapter';
 import { MEDIA_STORAGE } from '../../src/modules/media/application/Media.port';
+import { MediaReferenceSources } from '../../src/modules/media/application/MediaReferenceSources.service';
 import {
   MEDIA_PURGE_BATCH_SIZE,
   MEDIA_PURGE_GRACE_MS,

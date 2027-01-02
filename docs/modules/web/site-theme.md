@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/features/site-theme
 app: web
-summary: The site light and dark theme choice of the web app: stored choice rules, the first-paint boot script, the useSiteTheme hook and the theme button.
+summary: Light and dark theme choice
 ---
 
 # Site theme (web)
@@ -14,27 +14,20 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-The one owner of the web site theme (WEB-14, ADR 0030 decision 3). It decides which of `site-light` and `site-dark` is set on `<html data-theme>`, keeps the visitor's choice, and provides the theme button. No other component reads `localStorage` or `prefers-color-scheme` for the theme. The root layout (WDS-5) puts `THEME_BOOT_SCRIPT` first in `<head>`; the header (WDS-6) renders `ThemeButton`.
-
-Choice lifecycle: the server renders `site-light`; the boot script reads `abyss_theme` (`light` or `dark`; any other value, or storage that throws, is no choice), falls back to the device setting and sets `data-theme` before the first paint. `useSiteTheme` reads the attribute after mount; `toggleTheme` sets the attribute and stores the choice (a throwing storage keeps it for the page view only); while no choice is stored a device change is followed live.
-
-## Techniques
-
-Pure rules file (`SiteTheme.rules.ts`, client-safe) shared by the boot script and the hook, so the key and the attribute map exist once. The boot script is a string built from those constants with `JSON.stringify`, never from input; the root layout renders it as a React child of `<script nonce>` (React writes script text unescaped; no `dangerouslySetInnerHTML`, D34), and it runs under the CSP nonce (reviewed at WDS-5). The hook subscribes to the `data-theme` attribute with `useSyncExternalStore` (server snapshot `light`), so the icon settles at hydration and the page colours never flash. Imports `components/SiteIcon` only from `components/` (Q-WDS1). Print is always light because the dark block sits inside `@media screen` in form-commons `tokens.css`.
-
-## Technologies
-
-React, browser `localStorage`, `matchMedia`, `MutationObserver`. No theme library.
+Let the visitor choose the theme.
 
 ## Entry points
 
-`ThemeButton` (client), `useSiteTheme`, and from `SiteTheme.rules.ts`: `THEME_BOOT_SCRIPT`, `DEFAULT_THEME_ATTRIBUTE`, `parseStoredTheme`, `resolveSiteTheme`. The button name is `SITE_CONTROL_TEXT.darkTheme` in `config/fallback/LastResort.constants.ts`. Fonts are loaded once by `lib/page/SiteFonts.ts` (not part of this module), including Inter as `--font-face-print` (`preload: false`, used by the printed CV-B only).
+`useSiteTheme` and the boot script. The button is `ThemeButton.tsx` in `components/layouts/header/`.
+
+## Behaviour
+
+- The stored choice (`abyss_theme`) wins, else the system preference.
+- The boot script applies it before first paint.
 
 ## Where to change what
 
-- A third site theme: one `[data-theme]` block in form-commons `tokens.css` and one entry in `THEME_ATTRIBUTE_BY_CHOICE`; the script and the hook follow the map.
-- A different storage key or value: `SITE_THEME_STORAGE_KEY` / `parseStoredTheme` only.
-- Keep: the theme is set on `<html>` only; the boot script stays built from constants; never read the theme in a component on its own.
+`SiteTheme.rules.ts`.
 
 ## Files
 
@@ -42,16 +35,15 @@ React, browser `localStorage`, `matchMedia`, `MutationObserver`. No theme librar
 <!-- prettier-ignore-start -->
 
 ```
-site-theme/ (3 files)
+site-theme/ (2 files)
 ```
 
-Tests: 3 files (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `SiteTheme.rules.ts` | Storage key, choice type, attribute map, parse and resolve rules and the first-paint boot script (exports `SiteThemeChoice`, `SITE_THEME_STORAGE_KEY`, `THEME_ATTRIBUTE_BY_CHOICE`, `DEFAULT_THEME_ATTRIBUTE` +4) |
-| `ThemeButton.tsx` | The 36 px icon-only theme switch (moon in light, sun in dark, `aria-pressed` in dark) (exports `ThemeButton`) |
-| `useSiteTheme.ts` | The page theme read from `<html>`, `toggleTheme` with storage, live device follow without a choice (exports `useSiteTheme`) |
+| `SiteTheme.rules.ts` | Rules and boot script |
+| `useSiteTheme.ts` | Hook |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

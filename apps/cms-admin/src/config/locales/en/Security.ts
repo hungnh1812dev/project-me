@@ -77,7 +77,6 @@ export const SECURITY_COPY = {
   },
   changePassword: {
     pageTitle: 'Change password',
-    title: 'Password',
     description: 'Changing your password signs you out on every device, this one included.',
     submit: 'Change password',
   },

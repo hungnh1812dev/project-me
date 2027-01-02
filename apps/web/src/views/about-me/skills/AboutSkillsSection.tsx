@@ -1,4 +1,4 @@
-import { RevealGroup } from '@/components/motion/Reveal';
+import { Reveal, RevealGroup } from '@/components/motion/Reveal';
 import { ABOUT_ME_SECTION_ANCHORS } from '@/features/about-me';
 
 import type { SkillsView } from '../PageAboutMe.graphql';
@@ -27,12 +27,13 @@ export function AboutSkillsSection({ skills }: { skills: SkillsView }) {
       className="border-border flex scroll-mt-20 flex-col gap-6 border-t pt-12"
     >
       {skills.title !== null ? (
-        <h2
+        <Reveal
+          as="h2"
           id={TITLE_ID}
           className="font-display text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-3xl"
         >
           {skills.title}
-        </h2>
+        </Reveal>
       ) : null}
       <RevealGroup>
         {skills.groups.map((group, index) => (

@@ -4,7 +4,6 @@ import {
   DateTimePicker,
   JsonInput,
   NumberInput,
-  SelectInput,
   SwitchInput,
   TextAreaInput,
   TextInput,
@@ -12,10 +11,10 @@ import {
 } from '@abyss/form-commons';
 import type { ScreenText } from '@config/locales';
 import { formatDateTime } from '@lib/DateFormat.rules';
-import { get, useFormContext, useWatch } from 'react-hook-form';
 
 import { MediaField, mediaToApi, mediaToForm } from '../../media';
 import { FIELD_TYPE, MASKED_VALUE } from '../Content.constants';
+import { EnumerationField } from './EnumerationField';
 import {
   booleanToForm,
   datetimeToApi,
@@ -29,6 +28,7 @@ import {
 } from './FieldValues.rules';
 import { PageMetadataInput } from './PageMetadataInput';
 import { RichtextField } from './RichtextField';
+import { useValueCapRules } from './useValueCapRules';
 
 type ContentCopy = ScreenText<'content'>['content'];
 
@@ -40,6 +40,10 @@ export interface FieldRenderProps {
   options?: readonly string[] | undefined;
   /** Kinds a `media` field allows; other types ignore it. */
   allowedKinds?: readonly string[] | undefined;
+  /** A required `enumeration` offers no empty choice once it holds a value. */
+  isRequired?: boolean | undefined;
+  /** An `integer` with it refuses a value below 0. */
+  isUnsigned?: boolean | undefined;
   copy: ContentCopy;
 }
 
@@ -61,17 +65,46 @@ export interface FieldAdapter {
 
 const identity = (value: unknown): unknown => value ?? null;
 
+function CappedTextInput({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.TEXT, copy.valueCaps);
+  return <TextInput name={name} label={label} rules={rules} />;
+}
+
+function CappedTextArea({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.STRING, copy.valueCaps);
+  return <TextAreaInput name={name} label={label} rows={4} rules={rules} />;
+}
+
+function CappedJsonInput({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.JSON, copy.valueCaps);
+  return <JsonInput name={name} label={label} invalidMessage={copy.invalidJson} rules={rules} />;
+}
+
+function CappedRichtext({ name, label, copy }: FieldRenderProps) {
+  const rules = useValueCapRules(name, FIELD_TYPE.RICHTEXT, copy.valueCaps);
+  return (
+    <RichtextField
+      name={name}
+      label={label}
+      rules={rules}
+      labels={copy.richtext}
+      galleryLabels={copy.richtextGallery}
+      loadingLabel={copy.richtextLoading}
+    />
+  );
+}
+
 const text: FieldAdapter = {
   editable: true,
   isSortable: true,
   toForm: textToForm,
   toApi: textToApi,
-  render: ({ name, label }) => <TextInput name={name} label={label} />,
+  render: (props) => <CappedTextInput {...props} />,
 };
 
 const longText: FieldAdapter = {
   ...text,
-  render: ({ name, label }) => <TextAreaInput name={name} label={label} rows={4} />,
+  render: (props) => <CappedTextArea {...props} />,
 };
 
 const floatingPoint: FieldAdapter = {
@@ -103,30 +136,6 @@ function plainForList(value: unknown): string | null {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 }
 
-/**
- * Choices are the field's options. A stored value no longer listed stays as an
- * extra "not allowed" choice until another value is picked (CE-2).
- */
-function EnumerationField({ name, label, options = [], copy }: FieldRenderProps) {
-  const { formState } = useFormContext();
-  const stored: unknown = get(formState.defaultValues, name);
-  const current: unknown = useWatch({ name });
-  const isStaleValue =
-    typeof stored === 'string' && stored !== '' && !options.includes(stored) && current === stored;
-  const choices = options.map((option) => ({ value: option, label: option }));
-  if (isStaleValue) {
-    choices.push({ value: stored, label: copy.enumeration.notAllowed(stored) });
-  }
-  return (
-    <SelectInput
-      name={name}
-      label={label}
-      options={choices}
-      placeholder={copy.enumeration.emptyChoice}
-    />
-  );
-}
-
 /** The single map from field type to its input (SPEC: registry, not a switch). */
 export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
   [FIELD_TYPE.TEXT]: text,
@@ -137,8 +146,14 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
     listAlignment: 'right',
     toForm: numberToForm,
     toApi: numberToApi,
-    render: ({ name, label, copy }) => (
-      <NumberInput name={name} label={label} mode="integer" invalidMessage={copy.invalidInteger} />
+    render: ({ name, label, isUnsigned = false, copy }) => (
+      <NumberInput
+        name={name}
+        label={label}
+        mode="integer"
+        invalidMessage={copy.invalidInteger}
+        rules={isUnsigned ? { min: { value: 0, message: copy.negativeInteger } } : {}}
+      />
     ),
   },
   [FIELD_TYPE.DECIMAL]: {
@@ -204,23 +219,13 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
     editable: true,
     toForm: jsonToForm,
     toApi: jsonToApi,
-    render: ({ name, label, copy }) => (
-      <JsonInput name={name} label={label} invalidMessage={copy.invalidJson} />
-    ),
+    render: (props) => <CappedJsonInput {...props} />,
   },
   [FIELD_TYPE.RICHTEXT]: {
     editable: true,
     toForm: textToForm,
     toApi: textToApi,
-    render: ({ name, label, copy }) => (
-      <RichtextField
-        name={name}
-        label={label}
-        labels={copy.richtext}
-        galleryLabels={copy.richtextGallery}
-        loadingLabel={copy.richtextLoading}
-      />
-    ),
+    render: (props) => <CappedRichtext {...props} />,
   },
   [FIELD_TYPE.METADATA]: {
     editable: true,

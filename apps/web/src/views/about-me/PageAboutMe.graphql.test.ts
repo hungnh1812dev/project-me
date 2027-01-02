@@ -119,8 +119,11 @@ describe('moreProjectsOf', () => {
     expect(view?.previousLabel).toBe('Previous projects');
   });
 
-  it('is null with two projects or fewer', () => {
-    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 2), 2, true)).toBeNull();
+  it('holds only the list link with two projects or fewer, and is null without it', () => {
+    const view = moreProjectsOf(CONTENT, PROJECTS.slice(0, 2), 2, true);
+    expect(view?.projects).toEqual([]);
+    expect(view?.allProjects).toEqual({ label: 'All projects', total: 2 });
+    expect(moreProjectsOf(CONTENT, PROJECTS.slice(0, 2), 2, false)).toBeNull();
     expect(moreProjectsOf(CONTENT, [], 0, true)).toBeNull();
   });
 

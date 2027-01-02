@@ -1,9 +1,6 @@
 import { ContentTypeRegistry, type ContentRegistry } from '../../content-engine';
-import {
-  MediaReferenceAdapter,
-  mediaReferenceQuery,
-  MediaReferenceSources,
-} from './MediaReference.adapter';
+import { MediaReferenceSources } from '../application/MediaReferenceSources.service';
+import { MediaReferenceAdapter, mediaReferenceQuery } from './MediaReference.adapter';
 
 const WITH_MEDIA = {
   slug: 'gallery',

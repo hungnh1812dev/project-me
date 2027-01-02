@@ -1115,4 +1115,30 @@ describe('GraphQL read API (GQ2; Postgres 17 via Testcontainers)', () => {
       }
     });
   });
+
+  it('refuses a filter that spells U+0000 as an escape, before the database sees it', async () => {
+    // The body holds only the escape; the character exists once GraphQL has parsed the query.
+    const res = await gql(
+      '{ articleList(filter: {title: {eq: "SECRET\\u0000"}}) { meta { total } } }',
+      {
+        headers: bearer(owner),
+      },
+    );
+    expect(res.status).toBe(400);
+    const body = res.body as GqlBody;
+    expect(body).not.toHaveProperty('data');
+    expect(body.errors).toHaveLength(1);
+    expect(body.errors?.[0]?.extensions).toMatchObject({
+      code: 'ACCESS_INVALID_REQUEST',
+      details: { issues: [{ path: ['query'] }] },
+    });
+    expect(res.text).not.toContain('SECRET');
+  });
+
+  it('refuses a filter that spells a lone surrogate as an escape', async () => {
+    const res = await gql('{ articleList(filter: {title: {eq: "\\ud800"}}) { meta { total } } }', {
+      headers: bearer(owner),
+    });
+    expect(res.status).toBe(400);
+  });
 });

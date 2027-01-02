@@ -14,23 +14,20 @@ Flows: none yet.
 
 ## Purpose
 
-Collects the constants the frontends must agree with (error codes, limits, enums, the page metadata caps, Twitter cards and allowed key paths, and the site path pattern of the access, backups, content-engine, identity, media and reviewer modules) into one generated file, and checks it is current.
-
-## Techniques
-
-Pure builder (`buildPublicConstants`) + renderer; a CLI command writes the file or, with `--check`, fails when it differs. Frontend contract tests compare their copies against it.
-
-## Technologies
-
-Node.js (`node:fs/promises`, `node:path`, `node:util`), TypeScript.
+The cms-api constants that the admin, the web, form-commons and the e2e suite repeat are written to `apps/cms-api/content/public-constants.json`. Contract tests in those packages compare their copies with that file. It is built from `*.constants.ts` exports only, so no environment value or secret can reach it.
 
 ## Entry points
 
-`pnpm --filter @abyss/cms-api contract:print` (`-- --check` in CI).
+- `pnpm --filter @abyss/cms-api contract:print` builds the app and writes the file.
+- With `-- --check` it writes nothing and exits 1 when the file is missing or stale.
+
+## Content
+
+Password limits, owner name and setup token lengths, OTP and TOTP shapes, the refresh cookie name, human check forms and token field, reviewer note limits and visitor roles, media upload types and size limits, error codes, permission actions and system subjects, richtext URL schemes, text colours and alignments, page metadata limits, twitter cards and key paths, and the site path pattern.
 
 ## Where to change what
 
-A new shared constant: export it from its module's `index.ts`, add it in `PublicConstants.contract.ts`, run `contract:print`, update the frontend copy and its contract test.
+A client that needs another constant: add a key in `buildPublicConstants`, run `contract:print`, commit the file, and assert it in the client's contract test.
 
 ## Files
 

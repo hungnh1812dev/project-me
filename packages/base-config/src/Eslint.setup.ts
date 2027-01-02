@@ -36,7 +36,7 @@ export interface BaseEslintOptions {
   ignores?: string[];
   /** Turns on `abyss/file-names`; `{}` means all defaults. Off when omitted. */
   fileNames?: FileNameRuleOptions;
-  /** Globs of the files that may hold the HTML renderer (D34). Default `['src/lib/html-parser/**']`. */
+  /** Globs of the files that may load the HTML renderer's packages (D34). Default `['src/lib/html-parser/**']`. */
   htmlRendererFiles?: string[];
 }
 

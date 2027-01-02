@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/profile
 app: cms-admin
-summary: Profile of the signed-in account (`/settings/profile`): details and the avatar area
+summary: Profile of the signed-in account (`/settings/profile`) with the avatar
 ---
 
 # Profile page (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`account-profile`](../../flows/account-profile/FLOW.md).
 
 ## Purpose
 
-Shows the signed-in account's own profile (name, email, role) under Settings. The details are read-only (changes go through the password and security pages); the avatar area changes or removes the account's avatar.
-
-## Techniques
-
-Reads the current user from the auth feature (`useCurrentUser`). A large `Avatar` sits above the details; "Change avatar" opens the media feature's `MediaPickerDialog` limited to images with the current avatar marked, "Remove avatar" shows while an avatar is set. A pick or remove calls `session.setAvatar` at once (the store then replaces the current user, so the page and the user menu update without a reload); success is a toast, failure an inline `FormAlert` (`AVATAR_NOT_AN_IMAGE` has its own text) and the avatar stays. Both buttons are shown only to a non-reviewer role with media read (`useCallerAccess`, `MEDIA_SUBJECT`); both are busy while the call runs.
-
-## Technologies
-
-React 19, TanStack Query (`@tanstack/react-query`), react-hook-form + zod where there is a form, `@abyss/form-commons` components; text from `config/locales` (`useScreenText`).
+Show own account details and set the avatar.
 
 ## Entry points
 
-Route `APP_ROUTES.PROFILE` (`/settings/profile`).
+Route `/settings/profile`.
+
+## Behaviour
+
+Name, email and role are read-only. The avatar is picked from the File Library or removed; a non-image is refused with its own message. The avatar buttons need `media: read` and are never shown to a reviewer.
+
+## Technologies
+
+React.
 
 ## Where to change what
 
-The route is in `config/App.routes.ts` and the page is registered in `views/Views.registry.ts`. Text goes in `config/locales/en/<Screen>.ts`, never inline; the page lists the screens it reads in `textScreens` of its `Views.registry.ts` entry. A component a second page needs moves to `features/` or `components/` (code-standards §4.6).
+`ProfilePage.tsx`.
 
 ## Files
 
@@ -45,7 +45,7 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `ProfilePage.tsx` | `ProfilePage`: the profile fields of the current user and the avatar change / remove area |
+| `ProfilePage.tsx` | The page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

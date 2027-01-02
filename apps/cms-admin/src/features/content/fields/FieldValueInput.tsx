@@ -25,7 +25,10 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function FieldValueInput({ node, value, onChange }: FieldValueInputProps) {
   const copy = useScreenText('content').content;
   const adapter = adapterFor(node.type);
-  const form = useForm({ defaultValues: { [VALUE_NAME]: adapter.toForm(value) } });
+  const form = useForm({
+    mode: 'onTouched',
+    defaultValues: { [VALUE_NAME]: adapter.toForm(value) },
+  });
   const formValue: unknown = useWatch({ control: form.control, name: VALUE_NAME });
   const lastSent = useRef<unknown>(value);
 

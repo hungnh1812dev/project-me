@@ -1,6 +1,6 @@
 ---
 flow: content-editing
-modules: apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/media, apps/cms-admin/src/features/content, apps/cms-admin/src/features/content-types, apps/cms-admin/src/views/collection-list, apps/cms-admin/src/views/document-edit, packages/form-commons/src/components/forms
+modules: apps/cms-api/src/modules/documents, apps/cms-api/src/modules/access, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/media, apps/cms-admin/src/features/content, apps/cms-admin/src/features/content-types, apps/cms-admin/src/views/collection-list, apps/cms-admin/src/views/document-edit, apps/cms-admin/src/views/status, packages/form-commons/src/components/forms
 ---
 
 # Content editing: flow
@@ -24,21 +24,21 @@ Part of the [project spec](../../../SPEC.md). Flow `content-editing`: [SPEC.md](
 sequenceDiagram
   actor E as Editor
   participant UI as cms-admin editor
-  participant G as DocumentAuthGuard + PermissionGuard
+  participant G as Auth and permission guards
   participant DC as DocumentsCommandService
   participant P as PublishService
   participant AP as AccessPolicyService
   participant R as KyselyDocumentRepository
   E->>UI: edit the draft
   UI->>G: PUT /documents/collection/:slug/:documentId (version)
-  G->>DC: update allowed on cv-page
+  G->>DC: update allowed on this type
   DC->>AP: row filter + writable fields
-  DC->>R: lock draft row
+  DC->>R: UPDATE version + 1 WHERE version matches (locks the row)
   alt version differs
     DC-->>UI: 409 DOCUMENT_VERSION_CONFLICT (masked server, submitted, diff)
     UI->>UI: ConflictMergeModal: merge and resubmit
   else same version
-    DC->>R: replace tree, bump version
+    DC->>R: replace tree
     DC-->>UI: 200 new version
   end
   E->>UI: Publish
@@ -50,6 +50,75 @@ sequenceDiagram
   P->>R: insert deep clone with published_at, copy version
   P-->>UI: 200 documentId + version
   Note over P: activity recorder is told after commit, its failure never fails the request
+```
+
+### Document states
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft: create
+  Draft --> Published: publish (expectedVersion)
+  Published --> Modified: save the draft
+  Modified --> Published: publish
+  Modified --> Published: discard (draft restored from the published rows)
+  Published --> Draft: unpublish
+  Modified --> Draft: unpublish
+  Draft --> [*]: delete
+  Published --> [*]: delete
+  Modified --> [*]: delete
+```
+
+Types without draft and publish have only the saved document: save and delete.
+
+### Discard the draft changes
+
+```mermaid
+sequenceDiagram
+  actor E as Editor
+  participant API as cms-api documents
+  E->>API: POST .../discard (expectedVersion)
+  alt may not write every field
+    API-->>E: 403
+  else draft version differs
+    API-->>E: 409 version conflict
+  else nothing published, or not modified
+    API-->>E: 409 DOCUMENT_NOT_MODIFIED
+  else accepted
+    API->>API: replace the draft tree with the published tree, both rows get version + 1
+    API-->>E: 200 documentId + version
+  end
+```
+
+### Bulk actions
+
+```mermaid
+flowchart TD
+  req["POST .../bulk/{create|publish|unpublish|delete} { atomic, items }"] --> limit{at most 50 items and no repeated id?}
+  limit -- no --> bad([400])
+  limit -- yes --> item[apply the next item]
+  item --> ok{item ok?}
+  ok -- yes --> more{more items?}
+  ok -- no --> atomic{atomic?}
+  atomic -- yes --> back([nothing is written, the failing index is reported])
+  atomic -- no --> record[record the item error, keep the rest] --> more
+  more -- yes --> item
+  more -- no --> done([200: succeeded, failed, per-item results])
+```
+
+A non-atomic `create` checks every item first and inserts the valid ones in one batch, so a database error in that batch fails the whole request.
+
+### Presence
+
+```mermaid
+sequenceDiagram
+  actor E1 as Editor 1
+  actor E2 as Editor 2
+  participant API as cms-api documents (memory)
+  E1->>API: POST .../presence (state)
+  API-->>E1: active editors
+  E2->>API: POST .../presence
+  API-->>E2: Editor 1 and Editor 2
+  Note over API: an entry expires 150 s after its last heartbeat
 ```
 
 ## Authorization decision
@@ -71,6 +140,7 @@ Every content request is authorized as in [apps/cms-api/FLOW.md](../../apps/cms-
 | `apps/cms-admin/src/features/content-types` | Content type catalog for the menu and forms | [content-types.md](../../modules/cms-admin/content-types.md) |
 | `apps/cms-admin/src/views/collection-list` | Collection list page with bulk actions | [collection-list.md](../../modules/cms-admin/collection-list.md) |
 | `apps/cms-admin/src/views/document-edit` | Create and edit page, presence banner, version-conflict merge | [document-edit.md](../../modules/cms-admin/document-edit.md) |
+| `apps/cms-admin/src/views/status` | Shows the share of published, modified and draft documents on the home page (CE-25) | [views-status.md](../../modules/cms-admin/views-status.md) |
 | `packages/form-commons/src/components/forms` | Form inputs (text, number, select, switch, json, date, media, richtext), bulk action bar | [forms.md](../../modules/form-commons/forms.md) |
 
 <!-- prettier-ignore-end -->

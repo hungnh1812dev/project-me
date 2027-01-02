@@ -57,6 +57,13 @@ export const REVIEWER_ROUTES = {
   PASS_TOKEN: 'pass/token',
 } as const;
 
+/** Write routes that need no session: `App.setup.ts` caps their bodies lower (D28 point 2). */
+export const REVIEWER_PUBLIC_WRITE_PATHS: readonly string[] = [
+  `${REVIEWER_ROUTES.ROOT}/${REVIEWER_ROUTES.SESSIONS}`,
+  `${REVIEWER_ROUTES.ROOT}/${REVIEWER_ROUTES.PASS}`,
+  `${REVIEWER_ROUTES.ROOT}/${REVIEWER_ROUTES.PASS_TOKEN}`,
+];
+
 /** Host-only (no `domain`) and on the reviewer routes only: the pass is never sent to `/auth/*` (D14). */
 const REVIEWER_PASS_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: REVIEWER_PASS_COOKIE.HTTP_ONLY,
@@ -115,7 +122,7 @@ export const REVIEWER_RATE_LIMIT_POLICIES = {
   ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;
 
-/** Answers `404 REVIEWER_FEATURE_OFF` before the human check, so a switched-off server calls nobody. */
+/** Answers `404 REVIEWER_FEATURE_OFF` before the human check and authentication, so a switched-off server calls nobody and reads nothing (D2a). */
 @Injectable()
 export class ReviewerFeatureGuard implements CanActivate {
   constructor(private readonly reviewer: ReviewerAccessService) {}
@@ -174,7 +181,7 @@ export class ReviewerController {
 
   @Get(REVIEWER_ROUTES.SESSIONS)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
-  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @UseGuards(ReviewerFeatureGuard, JwtAuthGuard, PermissionGuard)
   @RequirePermission({
     action: PermissionAction.read,
     subject: REVIEWER_SETTINGS_SUBJECT,
@@ -190,7 +197,7 @@ export class ReviewerController {
   @Put(REVIEWER_ROUTES.SETTINGS)
   @HttpCode(HttpStatus.OK)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
-  @UseGuards(JwtAuthGuard, PermissionGuard)
+  @UseGuards(ReviewerFeatureGuard, JwtAuthGuard, PermissionGuard)
   @RequirePermission({
     action: PermissionAction.update,
     subject: REVIEWER_SETTINGS_SUBJECT,

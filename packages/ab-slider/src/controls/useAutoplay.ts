@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { prefersReducedMotion, type Slider } from '../engine';
 import {
@@ -22,7 +22,7 @@ export interface Autoplay {
   toggle: () => void;
 }
 
-/** Moves the slider next every `intervalS`; any slide change restarts the full interval (AS-33). */
+/** Moves the slider next every `intervalS`; any slide change restarts the full interval, a pause keeps the rest of it (AS-33). */
 export function useAutoplay(
   slider: Slider | undefined,
   options: UseAutoplayOptions = {},
@@ -34,16 +34,25 @@ export function useAutoplay(
     pauseOnFocus = false,
   } = options;
   const [isPlaying, setIsPlaying] = useState(() => playing && !prefersReducedMotion());
+  const isPlayingRef = useRef(isPlaying);
+  const syncRef = useRef<() => void>(() => {});
   const intervalMs = secondsToIntervalMs(intervalS);
 
+  // The timer outlives a pause, so `play()` goes on with the exact remaining time.
   useEffect(() => {
-    if (!slider || !isPlaying) return undefined;
+    isPlayingRef.current = isPlaying;
+    syncRef.current();
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (!slider) return undefined;
     const timer = createAutoplayTimer({ intervalMs, onTick: () => slider.slideNext() });
     let isHovered = false;
     let isFocused = false;
 
     const isEndReached = () => !slider.settings.isLoop && slider.state.isAtEnd;
     const isHeld = () =>
+      !isPlayingRef.current ||
       document.hidden ||
       !slider.state.isActive ||
       (pauseOnHover && isHovered) ||
@@ -57,6 +66,7 @@ export function useAutoplay(
       if (isHeld()) timer.pause();
       else timer.resume();
     };
+    syncRef.current = sync;
     const handleChange = () => {
       timer.restart();
       sync();
@@ -89,6 +99,7 @@ export function useAutoplay(
 
     return () => {
       timer.stop();
+      syncRef.current = () => {};
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       document.removeEventListener('visibilitychange', sync);
       root.removeEventListener('mouseenter', handleEnter);
@@ -96,7 +107,7 @@ export function useAutoplay(
       root.removeEventListener('focusin', handleFocusIn);
       root.removeEventListener('focusout', handleFocusOut);
     };
-  }, [slider, isPlaying, intervalMs, pauseOnHover, pauseOnFocus]);
+  }, [slider, intervalMs, pauseOnHover, pauseOnFocus]);
 
   const play = useCallback(() => setIsPlaying(true), []);
   const pause = useCallback(() => setIsPlaying(false), []);

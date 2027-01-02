@@ -6,6 +6,64 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+## 0.15.3 (2027-01-02)
+
+| App / package | Version |
+| ------------- | ------- |
+| repo          | 0.15.3  |
+| cms-api       | 0.14.3  |
+| cms-admin     | 0.14.3  |
+| web           | 0.14.4  |
+
+- Feature(cms-api): a migration that takes an option from an `enumeration` field, or turns a field into one, stops before the deploy when a stored value is outside the options, and names the documents to correct; a schema builder save gets the same check (CM-19) - branch: feature/enum-options-guard
+- BugFixed(cms-api): a create or update of one document takes a body of up to 1 MB, so a `richtext` can reach its 200,000 character cap; the other signed-in routes keep 100 KB (D28) - branch: fixed/doc-review-defects
+- BugFixed(cms-api): an unknown route answers 404 with the message `Not Found`, no longer with the path and query string that were sent (D28) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the list filter bar offers Status only to who sees the Status column (CE-21) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): an `integer` field with `unsigned` shows an error on a negative number, and a required `enumeration` offers no empty choice once it has a value (CE-2); `GET /content-types` reports `required` and `unsigned` for this - branch: fixed/doc-review-defects
+- BugFixed(cms-api): rows that tie in a sorted document list follow the default order, last updated first (CE-20) - branch: fixed/doc-review-defects
+- BugFixed(cms-api,web): a published row keeps the creation time of its document, and two projects with the same `sortOrder` show the older one first (AM-4); a row published before this release takes its real creation time at the next publish - branch: fixed/doc-review-defects
+- Chore(root): js-yaml 3.15.3 and 4.3.3 in the lockfile, for GHSA-2xrw-5p2q-h55j (development and test tools only) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the change password page is one centred card with the app icon and a full-width button, like the sign-in pages - branch: fixed/doc-review-defects
+- Chore(cms-admin): the app shell moved to `app/shell`, and `components/` may no longer import a feature - branch: fixed/doc-review-defects
+- Chore(web): the theme button moved next to the site header, and a feature may no longer import `components/` - branch: fixed/doc-review-defects
+- Chore(cms-api): module facades export no adapter except the four the CLIs build by hand, checked by a new architecture test - branch: fixed/doc-review-defects
+- Chore(cms-api, cms-admin): the two checks of a `metadata` value are tested with one shared set of accepted and refused values - branch: fixed/doc-review-defects
+- Chore(root): the `.claude` submodule is updated, its test-tiers and change-types skills name commands that exist - branch: fixed/doc-review-defects
+- Chore(root): the stale `scripts/e2e-affected/build-spec-source.mjs` is removed - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the audit log page filters by actor type and by one reviewer session (SA-3) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the document header keeps the name and the actions on one row on a phone and has its blur (CE-18); a toast fades out in 200 ms (ADM-8) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the nginx health routes write no access log line - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the browser's back and forward buttons ask before unsaved schema work is left (SB-13) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the API status tiles have their icon square (ADM-18) - branch: fixed/doc-review-defects
+- BugFixed(web): on the About me pages the focus moves to the page when coming from another section, every link and button in the content is 44 px high, every text block rises into view, and the repository link shows its arrow instead of `&nearr;` (AM-17, AM-18) - branch: fixed/doc-review-defects
+- BugFixed(ab-slider): virtual slides are named by their place in the whole list (AS-42), and the autoplay button works outside the slider's root (AS-34) - branch: fixed/doc-review-defects
+- BugFixed(web): every unknown path under `/cv` carries the robots meta tag of the CV pages (PS-5) - branch: fixed/doc-review-defects
+- BugFixed(web): the link to all projects on `/about-me` shows with two projects or fewer too (AM-4) - branch: fixed/doc-review-defects
+- BugFixed(ab-slider): the progress rings do not advance the slider under reduced motion (AS-15), `pause()` and `toggle()` keep the remaining time (AS-33), and the counter is hidden while the slider is inactive (AS-31) - branch: fixed/doc-review-defects
+- BugFixed(cms-api): a document write refuses more than 200 component items, a definition more than 200 fields in one list, and a permission or token scope a name over 300 characters (D28) - branch: fixed/doc-review-defects
+- BugFixed(cms-api): a route that needs no session refuses a request body over 16 KiB with 413, form-encoded bodies included; the 100 KB limit of the other routes is set by cms-api itself (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): a body over its limit is refused at once instead of after the client has sent all of it, and a form body with too many or too deeply nested fields answers 413 or 400, not 500 (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): U+0000 or a lone surrogate in a path, query, body, GraphQL query or upload alt text answers 400 naming the field, before any guard or database call (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): a cut off or malformed multipart upload answers 400, not 500 (D28) - branch: fixed/input-hardening
+- BugFixed(cms-admin): saving a document over the body limit says that it is too large, not that something went wrong on the server - branch: fixed/input-hardening
+- BugFixed(form-commons): a screen reader reads the description and the error of a richtext field - branch: fixed/input-hardening
+- BugFixed(cms-api): a GraphQL variable with a wrong enum value is answered as `GRAPHQL_VALIDATION_FAILED`, not as an internal error, and its value is no longer written to the log (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): a refused role permission or API token scope no longer repeats the sent subject, action, field or variable in its message (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): owner setup refuses an email over 254 characters, as every other email input does (D28) - branch: fixed/input-hardening
+- Chore(cms-api,web): a probe set sends hostile values to every write route of cms-api and every BFF route of web; a new route without a probe fails the test (D28, criterion 32) - branch: fixed/input-hardening
+- BugFixed(cms-api): a document write refuses a `text` over 1,000, a `string` over 20,000 or a `richtext` over 200,000 characters and a `json` value over 64 KiB or nested deeper than 20 levels, naming the field and the rule; the caps are in `public-constants.json` (D28) - branch: fixed/input-hardening
+- BugFixed(cms-admin): the document form shows an error on a field whose text or JSON is over its cap, on blur and on save, and does not send it (D28) - branch: fixed/input-hardening
+- BugFixed(cms-api): an upload with a second file or a file in a wrong field no longer stops the API process - branch: fixed/input-hardening
+- BugFixed(base-config): `pnpm lint` refuses `dangerouslySetInnerHTML` in every file, web's `src/lib/html-parser/` included (D34) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): a reviewer who enters again with a live pass holds one seat, not two, and the end time of an already ended session no longer changes (docs/flows/reviewer/SPEC.md RV-4, RV-5) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): `GET /reviewer/sessions` and `PUT /reviewer/settings` answer `404 REVIEWER_FEATURE_OFF` before authentication while the reviewer feature is off (D2a) - branch: fixed/security-access-gaps
+- BugFixed(cms-api): a closed `POST /setup/owner` answers 404 without a human check token, so the route no longer shows that it exists (D1) - branch: fixed/security-access-gaps
+- BugFixed(cms-api, cms-admin): an owner setup attempt with the right token but invalid values or a taken email is written to the audit log (`invalid_body`, `email_taken`; D15) - branch: fixed/security-access-gaps
+- BugFixed(cms-api, web): a library image in rich text is dropped when its address is over the 2048 character cap (docs/flows/richtext/RULES.md rule 3) - branch: fixed/security-access-gaps
+- Chore: rewrite the module and project docs from the current source code - no branch
+- Feature(cms-api, cms-admin, e2e): the home page shows the owner successful, failed and blocked sign-ins with a warning when they look like an attack; requests stopped by the rate limit or the human check are now counted in the audit log (docs/flows/security-audit/SPEC.md SA-22 to SA-24, D42) - branch: feature/activity-stats
+- Feature(cms-api, cms-admin, e2e): the home page shows the share of published, modified and draft documents, counted at most every 30 minutes (`GET /document-stats`, docs/flows/content-editing/SPEC.md CE-25) - branch: feature/activity-stats
+
 ## 0.15.2 (2027-01-01)
 
 | App / package | Version |

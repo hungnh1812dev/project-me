@@ -20,6 +20,18 @@ export function createByteCounter(maxBytes: number): (chunk: Buffer) => boolean 
   };
 }
 
+/** Events a body parser waits on to finish or abort a request body. */
+const BODY_READER_EVENTS = ['data', 'end', 'close', 'aborted', 'error'] as const;
+
+/**
+ * Takes the body away from the parser behind a limit, so it never calls `next()` for a
+ * request that is already answered. A client that leaves afterwards is not an error.
+ */
+export function detachBodyReader(req: Request): void {
+  for (const event of BODY_READER_EVENTS) req.removeAllListeners(event);
+  req.on('error', () => undefined);
+}
+
 /** Stops reading a refused body and closes the socket once the answer is out. */
 export function closeAfterAnswer(req: Request, res: Response): void {
   req.pause();

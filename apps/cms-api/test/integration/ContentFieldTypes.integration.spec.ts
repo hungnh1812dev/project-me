@@ -194,13 +194,14 @@ describe('new content field types over REST and GraphQL (SBF-2; Postgres 17 via 
     expect((res.body as Failure).message).toContain(field);
   });
 
-  it('lists options on an enumeration field of the content type view only', async () => {
+  it('lists options on an enumeration field only, and unsigned on an unsigned field, in the content type view', async () => {
     const res = await http().get(`${API}/content-types/probe`).set(asOwner());
     expect(res.status).toBe(200);
     const view = res.body as { fields: { path: string; options?: string[] }[] };
     const fields = view.fields;
     expect(fields.find((field) => field.path === 'level')?.options).toEqual(['low', 'high']);
     expect(fields.find((field) => field.path === 'count')).not.toHaveProperty('options');
-    expect(fields.find((field) => field.path === 'count')).not.toHaveProperty('unsigned');
+    expect(fields.find((field) => field.path === 'count')).toHaveProperty('unsigned', true);
+    expect(fields.find((field) => field.path === 'level')).not.toHaveProperty('unsigned');
   });
 });

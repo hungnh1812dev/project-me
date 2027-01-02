@@ -30,11 +30,13 @@ export const MEDIA_ERROR_CODES = {
 export const MEDIA_ERROR_MESSAGES = {
   NOT_MULTIPART: 'Send the file as multipart/form-data.',
   NO_FILE: 'The request has no file.',
+  MALFORMED: 'The upload is incomplete or malformed.',
   UNEXPECTED_PART: 'Send one "file" part and an optional "alt" field only.',
   UNEXPECTED_REPLACE_PART: 'Send one "file" part only.',
   FAMILY_MISMATCH:
     'The new file must be the same kind as the file it replaces (image, PDF, video or audio).',
   ALT_TOO_LONG: 'The alt text is too long.',
+  ALT_UNSTORABLE: 'The alt text holds characters that cannot be stored.',
   UNSUPPORTED_TYPE:
     'This file type is not allowed. Allowed: JPEG, PNG, WebP, GIF, AVIF, PDF, MP4, MP3, M4A, WAV and OGG.',
   UNREADABLE_IMAGE: 'The image could not be read.',

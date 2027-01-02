@@ -137,6 +137,12 @@ export interface BulkResponse {
 }
 
 /** Content types and one document. Bearer via the interceptor. */
+/** Totals over every draft-and-publish type, counted by cms-api at most every 30 minutes (CE-25). */
+export interface DocumentStats {
+  counts: { draft: number; modified: number; published: number };
+  countedAt: string;
+}
+
 export function createContentApi(client: AxiosInstance) {
   const { CONTENT_TYPES, DOCUMENTS } = API_ENDPOINTS;
   const { SINGLE, COLLECTION } = DOCUMENTS;
@@ -278,10 +284,6 @@ export function createContentApi(client: AxiosInstance) {
       return data;
     },
 
-    deleteSingle: async (slug: string): Promise<void> => {
-      await client.delete(SINGLE.BY_SLUG(slug));
-    },
-
     publishSingle: async (slug: string, expectedVersion: number): Promise<WrittenRef> => {
       const { data } = await client.post<WrittenRef>(SINGLE.PUBLISH(slug), {
         [EXPECTED_VERSION_KEY]: expectedVersion,
@@ -297,6 +299,11 @@ export function createContentApi(client: AxiosInstance) {
       const { data } = await client.post<WrittenRef>(SINGLE.DISCARD(slug), {
         [EXPECTED_VERSION_KEY]: expectedVersion,
       });
+      return data;
+    },
+
+    documentStats: async (): Promise<DocumentStats> => {
+      const { data } = await client.get<DocumentStats>(API_ENDPOINTS.DOCUMENT_STATS);
       return data;
     },
 

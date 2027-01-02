@@ -17,6 +17,7 @@ export {
   VALUE_PATTERNS,
   YEAR_ZERO_PREFIX,
 } from './ValueParsers.rules';
+export { VALUE_CAPS } from './ValueCaps.rules';
 export {
   allowedMediaKindsByTable,
   mediaColumnsOf,

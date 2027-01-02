@@ -7,7 +7,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 ## Must
 
 1. One-time codes of this flow use the purposes `INVITE_SET_PASSWORD` and `RESET_PASSWORD` (D8).
-2. `POST /auth/password/request-otp` always answers 202 ([api-contract.md](../../global/reference/api-contract.md)).
+2. `POST /auth/password/request-otp` answers 202 for every email, known or not; only a bad body, the human check or a rate limit refuses it ([api-contract.md](../../global/reference/api-contract.md)).
 3. A reset also needs a TOTP code when TOTP is on (D8).
 4. A signed-in password change ends every session after success ([change-password module doc](../../modules/cms-admin/change-password.md)).
 5. Every password change writes an audit row (D15).

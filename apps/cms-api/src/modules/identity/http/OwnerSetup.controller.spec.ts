@@ -1,5 +1,4 @@
 import { NotFoundException, type BadRequestException } from '@nestjs/common';
-import type { Request } from 'express';
 
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
 import {
@@ -8,19 +7,15 @@ import {
 } from '../application/owner-setup/OwnerSetup.service';
 import { OwnerSetupController } from './OwnerSetup.controller';
 
-const REQUEST = {
-  method: 'POST',
-  originalUrl: '/api/v1/setup/owner',
-  get: () => undefined,
-} as unknown as Request;
-
 function setup(admit: jest.Mock = jest.fn()) {
   const createOwner = jest.fn(() => Promise.resolve({ email: 'o@example.test' }));
+  const recordInvalidBody = jest.fn(() => Promise.resolve());
   const controller = new OwnerSetupController({
     admit,
     createOwner,
+    recordInvalidBody,
   } as unknown as OwnerSetupService);
-  return { controller, admit, createOwner };
+  return { controller, admit, createOwner, recordInvalidBody };
 }
 
 describe('OwnerSetupController.createOwner', () => {
@@ -32,7 +27,7 @@ describe('OwnerSetupController.createOwner', () => {
       password: 'correct horse battery staple',
       turnstileToken: 'token',
     };
-    await expect(controller.createOwner(body, REQUEST)).resolves.toEqual({
+    await expect(controller.createOwner(body)).resolves.toEqual({
       email: 'o@example.test',
     });
     expect(admit).toHaveBeenCalledWith('tok');
@@ -47,20 +42,21 @@ describe('OwnerSetupController.createOwner', () => {
       kind: DOMAIN_ERROR_KINDS.UNAUTHENTICATED,
     });
     const { controller, createOwner } = setup(jest.fn(() => Promise.reject(unauthorized)));
-    await expect(controller.createOwner({ setupToken: 'nope', email: 42 }, REQUEST)).rejects.toBe(
+    await expect(controller.createOwner({ setupToken: 'nope', email: 42 })).rejects.toBe(
       unauthorized,
     );
     expect(createOwner).not.toHaveBeenCalled();
   });
 
-  it('answers 400 naming fields only for a right token and a bad body', async () => {
-    const { controller, createOwner } = setup();
+  it('answers 400 naming fields only for a right token and a bad body, and audits it', async () => {
+    const { controller, createOwner, recordInvalidBody } = setup();
     const error: unknown = await controller
-      .createOwner({ setupToken: 'tok', email: 'o@example.test', password: 'short' }, REQUEST)
+      .createOwner({ setupToken: 'tok', email: 'o@example.test', password: 'short' })
       .catch((e: unknown) => e);
     const text = JSON.stringify((error as BadRequestException).getResponse());
     expect(text).toContain('password');
     expect(text).not.toContain('short');
+    expect(recordInvalidBody).toHaveBeenCalledWith();
     expect(createOwner).not.toHaveBeenCalled();
   });
 
@@ -69,14 +65,14 @@ describe('OwnerSetupController.createOwner', () => {
     ['no body', undefined],
   ])('hands %s to admit as no token', async (_name, body) => {
     const { controller, admit } = setup();
-    await controller.createOwner(body, REQUEST).catch(() => undefined);
+    await controller.createOwner(body).catch(() => undefined);
     expect(admit).toHaveBeenCalledWith(undefined);
   });
 
   it('answers the unknown-route 404 when the setup is closed', async () => {
     const { controller } = setup(jest.fn(() => Promise.reject(new SetupClosedError())));
-    const error: unknown = await controller.createOwner({}, REQUEST).catch((e: unknown) => e);
+    const error: unknown = await controller.createOwner({}).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(NotFoundException);
-    expect((error as NotFoundException).message).toBe('Cannot POST /api/v1/setup/owner');
+    expect((error as NotFoundException).message).toBe('Not Found');
   });
 });

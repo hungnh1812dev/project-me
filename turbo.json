@@ -19,6 +19,16 @@
       "passThroughEnv": ["APP_ENV"],
       "outputs": ["coverage/**"]
     },
+    "@abyss/cms-admin#test": {
+      "dependsOn": ["^build", "db:generate"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/cms-api/content/public-constants.json",
+        "$TURBO_ROOT$/apps/cms-api/test/fixtures/PageMetadataCases.json"
+      ],
+      "passThroughEnv": ["APP_ENV"],
+      "outputs": ["coverage/**"]
+    },
     "lint": {
       "dependsOn": ["^build", "db:generate"],
       "passThroughEnv": ["APP_ENV"],

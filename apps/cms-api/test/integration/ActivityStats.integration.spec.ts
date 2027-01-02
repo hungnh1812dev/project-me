@@ -368,7 +368,9 @@ describe('GET /activity-stats (SA-18..SA-20; Postgres 17 via Testcontainers)', (
       const res = await stats(owner, `?${query}`);
       expect(res.status).toBe(HttpStatus.BAD_REQUEST);
       expect(findActivityCounts).not.toHaveBeenCalled();
-      expect(JSON.stringify(res.body)).not.toMatch(/DROP TABLE|<script|alert|7{20}|7\.5|1e1|2020/);
+      // The random request id can hold `1e1` or `2020` by chance.
+      const body = JSON.stringify({ ...(res.body as object), requestId: undefined });
+      expect(body).not.toMatch(/DROP TABLE|<script|alert|7{20}|7\.5|1e1|2020/);
       expect(await db.prisma.auditLog.count({ where: { action: 'x.oldest' } })).toBe(1);
     });
   });

@@ -63,6 +63,8 @@ export function DynamicFormRenderer({
               label: node.label,
               options: node.options,
               allowedKinds: node.allowedKinds,
+              isRequired: node.isRequired,
+              isUnsigned: node.isUnsigned,
               copy,
             })}
           </div>

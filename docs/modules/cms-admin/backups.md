@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/features/backups
 app: cms-admin
-summary: Backups API client: list the nightly dumps and request a short download link
+summary: Client of the backup list and download links, with the menu item
 ---
 
 # Backups (cms-admin)
@@ -14,23 +14,26 @@ Flows: [`backups`](../../flows/backups/FLOW.md).
 
 ## Purpose
 
-The client side of the owner-only backup download (D20): lists the dumps and asks for a one-minute presigned link after password plus 2FA. Used by the Backups page ([backups flow](../../flows/backups/FLOW.md)).
-
-## Techniques
-
-A feature module: an API factory registered through `Features.registry.ts` (`apiServices`), provided to pages by a React context; TanStack Query hooks for server data. The list loads when the page mounts, for an owner or a `backups: read` holder only (BK-8); focus and reconnect never reload it and Refresh calls `refetch`, because the server throttles the list per actor; a 4xx answer is final and only network and 5xx errors retry. The download link is a bearer URL: never stored, cached or logged.
-
-## Technologies
-
-Axios, TanStack Query.
+Data access for the backups page.
 
 ## Entry points
 
-`createBackupsApi`, `useBackupsQuery`, `useBackupsNavItems`, `isBackupsNotConfigured`, `isBackupsRateLimited`, `BackupsApiProvider` / `useBackupsApi`.
+`backupsFeature`, `useBackupsQuery`, `useCanReadBackups`, `useBackupsNavItems`: `GET` the list and `POST` a download link.
+
+## Behaviour
+
+- Shown to the owner and to callers with `backups: read`.
+- A reviewer receives only kind, date and size.
+- "Not configured" and "rate limited" answers are recognised separately.
+- A download link needs password and second factor.
+
+## Technologies
+
+TanStack Query, axios.
 
 ## Where to change what
 
-The list hook loads on mount only (BK-8, no focus or reconnect reload); `BACKUPS_PAGE_SIZE` (10, BK-9) is the page length the view cuts from the one list answer. A new backup call: `Backups.api.ts` plus a hook in `Backups.queries.ts`. Keep the link out of state and the query cache.
+Page size and error cases: `Backups.queries.ts`. The screen: `views/backups`.
 
 ## Files
 
@@ -45,9 +48,9 @@ Tests: 0 files (not listed).
 
 | File | Description |
 |---|---|
-| `Backups.api.ts` | Backup list and download-link calls, with their types (exports `BackupFile`, `BackupsList`, `ReviewerBackupsList`, `isOwnerBackupsList`, `DownloadLinkInput`, `DownloadLink` +2) |
-| `Backups.queries.ts` | Query keys, the page size, the list hook, error checks and the owner-only nav item (exports `BACKUPS_QUERY_KEYS`, `isBackupsNotConfigured`, `isBackupsRateLimited`, `useBackupsQuery`, `useCanReadBackups` +1) |
-| `BackupsApi.context.tsx` | API provider and hook of the feature, and its `backupsFeature` entry (registers the API service) |
+| `Backups.api.ts` | Types and calls |
+| `Backups.queries.ts` | Hooks, error checks and menu item |
+| `BackupsApi.context.tsx` | API provider and feature |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

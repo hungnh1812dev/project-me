@@ -44,6 +44,7 @@ export function reasonTextOf(reason: string, copy: AuditLogsCopy): string {
 }
 
 const REVIEWER_REQUEST_ACTION = 'reviewer.request';
+const SIGN_IN_BLOCKED_ACTION = 'auth.sign_in_blocked';
 const FIRST_REFUSED_STATUS = 400;
 
 interface ReviewerRequest {
@@ -64,6 +65,14 @@ function reviewerRequestOf(row: AuditLogRow): ReviewerRequest | null {
     : null;
 }
 
+/** How many refused sign-ins one `auth.sign_in_blocked` row stands for (SA-22); null on every other row. */
+function blockedCountOf(row: AuditLogRow): number | null {
+  if (row.action !== SIGN_IN_BLOCKED_ACTION) return null;
+  if (typeof row.metadata !== 'object' || row.metadata === null) return null;
+  const { count } = row.metadata as Record<string, unknown>;
+  return typeof count === 'number' ? count : null;
+}
+
 export function requestTextOf(row: AuditLogRow, copy: AuditLogsCopy): string | null {
   const request = reviewerRequestOf(row);
   return request === null
@@ -73,7 +82,11 @@ export function requestTextOf(row: AuditLogRow, copy: AuditLogsCopy): string | n
 
 /** The failure reason, Refused for a refused reviewer request, or Success; a failure row without a reason says Failed. */
 export function resultTextOf(row: AuditLogRow, copy: AuditLogsCopy): string {
-  if (row.failureReason !== null) return reasonTextOf(row.failureReason, copy);
+  if (row.failureReason !== null) {
+    const reason = reasonTextOf(row.failureReason, copy);
+    const count = blockedCountOf(row);
+    return count === null ? reason : copy.result.blocked(reason, count);
+  }
   if ((reviewerRequestOf(row)?.status ?? 0) >= FIRST_REFUSED_STATUS) return copy.result.refused;
   return FAILURE_ACTION_PATTERN.test(row.action) ? copy.result.failed : copy.result.success;
 }

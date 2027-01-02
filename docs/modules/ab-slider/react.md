@@ -1,7 +1,7 @@
 ---
 module: packages/ab-slider/src/react
 app: ab-slider
-summary: React component and state hook for the slider
+summary: React component and state hook of the slider
 ---
 
 # React (ab-slider)
@@ -14,25 +14,19 @@ Flows: [`ab-slider`](../../flows/ab-slider/FLOW.md), [`about-me`](../../flows/ab
 
 ## Purpose
 
-`AbSlider` and `useSliderState`: mount the engine on a root, keep it in step with props and read its state in React (SL-11).
-
-## Techniques
-
-The engine is created in an effect and destroyed on unmount; only a change of an option value recreates it (options compared by value, `plugins` and `labels` by item) and the selected index is kept. Handlers are read from a ref, so a new handler needs no recreation. A change of the slide count calls `refresh()`. Each track child is one column of `rows` children (the `ab-slider__column` class only when `rows` is above 1). `useSliderState` reads `slider.state` into React state on `change`, `activeChange` and `resize`. The module imports from `engine` through its `index.ts` only.
-
-**Virtual slides (AS-27).** With `itemCount` and `renderItem(itemIndex)`, `AbSlider` renders `windowSize` slides (default 10, `minItems` default `windowSize + 4`; children and `rows` are ignored) and adds a `VirtualSlidesPlugin` whose `renderItem` callback writes the slide's item into React state (`flushSync` once the slider is live, so the moved window is in the DOM before it paints). React owns every node. `onReady(slider, virtual)` gets the plugin's `itemIndex`, `slideToItem` and `isVirtual`; below `minItems` every item is a normal slide and `itemIndex` is the slide index. A recreated slider keeps the selected item.
-
-## Technologies
-
-React 19 (peer dependency), GSAP through the engine.
+Use the engine from React.
 
 ## Entry points
 
-The `./react` entry of the package (`src/React.entry.ts`, a client module). Exports `AbSlider`, `useSliderState` and their types (`VirtualSlides` for the `onReady` handle).
+`AbSlider` (options, class names, ready, change and move callbacks) and `useSliderState`.
+
+## Behaviour
+
+The component creates the engine and gives the slider back through `onReady`.
 
 ## Where to change what
 
-A new React binding is one file here, exported from `index.ts`. It never imports from `controls`.
+`AbSlider.tsx`.
 
 ## Files
 
@@ -47,9 +41,9 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `AbSlider.tsx` | The `AbSlider` component: markup, columns, handler refs, recreate and refresh rules, virtual slides |
-| `index.ts` | Public exports of the module |
-| `useSliderState.ts` | `useSliderState`: the slider state as React state, empty state for `undefined` |
+| `AbSlider.tsx` | Component |
+| `index.ts` | Exports |
+| `useSliderState.ts` | State hook |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

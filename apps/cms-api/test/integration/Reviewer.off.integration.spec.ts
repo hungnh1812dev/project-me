@@ -94,9 +94,11 @@ describe('reviewer routes with REVIEWER_FEATURE_ENABLED=false (ADR 0014; Postgre
     );
   });
 
-  it('keeps the owner routes behind authentication, then answers 404 REVIEWER_FEATURE_OFF', async () => {
-    expect((await http().get(`${REVIEWER}/sessions`)).status).toBe(401);
-    expect((await http().put(`${REVIEWER}/settings`).send({ enabled: true })).status).toBe(401);
+  it('answers the owner routes 404 REVIEWER_FEATURE_OFF, signed in or not', async () => {
+    expect(answerOf(await http().get(`${REVIEWER}/sessions`))).toEqual(FEATURE_OFF_ANSWER);
+    expect(answerOf(await http().put(`${REVIEWER}/settings`).send({ enabled: true }))).toEqual(
+      FEATURE_OFF_ANSWER,
+    );
 
     expect(answerOf(await http().get(`${REVIEWER}/sessions`).set(asOwner()))).toEqual(
       FEATURE_OFF_ANSWER,

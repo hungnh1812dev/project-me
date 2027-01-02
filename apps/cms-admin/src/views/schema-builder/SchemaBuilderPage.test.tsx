@@ -26,7 +26,7 @@ describe('SchemaBuilderPage', () => {
     expect(api.callsTo(VALIDATE)).toHaveLength(0);
   });
 
-  it('gives the owner one System settings menu item', async () => {
+  it('gives the owner one Utilities menu item', async () => {
     await open(TEST_USER);
     await screen.findByRole('heading', { name: copy.title });
     const links = screen.getAllByRole('link', { name: EN_TEXT.access.nav.schemaBuilder });

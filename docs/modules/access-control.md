@@ -1,7 +1,7 @@
 ---
 module: apps/cms-api/src/modules/access
 app: cms-api
-summary: Policy evaluation, permission guard, field masking, accounts, roles and API tokens
+summary: Roles, permissions, field and row rules, API tokens, guards, and management of accounts, roles and tokens
 ---
 
 # Access control (cms-api `src/modules/access/`)
@@ -12,474 +12,72 @@ Flows: [`access-admin`](../flows/access-admin/FLOW.md), [`content-editing`](../f
 
 <!-- module-flows:end -->
 
-This module decides what an actor may do with a subject, which fields it may
-read or write, and which rows a conditioned permission reaches (SPEC §7
-D2–D6, §8.1, §8.3). It holds the policy rules, the permission guard and
-revocation versions, field masking, the accounts and roles API with the rank
-rule, and API tokens (the API, the subset check in
-`domain/api-tokens/TokenScope.rules.ts`, and `ApiTokenGuard`). The read-only content
-types API (`src/modules/content-types/`) uses the evaluator to filter types
-and fields.
+## Purpose
 
-Folders and neighbours (each file is described in [Files](#files)):
+Decide what a caller may do. Every caller becomes an actor (account, API token, reviewer or anonymous public) and one evaluator answers for all of them. Signing in belongs to `identity`.
 
-| Path                 | What it holds                                                                                                                                                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `document-auth/`     | `http/DocumentAuth.guard.ts` (`DocumentAuthGuard`), `DocumentAuth.module.ts`; facade `index.ts` (not in the core `index.ts`: identity imports that)                                                                                     |
-| `management/domain/` | `AccessManagement.constants.ts` (error codes, limits, token statuses), `AccessManagement.errors.ts` (the `DomainError` constructors of the 19 refusals), `Account.entity.ts` (account records and views, the D6 target and role checks) |
-| `management/http/`   | `Accounts`, `Roles`, `ApiTokens` controllers and their request schemas; `AccessManagement.module.ts` (imports identity) and `index.ts` at the folder root                                                                               |
-| `../security-audit/` | D15 module: `SecurityAuditService`, `PrismaAuditLogRepository` (built by hand by the CLIs), action names                                                                                                                                |
+## Roles
 
-## Subjects and actions
+| Role       | Rank | Assignable | Default permissions                                                          |
+| ---------- | ---- | ---------- | ---------------------------------------------------------------------------- |
+| `public`   | 0    | no         | read all content                                                             |
+| `guest`    | 10   | yes        | read all content                                                             |
+| `reviewer` | 20   | no         | none                                                                         |
+| `editor`   | 30   | yes        | content read, create, update, publish, unpublish; media read, create, update |
+| `admin`    | 40   | yes        | all content, accounts, roles, API tokens, media                              |
+| `owner`    | 100  | yes        | everything, without rows                                                     |
 
-- **Content subjects**: every registered content type slug, plus the
-  wildcard `*` in permission rows, which covers every content type and never
-  a system subject. `*` is never a request subject.
-- **System subjects** and their valid actions:
+Custom roles rank 11 to 39, at most 50 of them with 500 permissions each.
 
-  | Subject             | Actions                      |
-  | ------------------- | ---------------------------- |
-  | `accounts`          | read, create, update, delete |
-  | `roles`             | read, create, update, delete |
-  | `api_tokens`        | read, create, update, delete |
-  | `media`             | read, create, update, delete |
-  | `reviewer_settings` | read, update                 |
-  | `backups`           | read                         |
-  | `activity_stats`    | read                         |
+## Permissions
 
-- The `reviewer` role takes only `read` rows, and only on `*` or a content type, `media`,
-  `roles`, `accounts`, `backups` and `activity_stats` (RV-6): `validatePermissionSet` answers 400 with
-  the path (`PERMISSION_INVALID_ACTION` or `PERMISSION_INVALID_SUBJECT`) for anything else.
-  `AccessPolicyService.readableSubjectsOf(actor)` lists the subject names an actor may read;
-  the reviewer entry and `POST /reviewer/pass/token` answers carry it as `readableSubjects`.
-  `AccessPolicyService.ownRolePermissionsOf(actor)` lists the account's own role rows (`subject`, `action`, `writableFields` only; `[]` for the owner) for `rolePermissions` of `GET /auth/me` (AA-2).
-- `activity_stats` (SA-18) opens only the counts of `GET /activity-stats`, never the audit log; no role is seeded with it.
-- `audit_logs` is no subject: the audit log is owner-only by a hard check
-  (SA-1), never by a grant. A role permission save naming it answers 400
-  `PERMISSION_INVALID_SUBJECT`; an API token scope naming it answers 400
-  `TOKEN_SCOPE_INVALID` (tokens reach content subjects only). Migration
-  `audit_logs_not_grantable` deleted the grants and scope entries stored earlier.
-- Any other subject is unknown and always denied, even for the owner. The
-  same applies to an action a subject does not have (e.g. `delete` on
-  `backups`).
+- Subjects are content type slugs, `*`, or `accounts`, `roles`, `api_tokens`, `media`, `reviewer_settings`, `backups`, `activity_stats`. Actions: `read`, `create`, `update`, `delete`, `publish`, `unpublish`.
+- A row for a type replaces the `*` row for it, action by action. The types `page-cv-b` and `cv-profile` are never covered by `*`.
+- A grant may limit readable and writable fields, and may hold conditions (`eq`, `ne`, `in`, up to 20 clauses, with `$actor.id` and `$actor.roleRank`). Several grants combine with OR; conditions do not apply to `create`.
+- Reading drafts needs both `read` and `update`.
+- `public`, `guest` and reviewers without a field list see no `sensitive` fields; anonymous, reviewers and guests also do not see who created or updated a document.
+- Anonymous and reviewer actors are read-only whatever the rows say. Anonymous callers see only media marked as reviewer preset; a reviewer's media rows follow its grant.
+- A write of a field outside the list is refused; an unchanged masked value is ignored.
 
-## Evaluation rules
+## API tokens
 
-1. The **owner** system role (`is_system` and slug `owner`) may do every
-   valid action on every known subject, with all fields and no conditions.
-   It has no permission rows.
-2. For a content type, rows naming its slug **override** the `*` rows for
-   the same action. This lets a field profile for one type (e.g. masks
-   on `resume`) narrow a broad `*` grant.
-   **Owner-only types** (`OWNER_ONLY_CONTENT_TYPES` in `SystemRoles.entity.ts`,
-   PS-10): the `*` subject never covers them (`isCoveredByWildcard`, used by
-   the evaluator, `intersectTokenScope`, `scopeEntriesBeyondCreator` and the
-   permission-set validator). Only a row naming the slug grants such a type,
-   so a token scoped `*` reaches none and `effectivePermissions` lists none
-   for a role without that row. REST answers `403 FORBIDDEN` and GraphQL an
-   unknown field, as for any hidden type.
-3. Rows at the same level **add up**: field lists are unioned (`null` = all
-   wins), and conditions are ORed. A row without conditions makes the action
-   unconditional.
-4. `can()` ignores conditions. Conditions narrow rows through `rowFilter()`,
-   which returns `{ allowed: false }` or a parameterized `where` (or `null`
-   for every row). A stored condition that no longer validates (e.g. its
-   field was removed) grants nothing: it fails closed.
-5. **Drafts** need `read` + `update` on the subject (`canReadDrafts`).
-   `read` alone sees published content only. `canWriteAny` is true when
-   `can()` holds for one of `DOCUMENT_WRITE_ACTIONS` (`create`, `update`,
-   `delete`, `publish`, `unpublish`); the documents list rule for a
-   link-only type (CM-13) uses it, so rule 6 and D5 apply unchanged.
-6. **Reviewer** and **anonymous** actors only ever read, whatever their
-   role's rows say (D2). They never get drafts, and nothing is writable for
-   them. On the `media` subject `rowFilter` adds `is_reviewer_preset = true`
-   for such actors, so the file library shows them preset files only;
-   this keys on the actor kind, not on a role name. `JwtStrategy` makes an
-   account whose role is `reviewer` the `reviewer` actor, so the rule
-   holds even if the owner edits the reviewer role's rows. For every request it
-   handles, before authentication (so a token refused with 401 keeps it),
-   `JwtAuthGuard` marks the request with the handler's
-   subject (the `@RequirePermission` subject, or the `:slug` path parameter when
-   it is a kebab-case value of at most 100 characters; else none); the facade's
-   `reviewerRouteSubjectOf(req)` reads it for the reviewer activity row (SA-4).
-7. **API tokens** reach content subjects only. Effective permissions are
-   the scope ∩ the creator's **current** role rows (D5): actions and field
-   lists intersect, and the creator's conditions always apply. Tokens have
-   no conditions of their own. A scope entry for a slug meets the creator's
-   rows for that slug, or their `*` rows when they have none. A `*` entry
-   meets every creator content row. For an owner creator, the scope applies
-   as written. At save time (create and update) the scope must also be a
-   **subset** of the creator's current rows (`scopeEntriesBeyondCreator`):
-   same action on the entry's subject (or on `*`, when the creator has no
-   row for that slug), field list inside the union of the creator's lists,
-   and a `*` entry only against `*` rows. Conditions are not compared. An
-   Owner editing another account's token is checked against that token's
-   creator. Later loss of a permission is handled by the intersection.
-8. `fieldsFor(actor, subject, writeAction = 'update')`: readable fields come
-   from `read` rows, writable fields from `writeAction` rows. Field lists
-   apply to content types only. A system subject is all or nothing.
+`ak_live_` plus a random value, stored as a hash and shown once. A token reaches content only, limited to its scope and to what its creator's role holds now; an owner's token uses the scope as is. It stops when revoked, expired, or the creator is not active.
 
-The rank rule (target rank < actor rank, D6) is not part of the evaluator.
-The management services enforce it inside each write transaction, with the target
-row locked (`domain/policy/Rank.rules.ts`):
+## Guards
 
-- account writes: the target's current role rank and any role being
-  assigned must be below the actor's rank; the actor never targets itself;
-- role writes: the role's rank and any new rank must be below the actor's;
-- permission sets: on top of the rank, a non-owner may grant a system
-  subject action only if it holds that action itself (`grantsBeyondActor`).
-  Content subjects are bounded by the rank rule alone; field-level subsets
-  are not compared.
+- `JwtAuthGuard`: accounts and reviewers. Reviewers reach only handlers marked `@ReviewerReadable`, at 120 requests per minute, with a query of at most 2 KiB, page size 50 and no drafts.
+- `DocumentAuthGuard`: no header means public, an `ak_live_` bearer means token, else JWT.
+- `PermissionGuard`: checks `@RequirePermission`.
 
-Only `account` actors pass `requireAccountActor`; tokens are content-only
-and reviewers read-only, so the guard already denies them system subjects.
+Role and account versions are cached for 5 s and dropped after a change.
 
-## Field lists
+## Management routes
 
-`readable_fields`, `writable_fields` and token scope lists hold API field
-paths: `title`, or `reference.phone` for nested fields. A component path
-covers its whole subtree. `null` means every field. Lists are only valid on
-a specific content type: `readable_fields` on `read` rows, and
-`writable_fields` on `create`/`update` rows. Every path must exist in the
-definition, with no duplicates.
+| Route                                                                        | Actions                                                        |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `GET /accounts`                                                              | list; reviewers get names, role, status and creation date only |
+| `POST /accounts`, `/:id/invite/resend`                                       | invite (20 per hour per IP, 10 per actor)                      |
+| `PATCH /accounts/:id`, `POST /accounts/:id/{disable,enable,sessions/revoke}` | change an account                                              |
+| `GET`, `POST`, `PATCH`, `DELETE /roles`, `PUT /roles/:id/permissions`        | roles                                                          |
+| `GET`, `POST`, `PATCH /api-tokens`, `/:id/revoke`                            | tokens; non-owners see their own                               |
 
-### Sensitive fields (SPEC D2)
+- Only accounts and roles ranked below one's own can be managed.
+- System permissions one does not hold cannot be granted.
+- System roles cannot be deleted or re-ranked; a role in use cannot be deleted.
 
-A field marked `sensitive: true` in its definition is not covered by the
-wildcard `*` content grant of the `public`, `guest` and `reviewer` system roles
-(`SENSITIVE_MASKED_ROLE_SLUGS` in `SystemRoles.entity.ts`). For those
-roles, `PolicyEvaluator.fieldsFor` turns "all fields from the `*` row" into
-"all fields except the sensitive ones" (`nonSensitiveFieldList` in
-`FieldPaths.rules.ts`; a component that holds a sensitive child is split into
-its allowed children). The field is then masked (`***`/`null` plus
-`_maskedFields`), and a filter or sort on it is `FIELD_NOT_READABLE` (D3), over
-REST and GraphQL alike.
+## Technologies
 
-Override: a `read` row without a field list (`readable_fields` null), wildcard
-or type-specific, never unmasks; only a field list naming the field (or the
-component holding it) does, and a type-specific row still replaces the `*` row.
-Row conditions of these roles may compare only the readable fields: save answers
-400 (`PERMISSION_INVALID_CONDITION`), and a stored row comparing another field
-grants nothing.
-Stored null type rows are not migrated. Other roles and API tokens are
-unchanged; the rule is code, so existing role rows need no migration.
+NestJS guards, Prisma, Kysely conditions, zod.
 
-### Content types API
+## Where to change what
 
-`GET /content-types` and `/content-types/:slug` describe each type's field
-paths with the same `FieldSelection` the serializer uses:
-
-- a type is visible when `can(actor, read, slug)`; its paths are those
-  `fieldsFor(actor, slug).readable.reaches(path)` keeps, and its system
-  fields follow `recordReadAccess` (no `createdBy` / `updatedBy` for
-  reviewers, guests or anonymous actors);
-- an actor allowed `roles:update` (`FULL_CATALOG_PERMISSION`) sees every type
-  and field, since a role manager has to name fields it may not read itself. Field names are schema, not record data, and the rank
-  rule still bounds which roles it can change;
-- a hidden type answers the same `404 CONTENT_TYPE_NOT_FOUND` as an unknown
-  one, so the API does not reveal which types exist.
-
-## Field masking and write allowlist (D3/D4)
-
-Building blocks for the document endpoints. Each is created per
-content type (`new X(registry.resolve(slug))`). Reads take a
-`RecordReadAccess` from `recordReadAccess(actor, fieldsFor(...).readable)`:
-the readable content fields plus the system fields the actor kind may see.
-Writes take the `FieldAccess` from `fieldsFor()`.
-
-**Read path.** `projectTable(type.root, readable)` returns a copy of the
-plan tree with only readable columns, and without component tables that
-nothing readable lies in. Pass it where the registry root would go
-(`loadComponentTrees`, `rowToValues`, `selectedColumns(table, access)`
-for the root select), so masked columns never reach SQL. Then
-`RecordSerializer.serialize(record, access)` builds the response:
-
-```json
-{
-  "documentId": "…",
-  "version": 3,
-  "publishedAt": null,
-  "locale": null,
-  "createdAt": "…",
-  "updatedAt": "…",
-  "createdBy": 1,
-  "updatedBy": 2,
-  "values": { "position": "Lead", "company": "***", "salary": null },
-  "components": {
-    "reference": null,
-    "experience": [
-      {
-        "componentUid": "…",
-        "values": { "company": "***", "years": 4 },
-        "components": { "roles": [] }
-      }
-    ]
-  },
-  "_maskedFields": ["company", "salary", "reference", "experience.company"]
-}
-```
-
-Decisions:
-
-- **Mask values** (SPEC §6): `"***"` for string/text/richtext, `null` for
-  every other type and for a masked component (single or repeatable).
-  A masked field gets its mask even when it is empty in the DB.
-- **`_maskedFields`** is one list at the root, in definition order, with
-  dotted definition paths and no item index (`experience.company`, not
-  `experience[0].company`): field permissions are the same for every item.
-  A fully masked component is listed once by its own path. A partly
-  readable component (some sub-field readable, e.g. `reference.name`) is
-  shown with its items, and its masked sub-fields are listed and masked in
-  every item. The list depends only on the definition and the selection,
-  not on the data.
-- **System fields** (`RECORD_SYSTEM_FIELDS`): `documentId`, `version`,
-  `publishedAt`, `locale`, `createdAt` and `updatedAt` are always readable
-  and may be filtered and sorted on. Field lists cannot name them.
-- **Account references** (user decision): `createdBy` and `updatedBy`
-  are shown to signed-in accounts and API tokens only. For anonymous and
-  reviewer actors (`ACCOUNT_REFERENCES_HIDDEN_FROM`) and for the `guest`
-  role (`ACCOUNT_REFERENCES_HIDDEN_ROLE_SLUGS`, user decision 2026-10-27) they are **omitted**
-  (the keys are absent, not masked, and not in `_maskedFields`, which lists
-  content fields only). `selectedColumns` does not select `created_by` /
-  `updated_by` for them, and `QueryGuard` rejects filter, sort and search on
-  them with 400 `FIELD_NOT_READABLE`. A row condition may still compare them
-  in the WHERE clause. Internal row ids and `orderIndex` are
-  never sent: `documentId` and `componentUid` are the public keys, and
-  list order is the item order.
-- The serializer builds its output from the definition, never by copying
-  the record. A raw value in the record for a masked field (a load without
-  the projection) is still masked, and keys the definition lacks are never
-  copied.
-- `SerializedRecord` is a branded type. Response types of document
-  endpoints must use it.
-
-**Only path.** The architecture test
-`RecordSerializer.architecture.spec.ts` (a static scan of `src/`) fails
-when the following holds. Imports are resolved to the real file by
-`test/architecture/ImportGraph.analyzer.ts` (an `index.ts` facade is followed to the
-file that defines each symbol), and `FacadeReexports.architecture.spec.ts`
-fails when a module `index.ts` re-exports `KyselyContent.repository`,
-`TreeLoader.adapter` or `FieldProjection.rules`:
-
-- a file outside the content engine imports `KyselyContent.repository` or
-  `TreeLoader.adapter` without also importing `domain/field-access/RecordSerializer.rules`;
-- a file in an `http/` folder, or a controller, filter, interceptor or gateway by suffix, imports them at all;
-- a file other than the serializer casts to `SerializedRecord`.
-
-So list, detail, 409 conflict, bulk conflict, audit metadata and
-error-detail bodies all go through `serialize`.
-
-**Facades.** Every folder under `src/modules/` has an `index.ts`, and
-code outside a module imports it through that file only (ESLint
-`no-restricted-imports`, patterns in `apps/cms-api/eslint.config.mjs`).
-Named exceptions, each kept out of the facade on purpose: `adapters/KyselyContent.repository`,
-`adapters/TreeLoader.adapter`, `domain/ContentRowMapping.rules` and `domain/ContentTree.entity`
-in `content-engine`, `domain/field-access/FieldProjection.rules` and `document-auth/index.ts`
-in `access`. `Modules.architecture.spec.ts` also enforces the two SPEC §2
-sub-rules: `security-audit` imports access core with `import type` only, and
-`content-types` imports only `JwtAuthGuard` and `AuthenticatedRequest` from
-`identity` (its Nest module does not import `IdentityModule`; the `jwt`
-passport strategy is registered by the `IdentityModule` the app loads).
-`media` takes both from access core, which owns them, so it does not
-depend on `identity`.
-
-**Write path.** `WriteAllowlist.apply(payload, fields)` takes the tree part
-of a body (`{ values, components }`; the write path takes `version` off first) and
-returns the `TreeInput` to pass to `assertTreeInput` and `replaceTree` /
-`insertTree`:
-
-| Key in the payload                                    | Result                                          |
-| ----------------------------------------------------- | ----------------------------------------------- |
-| `_maskedFields` (root or item)                        | ignored                                         |
-| unreadable field carrying its mask (`"***"` / `null`) | dropped; the DB value is unchanged (absent key) |
-| field or key the definition does not have             | 400 `FIELD_UNKNOWN`                             |
-| any other field that is not writable                  | 400 `FIELD_NOT_WRITABLE`                        |
-| not an object / list where one is needed              | 400 `BAD_REQUEST`                               |
-
-A component list replaces the stored list (items not sent are deleted), so
-sending one needs the **whole component** writable. A grant on only some
-sub-fields (e.g. `writable: ["reference.phone"]`) does not allow sending
-`reference` (fails closed). Inside a writable component,
-masked sub-fields that come back with their mask are dropped per item, so a
-matched item (`componentUid`) keeps them.
-
-**Query path.** `QueryGuard.assert({ filter, sort, search }, access)`
-takes the field paths a list query uses. System fields the access includes
-pass. An unknown path is 400 `FIELD_UNKNOWN`. An unreadable field, or
-`createdBy` / `updatedBy` for an anonymous, reviewer or guest actor, is 400
-`FIELD_NOT_READABLE`.
-`DocumentsQueryService.list` calls it with the `filter` and `sort`
-paths before any SQL is built; a free-text search (not built yet) must only
-search readable fields.
-
-**Document reads.** `DocumentAuthGuard` (JWT, `ak_live_` token, or no
-header = `AnonymousActorService`) then `PermissionGuard`. For every read the
-service builds `recordReadAccess(actor, fieldsFor().readable)` once and
-passes it to `projectTable` / `selectedColumns`, `QueryGuard.assert` and
-`RecordSerializer.serialize`. `status=draft` needs `canReadDrafts`. The
-actor's `rowFilter` is part of the WHERE clause of list, total and detail.
-Anonymous reads are throttled per IP (`DOCUMENTS_RATE_LIMIT_POLICIES.DOCUMENT_READ_ANONYMOUS`,
-120/min, key source `ANONYMOUS_IP`, which skips every non-anonymous actor).
-Endpoint rules: `apps/cms-api/README.md` "Documents, read".
-
-**Document writes.** `DocumentsCommandService`: `fieldsFor(actor, slug,
-'create' | 'update').writable` feeds `WriteAllowlist.apply` (the `version`
-key is removed from the body first), then `assertTreeInput`, then the value
-rules, then the transaction. The `update` `rowFilter` is in the WHERE of the
-OCC `UPDATE`. A 409 body (`server`, `submitted`, `diff`) is built only from
-`RecordSerializer` output made with the actor's **read** access and the
-**read** row filter, so an update-only actor, or one whose read conditions
-exclude the row, never gets raw or unreadable values back; the 200/201 bodies use the same gate (else only `{ documentId, version }`). After `replaceTree` the `update` row filter is checked again on the new content (403 + rollback). `create` rows take no conditions (validator). Writes are not throttled in v1 (user decision). Rules: README
-"Documents, write".
-
-## Conditions DSL (SPEC §8.3)
-
-```json
-{
-  "all": [
-    { "field": "createdBy", "op": "eq", "value": "$actor.id" },
-    { "field": "title", "op": "in", "value": ["a", "b"] }
-  ]
-}
-```
-
-- **Shape**: exactly `{ all: [clause, ...] }`, with 1 to
-  `CONDITION_LIMITS.MAX_CLAUSES` clauses. A clause has exactly
-  `field`, `op` and `value`.
-- **Operators**: `eq`, `ne`, `in`. `in` takes 1 to `MAX_IN_VALUES`
-  non-null values.
-- **Fields**:
-  - the system fields `createdBy`, `updatedBy` and `documentId`;
-  - root-level scalar fields of the subject that the same permission set
-    makes readable. These are mapped to columns by the content engine's
-    table plan (`naming.ts`). For `public`, `guest` and `reviewer` a
-    sensitive field counts only when a field list names it (see "Sensitive
-    fields (SPEC D2)").
-
-  Component fields, nested paths and `json` fields are not allowed. On `*`,
-  only the system fields are allowed.
-
-- **Values**: a literal of the field's kind (string ≤ `MAX_STRING_LENGTH`,
-  integer, number, boolean, `YYYY-MM-DD` date, ISO date-time, UUID for
-  `documentId`, or `null` for eq/ne), or one of the variables
-  `$actor.id` / `$actor.roleRank`. Both variables are integers, so they are
-  only valid on integer or decimal fields. Any other `$…` string is
-  rejected.
-- **Variable values**: `$actor.id` is the account id. For a token it is the
-  creator's id; for a reviewer, the ephemeral account's id. Anonymous actors
-  have no id: `$actor.id` binds `NULL`, so `eq` matches no row.
-- **Errors**: every violation is reported as `PERMISSION_INVALID_CONDITION`
-  with a path inside the payload.
-- **Compiled SQL**: columns go through `sql.ref` and only names the catalog
-  produced can reach it. Values are always bind parameters. `eq null` →
-  `IS NULL`, `ne` → `IS DISTINCT FROM` (rows whose column is NULL count as
-  not equal).
-
-## Default role matrix (seed)
-
-These rows are seeded once per system role: `roles.default_permissions_seeded_at`
-marks the role as seeded (the migration marks roles that already have rows),
-so an Owner's later edits, including emptying the role, survive every deploy.
-A role without the marker (for example `guest` on a database from before it
-had defaults) is seeded on the next `db:migrate`. All
-fields are allowed and there are no conditions.
-
-| Role       | Content (`*`)                              | System subjects                                               |
-| ---------- | ------------------------------------------ | ------------------------------------------------------------- |
-| `owner`    | everything (evaluator, no rows)            | everything valid (no rows)                                    |
-| `admin`    | all 6 actions                              | accounts, roles, api_tokens, media: read/create/update/delete |
-| `editor`   | read, create, update, publish, unpublish   | media: read, create, update                                   |
-| `guest`    | read (published only)                      | none                                                          |
-| `reviewer` | none (starts empty, the Owner grants read) | none                                                          |
-| `public`   | read (published only)                      | none                                                          |
-
-The migration `20261212090000_reviewer_role_empty` deletes the old `reviewer` rows
-(`*` and `media` read) and bumps the role's `policy_version`; the role keeps its
-seeded marker, so the seed never refills it.
-
-The `*` rows never cover an owner-only type (`page-cv-b`, `cv-profile`; see "Evaluation
-rules"): no role has a row for it, so only the owner reads it. The seed
-rows are unchanged.
-
-## Request flow and revocation (D9)
-
-1. `JwtAuthGuard` (passport-jwt, HS256 pinned) verifies the token. Then
-   `JwtStrategy.validate` reads the account through `VersionCache`:
-   - a missing account → 401;
-   - `tv` ≠ `token_version` → 401;
-   - status not `active`, or deleted → 401.
-
-   It then loads the account's **current** role with its rows and puts
-   `req.user.actor` (an `account` ActorContext) on the request.
-
-2. `pv` never rejects a token. The request always runs with the role's
-   current rows, so a permission change applies on the next request with
-   the same token (§12-11). A `tv`/`pv` claim above the cached value
-   (the token is newer than the cache) forces a DB re-read.
-3. `PermissionGuard` reads `@RequirePermission()`:
-   - no metadata → the route needs authentication only;
-   - no actor → 401;
-   - a `subjectParam` that is not a registered content type → 404;
-   - `can()` false → 403 `FORBIDDEN`.
-
-   Usage: `@UseGuards(JwtAuthGuard, PermissionGuard)`.
-
-4. **Reviewer gate (D30, RV-7, RV-8).** Right after the strategy builds a
-   `reviewer` actor, `JwtAuthGuard` (so `DocumentAuthGuard` too, which
-   delegates to it) counts the actor rate limit `reviewer:actor` (120 per
-   minute per reviewer account, `ACCESS_RATE_LIMIT_POLICIES.REVIEWER_ACTOR`,
-   through `ThrottleGuard.enforce` and `ActorThrottleSubjectResolver`) and
-   calls `assertReviewerMayRead` (`http/ReviewerRoute.guard.ts`): the handler
-   must carry `@ReviewerReadable()` and the method must be `GET`/`HEAD` (or
-   the methods the decorator names, `POST` for GraphQL), else `403
-REVIEWER_READ_ONLY`. Then the query rules: query string over
-   `REVIEWER_QUERY_MAX_BYTES`, a repeated key outside the route's
-   `listKeyPrefixes`, `pageSize` over `REVIEWER_PAGE_SIZE_MAX`, `status=draft`
-   -> 400 naming the parameter. Nothing else runs before it. Open a route to
-   reviewers with one `@ReviewerReadable()` line; the walk in
-   `test/integration/ReviewerRoutes.integration.spec.ts` lists the opened
-   routes, and `test/integration/ReviewerResponses.integration.spec.ts` calls each of them and fails on an id key, e-mail, secret-like key or storage name in the answer. Open today: documents list and item, content types list and item,
-   GraphQL, media list, `GET /auth/me`, `GET /roles`, `GET /accounts`. The last
-   three answer a reviewer a reduced view (RV-10): `{ displayName, role: { slug,
-name } }`; per role `{ name, slug, rank, isSystem }`; per account
-   `{ displayName, roleName, status, createdAt }` with paging meta only,
-   reviewer accounts left out. The other roles and accounts routes keep
-   `requireAccountActor`.
-
-**Invalidation.** Every write in the process calls `VersionCache` **after**
-its commit:
-
-| Write                                                      | Where                                                                | Invalidates |
-| ---------------------------------------------------------- | -------------------------------------------------------------------- | ----------- |
-| Password change, reset or set                              | `password.service.ts`                                                | the account |
-| Refresh-token reuse                                        | `application/RefreshToken.service.ts`                                | the account |
-| Role permission changes                                    | `RolePermissionsService.replacePermissions` (bumps `policy_version`) | the role    |
-| Account role/name change, disable, enable, revoke sessions | `application/Accounts.service.ts` (disable/revoke bump `tv`)         | the account |
-| Role rename/re-rank (bumps `policy_version`), delete       | `application/Roles.service.ts`                                       | the role    |
-
-A read that started before an invalidation is not cached (generation
-check), so it cannot re-cache pre-write data. Writes the process cannot see
-(the `owner:reset-2fa` CLI, another replica, manual SQL) take effect within
-`VERSION_CACHE_TTL_MS` (5 s).
-
-Permission writes go through `RolePermissionsService.replacePermissions()`
-only; the roles service adds its audit row (and a locked rank re-check) through
-`alsoInTransaction`. Management writes (accounts, roles, API tokens) list their
-before and after in the row's `changes` (SA-13): a scope or permission edit as
-sorted `<subject>:<action>` pairs, a role change as the two slugs, every other
-value `redacted`.
-
-**Swap point (more than one replica).** `VersionCache` and the rate-limit
-store are in memory. Before scaling out, replace `VersionCache` with a
-shared store or a pub/sub invalidation. Until then, other replicas are
-bounded by the 5 s TTL.
-
-**Content registry.** `ContentRegistry` (content-engine `application/`, exported as `ContentRegistry`)
-loads `content._content_types` on first use, not at boot, so the API still
-starts while the database is down (readiness 503). A failed load is retried
-on the next call, and a successful load is kept until restart (D10). If
-`content:migrate` never ran, the registry is empty and every content
-subject is denied.
+| Change                         | Where                                                            |
+| ------------------------------ | ---------------------------------------------------------------- |
+| A permission subject or action | `domain/Access.constants.ts`                                     |
+| Default role permissions       | `domain/SystemRoles.entity.ts`; `db:seed` seeds a role only once |
+| Decision logic                 | `domain/policy/`                                                 |
+| Field masking                  | `domain/field-access/`                                           |
+| Reviewer limits                | `domain/Access.constants.ts`, `http/AccessHttp.constants.ts`     |
 
 ## Files
 
@@ -508,63 +106,63 @@ Tests: 29 files (not listed).
 
 | File | Description |
 |---|---|
-| `Access.module.ts` | Nest wiring (imported by IdentityModule) |
-| `index.ts` | Public facade of access core (exports `AccessModule`, `roleSeedServiceOf`, `AccessPolicyService`, `AccessPolicy`, `OwnRolePermissionRow` +50) |
-| `adapters/PrismaAccountVersion.repository.ts` | The Prisma side of the ports (role policy repository also writes permission rows inside a `UnitOfWork`) |
-| `adapters/PrismaApiTokenLookup.repository.ts` | The Prisma side of the ports (role policy repository also writes permission rows inside a `UnitOfWork`) |
-| `adapters/PrismaRolePolicy.repository.ts` | The Prisma side of the ports (role policy repository also writes permission rows inside a `UnitOfWork`) |
-| `application/Access.port.ts` | Ports with their tokens: `AccountVersionSource`, `RoleLookup` (exported for identity), `ApiTokenLookup`, `PermissionRepository` |
-| `application/AccessPolicy.service.ts` | Builds the catalog + evaluator from the lazily loaded content registry; lists the account's own role rows (`ownRolePermissionsOf`) |
-| `application/AnonymousActor.service.ts` | The anonymous actor from the `public` role; 401 when the role is missing |
-| `application/ApiTokenAuthentication.service.ts` | D5: raw token in, principal out; one bare 401 for every cause; `last_used_at` throttled write |
-| `application/RolePermissions.service.ts` | The one write path for a role's rows: replace + bump `policy_version` in the core `TransactionRunner`, invalidate in `afterCommit`; `alsoInTransaction` receives the `UnitOfWork` |
-| `application/RoleSeed.service.ts` | Seeds the system roles and the default rows for system roles that have none (`db:seed`); the table is `domain/SystemRoles.entity.ts` |
-| `application/VersionCache.service.ts` | D9 in-process cache of account `tv`/status/role and role `pv`/permission rows; holds `VERSION_CACHE_TTL_MS` and `VERSION_CACHE_MAX_ENTRIES` |
-| `document-auth/DocumentAuth.module.ts` | Nest wiring of document auth (exports `DocumentAuthModule`) |
-| `document-auth/index.ts` | Public facade of document auth (exports `DocumentAuthGuard`, `DocumentRequest`, `DocumentAuthModule`) |
-| `document-auth/http/DocumentAuth.guard.ts` | Who reads content: JWT, API token or anonymous; an invalid credential is always 401 (exports `DocumentRequest`, `DocumentAuthGuard`) |
-| `domain/Access.constants.ts` | Subjects, actions per subject (`PermissionAction`, `AccountStatus`), `DOCUMENT_WRITE_ACTIONS`, DSL operators/variables/limits, error codes, default matrix |
-| `domain/ActorContext.entity.ts` | `ActorContext`, `AuthenticatedAccount`, `RolePolicy`, token scope, `rolePolicyFromRows`, actor builders |
-| `domain/SubjectCatalog.rules.ts` | Known subjects (`*`, registry slugs, system subjects), field paths, DSL field catalog |
-| `domain/SystemRoles.entity.ts` | The system roles with their ranks and default permissions (exports `DefaultPermission`, `SYSTEM_ROLES`, `SystemRoleSlug`, `OWNER_ROLE_SLUG` +10); also the owner-only type list and `isCoveredByWildcard` |
-| `domain/api-tokens/ApiToken.rules.ts` | API token format, expiry check and hashing (exports `API_TOKEN`, `isApiTokenExpired`, `hashApiToken`) |
-| `domain/api-tokens/TokenScope.rules.ts` | Token scope validation and the entries beyond the creator (exports `validateTokenScope`, `scopeEntriesBeyondCreator`) |
-| `domain/field-access/FieldList.rules.ts` | Raw field-list validation and the issue shape (exports `AccessIssue`, `ValidationResult`, `issue`, `RawFieldLists` +1) |
-| `domain/field-access/FieldPaths.rules.ts` | Field lists as paths: union, intersection, membership, sensitive filter (exports `FieldList`, `fieldPathsOf`, `nonSensitiveFieldList`, `joinFieldPath` +5) |
-| `domain/field-access/FieldProjection.rules.ts` | Column projection of a table by the allowed fields (D3) (exports `projectTable`, `selectedColumns`) |
-| `domain/field-access/QueryFieldAccess.rules.ts` | Guard for the fields a query filters or sorts on (exports `QueryFieldUse`, `QueryGuard`) |
-| `domain/field-access/RecordReadAccess.rules.ts` | Read access of one record: visible, masked and hidden fields (exports `RecordReadAccess`, `recordReadAccess`, `hiddenSystemColumns`) |
-| `domain/field-access/RecordSerializer.rules.ts` | The only record to response path: serializes loaded records with masking (exports `SerializedComponent`, `SerializedComponents`, `SerializedRecord`, `SerializedRowRecord` +3) |
-| `domain/field-access/WriteAllowlist.rules.ts` | Write allowlist: rejects writes outside the allowed fields (exports `WriteAllowlist`) |
-| `domain/policy/Conditions.rules.ts` | Row condition DSL: validation and compile to row filters (exports `ConditionLiteral`, `ConditionValue`, `ConditionClause`, `ConditionSet` +11) |
-| `domain/policy/EffectivePolicy.rules.ts` | Role policy intersected with the token scope (exports `EffectivePolicy`, `intersectTokenScope`, `effectivePolicy`) |
-| `domain/policy/PermissionSet.rules.ts` | Validation of a role permission set (exports `validatePermissionSet`) |
-| `domain/policy/PolicyEvaluator.rules.ts` | Evaluates actions, row filters and field access for an actor (exports `FieldSelection`, `FieldAccess`, `RowCondition`, `RowFilter` +1) |
-| `domain/policy/Rank.rules.ts` | Rank and owner checks on an actor and a locked target (exports `AccountActor`, `requireAccountActor`, `isOwnerActor`, `requireOwnerActor` +4) |
-| `http/AccessHttp.constants.ts` | Account, role and API token routes; `ACCESS_RATE_LIMIT_POLICIES` |
-| `http/ActorThrottleSubject.resolver.ts` | Throttle subject (account id of an account or reviewer actor) read off the actor an earlier guard set |
-| `http/ApiToken.guard.ts` | `ApiTokenAuthenticator` (bearer header, writes `request.user`) and `ApiTokenGuard` |
-| `http/JwtAuth.guard.ts` | `JwtAuthGuard` (passport `jwt` strategy name `JWT_STRATEGY_NAME`; the strategy itself lives in identity) and `AuthenticatedRequest`; used by identity, media, content-types and access management; for a reviewer actor it counts `reviewer:actor` and runs the read-only gate |
-| `http/Permission.guard.ts` | `@RequirePermission()` with `PERMISSION_METADATA_KEY`, and `PermissionGuard`, which enforces it with the evaluator (a denied reviewer on a content type gets 404, as for an unknown slug) |
-| `http/ReviewerRoute.guard.ts` | `@ReviewerReadable()` decorator and `assertReviewerMayRead`: the deny-by-default read-only gate and the reviewer query rules (D30, RV-7, RV-8); `isDocumentRead` marks a handler whose successful reads are recorded (SA-4) |
-| `management/AccessManagement.module.ts` | Nest wiring of accounts, roles and API tokens (exports `AccessManagementModule`) |
-| `management/index.ts` | Public facade of access management (exports `AccessManagementModule`) |
-| `management/adapters/PrismaAccount.repository.ts` | the Prisma implementations of the three ports |
-| `management/adapters/PrismaApiToken.repository.ts` | the Prisma implementations of the three ports |
-| `management/adapters/PrismaRole.repository.ts` | the Prisma implementations of the three ports |
-| `management/application/AccessManagement.port.ts` | `AccountAdminRepository`, `RoleRepository`, `ApiTokenAdminRepository` (row locks, the role-cap lock and the unique-violation mapping live in their adapters) |
-| `management/application/Accounts.service.ts` | list, update, disable, enable, revoke sessions; `recordAccountEvent` writes the account audit row with its `changes` (SA-13, through `auditChangesOf`; no `ip`, the request context supplies it) |
-| `management/application/ApiTokens.service.ts` | `/roles` and `/api-tokens` use cases; cache drops are `afterCommit` callbacks |
-| `management/application/Invitations.service.ts` | invite and resend invite (rank check, assignable role, invite code, mail sent after the commit) |
-| `management/application/Roles.service.ts` | `/roles` and `/api-tokens` use cases; cache drops are `afterCommit` callbacks |
-| `management/domain/AccessManagement.constants.ts` | Error codes and messages of the management endpoints (exports `MANAGEMENT_ERROR_CODES`, `MANAGEMENT_ERROR_MESSAGES`, `EXPIRY_NOT_IN_FUTURE_ISSUE`, `MANAGEMENT_LIMITS` +6) |
-| `management/domain/AccessManagement.errors.ts` | Domain errors of the management endpoints (exports `ManagementIssue`, `accountNotFound`, `emailTaken`, `accountAlreadyDisabled` +16) |
-| `management/domain/Account.entity.ts` | Account and role records, their views and the D6 checks on a locked target (exports `AccountRoleRecord`, `AccountRecord`, `AccountRoleView`, `AccountView` +3) |
-| `management/http/AccessManagement.requests.ts` | Zod schemas of the account and role bodies (exports `inviteAccountSchema`, `updateAccountSchema`, `createRoleSchema`, `updateRoleSchema` +5) |
-| `management/http/Accounts.controller.ts` | Account routes: list, invite, update, enable, disable, resend, revoke sessions (exports `AccountsController`) |
-| `management/http/ApiTokens.controller.ts` | API token routes: list, create, update, revoke (exports `ApiTokensController`) |
-| `management/http/ApiTokens.requests.ts` | Zod schemas of the API token bodies (exports `createApiTokenSchema`, `updateApiTokenSchema`, `CreateApiTokenRequest`, `UpdateApiTokenRequest`) |
-| `management/http/Roles.controller.ts` | Role routes: list, create, update, delete, replace permissions (exports `RolesController`) |
+| `Access.module.ts` | Wiring |
+| `index.ts` | Public exports |
+| `adapters/PrismaAccountVersion.repository.ts` | Token version and status of an account |
+| `adapters/PrismaApiTokenLookup.repository.ts` | Token lookup by hash |
+| `adapters/PrismaRolePolicy.repository.ts` | Role rows, permissions and seeding |
+| `application/Access.port.ts` | Ports and records |
+| `application/AccessPolicy.service.ts` | Catalog and evaluator for the current types |
+| `application/AnonymousActor.service.ts` | The public actor |
+| `application/ApiTokenAuthentication.service.ts` | Bearer token to actor |
+| `application/RolePermissions.service.ts` | Replace a role's permissions |
+| `application/RoleSeed.service.ts` | Seeds system roles and defaults |
+| `application/VersionCache.service.ts` | 5 s cache of accounts and roles |
+| `document-auth/DocumentAuth.module.ts` | Wiring of the document guard |
+| `document-auth/index.ts` | Exports |
+| `document-auth/http/DocumentAuth.guard.ts` | Public, token or JWT |
+| `domain/Access.constants.ts` | Actions, subjects, limits, error codes |
+| `domain/ActorContext.entity.ts` | Actor kinds |
+| `domain/SubjectCatalog.rules.ts` | Subjects, actions and field paths |
+| `domain/SystemRoles.entity.ts` | System roles and defaults |
+| `domain/api-tokens/ApiToken.rules.ts` | Token format, hash, expiry |
+| `domain/api-tokens/TokenScope.rules.ts` | Scope validation against the creator |
+| `domain/field-access/FieldList.rules.ts` | Union and intersection of field lists |
+| `domain/field-access/FieldPaths.rules.ts` | Field paths and non-sensitive lists |
+| `domain/field-access/FieldProjection.rules.ts` | Which columns to read |
+| `domain/field-access/QueryFieldAccess.rules.ts` | Refuses filter or sort on unreadable fields |
+| `domain/field-access/RecordReadAccess.rules.ts` | System fields a caller sees |
+| `domain/field-access/RecordSerializer.rules.ts` | Records with masked values |
+| `domain/field-access/WriteAllowlist.rules.ts` | Refuses writes outside the list |
+| `domain/policy/Conditions.rules.ts` | Row conditions to SQL |
+| `domain/policy/EffectivePolicy.rules.ts` | Grants per actor kind |
+| `domain/policy/PermissionSet.rules.ts` | Validation of a permission set |
+| `domain/policy/PolicyEvaluator.rules.ts` | `can`, fields and row filter |
+| `domain/policy/Rank.rules.ts` | Rank and owner checks |
+| `http/AccessHttp.constants.ts` | Routes and rate limits |
+| `http/ActorThrottleSubject.resolver.ts` | Rate limit key of an actor |
+| `http/ApiToken.guard.ts` | Token guard |
+| `http/JwtAuth.guard.ts` | JWT guard with reviewer checks |
+| `http/Permission.guard.ts` | `@RequirePermission` |
+| `http/ReviewerRoute.guard.ts` | Reviewer route marking and query limits |
+| `management/AccessManagement.module.ts` | Wiring of management |
+| `management/index.ts` | Exports |
+| `management/adapters/PrismaAccount.repository.ts` | Managed accounts |
+| `management/adapters/PrismaApiToken.repository.ts` | Managed tokens |
+| `management/adapters/PrismaRole.repository.ts` | Managed roles |
+| `management/application/AccessManagement.port.ts` | Ports |
+| `management/application/Accounts.service.ts` | List, update, disable, enable, revoke |
+| `management/application/ApiTokens.service.ts` | Token lifecycle |
+| `management/application/Invitations.service.ts` | Invite and resend |
+| `management/application/Roles.service.ts` | Role lifecycle and permissions |
+| `management/domain/AccessManagement.constants.ts` | Codes and limits |
+| `management/domain/AccessManagement.errors.ts` | Domain errors |
+| `management/domain/Account.entity.ts` | Account views and manageability |
+| `management/http/AccessManagement.requests.ts` | Account and role schemas |
+| `management/http/Accounts.controller.ts` | `/accounts` |
+| `management/http/ApiTokens.controller.ts` | `/api-tokens` |
+| `management/http/ApiTokens.requests.ts` | Token schemas |
+| `management/http/Roles.controller.ts` | `/roles` |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -19,6 +19,7 @@ export const PLATFORM_ROLE_FOLDERS: readonly {
   prefix: string;
   role: PlatformRole;
 }[] = [
+  { prefix: join('common', 'cache'), role: 'pure' },
   { prefix: join('common', 'constants'), role: 'pure' },
   { prefix: join('common', 'errors'), role: 'pure' },
   { prefix: join('common', 'time'), role: 'pure' },
@@ -240,6 +241,12 @@ export const LAYER_EXCEPTIONS: readonly LayerException[] = [
     reason:
       'documents stores its rows in the content-engine tables: its Kysely repository shares the content database handle, tree loader and transaction (ADR 0006 §7.9)',
   })),
+  {
+    from: join('modules', 'documents', 'adapters', 'KyselyPublishState.counter.ts'),
+    importing: join('modules', 'content-engine', 'adapters', 'ContentDatabase.adapter.ts'),
+    reason:
+      'the document totals are counted in the content-engine tables, apart from the documents repository so that the counting service cannot load a record',
+  },
   {
     from: join('modules', 'media', 'adapters', 'PrismaMedia.repository.ts'),
     importing: join('modules', 'content-engine', 'adapters', 'ContentDatabase.adapter.ts'),

@@ -348,13 +348,20 @@ test.describe(
       await expect.poll(() => headerTop(page)).toBeCloseTo(barBottom, 0);
 
       await page.setViewportSize({ width: PHONE_WIDTH, height: PHONE_HEIGHT });
-      const widths = await page.getByRole('table').evaluate((table) => ({
-        page: document.documentElement.scrollWidth - window.innerWidth,
-        frame: getComputedStyle(table.parentElement!).overflowX,
-        isWide: table.scrollWidth > table.parentElement!.clientWidth,
-      }));
-      expect(widths.page).toBeLessThanOrEqual(0);
-      if (widths.isWide) expect(widths.frame).toBe('auto');
+      const widths = () =>
+        page.getByRole('table').evaluate((table) => ({
+          page: document.documentElement.scrollWidth - window.innerWidth,
+          frame: getComputedStyle(table.parentElement!).overflowX,
+          isWide: table.scrollWidth > table.parentElement!.clientWidth,
+        }));
+      expect((await widths()).page).toBeLessThanOrEqual(0);
+      // The frame measures the table again after the resize, so it turns scrollable a moment later.
+      await expect
+        .poll(async () => {
+          const { isWide, frame } = await widths();
+          return !isWide || frame === 'auto';
+        })
+        .toBe(true);
     });
 
     test('selecting rows swaps the toolbar for the bulk bar and never moves the table', async ({

@@ -77,7 +77,8 @@ Examples per project type:
 | React / Vite     | `globals.browser`, `eslint-plugin-react-hooks` `flat['recommended-latest']`           | plugins `react`, `jsx-a11y`, `vitest`; env browser |
 | Next (web)       | as React / Vite, plus `@next/eslint-plugin-next` `core-web-vitals`, ignore `.next/**` | as React / Vite, ignore `.next`                    |
 
-Run `pnpm format` from the repository root before every commit.
+The pre-commit hook formats staged files; `pnpm format` from the repository root
+formats everything.
 
 ## The `abyss/file-names` rule
 
@@ -94,26 +95,27 @@ words); a word that repeats the end of the name (`AccessError.errors.ts`); a
 missing word when required; a `use<Name>` file without a value export named
 `use<Name>`; a file whose only value export is one `use...` function.
 
-| Option                      | Default                    | Meaning                                                                                      |
-| --------------------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
-| `frameworkFileNames`        | `['index.ts']`             | Exact names accepted as they are, also with a test suffix (`page.test.tsx`). `*.d.ts` always |
-| `allowsRouteSegmentFolders` | `false`                    | Accept `[slug]`, `[...slug]`, `(group)`, `_private`, `@slot` folders                         |
-| `isWordRequired`            | `false`                    | Every file needs a word: `<PascalName>.<word>.ts`                                            |
-| `testSuffixes`              | `['test', 'spec']`         | Suffixes that mark a test file                                                               |
-| `scannedFolders`            | `['src', 'test', 'tests']` | Top-level folders checked, relative to the lint working directory                            |
+| Option                      | Default                    | Meaning                                                                                               |
+| --------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `frameworkFileNames`        | `['index.ts']`             | Exact names accepted as they are, also with a test suffix (`page.test.tsx`). `*.d.ts` always accepted |
+| `allowsRouteSegmentFolders` | `false`                    | Accept `[slug]`, `[...slug]`, `(group)`, `_private`, `@slot` folders                                  |
+| `isWordRequired`            | `false`                    | Every file needs a word: `<PascalName>.<word>.ts`                                                     |
+| `testSuffixes`              | `['test', 'spec']`         | Suffixes that mark a test file                                                                        |
+| `scannedFolders`            | `['src', 'test', 'tests']` | Top-level folders checked, relative to the lint working directory                                     |
 
 ## The `abyss/html-rendering` rule
 
 D34 as a lint rule, defined in `src/HtmlRendering.eslint.ts` and exposed in the
 local plugin `abyss`. `baseEslint` turns it on as `error` for every
-`.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` file, so a package needs no
+`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs` and `.cjs` file that ESLint does not ignore, so a package needs no
 config. It reports a `dangerouslySetInnerHTML` JSX attribute or object key
 (spread objects and `React.createElement` props included, any value) and an
 `import`, dynamic `import()`, re-export or `require` of `dompurify`,
-`isomorphic-dompurify` or `html-react-parser` (bare or subpath). The only
-allowed place is the renderer: files matching `rendererFiles`. Pass
+`isomorphic-dompurify` or `html-react-parser` (bare or subpath). Raw HTML is
+allowed nowhere; the packages only in the renderer: files matching
+`rendererFiles`. Pass
 `htmlRendererFiles` to `baseEslint` to change the default
-`['src/libs/html-parser/**']` (globs relative to the lint working directory).
+`['src/lib/html-parser/**']` (globs relative to the lint working directory).
 
 ## Structure check
 
@@ -131,12 +133,12 @@ Import cycles follow relative imports and the package `tsconfig.json` `paths` (`
 
 ## Scripts
 
-| Script                                       | What it does                                                               |
-| -------------------------------------------- | -------------------------------------------------------------------------- |
-| `pnpm --filter @abyss/base-config build`     | `tsc` from `src` to `dist/`                                                |
-| `pnpm --filter @abyss/base-config test`      | Checks each export loads, formats as expected and resolves in each project |
-| `pnpm --filter @abyss/base-config lint`      | Oxlint, then ESLint                                                        |
-| `pnpm --filter @abyss/base-config typecheck` | `tsc` over `src`, `test` and the root config files                         |
+| Script                                       | What it does                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------- |
+| `pnpm --filter @abyss/base-config build`     | `tsc` from `src` to `dist/`                                               |
+| `pnpm --filter @abyss/base-config test`      | Tests the exported configs, the two `abyss` rules and the structure check |
+| `pnpm --filter @abyss/base-config lint`      | Oxlint, then ESLint                                                       |
+| `pnpm --filter @abyss/base-config typecheck` | `tsc` over `src`, `test` and the root config files                        |
 
 ## Gotchas
 

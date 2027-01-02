@@ -49,6 +49,24 @@ describe('validatePermissionSet', () => {
   });
 
   it.each([
+    ['subject', { subject: 'x'.repeat(301), action: 'read' }],
+    ['action', { subject: 'article', action: 'x'.repeat(301) }],
+    ['a field path', { subject: 'article', action: 'read', readableFields: ['x'.repeat(301)] }],
+    [
+      'a condition field',
+      {
+        subject: 'article',
+        action: 'read',
+        conditions: { all: [{ field: 'x'.repeat(301), op: 'eq', value: 1 }] },
+      },
+    ],
+  ])('refuses %s over 300 characters without repeating it', (_name, row) => {
+    const issues = issuesOf([row]);
+    expect(issues.length).toBeGreaterThan(0);
+    expect(JSON.stringify(issues)).not.toContain('xxx');
+  });
+
+  it.each([
     [
       'unknown subject',
       [{ subject: 'nope', action: 'read' }],

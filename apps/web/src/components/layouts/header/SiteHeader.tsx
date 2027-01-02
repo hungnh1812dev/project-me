@@ -1,12 +1,12 @@
 import { LAST_RESORT_TEXT } from '@/config/fallback/LastResort.constants';
 import { loadSignInText } from '@/features/auth/sign-in/SignIn.server';
 import { chooseHeaderIconSrc, loadSiteHeader } from '@/features/site-header/SiteHeader.server';
-import { ThemeButton } from '@/features/site-theme/ThemeButton';
 
 import { AccountMenu } from '../account/AccountMenu';
 import { MobileNavDrawer } from './MobileNavDrawer';
 import { SITE_HOME_LINK_ID, SiteBrand } from './SiteBrand';
 import { SiteNav } from './SiteNav';
+import { ThemeButton } from './ThemeButton';
 
 /** Brand left, nav centred from `md` (the two side groups share the free width equally), theme button and account menu right (a drawer below `md`). With no header text loaded it holds only the brand. */
 export async function SiteHeader() {

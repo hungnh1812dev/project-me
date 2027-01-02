@@ -53,6 +53,15 @@ export const FIELD_TYPE = {
   COMPONENT: 'component',
 } as const;
 
+/** Caps of a content value (D28 point 2); a copy of cms-api's public constants, kept equal by a contract test. */
+export const VALUE_CAPS = {
+  textMaxLength: 1_000,
+  stringMaxLength: 20_000,
+  richtextMaxLength: 200_000,
+  jsonMaxBytes: 65_536,
+  jsonMaxDepth: 20,
+} as const;
+
 /** Caps of the page metadata texts (CM-18); a copy of cms-api's public constants, kept equal by a contract test. */
 export const PAGE_METADATA_LIMITS = {
   titleMaxLength: 70,

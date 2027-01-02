@@ -3,7 +3,7 @@ import { healthUrl } from '@features/status/Health.api';
 import { createApiClient } from '@lib/Api.client';
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { App } from '../src/app/App';
 import { AppProviders } from '../src/app/AppProviders';
@@ -66,12 +66,18 @@ export function startReviewerSession(
   );
 }
 
+/** The same kind of router as `main.tsx`: the leave guard needs a data router. */
+function memoryRouterOf(ui: ReactNode, entries: string[], index?: number) {
+  return createMemoryRouter([{ path: '*', element: ui }], {
+    initialEntries: entries,
+    ...(index === undefined ? {} : { initialIndex: index }),
+  });
+}
+
 export function renderApp(services: ReturnType<typeof createAppServices>, route = '/') {
   return render(
     <AppProviders services={services}>
-      <MemoryRouter initialEntries={[route]}>
-        <App />
-      </MemoryRouter>
+      <RouterProvider router={memoryRouterOf(<App />, [route])} />
     </AppProviders>,
   );
 }
@@ -84,9 +90,7 @@ export function renderInApp(
 ) {
   return render(
     <AppProviders services={services}>
-      <MemoryRouter initialEntries={history.entries} initialIndex={history.index}>
-        {ui}
-      </MemoryRouter>
+      <RouterProvider router={memoryRouterOf(ui, history.entries, history.index)} />
     </AppProviders>,
   );
 }

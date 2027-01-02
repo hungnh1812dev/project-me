@@ -16,9 +16,9 @@ The dev stack and `pnpm demo` run with `REVIEWER_FEATURE_ENABLED` `true`, so the
 
 The stack runs Postgres 17. A dev-stack volume created on Postgres 16 does not start on 17: run `pnpm dev:stack:stop` once, which stops the stack and removes its containers and volumes, then start again. The data is demo data.
 
-`pnpm demo` starts Postgres and Mailpit in containers and cms-api, cms-admin and web in dev mode on your machine, applies the migrations, turns reviewer access on, and publishes sample CV content (a made-up person with `example.com` addresses and `555` phone numbers, from `scripts/demo/content/`; one file per content type, so a new type is a new file). It ends by printing the web, admin and Mailpit addresses. Open the web and sign in (needs internet for the Turnstile widget).
+`pnpm demo` starts Postgres and Mailpit in containers and cms-api, cms-admin and web in dev mode on your machine, applies the migrations, turns reviewer access on, and publishes sample CV content (a made-up person with `example.com` addresses and `555` phone numbers, built from the web mocks by `scripts/smoke/SeedContent.mjs`, the same bodies the smoke stack seeds). It ends by printing the web, admin and Mailpit addresses. Open the web and sign in (needs internet for the Turnstile widget).
 
-The generated values (ports, secrets) live in the git-ignored `.localEnv.agent`, created on the first run; change a port there if the run reports it taken. The test account logins (`STACK_OWNER_*`, `STACK_2FA_*`, `STACK_READER_*`, `STACK_READER_2FA_*`, `STACK_EDITOR_*`, email and password) are generated once and kept there too; every dev and smoke start seeds its accounts with them, so the same logins work on whichever stack runs (ADR 0020). The dev stack creates its owner (`STACK_OWNER_*`) through the setup route with the shared test token of `scripts/stack/cms-api.env`; a local cms-api without the dev stack needs its own owner setup (section 3, "Create the one owner account"). The web server's API token (`STACK_APP_API_TOKEN`, read-only, created by the reader account) is minted by `pnpm dev:stack` and `pnpm smoke` after the accounts are seeded and stored there too; to create it the script gives the `guest` role `api_tokens: create` for a moment and takes it back straight away (also on failure). It is reused while it still works, and the start fails if a read with it of any owner-only field (`profile`, `pageCvB`, `pageCvBList`) does not fail as an unknown field. Nothing outside these two scripts grants it.
+The generated values (ports, secrets) live in the git-ignored `.localEnv.agent`, created on the first run; change a port there if the run reports it taken. The test account logins (`STACK_OWNER_*`, `STACK_2FA_*`, `STACK_READER_*`, `STACK_READER_2FA_*`, `STACK_EDITOR_*`, email and password) are generated once and kept there too; every dev and smoke start seeds its accounts with them, so the same logins work on whichever stack runs (ADR 0020). The dev stack creates its owner (`STACK_OWNER_*`) through the setup route with the shared test token of `scripts/stack/cms-api.env`; a local cms-api without the dev stack needs its own owner setup (section 3, "Create the one owner account"). The web server's API token (`STACK_APP_API_TOKEN`, read-only, created by the reader account) is minted by `pnpm dev:stack` and `pnpm smoke` after the accounts are seeded and stored there too; to create it the script gives the `guest` role `api_tokens: create` for a moment and takes it back straight away (also on failure). It is reused while it still works, and the start fails if a read with it of any owner-only field (`cvProfile`, `pageCvB`, `pageCvBList`) does not fail as an unknown field. Nothing outside these two scripts grants it.
 
 Requirements: Node >= 24, pnpm 11, Docker (database, smoke stack, cms-api integration tests).
 
@@ -28,13 +28,13 @@ pnpm install
 
 ## 1. Choose how to run
 
-| Goal                                          | Use                                                   |
-| --------------------------------------------- | ----------------------------------------------------- |
-| See the web and the sign-in flow at once      | Quick start (`pnpm demo`)                             |
-| Run the apps in dev mode on a throwaway stack | `pnpm dev:stack` (the demo without the reviewer step) |
-| Work on one app with hot reload               | Section 2 to 5 (dev servers + a local Postgres)       |
-| See the whole thing behind Traefik, like prod | Section 6 (smoke stack, needs only Docker)            |
-| Run the browser tests                         | `SMOKE_E2E=1 pnpm smoke` (section 6)                  |
+| Goal                                          | Use                                                 |
+| --------------------------------------------- | --------------------------------------------------- |
+| See the web and the sign-in flow at once      | Quick start (`pnpm demo`)                           |
+| Run the apps in dev mode on a throwaway stack | `pnpm dev:stack` (no reviewer switch, no sample CV) |
+| Work on one app with hot reload               | Section 2 to 5 (dev servers + a local Postgres)     |
+| See the whole thing behind Traefik, like prod | Section 6 (smoke stack, needs only Docker)          |
+| Run the browser tests                         | `SMOKE_E2E=1 pnpm smoke` (section 6)                |
 
 ## 2. Local database
 
@@ -68,7 +68,7 @@ cd apps/cms-api
 cp .env.example .env        # edit: DB_PASSWORD and the three secrets below
 set -a; . ./.env; set +a    # export every key into this shell
 openssl rand -base64 48     # run three times: JWT_ACCESS_SECRET, OTP_PEPPER, TOTP_ENC_KEY
-pnpm build
+pnpm turbo run build --filter=@abyss/cms-api   # builds its workspace packages and the Prisma client first
 pnpm db:migrate             # Prisma migrations + system role seed
 pnpm content:migrate        # content-type tables from content/migrations
 pnpm start:prod             # node dist/main; http://localhost:3000/api/v1, health: http://localhost:3000/health (in-cluster-only `/health/live` and `/health/ready` also answer here, direct)
@@ -89,9 +89,9 @@ Required keys, from `apps/cms-api/.env.example` (the file documents every key; t
 
 With `local`, also set `MEDIA_LOCAL_DIR` (an absolute directory) and `MEDIA_LOCAL_PUBLIC_URL` (the `/api/v1/media-files` URL of cms-api). `pnpm dev:stack` sets both: files go to `.dev-stack/media` and `pnpm dev:stack:stop` removes them; to clear them while the stack runs, delete that directory.
 
-Every other key is optional locally. `apps/cms-api/.env.example` is the list: it names each key, says when it applies and what the default is,. A spec (`config/EnvExample.contract.spec.ts`) fails when that file and the config schema drift apart. Do not set the `*_RATE_LIMIT_*` keys; they are for the smoke stack.
+Every other key is optional locally. `apps/cms-api/.env.example` is the list: it names each key, says when it applies and what the default is. A spec (`config/EnvExample.contract.spec.ts`) fails when that file and the config schema drift apart. Do not set the `*_RATE_LIMIT_*` keys; they are for the smoke stack.
 
-Direct calls to cms-api (`curl`, scripts) on login, 2FA verify and email challenge, owner setup and password request-otp and reset need the human check (D25): send `turnstileToken` in the JSON body. A stack that runs Cloudflare's always-pass test secret (`pnpm dev:stack`, the smoke stack) accepts the published dummy token `XXXX.DUMMY.TOKEN.XXXX`; without a token the route answers `400 HUMAN_CHECK_FAILED`. A cms-api with no `TURNSTILE_SECRET_KEY` answers `503 HUMAN_CHECK_UNAVAILABLE` on those routes.
+Direct calls to cms-api (`curl`, scripts) on login, 2FA verify and email challenge, owner setup, password request-otp and reset and reviewer sessions need the human check (D25): send `turnstileToken` in the JSON body. A stack that runs Cloudflare's always-pass test secret (`pnpm dev:stack`, the smoke stack) accepts the published dummy token `XXXX.DUMMY.TOKEN.XXXX`; without a token the route answers `400 HUMAN_CHECK_FAILED`. A cms-api with no `TURNSTILE_SECRET_KEY` answers `503 HUMAN_CHECK_UNAVAILABLE` on those routes.
 
 Tests: `pnpm --filter @abyss/cms-api test:unit`, and `test:integration` (Testcontainers; Docker must be running).
 
@@ -99,6 +99,7 @@ Tests: `pnpm --filter @abyss/cms-api test:unit`, and `test:integration` (Testcon
 
 ```
 cp apps/cms-admin/.env.example apps/cms-admin/.env.local
+pnpm turbo run build --filter=@abyss/cms-admin^...   # first time and after a package change
 pnpm --filter @abyss/cms-admin dev
 ```
 
@@ -115,6 +116,7 @@ Open `http://admin.domain.localhost:5173` (Chromium resolves `*.localhost` to lo
 
 ```
 cp apps/web/.env.example apps/web/.env.local
+pnpm turbo run build --filter=@abyss/web^...   # first time and after a package change
 pnpm --filter @abyss/web dev
 ```
 
@@ -133,7 +135,7 @@ Open `http://domain.localhost:5174`. The browser calls only web's own routes; th
 | `WEB_PORT`                             | server, runtime     | port of `pnpm start` (production server), default 8080                                              |
 | `DEV_SERVER_PORT`                      | dev only            | read from the shell, not `.env.local`; default 5174                                                 |
 
-`NEXT_PUBLIC_*` values are baked into the browser bundle: never put a secret in them. Web holds its secrets (`WEB_SESSION_SECRET`, `APP_API_TOKEN`) as server-only env; admin has none; the Turnstile secret lives only in cms-api.
+`NEXT_PUBLIC_*` values are baked into the browser bundle: never put a secret in them. Web holds its secrets (`WEB_SESSION_SECRET`, `APP_API_TOKEN`, `WEB_BFF_PROOF_SECRET`) as server-only env; admin has none; the Turnstile secret lives only in cms-api.
 
 ## 6. Smoke stack (everything behind Traefik, Docker only)
 
@@ -147,16 +149,16 @@ pnpm --filter @abyss/e2e browsers:install    # first time only
 docker compose -p abyss-smoke down -v        # stop a kept stack
 ```
 
-URLs with a kept stack: `http://domain.localhost:8080` (web, `/api` to cms-api) and `http://admin.domain.localhost:8080` (admin). Other switches (`SMOKE_DOMAIN`, `SMOKE_HTTP_PORT`, `SMOKE_TIMEOUT_SECONDS`, `SMOKE_NO_BUILD`, `SMOKE_WEB_PRODUCTION`) are listed at the top of `scripts/smoke.sh`. Run one e2e spec against a kept stack with `pnpm e2e:spec <spec> [-g <name>]`; the e2e keys are in `apps/e2e/.env.example`, and `pnpm smoke` sets them for you.
+URLs with a kept stack: `http://domain.localhost:8080` (web; `/api/v1` there is its BFF) and `http://admin.domain.localhost:8080` (admin; `/api` and `/health` go to cms-api). Other switches (`SMOKE_DOMAIN`, `SMOKE_HTTP_PORT`, `SMOKE_TIMEOUT_SECONDS`, `SMOKE_NO_BUILD`, `SMOKE_WEB_PRODUCTION`) are listed at the top of `scripts/smoke.sh`. Run one e2e spec against a kept stack with `pnpm e2e:spec <spec> [-g <name>]`; the e2e keys are in `apps/e2e/.env.example`, and `pnpm smoke` sets them for you.
 
 ## 7. Everyday commands
 
-| Task          | Command                                                   |
-| ------------- | --------------------------------------------------------- |
-| build / types | `pnpm build`, `pnpm typecheck`                            |
-| lint          | `pnpm lint`                                               |
-| unit tests    | `pnpm test` (all), `pnpm --filter <name> test`            |
-| format        | `pnpm exec prettier --write <files>`, `pnpm format:check` |
+| Task          | Command                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| build / types | `pnpm build`, `pnpm typecheck`                                                                              |
+| lint          | `pnpm lint`                                                                                                 |
+| unit tests    | `pnpm test` (all but e2e; cms-api's includes its integration tests, so Docker), `pnpm --filter <name> test` |
+| format        | `pnpm exec prettier --write <files>`, `pnpm format:check`                                                   |
 
 ## 8. Never commit real values
 

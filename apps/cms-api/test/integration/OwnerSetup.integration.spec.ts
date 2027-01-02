@@ -165,10 +165,7 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
       const res = await post(body());
       const unknown = await request(app.getHttpServer()).post('/api/v1/setup/nothing');
       expect(res.status).toBe(404);
-      expect(errorBody(res)).toEqual({
-        ...errorBody(unknown),
-        message: 'Cannot POST /api/v1/setup/owner',
-      });
+      expect(errorBody(res)).toEqual(errorBody(unknown));
       expect(errorBody(res)).toMatchObject({ errorCode: 'NOT_FOUND' });
       expect(await ownerRows(db)).toHaveLength(0);
     });
@@ -221,6 +218,10 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
       expect(text).not.toContain('not-an-email');
       expect(text).not.toContain(TOKEN);
       expect(await ownerRows(db)).toHaveLength(0);
+      const rows = await db.prisma.auditLog.findMany({
+        where: { action: AUDIT_ACTIONS.OWNER_SETUP_REJECTED },
+      });
+      expect(rows.map((row) => [row.metadata, row.failureReason])).toEqual([[{}, 'invalid_body']]);
     });
 
     it('rejects a display name over 100 characters with 400', async () => {

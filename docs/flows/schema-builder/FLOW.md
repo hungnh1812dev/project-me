@@ -1,6 +1,6 @@
 ---
 flow: schema-builder
-modules: apps/cms-api/src/modules/content-types, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/graphql, apps/cms-api/src/config, apps/cms-api/src/modules/access, apps/cms-admin/src/features/content-types, apps/cms-admin/src/components, apps/cms-admin/src/views/schema-builder
+modules: apps/cms-api/src/modules/content-types, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/graphql, apps/cms-api/src/config, apps/cms-api/src/modules/access, apps/cms-admin/src/features/content-types, apps/cms-admin/src/app/shell, apps/cms-admin/src/views/schema-builder
 ---
 
 # Schema builder: flow
@@ -17,7 +17,7 @@ Part of the [project spec](../../../SPEC.md). Flow `schema-builder`: [SPEC.md](S
 
 1. The owner opens `/schema-builder` from the System settings menu (SB-1).
 2. The owner starts a new content type or imports an existing schema file (SB-2, SB-3); with the save switch on, the owner may instead open a type from the schema folder, which cms-admin lists and reads through `GET /content-types/schema-save/files` (SB-20, SB-21).
-3. The owner drops field types from the palette onto the canvas, moves and nests them (up to 3 component levels) and sets their keys in the property panel (SB-4..SB-8).
+3. The owner drops field types from the palette onto the canvas, moves and nests them (up to 3 component levels) and sets their keys in the field properties popup (SB-4..SB-8).
 4. After each pause, cms-admin sends the definition to `POST /content-types/validate` and marks the errors on the canvas and in the list (SB-9..SB-11).
 5. With no errors, the owner copies or downloads `<slug>.json` (SB-12) and sees the next steps (SB-14).
 6. The developer saves the file as `apps/cms-api/content/schemas/<slug>/schema.json` (CM-15) and continues with [content-modeling](../content-modeling/FLOW.md) step 2.
@@ -38,7 +38,7 @@ sequenceDiagram
   opt save switch on: open from the schema folder
     O->>UI: Open schema
     UI->>API: GET /content-types/schema-save/files, then /files/<slug>
-    API-->>UI: 200 schemas; 200 slug, json (file text)
+    API-->>UI: 200 schemas, 200 slug, json (file text)
     UI-->>O: tree loaded, mode update, slug read only
   end
   loop each edit (debounced)
@@ -65,8 +65,24 @@ sequenceDiagram
     API->>API: write <slug>/schema.json, migration + snapshot, schema.graphql (all or nothing)
     API-->>UI: 200 files, migration
     UI-->>O: files written, next steps
-    Note over O: dev stack: pnpm dev:stack; deploy: commit, build, init container
+    Note over O: dev stack: pnpm dev:stack, deploy: commit, build, init container
   end
+```
+
+To delete an opened or saved type (save switch on), the owner chooses "Delete content type"; cms-api answers the list of tables to drop (`409 SCHEMA_SAVE_DESTRUCTIVE` from `POST /content-types/schema-save/delete`), and after "Delete now" or "Delete from schema only" removes the type's folder and writes the migration, snapshot and SDL (SB-23, SB-24).
+
+### Delete a content type
+
+```mermaid
+flowchart TD
+  del([Delete content type]) --> plan["POST /content-types/schema-save/delete { slug }"]
+  plan --> ask["409 SCHEMA_SAVE_DESTRUCTIVE: tables to drop"]
+  ask --> choice{owner confirms?}
+  choice -- no --> none([nothing changes])
+  choice -- Delete now --> apply["same call with action apply"]
+  choice -- Delete from schema only --> keep["same call with action schema-only"]
+  apply --> drop[remove the folder, migration drops the tables, SDL]
+  keep --> kept[remove the folder, snapshot keeps the tables, SDL]
 ```
 
 ## Modules in this flow
@@ -82,8 +98,8 @@ sequenceDiagram
 | `apps/cms-api/src/config` | The save switch `SCHEMA_SAVE_ENABLED` and its production guard (SB-15) | [config.md](../../modules/cms-api/config.md) |
 | `apps/cms-api/src/modules/access` | `requireOwnerActor`, the hard owner rule of the endpoint | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-admin/src/features/content-types` | Client of the validate, save and schema file endpoints | [content-types.md](../../modules/cms-admin/content-types.md) |
-| `apps/cms-admin/src/components` | Side menu item (owner only) | [components.md](../../modules/cms-admin/components.md) |
-| `apps/cms-admin/src/views/schema-builder` | The `/schema-builder` page: canvas, property panel, live check, JSON export, open from the schema folder and save (SB-1..SB-21) | [schema-builder.md](../../modules/cms-admin/schema-builder.md) |
+| `apps/cms-admin/src/app/shell` | Side menu item (owner only) | [app-shell.md](../../modules/cms-admin/app-shell.md) |
+| `apps/cms-admin/src/views/schema-builder` | The `/schema-builder` page: canvas, field properties popup, live check, JSON export, open from the schema folder, save and delete (SB-1..SB-25) | [schema-builder.md](../../modules/cms-admin/schema-builder.md) |
 
 <!-- prettier-ignore-end -->
 <!-- flow-modules:end -->

@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/cv-type-b
 app: web
-summary: The CV type B page (HR and ATS layout) of the signed-in owner: owner-only server render, BFF read, GraphQL operation and the client page (states, title, toolbar, header, summary, featured project, skills, work experience, education, languages).
+summary: CV type B page: owner only render, BFF read, client page with view options
 ---
 
 # Cv type b (web)
@@ -14,23 +14,20 @@ Flows: [`public-site`](../../flows/public-site/FLOW.md).
 
 ## Purpose
 
-The page `/cv/b/<documentId>` (PS-9, PS-10) shown only to the signed-in owner: one ATS-friendly column on a white sheet, with an owner toolbar above it (Photo, Dark header, Black and white, Featured project first, Print). Renamed from `views/cv-b`; the page component names (`PageCvB*`) are kept.
-
-## Techniques
-
-Same server path as `views/cv` through `features/cv` (ADR 0028 decisions 2 and 3): the page is the shell, the CV loads in the browser from `GET /api/v1/cv/b/{documentId}` (`answerCvBRead` = owner's token, never cached). Labels come from `features/cv` as a key-to-text record (`CvCommonText`), so a section reads `text?.<key>`. Client-safe `.graphql.ts` file (web RULES "Page layout"), which also holds `skillGroupsOf`. Rich text renders through `HTMLParser` (`lib/html-parser`, with `CV_B_RICHTEXT_CLASS`): the sections never set inner HTML and the loaders keep the stored text. Decorative icons only, no tracking, links only for `http:`/`https:` values (`isWebAddress`). Print rules: [ADR 0029](../../adr/0029-cv-b-sheet-toolbar-tokens-and-fonts.md) decision 3 (sheet padding and colour adjust, section bands `break-after-avoid`, items `break-inside-avoid`, toolbar `print:hidden`). The three faces load once for every page in `lib/page/SiteFonts.ts` (ADR 0030 decision 4); `app.css` maps `--font-cv-b-*` to `--font-face-*`. In print the sheet points all three `--font-face-*` at Inter (`--font-face-print`, loaded with the site fonts in `lib/page/SiteFonts.ts`, not preloaded; static files, one per weight, because Chrome embeds a variable font in a PDF as Type 3 and some readers then lose the spaces between bold words), and the section icon badges are hidden. The print table (`thead` and `tfoot` spacers repeat the top and bottom page gap on every page) is layout only: `role="presentation"` on the table and `aria-hidden` on the spacer cells, so a screen reader announces no table and no empty cell. No element may be positioned (`relative`, `absolute`) in print: Chrome writes positioned content last, which breaks the text order an ATS reads.
-
-## Technologies
-
-`next/font/google` (Archivo, Space Grotesk, JetBrains Mono); `next/font/local` (Inter, static files in `src/assets/fonts/inter/`, SIL Open Font License).
+The CV layout for HR and ATS.
 
 ## Entry points
 
-`app/cv/b/[documentId]/page.tsx` renders `PageCvB`; `app/cv/b/page.tsx` is not-found; `app/api/v1/cv/b/[documentId]/route.ts` binds `answerCvBRead` (`GET`, bucket `read`); `BFF_ENDPOINTS.CV_B`; `PAGE_CV_B_VISITOR_QUERY` and the `PageCvB*` types of `PageCvB.graphql.ts`.
+Route `/cv/b/:documentId`; data through `GET /api/v1/cv/b/:documentId`. `/cv`, `/cv/b`, a malformed id and any visitor but the owner get the 404 page; for the owner an unknown or unpublished id shows the not-found state.
+
+## Behaviour
+
+- View options: photo, header style, black and white, featured project first.
+- States: loading, CV, not found, no live CV.
 
 ## Where to change what
 
-A new CV field: `content/schema.graphql`, then the types and the operation in `PageCvB.graphql.ts` and `apis/server/graphql/mocks/PageCvB.mock.ts` (the contract test checks all three). A new label: a key in the `cv-common-text` document, read by key. A new section: one component in its own folder here, added in `PageCvB.client.tsx` in PS-9 order. A new chip tone: one more entry of the tones in `section/Section.tsx`; a new role or project part: one more element in `work-experiences/WorkExperienceSection.tsx`. Each part folder keeps its own test next to it.
+Sections are in their folders; options in `toolbar/`.
 
 ## Files
 
@@ -50,16 +47,16 @@ Tests: 9 files (not listed).
 
 | File | Description |
 |---|---|
-| `CvBIcon.tsx` | The 17 decorative outline icons (`aria-hidden`, no text); the only file here with an `svg` (exports `CvBIconName`, `CV_B_ICON_PATHS`, `CvBIcon`) |
-| `PageCvB.client.tsx` | Client shell: reads the CV through the BFF, sets the title `name - position`, shows the fallback states; holds the view options (not stored; start state: photo on when a safe profile photo exists, dark header, colour, work experience before the featured project) and renders the toolbar and the white sheet (header, then the sections in PS-9 order, the featured project before the work experience when switched so) (exports `PageCvBClientProps`, `PageCvBClient`) |
-| `PageCvB.data.ts` | Server only: the owner's token read of the CV and profile (stored text as is) and the BFF answer `answerCvBRead` (exports `loadPageCvBForOwner`, `answerCvBRead`) |
-| `PageCvB.graphql.ts` | The `PageCvBVisitor` operation (CV and profile selections), its result types and `skillGroupsOf` (exports `PageCvBFeaturedProject`, `PageCvBSkill`, `PageCvBProject`, `PageCvBRole` +9) |
-| `PageCvB.tsx` | Server Component: not-found for a malformed id or a non-owner session, else the client shell with the labels, inside a `data-wide-page` wrapper (exports `PageCvBProps`, `PageCvB`) |
-| `featured-project/FeaturedProjectSection.tsx` | The featured project on the spotlight band: one `article` with an `h3` with the role and badge beside it, context line, period and team size chips, summary, impact, technology tags (comma-separated text in print) and icon links, repository left and live right (exports `FeaturedProjectSection`) |
-| `header/Header.tsx` | The CV header band in a light or dark style: photo (when switched on and safe, alt = name), the `h1` name, the position and the contact list, each value after its icon (exports `Header`) |
-| `section/Section.tsx` | Section frame (icon badge band, `h2`, `default` and `spotlight` tones), richtext class, chips, technology tags, icon link lines, the http(s) check, the Summary, Skills (one row per group: `<group>:` then comma-separated `name (4y)`, unit from `cvCommonText.years`), Education and Languages sections (exports `isWebAddress`, `KEEP_TOGETHER_CLASS`, `SectionTone` +9) |
-| `toolbar/Toolbar.tsx` | The owner bar above the sheet: Photo, Dark header, Black and white and Featured project first switches (`aria-pressed`, labels from the common text; a blank label, no photo or no featured project leaves one out) and Print last as the one primary; `print:hidden` (exports `HeaderStyle`, `ViewOptions`, `TOOLBAR_SWITCHES`, `Toolbar`) |
-| `work-experiences/WorkExperienceSection.tsx` | Work experience: per company a bar (only when the company has text; a company-less experience such as a freelance role has no bar and no location, PS-13), its roles on a timeline (title, period chip, achievements; the rail is a background that runs from the first marker of a company to its last one, and the marker is a solid square placed by a float, since a positioned box would reorder the PDF text), one `project` subheading and each project as a card (title line of `h4`, team size and live link; summary, contributions, tags) (exports `WorkExperienceSection`) |
+| `CvBIcon.tsx` | Icons |
+| `PageCvB.client.tsx` | Client page |
+| `PageCvB.data.ts` | Owner data load |
+| `PageCvB.graphql.ts` | Query |
+| `PageCvB.tsx` | Server page |
+| `featured-project/FeaturedProjectSection.tsx` | Featured project |
+| `header/Header.tsx` | Header |
+| `section/Section.tsx` | Section frame |
+| `toolbar/Toolbar.tsx` | View options |
+| `work-experiences/WorkExperienceSection.tsx` | Experience |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

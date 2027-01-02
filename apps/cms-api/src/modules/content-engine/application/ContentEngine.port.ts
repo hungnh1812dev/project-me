@@ -15,6 +15,8 @@ export interface InsertTreeInput extends TreeInput {
   publishedAt: Date | null;
   locale?: string | null | undefined;
   createdBy?: number | null | undefined;
+  /** Default now; publishing passes the draft's, so the published row keeps the age of its document. */
+  createdAt?: Date | undefined;
 }
 
 export interface ReplaceTreeInput extends TreeInput {

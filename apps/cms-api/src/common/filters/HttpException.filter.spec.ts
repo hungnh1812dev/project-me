@@ -8,12 +8,14 @@ import {
 import { DOMAIN_ERROR_KINDS, DomainError } from '../errors/Domain.errors';
 import { HttpExceptionFilter } from './HttpException.filter';
 
-function run(exception: unknown, req: object = {}) {
+function run(exception: unknown, req: object = {}, resState: object = {}) {
   const res = {
     once: jest.fn(),
     status: jest.fn().mockReturnThis(),
     json: jest.fn(),
     setHeader: jest.fn(),
+    destroy: jest.fn(),
+    ...resState,
   };
   const host = {
     switchToHttp: () => ({
@@ -42,6 +44,16 @@ describe('HttpExceptionFilter', () => {
     });
     expect(res.setHeader).toHaveBeenCalledTimes(1);
     expect(res.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
+  });
+
+  it.each([
+    ['cuts off an answer already under way', false, 1],
+    ['leaves a finished answer alone', true, 0],
+  ])('%s, never answering twice', (_name, writableEnded, destroyed) => {
+    const res = run(new ConflictException(), {}, { headersSent: true, writableEnded });
+    expect(res.setHeader).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+    expect(res.destroy).toHaveBeenCalledTimes(destroyed);
   });
 
   it('answers a DomainError the same way', () => {

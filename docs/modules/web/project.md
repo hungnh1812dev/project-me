@@ -1,7 +1,7 @@
 ---
 module: apps/web/src/views/project
 app: web
-summary: The /about-me/projects/<documentId> page: name, introduction, cover, challenge, approach, outcome, images, work, facts and the next project, each part left out when empty (AM-7, AM-9)
+summary: The `/about-me/projects/:documentId` page
 ---
 
 # Project (web)
@@ -14,23 +14,21 @@ Flows: [`about-me`](../../flows/about-me/FLOW.md).
 
 ## Purpose
 
-The page of one project (flow `about-me`). A visitor sees the link to the list, the name as `h1`, the introduction, the cover, then challenge, approach and outcome under their labels, the images with their captions, and a side column with the work items, role, technologies and the live link, ending with a link to the next project by `sortOrder` (after the last comes the first; none with one project). The route file `app/about-me/projects/[documentId]/page.tsx` renders `PageProject` and nothing else.
-
-## Techniques
-
-`PageProject.tsx` takes the `documentId` from the route params and answers `notFound()` for a segment that is not a UUID (`documentIdOf`) before any read. `loadPageProject` (React `cache`, mock key `page-project`) runs one query: the project, the labels of `page-about-me`, whether `page-projects` is published and the order of every project; the pure `projectViewOf` returns `null` for an unknown, unpublished or nameless project (404) and turns every empty field into `null` or an empty list, so a part, its label, the side column (`hasProjectFacts`) and the list link (only while `page-projects` is published) are left out when empty (AM-9). Richtext renders through `HTMLParser`, other text as text, the live link only when `safeLinkOf` accepts it, with `rel="noopener noreferrer"`. The next project comes from `nextProjectOf`. Back restores the previous page through the browser.
-
-## Technologies
-
-`next/link`, `next/navigation`, the `about-me` feature (`ProjectCover`, `MediaImage`, `documentIdOf`, `safeLinkOf`, `shownProjectsOf`), `HTMLParser`, the semantic theme tokens only.
+One project in detail.
 
 ## Entry points
 
-Route `/about-me/projects/<documentId>` (`app/about-me/projects/[documentId]/page.tsx`); default export `PageProject`; mock key `page-project`. `livePathsOfProjectPages` is the sitemap source of every project page: one address per project `shownProjectsOf` keeps, in `sortOrder`, from `PROJECT_PAGES_QUERY` (it does not read `page-projects`, so a project stays listed while the list page is unpublished; AM-11); the query also selects each project's `hideSearchEngine` and a project with it on is left out (PS-20). The page query selects this project's own `PAGE_METADATA_SELECTION` (AM-21); `generateMetadata` passes `metadata` and `hideSearchEngine` as `stored` and `hideSearchEngine` to `pageMetadataOf` ([page-metadata](page-metadata.md)); a stored image replaces the cover in `og:image`.
+Route `/about-me/projects/:documentId`.
+
+## Behaviour
+
+- Parts without content are left out.
+- An invalid or unknown id is not found.
+- Projects hidden from search are left out of the sitemap.
 
 ## Where to change what
 
-A new part of the page: its field in `PAGE_PROJECT_QUERY`, a line in `projectViewOf`, and its markup in `ProjectStory` (the story) or `ProjectFacts` (the side column). A part with no data must leave out its label too.
+`story/`, `facts/`.
 
 ## Files
 
@@ -47,10 +45,10 @@ Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
-| `PageProject.graphql.ts` | The page query, its result types, `projectViewOf` and `nextProjectOf` (exports `PAGE_PROJECT_ORDER_SIZE`, `PAGE_PROJECT_QUERY`, `PageProjectData`, `ProjectLabels` +3) |
-| `PageProject.tsx` | The page: 404 for a malformed or unknown id, back link, name, introduction, cover, story, facts and next project (exports `PageProject`) |
-| `facts/ProjectFacts.tsx` | The side column: work items, role, technologies and live link; `hasProjectFacts` says whether it shows (exports `hasProjectFacts`, `ProjectFacts`) |
-| `story/ProjectStory.tsx` | Challenge, approach and outcome under their labels, then the images with captions (exports `ProjectStory`) |
+| `PageProject.graphql.ts` | Query |
+| `PageProject.tsx` | Page |
+| `facts/ProjectFacts.tsx` | Facts |
+| `story/ProjectStory.tsx` | Story |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

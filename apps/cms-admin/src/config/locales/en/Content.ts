@@ -219,12 +219,19 @@ export const CONTENT_COPY = {
   richtextGallery: RICHTEXT_GALLERY_VIEW_COPY,
   richtextLoading: 'Loading the text editor…',
   invalidInteger: 'Enter a whole number, for example 12.',
+  negativeInteger: 'Enter 0 or a higher number.',
   invalidDecimal: 'Enter a number, for example 12.5.',
   enumeration: {
     emptyChoice: 'Choose a value',
     notAllowed: (value: string) => `${value} (not allowed)`,
   },
   invalidJson: 'Enter valid JSON, for example ["React", "Node"].',
+  valueCaps: {
+    tooLong: (limit: string, actual: string) =>
+      `Use at most ${limit} characters. This has ${actual}.`,
+    tooLarge: (limitKib: number) => `This JSON is over the limit of ${limitKib} KiB. Shorten it.`,
+    tooDeep: (limit: number) => `Nest lists and objects at most ${limit} levels deep.`,
+  },
   protectedGroup: (label: string) => `${label} is protected for your role and is left unchanged.`,
   list: {
     itemTitle: (label: string, index: number) => `${label} ${index + 1}`,
@@ -239,6 +246,7 @@ export const CONTENT_COPY = {
     network: 'Could not reach the server. Your changes are still here; try saving again.',
     unexpected: 'Something went wrong on our side. Try again in a moment.',
     forbidden: 'Your role is not allowed to save this document.',
+    tooLarge: 'This document is too large to save. Shorten its longest texts, then save again.',
     invalid: (detail: string) => `The server rejected the draft: ${detail}`,
     invalidFallback: 'The server rejected the draft. Check the fields.',
     conflict:

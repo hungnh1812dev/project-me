@@ -1,7 +1,7 @@
 ---
 module: packages/form-commons/src/human-check
 app: form-commons
-summary: Cloudflare Turnstile for public forms: one script per page, one widget per form id, its token, reset and state texts
+summary: Turnstile widget registry, hook and slot
 ---
 
 # Human check (form-commons)
@@ -14,23 +14,21 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md).
 
 ## Purpose
 
-The browser side of the human check (D25, ADR 0027): loads Cloudflare's Turnstile script once per page, renders one widget per form id and exposes its token. cms-admin and web use it in their sign-in, 2FA, owner setup, password reset and reviewer enter (`reviewer-enter`, cms-admin) forms; no app imports the script or `window.turnstile` directly. cms-api is the only verifier.
-
-## Techniques
-
-One module-level registry (`Turnstile.client.ts`) read through `useSyncExternalStore`; immutable state per form id (`token`, `status`). The script element is added on the first `useTurnstile` or `TurnstileSlot` mount, never at import; after a load error the failed element is removed and the next mount or `resetTurnstile` adds one new element (no timer). `formId` is typed `HumanCheckForm`. No `window` access happens at module top level (web renders on the server). A widget renders only when both the hook and the slot of a form are mounted.
-
-## Technologies
-
-React 19 (`useSyncExternalStore`), Cloudflare Turnstile explicit render API.
+The human check shared by both apps.
 
 ## Entry points
 
-`@abyss/form-commons/human-check` and the root barrel: `configureTurnstile`, `useTurnstile`, `TurnstileSlot`, `resetTurnstile`, and the constants of `src/constants/Security.constants.ts` (`HUMAN_CHECK_FORMS`, `TURNSTILE_TOKEN_FIELD`, `TURNSTILE_SCRIPT_URL`, `TURNSTILE_ORIGIN`, `TURNSTILE_TOKEN_MAX_LENGTH`).
+`configureTurnstile`, `useTurnstile(form, siteKey)`, `TurnstileSlot`, `resetTurnstile`.
+
+## Behaviour
+
+- The script is added once, and only when a form needs it.
+- The widget shows only when interaction is needed.
+- Loading, failed and expired states have their own text.
 
 ## Where to change what
 
-To protect another form: add its id to `HUMAN_CHECK_FORMS` (and cms-api `public-constants.json`), then use the hook and slot in the form and call `resetTurnstile` after each request. Keep the public API snapshot and the README table in step.
+`Turnstile.client.ts`.
 
 ## Files
 
@@ -45,10 +43,10 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `Turnstile.client.ts` | Registry: script loader, site key, per-form widget, token state, reset, `window.turnstile` typing (exports `TurnstileApi`, `TurnstileStatus`, `TurnstileState`, `configureTurnstile` +8) |
-| `TurnstileSlot.tsx` | Widget container and the loading, failed and expired texts (exports `TurnstileSlotText`, `TurnstileSlotProps`, `TurnstileSlot`) |
-| `index.ts` | Public exports of the module (exports `configureTurnstile`, `resetTurnstile`, `useTurnstile`, `TurnstileSlot` +8) |
-| `useTurnstile.ts` | Hook returning a form's current token (exports `useTurnstile`) |
+| `Turnstile.client.ts` | Script and widget registry |
+| `TurnstileSlot.tsx` | Widget place |
+| `index.ts` | Exports |
+| `useTurnstile.ts` | Token hook |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

@@ -1,7 +1,7 @@
 ---
 module: packages/ab-slider/src/gallery
 app: ab-slider
-summary: Image gallery for richtext: one image, two columns, or a main image over a thumbnail strip (RT-7)
+summary: Image gallery built on the slider
 ---
 
 # Gallery (ab-slider)
@@ -14,23 +14,20 @@ Flows: [`richtext`](../../flows/richtext/FLOW.md).
 
 ## Purpose
 
-`ImageGallery` shows the images of a richtext gallery (RT-7, D38). One image is plain, two share two equal columns, three or more show the selected image over a strip of thumbnails with previous and next buttons. Used by the web `HTMLParser` (RT-9) and the cms-admin richtext editor (RT-8).
-
-## Techniques
-
-One selected index drives the main image, the selected thumbnail and the strip: thumbnail clicks and the buttons set it and call `slideTo`; drag, wheel and keys on the strip reach it through the `change` event. The strip is an `AbSlider` in bounded mode, centred, `fillMarginPx` 0, so it is active only when the thumbnails overflow; the buttons render only while it is active (read through `useSliderState`). The slider starts after mount, so the server markup equals the first browser render. This module imports `react` and `engine` only (flow rule "Must" 1).
-
-## Technologies
-
-React 19 (peer dependency); plain CSS (`ImageGallery.css`) built into `styles.css`.
+Show images with thumbnails.
 
 ## Entry points
 
-`ImageGallery`, `GalleryImage`, `GalleryLabels`, `ImageGalleryProps`, re-exported by `src/React.entry.ts` (the `./react` entry).
+`ImageGallery` with images and optional labels.
+
+## Behaviour
+
+One image renders alone and two render side by side; three or more show a main
+image over a thumbnail strip, which is a slider. Labels can be replaced.
 
 ## Where to change what
 
-New texts go in `DEFAULT_LABELS` (`engine/Slider.constants.ts`) and `GalleryLabels`. Look (gap, thumbnail height, ratio, surface, ring) goes through `--ab-slider-gallery-*` properties in `ImageGallery.css`; the thumbnail shape (4 / 3) is in the `--ab-slider-slide-size` calc there.
+`ImageGallery.tsx` and its CSS.
 
 ## Files
 
@@ -45,9 +42,9 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `ImageGallery.css` | Layout of the single image, two columns, main image, strip, thumbnails and buttons; hides the strip in print |
-| `ImageGallery.tsx` | The gallery component and its thumbnail strip with the previous and next buttons (exports `GalleryImage`, `GalleryLabels`, `ImageGalleryProps`, `ImageGallery`) |
-| `index.ts` | Public exports of the module (exports `ImageGallery`, `GalleryImage`, `GalleryLabels`, `ImageGalleryProps`) |
+| `ImageGallery.css` | Styles |
+| `ImageGallery.tsx` | Gallery |
+| `index.ts` | Exports |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

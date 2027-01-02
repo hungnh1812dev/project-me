@@ -323,6 +323,24 @@ describe('document bulk (T34; Postgres 17 via Testcontainers)', () => {
       expect(body.results[1]).toMatchObject({ status: 'ok' });
     });
 
+    it('holds the same 200 rows for a write of one document', async () => {
+      const create = (count: number) =>
+        http()
+          .post(`${COLLECTION_DOCUMENTS}/post`)
+          .set(bearer(owner))
+          .send({
+            values: { title: 'rows' },
+            components: { rows: Array.from({ length: count }, () => ({ values: { label: 'r' } })) },
+          });
+      expect((await create(BULK_MAX_COMPONENT_ROWS)).status).toBe(201);
+      const over = await create(BULK_MAX_COMPONENT_ROWS + 1);
+      expect(over.status).toBe(400);
+      expect(over.body).toMatchObject({
+        errorCode: 'DOCUMENT_INVALID',
+        details: { path: 'components' },
+      });
+    });
+
     it('answers 413 over 1 MB and accepts a body between 100 KB and 1 MB', async () => {
       // Declared length over the limit: refused from the headers, before the body is sent.
       const declared = BULK_MAX_BODY_BYTES + 1_000;
@@ -366,9 +384,10 @@ describe('document bulk (T34; Postgres 17 via Testcontainers)', () => {
     it('accepts a 500 KB bulk body, past the 100 KB global parser', async () => {
       const big = await bulk('article', 'create', owner, {
         atomic: false,
-        items: [article('z'.repeat(500 * 1024))],
+        items: Array.from({ length: 30 }, () => article('z'.repeat(17_000))),
       });
       expect(big.status).toBe(200);
+      expect((big.body as BulkBody).succeeded).toBe(30);
     });
 
     it('rejects malformed JSON with 400 and unknown envelope keys', async () => {
@@ -513,6 +532,21 @@ describe('document bulk (T34; Postgres 17 via Testcontainers)', () => {
       expect(body.failed).toBe(3);
       expect(body.results.map((r) => r.status)).toEqual(['ok', 'error', 'error', 'error', 'ok']);
       expect(body.results.map((r) => r.index)).toEqual([0, 1, 2, 3, 4]);
+    });
+
+    it('caps richtext before sanitizing: exactly 200,000 is stored, one more is refused', async () => {
+      const richtext = (length: number) => `<p>${'a'.repeat(length - '<p></p>'.length)}</p>`;
+      const res = await bulk('article', 'create', owner, {
+        atomic: false,
+        items: [200_000, 200_001].map((length) => ({ values: { body: richtext(length) } })),
+      });
+      expect(res.status).toBe(200);
+      const [stored, refused] = (res.body as BulkBody).results;
+      expect(stored?.documentId).toEqual(expect.any(String));
+      expect(refused?.documentId).toBeUndefined();
+      const text = JSON.stringify(refused);
+      expect(text).toContain('DOCUMENT_INVALID');
+      expect(text).toContain('values.body is longer than 200000 characters');
     });
 
     it('applies the write allowlist per item: a role without create gets 403', async () => {

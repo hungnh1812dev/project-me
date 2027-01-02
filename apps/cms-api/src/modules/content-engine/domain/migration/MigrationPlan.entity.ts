@@ -5,6 +5,7 @@ import {
 } from '../ContentEngine.constants';
 import type { ContentTypeDefinition } from '../DefinitionSchema.rules';
 import type { KeptTarget } from '../KeptTargets.rules';
+import type { ValueCheck } from './ValueChecks.rules';
 
 export interface SnapshotEntry {
   hash: string;
@@ -36,6 +37,8 @@ export interface MigrationPlan {
   destructiveChanges: DestructiveChange[];
   /** Drops of kept columns and tables (name reuse, dropped parent): run before the additive statements. */
   keptDropStatements: string[];
+  /** Checks of stored `enumeration` values, last in the file (CM-19); they change and delete nothing. */
+  valueChecks: ValueCheck[];
   /** Entries `snapshot.kept` gains when the dropped columns and tables are kept instead of dropped. */
   keepableTargets: KeptTarget[];
   /** `<old> -> <new>` per table renamed with its data (not destructive). */

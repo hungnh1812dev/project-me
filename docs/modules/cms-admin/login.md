@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/login
 app: cms-admin
-summary: Sign-in page with the two-factor step and the reviewer entry dialog (`/login`)
+summary: Sign-in page (`/login`) with the two-factor step and the reviewer entry
 ---
 
 # Login page (cms-admin)
@@ -14,23 +14,25 @@ Flows: [`reviewer`](../../flows/reviewer/FLOW.md), [`sign-in`](../../flows/sign-
 
 ## Purpose
 
-Signs a user in with email and password, then runs the two-factor step (TOTP or email code) when the account needs it. Shows notices (signed out, session ended) and links to owner setup only while setup is open. While `GET /reviewer/status` says an entry can succeed, a secondary "Explore as a reviewer" button under the title and description, above the sign-in form and set apart by a divider, opens `ReviewerEntryDialog`.
-
-## Techniques
-
-Auth state from `Auth.slice` and `Session.context`; mutations through `Auth.api`; login errors mapped by `Login.errors`, notices by `LoginNotice.rules`. The two-factor modal holds a short-lived temp token; a dead token ends the step. The entry dialog holds a required role select (`SelectInput` over `REVIEWER_VISITOR_ROLES`, mirror of the public `reviewerVisitorRoles`; labels in the `reviewer` copy) and an optional rich text note (`RichtextInput`, four tools, loaded lazily) checked against `REVIEWER_NOTE_LIMITS` (mirror of the public `reviewerNoteLimits`), then calls `enter` and `startReviewerSession`; a refusal shows the text of `reviewerAccessMessageOf` and resets the check, and submit stays disabled without a token. Each form mounts `useTurnstile` and its slot (`HumanCheckField`) for its own form id (`login`, `two-factor`, `reviewer-enter`): an empty token on submit sends nothing and shows the "required" text, and `resetTurnstile` runs after every request that sent a token (D25).
-
-## Technologies
-
-React 19, TanStack Query (`@tanstack/react-query`), react-hook-form + zod where there is a form, `@abyss/form-commons` components; text from `config/locales` (`useScreenText`).
+Sign in.
 
 ## Entry points
 
-Route `APP_ROUTES.LOGIN` (`/login`); `ProtectedRoute` sends signed-out users here.
+Route `/login`.
+
+## Behaviour
+
+- Email, password and human check; a second factor opens a dialog.
+- A signed-in user is sent back to where they came from.
+- The reviewer entry is offered while it is open.
+
+## Technologies
+
+React, react-hook-form.
 
 ## Where to change what
 
-The route is in `config/App.routes.ts` and the page is registered in `views/Views.registry.ts`. Text goes in `config/locales/en/<Screen>.ts`, never inline; the page lists the screens it reads (`login` and `reviewer`) in `textScreens` of its `Views.registry.ts` entry. A component a second page needs moves to `features/` or `components/` (code-standards §4.6). Auth rules live in `features/auth` (high-risk path: security review before commit).
+Form: `LoginPage.tsx`. Second step: `TwoFactorModal.tsx`. Reviewer: `ReviewerEntryDialog.tsx`.
 
 ## Files
 
@@ -45,9 +47,9 @@ Tests: 3 files (not listed).
 
 | File | Description |
 |---|---|
-| `LoginPage.tsx` | `LoginPage`: email/password form, notices, setup link, starts the two-factor step; sends the human check token; the reviewer entry button |
-| `ReviewerEntryDialog.tsx` | `ReviewerEntryDialog`: "Explore as a reviewer" dialog with the visitor role, the optional rich text note, the `reviewer-enter` human check and the refusal text; starts the reviewer session |
-| `TwoFactorModal.tsx` | `TwoFactorModal`: TOTP or email-code step with resend, temp-token expiry handling; its own token for the email code and for verify |
+| `LoginPage.tsx` | The page |
+| `ReviewerEntryDialog.tsx` | Reviewer entry |
+| `TwoFactorModal.tsx` | Second factor |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

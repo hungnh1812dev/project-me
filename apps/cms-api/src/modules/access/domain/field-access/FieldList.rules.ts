@@ -6,6 +6,7 @@ import {
   PermissionAction,
   type AccessErrorCode,
 } from '../Access.constants';
+import { accessNameSchema } from '../ActorContext.entity';
 import type { SubjectCatalog } from '../SubjectCatalog.rules';
 import type { FieldList } from './FieldPaths.rules';
 
@@ -26,7 +27,7 @@ export function issue(
   return { code, path, message };
 }
 
-const fieldListSchema = z.array(z.string().min(1)).nullable();
+const fieldListSchema = z.array(accessNameSchema.min(1)).nullable();
 
 /**
  * Checks one field list. Lists are allowed only on a concrete content type
@@ -74,7 +75,7 @@ function checkFieldList(
         issue(
           ACCESS_ERROR_CODES.PERMISSION_INVALID_FIELDS,
           [...path, index],
-          seen.has(field) ? `duplicate field "${field}"` : `unknown field "${field}"`,
+          seen.has(field) ? 'duplicate field' : 'unknown field',
         ),
       );
     }

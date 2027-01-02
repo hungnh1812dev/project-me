@@ -19,6 +19,7 @@ import {
   undeclaredDestructiveChanges,
   type DataStep,
 } from '../domain/DataStep.rules';
+import { activeValueChecks } from '../domain/migration/ValueChecks.rules';
 import {
   hasSqlStatements,
   planContentMigration,
@@ -138,9 +139,15 @@ function report(result: GenerateResult): string {
       if (result.fileName === null) return `Dry run, would update ${METADATA_ONLY}`;
       return `Dry run, would write ${result.fileName}:\n\n${result.sql}${warning}`;
     }
-    case 'written':
+    case 'written': {
       if (result.fileName === null) return `Updated ${METADATA_ONLY}`;
-      return `Wrote ${result.fileName} (${result.plan.statements.length + result.plan.destructiveStatements.length} statements).`;
+      const { statements, destructiveStatements, valueChecks } = result.plan;
+      const checks = activeValueChecks(valueChecks, false)
+        .map(({ table, column }) => `\n- ${table}.${column}`)
+        .join('');
+      const note = checks && `\nEnumeration values to check before the deploy:${checks}`;
+      return `Wrote ${result.fileName} (${statements.length + destructiveStatements.length} statements).${note}`;
+    }
   }
 }
 

@@ -8,6 +8,7 @@ import {
   Post,
   Req,
   Res,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -25,6 +26,7 @@ import {
 } from '../application/two-factor/TwoFactorManagement.service';
 import { AUTH_ERROR_CODES, AUTH_ERROR_MESSAGES } from '../domain/Identity.constants';
 import { setRefreshCookie, type AccessTokenResponse } from './Auth.controller';
+import { BlockedSignInFilter } from './BlockedSignIn.filter';
 import { IDENTITY_RATE_LIMIT_POLICIES, TWO_FACTOR_ROUTES } from './IdentityHttp.constants';
 import { JwtAuthGuard, type AuthenticatedRequest } from './Jwt.strategy';
 import {
@@ -99,6 +101,7 @@ export class TwoFactorController {
   @Post(TWO_FACTOR_ROUTES.VERIFY)
   @HttpCode(HttpStatus.OK)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
+  @UseFilters(BlockedSignInFilter)
   @RequireHumanCheck(HUMAN_CHECK_FORMS.TWO_FACTOR)
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.TWO_FACTOR_VERIFY)
   async verify(

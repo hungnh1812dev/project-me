@@ -9,7 +9,7 @@ import { SecurityAuditModule } from '../security-audit';
 import { CloudinaryMediaStorage, createCloudinaryClient } from './adapters/Cloudinary.adapter';
 import { FakeMediaStorage } from './adapters/Fake.adapter';
 import { LocalMediaStorage } from './adapters/Local.adapter';
-import { MediaReferenceAdapter, MediaReferenceSources } from './adapters/MediaReference.adapter';
+import { MediaReferenceAdapter } from './adapters/MediaReference.adapter';
 import { PrismaMediaRepository } from './adapters/PrismaMedia.repository';
 import { createS3MediaClient, S3MediaStorage } from './adapters/S3.adapter';
 import { UploadProcessingAdapter } from './adapters/UploadProcessing.adapter';
@@ -23,6 +23,7 @@ import {
 } from './application/Media.port';
 import { MediaImagesService } from './application/MediaImages.service';
 import { MediaLibraryService } from './application/MediaLibrary.service';
+import { MediaReferenceSources } from './application/MediaReferenceSources.service';
 import { PurgeDeletedMediaService } from './application/PurgeDeletedMedia.service';
 import { ReplaceMediaFileService } from './application/ReplaceMediaFile.service';
 import { UploadMediaService } from './application/UploadMedia.service';

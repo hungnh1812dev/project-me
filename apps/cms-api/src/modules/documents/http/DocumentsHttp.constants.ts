@@ -89,4 +89,12 @@ export const DOCUMENTS_RATE_LIMIT_POLICIES = {
       windowMs: ONE_MINUTE_MS,
     },
   ],
+  DOCUMENT_STATS: [
+    {
+      name: 'document-stats:actor',
+      keySource: RATE_LIMIT_KEY_SOURCES.ACTOR,
+      maxHits: 30,
+      windowMs: ONE_MINUTE_MS,
+    },
+  ],
 } as const satisfies Record<string, readonly RateLimitRule[]>;

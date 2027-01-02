@@ -2,11 +2,9 @@
 
 import { useState } from 'react';
 
-import type { RolesData } from './SectionBlock';
+import { PERSONAL_BLOCK_TEXT } from '@/config/fallback/LastResort.constants';
 
-const DOCUMENT_HEADING = 'Sample document';
-const ROLES_LABEL = 'Role';
-const ANSWER_HEADING = 'What the API answers';
+import type { RolesData } from './SectionBlock';
 
 const PREFORMATTED_CLASS =
   'border-border bg-muted rounded-item overflow-x-auto border p-3 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap';
@@ -18,18 +16,18 @@ export function RoleAnswers({ data }: { data: RolesData }) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="mb-1 text-sm font-semibold">{DOCUMENT_HEADING}</p>
+        <p className="mb-1 text-sm font-semibold">{PERSONAL_BLOCK_TEXT.sampleDocument}</p>
         <pre className={PREFORMATTED_CLASS}>{data.document}</pre>
       </div>
       <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-        <legend className="sr-only">{ROLES_LABEL}</legend>
+        <legend className="sr-only">{PERSONAL_BLOCK_TEXT.roles}</legend>
         {data.roles.map((role, index) => (
           <button
             key={role.name}
             type="button"
             aria-pressed={index === chosenIndex}
             onClick={() => setChosenIndex(index)}
-            className="border-border rounded-item text-foreground focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:border-primary border px-3 py-1.5 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
+            className="border-border rounded-item text-foreground focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:border-primary min-h-11 border px-3 py-1.5 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
           >
             {role.name}
           </button>
@@ -38,7 +36,7 @@ export function RoleAnswers({ data }: { data: RolesData }) {
       {chosen !== undefined ? (
         <div aria-live="polite">
           <p className="text-muted-foreground mb-1 text-sm">{chosen.note}</p>
-          <p className="mb-1 text-sm font-semibold">{ANSWER_HEADING}</p>
+          <p className="mb-1 text-sm font-semibold">{PERSONAL_BLOCK_TEXT.apiAnswer}</p>
           <pre className={PREFORMATTED_CLASS}>{chosen.answer}</pre>
         </div>
       ) : null}

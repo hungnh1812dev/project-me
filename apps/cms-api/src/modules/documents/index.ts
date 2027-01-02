@@ -1,5 +1,10 @@
 export { parseListQuery } from './http/Documents.requests';
-export { BULK_BODY_LIMIT_MOUNT_PATHS, bulkBodyLimit } from './http/BulkBodyLimit.middleware';
+export {
+  BULK_BODY_LIMIT_MOUNT_PATHS,
+  bulkBodyLimit,
+  DOCUMENT_BODY_LIMIT_MOUNT_PATHS,
+  documentBodyParser,
+} from './http/BulkBodyLimit.middleware';
 export type {
   FilterClause,
   ListDocumentsQuery,
@@ -19,6 +24,7 @@ export {
 } from './domain/Documents.constants';
 export { DOCUMENT_QUERY_KEYS, DOCUMENTS_RATE_LIMIT_POLICIES } from './http/DocumentsHttp.constants';
 export { DocumentsModule } from './Documents.module';
+export { DocumentStatsService } from './application/DocumentStats.service';
 export {
   DocumentsQueryService,
   type DocumentPage,

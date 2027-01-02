@@ -43,6 +43,14 @@ describe('describeHttpException', () => {
     expect(described.message).toBe('a bad; b bad');
   });
 
+  it('never repeats the path and query of an unknown route', () => {
+    const unknownRoute = new NotFoundException('Cannot GET /api/v1/nothing?token=secret');
+    expect(describeHttpException(unknownRoute).message).toBe('Not Found');
+    expect(describeHttpException(new NotFoundException('Document not found.')).message).toBe(
+      'Document not found.',
+    );
+  });
+
   it('uses HTTP_ERROR for an unmapped client status', () => {
     const described = describeHttpException(new HttpException('teapot', HttpStatus.I_AM_A_TEAPOT));
     expect(described.errorCode).toBe('HTTP_ERROR');
@@ -145,6 +153,8 @@ describe('describeError', () => {
     ['charset.unsupported', 415],
     ['request.size.invalid', 400],
     ['request.aborted', 400],
+    ['querystring.parse.rangeError', 400],
+    ['parameters.too.many', 413],
   ])('reads the body parser %s error as a fixed %i', (type, statusCode) => {
     const described = describeError(Object.assign(new Error('secret detail'), { type }));
     expect(described).toMatchObject({ statusCode, isServerError: false });

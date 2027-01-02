@@ -5,9 +5,12 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Injectable,
   NotFoundException,
   Post,
-  Req,
+  UseGuards,
+  type CanActivate,
+  type ExecutionContext,
 } from '@nestjs/common';
 import type { Request } from 'express';
 
@@ -43,6 +46,27 @@ function submittedSetupToken(body: unknown): unknown {
   return (body as Record<string, unknown>).setupToken;
 }
 
+/** A closed setup answers with the same message Nest gives an unknown route. */
+function asUnknownRoute(error: unknown): unknown {
+  return error instanceof SetupClosedError ? new NotFoundException() : error;
+}
+
+/** Answers a setup known to be closed before the human check, whose refusal would show that the route exists (D1). */
+@Injectable()
+export class OwnerSetupOpenGuard implements CanActivate {
+  constructor(private readonly setup: OwnerSetupService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<Request>();
+    try {
+      await this.setup.refuseWhenKnownClosed(submittedSetupToken(req.body));
+    } catch (error) {
+      throw asUnknownRoute(error);
+    }
+    return true;
+  }
+}
+
 /**
  * One-time owner setup (ADR 0005). Public: there is no account yet. Closed
  * (no token configured, or an owner exists), the submit route answers exactly
@@ -60,20 +84,27 @@ export class OwnerSetupController {
     return { open: await this.setup.isOpen() };
   }
 
+  /** Guards run bottom to top: the IP rate limit, the closed state, then the human check (D25). */
   @Post(SETUP_ROUTES.OWNER)
   @HttpCode(HttpStatus.CREATED)
   @Header(NO_STORE_HEADER.NAME, NO_STORE_HEADER.VALUE)
   @RequireHumanCheck(HUMAN_CHECK_FORMS.OWNER_SETUP)
+  @UseGuards(OwnerSetupOpenGuard)
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.SETUP_SUBMIT)
-  async createOwner(@Body() body: unknown, @Req() req: Request): Promise<{ email: string }> {
+  async createOwner(@Body() body: unknown): Promise<{ email: string }> {
     try {
       await this.setup.admit(submittedSetupToken(body));
-      return await this.setup.createOwner(parseOwnerSetupBody(body));
+      return await this.setup.createOwner(await this.parseAdmitted(body));
     } catch (error) {
-      if (error instanceof SetupClosedError) {
-        // The same message Nest gives an unknown route.
-        throw new NotFoundException(`Cannot ${req.method} ${req.originalUrl}`);
-      }
+      throw asUnknownRoute(error);
+    }
+  }
+
+  private async parseAdmitted(body: unknown): Promise<OwnerBootstrapInput> {
+    try {
+      return parseOwnerSetupBody(body);
+    } catch (error) {
+      await this.setup.recordInvalidBody();
       throw error;
     }
   }

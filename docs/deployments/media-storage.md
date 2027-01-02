@@ -29,7 +29,7 @@ The origin of `MEDIA_S3_PUBLIC_URL` (scheme and host, no path) is the value of b
 | web       | `WEB_MEDIA_ORIGIN`  | `web` Deployment env ([configmaps.md](configmaps.md) section 4)      |
 | cms-admin | `CSP_MEDIA_IMG_SRC` | `cms-admin` container env ([configmaps.md](configmaps.md) section 5) |
 
-Unset, the sites keep serving Cloudinary images only.
+Unset, web serves Cloudinary images only; cms-admin's `img-src` already allows any `https:` source.
 
 ## 4. Switching from Cloudinary
 

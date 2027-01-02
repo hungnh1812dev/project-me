@@ -53,3 +53,14 @@ export const NO_STORE_HEADER = { NAME: 'Cache-Control', VALUE: 'no-store' };
 
 /** Request header stored with each refresh token. */
 export const USER_AGENT_HEADER = 'user-agent';
+
+/**
+ * Largest request body, in bytes after inflating (D28 point 2). GraphQL, document
+ * writes, bulk and uploads have their own limits in their modules.
+ */
+export const BODY_LIMITS = {
+  /** Routes that need no session. */
+  PUBLIC_MAX_BYTES: 16 * 1024,
+  /** Every other route that reads a JSON or form body. */
+  SIGNED_IN_MAX_BYTES: 100 * 1024,
+} as const;

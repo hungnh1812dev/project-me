@@ -28,6 +28,10 @@ export interface ContentFieldView {
   readonly displayName?: string;
   /** Share of the admin form row; the schema value or the default. Absent on components. */
   readonly width?: FieldWidth;
+  /** True on a field a document must fill; absent otherwise. */
+  readonly required?: true;
+  /** True on an `integer` that takes no negative value; absent otherwise. */
+  readonly unsigned?: true;
   /** Allowed values of an `enumeration` field; absent on every other type. */
   readonly options?: readonly string[];
   /** File kinds a `media` field takes; absent when the schema sets none (every kind). */
@@ -125,6 +129,8 @@ export function contentTypeView(
         component,
         ...(field.displayName === undefined ? {} : { displayName: field.displayName }),
         ...(isComponentField(field) ? {} : { width: field.width ?? defaultFieldWidth }),
+        ...(field.required === true ? { required: true as const } : {}),
+        ...(!isComponentField(field) && field.unsigned === true ? { unsigned: true as const } : {}),
         ...(isComponentField(field) || field.options === undefined
           ? {}
           : { options: field.options }),

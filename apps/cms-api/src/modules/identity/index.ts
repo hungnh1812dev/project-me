@@ -15,7 +15,7 @@ export {
 } from './domain/Identity.constants';
 export { reviewerSessionIdle } from './domain/Identity.errors';
 export type { ReviewerRequestVerdict, ReviewerSessionGate } from './application/Identity.port';
-export { REFRESH_COOKIE } from './http/IdentityHttp.constants';
+export { IDENTITY_PUBLIC_WRITE_PATHS, REFRESH_COOKIE } from './http/IdentityHttp.constants';
 export { AllowedOriginGuard } from './http/AllowedOrigin.guard';
 export { AccessSessionService } from './application/session/AccessSession.service';
 export {

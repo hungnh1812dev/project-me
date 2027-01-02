@@ -1,7 +1,7 @@
 ---
 module: apps/cms-admin/src/views/reset-password
 app: cms-admin
-summary: Forgotten-password page (`/reset-password`): ask for a code, then set a new password
+summary: Forgotten password page (`/reset-password`)
 ---
 
 # Reset password (cms-admin)
@@ -14,23 +14,23 @@ Flows: [`password`](../../flows/password/FLOW.md).
 
 ## Purpose
 
-Lets a user who forgot the password request an emailed code and set a new password with it ([password flow](../../flows/password/FLOW.md)).
-
-## Techniques
-
-A view (page) folder registered in `views/Views.registry.ts`; it reads data only through feature facades ([cms-admin rules](../../apps/cms-admin/RULES.md)). Two steps on one page; the first never says whether the email has an account (D8). The second asks for a TOTP code too when the account uses TOTP.
-
-## Technologies
-
-React, react-hook-form with Zod. Both steps and the resend send `turnstileToken` from the `password-reset` human check (`useTurnstile`, `HumanCheckField`; D25): one token per request, the widget resets after each, an empty token sends nothing.
+Reset a password with an emailed code.
 
 ## Entry points
 
-Route `/reset-password`, page `ResetPasswordPage`.
+Route `/reset-password`.
+
+## Behaviour
+
+First the email asks for a code, then the code and new password are submitted (with an authenticator code when needed), then sign-in.
+
+## Technologies
+
+React, react-hook-form.
 
 ## Where to change what
 
-Form fields and rules: the schemas in `ResetPasswordPage.tsx`; the calls: `features/auth`.
+Steps in the two files; rules in `features/auth/password`.
 
 ## Files
 
@@ -45,8 +45,8 @@ Tests: 1 file (not listed).
 
 | File | Description |
 |---|---|
-| `ChoosePasswordStep.tsx` | Second step: code and new password form (exports `ChoosePasswordStep`) |
-| `ResetPasswordPage.tsx` | Both steps of the reset, each with its human check slot (exports `ResetPasswordPage`) |
+| `ChoosePasswordStep.tsx` | Code and new password |
+| `ResetPasswordPage.tsx` | The page |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

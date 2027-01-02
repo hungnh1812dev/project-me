@@ -14,7 +14,7 @@ const SCHEMA_BUILDER_NAV_ITEM: NavItem = {
   action: 'read',
 };
 
-/** The System settings item shows for the owner only and needs no request (SB-1). */
+/** The Utilities item shows for the owner only and needs no request (SB-1). */
 export function useSchemaBuilderNavItems(): NavItemsState {
   const caller = useCallerAccess();
   return {

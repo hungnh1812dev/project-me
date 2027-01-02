@@ -73,6 +73,7 @@ const PINNED_POLICIES: Record<string, readonly PinnedRule[]> = {
   REVIEWER_ACTOR: [['reviewer:actor', ACTOR, 120, 60_000]],
   REVIEWER_PASS: [['reviewer-pass:ip', IP, 60, 60_000]],
   REFRESH: [['refresh:ip', IP, 30, 60_000]],
+  DOCUMENT_STATS: [['document-stats:actor', ACTOR, 30, 60_000]],
   ACTIVITY_STATS: [['activity-stats:actor', ACTOR, 30, 60_000]],
   BACKUPS_LIST: [['backups-list:actor', ACTOR, 30, 60_000]],
   BACKUP_LINK: [

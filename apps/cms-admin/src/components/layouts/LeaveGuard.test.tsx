@@ -1,7 +1,7 @@
 import { EN_TEXT } from '@config/locales/en';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, Link, Route, RouterProvider, Routes } from 'react-router';
 
 import { LeaveGuardProvider, useGuardedLinkClick, useLeaveGuard } from './LeaveGuard';
 
@@ -18,16 +18,20 @@ function GuardedPage({ hasUnsavedWork }: { hasUnsavedWork: boolean }) {
 }
 
 function renderPage(hasUnsavedWork: boolean) {
-  return render(
-    <MemoryRouter>
-      <LeaveGuardProvider>
-        <Routes>
-          <Route path="/" element={<GuardedPage hasUnsavedWork={hasUnsavedWork} />} />
-          <Route path="/other" element={<p>Other page</p>} />
-        </Routes>
-      </LeaveGuardProvider>
-    </MemoryRouter>,
+  const ui = (
+    <LeaveGuardProvider>
+      <Routes>
+        <Route path="/" element={<GuardedPage hasUnsavedWork={hasUnsavedWork} />} />
+        <Route path="/other" element={<p>Other page</p>} />
+        <Route path="/before" element={<p>Page before</p>} />
+      </Routes>
+    </LeaveGuardProvider>
   );
+  const router = createMemoryRouter([{ path: '*', element: ui }], {
+    initialEntries: ['/before', '/'],
+    initialIndex: 1,
+  });
+  return { router, ...render(<RouterProvider router={router} />) };
 }
 
 const link = () => screen.getByRole('link', { name: 'Go elsewhere' });
@@ -57,6 +61,25 @@ describe('LeaveGuard', () => {
     await userEvent.click(link());
     await userEvent.click(await screen.findByRole('button', { name: text.leave }));
     expect(await screen.findByText('Other page')).toBeInTheDocument();
+  });
+
+  it('asks on the browser back button too: stay keeps the page, leave goes back (SB-13)', async () => {
+    const { router } = renderPage(true);
+    await act(() => router.navigate(-1));
+    expect(await screen.findByRole('dialog', { name: text.title })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: text.stay }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+
+    await act(() => router.navigate(-1));
+    await userEvent.click(await screen.findByRole('button', { name: text.leave }));
+    expect(await screen.findByText('Page before')).toBeInTheDocument();
+  });
+
+  it('lets the back button through with no unsaved work', async () => {
+    const { router } = renderPage(false);
+    await act(() => router.navigate(-1));
+    expect(await screen.findByText('Page before')).toBeInTheDocument();
   });
 
   it('stops asking once the unsaved work is gone', async () => {

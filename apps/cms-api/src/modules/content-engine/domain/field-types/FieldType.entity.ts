@@ -61,6 +61,12 @@ export interface FieldTypeSpec {
   readonly isPageLevel?: boolean;
   readonly graphqlOutput: GraphqlOutputName;
   /**
+   * The cap an API value breaks, as the end of a sentence about the field, or `undefined`
+   * (D28 point 2). Asked before `coerceValue`, so an over-cap value is never sanitized or
+   * serialized. `null` = `coerceValue` already bounds every value of the type.
+   */
+  readonly findCapIssue: ((value: unknown) => string | undefined) | null;
+  /**
    * Checks an API body value and returns the value to store (datetimes
    * normalized, richtext sanitized); `undefined` = the value does not fit
    * the type. Never throws, never returns the input unchecked for a type

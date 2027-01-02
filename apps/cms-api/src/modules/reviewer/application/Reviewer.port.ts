@@ -82,14 +82,16 @@ export interface ReviewerRepository {
   /** Sessions that may still hold a seat at `nowMs` (the rules decide exactly). */
   findSeatCandidates(nowMs: number, unit: UnitOfWork): Promise<ReviewerSeatSession[]>;
   /**
-   * Sets `ended_at` of the sessions: their seats free after the release delay. Returns the
-   * ones that were still open, so each end is audited once (SA-16).
+   * Sets `ended_at` of the sessions still open (real end times stay): their seats free after the
+   * release delay. Returns the ones it ended, so each end is audited once (SA-16).
    */
   endSessions(
     unit: UnitOfWork,
     sessionIds: readonly number[],
     endedAt: Date,
   ): Promise<readonly EndedReviewerSession[]>;
+  /** Frees the seats of these sessions at `at`, without the release delay (RV-4: a replaced session gives its seat to the new one). */
+  releaseSeats(unit: UnitOfWork, sessionIds: readonly number[], at: Date): Promise<void>;
   /** Owner switch-off: ends the open sessions at `at` (real end times stay) and frees every seat at `at`. Returns the sessions it ended. */
   releaseAllSeats(unit: UnitOfWork, at: Date): Promise<readonly EndedReviewerSession[]>;
   addSession(unit: UnitOfWork, session: NewReviewerSession): Promise<void>;

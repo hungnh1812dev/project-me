@@ -1,9 +1,10 @@
-import { AppShell } from '@components/layouts/AppShell';
 import { ScreenTextBoundary } from '@components/ScreenTextBoundary';
 import { APP_ROUTES } from '@config/App.routes';
 import { ProtectedRoute } from '@features/auth/session/ProtectedRoute';
 import { APP_NAV, PUBLIC_ROUTE_PATHS, VIEWS, type View } from '@views/Views.registry';
 import { Navigate, type RouteObject } from 'react-router';
+
+import { AppShell } from './shell/AppShell';
 
 const isPublic = ({ path }: View) => path !== undefined && PUBLIC_ROUTE_PATHS.includes(path);
 

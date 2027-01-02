@@ -1,7 +1,7 @@
 ---
 module: packages/form-commons/src/components/ui
 app: form-commons
-summary: Base controls on Radix: button, icon button, inputs, dialog, dropdown, popover, tooltip, switch
+summary: Base UI primitives: buttons, inputs, dialog, menus, toast, tooltip and the JSON editor
 ---
 
 # UI primitives (form-commons)
@@ -14,25 +14,19 @@ Flows: [`account-profile`](../../flows/account-profile/FLOW.md).
 
 ## Purpose
 
-The low-level controls every app and every `forms/` component builds on, styled with the shared theme tokens (`src/styles/tokens.css`: `:root` default look, `[data-theme='boardui']` for cms-admin, D23 and D37; `[data-theme='site-light']` and `[data-theme='site-dark']` for apps/web, set by web `features/site-theme`, the dark block screen-only (WEB-14); `theme.css` maps them to Tailwind names such as `rounded-control`, `shadow-card`, `duration-fast`, `nav-active`).
-
-## Techniques
-
-Radix primitives wrapped with Tailwind classes merged by `cn`; variants with `class-variance-authority` (`buttonVariants`); every control merges a caller `className` after its own classes with `cn` (`docs/global/RULES.md` "Form inputs (form-commons)"), `CodeTextarea` onto its frame; growth limits are four tokens in `styles/tokens.css` (`:root` only): `--json-input-min-height` 6rem, `--json-input-max-height` 24rem, `--richtext-input-min-height` 8rem, `--richtext-input-max-height` 32rem; the JSON and richtext frames use them as `min-h-(--...)` / `max-h-(--...)` classes, so a caller `min-h-*` / `max-h-*` replaces them through `cn`; the frame grows with its content and scrolls inside past the max (no drag handle); shared focus and invalid styles in `Control.constants.ts` (the three focus sets are public, so apps reuse the same halo and edge).
-
-`JsonCodeEditor` (CodeMirror 6, MIT) is the only UI piece with a heavy dependency: the barrel never imports `@codemirror`; the component loads `JsonCodeEditor.setup` with a dynamic `import()` on first mount, and the editor's `<style>` carries the CSP nonce (D17). Syntax colours use the `--code-syntax-key|string|number|keyword` tokens (AA on `--code`).
-
-## Technologies
-
-React 19, Radix UI (`radix-ui`), Tailwind v4, class-variance-authority, CodeMirror 6 (JsonCodeEditor).
+Low level components the forms and apps build on.
 
 ## Entry points
 
-Exported through the package `index.ts` (public API snapshot in `PublicApi.snapshot.ts`).
+Imported from `@abyss/form-commons`.
+
+## Behaviour
+
+Styled with the package tokens and theme; control styles are shared.
 
 ## Where to change what
 
-A new primitive: one file here, export it from the package `index.ts`, update the public API snapshot. Buttons are styled by function (`ui-direction`).
+One file per component; shared focus and invalid styles in `Control.constants.ts`.
 
 ## Files
 
@@ -47,26 +41,26 @@ Tests: 13 files (not listed).
 
 | File | Description |
 |---|---|
-| `Avatar.tsx` | `Avatar`: round Radix avatar (decorative image, initials fallback, theme tokens, size by class); `initialsOf` initials rule |
-| `Button.tsx` | `Button`, `buttonVariants`: button with variants and sizes; pressed colours, the loading circle (`--spinner-ring`, `--spinner-head`, `--loading-opacity`) and the disabled pointer (`--disabled-pointer-events`, `--disabled-cursor`) come from tokens |
-| `Card.tsx` | `Card`, `cardVariants`: surface card (padding variants, interactive hover and focus, `asChild`) |
-| `Checkbox.tsx` | `Checkbox`: Radix checkbox |
-| `CodeTextarea.tsx` | `CodeTextarea`: `Textarea` on a dark code surface (`bg-code` tokens) with a line-number gutter, no wrap; grows with its text between the JSON height tokens (`field-sizing: content`, else a `scrollHeight` measure) |
-| `Control.constants.ts` | Shared focus (ring of `--focus-ring-width` in `focus-ring` plus a 1 px `focus-edge` edge, exported), focus-within, destructive focus and invalid class sets for controls |
-| `Dialog.tsx` | `Dialog` and its parts (content, header, footer, title, description, overlay) |
-| `DropdownMenu.tsx` | `DropdownMenu` and its parts (trigger, content, item, label, separator); the item takes `variant` `default` or `destructive` |
-| `IconButton.tsx` | `IconButton`: icon-only button with an accessible label |
-| `Input.tsx` | `Input`: text input |
-| `JsonCodeEditor.setup.ts` | `createJsonEditor`: builds the CodeMirror JSON editor (language, syntax colours from the `--code-syntax-*` tokens, line numbers, folding, bracket closing, parse-error mark, history, no Tab capture, `EditorView.cspNonce` from `readCspNonce`); loaded only by a dynamic `import()` |
-| `JsonCodeEditor.tsx` | `JsonCodeEditor`: controlled JSON code editor; frame keeps the JSON min height while the setup chunk loads, grows between the JSON height tokens, destroys the view on unmount |
-| `Label.tsx` | `Label`: Radix label |
-| `NativeSelect.tsx` | `NativeSelect`: styled native select |
-| `Popover.tsx` | `Popover`, `PopoverTrigger`, `PopoverContent` |
-| `Radio.tsx` | `Radio`: radio input |
-| `Switch.tsx` | `Switch`: Radix switch |
-| `Textarea.tsx` | `Textarea`: multi-line input |
-| `Toast.tsx` | `ToastProvider` (`topOffset`), `TOAST_TOP_VARIABLE`, `useToast`: Radix toast stack (viewport top is `var(--toast-top, topOffset)`, a page with a pinned header sets the variable on the root; 4 tones, 3 visible, replace by key, pause on hover and focus) |
-| `Tooltip.tsx` | `Tooltip` and parts, `TOOLTIP_DELAY_MS` |
+| `Avatar.tsx` | Avatar |
+| `Button.tsx` | Button |
+| `Card.tsx` | Card |
+| `Checkbox.tsx` | Checkbox |
+| `CodeTextarea.tsx` | Code text area |
+| `Control.constants.ts` | Focus and invalid styles |
+| `Dialog.tsx` | Dialog |
+| `DropdownMenu.tsx` | Dropdown menu |
+| `IconButton.tsx` | Icon button |
+| `Input.tsx` | Input |
+| `JsonCodeEditor.setup.ts` | JSON editor setup |
+| `JsonCodeEditor.tsx` | JSON code editor |
+| `Label.tsx` | Label |
+| `NativeSelect.tsx` | Native select |
+| `Popover.tsx` | Popover |
+| `Radio.tsx` | Radio |
+| `Switch.tsx` | Switch |
+| `Textarea.tsx` | Textarea |
+| `Toast.tsx` | Toast |
+| `Tooltip.tsx` | Tooltip |
 
 <!-- prettier-ignore-end -->
 <!-- module-files:end -->

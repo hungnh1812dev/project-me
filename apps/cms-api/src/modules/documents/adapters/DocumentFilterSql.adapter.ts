@@ -83,7 +83,7 @@ export function draftIdSql(table: string): RawBuilder<number> {
  * subquery; no other copy reads as draft for a draft row and published for a
  * published row.
  */
-function publishStateSql(table: string): RawBuilder<number> {
+export function publishStateSql(table: string): RawBuilder<number> {
   const version = outerColumn(table, 'version');
   const draftState = LIST_ONLY_KEYS.publishState.choices.indexOf('draft');
   const publishedState = LIST_ONLY_KEYS.publishState.choices.indexOf('published');

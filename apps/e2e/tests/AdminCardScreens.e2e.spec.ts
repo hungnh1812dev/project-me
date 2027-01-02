@@ -10,8 +10,10 @@ declareSpecSetup({ limited: false });
 skipWithoutContentTypes(PAGE_CV_B_SLUG);
 
 const SURFACE_RADIUS_PX = '16px';
-/** The signed-out panel takes the larger radius (ADM-3). */
+/** The Auth Card takes the larger radius (ADM-3). */
 const PANEL_RADIUS_PX = '24px';
+/** The one signed-in page on the Auth Card (ADM-18). */
+const CHANGE_PASSWORD_PATH = '/settings/password';
 const NARROW_VIEWPORT = { width: 375, height: 800 };
 const WIDE_VIEWPORT = { width: 1280, height: 800 };
 /** Every screen of the views registry is walked at these widths (cms-admin success criterion 7). */
@@ -43,7 +45,7 @@ const CARD_PATHS = [
   '/roles',
   '/api-tokens',
   '/settings/profile',
-  '/settings/password',
+  CHANGE_PASSWORD_PATH,
   '/settings/security',
   '/reviewer',
   '/backups',
@@ -183,8 +185,9 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
         if (!CARDLESS_PATHS.includes(path)) {
           expect.soft(cards.length, `${path} has cards`).toBeGreaterThan(0);
         }
+        const radius = path === CHANGE_PASSWORD_PATH ? PANEL_RADIUS_PX : SURFACE_RADIUS_PX;
         for (const card of cards) {
-          expect.soft(card.radius, `${path} radius`).toBe(SURFACE_RADIUS_PX);
+          expect.soft(card.radius, `${path} radius`).toBe(radius);
           expect.soft(card.borderColor, `${path} border`).toBe(HAIRLINE);
           expect.soft(card.nested, `${path} nested card`).toBe(false);
         }
@@ -223,11 +226,13 @@ test.describe.serial('cms-admin card screens', { tag: ['@cms-admin', '@cms-api']
     expect(info.shadow).not.toBe('none');
   });
 
-  test('status home lays its cards in a flex column with 16 px gaps at every width', async () => {
+  test('status home lays the system status card in a flex column with 16 px gaps at every width', async () => {
     const gapOf = async (width: number) => {
       await page.setViewportSize({ width, height: 800 });
       await openScreen(page, '/');
-      const card = page.locator('[data-slot="card"]').first();
+      const card = page
+        .locator('section[aria-labelledby="system-status-heading"] [data-slot="card"]')
+        .first();
       await expect(card).toBeVisible();
       return card.evaluate((el) => {
         const cs = getComputedStyle(el.parentElement as HTMLElement);

@@ -26,10 +26,10 @@ How deep a run goes depends on the event (one table in `.github/scripts/pipeline
 | push `main`              | yes    | yes     | built and guarded only | -                      | `production` |
 | push tag `<app>@<x.y.z>` | yes    | yes     | yes                    | yes                    | `production` |
 
-Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`, `web`) made by `scripts/release.sh` (`spec` on `develop`: versions and `CHANGELOG.md`; `tag` on `main` after the merge), see [release.md](release.md) section 3, [ADR 0016](../adr/0016-tag-driven-release-ci.md) and D29 ([ADR 0031](../adr/0031-app-tag-release.md)). There is no repo tag. Each pushed app tag starts its own run that releases that one app. e2e is not deployed and has no release tag.
+Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`, `web`) made by `scripts/release.sh` (`bump` on `develop`: versions and `CHANGELOG.md`; `tag` and `publish` on `main` after the merge), see [release.md](release.md) section 3, [ADR 0016](../adr/0016-tag-driven-release-ci.md) and D29 ([ADR 0031](../adr/0031-app-tag-release.md)). There is no repo tag. Each pushed app tag starts its own run that releases that one app. e2e is not deployed and has no release tag.
 
 - The app flows never depend on each other, so one failing app does not skip or block another.
-- Docker compose is local-test only (`docker-compose.smoke.yml`); no CI workflow or script runs it.
+- Docker compose is local-test only (`docker-compose.smoke.yml`); no CI workflow or CI script runs it.
 - e2e (Playwright) never runs in CI: run `SMOKE_E2E=1 pnpm smoke` locally before pushing to `staging` or `main` ([run-checks-locally.md](../guidelines/run-checks-locally.md)).
 - The `pull_request` trigger is commented out in `ci.yml`, so checks run only after a push to one of the three branches or an app tag.
 
@@ -38,18 +38,18 @@ Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`
 | Job                         | What it runs                                                                                                                                                                                                                   |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `changes`                   | lists affected apps (`apps`, `<app>_affected`, `<app>_image`; on a tag only the tag's app, from `release-apps.sh`) and resolves the depth (`pipeline-target.sh`); routing is tested by `bash .github/scripts/affected.test.sh` |
-| `repo`                      | `.github/scripts/pins-check.sh` (Turbo and Node pins agree), `pnpm format:check`; on `develop`, `main` and tags `pnpm audit --prod --audit-level high`                                                                         |
-| `cms-api` Checks            | `turbo run typecheck lint`, `test:unit`, `content:generate -- --check`, `graphql:print-schema -- --check`, `contract:print -- --check`                                                                                         |
+| `repo`                      | `.github/scripts/pins-check.sh` (Turbo, Node and PostgreSQL pins agree), `pnpm format:check`; on `develop`, `main` and tags `pnpm audit --prod --audit-level high`                                                             |
+| `cms-api` Checks            | `turbo run typecheck lint`, `test:unit`, `apps/cms-api/backup/nightly-backup.test.sh`, `content:generate -- --check`, `graphql:print-schema -- --check`, `contract:print -- --check`                                           |
 | `cms-api` Integration tests | `test:integration` (Testcontainers on the runner's Docker); app tags only; gates `publish cms-api`; not a required check on `main`                                                                                             |
 | `cms-admin` Checks          | `turbo run typecheck lint`, `pnpm --filter @abyss/cms-admin test`                                                                                                                                                              |
 | `web` Checks                | `turbo run typecheck lint`, `pnpm --filter @abyss/web test`                                                                                                                                                                    |
 | `<app>` Build               | `pnpm turbo run build --filter=@abyss/<app>` (no Docker image here)                                                                                                                                                            |
 | `publish-gate`              | `.github/scripts/publish-gate.sh` (the publish rule, tested by `bash .github/scripts/publish-gate.test.sh`): `should_publish_<app>` per app, plus the `changes` values the publish jobs read (section 4)                       |
-| `publish-<app>`             | `_publish.yml`: per-platform image (build, non-root guard, admin bundle check; push by digest on a tag run only), manifest, deploy bump (section 4)                                                                            |
+| `publish-<app>`             | `_publish.yml`: per-platform image (build, non-root guard, cms-api backup tools guard, admin bundle check; push by digest on a tag run only), manifest, deploy bump (section 4)                                                |
 
 **Change detection.** `turbo.json` `build.inputs` excludes docs and tests, so a docs or test only change runs checks and build but gets no new image (`<app>_image=false`). A change to `.github/workflows/cms-api.yml` re-runs cms-api, `app-checks.yml` re-runs cms-admin and web; `ci.yml`, `_publish.yml` and `.github/scripts/**` re-run all apps. A new branch or a force push treats every app as affected.
 
-**Version pins.** Turbo is pinned in `ci.yml` (`TURBO_VERSION`), each `apps/*/Dockerfile` (`ARG TURBO_VERSION`) and the root `package.json`; the Node major in `.nvmrc` and each Dockerfile (`ARG NODE_IMAGE`). The `repo` job fails on any mismatch, so a bump edits all of them in one commit.
+**Version pins.** Turbo is pinned in `ci.yml` (`TURBO_VERSION`), each `apps/*/Dockerfile` (`ARG TURBO_VERSION`) and the root `package.json`; the Node major in `.nvmrc` and each Dockerfile (`ARG NODE_IMAGE`); the PostgreSQL major in `apps/cms-api/Dockerfile` (`ARG POSTGRES_MAJOR`), `docker-compose.smoke.yml`, `docker-compose.dev.yml` and `apps/cms-api/test/fixtures/Postgres.fixture.ts`. The `repo` job fails on any mismatch, so a bump edits all of them in one commit.
 
 ## 3. Branches, environments, images
 
@@ -75,7 +75,7 @@ Release images come only from an app tag `<app>@<x.y.z>` (`cms-api`, `cms-admin`
 
 `publish-cms-api`, `publish-cms-admin` and `publish-web` in `ci.yml` call `.github/workflows/_publish.yml`. Each runs on a push to `main` (image built and guarded, nothing pushed) or on its app tag (full run), when `publish-gate` says so: the app is in the image set (`<app>_image`; on a tag, only the tag's app) and its app flow (`Checks` and `Build`) succeeded. A tag run also needs the `repo` job (audit, format, pins) green; a `main` push does not. The gate waits for every affected app flow, so on a `main` push with several apps a fast app's publish starts after the slowest flow finished (nothing is pushed there; ADR 0039). e2e is not a gate. Only a tag run pushes, tags and bumps.
 
-Per platform: build and load, the non-root guard (`.github/scripts/image-user.sh`: numeric non-zero `USER`), for cms-api the backup tools guard (`.github/scripts/backup-tools.sh`: `pg_dump`, `pg_restore`, `psql` of the Dockerfile's `POSTGRES_MAJOR`, `age`, `rclone`, `pipefail`, and the root-owned script), for cms-admin `.github/scripts/bundle-check.sh` (the bundle contains `VITE_API_BASE_URL`), then (tag run) push by digest; the manifest job merges the digests and applies the one tag `<app version>`. If `<image>:<app version>` already exists, the job skips tagging when its `org.opencontainers.image.revision` label equals this commit (a re-run) and fails otherwise: a release tag is never overwritten. Before any app job, `release-apps.sh` fails the run when the tag's version is not the `version` of `apps/<app>/package.json` at the tagged commit, or the commit is not on `origin/main`.
+Per platform: build and load, the non-root guard (`.github/scripts/image-user.sh`: numeric non-zero `USER`), for cms-api the backup tools guard (`.github/scripts/backup-tools.sh`: `pg_dump`, `pg_restore`, `psql` of the Dockerfile's `POSTGRES_MAJOR`, `age`, `rclone`, `pipefail`, and the backup script present and not writable by the runtime user), for cms-admin `.github/scripts/bundle-check.sh` (the bundle contains `VITE_API_BASE_URL`), then (tag run) push by digest; the manifest job merges the digests and applies the one tag `<app version>`. If `<image>:<app version>` already exists, the job skips tagging when its `org.opencontainers.image.revision` label equals this commit (a re-run) and fails otherwise: a release tag is never overwritten. Before any app job, `release-apps.sh` fails the run when the tag's version is not the `version` of `apps/<app>/package.json` at the tagged commit, or the commit is not on `origin/main`.
 
 The deploy job (contract **verified earlier**; this repo's `_publish.yml` **not run**):
 
@@ -92,7 +92,7 @@ The deploy repo's GitOps tool then applies the commit. No image-automation contr
 | `DEPLOYMENT_REPO`         | `vars.DEPLOYMENT_REPO`         | `owner/name` of the deploy repo (Q-OPS1)                                                   |
 | `DEPLOYMENT_CLUSTER_PATH` | `vars.DEPLOYMENT_CLUSTER_PATH` | the directory in the deploy repo that holds this cluster's `<app>-sync-overlay.yaml` files |
 
-Both can be repository variables or Environment variables on `staging` and `production`; an Environment variable overrides a repository variable of the same name, so use Environment variables when the value differs per environment (usually `DEPLOYMENT_CLUSTER_PATH`). An empty `DEPLOYMENT_CLUSTER_PATH` fails the job with "DEPLOYMENT_CLUSTER_PATH is not set for this environment".
+Both can be repository variables or Environment variables on `production`; an Environment variable overrides a repository variable of the same name, so use Environment variables when the value differs per environment (usually `DEPLOYMENT_CLUSTER_PATH`). An empty `DEPLOYMENT_CLUSTER_PATH` fails the job with "DEPLOYMENT_CLUSTER_PATH is not set for this environment".
 
 **Least privilege.** Workflow default `contents: read`; `packages: write` only on the image and manifest jobs; the deploy job has no `packages` access and uses only `DEPLOYMENT_REPO_TOKEN`. Every action is pinned to a full commit SHA with the tag as a comment; bump them deliberately (Dependabot for `github-actions` is recommended). The registry login uses the run's `GITHUB_TOKEN`.
 
@@ -122,7 +122,7 @@ Do the steps in order. Paths are GitHub web UI paths in this repo (`Settings > .
 | `APP_ENV`                        | yes      | `production` (the image job refuses any other value in the `production` Environment); must equal `APP_ENV` in the web Secret       | web image build arg          |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | yes      | real Cloudflare Turnstile site key (public); the widget lists `<domain>` and `admin.<domain>`; the web Dockerfile fails without it | web image build arg          |
 
-These are baked into public bundles, so they are variables, never secrets. A missing required variable fails the image job before the build starts.
+The build args are baked into public bundles, so they are variables, never secrets. A missing `VITE_API_BASE_URL`, `VITE_TURNSTILE_SITE_KEY` or `APP_ENV` fails the image job before the build starts; a missing `NEXT_PUBLIC_TURNSTILE_SITE_KEY` fails the web Docker build.
 
 **4. Environment secret `DEPLOYMENT_REPO_TOKEN`**
 
@@ -148,17 +148,17 @@ These are baked into public bundles, so they are variables, never secrets. A mis
 
 **8. First-run proof** (**not run**; the manager records it under LG-0 item 3):
 
-1. Push to `develop`. The `CI` run is green: `Repo checks`, each affected app's `Checks`; every `Build` and `publish` job is skipped.
+1. Push to `develop`. The `CI` run is green: `Repo checks`, each affected app's `Checks`; every `Build` and `publish <app>` job is skipped.
 2. Push to `staging`. `Checks` and `Build` are green; no `publish` job builds an image.
 3. Push to `main` (after the merge). `Checks`, `Build` and each `publish <app> / Image` (environment `production`) are green; GHCR gets no new tag and the deploy repo gets no commit.
-4. Make the first release: `scripts/release.sh spec` on `develop`, then `scripts/release.sh tag` on `main` ([release.md](release.md) section 3); push the app tags (at most three per push, deployed apps first). The run is green, `docker buildx imagetools inspect ghcr.io/hungnh1812dev/project-me/<app>:<app version>` shows `linux/amd64` for each released app, and the deploy repo `main` has one bump commit per released app changing only `APP_IMAGE_TAG`.
+4. Make the first release: `scripts/release.sh bump` on `develop`, then `scripts/release.sh tag` and `publish` on `main` ([release.md](release.md) section 3). The run is green, `docker buildx imagetools inspect ghcr.io/hungnh1812dev/project-me/<app>:<app version>` shows `linux/amd64` for each released app, and the deploy repo `main` has one bump commit per released app changing only `APP_IMAGE_TAG`.
 5. On a node, `node -e "require('sharp')"` loads inside the cms-api image.
 6. Return to step 5.2 (per-app checks) and step 7 (package access).
 
 ## 6. Adding an app
 
 1. Add the package name to `packages` in `.github/scripts/affected.sh` (and to `app_checks_packages` when it uses `app-checks.yml`).
-2. In `ci.yml`: the `changes` outputs (`<app>_affected`, `<app>_image`, `<app>_matrix`), the `<APP>_IMAGE` env line and `matrix_for` echo line, the app job (`app-checks.yml` with `app: <app>`), the app's name in `APPS` of `publish-gate.sh`, its `needs` entry and its `should_publish_<app>`, `<app>_matrix` and `<app>_version` outputs on `publish-gate`, and a `publish-<app>` job reading them.
+2. In `ci.yml`: the `changes` outputs (`<app>_affected`, `<app>_image`, `<app>_version`, `<app>_matrix`), the `<APP>_IMAGE` env line of the `target` step, the app job (`app-checks.yml` with `app: <app>`); on `publish-gate` its `needs` entry, the `<APP>_IMAGE` and `<APP>_RESULT` env lines and the `should_publish_<app>`, `<app>_matrix` and `<app>_version` outputs; and a `publish-<app>` job reading them. In the scripts: the app in `APPS` of `publish-gate.sh`; its `<APP>_IMAGE` default, `matrix_for` line and `echo` line in `pipeline-target.sh`; its case in `build-args.sh` (an unknown app fails the image job).
 3. Add the app's tag pattern `<app>@[0-9]+.[0-9]+.[0-9]+` to `on.push.tags` in `ci.yml`, its name to `apps` in `release-apps.sh` and the `production` Environment tag pattern `<app>@*` (section 5 step 2).
 4. Add the Dockerfile with `ARG NODE_IMAGE` and `ARG TURBO_VERSION`; `pins-check.sh` picks it up.
 

@@ -131,6 +131,9 @@ export const CONDITION_SYSTEM_FIELDS = {
   documentId: { column: 'document_id', kind: 'uuid' },
 } as const;
 
+/** Characters of a subject, action or field path in a permission or token scope; the longest real path is shorter. */
+export const ACCESS_NAME_MAX_LENGTH = 300;
+
 /** Bounds that keep a stored condition (and its SQL) small. */
 export const CONDITION_LIMITS = {
   /** Clauses in one `all` list. */

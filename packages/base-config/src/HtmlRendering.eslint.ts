@@ -3,7 +3,7 @@ import { isAbsolute, matchesGlob, relative } from 'node:path';
 import type { Rule } from 'eslint';
 
 export interface HtmlRenderingRuleOptions {
-  /** Files that may hold the HTML renderer, as globs relative to the lint working directory. Default `['src/lib/html-parser/**']`. */
+  /** Files that may load the renderer packages, as globs relative to the lint working directory. Default `['src/lib/html-parser/**']`. */
   rendererFiles?: string[];
 }
 
@@ -27,13 +27,14 @@ function moduleName(source: AstNode | null | undefined): string | null {
   return source?.type === 'Literal' && typeof source.value === 'string' ? source.value : null;
 }
 
-/** D34: only the HTML renderer sets raw HTML or loads the packages that parse and clean it. */
+/** D34: no file sets raw HTML, and only the HTML renderer loads the packages that parse and clean it. */
 export const htmlRenderingRule: Rule.RuleModule = {
   meta: {
     type: 'problem',
     schema: [{ type: 'object' }],
     messages: {
-      unsafeAttribute: '`dangerouslySetInnerHTML` is only allowed in the HTML renderer (D34).',
+      unsafeAttribute:
+        '`dangerouslySetInnerHTML` is not allowed (D34); show HTML with <HTMLParser>.',
       rendererPackage:
         '`{{ name }}` is only allowed in the HTML renderer (D34); show HTML with <HTMLParser>.',
     },
@@ -41,10 +42,10 @@ export const htmlRenderingRule: Rule.RuleModule = {
   create(context) {
     const options = (context.options[0] ?? {}) as HtmlRenderingRuleOptions;
     const rendererFiles = options.rendererFiles ?? DEFAULT_RENDERER_FILES;
-    if (isRendererFile(context.filename, context.cwd, rendererFiles)) return {};
+    const isRenderer = isRendererFile(context.filename, context.cwd, rendererFiles);
 
     function checkModule(node: Rule.Node, name: string | null) {
-      if (name && RENDERER_PACKAGE.test(name)) {
+      if (!isRenderer && name && RENDERER_PACKAGE.test(name)) {
         context.report({ node, messageId: 'rendererPackage', data: { name } });
       }
     }

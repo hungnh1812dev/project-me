@@ -11,7 +11,8 @@ import {
   richtextColumnsOf,
   type ContentTypeRegistry,
 } from '../../content-engine';
-import type { MediaReferenceChecker, MediaReferenceSource } from '../application/Media.port';
+import type { MediaReferenceChecker } from '../application/Media.port';
+import { MediaReferenceSources } from '../application/MediaReferenceSources.service';
 
 const FILE_TABLE = 'public.file_library';
 
@@ -46,23 +47,6 @@ export function mediaReferenceQuery(registry: ContentTypeRegistry): string | nul
   return probes.length === 0
     ? null
     : `select ${probes.join(' or ')} as used from (select $1::int, $2::text) as bound_values`;
-}
-
-/** The sources other modules register at start-up (see `MediaReferenceSource`). */
-@Injectable()
-export class MediaReferenceSources {
-  private readonly sources: MediaReferenceSource[] = [];
-
-  register(source: MediaReferenceSource): void {
-    this.sources.push(source);
-  }
-
-  async anyReferences(mediaId: number, unit?: UnitOfWork): Promise<boolean> {
-    for (const source of this.sources) {
-      if (await source.isReferenced(mediaId, unit)) return true;
-    }
-    return false;
-  }
 }
 
 @Injectable()
