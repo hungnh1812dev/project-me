@@ -1,9 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import {
   PAGE_METADATA_KEY_PATHS,
   PAGE_METADATA_LIMITS,
   PAGE_METADATA_TWITTER_CARDS,
 } from '../Content.constants';
 import { pageMetadataProblemOf } from './PageMetadata.rules';
+
+interface MetadataCase {
+  name: string;
+  value: unknown;
+}
+
+/** The cases cms-api's own check reads too (CM-18), so the two checks cannot drift apart. */
+const sharedCases = JSON.parse(
+  readFileSync(resolve(process.cwd(), '../cms-api/test/fixtures/PageMetadataCases.json'), 'utf8'),
+) as { accepted: MetadataCase[]; refused: MetadataCase[] };
 
 const check = (value: unknown) => pageMetadataProblemOf(JSON.stringify(value));
 const repeat = (length: number) => 'a'.repeat(length);
@@ -155,4 +168,14 @@ describe('pageMetadataProblemOf refuses, naming the path', () => {
       });
     },
   );
+});
+
+describe('the cases shared with cms-api', () => {
+  it.each(sharedCases.accepted)('accepts $name', ({ value }) => {
+    expect(check(value)).toBeNull();
+  });
+
+  it.each(sharedCases.refused)('refuses $name', ({ value }) => {
+    expect(check(value)).not.toBeNull();
+  });
 });

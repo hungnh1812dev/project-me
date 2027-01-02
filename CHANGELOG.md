@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - Chore(cms-admin): the app shell moved to `app/shell`, and `components/` may no longer import a feature - branch: fixed/doc-review-defects
 - Chore(web): the theme button moved next to the site header, and a feature may no longer import `components/` - branch: fixed/doc-review-defects
 - Chore(cms-api): module facades export no adapter except the four the CLIs build by hand, checked by a new architecture test - branch: fixed/doc-review-defects
+- Chore(cms-api, cms-admin): the two checks of a `metadata` value are tested with one shared set of accepted and refused values - branch: fixed/doc-review-defects
 - Chore(root): the `.claude` submodule is updated, its test-tiers and change-types skills name commands that exist - branch: fixed/doc-review-defects
 - Chore(root): the stale `scripts/e2e-affected/build-spec-source.mjs` is removed - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the audit log page filters by actor type and by one reviewer session (SA-3) - branch: fixed/doc-review-defects

@@ -40,7 +40,8 @@ Progress (branch `fixed/security-access-gaps`): S1, S3, S5, S6, S7 fixed (S7: ex
 >
 > - **Fixed:** B1–B6, B8–B11, B13–B16; B12 (focus between sections, 44 px controls in the content, the missing reveals); U1, U3, U4; U2 for the status tiles; L4, L5; T2, T3, T6 (the comment), T8 (`deleteSingle`, the menu comment). Later the same day: U2 (change password), L1–L3, T6 (`E2E_API_BASE_URL`: the admin origin is right, the example file was wrong), T9, T1 (script deleted), T4 and T5 (in the `.claude` submodule).
 > - **Spec changed instead of code:** B7 (commit 77b0e20c of 2026-12-20 made the period chips plain and kept the print alignment on purpose).
-> - **Open, need a decision:** L6 (shared `metadata` check: needs a shared package).
+> - **Spec changed and guarded by shared test cases:** L6 (`PageMetadataCases.json`, read by the tests of both apps; user 2027-01-02).
+> - **Open:** none in sections 3 to 6; section 7 is feature work.
 > - **Not a defect:** T7 (`web.md` says production honours it, and deploy config never sets it), `BULK_NOT_COLLECTION` of T8 (a documented 400 of the bulk routes, kept as the service's own check), the 36 px theme button (PS-16 says 36 px).
 
 ## 4. Defects: behaviour
