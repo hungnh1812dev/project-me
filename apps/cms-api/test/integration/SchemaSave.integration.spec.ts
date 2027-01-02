@@ -513,7 +513,7 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
     beforeEach(useFreshSaveApp);
     afterEach(() => saveApp.close());
 
-    const scratch = (fields: { name: string; type: string }[]) =>
+    const scratch = (fields: { name: string; type: string; options?: string[] }[]) =>
       newDefinition('scratch', { fields });
     const TITLE = { name: 'title', type: 'string' };
     const NOTE = { name: 'note', type: 'string' };
@@ -614,6 +614,20 @@ describe('schema-save routes (SSV-7, SB-15, SB-16, SB-18; Postgres 17 via Testco
       expect(await migrationsOf()).toEqual(before);
       const snapshot = await readFile(join(contentDir, 'migrations', 'snapshot.json'), 'utf8');
       expect(snapshot).toContain('"kept"');
+      await expectGeneratorsPass();
+    });
+
+    it('writes a value check for a removed enumeration option, with no confirmation (CM-19)', async () => {
+      const withOptions = (...options: string[]) =>
+        scratch([TITLE, { name: 'size', type: 'enumeration', options }]);
+      const created = await ownerSave({ definition: withOptions('s', 'm'), mode: 'create' });
+      expect(created.status).toBe(200);
+      const res = await ownerSave({ definition: withOptions('s'), mode: 'update' });
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({
+        migration: expect.stringMatching(/_scratch_update\.sql$/) as string,
+      });
+      expect(await lastMigration()).toContain('-- Value check scratch.size: ["s"]');
       await expectGeneratorsPass();
     });
 

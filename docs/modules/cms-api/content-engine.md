@@ -44,6 +44,7 @@ Tables live in the `content` schema. A type gets a root table (`document_id`, `v
 ## Migrations
 
 - The plan is the difference between the last snapshot and the definitions. A change that can lose data is refused unless confirmed, declared in a data step (`-- carries` or `-- discards` comments; only data statements and `DO` blocks), or, from the schema builder, applied as "schema only" so the dropped data stays.
+- A migration checks the stored values of an enumeration that lost options, or of a field that became one, and stops when one does not fit (CM-19).
 - `content:migrate` runs in one transaction under an advisory lock, and refuses a missing, edited or out-of-order migration file.
 - The registry is loaded once per process from `content._content_types`; before the first migration it is empty.
 
@@ -82,11 +83,11 @@ content-engine/ (2 files)
   cli/ (3 files)
   domain/ (12 files)
     field-types/ (8 files)
-    migration/ (5 files)
+    migration/ (6 files)
     validation/ (4 files)
 ```
 
-Tests: 18 files (not listed).
+Tests: 19 files (not listed).
 
 | File | Description |
 |---|---|
@@ -132,6 +133,7 @@ Tests: 18 files (not listed).
 | `domain/migration/MigrationSnapshot.rules.ts` | Snapshot format and hash |
 | `domain/migration/RenamedTables.rules.ts` | Component table renames |
 | `domain/migration/TableDdl.rules.ts` | Create table statements |
+| `domain/migration/ValueChecks.rules.ts` | Checks of stored enumeration values |
 | `domain/validation/DefinitionFields.rules.ts` | Field checks |
 | `domain/validation/DefinitionNames.rules.ts` | Name and collision checks |
 | `domain/validation/FieldKeys.rules.ts` | `options` and `allowedKinds` keys |

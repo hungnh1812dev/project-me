@@ -580,10 +580,20 @@ destructive change of the plan, or the content types have no change. It is
 written verbatim between `-- Data step (begin)` and `-- Data step (end)`, after
 `-- Carries` / `-- Discards` header lines; the input file is not committed. It
 runs in the runner's one transaction: a raising statement rolls back the whole
-`content:migrate` run. A field that becomes an enumeration or whose `options`
-shrink gets a `DO` block that raises on a stored value outside the options (not
-implemented: the generator writes no such block; a developer puts the check in
-the data step, as `0017` does).
+`content:migrate` run. The value checks below run after it.
+
+**Value checks (CM-19).** A field that becomes an enumeration, or whose `options`
+lose a value, gets a check at the end of the migration. With a data step, every new
+enumeration column gets one too. The check is one `DO $value_check$` block per file:
+it raises when a stored value is neither empty nor in the new `options`, and
+`content:migrate` then rolls back whole. The error names the column, the number of
+rows and up to 10 `document_id`s, never a value. Options stand in the block as hex;
+the `-- Value check <table>.<column>: [...]` line above it shows them as JSON.
+
+When a deploy stops on it: the running version still has the old schema, so open the
+named documents in cms-admin, choose a value that stays, save, publish (or
+unpublish) when the published version holds the value too, and run the deploy
+again.
 
 Destructive changes fail with the list of changes unless the data step declares
 each of them (the error lists only the undeclared ones) or `--allow-destructive`

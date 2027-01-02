@@ -2,6 +2,7 @@ import { DESTRUCTIVE_SAVE_ACTIONS } from '../ContentEngine.constants';
 import type { DataStep } from '../DataStep.rules';
 import { isSchemaOnlyAllowed } from '../KeptTargets.rules';
 import type { DestructiveDecision, MigrationPlan } from './MigrationPlan.entity';
+import { activeValueChecks, renderValueChecks } from './ValueChecks.rules';
 
 /** True when the decision names exactly the plan's change targets and its action is allowed for the plan. */
 export function confirmsPlan(
@@ -32,13 +33,17 @@ function decisionLines(plan: MigrationPlan, decision: DestructiveDecision): stri
 /** False for a change of definition metadata only: the snapshot changes, and no migration file is written (CM-17). */
 export function hasSqlStatements(plan: MigrationPlan): boolean {
   return (
-    plan.statements.length + plan.destructiveStatements.length + plan.keptDropStatements.length > 0
+    plan.statements.length +
+      plan.destructiveStatements.length +
+      plan.keptDropStatements.length +
+      activeValueChecks(plan.valueChecks, false).length >
+    0
   );
 }
 
 /**
  * File body of a migration: drops of kept targets, additive statements, the
- * data step (when given), then the destructive statements.
+ * data step (when given), the destructive statements, then the value checks.
  */
 export function renderMigrationSql(
   plan: MigrationPlan,
@@ -63,6 +68,9 @@ export function renderMigrationSql(
     dataStep === undefined ? [] : ['', '-- Data step (begin)', dataStep.body, '-- Data step (end)'];
   const destructive =
     plan.destructiveStatements.length === 0 ? [] : ['', ...plan.destructiveStatements];
+  const valueChecks = renderValueChecks(
+    activeValueChecks(plan.valueChecks, dataStep !== undefined),
+  );
   const keptDrops = plan.keptDropStatements.length === 0 ? [] : ['', ...plan.keptDropStatements];
-  return `${[...header, ...renamed, ...declared, ...keptDrops, '', ...plan.statements, ...dataStepLines, ...destructive].join('\n')}\n`;
+  return `${[...header, ...renamed, ...declared, ...keptDrops, '', ...plan.statements, ...dataStepLines, ...destructive, ...valueChecks].join('\n')}\n`;
 }
