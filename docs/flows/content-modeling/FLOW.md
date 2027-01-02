@@ -16,7 +16,7 @@ Part of the [project spec](../../../SPEC.md). Flow `content-modeling`: [SPEC.md]
 ## Steps
 
 1. Write or change `content/schemas/<slug>/schema.json` (CM-15) (root + up to 3 component levels), by hand or with the cms-admin schema builder ([schema-builder](../schema-builder/FLOW.md)); the builder's save (SB-18) also does step 2.
-2. `content:generate` validates it, diffs against `snapshot.json`, updates the snapshot and, only when there is SQL or a data step (CM-17), writes `content/migrations/000N_*.sql`; `graphql:print-schema` writes the SDL.
+2. `content:generate` validates it, diffs against `snapshot.json`, updates the snapshot and, only when there is SQL or a data step (CM-17), writes `content/migrations/000N_*.sql`, with a value check where an `enumeration` lost options (CM-19); `graphql:print-schema` writes the SDL.
 3. Review and commit; destructive changes need a data step that declares them (CM-12) or `--allow-destructive`, and a data-migration note.
 4. CI checks both outputs; the cms-api image is built.
 5. The init container runs `deploy:migrate`; `content:migrate` applies the migration under an advisory lock and records it in `content._migrations`.
@@ -46,7 +46,7 @@ flowchart TD
   check -- no --> apply[apply pending files in order, record each]
   apply --> upsert[sync content._content_types from snapshot.json]
   upsert --> commit([commit])
-  apply -- a statement fails --> rollback([roll everything back])
+  apply -- a statement fails, or a value check finds a hit (CM-19) --> rollback([roll everything back])
 ```
 
 ## Modules in this flow

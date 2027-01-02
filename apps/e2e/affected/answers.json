@@ -1758,5 +1758,13 @@
       "WebSession.e2e.spec.ts"
     ],
     "note": "2027-01-02: moved from modules/media/adapters/MediaReference.adapter.ts; keeps the specs of that file"
+  },
+  "apps/cms-api/src/modules/content-engine/domain/migration/ValueChecks.rules.ts": {
+    "specs": [
+      "SchemaCreateDelete.e2e.spec.ts",
+      "SchemaDestructiveSave.e2e.spec.ts",
+      "SchemaOpenReopen.e2e.spec.ts"
+    ],
+    "note": "2027-01-02: part of the migration a schema save writes (CM-19)"
   }
 }

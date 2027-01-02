@@ -6,6 +6,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- Feature(cms-api): a migration that takes an option from an `enumeration` field, or turns a field into one, stops before the deploy when a stored value is outside the options, and names the documents to correct; a schema builder save gets the same check (CM-19) - branch: feature/enum-options-guard
 - BugFixed(cms-api): a create or update of one document takes a body of up to 1 MB, so a `richtext` can reach its 200,000 character cap; the other signed-in routes keep 100 KB (D28) - branch: fixed/doc-review-defects
 - BugFixed(cms-api): an unknown route answers 404 with the message `Not Found`, no longer with the path and query string that were sent (D28) - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the list filter bar offers Status only to who sees the Status column (CE-21) - branch: fixed/doc-review-defects

@@ -25,6 +25,7 @@ import {
   quoteIdentifier,
   sortIndexPlans,
 } from './migration/TableDdl.rules';
+import { planValueChecks } from './migration/ValueChecks.rules';
 
 /**
  * Pure part of `content:generate`: turns the previous snapshot and the
@@ -99,6 +100,7 @@ export function planMigration(
   const renames = pairRenamedTables([...previousTables.values()], nextTables);
   const oldNameOf = new Map(renames.map(({ from, to }) => [to.name, from.name]));
   const renamedFromNames = new Set(renames.map(({ from }) => from.name));
+  const previousTableOf = (name: string) => previousTables.get(oldNameOf.get(name) ?? name);
   const newNameOf = new Map(renames.map(({ from, to }) => [from.name, to.name]));
 
   const statements: string[] = [];
@@ -115,7 +117,7 @@ export function planMigration(
   for (const rename of renames) statements.push(...renameTableSql(rename));
 
   for (const table of nextTables) {
-    const before = previousTables.get(oldNameOf.get(table.name) ?? table.name);
+    const before = previousTableOf(table.name);
     if (before === undefined) {
       statements.push(...createTableSql(table));
       continue;
@@ -194,7 +196,7 @@ export function planMigration(
     renamedTables: renames.map(({ from, to }) => ({ from: from.name, to: to.name })),
     droppedTables: dropped.map((table) => table.name),
     createdTables: [
-      ...nextTables.filter((table) => !previousTables.has(oldNameOf.get(table.name) ?? table.name)),
+      ...nextTables.filter((table) => previousTableOf(table.name) === undefined),
       ...renames.map(({ to }) => to),
     ].map((table) => table.name),
     addedColumns,
@@ -229,6 +231,7 @@ export function planMigration(
     destructiveStatements,
     destructiveChanges,
     keptDropStatements,
+    valueChecks: planValueChecks(nextTables, previousTableOf),
     keepableTargets,
     renamedTables: renamedComments,
     changedSlugs,

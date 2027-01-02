@@ -39,7 +39,7 @@ The schema format of the content type files (`apps/cms-api/content/schemas/<slug
 
 ### Data steps (feature `header-restructure`, ADR 0026, user 2026-11-19)
 
-- **CM-12 Data steps keep data through a restructure.** `content:generate --data-step <file>` places a reviewed SQL file (DML and `DO` blocks only) inside the generated migration, after the renames, creates and added columns and before the destructive statements (type changes, dropped columns, dropped tables), all in the migration's one transaction. The file declares each destructive change it covers as `-- carries <target>` or `-- discards <target>: <who decided, date>` (`<table>.<column>` or `<table>`). Without `--allow-destructive` the migration is written only when every destructive change is declared; a declaration that names none of them is refused. A field that becomes an `enumeration`, or whose `options` shrink, is checked in the data step: a stored value outside `options` stops the migration (the check is part of the reviewed file's own `DO` block; `content:generate` writes none).
+- **CM-12 Data steps keep data through a restructure.** `content:generate --data-step <file>` places a reviewed SQL file (DML and `DO` blocks only) inside the generated migration, after the renames, creates and added columns and before the destructive statements (type changes, dropped columns, dropped tables), all in the migration's one transaction. The file declares each destructive change it covers as `-- carries <target>` or `-- discards <target>: <who decided, date>` (`<table>.<column>` or `<table>`). Without `--allow-destructive` the migration is written only when every destructive change is declared; a declaration that names none of them is refused. The value check of an `enumeration` is generated after the data step (CM-19), so a data step maps the values and writes no check of its own.
 
 ### Link-only types (feature `cv-private-link`, public-site PS-5, user 2026-11-19)
 
@@ -62,7 +62,7 @@ The schema format of the content type files (`apps/cms-api/content/schemas/<slug
 
 ### Migration files only for database changes (user 2026-12-27)
 
-- **CM-17 No SQL, no migration file.** `content:generate` and the schema builder write a `content/migrations/<NNNN>_<label>.sql` file only when the plan has at least one SQL statement or a data step (CM-12). A change of definition metadata only (labels, widths, `options`, `default`, `text` to `string`, a kept drop of CM-16) updates `snapshot.json` alone, and `content:migrate`, which runs on every deploy, copies it into `content._content_types`. Where CM-1, CM-8 and other places say "comment-only migration", this holds instead. Migration files already written stay as they are.
+- **CM-17 No SQL, no migration file.** `content:generate` and the schema builder write a `content/migrations/<NNNN>_<label>.sql` file only when the plan has at least one SQL statement or a data step (CM-12). A change of definition metadata only (labels, widths, added or reordered `options`, `default`, `text` to `string`, a kept drop of CM-16) updates `snapshot.json` alone, and `content:migrate`, which runs on every deploy, copies it into `content._content_types`. Where CM-1, CM-8 and other places say "comment-only migration", this holds instead. Migration files already written stay as they are.
 
 ### Page metadata field type (user 2026-12-30, feature `about-me`; value shape changed 2026-12-31, feature `page-metadata-json`)
 
@@ -88,6 +88,33 @@ Source request (user 2026-12-31, verbatim): "Làm luôn phần chuyển các fie
   - **Values stored before 2026-12-31.** One content migration with a data step (CM-12) rewrites every stored value of the six types that hold one (PS-20, AM-21): `title`, `description`, `openGraph.title` and `openGraph.description` stay where they are; `image` (`{ url, alt }`) becomes the one entry of `openGraph.images`; `canonical` becomes `alternates.canonical`; `noindex: true` sets the document's `hideSearchEngine` to true and leaves the object, as `noindex` absent or false does; a value left with no key becomes `null`. The same migration adds the `hideSearchEngine` fields. After it, cms-api refuses `image`, `canonical` and `noindex` at the top level like any other unknown key.
   - **Next field type of this kind.** One spec in the field-type registry; the definition checks of "Where it may stand" are a property of the spec, not a rule for one name.
 
+### Stored values of an enumeration (feature `enum-options-guard`, user 2027-01-02)
+
+- **CM-19 A migration checks stored enumeration values.** When a schema change could leave a stored value outside a field's `options`, the migration that `content:generate` or the schema builder writes holds a value check. It automates the check ADR 0026 decision 5 asks of a hand-written data step; a saved schema (SB-18) has no data step, so until now it had no check at all.
+  - **When.** A column gets a check when, compared with the snapshot, its field
+    1. stays an `enumeration` and loses at least one option (a renamed option is a lost one plus a new one);
+    2. becomes an `enumeration` from another type; or
+    3. is an `enumeration` in an added column or a created table, and the migration has a data step (CM-12), which may fill it.
+
+    Adding or reordering options, a new field without a data step, and a field that stops being an `enumeration` or is dropped get none. Component fields at every level count; a renamed table (CM-5) is checked under its new name.
+
+  - **What passes.** `NULL`, an empty text (cms-admin shows it as no value) and every value in the new `options`, compared exactly. Draft and published rows are both checked.
+  - **Where.** The checks run last in the migration: after the data step, so that it can correct the values first, and after the type changes. They change no data.
+  - **On a hit.** The migration raises and `content:migrate` rolls back whole, so the deploy stops with nothing changed. All checks of one migration are reported together: for each column its `<table>.<column>`, the number of rows, and the `document_id` of up to 10 documents (the root document for a component row). The stored values are never in the message, because deploy logs keep it and the field may be `sensitive`.
+  - **Recovery.** The running version still has the old schema, so the value is corrected in cms-admin, in the draft and, by publishing or unpublishing, in the published version; then the deploy is run again. The other way is a data step that maps the values.
+  - **The file.** A check is a SQL statement, so such a change writes a migration file (amends CM-17) and `content:generate --dry-run` shows it. It is not a destructive change: it needs no declaration, no `--allow-destructive` and no confirmation (SB-22). Any option that [canonical-values.md](../../global/reference/canonical-values.md) "Enum options" allows is written safely into the SQL, quotes, backslashes and `$$` included.
+  - **Limit.** A value the old version writes between the check and its replacement is not caught. It stays readable until the document's next save (Q-SBF4).
+  - **Acceptance.**
+    1. Removing an option writes a migration file with a check; adding or reordering options writes none.
+    2. With a stored removed value, `content:migrate` fails, names the column, the count and the document id, and holds no stored value; the schema, `content._migrations` and `content._content_types` are unchanged.
+    3. The same migration passes once the value is corrected, and passes at once on an empty database, with `NULL` or with an empty text.
+    4. A value only in a published row, and one in a third-level component, are found, each with its root `document_id`.
+    5. A data step that maps the values makes the migration pass; one that fills a new enumeration column with a value outside `options` makes it fail.
+    6. `text` to `enumeration` and `integer` to `enumeration` are checked after the type change.
+    7. An option holding `'`, `\`, `%` or `$$` gives a migration that runs and compares correctly.
+    8. A schema builder save that removes an option answers with a migration name and asks for no destructive confirmation.
+    9. Migration files already written do not change, and `content:generate --check` passes.
+
 ## Acceptance
 
 Global success criteria of this flow ([ACCEPTANCE.md](../../global/ACCEPTANCE.md)): 16, 31.
@@ -100,11 +127,13 @@ Q1 (Kysely for content queries) is global: [DECISIONS.md](../../global/DECISIONS
 
 **Field metadata and component names.** CM-1..CM-10: `docs/adr/0019-content-field-metadata-and-component-names.md` (accepted 2026-11-05, user). The cms-admin side (labels, inputs, widths) is CE-1..CE-3 in [content-editing](../content-editing/SPEC.md).
 
-**Data steps.** CM-12: `docs/adr/0026-content-migration-data-steps.md` (accepted 2026-11-19, user).
+**Data steps.** CM-12: `docs/adr/0026-content-migration-data-steps.md` (accepted 2026-11-19, user). CM-19 amends its decision 5: the check is generated, and its message names documents, not values.
 
 ## Out of scope
 
 Group 2 owner-private runtime DDL ([out of scope](../../../SPEC.md)).
+
+For CM-19: a check of stored values while the page validates or saves a schema (the builder predicts no SQL, SB-14), an automatic mapping from an old option to a new one, a way to skip the check, and a Postgres enum type or `CHECK` constraint.
 
 ## Open questions
 
